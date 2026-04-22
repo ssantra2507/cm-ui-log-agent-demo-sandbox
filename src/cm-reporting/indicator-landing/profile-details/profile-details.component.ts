@@ -297,10 +297,18 @@ export class ProfileDetailsComponent
   }
 
   private buildTableData(results: SmarTrackCompileCompileResults): void {
+    console.log('Compile results:', this.payload.NoofComparisonPeriods);
     this.profileTitle.set(results?.ProfileTitle || '');
-    const newColumns = (results?.Labels || []).map((col) =>
-      col.Label === 'Total' ? { ...col, Label: 'Period Total' } : col
-    );
+
+    const newColumns = (results?.Labels || [])
+      .filter((col) => {
+        if (col.Label === 'Total' && this.payload.NoofComparisonPeriods > 0) {
+          return false; // remove Period Total column when no of comparison periods is value enabled
+        }
+        return true; // keep everything else
+      })
+      .map((col) => (col.Label === 'Total' ? { ...col, Label: 'Period Total' } : col));
+
     this.columns.set(newColumns);
 
     const newRows: ProfileTableRow[] = [];
@@ -527,7 +535,7 @@ export class ProfileDetailsComponent
           parts.push(row.facility || '');
         }
         columns.forEach((col) => {
-          parts.push(col.Label ? (row.values[col.Label] ?? '') : '');
+          parts.push(col.Label ? row.values[col.Label] ?? '' : '');
         });
         return parts.join('\t');
       });
