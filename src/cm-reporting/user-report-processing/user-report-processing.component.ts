@@ -17,34 +17,23 @@ import { FormlyBootstrapModule } from '@ngx-formly/bootstrap';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { switchMap, filter, tap, catchError, EMPTY, skip, Subscription } from 'rxjs';
-import { saveAs } from 'file-saver';
-import {
-  MidasFunctions,
-  ReporTrackReport,
-  ReporTrackService,
-  UserReportDefn,
-  DocumentViewerService,
-} from 'projects/cm-midas-api';
-import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
+import { switchMap, filter, tap, catchError, EMPTY } from 'rxjs';
+import { MidasFunctions, ReporTrackReport, ReporTrackService, UserReportDefn } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DocumentListStorageEntity, DocumentListUtility } from 'src/cm-model/document-list-storage-entity';
 import { MidasUser } from 'src/cm-model/user';
-import { NotificationMessage, NotificationType } from 'src/cm-model/notification-message.model';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CoreService } from 'src/cm-services/core/core.service';
-import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
-import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ReportService } from 'src/cm-services/reporting/report.service';
 import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-processor.service';
@@ -81,10 +70,6 @@ const OUTPUT_DEVICE_MAP: Record<string, string> = {
   text: 'File',
 };
 
-const OUTPUT_EXTENSION_MAP: Record<string, string> = {
-  excel: 'xlsx',
-  text: 'txt',
-};
 
 const OUTPUT_OPTIONS_BY_TYPE: Record<string, string[]> = {
   'reportrack document': ['gen', 'pdf'],
@@ -94,15 +79,7 @@ const OUTPUT_OPTIONS_BY_TYPE: Record<string, string[]> = {
 
 @Component({
   selector: 'cm-app-user-report-process',
-  imports: [
-    FormsModule,
-    ReactiveFormsModule,
-    FormlyModule,
-    FormlyBootstrapModule,
-    NgxSpinnerModule,
-    CmCoreModule,
-    LoaderComponent,
-  ],
+  imports: [FormsModule, ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, NgxSpinnerModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './user-report-processing.component.html',
   styleUrl: './user-report-processing.component.scss',
@@ -120,9 +97,6 @@ export class UserReportProcessComponent
   protected modalRef = inject(BsModalRef);
   protected toastService = inject(ToastNotificationService);
   public cdRef = inject(ChangeDetectorRef);
-  private signalRService = inject(SignalRNotificationService);
-  private envService = inject(EnvironmentService);
-  private documentViewerService = inject(DocumentViewerService);
 
   public userReportForm = this.nonNullableFb.group<UserReportForm>({
     ReportCreteria: this.nonNullableFb.group<ReportCriteriaForm>({
@@ -158,16 +132,6 @@ export class UserReportProcessComponent
   public showSelectionCriteria = signal(false);
   private currentReportDefinition: ReporTrackReport | null = null;
   private currentReportTypeInfo: UserReportDefn | null = null;
-
-  // Compile progress state
-  public compiling = signal(false);
-  public compileProgress = signal(0);
-  public compileStatusMessage = signal('');
-  private jobId: string | null = null;
-  private compileHandled = false;
-  private signalRSubscription: Subscription | null = null;
-  private progressAnimationHandle: number | null = null;
-  private lastReportedProgress = 0;
 
   public copyright = toSignal(this.cptCopyright$ ?? EMPTY, { initialValue: '' });
 
@@ -209,10 +173,7 @@ export class UserReportProcessComponent
     this.setupFormSubscriptions();
   }
 
-  ngOnDestroy() {
-    this.cancelProgressAnimation();
-    this.cleanupSignalR();
-  }
+  ngOnDestroy() {}
   initializePageTracking(parameters) {
     const route = this.router.url;
     const pillParams = {
@@ -290,6 +251,7 @@ export class UserReportProcessComponent
         filter((reportKey) => !!reportKey),
         switchMap((reportKey) => {
           this.spinner.show();
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
           return this.reportService.getReportTypeDefinition(reportKey);
         }),
         switchMap((typeInfo) => {
@@ -300,6 +262,7 @@ export class UserReportProcessComponent
             criteria.reportType.setValue(typeInfo?.ReportType || '');
             return EMPTY;
           }
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
           return this.reportTrackService.reporTrackReportGetByName(typeInfo.ReporTrackName, false);
         }),
         catchError((error) => {
@@ -423,32 +386,26 @@ export class UserReportProcessComponent
     }
 
     const userPrompts = this.buildUserPrompts();
+    const reportName = this.currentReportTypeInfo.ReporTrackName;
 
-    this.compiling.set(true);
-    this.compileProgress.set(0);
-    this.lastReportedProgress = 0;
-    this.compileStatusMessage.set('Starting report compilation...');
-    this.compileHandled = false;
+    const compileData = {
+      ReportName: reportName,
+      OutputDevice: outputDevice,
+      userPrompts: Object.keys(userPrompts).length > 0 ? userPrompts : null,
+      sessionID: this.midasUser?.SessionID,
+      UserName: this.midasUser?.Name || '',
+    };
 
-    this.reportTrackService
-      .apiReporTrackCompileReportPost({
-        ReportName: this.currentReportTypeInfo.ReporTrackName,
-        OutputDevice: outputDevice,
-        userPrompts: Object.keys(userPrompts).length > 0 ? userPrompts : null,
-        sessionID: this.midasUser?.SessionID,
-        UserName: this.midasUser?.Name || '',
-      })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (jobId) => {
-          this.jobId = jobId;
-          this.connectSignalR(jobId, output);
-        },
-        error: () => {
-          this.toastService.ErrorToast('Failed to start report compilation');
-          this.resetCompileState();
-        },
-      });
+    localStorage.setItem('report-compile-data', JSON.stringify(compileData));
+
+    const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    const params = new URLSearchParams({
+      name: reportName,
+      output,
+      userId: this.midasUser?.OID?.toString() || '',
+      sessionID: this.midasUser?.SessionID?.toString() || '',
+    });
+    window.open(`${baseHref}#/report-compile-viewer?${params.toString()}`, '_blank');
   }
 
   // Converts selection criteria model (keyed by OID) to userPrompts (keyed by DisplayName) for the API
@@ -470,6 +427,7 @@ export class UserReportProcessComponent
       if (value == null) continue;
 
       const stringValue =
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         typeof value === 'object' && value !== null ? (value as any).Name || (value as any).Code || '' : String(value);
 
       if (!stringValue) continue;
@@ -485,179 +443,6 @@ export class UserReportProcessComponent
     }
 
     return prompts;
-  }
-
-  // Connects to SignalR hub and listens for compilation progress updates
-  private connectSignalR(jobId: string, outputKey: string): void {
-    this.signalRSubscription?.unsubscribe();
-    this.signalRSubscription = null;
-
-    this.signalRService.startConnection(this.envService.HubURL, jobId);
-
-    this.signalRSubscription = this.signalRService.notifications$
-      .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe((notification: NotificationMessage | null) => {
-        if (!notification || this.compileHandled) return;
-
-        this.handleProgressNotification(notification, jobId, outputKey);
-      });
-  }
-
-  private handleProgressNotification(notification: NotificationMessage, jobId: string, outputKey: string): void {
-    const incomingPercent = Number(notification.percent) || 0;
-    if (incomingPercent > this.lastReportedProgress) {
-      this.animateProgress(this.lastReportedProgress, incomingPercent);
-      this.lastReportedProgress = incomingPercent;
-    }
-
-    if (notification.message) {
-      this.compileStatusMessage.set(notification.message);
-    }
-
-    if (notification.status === 'Completed') {
-      this.compileHandled = true;
-      this.compileStatusMessage.set('Report compiled successfully. Loading output...');
-      this.animateProgress(this.lastReportedProgress, 100, 600);
-      this.cdRef.detectChanges();
-
-      setTimeout(() => this.retrieveCompiledReport(jobId, outputKey), 1000);
-      return;
-    }
-
-    if (notification.type === NotificationType.Error && notification.status === 'Error') {
-      this.compileHandled = true;
-      this.toastService.ErrorToast(notification.message || 'Report compilation failed');
-      this.resetCompileState();
-      return;
-    }
-
-    this.cdRef.detectChanges();
-  }
-
-  // Smoothly animates progress bar using requestAnimationFrame with cubic ease-out
-  private animateProgress(from: number, to: number, durationMs = 400): void {
-    this.cancelProgressAnimation();
-
-    from = Math.max(0, Math.min(100, from ?? 0));
-    to = Math.max(0, Math.min(100, to ?? 0));
-
-    if (to === from) {
-      this.compileProgress.set(to);
-      return;
-    }
-
-    const start = performance.now();
-
-    const step = (now: number) => {
-      const elapsed = Math.min(1, (now - start) / durationMs);
-      const eased = 1 - Math.pow(1 - elapsed, 3); // cubic ease-out
-      this.compileProgress.set(Math.round(from + (to - from) * eased));
-
-      if (elapsed < 1) {
-        this.progressAnimationHandle = requestAnimationFrame(step);
-      } else {
-        this.progressAnimationHandle = null;
-        this.compileProgress.set(to);
-      }
-    };
-
-    this.progressAnimationHandle = requestAnimationFrame(step);
-  }
-
-  private cancelProgressAnimation(): void {
-    if (this.progressAnimationHandle) {
-      cancelAnimationFrame(this.progressAnimationHandle);
-      this.progressAnimationHandle = null;
-    }
-  }
-
-  // Fetches compiled report files and opens PDF viewer or triggers download
-  private retrieveCompiledReport(jobId: string, outputKey: string): void {
-    const userId = this.midasUser?.OID?.toString() || '';
-
-    this.reportTrackService
-      .apiReporTrackGetCompileReportResultGet(userId, jobId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (filePaths: string[]) => {
-          if (!filePaths || filePaths.length === 0) {
-            this.toastService.ErrorToast('No output files were generated');
-            this.resetCompileState();
-            return;
-          }
-
-          const filePath = filePaths[0];
-          const extension = OUTPUT_EXTENSION_MAP[outputKey];
-
-          if (extension) {
-            this.downloadFile(filePath, this.buildReportFileName(extension));
-          } else {
-            this.openPdfViewer(filePath);
-          }
-        },
-        error: () => {
-          this.toastService.ErrorToast('Failed to retrieve the compiled report');
-          this.resetCompileState();
-        },
-      });
-  }
-
-  private downloadFile(filePath: string, fileName: string): void {
-    this.compileStatusMessage.set('Downloading file...');
-
-    this.documentViewerService
-      .downloadDocumentViewer(filePath)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (blob: Blob) => {
-          saveAs(blob, fileName);
-          this.resetCompileState();
-        },
-        error: () => {
-          this.toastService.ErrorToast('Failed to download report file');
-          this.resetCompileState();
-        },
-      });
-  }
-
-  private openPdfViewer(filePath: string): void {
-    const reportName = this.currentReportTypeInfo?.ReporTrackName || 'Report';
-    const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-    const url = `${baseHref}#/pdf-viewer?filePath=${encodeURIComponent(filePath)}&name=${encodeURIComponent(
-      reportName
-    )}`;
-    window.open(url, '_blank');
-    this.resetCompileState();
-  }
-
-  private buildReportFileName(extension: string): string {
-    const reportName = this.currentReportTypeInfo?.ReporTrackName || 'Report';
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-    return `${reportName}_${timestamp}.${extension}`;
-  }
-
-  private resetCompileState(): void {
-    this.compiling.set(false);
-    this.compileProgress.set(0);
-    this.lastReportedProgress = 0;
-    this.compileStatusMessage.set('');
-    this.cancelProgressAnimation();
-    this.cleanupSignalR();
-    this.cdRef.detectChanges();
-  }
-
-  private cleanupSignalR(): void {
-    this.signalRSubscription?.unsubscribe();
-    this.signalRSubscription = null;
-
-    if (this.jobId) {
-      try {
-        this.signalRService.stopConnection();
-      } catch {
-        // Connection may already be closed
-      }
-      this.jobId = null;
-    }
   }
 
   private loadSelectionCriteria(reportDef: ReporTrackReport): void {

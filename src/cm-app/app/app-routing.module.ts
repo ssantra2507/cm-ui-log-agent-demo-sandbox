@@ -10,6 +10,7 @@ import { RedirectionComponent } from './resetpassword/redirection/redirection.co
 import { ResetpasswordComponent } from './resetpassword/resetpassword/resetpassword.component';
 import { PdfViewerComponent } from './ui/pdf-viewer/pdf-viewer.component';
 import { DocumentViewerComponent } from './ui/document-viewer/document-viewer.component';
+import { ReportCompileViewerComponent } from './ui/report-compile-viewer/report-compile-viewer.component';
 import { HomeComponent } from './home/home.component';
 import { AddReminderComponent } from './addreminder/addreminder.component';
 export const routes: Routes = [
@@ -146,6 +147,10 @@ export const routes: Routes = [
   {
     path: 'pdf-viewer',
     component: PdfViewerComponent,
+  },
+  {
+    path: 'report-compile-viewer',
+    component: ReportCompileViewerComponent,
   },
   {
     path: 'casemanagement/concurrentreview/mcgexit',
