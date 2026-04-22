@@ -125,16 +125,20 @@
           [ngClass]="{
             'sidebar-document-comment-popout': popOutStatus && !isInquiryMode,
             'sidebar-document-comment': !popOutStatus && !isInquiryMode,
-            'sidebar-comment-Inquiry': isInquiryMode
+            'sidebar-comment-Inquiry': isInquiryMode || (isDocListUtility && grid.get('IsInquiryOnly')?.value)
           }"
         >
           <cm-comment
             #documentComment
-            [ngClass]="popOutStatus ? 'comments-popout' : 'comments'"
+            [ngClass]="{
+              'comments-popout': popOutStatus,
+              'comments': !popOutStatus,
+              'comments-inquiry-only': isDocListUtility && grid.get('IsInquiryOnly')?.value
+            }"
             formControlName="DocumentComment"
             [override]="commentOverride ?? false"
             [id]="'DocumentComment' + index"
-            [viewonly]="isInquiryMode"
+            [viewonly]="isInquiryMode || (isDocListUtility && grid.get('IsInquiryOnly')?.value)"
             (input)="checkSpelling($event)"
             (input)="PaginatorButtons($event)"
           ></cm-comment>
@@ -151,7 +155,7 @@
     text="Delete"
     (click)="deleteFile(grid)"
     size="sm"
-    [disabled]="isInquiryMode"
+    [disabled]="isInquiryMode || (isDocListUtility && grid.get('IsInquiryOnly')?.value)"
   ></sympl-tertiary-button>
   }
   <sympl-tertiary-button
