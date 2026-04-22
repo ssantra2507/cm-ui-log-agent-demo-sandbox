@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DisplayGraphComponent } from './display-graph.component';
+import { GRAPH_FONTS } from './graph.constants';
 import { ReactiveFormsModule, FormsModule, UntypedFormBuilder } from '@angular/forms';
 import { BehaviorSubject, of, Subject } from 'rxjs';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -220,7 +221,7 @@ describe('DisplayGraphComponent', () => {
   // ---------------------------
 
   it('should have default showGraphDropdown as false', () => {
-    expect(component.showGraphDropdown).toBeFalse();
+    expect(component.showGraphDropdown()).toBeFalse();
   });
 
 
@@ -307,7 +308,7 @@ describe('DisplayGraphComponent', () => {
   it('should return default styles when no colors set', () => {
     const styles = component.getStyles();
     expect(styles.color).toBe('#292e35');
-    expect(styles['font-family']).toBe('Lato');
+    expect(styles['font-family']).toBe(GRAPH_FONTS.FAMILY_TITLE);
     expect(styles['text-align']).toBe('center');
   });
 
@@ -322,14 +323,14 @@ describe('DisplayGraphComponent', () => {
   it('should return default styles2 when no colors set', () => {
     const styles = component.getStyles2();
     expect(styles.color).toBe('#292e35');
-    expect(styles['font-family']).toBe('Lato');
+    expect(styles['font-family']).toBe(GRAPH_FONTS.FAMILY_TITLE);
     expect(styles['font-size']).toBe('0.875rem');
   });
 
   it('should return default styles3 when no colors set', () => {
     const styles = component.getStyles3();
     expect(styles.color).toBe('#292e35');
-    expect(styles['font-family']).toBe('Lato');
+    expect(styles['font-family']).toBe(GRAPH_FONTS.FAMILY_TITLE);
   });
 
   // ---------------------------
@@ -346,54 +347,54 @@ describe('DisplayGraphComponent', () => {
   });
 
   it('should toggle graph dropdown', () => {
-    component.showGraphDropdown = false;
+    component.showGraphDropdown.set(false);
     component.toggleGraphDropdown();
-    expect(component.showGraphDropdown).toBeTrue();
+    expect(component.showGraphDropdown()).toBeTrue();
 
     component.toggleGraphDropdown();
-    expect(component.showGraphDropdown).toBeFalse();
+    expect(component.showGraphDropdown()).toBeFalse();
   });
 
   it('should toggle axes dropdown', () => {
-    component['showAxesDropdown'] = false;
+    component['showAxesDropdown'].set(false);
     component.toggleAxesDropdown();
-    expect(component['showAxesDropdown']).toBeTrue();
+    expect(component['showAxesDropdown']()).toBeTrue();
 
     component.toggleAxesDropdown();
-    expect(component['showAxesDropdown']).toBeFalse();
+    expect(component['showAxesDropdown']()).toBeFalse();
   });
 
   it('should toggle palette dropdown', () => {
-    component['showPaletteDropdown'] = false;
+    component['showPaletteDropdown'].set(false);
     component.togglePaletteDropdown();
-    expect(component['showPaletteDropdown']).toBeTrue();
+    expect(component['showPaletteDropdown']()).toBeTrue();
 
     component.togglePaletteDropdown();
-    expect(component['showPaletteDropdown']).toBeFalse();
+    expect(component['showPaletteDropdown']()).toBeFalse();
   });
 
   it('should close all dropdowns', () => {
-    component.showGraphDropdown = true;
-    component['showPaletteDropdown'] = true;
-    component['showAxesDropdown'] = true;
+    component.showGraphDropdown.set(true);
+    component['showPaletteDropdown'].set(true);
+    component['showAxesDropdown'].set(true);
 
     component.closeAllDropdowns();
 
-    expect(component.showGraphDropdown).toBeFalse();
-    expect(component['showPaletteDropdown']).toBeFalse();
-    expect(component['showAxesDropdown']).toBeFalse();
+    expect(component.showGraphDropdown()).toBeFalse();
+    expect(component['showPaletteDropdown']()).toBeFalse();
+    expect(component['showAxesDropdown']()).toBeFalse();
   });
 
   it('should close dropdown', () => {
-    component.showGraphDropdown = true;
+    component.showGraphDropdown.set(true);
     component.closeDropdown();
-    expect(component.showGraphDropdown).toBeFalse();
+    expect(component.showGraphDropdown()).toBeFalse();
   });
 
   it('should close palette dropdown', () => {
-    component['showPaletteDropdown'] = true;
+    component['showPaletteDropdown'].set(true);
     component.closePaletteDropdown();
-    expect(component['showPaletteDropdown']).toBeFalse();
+    expect(component['showPaletteDropdown']()).toBeFalse();
   });
 
   // ---------------------------
@@ -401,9 +402,9 @@ describe('DisplayGraphComponent', () => {
   // ---------------------------
 
   it('should close graph dropdown on selectChartType', () => {
-    component.showGraphDropdown = true;
+    component.showGraphDropdown.set(true);
     component.selectChartType();
-    expect(component.showGraphDropdown).toBeFalse();
+    expect(component.showGraphDropdown()).toBeFalse();
   });
 
   // ---------------------------
@@ -575,10 +576,10 @@ describe('DisplayGraphComponent', () => {
   // ---------------------------
 
   it('should set chartPalette and close dropdown', () => {
-    component['showPaletteDropdown'] = true;
+    component['showPaletteDropdown'].set(true);
     component.applyTheme('Material');
     expect(component.chartPalette).toBe('Material');
-    expect(component['showPaletteDropdown']).toBeFalse();
+    expect(component['showPaletteDropdown']()).toBeFalse();
   });
 
   // ---------------------------
@@ -603,7 +604,7 @@ describe('DisplayGraphComponent', () => {
     component.changeGraph('Line');
 
     expect(component['options'].chartType).toBe('line');
-    expect(component.showGraphDropdown).toBeFalse();
+    expect(component.showGraphDropdown()).toBeFalse();
   });
 
   it('should map Bar to bar', () => {
@@ -1083,8 +1084,8 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should close all dropdowns', () => {
-      component['showGraphDropdown'] = true;
-      component['showPaletteDropdown'] = true;
+      component['showGraphDropdown'].set(true);
+      component['showPaletteDropdown'].set(true);
       spyOn(component, 'closeAllDropdowns').and.callThrough();
 
       component.openEditAxisModal();
@@ -1149,14 +1150,14 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should close all dropdowns', () => {
-      component['showGraphDropdown'] = true;
-      component['showPaletteDropdown'] = true;
+      component['showGraphDropdown'].set(true);
+      component['showPaletteDropdown'].set(true);
       spyOn(component, 'closeAllDropdowns').and.callThrough();
 
       component.openEditLegendsModal();
 
       expect(component.closeAllDropdowns).toHaveBeenCalled();
-      expect(component['showPaletteDropdown']).toBeFalse();
+      expect(component['showPaletteDropdown']()).toBeFalse();
     });
 
     it('should build legend items from chart', () => {
@@ -1509,22 +1510,22 @@ describe('DisplayGraphComponent', () => {
 
   describe('selectChartType', () => {
     it('should close graph dropdown', () => {
-      component.showGraphDropdown = true;
+      component.showGraphDropdown.set(true);
       component.selectChartType();
-      expect(component.showGraphDropdown).toBe(false);
+      expect(component.showGraphDropdown()).toBe(false);
     });
   });
 
   describe('changeGraph', () => {
     beforeEach(() => {
       component['options'] = mockPayload;
-      component.showGraphDropdown = true;
+      component.showGraphDropdown.set(true);
     });
 
     it('should map Bar to bar', () => {
       component.changeGraph('Bar');
       expect(component['options']?.chartType).toBe('bar');
-      expect(component.showGraphDropdown).toBe(false);
+      expect(component.showGraphDropdown()).toBe(false);
     });
 
     it('should map Line to line', () => {
@@ -1649,7 +1650,7 @@ describe('DisplayGraphComponent', () => {
       const styles = component.getStyles();
 
       expect(styles.color).toBe('#292e35');
-      expect(styles['font-family']).toBe('Lato');
+      expect(styles['font-family']).toBe(GRAPH_FONTS.FAMILY_TITLE);
     });
   });
 
@@ -1671,7 +1672,7 @@ describe('DisplayGraphComponent', () => {
       const styles = component.getStyles2();
 
       expect(styles.color).toBe('#292e35');
-      expect(styles['font-family']).toBe('Lato');
+      expect(styles['font-family']).toBe(GRAPH_FONTS.FAMILY_TITLE);
     });
   });
 
@@ -1693,7 +1694,7 @@ describe('DisplayGraphComponent', () => {
       const styles = component.getStyles3();
 
       expect(styles.color).toBe('#292e35');
-      expect(styles['font-family']).toBe('Lato');
+      expect(styles['font-family']).toBe(GRAPH_FONTS.FAMILY_TITLE);
     });
   });
 
@@ -1703,31 +1704,31 @@ describe('DisplayGraphComponent', () => {
 
   describe('closeAllDropdowns', () => {
     it('should close all dropdown states', () => {
-      component.showGraphDropdown = true;
-      component['showPaletteDropdown'] = true;
-      component['showAxesDropdown'] = true;
+      component.showGraphDropdown.set(true);
+      component['showPaletteDropdown'].set(true);
+      component['showAxesDropdown'].set(true);
 
       component.closeAllDropdowns();
 
-      expect(component.showGraphDropdown).toBe(false);
-      expect(component['showPaletteDropdown']).toBe(false);
-      expect(component['showAxesDropdown']).toBe(false);
+      expect(component.showGraphDropdown()).toBe(false);
+      expect(component['showPaletteDropdown']()).toBe(false);
+      expect(component['showAxesDropdown']()).toBe(false);
     });
   });
 
   describe('closeDropdown', () => {
     it('should close graph dropdown', () => {
-      component.showGraphDropdown = true;
+      component.showGraphDropdown.set(true);
       component.closeDropdown();
-      expect(component.showGraphDropdown).toBe(false);
+      expect(component.showGraphDropdown()).toBe(false);
     });
   });
 
   describe('closePaletteDropdown', () => {
     it('should close palette dropdown', () => {
-      component['showPaletteDropdown'] = true;
+      component['showPaletteDropdown'].set(true);
       component.closePaletteDropdown();
-      expect(component['showPaletteDropdown']).toBe(false);
+      expect(component['showPaletteDropdown']()).toBe(false);
     });
   });
 
@@ -2462,15 +2463,15 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should toggle palette dropdown', () => {
-      const initialState = component['showPaletteDropdown'];
+      const initialState = component['showPaletteDropdown']();
       component.togglePaletteDropdown();
-      expect(component['showPaletteDropdown']).toBe(!initialState);
+      expect(component['showPaletteDropdown']()).toBe(!initialState);
     });
 
     it('should close palette dropdown', () => {
-      component['showPaletteDropdown'] = true;
+      component['showPaletteDropdown'].set(true);
       component.closePaletteDropdown();
-      expect(component['showPaletteDropdown']).toBeFalse();
+      expect(component['showPaletteDropdown']()).toBeFalse();
     });
   });
 
@@ -4547,8 +4548,8 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should close all dropdowns', () => {
-      component['showGraphDropdown'] = true;
-      component['showPaletteDropdown'] = true;
+      component['showGraphDropdown'].set(true);
+      component['showPaletteDropdown'].set(true);
       spyOn(component, 'closeAllDropdowns').and.callThrough();
 
       component.openEditTitleModel();
@@ -4584,7 +4585,7 @@ describe('DisplayGraphComponent', () => {
 
       expect(component['editTitleModal'].initialData[0].titleText).toBe('');
       expect(component['editTitleModal'].initialData[0].textColor).toBe('#292e35');
-      expect(component['editTitleModal'].initialData[0].fontFamily).toBe('Lato');
+      expect(component['editTitleModal'].initialData[0].fontFamily).toBe(GRAPH_FONTS.FAMILY_TITLE);
     });
 
     it('should call modal ngOnInit', () => {
@@ -4753,12 +4754,12 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should close graph dropdown', () => {
-      component['showGraphDropdown'] = true;
+      component['showGraphDropdown'].set(true);
       spyOn<any>(component, 'loadChartDataSource');
 
       component.changeGraph('Area');
 
-      expect(component['showGraphDropdown']).toBeFalse();
+      expect(component['showGraphDropdown']()).toBeFalse();
     });
 
     it('should warn when no raw indicator data available', () => {
@@ -5198,7 +5199,7 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should initialize showPaletteDropdown as false', () => {
-      expect(component.showPaletteDropdown).toBe(false);
+      expect(component['showPaletteDropdown']()).toBe(false);
     });
 
     it('should initialize chartThemes sorted alphabetically', () => {

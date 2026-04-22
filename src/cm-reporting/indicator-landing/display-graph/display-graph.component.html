@@ -1,6 +1,6 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="d-flex flex-row fill-available position-relative">
-  <div class="flex-grow-1 d-flex flex-column graph-content-area" [class.with-sidebar]="showCrossTabSidebar">
+  <div class="flex-grow-1 d-flex flex-column graph-content-area" [class.with-sidebar]="showCrossTabSidebar()">
     <div class="container-fluid no-padding alloybody form-background pe-custom">
       <div class="d-flex flex-column pt-4 pb-1">
         <div class="d-flex align-items-center gap-2">
@@ -8,13 +8,13 @@
           <div class="details-btn-wrapper">
             <span
               class="details-trigger"
-              [class.details-trigger--active]="showDetailsPopup"
+              [class.details-trigger--active]="showDetailsPopup()"
               (click)="toggleDetailsPopup()"
             >
               <sympl-icon name="si-info-square" size="sm"></sympl-icon>
               Details
             </span>
-            @if (showDetailsPopup) {
+            @if (showDetailsPopup()) {
             <div class="details-popup">
               <div class="details-popup__arrow"></div>
               <div class="details-popup__row">
@@ -78,7 +78,7 @@
                 </sympl-icon-button>
 
                 <!-- GRAPH GALLERY DROPDOWN -->
-                <div [hidden]="!showGraphDropdown" class="palette-dropdown">
+                <div [hidden]="!showGraphDropdown()" class="palette-dropdown">
                   <div class="palette-scroll">
                     <div
                       *ngFor="let chart of dashboardService.chartTypes"
@@ -105,7 +105,7 @@
                 </sympl-icon-button>
 
                 <!-- PALETTE DROPDOWN  -->
-                <div [hidden]="!showPaletteDropdown" class="palette-dropdown">
+                <div [hidden]="!showPaletteDropdown()" class="palette-dropdown">
                   <div class="palette-scroll">
                     <div
                       *ngFor="let theme of chartThemes"
@@ -130,7 +130,7 @@
                 </sympl-icon-button>
 
                 <!-- AXES DROPDOWN -->
-                <div [hidden]="!showAxesDropdown" class="axes-dropdown">
+                <div [hidden]="!showAxesDropdown()" class="axes-dropdown">
                   <h5>Axes Settings</h5>
 
                   <div class="axis-section">
@@ -414,7 +414,7 @@
   </div>
 
   <!-- Crosstab Sidebar Area -->
-  <div class="graph-sidebar-area" [class.visible]="showCrossTabSidebar">
+  <div class="graph-sidebar-area" [class.visible]="showCrossTabSidebar()">
     <cm-app-crosstab-sidebar #crosstabSidebar></cm-app-crosstab-sidebar>
   </div>
 </div>
