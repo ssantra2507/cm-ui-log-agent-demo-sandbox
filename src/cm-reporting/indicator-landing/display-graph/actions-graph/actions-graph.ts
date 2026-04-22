@@ -287,8 +287,7 @@ export class ActionsGraphComponent {
     // Use Utilities.exportCSVFile for consistent CSV export
     const filename = `Book${ActionsGraphComponent.bookCounter++}.csv`;
     Utilities.exportCSVFile(csvData, filename);
-      Utilities.exportCSVFile(csvData, filename);
-   this.toastr.success(
+    this.toastr.success(
      'Your CSV file has been downloaded successfully.',
     'Download complete',
     { positionClass: 'toast-top-right' }
