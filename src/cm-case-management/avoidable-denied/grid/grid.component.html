@@ -312,11 +312,11 @@
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="10" class="text-center">{{ pTableParam?.emptyGridMessage }}</td>
+            <td colspan="10" class="text-center">{{ !pTableParam?.isLoading ? pTableParam?.emptyGridMessage : '' }}</td>
           </tr>
         </ng-template>
       </p-table>
-      @if(pTableParam?.pagination && pTableParam?.documentLength > 0) {
+      @if(pTableParam?.pagination && pTableParam?.documentLength > 0 && !pTableParam?.isLoading) {
       <sympl-paginator
         [current]="pTableParam?.currentPage"
         (paginate)="onPageChange($event)"
