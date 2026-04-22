@@ -297,7 +297,6 @@ export class ProfileDetailsComponent
   }
 
   private buildTableData(results: SmarTrackCompileCompileResults): void {
-    console.log('Compile results:', this.payload.NoofComparisonPeriods);
     this.profileTitle.set(results?.ProfileTitle || '');
 
     const newColumns = (results?.Labels || [])
