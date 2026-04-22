@@ -15,43 +15,14 @@ import { TableModule } from 'primeng/table';
 import { SortEvent } from 'primeng/api';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
-import { PillEntity } from 'src/cm-model/public-api';
+import {
+  DrilldownEncounter,
+  DrilldownNonPatient,
+  DrilldownSummary,
+  IndicatorDrilldownStorageEntity,
+} from 'src/cm-model/indicator-drilldown';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { PatientService } from 'src/cm-services/public-api';
-
-export interface DrilldownEncounter {
-  acctNumber: string;
-  mrn: string;
-  name: string;
-  encounterStart: string;
-  encounterEnd: string;
-  type: string;
-  facility: string;
-}
-
-export interface DrilldownNonPatient {
-  nonPatientId: string;
-  name: string;
-  eventDate: string;
-  dateOfBirth: string;
-  age: string;
-  sex: string;
-  homePhone: string;
-}
-
-export interface DrilldownSummary {
-  indicatorName: string;
-  startMonth: string;
-  endMonth: string;
-  trend: string;
-  facilities: string[];
-}
-
-export interface IndicatorDrilldownStorageEntity extends PillEntity {
-  activeTab: 'encounters' | 'nonPatient';
-  currentPage: number;
-  pageSize: number;
-}
 
 @Component({
   selector: 'cm-app-indicator-drilldown',
@@ -112,9 +83,10 @@ export class IndicatorDrilldownComponent extends OpenComponent<IndicatorDrilldow
   pagedEncounters: DrilldownEncounter[] = [];
   pagedNonPatients: DrilldownNonPatient[] = [];
 
-  get facilitiesDisplay(): string {
-    return this.summary.facilities.join(', ');
-  }
+  facilitiesDisplay: string = '';
+  totalEncounterPages: number = 0;
+  totalNonPatientPages: number = 0;
+  activeTotal: number = 0;
 
   constructor(
     openItemsService: OpenitemsService,
@@ -129,6 +101,7 @@ export class IndicatorDrilldownComponent extends OpenComponent<IndicatorDrilldow
 
   ngOnInit(): void {
     this.patientService.clearPatient();
+    this.facilitiesDisplay = this.summary.facilities.join(', ');
     this.initializePageTracking();
     this.loadPageData();
   }
@@ -211,18 +184,6 @@ export class IndicatorDrilldownComponent extends OpenComponent<IndicatorDrilldow
     console.log('Load help document');
   }
 
-  get totalEncounterPages(): number {
-    return Math.ceil(this.encounters.length / this.pageSize);
-  }
-
-  get totalNonPatientPages(): number {
-    return Math.ceil(this.nonPatients.length / this.pageSize);
-  }
-
-  get activeTotal(): number {
-    return this.activeTab === 'encounters' ? this.encounters.length : this.nonPatients.length;
-  }
-
   onPageChange(event: CustomEvent<SymplPaginationEvent>): void {
     this.currentPage = event.detail.page;
     this.pageSize = event.detail.pageSize;
@@ -242,5 +203,8 @@ export class IndicatorDrilldownComponent extends OpenComponent<IndicatorDrilldow
     const end = start + this.pageSize;
     this.pagedEncounters = this.encounters.slice(start, end);
     this.pagedNonPatients = this.nonPatients.slice(start, end);
+    this.totalEncounterPages = Math.ceil(this.encounters.length / this.pageSize);
+    this.totalNonPatientPages = Math.ceil(this.nonPatients.length / this.pageSize);
+    this.activeTotal = this.activeTab === 'encounters' ? this.encounters.length : this.nonPatients.length;
   }
 }
