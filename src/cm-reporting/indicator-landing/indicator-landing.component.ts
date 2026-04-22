@@ -692,11 +692,12 @@ export class IndicatorLandingComponent
           payload.CurrentTypeOID = viewContext.dropdownItems[0].OID;
         }
 
+        const ts = Date.now();
         const pillParams: PillParameter = {
           Name: 'Profile',
           Description: profile.profile?.Name || '',
-          Route: `/reporting/display-profile/${this.functionCode}/${profileOID || 0}`,
-          componentKey: `INDICATOR_PROFILE|${profileOID || 0}`,
+          Route: `/reporting/display-profile/${this.functionCode}/${profileOID || 0}/${ts}`,
+          componentKey: `INDICATOR_PROFILE|${profileOID || 0}|${ts}`,
         };
 
         this.saveDataToSessionStorage();
