@@ -2353,20 +2353,34 @@ export class DisplayGraphComponent
     }
 
     // Convert indicators to crosstab format for display in sidebar (using PROVIDER type)
-    const indicatorForProviders = this.rawIndicatorData.map((indData, index) => ({
-      CrossTabVar: {
-        OID: indData.Indicator?.OID || index,
-        Name: indData.Indicator?.Name || `Indicator ${index + 1}`,
-        Code: indData.Indicator?.Code || '',
-      },
-      CrossTabDict: null,
-      CrossTabDictNumber: null,
-      CrossTabType: 'PROVIDER',
-      CrossTabEntries: [],
-      CrossTabCount: (indData.Providers?.length || 0).toString(),
-      CrossTabSetItems: null,
-      isSelected: false,
-    }));
+    const indicatorForProviders = this.rawIndicatorData.map((indData, index) => {
+      // Include facility name if available to distinguish duplicate indicators
+      const indicatorName = indData.Indicator?.Name || `Indicator ${index + 1}`;
+      let displayName = indicatorName;
+
+      if (indData.Facility?.Name) {
+        // Specific facility selected
+        displayName = `${indicatorName} (${indData.Facility.Name})`;
+      } else if (this.options?.allFacilitiesSelected || this.options?.Facilities?.AllFacilities) {
+        // All facilities selected
+        displayName = `${indicatorName} (All Facilities)`;
+      }
+
+      return {
+        CrossTabVar: {
+          OID: indData.Indicator?.OID || index,
+          Name: displayName,
+          Code: indData.Indicator?.Code || '',
+        },
+        CrossTabDict: null,
+        CrossTabDictNumber: null,
+        CrossTabType: 'PROVIDER',
+        CrossTabEntries: [],
+        CrossTabCount: (indData.Providers?.length || 0).toString(),
+        CrossTabSetItems: null,
+        isSelected: false,
+      };
+    });
 
     // Use setTimeout to ensure proper state transition
     setTimeout(() => {
@@ -2421,20 +2435,34 @@ export class DisplayGraphComponent
     }
 
     // Convert indicators to crosstab format for display in sidebar
-    const indicatorCrossTabs = this.rawIndicatorData.map((indData, index) => ({
-      CrossTabVar: {
-        OID: indData.Indicator?.OID || index,
-        Name: indData.Indicator?.Name || `Indicator ${index + 1}`,
-        Code: indData.Indicator?.Code || '',
-      },
-      CrossTabDict: null,
-      CrossTabDictNumber: null,
-      CrossTabType: 'INDICATOR',
-      CrossTabEntries: [],
-      CrossTabCount: (indData.CrossTabValues?.length || 0).toString(),
-      CrossTabSetItems: null,
-      isSelected: false,
-    }));
+    const indicatorCrossTabs = this.rawIndicatorData.map((indData, index) => {
+      // Include facility name if available to distinguish duplicate indicators
+      const indicatorName = indData.Indicator?.Name || `Indicator ${index + 1}`;
+      let displayName = indicatorName;
+
+      if (indData.Facility?.Name) {
+        // Specific facility selected
+        displayName = `${indicatorName} (${indData.Facility.Name})`;
+      } else if (this.options?.allFacilitiesSelected || this.options?.Facilities?.AllFacilities) {
+        // All facilities selected
+        displayName = `${indicatorName} (All Facilities)`;
+      }
+
+      return {
+        CrossTabVar: {
+          OID: indData.Indicator?.OID || index,
+          Name: displayName,
+          Code: indData.Indicator?.Code || '',
+        },
+        CrossTabDict: null,
+        CrossTabDictNumber: null,
+        CrossTabType: 'INDICATOR',
+        CrossTabEntries: [],
+        CrossTabCount: (indData.CrossTabValues?.length || 0).toString(),
+        CrossTabSetItems: null,
+        isSelected: false,
+      };
+    });
 
     // Use setTimeout to ensure proper state transition
     setTimeout(() => {
@@ -2482,6 +2510,11 @@ export class DisplayGraphComponent
       return;
     }
 
+    // Get the formatted indicator name from the sidebar's crossTabs
+    const crossTabDetails = this.sidebarService.crossTabDetails.value;
+    const selectedCrossTab = crossTabDetails?.crossTabs?.find((ct) => ct.CrossTabVar?.OID === selectedIndicatorOID);
+    const formattedIndicatorName = selectedCrossTab?.CrossTabVar?.Name || indicatorData.Indicator?.Name || '';
+
     // Extract provider items from the API response
     const providerItems: Array<{ Value: string; Count: number; OID?: number }> = [];
     indicatorData.Providers.forEach((provider) => {
@@ -2507,11 +2540,11 @@ export class DisplayGraphComponent
     // Wait for ViewChild to be available, then load data
     setTimeout(() => {
       if (this.crosstabSidebar) {
-        // Store indicator data and provider var details
+        // Store indicator data and provider var details with formatted name
         this.crosstabSidebar.selectedIndicatorData = {
           ProviderVar: providerVar,
           indicatorOID: indicatorData.Indicator?.OID || 0,
-          indicatorName: indicatorData.Indicator?.Name || '',
+          indicatorName: formattedIndicatorName,
         };
 
         // Update crossTabData in sidebar for graph details
@@ -2544,6 +2577,11 @@ export class DisplayGraphComponent
       return;
     }
 
+    // Get the formatted indicator name from the sidebar's crossTabs
+    const crossTabDetails = this.sidebarService.crossTabDetails.value;
+    const selectedCrossTab = crossTabDetails?.crossTabs?.find((ct) => ct.CrossTabVar?.OID === selectedIndicatorOID);
+    const formattedIndicatorName = selectedCrossTab?.CrossTabVar?.Name || indicatorData.Indicator?.Name || '';
+
     // Extract crosstab items for the selected indicator
     const crosstabItems: Array<{ Value: string; Count: number; OID?: number }> = [];
     indicatorData.CrossTabValues.forEach((crossTabValue) => {
@@ -2572,11 +2610,11 @@ export class DisplayGraphComponent
     // Wait for ViewChild to be available, then load data
     setTimeout(() => {
       if (this.crosstabSidebar) {
-        // Store indicator data and graph details
+        // Store indicator data and graph details with formatted name
         this.crosstabSidebar.selectedIndicatorData = {
           CrossTabVar: crossTabVar,
           indicatorOID: indicatorData.Indicator?.OID || 0,
-          indicatorName: indicatorData.Indicator?.Name || '',
+          indicatorName: formattedIndicatorName,
         };
 
         // Update crossTabData in sidebar for graph details
