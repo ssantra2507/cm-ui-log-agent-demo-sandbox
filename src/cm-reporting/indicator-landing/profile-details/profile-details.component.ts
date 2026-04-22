@@ -467,9 +467,9 @@ export class ProfileDetailsComponent
     }
     this.selectedCell.set({ rowIndex, colLabel });
 
-    // Skip drill-down for Period Total, Bench Mark, Service, Specialty columns
-    const upper = colLabel.toUpperCase();
-    if (upper === 'PERIOD TOTAL' || upper === 'BENCH MARK' || upper.indexOf('SPEC') > -1 || upper.indexOf('SERV') > -1) {
+    // Skip drill-down for non-date columns
+    const EXCLUDED_COLUMNS = ['PERIOD TOTAL', 'BENCH MARK', 'SERVICE', 'SPECIALTY'];
+    if (EXCLUDED_COLUMNS.includes(colLabel.toUpperCase())) {
       return;
     }
 
