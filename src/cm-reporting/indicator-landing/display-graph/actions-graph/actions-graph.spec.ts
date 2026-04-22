@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActionsGraphComponent } from './actions-graph';
 import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { ToastrService } from 'ngx-toastr';
 
 describe('ActionsGraphComponent', () => {
   let component: ActionsGraphComponent;
@@ -11,41 +12,30 @@ describe('ActionsGraphComponent', () => {
   const mockIndicator2: DictTerm = { OID: 2, Name: 'Test Indicator 2', Code: 'TI2' };
   const mockFacility1: DictTerm = { OID: 10, Name: 'Facility A', Code: 'FA' };
   const mockFacility2: DictTerm = { OID: 20, Name: 'Facility B', Code: 'FB' };
+   let mockToastrService: jasmine.SpyObj<ToastrService>;
 
   const mockRawIndicatorData: SmarTrackCompileGINDIndicator[] = [
     {
       Indicator: mockIndicator1,
       Facility: mockFacility1,
-      Labels: [
-        { Label: 'Jan 2023' },
-        { Label: 'Feb 2023' },
-        { Label: 'Mar 2023' }
-      ],
-      Values: [
-        { Value: '10' },
-        { Value: '20' },
-        { Value: '30' }
-      ]
+      Labels: [{ Label: 'Jan 2023' }, { Label: 'Feb 2023' }, { Label: 'Mar 2023' }],
+      Values: [{ Value: '10' }, { Value: '20' }, { Value: '30' }],
     },
     {
       Indicator: mockIndicator1,
       Facility: mockFacility2,
-      Labels: [
-        { Label: 'Jan 2023' },
-        { Label: 'Feb 2023' },
-        { Label: 'Mar 2023' }
-      ],
-      Values: [
-        { Value: '15' },
-        { Value: '25' },
-        { Value: '35' }
-      ]
-    }
+      Labels: [{ Label: 'Jan 2023' }, { Label: 'Feb 2023' }, { Label: 'Mar 2023' }],
+      Values: [{ Value: '15' }, { Value: '25' }, { Value: '35' }],
+    },
   ];
 
   beforeEach(async () => {
+     mockToastrService = jasmine.createSpyObj('ToastrService', ['success', 'error', 'warning', 'info']);
     await TestBed.configureTestingModule({
       imports: [ActionsGraphComponent],
+       providers: [
+        { provide: ToastrService, useValue: mockToastrService }
+      ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(ActionsGraphComponent);
@@ -102,6 +92,24 @@ describe('ActionsGraphComponent', () => {
       component.graphHeaderTitle = 'Test Graph Title';
       expect(component.graphHeaderTitle).toBe('Test Graph Title');
     });
+
+    it('should have default isCrosstabGraph as false', () => {
+      expect(component.isCrosstabGraph).toBe(false);
+    });
+
+    it('should accept isCrosstabGraph input', () => {
+      component.isCrosstabGraph = true;
+      expect(component.isCrosstabGraph).toBe(true);
+    });
+
+    it('should have default isProviderGraph as false', () => {
+      expect(component.isProviderGraph).toBe(false);
+    });
+
+    it('should accept isProviderGraph input', () => {
+      component.isProviderGraph = true;
+      expect(component.isProviderGraph).toBe(true);
+    });
   });
 
   describe('exportToCSV', () => {
@@ -135,15 +143,9 @@ describe('ActionsGraphComponent', () => {
           {
             Indicator: mockIndicator1,
             Facility: undefined,
-            Labels: [
-              { Label: 'Jan 2023' },
-              { Label: 'Feb 2023' }
-            ],
-            Values: [
-              { Value: '100' },
-              { Value: '200' }
-            ]
-          }
+            Labels: [{ Label: 'Jan 2023' }, { Label: 'Feb 2023' }],
+            Values: [{ Value: '100' }, { Value: '200' }],
+          },
         ];
       });
 
@@ -267,14 +269,14 @@ describe('ActionsGraphComponent', () => {
             Indicator: mockIndicator1,
             Facility: mockFacility1,
             Labels: [{ Label: 'Jan 2023' }, { Label: 'Feb 2023' }],
-            Values: [{ Value: '10' }, { Value: '20' }]
+            Values: [{ Value: '10' }, { Value: '20' }],
           },
           {
             Indicator: mockIndicator2,
             Facility: mockFacility1,
             Labels: [{ Label: 'Jan 2023' }, { Label: 'Feb 2023' }],
-            Values: [{ Value: '30' }, { Value: '40' }]
-          }
+            Values: [{ Value: '30' }, { Value: '40' }],
+          },
         ];
       });
 
@@ -320,14 +322,14 @@ describe('ActionsGraphComponent', () => {
             Indicator: mockIndicator1,
             Facility: undefined,
             Labels: [{ Label: 'Jan 2023' }, { Label: 'Feb 2023' }, { Label: 'Mar 2023' }],
-            Values: [{ Value: '50' }, { Value: '60' }, { Value: '70' }]
+            Values: [{ Value: '50' }, { Value: '60' }, { Value: '70' }],
           },
           {
             Indicator: mockIndicator1,
             Facility: undefined,
             Labels: [{ Label: 'Jan 2024' }, { Label: 'Feb 2024' }, { Label: 'Mar 2024' }],
-            Values: [{ Value: '80' }, { Value: '90' }, { Value: '100' }]
-          }
+            Values: [{ Value: '80' }, { Value: '90' }, { Value: '100' }],
+          },
         ];
       });
 
@@ -386,14 +388,14 @@ describe('ActionsGraphComponent', () => {
             Indicator: mockIndicator1,
             Facility: undefined,
             Labels: [{ Label: 'Jan 2023' }, { Label: 'Feb 2023' }],
-            Values: [{ Value: '50' }, { Value: '60' }]
+            Values: [{ Value: '50' }, { Value: '60' }],
           },
           {
             Indicator: mockIndicator2,
             Facility: undefined,
             Labels: [{ Label: 'Jan 2023' }, { Label: 'Feb 2023' }],
-            Values: [{ Value: '70' }, { Value: '80' }]
-          }
+            Values: [{ Value: '70' }, { Value: '80' }],
+          },
         ];
       });
 
@@ -435,8 +437,8 @@ describe('ActionsGraphComponent', () => {
             Indicator: mockIndicator1,
             Facility: mockFacility1,
             Labels: [],
-            Values: []
-          }
+            Values: [],
+          },
         ];
         component.indicators = [mockIndicator1];
         component.facilities = [mockFacility1];
@@ -450,8 +452,8 @@ describe('ActionsGraphComponent', () => {
             Indicator: mockIndicator1,
             Facility: mockFacility1,
             Labels: [{ Label: 'Jan 2023' }],
-            Values: [{ Value: null }]
-          }
+            Values: [{ Value: null }],
+          },
         ];
         component.indicators = [mockIndicator1];
         component.facilities = [mockFacility1];
@@ -465,8 +467,8 @@ describe('ActionsGraphComponent', () => {
             Indicator: { OID: 1, Name: undefined, Code: 'X' },
             Facility: mockFacility1,
             Labels: [{ Label: 'Jan 2023' }],
-            Values: [{ Value: '10' }]
-          }
+            Values: [{ Value: '10' }],
+          },
         ];
         component.indicators = [mockIndicator1];
         component.facilities = [mockFacility1];
@@ -480,8 +482,8 @@ describe('ActionsGraphComponent', () => {
             Indicator: mockIndicator1,
             Facility: mockFacility1,
             Labels: [{ Label: 'Invalid Date' }],
-            Values: [{ Value: '10' }]
-          }
+            Values: [{ Value: '10' }],
+          },
         ];
         component.indicators = [mockIndicator1];
         component.facilities = [mockFacility1];
@@ -489,7 +491,6 @@ describe('ActionsGraphComponent', () => {
         expect(() => component.exportToCSV()).not.toThrow();
       });
     });
-    
   });
 
   describe('exportNoteControl', () => {
@@ -509,7 +510,6 @@ describe('ActionsGraphComponent', () => {
       expect(component.exportNoteControl.value).toBe('');
     });
   });
-  
 
   // ---------------------------
   // NOTES TOOLTIP VISIBILITY
@@ -549,7 +549,7 @@ describe('ActionsGraphComponent', () => {
       document.body.removeChild(outsideElement);
     });
 
-     it('should keep notes tooltip open when clicking inside the notes-tooltip-wrapper', () => {
+    it('should keep notes tooltip open when clicking inside the notes-tooltip-wrapper', () => {
       component.showNotesTooltip.set(true);
 
       // Spy on querySelector to return a mock wrapper
@@ -583,7 +583,6 @@ describe('ActionsGraphComponent', () => {
 
       expect(component.showNotesTooltip()).toBeFalse();
       document.body.removeChild(outsideElement);
-
     });
   });
 
@@ -618,8 +617,8 @@ describe('ActionsGraphComponent', () => {
           Indicator: mockIndicator1,
           Facility: undefined,
           Labels: [{ Label: 'Jan 2023' }],
-          Values: [{ Value: '10' }]
-        }
+          Values: [{ Value: '10' }],
+        },
       ];
 
       component.exportToTextDelimited();
@@ -637,8 +636,8 @@ describe('ActionsGraphComponent', () => {
           Indicator: mockIndicator1,
           Facility: undefined,
           Labels: [{ Label: 'Jan 2023' }],
-          Values: [{ Value: '10' }]
-        }
+          Values: [{ Value: '10' }],
+        },
       ];
 
       component.exportToTextDelimited();
@@ -659,8 +658,8 @@ describe('ActionsGraphComponent', () => {
           Indicator: mockIndicator1,
           Facility: undefined,
           Labels: [{ Label: 'Jan 2023' }, { Label: 'Feb 2023' }],
-          Values: [{ Value: '10' }, { Value: '20' }]
-        }
+          Values: [{ Value: '10' }, { Value: '20' }],
+        },
       ];
 
       component.exportToTextDelimited();
@@ -680,8 +679,8 @@ describe('ActionsGraphComponent', () => {
           Indicator: mockIndicator1,
           Facility: undefined,
           Labels: [{ Label: 'Jan 2023' }],
-          Values: [{ Value: '10' }]
-        }
+          Values: [{ Value: '10' }],
+        },
       ];
 
       expect(() => component.exportToTextDelimited()).not.toThrow();

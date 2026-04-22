@@ -1221,23 +1221,71 @@ describe('DocumentListComponent', () => {
       expect(Filefunctions.prototype.AttachFile).not.toHaveBeenCalled();
     });
 
-    it('should call AttachFile with correct params when form exists', () => {
-      spyOn(Filefunctions.prototype, 'AttachFile');
-      const group = fb.group({ DocumentName: ['TestDoc'], Files: fb.array([]) });
-      spyOn(component as any, 'getCurrentRowForm').and.returnValue(group);
-      component.currentIndex = 1;
-      component.AttachFiles();
-      expect(Filefunctions.prototype.AttachFile).toHaveBeenCalledWith(
-        group,
-        component.attachModalRef,
-        component.isInquiryMode,
-        'TestDoc',
-        jasmine.any(Object),
-        [],
-        false,
-        false,
-        1
-      );
+    const testCases = [
+      {
+        description: 'should call AttachFile with correct params when form exists',
+        isDocListUtility: false,
+        isInquiryMode: false,
+        isInquiryOnly: false,
+        expectedDisabled: false,
+      },
+      {
+        description: 'should pass true when isDocListUtility and IsInquiryOnly is true',
+        isDocListUtility: true,
+        isInquiryMode: false,
+        isInquiryOnly: true,
+        expectedDisabled: true,
+      },
+      {
+        description: 'should pass false when isDocListUtility is false even if IsInquiryOnly is true',
+        isDocListUtility: false,
+        isInquiryMode: false,
+        isInquiryOnly: true,
+        expectedDisabled: false,
+      },
+      {
+        description: 'should pass false when isDocListUtility is true but IsInquiryOnly is false',
+        isDocListUtility: true,
+        isInquiryMode: false,
+        isInquiryOnly: false,
+        expectedDisabled: false,
+      },
+      {
+        description: 'should pass true when isInquiryMode is true regardless of IsInquiryOnly',
+        isDocListUtility: true,
+        isInquiryMode: true,
+        isInquiryOnly: false,
+        expectedDisabled: true,
+      },
+    ];
+
+    testCases.forEach(({ description, isDocListUtility, isInquiryMode, isInquiryOnly, expectedDisabled }) => {
+      it(description, () => {
+        spyOn(Filefunctions.prototype, 'AttachFile');
+        const group = fb.group({
+          DocumentName: ['TestDoc'],
+          Files: fb.array([]),
+          IsInquiryOnly: [isInquiryOnly],
+        });
+        spyOn(component as any, 'getCurrentRowForm').and.returnValue(group);
+        component.isDocListUtility = isDocListUtility;
+        component.isInquiryMode = isInquiryMode;
+        component.currentIndex = 1;
+
+        component.AttachFiles();
+
+        expect(Filefunctions.prototype.AttachFile).toHaveBeenCalledWith(
+          group,
+          component.attachModalRef,
+          expectedDisabled,
+          'TestDoc',
+          jasmine.any(Object),
+          [],
+          false,
+          false,
+          1
+        );
+      });
     });
   });
 
@@ -1573,6 +1621,32 @@ describe('DocumentListComponent', () => {
       expect(formArray.length).toBe(2);
       expect(formArray.at(0).get('FieldID').value).toBe(0);
       expect(formArray.at(1).get('FieldID').value).toBe(1);
+    });
+
+    [
+      { description: 'should add IsInquiryOnly field with true value when item has IsInquiryOnly', isInquiryOnly: true, expected: true },
+      { description: 'should add IsInquiryOnly field with false value when item has IsInquiryOnly false', isInquiryOnly: false, expected: false },
+      { description: 'should default IsInquiryOnly to false when item does not have IsInquiryOnly', isInquiryOnly: undefined, expected: false },
+    ].forEach(({ description, isInquiryOnly, expected }) => {
+      it(description, () => {
+        component.theForm = new FormArray([]) as unknown as FormGroup;
+        const item: any = {
+          Document: { Name: 'Doc1' },
+          SentDate: '2024-01-01',
+          SentBy: 'User1',
+          Comment: 'Test',
+          OID: 100,
+          Files: [],
+          KeyData: 'key1',
+          FunctionCode: 'FC1',
+        };
+        if (isInquiryOnly !== undefined) {
+          item.IsInquiryOnly = isInquiryOnly;
+        }
+        component['createFormArrayFromItems']([item]);
+        const formArray = component.theForm as unknown as FormArray;
+        expect(formArray.at(0).get('IsInquiryOnly').value).toBe(expected);
+      });
     });
   });
 

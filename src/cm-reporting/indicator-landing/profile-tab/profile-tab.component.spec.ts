@@ -11,6 +11,7 @@ import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 
 // Mock Services
@@ -25,6 +26,10 @@ const mockBsModalService = {
   show: jasmine.createSpy('show'),
   onHide: new Subject<void>(),
   onHidden: new Subject<void>(),
+};
+
+const mockToastService = {
+  genericToast: jasmine.createSpy('genericToast'),
 };
 
 describe('ProfileTabComponent', () => {
@@ -89,6 +94,7 @@ describe('ProfileTabComponent', () => {
         { provide: AuthenticationService, useValue: mockAuthService },
         { provide: BsModalService, useValue: mockBsModalService },
         { provide: BsModalRef, useValue: {} },
+        { provide: ToastNotificationService, useValue: mockToastService },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     })
@@ -155,6 +161,31 @@ describe('ProfileTabComponent', () => {
       expect(config.containerClass).toBe('theme-default');
       expect(config.dateInputFormat).toBe('MM/YYYY');
       expect(config.minMode).toBe('month');
+    });
+  });
+
+  describe('ngOnInit', () => {
+    it('should set userOID from authservice', () => {
+      component.ngOnInit();
+
+      expect(component.userOID).toBe(1);
+      expect(mockAuthService.getUser).toHaveBeenCalled();
+    });
+
+    it('should set lookupID from sessionStorage MidasUser', () => {
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({ SessionID: 'ABC123' }));
+
+      component.ngOnInit();
+
+      expect(component.lookupID).toBe('ABC123');
+    });
+
+    it('should handle missing MidasUser in sessionStorage', () => {
+      spyOn(sessionStorage, 'getItem').and.returnValue(null);
+
+      component.ngOnInit();
+
+      expect(component.lookupID).toBeUndefined();
     });
   });
 
@@ -452,6 +483,95 @@ describe('ProfileTabComponent', () => {
 
       expect(component.disableNumberofComaprison).toBe(true);
     });
+
+    it('should mark specialty as touched when switching to Specialty with submittedIPForm', () => {
+      component.submittedIPForm = true;
+      const specialtyControl = component.theForm.get('specialty');
+      spyOn(specialtyControl, 'markAsTouched');
+      spyOn(specialtyControl, 'updateValueAndValidity');
+
+      component.valueChanged({ detail: 'Specialty' });
+
+      expect(specialtyControl.markAsTouched).toHaveBeenCalled();
+      expect(specialtyControl.updateValueAndValidity).toHaveBeenCalled();
+    });
+
+    it('should mark service as touched when switching to Service with submittedIPForm', () => {
+      component.submittedIPForm = true;
+      const serviceControl = component.theForm.get('services');
+      spyOn(serviceControl, 'markAsTouched');
+      spyOn(serviceControl, 'updateValueAndValidity');
+
+      component.valueChanged({ detail: 'Service' });
+
+      expect(serviceControl.markAsTouched).toHaveBeenCalled();
+      expect(serviceControl.updateValueAndValidity).toHaveBeenCalled();
+    });
+
+    it('should mark both specialty and service as touched when switching to Provider Group with submittedIPForm', () => {
+      component.submittedIPForm = true;
+      const specialtyControl = component.theForm.get('specialty');
+      const serviceControl = component.theForm.get('services');
+      spyOn(specialtyControl, 'markAsTouched');
+      spyOn(serviceControl, 'markAsTouched');
+
+      component.valueChanged({ detail: 'Provider Group' });
+
+      expect(specialtyControl.markAsTouched).toHaveBeenCalled();
+      expect(serviceControl.markAsTouched).toHaveBeenCalled();
+    });
+
+    it('should not mark controls as touched when submittedIPForm is false', () => {
+      component.submittedIPForm = false;
+      const specialtyControl = component.theForm.get('specialty');
+      const serviceControl = component.theForm.get('services');
+      spyOn(specialtyControl, 'markAsTouched');
+      spyOn(serviceControl, 'markAsTouched');
+
+      component.valueChanged({ detail: 'Service' });
+
+      expect(specialtyControl.markAsTouched).not.toHaveBeenCalled();
+      expect(serviceControl.markAsTouched).not.toHaveBeenCalled();
+    });
+
+    it('should clear errors on specialty and service when switching to Provider', () => {
+      const specialtyControl = component.theForm.get('specialty');
+      const serviceControl = component.theForm.get('services');
+      spyOn(specialtyControl, 'setErrors');
+      spyOn(serviceControl, 'setErrors');
+      spyOn(specialtyControl, 'markAsUntouched');
+      spyOn(serviceControl, 'markAsUntouched');
+
+      component.valueChanged({ detail: 'Provider' });
+
+      expect(specialtyControl.setErrors).toHaveBeenCalledWith(null);
+      expect(serviceControl.setErrors).toHaveBeenCalledWith(null);
+      expect(specialtyControl.markAsUntouched).toHaveBeenCalled();
+      expect(serviceControl.markAsUntouched).toHaveBeenCalled();
+    });
+
+    it('should clear cross-tab sidebar when switching to non-Total profile type', () => {
+      component.valueChanged({ detail: 'Service' });
+
+      expect(mockSidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
+      expect(mockSidebarService.setCrossTabDetails).toHaveBeenCalledWith(null);
+      expect((mockSidebarService as any).crossTabCheckedCount()).toBe(0);
+      expect(component.hasCrossTabVariables).toBeFalse();
+    });
+
+    it('should call profileChange when switching to Total with profile selected', () => {
+      component.selectedProfileOID = 456;
+      component.theForm.get('profile')?.setValue({ Code: 'P1', Name: 'Profile 1' });
+      spyOn(component, 'profileChange');
+
+      component.valueChanged({ detail: 'Total' });
+
+      expect(component.profileChange).toHaveBeenCalledWith({
+        Code: 'P1',
+        Name: 'Profile 1',
+        OID: 456,
+      });
+    });
   });
 
   describe('validationError', () => {
@@ -566,14 +686,31 @@ describe('ProfileTabComponent', () => {
       expect(component.theForm.get('selectAllFacilitiesCheckBox')?.disabled).toBe(false);
     });
 
+    it('should call detectChanges after profile check resolves with true', () => {
+      mockIndicatorService.smarTrackCompileProfileCheck.and.returnValue(of(true) as any);
+      mockChangeDetectorRef.detectChanges.calls.reset();
+
+      component.profileChange(mockProfile);
+
+      expect(mockChangeDetectorRef.detectChanges).toHaveBeenCalled();
+    });
+
+    it('should call detectChanges after profile check resolves with false', () => {
+      mockIndicatorService.smarTrackCompileProfileCheck.and.returnValue(of(false) as any);
+      mockChangeDetectorRef.detectChanges.calls.reset();
+
+      component.profileChange(mockProfile);
+
+      expect(mockChangeDetectorRef.detectChanges).toHaveBeenCalled();
+    });
+
     it('should handle profile check error', () => {
-      spyOn(console, 'error');
       const error = new Error('API Error');
       mockIndicatorService.smarTrackCompileProfileCheck.and.returnValue(throwError(() => error));
 
       component.profileChange(mockProfile);
 
-      expect(console.error).toHaveBeenCalledWith('Something went wrong while validating the profile.', error);
+      expect(mockToastService.genericToast).toHaveBeenCalledWith('Error', 'Something went wrong while validating the profile.', 'error');
     });
 
     it('should reset sidebar state when OID is 0', () => {
@@ -603,6 +740,49 @@ describe('ProfileTabComponent', () => {
       component.profileChange(mockProfile);
 
       expect(mockChangeDetectorRef.detectChanges).toHaveBeenCalled();
+    });
+
+    it('should preserve existing cross-tab data when returning to the same profile', () => {
+      const existingData = {
+        profileOID: 123,
+        crossTabs: [{ CrossTabVar: { OID: 1 } }],
+        profileName: 'Test Profile',
+        checkedCount: 1,
+        componentState: { some: 'state' },
+      };
+      (mockSidebarService as any).crossTabDetails = new BehaviorSubject(existingData);
+
+      component.profileChange(mockProfile);
+
+      // Should NOT call setCrossTabDetails since data is preserved
+      expect(mockSidebarService.setCrossTabDetails).not.toHaveBeenCalledWith(null);
+      expect(component.hasCrossTabVariables).toBeTrue();
+    });
+
+    it('should clear cross-tab data when profile is actually changing and no saved state', () => {
+      component.selectedProfileOID = 999;
+      (mockSidebarService as any).crossTabDetails = new BehaviorSubject(null);
+
+      component.profileChange(mockProfile);
+
+      expect(mockSidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
+      expect(mockSidebarService.setCrossTabDetails).toHaveBeenCalledWith(null);
+    });
+
+    it('should not disable facility control when allFacilities checkbox is already checked', () => {
+      component.restrictionData = {
+        mbSingleFacility: false,
+        mbHasSecurityForAllFacilities: true,
+      };
+      component.theForm.get('selectAllFacilitiesCheckBox')?.setValue(true);
+      mockIndicatorService.smarTrackCompileProfileCheck.and.returnValue(of(false) as any);
+      spyOn(component.selectAllToggle, 'emit');
+
+      component.profileChange(mockProfile);
+
+      // When facilityControl.value is truthy, updateFacilityCOntrol should NOT be called
+      expect(component.selectAllToggle.emit).not.toHaveBeenCalled();
+      expect(component.theForm.get('selectAllFacilitiesCheckBox')?.disabled).toBe(false);
     });
   });
 
@@ -784,6 +964,26 @@ describe('ProfileTabComponent', () => {
       component.profileChange(mockProfile);
 
       expect(mockIndicatorService.smarTrackCompileProfileCheck).toHaveBeenCalledWith(123);
+    });
+
+    it('should unsubscribe all subscriptions on ngOnDestroy', () => {
+      spyOn(component.subSink, 'unsubscribe');
+
+      component.ngOnDestroy();
+
+      expect(component.subSink.unsubscribe).toHaveBeenCalled();
+    });
+  });
+
+  describe('resetCrosstabState', () => {
+    it('should reset selectedProfileOID and hasCrossTabVariables', () => {
+      component.selectedProfileOID = 123;
+      component.hasCrossTabVariables = true;
+
+      component.resetCrosstabState();
+
+      expect(component.selectedProfileOID).toBeNull();
+      expect(component.hasCrossTabVariables).toBeFalse();
     });
   });
 

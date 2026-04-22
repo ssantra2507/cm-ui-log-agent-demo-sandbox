@@ -19,7 +19,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { UntypedFormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule } from 'ngx-spinner';
-import { map, Observable, tap } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
@@ -29,6 +29,7 @@ import { SubSink } from 'subsink';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 export interface FacilityDto {
   OID: number;
@@ -47,6 +48,7 @@ export interface FacilityDto {
   styleUrl: './profile-tab.component.scss',
 })
 export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
+  private toastService = inject(ToastNotificationService);
   public subSink = new SubSink();
   @Input({ required: true }) theForm!: UntypedFormGroup;
   @Input() trendOptions: ISymplDropdownOption[] = [];
@@ -304,11 +306,19 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     }
 
     if (!shouldPreserveData) {
-      this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0)).subscribe((count) => {
+      this.subSink.sink = this.crossTabsData$.subscribe((res) => {
+        const count = res?.CrossTabs?.length ?? 0;
         this.hasCrossTabVariables = count > 0;
         if (this.selectedProfile === 'Total') {
           this.sidebarService.crossTabCheckedCount.set(count);
         }
+        const ProfileName = this.theForm?.get('profile')?.value?.Name || '';
+        this.sidebarService.setCrossTabDetails({
+          crossTabs: res?.CrossTabs || [],
+          profileOID: Number(options.OID),
+          profileName: ProfileName,
+          checkedCount: count,
+        });
         this.cdr.detectChanges();
       });
     } else {
@@ -356,9 +366,10 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
               }
             }
           }
+          this.cdr.detectChanges();
         },
-        error: (err) => {
-          console.error('Something went wrong while validating the profile.', err);
+        error: () => {
+          this.toastService.genericToast('Error', 'Something went wrong while validating the profile.', 'error');
         },
       });
     }

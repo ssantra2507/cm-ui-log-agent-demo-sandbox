@@ -28,6 +28,14 @@ interface CrossTabStorageData extends CrossTabFormData {
   isExpanded?: boolean;
 }
 
+/** Selected indicator data for graph view (provider or crosstab) */
+interface SelectedIndicatorData {
+  ProviderVar?: DictItem;
+  CrossTabVar?: DictItem;
+  indicatorOID: number;
+  indicatorName: string;
+}
+
 @Component({
   selector: 'cm-app-crosstab-sidebar',
   standalone: true,
@@ -53,6 +61,24 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   public setErrorMessage: { [key: number]: string } = {};
   private customValidators = new CMValidators();
 
+  // New properties for crosstab items selection view
+  public showCrosstabItemsView: boolean = false;
+  public selectedIndicatorData: SelectedIndicatorData | null = null;
+  public crosstabItems: Array<{ Value: string; Count: number; OID?: number; selected: boolean }> = [];
+  public filteredCrosstabItems: Array<{ Value: string; Count: number; OID?: number; selected: boolean }> = [];
+  public searchText: string = '';
+  public graphDetailsExpanded: boolean = true;
+  public maxSelectionCount: number = 13;
+
+  // New properties for provider items selection view
+  public showProviderItemsView: boolean = false;
+  public providerItems: Array<{ Value: string; Count: number; OID?: number; selected: boolean }> = [];
+  public filteredProviderItems: Array<{ Value: string; Count: number; OID?: number; selected: boolean }> = [];
+  public providerSearchText: string = '';
+
+  // New property for indicator radio selection
+  public selectedIndicatorIndex: number | null = null;
+
   constructor(
     private sidebarService: SidebarCommentsService,
     private fb: UntypedFormBuilder,
@@ -73,7 +99,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     });
 
     this.subSink.sink = this.sidebarService.getCrossTabDetails().subscribe((data) => {
-      if (data?.profileOID && data?.crossTabs) {
+      if (data && data.crossTabs && data.profileOID !== null && data.profileOID !== undefined) {
         this.isDataReady = false;
         this.crossTabData = data;
         this.crossTabs = data.crossTabs;
@@ -191,6 +217,9 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     this.setErrorMessage = {};
 
     this.crossTabs.forEach((crossTab, index) => {
+      // Check if isSelected property exists (for graph view indicators), default to true for normal crosstabs
+      const isSelected = 'isSelected' in crossTab ? (crossTab as { isSelected?: boolean }).isSelected ?? true : true;
+
       const formData: CrossTabFormData = {
         CrossTabCount: crossTab.CrossTabCount || '',
         CrossTabDict: crossTab.CrossTabDict,
@@ -198,7 +227,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
         CrossTabEntries: crossTab.CrossTabEntries || [],
         CrossTabType: crossTab.CrossTabType || '',
         CrossTabVar: crossTab.CrossTabVar,
-        isSelected: true,
+        isSelected,
       };
 
       this.crossTabForm.addControl(this.getControlName(index), this.fb.control(formData));
@@ -284,6 +313,18 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       this.focusOnFirstError();
       return;
     }
+    // Reset all state when closing sidebar
+    this.showCrosstabItemsView = false;
+    this.showProviderItemsView = false;
+    this.crosstabItems = [];
+    this.filteredCrosstabItems = [];
+    this.providerItems = [];
+    this.filteredProviderItems = [];
+    this.searchText = '';
+    this.providerSearchText = '';
+    this.selectedIndicatorData = null;
+    this.selectedIndicatorIndex = null;
+
     this.sidebarService.setCrossTabSidebarStatus(false);
   }
 
@@ -473,6 +514,331 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   protected generateIgnoreList(index: number): DictItem[] {
     const formData = this.getFormDataByIndex(index);
     return formData ? this.getSelectedValuesFromEntries(formData) : [];
+  }
+
+  /**
+   * Select indicator for crosstab (Graph View)
+   */
+  public selectIndicatorForCrosstab(index: number): void {
+    const formData = this.getFormDataByIndex(index);
+    if (formData && formData.CrossTabVar?.OID) {
+      // Emit the indicator selection event through the service
+      // This will trigger the display-graph component to load the crosstab items
+      this.sidebarService.selectIndicatorForCrosstab(formData.CrossTabVar.OID);
+    }
+  }
+
+  /**
+   * Show crosstab items selection view in sidebar
+   */
+  public showCrosstabItemsSelectionView(): void {
+    // Switch to the crosstab items view
+    this.showCrosstabItemsView = true;
+
+    // Force change detection with markForCheck instead of detectChanges
+    this.cdRef.markForCheck();
+
+    // Also trigger detectChanges after a brief delay to ensure the view updates
+    setTimeout(() => {
+      this.cdRef.detectChanges();
+    }, 0);
+  }
+
+  /**
+   * Load crosstab items for the selected indicator
+   */
+  public loadCrosstabItemsForIndicator(items: Array<{ Value: string; Count: number; OID?: number }>): void {
+    // Clear existing items first
+    this.crosstabItems = [];
+    this.filteredCrosstabItems = [];
+    this.searchText = '';
+
+    // Set new items
+    this.crosstabItems = items.map((item) => ({ ...item, selected: false }));
+    this.filteredCrosstabItems = [...this.crosstabItems];
+
+    // Mark for check and detect changes
+    this.cdRef.markForCheck();
+    this.cdRef.detectChanges();
+  }
+
+  /**
+   * Filter crosstab items based on search text
+   */
+  public onSearchChange(event: string | CustomEvent | Event): void {
+    // sympl-search-box emits the value directly as a string
+    let value = '';
+    if (typeof event === 'string') {
+      value = event;
+    } else if ((event as CustomEvent).detail !== undefined) {
+      value = (event as CustomEvent).detail;
+    } else if ((event as Event).target) {
+      value = ((event as Event).target as HTMLInputElement).value;
+    }
+    this.searchText = value.toLowerCase();
+
+    if (!this.searchText) {
+      this.filteredCrosstabItems = [...this.crosstabItems];
+    } else {
+      this.filteredCrosstabItems = this.crosstabItems.filter((item) =>
+        item.Value.toLowerCase().includes(this.searchText)
+      );
+    }
+    this.cdRef.detectChanges();
+  }
+
+  /**
+   * Toggle checkbox selection for crosstab item
+   */
+  public onCrosstabItemCheckboxChange(
+    item: { Value: string; Count: number; OID?: number; selected: boolean },
+    event: CustomEvent | Event
+  ): void {
+    const checked = (event as CustomEvent)?.detail ?? false;
+    item.selected = checked;
+    this.cdRef.detectChanges();
+  }
+
+  /**
+   * Get count of selected crosstab items
+   */
+  public getSelectedCrosstabItemsCount(): number {
+    return this.crosstabItems.filter((item) => item.selected).length;
+  }
+
+  /**
+   * Toggle graph details expansion
+   */
+  public toggleGraphDetails(): void {
+    this.graphDetailsExpanded = !this.graphDetailsExpanded;
+    this.cdRef.detectChanges();
+  }
+
+  /**
+   * Go back to indicators list
+   */
+  public goBackToIndicators(): void {
+    this.showCrosstabItemsView = false;
+    this.showProviderItemsView = false;
+    this.crosstabItems = [];
+    this.filteredCrosstabItems = [];
+    this.providerItems = [];
+    this.filteredProviderItems = [];
+    this.searchText = '';
+    this.providerSearchText = '';
+    this.selectedIndicatorData = null;
+    this.selectedIndicatorIndex = null;
+    this.cdRef.detectChanges();
+  }
+
+  /**
+   * Cancel crosstab items selection
+   */
+  public cancelCrosstabSelection(): void {
+    this.goBackToIndicators();
+  }
+
+  /**
+   * View graph with selected crosstab items
+   */
+  public viewGraphWithCrosstab(): void {
+    const selectedItems = this.crosstabItems.filter((item) => item.selected);
+
+    if (selectedItems.length === 0) {
+      // Show validation message if needed
+      alert('Please select at least one item.');
+      return;
+    }
+
+    if (selectedItems.length > this.maxSelectionCount) {
+      // Show max selection error
+      alert(`You can only select up to ${this.maxSelectionCount} items.`);
+      return;
+    }
+
+    // Emit event to parent component to create the crosstab graph
+    this.sidebarService.applyCrosstabFromSidebar({
+      indicator: this.selectedIndicatorData,
+      selectedItems,
+    });
+
+    // Keep sidebar open - do not call goBackToIndicators()
+  }
+
+  /**
+   * Check if sidebar is showing indicators (Graph View)
+   */
+  public isShowingIndicators(): boolean {
+    return (
+      this.crossTabs?.length > 0 &&
+      (this.crossTabs[0]?.CrossTabType === 'INDICATOR' || this.crossTabs[0]?.CrossTabType === 'PROVIDER')
+    );
+  }
+
+  /**
+   * Check if current mode is provider
+   */
+  public isProviderMode(): boolean {
+    return this.crossTabs?.length > 0 && this.crossTabs[0]?.CrossTabType === 'PROVIDER';
+  }
+
+  /**
+   * Get sidebar header title
+   */
+  public getSidebarHeaderTitle(): string {
+    if (this.showProviderItemsView || this.showCrosstabItemsView) {
+      return this.isProviderMode() ? 'Provider graph' : 'Crosstab graph';
+    }
+    if (this.isShowingIndicators()) {
+      return this.isProviderMode() ? 'Provider graph' : 'Crosstab graph';
+    }
+    return 'Crosstab variables';
+  }
+
+  /**
+   * Get sidebar title based on context (legacy)
+   */
+  public getSidebarTitle(): string {
+    if (this.isShowingIndicators()) {
+      return 'Select an Indicator';
+    }
+    return 'Crosstab variables';
+  }
+
+  // ========== PROVIDER SELECTION METHODS ==========
+
+  /**
+   * Load provider items for the selected indicator
+   */
+  public loadProviderItemsForIndicator(items: Array<{ Value: string; Count: number; OID?: number }>): void {
+    this.providerItems = items.map((item) => ({ ...item, selected: false }));
+    this.filteredProviderItems = [...this.providerItems];
+    this.cdRef.markForCheck();
+    this.cdRef.detectChanges();
+  }
+
+  /**
+   * Show provider items selection view
+   */
+  public showProviderItemsSelectionView(): void {
+    this.showProviderItemsView = true;
+    this.showCrosstabItemsView = false;
+    this.cdRef.markForCheck();
+    this.cdRef.detectChanges();
+  }
+
+  /**
+   * Handle provider search
+   */
+  public onProviderSearchChange(event: string | CustomEvent | Event): void {
+    // sympl-search-box emits the value directly as a string
+    let value = '';
+    if (typeof event === 'string') {
+      value = event;
+    } else if ((event as CustomEvent).detail !== undefined) {
+      value = (event as CustomEvent).detail;
+    } else if ((event as Event).target) {
+      value = ((event as Event).target as HTMLInputElement).value;
+    }
+    this.providerSearchText = value;
+    const searchTerm = this.providerSearchText.toLowerCase().trim();
+    if (!searchTerm) {
+      this.filteredProviderItems = [...this.providerItems];
+    } else {
+      this.filteredProviderItems = this.providerItems.filter((item) => item.Value.toLowerCase().includes(searchTerm));
+    }
+    this.cdRef.markForCheck();
+  }
+
+  /**
+   * Handle provider item checkbox change
+   */
+  public onProviderItemCheckboxChange(
+    item: { Value: string; Count: number; OID?: number; selected: boolean },
+    event: CustomEvent | Event
+  ): void {
+    const checked = (event as CustomEvent)?.detail ?? false;
+    item.selected = checked;
+    this.cdRef.detectChanges();
+  }
+
+  /**
+   * Get selected provider items count
+   */
+  public getSelectedProviderItemsCount(): number {
+    return this.providerItems.filter((item) => item.selected).length;
+  }
+
+  /**
+   * Cancel provider selection and go back
+   */
+  public cancelProviderSelection(): void {
+    this.goBackToIndicators();
+  }
+
+  /**
+   * View graph with selected provider items
+   */
+  public viewGraphWithProvider(): void {
+    const selectedItems = this.providerItems.filter((item) => item.selected);
+
+    if (selectedItems.length === 0) {
+      alert('Please select at least one provider.');
+      return;
+    }
+
+    if (selectedItems.length > this.maxSelectionCount) {
+      alert(`You can only select up to ${this.maxSelectionCount} providers.`);
+      return;
+    }
+
+    // Emit event to parent component to create the provider graph
+    this.sidebarService.applyProviderFromSidebar({
+      indicator: this.selectedIndicatorData,
+      selectedItems,
+    });
+
+    // Keep sidebar open - do not call goBackToIndicators()
+  }
+
+  // ========== INDICATOR SELECTION WITH RADIO BUTTONS ==========
+
+  /**
+   * Select indicator using radio button
+   */
+  public selectIndicatorRadio(index: number): void {
+    this.selectedIndicatorIndex = index;
+    this.cdRef.markForCheck();
+  }
+
+  /**
+   * Proceed to item selection after selecting indicator
+   */
+  public proceedToItemSelection(): void {
+    if (this.selectedIndicatorIndex === null) {
+      return;
+    }
+
+    const selectedCrossTab = this.crossTabs[this.selectedIndicatorIndex];
+    const indicatorOID = selectedCrossTab.CrossTabVar?.OID;
+
+    if (indicatorOID) {
+      // Trigger indicator selection which will load items
+      this.sidebarService.selectIndicatorForCrosstab(indicatorOID);
+    }
+  }
+
+  /**
+   * Get indicator item count (providers or crosstab items)
+   */
+  public getIndicatorItemCount(index: number): string {
+    const crossTab = this.crossTabs[index];
+    const count = crossTab?.CrossTabCount || '0';
+
+    if (this.isProviderMode()) {
+      return `${count} providers`;
+    }
+    return `${count} items`;
   }
 
   /**
