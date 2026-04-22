@@ -116,6 +116,10 @@ export class ParameterProcessorService {
       return this.buildDictionaryField(config, param, resolvedDictionary);
     }
 
+    // Multi-text input (InList/NotInList with DataSourceFields but no resolved dictionary)
+    if (this.isMultiTextParam(param)) {
+      return this.buildMultiTextField(config, param);
+    }
 
     // All other comparison operators - 1 text field
     // EqualTo, NotEqualTo, GreaterThan, NotGreaterThan, LessThan, NotLessThan, IsLike, IsNotLike
@@ -199,7 +203,7 @@ export class ParameterProcessorService {
   ): ExtendedFormlyFieldConfig {
     config.type = 'cm-formly-dictionary';
     config.wrappers = ['form-field'];
-    config.className = 'col-12 mb-3 d-block w-99';
+    config.className = 'col-12 mb-3 d-block';
 
     const label = config.props.label;
     const dictionary = resolvedDictionary || param.SpecialLookup;
@@ -254,6 +258,26 @@ export class ParameterProcessorService {
     return config;
   }
 
+  private isMultiTextParam(param: ReporTrackReportParameter): boolean {
+    return (param.Operator === 'InList' || param.Operator === 'NotInList')
+      && param.DataSourceFields?.length > 1
+      && !param.PredicateValues?.length;
+  }
+
+  private buildMultiTextField(
+    config: ExtendedFormlyFieldConfig,
+    param: ReporTrackReportParameter
+  ): ExtendedFormlyFieldConfig {
+    config.className = 'd-none';
+    config.data = {
+      fieldID: param.OID?.toString() || param.DisplayName || '',
+      field: null,
+      model: null,
+      fieldType: 'MultiText',
+    };
+    return config;
+  }
+
   private buildTextInputField(
     config: ExtendedFormlyFieldConfig,
     param: ReporTrackReportParameter
@@ -261,12 +285,11 @@ export class ParameterProcessorService {
     config.type = 'cm-formly-text';
     config.wrappers = ['form-field'];
 
-    // Initialize data property for formly components expecting FieldData structure
     config.data = {
       fieldID: param.OID?.toString() || param.DisplayName || '',
       inGrid: false,  // Report parameters are never in grids
       fieldType: 'TextSingle',  // Appropriate for text inputs
-      fieldWidth: '100%',  // Let component calculate proper width
+      fieldWidth: '100%',
       field: null,  // User Field metadata not applicable for reports
       model: null,  // Managed by formly
     };

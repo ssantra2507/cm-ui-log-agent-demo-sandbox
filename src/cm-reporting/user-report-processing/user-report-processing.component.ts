@@ -3,7 +3,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ISymplDropdownOption, ISymplRadioGroupOption, SymplRadioGroupCustomEvent } from '@symplr-ux/alloy-components';
-import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
+import { FormlyModule } from '@ngx-formly/core';
 import { FormlyBootstrapModule } from '@ngx-formly/bootstrap';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -25,6 +25,7 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { FormlyFieldConfig } from '@ngx-formly/core';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ReportService } from 'src/cm-services/reporting/report.service';
 import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-processor.service';
@@ -102,6 +103,9 @@ export class UserReportProcessComponent
   public selectionCriteriaModel: Record<string, unknown> = {};
   public showSelectionCriteria = signal(false);
 
+  // Multi-text entries for InList/NotInList params without dictionary
+  public multiTextEntries: Record<string, string[]> = {};
+
   // Report definition
   private currentReportDefinition: ReporTrackReport | null = null;
   private currentReportTypeInfo: UserReportDefn | null = null;
@@ -177,7 +181,7 @@ export class UserReportProcessComponent
         }),
         filter((reportKey) => !!reportKey),
         switchMap((reportKey) => {
-          this.spinner.show();
+          this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
           return this.reportService.getReportTypeDefinition(reportKey);
         }),
         switchMap((typeInfo) => {
@@ -407,6 +411,7 @@ export class UserReportProcessComponent
     this.showSelectionCriteria.set(false);
     this.selectionCriteriaFields.set([]);
     this.selectionCriteriaModel = {};
+    this.multiTextEntries = {};
     this.currentReportTypeInfo = null;
     this.removeSelectionCriteriaControls();
   }
@@ -441,6 +446,32 @@ export class UserReportProcessComponent
         criteriaGroup.removeControl(key);
       }
     });
+  }
+
+  isMultiTextField(field: FormlyFieldConfig): boolean {
+    return (field as any).data?.fieldType === 'MultiText';
+  }
+
+  addMultiTextEntry(fieldKey: string): void {
+    const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
+    const control = criteriaGroup.get(fieldKey);
+    const value = control?.value?.trim();
+    if (!value) return;
+
+    if (!this.multiTextEntries[fieldKey]) {
+      this.multiTextEntries[fieldKey] = [];
+    }
+
+    if (this.multiTextEntries[fieldKey].includes(value)) return;
+
+    this.multiTextEntries[fieldKey] = [...this.multiTextEntries[fieldKey], value];
+    control.setValue('');
+    this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
+  }
+
+  removeMultiTextEntry(fieldKey: string, index: number): void {
+    this.multiTextEntries[fieldKey] = this.multiTextEntries[fieldKey].filter((_, i) => i !== index);
+    this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
   }
 
   private filterOutputOptions(reportType: string | undefined): void {
