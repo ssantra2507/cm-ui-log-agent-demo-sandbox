@@ -187,7 +187,6 @@ export class IndicatorDrilldownComponent extends OpenComponent<IndicatorDrilldow
     this.currentPage = event.detail.page;
     this.pageSize = event.detail.pageSize;
     this.loadPageData();
-    this.cdr.markForCheck();
   }
 
   onSortChange(event: SortEvent): void {
