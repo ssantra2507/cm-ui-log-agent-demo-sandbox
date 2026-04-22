@@ -2,17 +2,196 @@
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between mb-3">
       <div class="d-flex align-items-center gap-2">
+        @if (!isShowingIndicators()) {
         <sympl-icon name="si-shuffle" size="sm"></sympl-icon>
-        <h3 class="sidebar-title mb-0">Crosstab variables</h3>
+        }
+        <h3 class="sidebar-title mb-0">
+          {{ getSidebarHeaderTitle() }}
+        </h3>
       </div>
       <sympl-icon name="si-x" size="sm" (click)="closeSidebar()"></sympl-icon>
     </div>
     <sympl-separator type="horizontal"></sympl-separator>
+    @if (!isShowingIndicators()) {
     <p class="sidebar-subtitle mt-3 mb-0">Selected variables will be included in the report</p>
+    }
   </div>
 
   <div class="sidebar-body">
-    @if (isDataReady && crossTabData && crossTabs && crossTabs.length > 0) {
+    <!-- Indicator Selection View for Provider/Crosstab Graph -->
+    @if (isShowingIndicators() && !showProviderItemsView && !showCrosstabItemsView) {
+    <div class="indicator-selection-view">
+      <!-- Select an indicator header -->
+      <div class="selection-section-header">
+        <span class="section-title">Select an indicator</span>
+      </div>
+
+      <!-- Scrollable Wrapper -->
+      <div class="indicator-radio-list-wrapper">
+        <!-- Indicator Radio List -->
+        <div class="indicator-radio-list">
+          @for (crossTab of crossTabs; track $index) {
+          <div class="indicator-radio-item" (click)="selectIndicatorRadio($index)">
+            <div class="radio-wrapper">
+              <input
+                type="radio"
+                [name]="'indicator-selection'"
+                [checked]="selectedIndicatorIndex === $index"
+                [id]="'indicator-' + $index"
+                (change)="selectIndicatorRadio($index)"
+              />
+              <label [for]="'indicator-' + $index" class="radio-label"></label>
+            </div>
+            <div class="indicator-info">
+              <span class="indicator-name">{{ crossTab.CrossTabVar?.Name }}</span>
+              <span class="indicator-count">{{ getIndicatorItemCount($index) }}</span>
+            </div>
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+    }
+    <!-- Provider Items Selection View (shown after clicking indicator for provider graph) -->
+    @else if (showProviderItemsView) {
+    <div class="crosstab-items-view">
+      <!-- Provider Ref Section -->
+      <div class="simple-info-section">
+        <div class="info-row">
+          <span class="info-label">Provider ref</span>
+          <span class="info-value">{{ selectedIndicatorData?.ProviderVar?.Name || '' }}</span>
+        </div>
+      </div>
+
+      <!-- Selected Indicator with Edit -->
+      <div class="selected-indicator-section mt-2">
+        <div class="indicator-with-radio">
+          <div class="radio-wrapper">
+            <input type="radio" [checked]="true" />
+          </div>
+          <span class="selected-indicator-text">{{
+            selectedIndicatorData?.indicatorName || 'Selected Indicator'
+          }}</span>
+        </div>
+        <sympl-secondary-button
+          type="button"
+          text="Edit"
+          size="xs"
+          (click)="goBackToIndicators()"
+        ></sympl-secondary-button>
+      </div>
+
+      <!-- Choose up to 13 header -->
+      <div class="selection-header mt-2">
+        <span class="selection-count-text">Select and choose up to 13 providers</span>
+        <!-- <span class="selected-count-badge">{{ getSelectedProviderItemsCount() }} of 13 selected</span> -->
+        <sympl-text-badge
+          badge-status="success"
+          show-icon="false"
+          size="sm"
+          [text]="getSelectedProviderItemsCount() + ' of 13 selected'"
+        ></sympl-text-badge>
+      </div>
+
+      <!-- Search Box -->
+      <div class="search-box-container mt-2">
+        <sympl-search-box
+          [value]="providerSearchText"
+          (symplvalue)="onProviderSearchChange($event)"
+          placeholder="Search providers..."
+          show-icon="true"
+        ></sympl-search-box>
+      </div>
+
+      <!-- Checkbox List -->
+      <div class="crosstab-checkbox-list mt-2">
+        @if (filteredProviderItems && filteredProviderItems.length > 0) { @for (item of filteredProviderItems; track
+        $index) {
+        <div class="crosstab-checkbox-item">
+          <sympl-check-box
+            [value]="item.selected"
+            (symplvalue)="onProviderItemCheckboxChange(item, $event)"
+            [disabled]="!item.selected && getSelectedProviderItemsCount() >= maxSelectionCount"
+          ></sympl-check-box>
+          <span class="crosstab-item-label">{{ item.Value }}</span>
+          <span class="crosstab-item-count">{{ item.Count }}</span>
+        </div>
+        } } @else {
+        <div class="no-items-message" style="padding: 1rem; text-align: center; color: #6c757d">No results found</div>
+        }
+      </div>
+    </div>
+    }
+    <!-- Crosstab Items Selection View (shown after clicking indicator) -->
+    @else if (showCrosstabItemsView) {
+    <div class="crosstab-items-view">
+      <!-- Crosstab Section -->
+      <div class="simple-info-section">
+        <div class="info-row">
+          <span class="info-label">Crosstab</span>
+          <span class="info-value">{{ selectedIndicatorData?.CrossTabVar?.Name || '' }}</span>
+        </div>
+      </div>
+
+      <!-- Selected Indicator with Edit -->
+      <div class="selected-indicator-section mt-2">
+        <div class="indicator-with-radio">
+          <div class="radio-wrapper">
+            <input type="radio" [checked]="true" />
+          </div>
+          <span class="selected-indicator-text">{{
+            selectedIndicatorData?.indicatorName || 'Selected Indicator'
+          }}</span>
+        </div>
+        <sympl-secondary-button
+          type="button"
+          text="Edit"
+          size="xs"
+          (click)="goBackToIndicators()"
+        ></sympl-secondary-button>
+      </div>
+
+      <!-- Choose up to 13 header -->
+      <div class="selection-header mt-2">
+        <span class="selection-count-text">Select and choose up to 13 values</span>
+        <!-- <span class="selected-count-badge">{{ getSelectedCrosstabItemsCount() }} of 13 selected</span> -->
+        <sympl-text-badge
+          badge-status="success"
+          show-icon="false"
+          size="sm"
+          [text]="getSelectedCrosstabItemsCount() + ' of 13 selected'"
+        ></sympl-text-badge>
+      </div>
+
+      <!-- Search Box -->
+      <div class="search-box-container mt-2">
+        <sympl-search-box
+          [value]="searchText"
+          (symplvalue)="onSearchChange($event)"
+          placeholder="Search values..."
+          show-icon="true"
+        ></sympl-search-box>
+      </div>
+
+      <!-- Checkbox List -->
+      <div class="crosstab-checkbox-list mt-2">
+        @if (filteredCrosstabItems && filteredCrosstabItems.length > 0) { @for (item of filteredCrosstabItems; track
+        $index) {
+        <div class="crosstab-checkbox-item">
+          <sympl-check-box
+            [value]="item.selected"
+            (symplvalue)="onCrosstabItemCheckboxChange(item, $event)"
+            [disabled]="!item.selected && getSelectedCrosstabItemsCount() >= maxSelectionCount"
+          ></sympl-check-box>
+          <span class="crosstab-item-label">{{ item.Value }}</span>
+          <span class="crosstab-item-count">{{ item.Count }}</span>
+        </div>
+        } } @else {
+        <div class="no-items-message" style="padding: 1rem; text-align: center; color: #6c757d">No results found</div>
+        }
+      </div>
+    </div>
+    } @else if (isDataReady && crossTabData && crossTabs && crossTabs.length > 0) {
     <form [formGroup]="crossTabForm">
       <div class="crosstab-list">
         @for (crossTab of crossTabs; track $index) {
@@ -261,6 +440,30 @@
                   (click)="openDictionarySearch($index)"
                 ></sympl-tertiary-button>
               </div>
+              } @if(formData.CrossTabType === 'INDICATOR'){
+              <div class="select-values-wrapper">
+                <sympl-tertiary-button
+                  icon="si-search"
+                  icon-position="left"
+                  size="xs"
+                  text="Select values"
+                  type="button"
+                  [disabled]="!formData?.isSelected"
+                  (click)="selectIndicatorForCrosstab($index)"
+                ></sympl-tertiary-button>
+              </div>
+              } @if(formData.CrossTabType === 'PROVIDER'){
+              <div class="select-values-wrapper">
+                <sympl-tertiary-button
+                  icon="si-search"
+                  icon-position="left"
+                  size="xs"
+                  text="Select values"
+                  type="button"
+                  [disabled]="!formData?.isSelected"
+                  (click)="selectIndicatorForCrosstab($index)"
+                ></sympl-tertiary-button>
+              </div>
               }
             </div>
             @if(formData.CrossTabType === 'DICT'){
@@ -292,5 +495,50 @@
     }
   </div>
 
-  <div class="sidebar-footer"></div>
+  <div class="sidebar-footer">
+    @if (isShowingIndicators() && !showProviderItemsView && !showCrosstabItemsView) {
+    <div class="footer-buttons space-between">
+      <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
+      <sympl-primary-button
+        type="button"
+        text="Next"
+        size="sm"
+        (click)="proceedToItemSelection()"
+        [disabled]="selectedIndicatorIndex === null"
+      ></sympl-primary-button>
+    </div>
+    } @else if (showProviderItemsView) {
+    <div class="footer-buttons space-between">
+      <sympl-tertiary-button
+        type="button"
+        text="Cancel"
+        size="sm"
+        (click)="cancelProviderSelection()"
+      ></sympl-tertiary-button>
+      <sympl-primary-button
+        type="button"
+        text="View graph"
+        size="sm"
+        (click)="viewGraphWithProvider()"
+        [disabled]="getSelectedProviderItemsCount() === 0 || getSelectedProviderItemsCount() > maxSelectionCount"
+      ></sympl-primary-button>
+    </div>
+    } @else if (showCrosstabItemsView) {
+    <div class="footer-buttons space-between">
+      <sympl-tertiary-button
+        type="button"
+        text="Cancel"
+        size="sm"
+        (click)="cancelCrosstabSelection()"
+      ></sympl-tertiary-button>
+      <sympl-primary-button
+        type="button"
+        text="View graph"
+        size="sm"
+        (click)="viewGraphWithCrosstab()"
+        [disabled]="getSelectedCrosstabItemsCount() === 0 || getSelectedCrosstabItemsCount() > maxSelectionCount"
+      ></sympl-primary-button>
+    </div>
+    }
+  </div>
 </div>

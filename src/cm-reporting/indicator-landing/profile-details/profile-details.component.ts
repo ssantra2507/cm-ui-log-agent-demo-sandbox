@@ -323,9 +323,16 @@ export class ProfileDetailsComponent
 
   private buildTableData(results: SmarTrackCompileCompileResults): void {
     this.profileTitle.set(results?.ProfileTitle || '');
-    const newColumns = (results?.Labels || []).map((col) =>
-      col.Label === 'Total' ? { ...col, Label: 'Period Total' } : col
-    );
+
+    const newColumns = (results?.Labels || [])
+      .filter((col) => {
+        if (col.Label === 'Total' && this.payload.NoofComparisonPeriods > 0) {
+          return false; // remove Period Total column when no of comparison periods is value enabled
+        }
+        return true; // keep everything else
+      })
+      .map((col) => (col.Label === 'Total' ? { ...col, Label: 'Period Total' } : col));
+
     this.columns.set(newColumns);
 
     const newRows: ProfileTableRow[] = [];
@@ -602,7 +609,7 @@ export class ProfileDetailsComponent
           parts.push(row.facility || '');
         }
         columns.forEach((col) => {
-          parts.push(col.Label ? (row.values[col.Label] ?? '') : '');
+          parts.push(col.Label ? row.values[col.Label] ?? '' : '');
         });
         return parts.join('\t');
       });
@@ -643,13 +650,13 @@ export class ProfileDetailsComponent
       this.selectedDropdownKey.set(String(storedData.selectedDropdownOID));
     }
     this.buildDropdownOptions();
+    if (storedData.payload) {
+      this.payload = storedData.payload;
+    }
     if (storedData.compileResults) {
       this.compileResults = storedData.compileResults;
       this.buildTableData(this.compileResults);
       this.dataLoaded.set(true);
-    }
-    if (storedData.payload) {
-      this.payload = storedData.payload;
     }
   }
 
