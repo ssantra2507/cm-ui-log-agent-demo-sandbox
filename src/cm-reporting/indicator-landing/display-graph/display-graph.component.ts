@@ -277,7 +277,7 @@ export class DisplayGraphComponent
     private dataTransformService: GraphDataTransformationService,
     private axisConfigService: GraphAxisConfigurationService,
     private navigationService: GraphNavigationService,
-    private renderingService: GraphRenderingService
+    private graphRenderingService: GraphRenderingService
   ) {
     super(
       authenticationService,
@@ -663,7 +663,7 @@ export class DisplayGraphComponent
    */
   private extractColorsFromChart(): void {
     const chartInstance = this.chart?.instance;
-    this.seriesColorMap = this.renderingService.extractColorsFromChart(chartInstance);
+    this.seriesColorMap = this.graphRenderingService.extractColorsFromChart(chartInstance);
   }
 
   /**
@@ -671,7 +671,7 @@ export class DisplayGraphComponent
    * @returns Array of legend items with names and colors from the chart
    */
   private buildLegendItems(): { name: string; color: string }[] {
-    return this.renderingService.buildLegendItems(this.seriesColorMap);
+    return this.graphRenderingService.buildLegendItems(this.seriesColorMap);
   }
 
   onChartDrawn(): void {
@@ -1132,7 +1132,7 @@ export class DisplayGraphComponent
   }
 
   private mapChartType(key: string): string {
-    return this.renderingService.mapChartType(key);
+    return this.graphRenderingService.mapChartType(key);
   }
 
   get isPieChart(): boolean {
@@ -1144,7 +1144,7 @@ export class DisplayGraphComponent
   }
 
   isChartTypeDisabled(key: string): boolean {
-    return this.renderingService.isChartTypeDisabled(
+    return this.graphRenderingService.isChartTypeDisabled(
       key,
       this.isCrosstabGraph,
       this.isProviderGraph,
