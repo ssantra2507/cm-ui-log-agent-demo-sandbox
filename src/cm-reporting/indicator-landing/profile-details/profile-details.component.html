@@ -4,7 +4,7 @@
   <div class="flex-grow-1 d-flex flex-column">
     <div class="container-fluid alloybody form-background ps-5">
       <div class="d-flex flex-column pt-4 pb-1 ps-2">
-        <div class="page-title">Profile{{ profileName() ? ' - ' + profileName() : '' }}</div>
+        <div class="page-title">{{ profileName() || 'Profile' }}</div>
       </div>
     </div>
 
