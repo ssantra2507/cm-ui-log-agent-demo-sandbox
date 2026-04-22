@@ -41,6 +41,10 @@
   min-height: 128px;
   max-width: 355px;
 }
+:host ::ng-deep .comments-inquiry-only textarea {
+  max-width: 100%;
+  height: calc(25vh - 56px);
+}
 :host ::ng-deep .sidebar-document-comment {
   .anchor {
     position: static;

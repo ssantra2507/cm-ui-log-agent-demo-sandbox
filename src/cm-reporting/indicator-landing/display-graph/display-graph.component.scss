@@ -1,3 +1,6 @@
+.graph-content-area {
+  overflow: hidden;
+}
 /* PAGE */
 .page-wrapper {
   padding: 16px;
@@ -364,8 +367,6 @@
     background-color: var(--alloy-comp-color-action-tertiarycta-text-default) !important;
   }
 
-  
-
   &:hover {
     background-color: var(--alloy-alias-color-background-secondary-subtle);
   }
@@ -373,7 +374,6 @@
   &:active {
     background-color: var(--alloy-alias-color-background-secondary-default);
   }
-
 }
 
 .details-popup {
@@ -386,7 +386,7 @@
   background: #fff;
   border: 1px solid #dcdfe6;
   padding: 16px;
-  box-shadow: 0 0 .5rem 0 var(--alloy-comp-color-table-text-default);
+  box-shadow: 0 0 0.5rem 0 var(--alloy-comp-color-table-text-default);
   display: flex;
   flex-direction: column;
   gap: 16px;

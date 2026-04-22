@@ -187,6 +187,7 @@
             "main": "src/cm-app/test.ts",
             "codeCoverage": true,
             "polyfills": ["zone.js"],
+            "include": [ "**/*.spec.ts" ],
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",
             "assets": ["src/cm-app/assets"],

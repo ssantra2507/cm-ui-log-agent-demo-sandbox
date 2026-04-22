@@ -518,7 +518,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       f.AttachFile(
         currentRowForm,
         this.attachModalRef,
-        this.isInquiryMode,
+        this.isInquiryMode || (this.isDocListUtility && currentRowForm.get('IsInquiryOnly')?.value),
         currentRowForm?.controls?.DocumentName.value,
         this.modalService,
         [],
@@ -643,6 +643,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         Function: [item?.FunctionCode || ''],
         Patient: [item?.Patient?.Name || ''],
         Encounter: item?.Encounter?.Name ? [formatDate?.(item?.Encounter?.Name, 'MM/dd/yyyy', 'en') ?? ''] : [''],
+        IsInquiryOnly: [item?.IsInquiryOnly ?? false],
       });
       formArray?.push(formGroup);
     });

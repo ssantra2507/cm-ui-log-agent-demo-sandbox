@@ -91,8 +91,7 @@
                       [readonly]="isInquiryMode"
                       [disabled]="isInquiryMode"
                       [currentDateError]="validationError(theForm.get('focusDate'), 'Focus Date')"
-                      (onblur)="focusIDAutoAssign()"
-                      (changed)="theData.DateOfFocusAppVarOID ? onChangeDateOfFocus() : null"
+                      (changed)="theData.DateOfFocusAppVarOID ? onChangeDateOfFocus() : null; focusIDAutoAssign()"
                       ngDefaultControl
                     ></cm-date>
                     @if (hasError(theForm.get('focusDate'))) {
