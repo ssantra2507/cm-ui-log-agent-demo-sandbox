@@ -691,25 +691,23 @@ export class DisplayGraphComponent
       };
       sessionStorage.setItem(storageKey, JSON.stringify(updatedStorage));
 
-      setTimeout(() => {
-        if (this.isCrosstabGraph) {
-          this.navigationService.openGraphView(
-            'crosstab',
-            this.rawIndicatorData,
-            this.options,
-            this.facilities,
-            this.cdr
-          );
-        } else if (this.isProviderGraph) {
-          this.navigationService.openGraphView(
-            'provider',
-            this.rawIndicatorData,
-            this.options,
-            this.facilities,
-            this.cdr
-          );
-        }
-      }, 100);
+      if (this.isCrosstabGraph) {
+        this.navigationService.openGraphView(
+          'crosstab',
+          this.rawIndicatorData,
+          this.options,
+          this.facilities,
+          this.cdr
+        );
+      } else if (this.isProviderGraph) {
+        this.navigationService.openGraphView(
+          'provider',
+          this.rawIndicatorData,
+          this.options,
+          this.facilities,
+          this.cdr
+        );
+      }
     }
   }
 
@@ -908,11 +906,9 @@ export class DisplayGraphComponent
     this.cd.markForCheck();
 
     requestAnimationFrame(() => {
-      setTimeout(() => {
-        this.applyAxisSettings();
-        this.applyAxisConfigToInstance();
-        this.cd.markForCheck();
-      }, 0);
+      this.applyAxisSettings();
+      this.applyAxisConfigToInstance();
+      this.cd.markForCheck();
     });
   }
 
@@ -1246,9 +1242,7 @@ export class DisplayGraphComponent
     this.dataSource = newDataSource;
     this.indData = data;
 
-    setTimeout(() => {
-      this.dataSource?.reload().then(() => this.cdr.markForCheck());
-    }, 0);
+    this.dataSource?.reload().then(() => this.cdr.markForCheck());
   }
 
   /**

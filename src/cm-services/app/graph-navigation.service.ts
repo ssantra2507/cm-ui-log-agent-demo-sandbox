@@ -89,21 +89,19 @@ export class GraphNavigationService {
 
     const profileName = mode === 'crosstab' ? 'Graph View - Select Indicator' : 'Provider Graph - Select Indicator';
 
-    setTimeout(() => {
-      this.sidebarService.crossTabCheckedCount.set(0);
-      this.sidebarService.setCrossTabDetails({
-        crossTabs,
-        profileOID: 0,
-        profileName,
-        checkedCount: 0,
-        startDate: options?.StartDate || '',
-        endDate: options?.EndDate || '',
-        trend: options?.Trend || 'Quarterly',
-        facilities: facilities?.map((fac) => fac.Name).join(', ') || 'All facilities',
-      });
-      this.sidebarService.setCrossTabSidebarStatus(true);
-      cdr.detectChanges();
-    }, 100);
+    this.sidebarService.crossTabCheckedCount.set(0);
+    this.sidebarService.setCrossTabDetails({
+      crossTabs,
+      profileOID: 0,
+      profileName,
+      checkedCount: 0,
+      startDate: options?.StartDate || '',
+      endDate: options?.EndDate || '',
+      trend: options?.Trend || 'Quarterly',
+      facilities: facilities?.map((fac) => fac.Name).join(', ') || 'All facilities',
+    });
+    this.sidebarService.setCrossTabSidebarStatus(true);
+    cdr.detectChanges();
   }
 
   /**
@@ -196,7 +194,7 @@ export class GraphNavigationService {
           crosstabSidebar.showProviderItemsSelectionView();
         }
       }
-    }, 100);
+    }, 0);
   }
 
   /**
