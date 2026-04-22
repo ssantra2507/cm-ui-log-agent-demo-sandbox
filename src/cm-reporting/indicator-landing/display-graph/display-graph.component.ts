@@ -818,7 +818,7 @@ export class DisplayGraphComponent
     this.pointClickHandled = true;
     const value = e.target.value;
 
-    if (!value || value === 0) {
+    if (!value) {
       this.toastService.genericToast('No data available', 'No data available for the selected point.', 'warning');
       return;
     }
