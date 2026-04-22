@@ -5964,8 +5964,8 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should show warning toast when clicked point has no value (0)', () => {
-      const event = { target: { value: 0 } };
-      component.onPointClick(event);
+      const event = { target: { originalValue: 0 } };
+      component.onPointClick(event as any);
 
       expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
         'No data available',
@@ -5976,8 +5976,8 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should show warning toast when clicked point has null value', () => {
-      const event = { target: { value: null } };
-      component.onPointClick(event);
+      const event = { target: { originalValue: null } };
+      component.onPointClick(event as any);
 
       expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
         'No data available',
@@ -5988,8 +5988,8 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should show warning toast when clicked point has undefined value', () => {
-      const event = { target: { value: undefined } };
-      component.onPointClick(event);
+      const event = { target: { originalValue: undefined } };
+      component.onPointClick(event as any);
 
       expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
         'No data available',
@@ -6000,24 +6000,24 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should navigate to indicator-drilldown when clicked point has a valid value', () => {
-      const event = { target: { value: 42 } };
-      component.onPointClick(event);
+      const event = { target: { originalValue: 42 } };
+      component.onPointClick(event as any);
 
       expect(toastServiceMock.genericToast).not.toHaveBeenCalled();
       expect(routerMock.navigate).toHaveBeenCalledWith(['/reporting/indicator-drilldown/GIND']);
     });
 
     it('should set pointClickHandled flag so onSeriesClick skips', () => {
-      const pointEvent = { target: { value: 42 } };
-      component.onPointClick(pointEvent);
+      const pointEvent = { target: { originalValue: 42 } };
+      component.onPointClick(pointEvent as any);
 
       const seriesEvent = {
         target: {
-          getAllPoints: () => [{ x: 50, value: 10, getBoundingRect: () => ({ x: 50 }) }],
+          getAllPoints: () => [{ x: 50, originalValue: 10, getBoundingRect: () => ({ x: 50 }) }],
         },
         event: { offsetX: 50 },
       };
-      component.onSeriesClick(seriesEvent);
+      component.onSeriesClick(seriesEvent as any);
 
       // onPointClick navigated once, onSeriesClick should not navigate again
       expect(routerMock.navigate).toHaveBeenCalledTimes(1);
@@ -6035,9 +6035,9 @@ describe('DisplayGraphComponent', () => {
 
     it('should navigate to drilldown when first point has a valid value', () => {
       const event = {
-        target: { getAllPoints: () => [{ value: 10, data: {}, name: 'Series A' }] },
+        target: { getAllPoints: () => [{ originalValue: 10, data: {}, name: 'Series A' }] },
       };
-      component.onSeriesClick(event);
+      component.onSeriesClick(event as any);
 
       expect(toastServiceMock.genericToast).not.toHaveBeenCalled();
       expect(routerMock.navigate).toHaveBeenCalledWith(['/reporting/indicator-drilldown/GIND']);
@@ -6045,9 +6045,9 @@ describe('DisplayGraphComponent', () => {
 
     it('should show warning toast when first point has value 0', () => {
       const event = {
-        target: { getAllPoints: () => [{ value: 0, data: {}, name: 'Series A' }] },
+        target: { getAllPoints: () => [{ originalValue: 0, data: {}, name: 'Series A' }] },
       };
-      component.onSeriesClick(event);
+      component.onSeriesClick(event as any);
 
       expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
         'No data available',
@@ -6061,7 +6061,7 @@ describe('DisplayGraphComponent', () => {
       const event = {
         target: { getAllPoints: () => [] },
       };
-      component.onSeriesClick(event);
+      component.onSeriesClick(event as any);
 
       expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
         'No data available',
@@ -6075,9 +6075,9 @@ describe('DisplayGraphComponent', () => {
       (component as any).pointClickHandled = true;
 
       const event = {
-        target: { getAllPoints: () => [{ value: 10, data: {}, name: 'Series A' }] },
+        target: { getAllPoints: () => [{ originalValue: 10, data: {}, name: 'Series A' }] },
       };
-      component.onSeriesClick(event);
+      component.onSeriesClick(event as any);
 
       expect(routerMock.navigate).not.toHaveBeenCalled();
       expect((component as any).pointClickHandled).toBeFalse();

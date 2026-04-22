@@ -156,7 +156,6 @@ export class IndicatorDrilldownComponent extends OpenComponent<IndicatorDrilldow
     this.sortField = '';
     this.sortOrder = 1;
     this.loadPageData();
-    this.cdr.markForCheck();
   }
 
   onOpenEncounter(encounter: DrilldownEncounter): void {
