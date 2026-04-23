@@ -452,7 +452,7 @@ export class UserReportProcessComponent
   }
 
   isMultiTextField(field: FormlyFieldConfig): boolean {
-    return (field as any).data?.fieldType === 'MultiText';
+    return (field as FormlyFieldConfig & { data?: { fieldType?: string } }).data?.fieldType === 'MultiText';
   }
 
   addMultiTextEntry(fieldKey: string): void {
