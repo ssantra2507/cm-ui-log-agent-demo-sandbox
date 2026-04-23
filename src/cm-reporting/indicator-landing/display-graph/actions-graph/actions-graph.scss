@@ -81,19 +81,9 @@
   min-width: 220px;
 }
 
-.notes-tooltip-arrow {
-  width: 0;
-  height: 0;
-  border-left: 8px solid transparent;
-  border-right: 8px solid transparent;
-  border-bottom: 10px solid #ffffff;
-  position: relative;
-  bottom: -1px;
-  margin: 0 auto;
-}
-
 .notes-tooltip-body {
   background: var(--alloy-alias-color-background-light);
+  box-shadow: 0 0 .5rem 0 var(--alloy-comp-color-table-text-default);
   border: 1px solid #c0c7cf;
   border-radius: 0px;
   width: 282px;

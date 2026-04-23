@@ -47,7 +47,7 @@ export class ActionsGraphComponent implements OnChanges {
   constructor(private elementRef: ElementRef) {}
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['exportNote'] && this.exportNote) {
+    if (changes.exportNote && this.exportNote) {
       this.exportNoteControl.setValue(this.exportNote);
       this.hasNote.set(true);
     }
