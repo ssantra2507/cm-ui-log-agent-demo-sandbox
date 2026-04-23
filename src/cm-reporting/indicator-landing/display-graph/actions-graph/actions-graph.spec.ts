@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActionsGraphComponent } from './actions-graph';
 import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { ToastrService } from 'ngx-toastr';
 
 describe('ActionsGraphComponent', () => {
   let component: ActionsGraphComponent;
@@ -11,6 +12,7 @@ describe('ActionsGraphComponent', () => {
   const mockIndicator2: DictTerm = { OID: 2, Name: 'Test Indicator 2', Code: 'TI2' };
   const mockFacility1: DictTerm = { OID: 10, Name: 'Facility A', Code: 'FA' };
   const mockFacility2: DictTerm = { OID: 20, Name: 'Facility B', Code: 'FB' };
+   let mockToastrService: jasmine.SpyObj<ToastrService>;
 
   const mockRawIndicatorData: SmarTrackCompileGINDIndicator[] = [
     {
@@ -28,8 +30,12 @@ describe('ActionsGraphComponent', () => {
   ];
 
   beforeEach(async () => {
+     mockToastrService = jasmine.createSpyObj('ToastrService', ['success', 'error', 'warning', 'info']);
     await TestBed.configureTestingModule({
       imports: [ActionsGraphComponent],
+       providers: [
+        { provide: ToastrService, useValue: mockToastrService }
+      ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(ActionsGraphComponent);

@@ -9,11 +9,13 @@ import {
   signal,
   OnChanges,
   SimpleChanges,
+  inject,
 } from '@angular/core';
 import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FormControl } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { ToastrService } from 'ngx-toastr';
 
 @Component({
   selector: 'cm-app-actions-graph',
@@ -44,7 +46,8 @@ export class ActionsGraphComponent implements OnChanges {
   hasNote = signal(false);
   exportNoteControl = new FormControl('');
 
-  constructor(private elementRef: ElementRef) {}
+   private elementRef = inject(ElementRef);
+  private toastr = inject(ToastrService);
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes.exportNote && this.exportNote) {
@@ -309,6 +312,11 @@ export class ActionsGraphComponent implements OnChanges {
     // Use Utilities.exportCSVFile for consistent CSV export
     const filename = `Book${ActionsGraphComponent.bookCounter++}.csv`;
     Utilities.exportCSVFile(csvData, filename);
+    this.toastr.success(
+     'Your CSV file has been downloaded successfully.',
+    'Download complete',
+    { positionClass: 'toast-top-right' }
+  );
   }
 
   exportToTextDelimited(): void {
@@ -479,5 +487,10 @@ export class ActionsGraphComponent implements OnChanges {
     // Create and download the text file using Utilities
     const filename = `Book${ActionsGraphComponent.bookCounter++}.txt`;
     Utilities.exportTextDelimitedFile(textContent, filename);
+     this.toastr.success(
+      'Your TXT file has been downloaded successfully.',
+    'Download complete',
+    { positionClass: 'toast-top-right' }
+  );
   }
 }

@@ -21,4 +21,7 @@ export interface SmarTrackCompileDrillDownInput {
     EndDate?: string;
     ProfileType?: SmarTrackCompileProfileType;
     StartDate?: string;
+    CurPage?: number;
+    PageSize?: number;
+    Product?: string;
 }
