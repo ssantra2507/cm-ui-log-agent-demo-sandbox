@@ -580,6 +580,68 @@ describe('ActionsGraphComponent', () => {
     });
   });
 
+  describe('addNote', () => {
+    it('should emit trimmed note, set hasNote to true, and close tooltip when note has content', () => {
+      spyOn(component.noteAdded, 'emit');
+      component.exportNoteControl.setValue('  My export note  ');
+      component.showNotesTooltip.set(true);
+
+      component.addNote();
+
+      expect(component.noteAdded.emit).toHaveBeenCalledWith('My export note');
+      expect(component.hasNote()).toBeTrue();
+      expect(component.showNotesTooltip()).toBeFalse();
+    });
+
+    it('should not emit when note is empty string', () => {
+      spyOn(component.noteAdded, 'emit');
+      component.exportNoteControl.setValue('');
+
+      component.addNote();
+
+      expect(component.noteAdded.emit).not.toHaveBeenCalled();
+      expect(component.hasNote()).toBeFalse();
+    });
+
+    it('should not emit when note is whitespace only', () => {
+      spyOn(component.noteAdded, 'emit');
+      component.exportNoteControl.setValue('   ');
+
+      component.addNote();
+
+      expect(component.noteAdded.emit).not.toHaveBeenCalled();
+      expect(component.hasNote()).toBeFalse();
+    });
+
+    it('should not emit when note control value is null', () => {
+      spyOn(component.noteAdded, 'emit');
+      component.exportNoteControl.setValue(null);
+
+      component.addNote();
+
+      expect(component.noteAdded.emit).not.toHaveBeenCalled();
+      expect(component.hasNote()).toBeFalse();
+    });
+
+    it('should not change hasNote if note is invalid', () => {
+      component.hasNote.set(false);
+      component.exportNoteControl.setValue('');
+
+      component.addNote();
+
+      expect(component.hasNote()).toBeFalse();
+    });
+
+    it('should not close tooltip if note is invalid', () => {
+      component.showNotesTooltip.set(true);
+      component.exportNoteControl.setValue('');
+
+      component.addNote();
+
+      expect(component.showNotesTooltip()).toBeTrue();
+    });
+  });
+
   describe('exportToTextDelimited', () => {
     let utilitiesTextExportSpy: jasmine.Spy;
 

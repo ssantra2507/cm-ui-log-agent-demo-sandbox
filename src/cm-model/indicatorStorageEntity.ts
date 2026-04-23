@@ -68,6 +68,8 @@ export interface DisplayGraphStorageEntity extends PillEntity {
   shouldAutoOpenSidebar?: boolean;
   // Crosstab sidebar state
   showCrossTabSidebar?: boolean;
+  // Export note
+  exportNote?: string;
 }
 
 export interface ProfileDetailsStorageEntity extends PillEntity {
