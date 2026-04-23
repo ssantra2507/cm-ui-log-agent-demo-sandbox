@@ -17,6 +17,7 @@ import {
   IndicatorProfileService,
   MidasFunctions,
   SmarTrackCompileCompileResults,
+  SmarTrackCompileDrillDownInput,
   SmarTrackCompileIndicator,
   SmarTrackCompileInput,
   SmarTrackCompileLabels,
@@ -77,7 +78,9 @@ export class ProfileDetailsComponent
   selectedCell = signal<{ rowIndex: number; colLabel: string } | null>(null);
   dataLoaded = signal(false);
 
-  // Computed values (replace getters)
+  // Computed values
+  profileName = computed(() => this.profileTitle() || this.payload?.Profile?.Name || '');
+
   showFacilityColumn = computed(() => {
     const type = this.viewContext()?.profileType;
     const isTypeWithFacility =
@@ -106,6 +109,7 @@ export class ProfileDetailsComponent
   compileResults: SmarTrackCompileCompileResults;
   private payload: SmarTrackCompileInput;
   private currentProfileOID: string;
+  private currentTs: string;
   private indicatorService = inject(IndicatorProfileService);
   private dashboardService = inject(DashboardService);
 
@@ -177,11 +181,30 @@ export class ProfileDetailsComponent
     });
 
     // Re-initialize when route params change (Angular reuses the component for same route pattern)
+    // Compare both ProfileOID and ts so switching between pills for the same profile also re-inits
     this.subSink.sink = this.route.params.subscribe(() => {
       const newOID = this.route.snapshot.paramMap.get('ProfileOID');
-      if (this.currentProfileOID && newOID !== this.currentProfileOID) {
-        this.saveDataToSessionStorage();
+      const newTs = this.route.snapshot.paramMap.get('ts');
+      if (this.currentTs && (newOID !== this.currentProfileOID || newTs !== this.currentTs)) {
+        // Save current pill state before switching
+        if (this.compileResults) {
+          this.saveDataToSessionStorage();
+        }
         this.resetProfileState();
+
+        // Update tracking params first to prevent re-entrance
+        this.currentProfileOID = newOID;
+        this.currentTs = newTs;
+
+        // Re-capture nav state — constructor only runs once but pills switch via route params
+        const navState = history.state?.navParams;
+        if (navState?.payload) {
+          this.payload = navState.payload;
+        }
+        if (navState?.viewContext) {
+          this.viewContext.set(navState.viewContext);
+        }
+
         this.initializeProfile();
       }
     });
@@ -192,6 +215,7 @@ export class ProfileDetailsComponent
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     this.currentProfileOID = this.route?.snapshot?.paramMap?.get('ProfileOID');
+    this.currentTs = this.route?.snapshot?.paramMap?.get('ts');
     this.initializePageTracking();
     this.restoreFromStorageIfExists();
 
@@ -231,11 +255,12 @@ export class ProfileDetailsComponent
   protected initializePageTracking(): void {
     const route = this.router.url;
     const profileOID = this.route?.snapshot?.paramMap?.get('ProfileOID') || this.payload?.Profile?.OID || 0;
+    const ts = this.route?.snapshot?.paramMap?.get('ts') || Date.now();
     const pillParams = {
       Name: 'Profile',
       Description: this.payload?.Profile?.Name || '',
       Route: route,
-      componentKey: `INDICATOR_PROFILE|${profileOID}`,
+      componentKey: `INDICATOR_PROFILE|${profileOID}|${ts}`,
     };
     const fromStorage = this.getOrInitializePill(pillParams);
     if (fromStorage) {
@@ -367,6 +392,8 @@ export class ProfileDetailsComponent
         indicatorCode: ind.Indicator?.Code || undefined,
         indicator: isCrossTab ? indicatorName.trim() : indicatorName,
         facility: ind.Facility?.Name || '',
+        facilityOID: ind.Facility?.OID || undefined,
+        crossTabValues: isCrossTab ? ind.CrossTabValues?.CrossTabs?.[0] : undefined,
         isSubHeading: false,
         isSpacer: false,
         hasMenu: !isCrossTab && !!indicatorOID,
@@ -436,9 +463,57 @@ export class ProfileDetailsComponent
     const current = this.selectedCell();
     if (current?.rowIndex === rowIndex && current?.colLabel === colLabel) {
       this.selectedCell.set(null);
-    } else {
-      this.selectedCell.set({ rowIndex, colLabel });
+      return;
     }
+    this.selectedCell.set({ rowIndex, colLabel });
+
+    // Skip drill-down for non-date columns
+    const EXCLUDED_COLUMNS = ['PERIOD TOTAL', 'BENCH MARK', 'SERVICE', 'SPECIALTY'];
+    if (EXCLUDED_COLUMNS.includes(colLabel.toUpperCase())) {
+      return;
+    }
+
+    const row = this.rows()[rowIndex];
+    if (!row?.indicatorOID) return;
+
+    const ddi: SmarTrackCompileDrillDownInput = {
+      EncIndicator: { OID: row.indicatorOID, Name: row.indicator, Code: row.indicatorCode || '' },
+      EncFacility: { OID: row.facilityOID || 0, Name: row.facility || '' },
+      StartDate: colLabel,
+      EndDate: colLabel,
+      ProfileType: row.crossTabValues
+        ? SmarTrackCompileProfileType.Crosstab
+        : this.viewContext()?.profileType || SmarTrackCompileProfileType.Total,
+      CurrentTypeOID: this.selectedDropdownOID() || 0,
+    };
+    if (row.crossTabValues) {
+      ddi.EncCrossTab = row.crossTabValues;
+    }
+
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.subSink.sink = this.indicatorService.smarTrackCompileDrillDown(ddi).subscribe({
+      next: (result) => {
+        this.spinner.hide();
+        if (!result) return;
+
+        if (result.DrillDownType === 'M') {
+          this.toastService.genericToast('Drill Down', 'Cannot "Drill Down" on a manual indicator.', 'warning');
+        } else if (result.DrillDownType === 'P') {
+          this.toastService.genericToast('Drill Down', 'Drill Down not available by registrant.', 'warning');
+        } else if (result.DrillDownType === 'X') {
+          this.toastService.genericToast('Drill Down', 'Drill Down not available.', 'warning');
+        } else if (!result.Encounters?.length && !result.Module) {
+          const label = row.isCrossTabChild ? 'Crosstab' : 'Indicator';
+          const facility = row.facility || 'All Facilities';
+          const msg = `No data found for "Drill Down".\n\n${label}: ${row.indicator}\nFacility: ${facility}\nDate: ${colLabel}`;
+          this.toastService.genericToast('No Data', msg, 'warning');
+        }
+      },
+      error: () => {
+        this.spinner.hide();
+        this.toastService.genericToast('Error', 'Failed to retrieve drill down data.', 'error');
+      },
+    });
   }
 
   onIndicatorMenu(event: { detail: string }, row: ProfileTableRow): void {

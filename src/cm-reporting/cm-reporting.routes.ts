@@ -32,7 +32,17 @@ export const REPORTS_ROUTES: Routes = [
       import('./indicator-landing/display-graph/display-graph.component').then((m) => m.DisplayGraphComponent),
   },
   {
-    path: 'display-profile/:FunctionCode/:ProfileOID',
+    path: 'display-graph-crosstab/:FunctionCode',
+    loadComponent: () =>
+      import('./indicator-landing/display-graph/display-graph.component').then((m) => m.DisplayGraphComponent),
+  },
+  {
+    path: 'display-graph-provider/:FunctionCode',
+    loadComponent: () =>
+      import('./indicator-landing/display-graph/display-graph.component').then((m) => m.DisplayGraphComponent),
+  },
+  {
+    path: 'display-profile/:FunctionCode/:ProfileOID/:ts',
     loadComponent: () =>
       import('./indicator-landing/profile-details/profile-details.component').then((m) => m.ProfileDetailsComponent),
   },
