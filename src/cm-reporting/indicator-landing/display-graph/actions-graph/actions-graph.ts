@@ -35,8 +35,10 @@ export class ActionsGraphComponent {
   @Input() hasComparisonYears: boolean = false;
   @Output() openProvidersGraphEvent = new EventEmitter<void>();
   @Output() openCrosstabsGraphEvent = new EventEmitter<void>();
+  @Output() noteAdded = new EventEmitter<string>();
 
   showNotesTooltip = signal(false);
+  hasNote = signal(false);
   exportNoteControl = new FormControl('');
 
   constructor(private elementRef: ElementRef) {}
@@ -55,6 +57,15 @@ export class ActionsGraphComponent {
 
   openCrosstabsGraph(): void {
     this.openCrosstabsGraphEvent.emit();
+  }
+
+  addNote(): void {
+    const note = this.exportNoteControl.value?.trim();
+    if (note) {
+      this.noteAdded.emit(note);
+      this.hasNote.set(true);
+      this.showNotesTooltip.set(false);
+    }
   }
 
   exportToCSV(): void {

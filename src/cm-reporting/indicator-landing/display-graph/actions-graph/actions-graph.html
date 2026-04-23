@@ -20,7 +20,7 @@
 
   <!-- <sympl-tertiary-button icon="si-sticky-note" text="Notes" class="mirror-sympl-tools-menu">
   </sympl-tertiary-button> -->
-  <div class="notes-tooltip-wrapper">
+  <div class="notes-tooltip-wrapper" [class.has-note]="hasNote()">
     <sympl-tertiary-button
       icon="si-sticky-note"
       text="Notes"
@@ -41,7 +41,7 @@
           [showCounter]="true"
           [nospell]="true"
         ></cm-comment>
-        <sympl-primary-button class="text-nowrap float-end" text="Add note"></sympl-primary-button>
+        <sympl-primary-button class="text-nowrap float-end" text="Add note" (click)="addNote()"></sympl-primary-button>
       </div>
     </div>
     }

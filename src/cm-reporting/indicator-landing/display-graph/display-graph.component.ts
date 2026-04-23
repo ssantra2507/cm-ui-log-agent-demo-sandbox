@@ -90,6 +90,7 @@ export class DisplayGraphComponent
 {
   showGraphDropdown = false;
   showDetailsPopup = false;
+  exportNote = '';
   rawIndicatorData: SmarTrackCompileGINDIndicator[] = [];
   protected pieChartData: { label: string; value: number }[] = [];
 

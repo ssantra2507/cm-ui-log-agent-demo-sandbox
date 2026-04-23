@@ -58,6 +58,7 @@
       [hasComparisonYears]="hasComparisonYear"
       (openProvidersGraphEvent)="openProvidersGraph()"
       (openCrosstabsGraphEvent)="openCrosstabsGraph()"
+      (noteAdded)="exportNote = $event"
     >
     </cm-app-actions-graph>
 
@@ -406,6 +407,17 @@
                 </dx-polar-chart>
                 }
               </div>
+              @if (exportNote) {
+              <div class="export-note-section">
+                <hr class="export-note-divider" />
+                <div class="export-note-header">
+                  <strong> Note</strong>
+                </div>
+                <div class="export-note-content">
+                  <p class="export-note-text">{{ exportNote }}</p>
+                </div>
+              </div>
+              }
             </div>
           </div>
         </div>
