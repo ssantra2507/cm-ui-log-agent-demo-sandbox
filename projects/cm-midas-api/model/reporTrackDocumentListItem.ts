@@ -42,4 +42,5 @@ export interface ReporTrackDocumentListItem {
     TrackingItems?: Array<DictTerm>;
     OID?: number;
     ChosenSubOID?: number;
+    IsInquiryOnly?: boolean;
 }

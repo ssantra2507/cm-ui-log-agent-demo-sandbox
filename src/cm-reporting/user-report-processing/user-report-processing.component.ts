@@ -153,21 +153,7 @@ export class UserReportProcessComponent
     if (this.midasUser?.SessionID) {
       this.initializePageTracking({ functionCode: this.functionCode });
     }
-
-    this.subSink.sink = this.reportService.getReportList().subscribe({
-      next: (reportListData) => {
-        if (reportListData?.Reports) {
-          this.reportList.set(reportListData.Reports.map(report => ({
-            key: report.OID?.toString(),
-            text: report.Name || 'Unknown Report'
-          })));
-        }
-      },
-      error: (error) => {
-        console.error('Failed to load report list:', error);
-        this.toastService.ErrorToast('Failed to load available reports');
-      }
-    });
+    this.getReportList();
 
     const criteria = this.userReportForm.controls.ReportCreteria.controls;
 
@@ -270,6 +256,23 @@ export class UserReportProcessComponent
   closeForm() {
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
+  }
+
+  public getReportList(){
+    this.subSink.sink = this.reportService.getReportList().subscribe({
+      next: (reportListData) => {
+        if (reportListData?.Reports) {
+          this.reportList.set(reportListData.Reports.map(report => ({
+            key: report.OID?.toString(),
+            text: report.Name || 'Unknown Report'
+          })));
+        }
+      },
+      error: (error) => {
+        console.error('Failed to load report list:', error);
+        this.toastService.ErrorToast('Failed to load available reports');
+      }
+    });
   }
 
   protected getDataToStore(): DocumentListStorageEntity {
