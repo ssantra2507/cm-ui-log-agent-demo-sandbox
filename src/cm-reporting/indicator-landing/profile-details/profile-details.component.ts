@@ -723,6 +723,13 @@ export class ProfileDetailsComponent
     }
   }
 
+  /**
+   * Loads Help Documentation
+   */
+  loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('Profile_Profile');
+  }
+
   public saveForm(): void {}
   protected cleanUpForm(): void {}
   protected getTabReferences(): { ByField; ByTab? } {

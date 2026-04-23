@@ -32,6 +32,11 @@ export const REPORTS_ROUTES: Routes = [
       import('./indicator-landing/display-graph/display-graph.component').then((m) => m.DisplayGraphComponent),
   },
   {
+    path: 'indicator-drilldown/:FunctionCode',
+    loadComponent: () =>
+      import('./indicator-drilldown/indicator-drilldown.component').then((c) => c.IndicatorDrilldownComponent),
+  },
+  {
     path: 'display-graph-crosstab/:FunctionCode',
     loadComponent: () =>
       import('./indicator-landing/display-graph/display-graph.component').then((m) => m.DisplayGraphComponent),
