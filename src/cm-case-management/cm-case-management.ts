@@ -73,6 +73,7 @@ export interface pTableParameters {
   documentLength?: number;
   documentList?: boolean;
   isPortrait?: boolean;
+  isLoading?: boolean; // Flag to indicate data is being loaded
 }
 export interface expandRowDetail {
   ID: number;

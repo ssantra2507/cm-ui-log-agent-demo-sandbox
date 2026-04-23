@@ -8,8 +8,16 @@
 
 /* ── Header bar: dropdown + toolbar ───────────────────────────────────────── */
 .profile-header-bar {
+  display: flex;
+  align-items: flex-end;
   gap: 16px;
   flex-wrap: wrap;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+  margin-left: -18px;
 }
 
 .dropdown-section {
@@ -52,7 +60,6 @@
 .toolbar-section {
   display: flex;
   gap: 8px;
-  margin-left: auto;
   position: relative;
   align-items: end;
   z-index: 999;
