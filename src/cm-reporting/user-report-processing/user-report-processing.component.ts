@@ -258,7 +258,6 @@ export class UserReportProcessComponent
     this.subSink.sink = this.reportService.getReportList().subscribe({
       next: (reportListData) => {
         if (reportListData?.Reports) {
-          console.log(reportListData);
           this.reportList.set(reportListData.Reports.map(report => ({
             key: report.OID?.toString(),
             text: report.Name || 'Unknown Report'
