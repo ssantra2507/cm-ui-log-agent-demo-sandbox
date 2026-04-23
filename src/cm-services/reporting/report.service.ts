@@ -32,12 +32,31 @@ export class ReportService {
     // Use the real API endpoint
     return this.reporTrackService.getUserProccessingReports().pipe(
       map((response) => {
-        // Transform UserReportProc response to ReportListWithCode format
-        const reports: ReportListItemWithCode[] = response.Reports?.map((item) => ({
+        // Define allowed report types
+        const allowedReportTypes = [
+          'ReporTrack Document',
+          'ReporTrack Report',
+          'ReporTrack Group'
+        ];
+
+        // Filter reports by allowed report types (case-insensitive)
+        const filteredReports = response.Reports?.filter(item => {
+          const reportType = item.ReportType?.trim();
+          if (!reportType) return false;
+
+          // Check if report type matches any of the allowed types (case-insensitive)
+          return allowedReportTypes.some(
+            allowedType => allowedType.toLowerCase() === reportType.toLowerCase()
+          );
+        }) || [];
+
+        // Transform filtered reports to ReportListWithCode format
+        const reports: ReportListItemWithCode[] = filteredReports.map((item) => ({
           OID: item.Report?.OID,
           Name: item.Report?.Name,
           Code: item.Report?.Code,
-        })) || [];
+          ReportType:item.ReportType
+        }));
 
         return {
           Reports: reports
