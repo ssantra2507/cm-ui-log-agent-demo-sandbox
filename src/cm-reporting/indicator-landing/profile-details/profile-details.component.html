@@ -4,13 +4,13 @@
   <div class="flex-grow-1 d-flex flex-column">
     <div class="container-fluid alloybody form-background ps-5">
       <div class="d-flex flex-column pt-4 pb-1 ps-2">
-        <div class="page-title">Profile{{ profileName() ? ' - ' + profileName() : '' }}</div>
+        <div class="page-title">{{ profileName() }}</div>
       </div>
     </div>
 
     <div class="container-fluid fill-available alloybody form-background px-5">
       <div class="page-wrapper">
-        <div class="profile-header-bar pb-3">
+        <div class="profile-header-bar pb-3 toolbar-with-help">
           <div class="action-buttons">
             <sympl-tertiary-button
               icon="si-file-spreadsheet"
@@ -41,6 +41,14 @@
             }
           </div>
           }
+          <sympl-tertiary-button
+            icon="si-help-circle"
+            text="Help"
+            class="mirror-sympl-tools-menu -mx-1 help-action"
+            aria-label="Open Help Document"
+            (click)="loadHelpDocument()"
+          >
+          </sympl-tertiary-button>
         </div>
         <div class="form-indicator">
           <!-- Profile Table -->
