@@ -46,7 +46,7 @@ export class ActionsGraphComponent implements OnChanges {
   hasNote = signal(false);
   exportNoteControl = new FormControl('');
 
-   private elementRef = inject(ElementRef);
+  private elementRef = inject(ElementRef);
   private toastr = inject(ToastrService);
 
   ngOnChanges(changes: SimpleChanges): void {
