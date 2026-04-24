@@ -4,13 +4,13 @@
   <div class="flex-grow-1 d-flex flex-column">
     <div class="container-fluid alloybody form-background ps-5">
       <div class="d-flex flex-column pt-4 pb-1 ps-2">
-        <div class="page-title">Profile{{ profileName() ? ' - ' + profileName() : '' }}</div>
+        <div class="page-title">{{ profileName() }}</div>
       </div>
     </div>
 
     <div class="container-fluid fill-available alloybody form-background px-5">
       <div class="page-wrapper">
-        <div class="profile-header-bar pb-3">
+        <div class="profile-header-bar pb-3 toolbar-with-help">
           <div class="action-buttons">
             <sympl-tertiary-button
               icon="si-file-spreadsheet"
@@ -41,6 +41,14 @@
             }
           </div>
           }
+          <sympl-tertiary-button
+            icon="si-help-circle"
+            text="Help"
+            class="mirror-sympl-tools-menu -mx-1 help-action"
+            aria-label="Open Help Document"
+            (click)="loadHelpDocument()"
+          >
+          </sympl-tertiary-button>
         </div>
         <div class="form-indicator">
           <!-- Profile Table -->
@@ -60,6 +68,8 @@
                   <th class="indicator-col position-relative" pSortableColumn="indicator">Indicator</th>
                   @if (showFacilityColumn()) {
                   <th class="facility-col position-relative">Facility</th>
+                  } @if (showBenchMark()) {
+                  <th class="benchmark-col position-relative">Bench Mark</th>
                   } @for (col of columns(); track col.Label) {
                   <th
                     class="value-col position-relative"
@@ -83,11 +93,18 @@
               <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
                 @if (row.isSpacer) {
                 <tr class="spacer-row">
-                  <td [attr.colspan]="columns().length + (showFacilityColumn() ? 2 : 1)">&nbsp;</td>
+                  <td
+                    [attr.colspan]="columns().length + 1 + (showFacilityColumn() ? 1 : 0) + (showBenchMark() ? 1 : 0)"
+                  >
+                    &nbsp;
+                  </td>
                 </tr>
                 } @else if (row.isSubHeading) {
                 <tr class="subheading-row">
-                  <td [attr.colspan]="columns().length + (showFacilityColumn() ? 2 : 1)" class="subheading-cell">
+                  <td
+                    [attr.colspan]="columns().length + 1 + (showFacilityColumn() ? 1 : 0) + (showBenchMark() ? 1 : 0)"
+                    class="subheading-cell"
+                  >
                     <strong>{{ row.indicator }}</strong>
                   </td>
                 </tr>
@@ -121,6 +138,8 @@
                   </td>
                   } @if (showFacilityColumn()) {
                   <td class="facility-col">{{ row.facility }}<sympl-tooltip [text]="row.facility"></sympl-tooltip></td>
+                  } @if (showBenchMark()) {
+                  <td class="benchmark-col">{{ row.benchMark }}</td>
                   } @for (col of columns(); track col.Label) {
                   <td
                     class="value-col"
@@ -139,7 +158,10 @@
               <!-- Empty message -->
               <ng-template pTemplate="emptymessage">
                 <tr>
-                  <td [attr.colspan]="columns().length + (showFacilityColumn() ? 2 : 1)" class="text-center py-4">
+                  <td
+                    [attr.colspan]="columns().length + 1 + (showFacilityColumn() ? 1 : 0) + (showBenchMark() ? 1 : 0)"
+                    class="text-center py-4"
+                  >
                     {{ dataLoaded() ? 'No profile data available.' : 'Loading data...' }}
                   </td>
                 </tr>

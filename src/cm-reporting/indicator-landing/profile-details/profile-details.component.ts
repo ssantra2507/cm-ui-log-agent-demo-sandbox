@@ -77,6 +77,7 @@ export class ProfileDetailsComponent
   sortOrder = signal<number>(null);
   selectedCell = signal<{ rowIndex: number; colLabel: string } | null>(null);
   dataLoaded = signal(false);
+  showBenchMark = signal(false);
 
   // Computed values
   profileName = computed(() => this.profileTitle() || this.payload?.Profile?.Name || '');
@@ -250,6 +251,7 @@ export class ProfileDetailsComponent
     this.sortField.set('');
     this.sortOrder.set(null);
     this.dataLoaded.set(false);
+    this.showBenchMark.set(false);
   }
 
   protected initializePageTracking(): void {
@@ -324,6 +326,10 @@ export class ProfileDetailsComponent
   private buildTableData(results: SmarTrackCompileCompileResults): void {
     this.profileTitle.set(results?.ProfileTitle || '');
 
+    // BenchMark column visibility driven by TargetValue flag
+    const hasBenchMark = !!results?.IndicatorResults?.TargetValue;
+    this.showBenchMark.set(hasBenchMark);
+
     const newColumns = (results?.Labels || [])
       .filter((col) => {
         if (col.Label === 'Total' && this.payload.NoofComparisonPeriods > 0) {
@@ -351,6 +357,7 @@ export class ProfileDetailsComponent
           hasMenu: false,
           isCrossTabChild: false,
           isFirstInGroup: false,
+          isLabelTextRow: false,
           groupRowSpan: 0,
           values: {},
         });
@@ -366,6 +373,7 @@ export class ProfileDetailsComponent
           hasMenu: false,
           isCrossTabChild: false,
           isFirstInGroup: false,
+          isLabelTextRow: false,
           groupRowSpan: 0,
           values: {},
         });
@@ -386,6 +394,7 @@ export class ProfileDetailsComponent
       if (indicatorOID) {
         seenIndicatorOIDs.add(indicatorOID);
       }
+      const isLabelTextRow = !!ind.LabelText;
 
       newRows.push({
         indicatorOID: indicatorOID || undefined,
@@ -399,7 +408,9 @@ export class ProfileDetailsComponent
         hasMenu: !isCrossTab && !!indicatorOID,
         isCrossTabChild: isCrossTab,
         isFirstInGroup,
+        isLabelTextRow,
         groupRowSpan: 0,
+        benchMark: hasBenchMark ? (ind.BenchMark || '') : undefined,
         values,
         color: ind.Color || undefined,
         fontStyle: ind.FontStyle || undefined,
@@ -474,13 +485,15 @@ export class ProfileDetailsComponent
     }
 
     const row = this.rows()[rowIndex];
-    if (!row?.indicatorOID) return;
+    if (!row?.indicatorOID || row.isLabelTextRow) return;
+
+    const { startDate, endDate } = this.columnLabelToDates(colLabel);
 
     const ddi: SmarTrackCompileDrillDownInput = {
       EncIndicator: { OID: row.indicatorOID, Name: row.indicator, Code: row.indicatorCode || '' },
-      EncFacility: { OID: row.facilityOID || 0, Name: row.facility || '' },
-      StartDate: colLabel,
-      EndDate: colLabel,
+      EncFacility: { OID: row.facilityOID || 0, Name: row.facility || 'All Facilities', Code: '' },
+      StartDate: startDate,
+      EndDate: endDate,
       ProfileType: row.crossTabValues
         ? SmarTrackCompileProfileType.Crosstab
         : this.viewContext()?.profileType || SmarTrackCompileProfileType.Total,
@@ -568,6 +581,47 @@ export class ProfileDetailsComponent
     this.router.navigate([pillParams.Route]);
   }
 
+  /**
+   * Converts column label to API date format (M/YYYY).
+   * "Feb 2026" → { startDate: "2/2026", endDate: "2/2026" }
+   * "Oct 2024-Dec 2024" → { startDate: "10/2024", endDate: "12/2024" }
+   * "2024" → { startDate: "1/2024", endDate: "12/2024" }
+   */
+  private columnLabelToDates(label: string): { startDate: string; endDate: string } {
+    const MONTHS: Record<string, number> = {
+      JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6,
+      JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12,
+    };
+    const toDate = (mon: string, yr: string): string => {
+      const m = MONTHS[mon.toUpperCase()];
+      return m ? m + '/' + yr : mon + ' ' + yr;
+    };
+
+    const cleaned = label.replace('(FY)', '').trim();
+
+    // Year-only (e.g. "2024")
+    if (/^\d{4}$/.test(cleaned)) {
+      return { startDate: '1/' + cleaned, endDate: '12/' + cleaned };
+    }
+
+    // Range (e.g. "Oct 2024-Dec 2024" or "Oct-Dec 2024")
+    const rangeMatch = cleaned.match(/^([A-Za-z]{3})\s*(\d{4})?\s*-\s*([A-Za-z]{3})\s+(\d{4})$/);
+    if (rangeMatch) {
+      const startYr = rangeMatch[2] || rangeMatch[4];
+      return { startDate: toDate(rangeMatch[1], startYr), endDate: toDate(rangeMatch[3], rangeMatch[4]) };
+    }
+
+    // Single month-year (e.g. "Feb 2026")
+    const singleMatch = cleaned.match(/^([A-Za-z]{3})\s+(\d{4})$/);
+    if (singleMatch) {
+      const d = toDate(singleMatch[1], singleMatch[2]);
+      return { startDate: d, endDate: d };
+    }
+
+    // Fallback — return as-is
+    return { startDate: cleaned, endDate: cleaned };
+  }
+
   exportToExcel(): void {
     const rows = this.rows();
     const columns = this.columns();
@@ -579,6 +633,9 @@ export class ProfileDetailsComponent
         const obj: Record<string, string> = { Indicator: row.indicator };
         if (this.showFacilityColumn()) {
           obj.Facility = row.facility || '';
+        }
+        if (this.showBenchMark()) {
+          obj['Bench Mark'] = row.benchMark || '';
         }
         columns.forEach((col) => {
           obj[col.Label] = row.values[col.Label] || '';
@@ -598,6 +655,9 @@ export class ProfileDetailsComponent
     if (this.showFacilityColumn()) {
       headerParts.push('Facility');
     }
+    if (this.showBenchMark()) {
+      headerParts.push('Bench Mark');
+    }
     headerParts.push(...columns.map((c) => c.Label));
     const header = headerParts.join('\t');
 
@@ -607,6 +667,9 @@ export class ProfileDetailsComponent
         const parts = [row.indicator];
         if (this.showFacilityColumn()) {
           parts.push(row.facility || '');
+        }
+        if (this.showBenchMark()) {
+          parts.push(row.benchMark || '');
         }
         columns.forEach((col) => {
           parts.push(col.Label ? row.values[col.Label] ?? '' : '');
@@ -658,6 +721,13 @@ export class ProfileDetailsComponent
       this.buildTableData(this.compileResults);
       this.dataLoaded.set(true);
     }
+  }
+
+  /**
+   * Loads Help Documentation
+   */
+  loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('Working_with_Indicator_Profiles');
   }
 
   public saveForm(): void {}

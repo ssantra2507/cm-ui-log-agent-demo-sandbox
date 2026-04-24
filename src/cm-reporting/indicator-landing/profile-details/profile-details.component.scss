@@ -12,6 +12,7 @@
   align-items: flex-end;
   gap: 16px;
   flex-wrap: wrap;
+  position: relative;
 }
 
 .action-buttons {
@@ -63,6 +64,17 @@
   position: relative;
   align-items: end;
   z-index: 999;
+}
+
+.toolbar-with-help {
+  position: relative;
+
+  .help-action {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1000;
+  }
 }
 
 /* ── Indicator cell layout ─────────────────────────────────────────────────── */
@@ -190,4 +202,12 @@
 
 .profile-table .p-datatable-tbody .value-col {
   cursor: pointer;
+}
+
+/* ── Bench Mark column ── */
+.profile-table .benchmark-col {
+  min-width: 100px;
+  white-space: nowrap;
+  text-align: right;
+  padding-right: 1rem;
 }
