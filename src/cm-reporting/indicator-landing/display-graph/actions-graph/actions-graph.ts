@@ -4,8 +4,6 @@ import {
   Output,
   EventEmitter,
   CUSTOM_ELEMENTS_SCHEMA,
-  HostListener,
-  ElementRef,
   signal,
   OnChanges,
   SimpleChanges,
@@ -46,21 +44,12 @@ export class ActionsGraphComponent implements OnChanges {
   hasNote = signal(false);
   exportNoteControl = new FormControl('');
 
-  private elementRef = inject(ElementRef);
   private toastr = inject(ToastrService);
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes.exportNote && this.exportNote) {
       this.exportNoteControl.setValue(this.exportNote);
       this.hasNote.set(true);
-    }
-  }
-
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    const notesWrapper = this.elementRef.nativeElement.querySelector('.notes-tooltip-wrapper');
-    if (this.showNotesTooltip() && notesWrapper && !notesWrapper.contains(event.target)) {
-      this.showNotesTooltip.set(false);
     }
   }
 
