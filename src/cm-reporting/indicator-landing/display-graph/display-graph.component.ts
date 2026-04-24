@@ -350,10 +350,25 @@ export class DisplayGraphComponent
     });
 
     this.subSink.sink = this.sidebarService.indicatorSelected$.subscribe((indicatorOID) => {
+      if (this.isCrosstabGraph || this.isProviderGraph) {
+        return;
+      }
+
+      const selectedPill = this.openItemsService.getItemList().find((item) => item.selected);
+      const sidebarOpen = this.sidebarService.showCrossTabSidebar.value;
+
+      if (!sidebarOpen || selectedPill?.id !== this.footerItemIndex) {
+        return;
+      }
+
       this.onIndicatorSelectedFromSidebar(indicatorOID);
     });
 
     this.subSink.sink = this.sidebarService.crosstabApplied$.subscribe((data) => {
+      if (this.isCrosstabGraph || this.isProviderGraph) {
+        return;
+      }
+
       if (data && data.indicator && data.selectedItems) {
         this.navigationService.applySelectionFromSidebar(
           'crosstab',
@@ -367,6 +382,10 @@ export class DisplayGraphComponent
     });
 
     this.subSink.sink = this.sidebarService.providerApplied$.subscribe((data) => {
+      if (this.isCrosstabGraph || this.isProviderGraph) {
+        return;
+      }
+
       if (data && data.indicator && data.selectedItems) {
         this.navigationService.applySelectionFromSidebar(
           'provider',
@@ -378,7 +397,6 @@ export class DisplayGraphComponent
         );
       }
     });
-
     this.fetchFiscalYearStartMonth();
   }
 
@@ -551,11 +569,10 @@ export class DisplayGraphComponent
     const isProviderRoute = route.includes('display-graph-provider');
     this.isCrosstabGraph = isCrosstabRoute;
     this.isProviderGraph = isProviderRoute;
-    const timestamp = Date.now();
     const componentKey = isCrosstabRoute
-      ? `INDICATOR_GRAPH_CROSSTAB_${timestamp}`
+      ? 'INDICATOR_GRAPH_CROSSTAB'
       : isProviderRoute
-      ? `INDICATOR_GRAPH_PROVIDER_${timestamp}`
+      ? 'INDICATOR_GRAPH_PROVIDER'
       : 'INDICATOR_GRAPH';
 
     const pillParams = {
@@ -591,6 +608,11 @@ export class DisplayGraphComponent
       this.sidebarService.crossTabCheckedCount.set(0);
       this.showCrossTabSidebar.set(false);
     });
+    if (this.isCrosstabGraph || this.isProviderGraph) {
+      this.sidebarService.requestCloseCrossTabSidebar();
+      this.sidebarService.setCrossTabSidebarStatus(false);
+      this.showCrossTabSidebar.set(false);
+    }
 
     if (!this.graphPrimaryTitle) {
       this.graphTitle = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
@@ -729,6 +751,10 @@ export class DisplayGraphComponent
     }
     this.extractColorsFromChart();
     this.axisConfigService.applyAxisTextDecoration(this.elementRef, this.valueAxisData, this.timeLineAxisData);
+
+    if (this.isCrosstabGraph || this.isProviderGraph) {
+      return;
+    }
 
     const stored = this.getStoredData();
     if (stored?.shouldAutoOpenSidebar) {
@@ -901,6 +927,33 @@ export class DisplayGraphComponent
         });
         // Defer spinner hide until chart is actually painted (onChartDrawn)
         this.pendingSpinnerHide = true;
+      } else if (this.rawIndicatorData?.length) {
+        let transformedData: unknown[];
+        if (this.isPieChart) {
+          transformedData = this.dataTransformService.buildPieChartData(
+            this.rawIndicatorData,
+            this.options,
+            this.shouldAggregate
+          );
+        } else {
+          const transformed = this.dataTransformService.buildCommonChartData(
+            this.rawIndicatorData,
+            this.options,
+            this.fiscalYearStartMonth,
+            this.shouldAggregate,
+            this.hasComparisonYear
+          );
+          this.graphYears = transformed.graphYears;
+          transformedData = transformed.data;
+        }
+
+        this.indData = transformedData;
+        this.cachedDataSource = new DataSource({
+          store: this.indData,
+          paginate: false,
+        });
+        this.pendingSpinnerHide = true;
+        this.saveDataToSessionStorage();
       } else {
         this.cachedDataSource = new DataSource({
           store: new CustomStore({
