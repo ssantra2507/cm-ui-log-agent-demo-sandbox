@@ -52,21 +52,37 @@
                       }
                     </div>
                   </div>
-                  <!-- Dynamic Selection Criteria Section -->
-                  @if (showSelectionCriteria()) {
-                    <div class="col-lg-12 col-md-12">
-                      <hr class="form-separator">
-                    </div>
-                    <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
+                  <!-- Selection Criteria Section -->
+                  <aside class="col-12">
+                    <hr class="form-separator">
+                  </aside>
+                  <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
 
-                    <!-- Dynamic Formly Form -->
-                    <div class="col-lg-12 col-md-12">
+                  @if (!controls.recordSelection.value) {
+                    @let episodeLabel = reportTypeValue === 'ReporTrack Document' ? 'Choose observation entries' : 'Choose CCM Episode Entry Episodes';
+                    <section class="col-12 mb-3">
+                      <label class="form-label">{{ episodeLabel }} <span class="text-danger" aria-hidden="true">*</span></label>
+                      <cm-dictionary
+                        [IsDocUtilityScreen]="true"
+                        (click)="openEpisodeLookup()"
+                        [valueNamePatient]="selectedEpisodeDisplay()"
+                        formControlName="episodeEntry"
+                        [fieldLabelText]="episodeLabel"
+                        dictionary="EpisodeEntry"
+                        class="cmDict"
+                      ></cm-dictionary>
+                    </section>
+                  }
+
+                  <!-- Dynamic fields (shown when checkbox is checked and fields are loaded) -->
+                  @if (controls.recordSelection.value && showSelectionCriteria()) {
+                    <section class="col-12 mt-3">
                       <formly-form
                         [form]="criteria"
                         [fields]="selectionCriteriaFields()"
                         [model]="selectionCriteriaModel">
                       </formly-form>
-                    </div>
+                    </section>
 
                     <!-- Multi-text add/remove UI for InList/NotInList fields without dictionary -->
                     @for (field of selectionCriteriaFields(); track field.key) {
@@ -127,6 +143,14 @@
                       }
                     }
                   }
+
+                  <section class="col-12 mt-2">
+                    <label class="form-check d-inline-flex align-items-center mb-0">
+                      <input type="checkbox" class="form-check-input mt-0" formControlName="recordSelection">
+                      <span class="form-check-label ms-2">Use Record Selection Parameters</span>
+                    </label>
+                  </section>
+
                   <div class="col-lg-12 col-md-12">
                     <hr class="form-separator">
                   </div>

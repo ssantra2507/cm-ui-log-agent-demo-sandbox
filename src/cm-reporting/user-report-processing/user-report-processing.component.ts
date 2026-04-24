@@ -13,6 +13,8 @@ import { MidasFunctions, ReporTrackReport, ReporTrackService, UserReportDefn } f
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
+import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DocumentListStorageEntity, DocumentListUtility } from 'src/cm-model/document-list-storage-entity';
 import { MidasUser } from 'src/cm-model/user';
@@ -48,6 +50,7 @@ interface ReportCriteriaForm {
   delimiter: FormControl<string>;
   customDelimiter: FormControl<string>;
   recordSelection: FormControl<boolean>;
+  episodeEntry: FormControl<unknown>;
 }
 
 interface UserReportForm {
@@ -75,6 +78,7 @@ export class UserReportProcessComponent
       delimiter: this.nonNullableFb.control(''),
       customDelimiter: this.nonNullableFb.control(''),
       recordSelection: this.nonNullableFb.control(false),
+      episodeEntry: new FormControl(null, [Validators.required]),
     }),
   });
   private readonly allOutputOptions: ISymplDropdownOption[] = [
@@ -104,6 +108,9 @@ export class UserReportProcessComponent
 
   // Multi-text entries for InList/NotInList params without dictionary
   public multiTextEntries: Record<string, string[]> = {};
+
+  // Episode selection
+  public selectedEpisodeDisplay = signal('');
 
   // Report definition
   private currentReportDefinition: ReporTrackReport | null = null;
@@ -165,6 +172,7 @@ export class UserReportProcessComponent
           }
         }),
         filter((reportKey) => !!reportKey),
+        tap(() => criteria.recordSelection.setValue(false)),
         switchMap((reportKey) => {
           this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
           return this.reportService.getReportTypeDefinition(reportKey);
@@ -229,6 +237,14 @@ export class UserReportProcessComponent
       }
       criteria.customDelimiter.updateValueAndValidity();
     });
+
+    this.subSink.sink = this.patientService.patientLookupDetails.subscribe((details) => {
+      if (!details?.OID && !details?.Name) {
+        return;
+      }
+      this.selectedEpisodeDisplay.set(details.Name);
+      criteria.episodeEntry.setValue(details);
+    });
   }
 
   initializePageTracking(parameters) {
@@ -253,6 +269,7 @@ export class UserReportProcessComponent
   }
 
   closeForm() {
+    this.patientService.patientLookupDetails.next(null);
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -299,6 +316,24 @@ export class UserReportProcessComponent
 
   public onDelimiterChange(event: SymplRadioGroupCustomEvent<string>): void {
     this.userReportForm.controls.ReportCreteria.controls.delimiter.setValue(event.detail);
+  }
+
+  public openEpisodeLookup(): void {
+    const cmFunction: CMFunction = {
+      FunctionCode: 'CMDL' as MidasFunctions,
+      ClickAction: 'openPatientLookup',
+      DisplayName: 'Encounter',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
+    };
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(
+      { cmFunction },
+      'patient-lookup-modal'
+    );
+    this.modalService.show(PatientlookupComponent, modalOptions);
   }
 
   public openDocumentDetail(): void {
@@ -415,6 +450,7 @@ export class UserReportProcessComponent
     this.selectionCriteriaModel = {};
     this.multiTextEntries = {};
     this.currentReportTypeInfo = null;
+    this.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false);
     this.removeSelectionCriteriaControls();
   }
 
@@ -441,7 +477,7 @@ export class UserReportProcessComponent
 
   private removeSelectionCriteriaControls(): void {
     const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
-    const baseControls: (keyof ReportCriteriaForm)[] = ['report', 'reportType', 'output', 'delimiter', 'customDelimiter', 'recordSelection'];
+    const baseControls: (keyof ReportCriteriaForm)[] = ['report', 'reportType', 'output', 'delimiter', 'customDelimiter', 'recordSelection', 'episodeEntry'];
 
     Object.keys(criteriaGroup.controls).forEach(key => {
       if (!baseControls.includes(key as keyof ReportCriteriaForm)) {
