@@ -176,7 +176,7 @@ describe('DisplayGraphComponent', () => {
         { provide: CoreService, useValue: coreServiceMock },
         { provide: DashboardService, useValue: dashboardServiceMock },
         { provide: DashboardServiceAPI, useValue: dashboardServiceApiMock },
-        { provide: ToastNotificationService, useValue: {} },
+        { provide: ToastNotificationService, useValue: { genericToast: jasmine.createSpy('genericToast') } },
         { provide: ToastrService, useValue: {} },
         {
           provide: FieldRulesService,
@@ -505,13 +505,13 @@ describe('DisplayGraphComponent', () => {
 
   it('should return items when includeLegendToggle is true', () => {
     component['includeLegendToggle'] = true;
-    const items = Array.from({ length: 14 }, (_, i) => ({ name: `item${i}` }));
+    const items = Array.from({ length: 14 }, (_, i) => ({ text: `item${i}`, visible: true }));
     expect(component.customizeLegendItems(items)).toEqual(items);
   });
 
   it('should return empty array when includeLegendToggle is false', () => {
     component['includeLegendToggle'] = false;
-    const items = Array.from({ length: 15 }, (_, i) => ({ name: `item${i}` }));
+    const items = Array.from({ length: 15 }, (_, i) => ({ text: `item${i}`, visible: true }));
     expect(component.customizeLegendItems(items)).toEqual([]);
   });
 
@@ -1197,6 +1197,7 @@ describe('DisplayGraphComponent', () => {
       const pointInfo = {
         seriesName: 'Test Series',
         value: 100,
+        valueText: '100',
         argumentText: 'Jan',
       };
 
@@ -1210,6 +1211,7 @@ describe('DisplayGraphComponent', () => {
       const pointInfo = {
         seriesName: 'Test Series',
         value: null,
+        valueText: '0',
         argumentText: 'Jan',
       };
 
@@ -1226,7 +1228,7 @@ describe('DisplayGraphComponent', () => {
   describe('customizeLegendItems', () => {
     it('should return items when includeLegendToggle is true', () => {
       component['includeLegendToggle'] = true;
-      const items = [{ text: 'Series 1' }, { text: 'Series 2' }];
+      const items = [{ text: 'Series 1', visible: true }, { text: 'Series 2', visible: true }];
 
       const result = component.customizeLegendItems(items);
 
@@ -1236,7 +1238,7 @@ describe('DisplayGraphComponent', () => {
 
     it('should return empty array when includeLegendToggle is false', () => {
       component['includeLegendToggle'] = false;
-      const items = [{ text: 'Series 1' }, { text: 'Series 2' }];
+      const items = [{ text: 'Series 1', visible: true }, { text: 'Series 2', visible: true }];
 
       const result = component.customizeLegendItems(items);
 
@@ -2514,6 +2516,7 @@ describe('DisplayGraphComponent', () => {
       const arg = {
         argument: 'Jan 2025',
         value: 75.5,
+        valueText: '75.5',
         seriesName: 'Test Series',
         point: { data: { value: 75.5 } },
       };
@@ -2528,6 +2531,7 @@ describe('DisplayGraphComponent', () => {
       const arg = {
         argument: 'Jan 2025',
         value: null,
+        valueText: '0',
         seriesName: 'Test Series',
         point: { data: { value: null } },
       };
@@ -2542,6 +2546,7 @@ describe('DisplayGraphComponent', () => {
       const arg = {
         argument: 'Jan 2025',
         value: undefined,
+        valueText: '0',
         seriesName: 'Test Series',
         point: { data: { value: undefined } },
       };
@@ -2568,8 +2573,8 @@ describe('DisplayGraphComponent', () => {
 
     it('should customize legend items when toggle enabled', () => {
       const items = [
-        { text: 'Series 1', marker: { fill: '#FF0000' } },
-        { text: 'Series 2', marker: { fill: '#00FF00' } },
+        { text: 'Series 1', visible: true, marker: { fill: '#FF0000' } },
+        { text: 'Series 2', visible: true, marker: { fill: '#00FF00' } },
       ];
 
       const result = component.customizeLegendItems(items);
@@ -2580,7 +2585,7 @@ describe('DisplayGraphComponent', () => {
 
     it('should return empty array when toggle disabled', () => {
       component['includeLegendToggle'] = false;
-      const items = [{ text: 'Series 1', marker: { fill: '#FF0000' } }];
+      const items = [{ text: 'Series 1', visible: true, marker: { fill: '#FF0000' } }];
 
       const result = component.customizeLegendItems(items);
 
@@ -5947,6 +5952,135 @@ describe('DisplayGraphComponent', () => {
       expect(spy).toHaveBeenCalledWith(newPayload);
       expect(component.detailStartDate).toBe('03/2026');
       expect(component.detailEndDate).toBe('09/2026');
+    });
+  });
+
+  describe('onPointClick', () => {
+    let toastServiceMock: any;
+
+    beforeEach(() => {
+      toastServiceMock = TestBed.inject(ToastNotificationService);
+      routerMock.navigate.calls.reset();
+    });
+
+    it('should show warning toast when clicked point has no value (0)', () => {
+      const event = { target: { originalValue: 0 } };
+      component.onPointClick(event as any);
+
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'No data available',
+        'No data available for the selected point.',
+        'warning'
+      );
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should show warning toast when clicked point has null value', () => {
+      const event = { target: { originalValue: null } };
+      component.onPointClick(event as any);
+
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'No data available',
+        'No data available for the selected point.',
+        'warning'
+      );
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should show warning toast when clicked point has undefined value', () => {
+      const event = { target: { originalValue: undefined } };
+      component.onPointClick(event as any);
+
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'No data available',
+        'No data available for the selected point.',
+        'warning'
+      );
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should navigate to indicator-drilldown when clicked point has a valid value', () => {
+      const event = { target: { originalValue: 42 } };
+      component.onPointClick(event as any);
+
+      expect(toastServiceMock.genericToast).not.toHaveBeenCalled();
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/reporting/indicator-drilldown/GIND']);
+    });
+
+    it('should set pointClickHandled flag so onSeriesClick skips', () => {
+      const pointEvent = { target: { originalValue: 42 } };
+      component.onPointClick(pointEvent as any);
+
+      const seriesEvent = {
+        target: {
+          getAllPoints: () => [{ x: 50, originalValue: 10, getBoundingRect: () => ({ x: 50 }) }],
+        },
+        event: { offsetX: 50 },
+      };
+      component.onSeriesClick(seriesEvent as any);
+
+      // onPointClick navigated once, onSeriesClick should not navigate again
+      expect(routerMock.navigate).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('onSeriesClick', () => {
+    let toastServiceMock: any;
+
+    beforeEach(() => {
+      toastServiceMock = TestBed.inject(ToastNotificationService);
+      routerMock.navigate.calls.reset();
+      toastServiceMock.genericToast.calls.reset();
+    });
+
+    it('should navigate to drilldown when first point has a valid value', () => {
+      const event = {
+        target: { getAllPoints: () => [{ originalValue: 10, data: {}, name: 'Series A' }] },
+      };
+      component.onSeriesClick(event as any);
+
+      expect(toastServiceMock.genericToast).not.toHaveBeenCalled();
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/reporting/indicator-drilldown/GIND']);
+    });
+
+    it('should show warning toast when first point has value 0', () => {
+      const event = {
+        target: { getAllPoints: () => [{ originalValue: 0, data: {}, name: 'Series A' }] },
+      };
+      component.onSeriesClick(event as any);
+
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'No data available',
+        'No data available for the selected point.',
+        'warning'
+      );
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should show warning toast when series has no points', () => {
+      const event = {
+        target: { getAllPoints: () => [] },
+      };
+      component.onSeriesClick(event as any);
+
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'No data available',
+        'No data available for the selected point.',
+        'warning'
+      );
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should skip when pointClickHandled flag is true and reset the flag', () => {
+      (component as any).pointClickHandled = true;
+
+      const event = {
+        target: { getAllPoints: () => [{ originalValue: 10, data: {}, name: 'Series A' }] },
+      };
+      component.onSeriesClick(event as any);
+
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+      expect((component as any).pointClickHandled).toBeFalse();
     });
   });
 });

@@ -17,6 +17,7 @@ import {
   IndicatorProfileService,
   MidasFunctions,
   SmarTrackCompileCompileResults,
+  SmarTrackCompileDrillDownInput,
   SmarTrackCompileIndicator,
   SmarTrackCompileInput,
   SmarTrackCompileLabels,
@@ -76,8 +77,11 @@ export class ProfileDetailsComponent
   sortOrder = signal<number>(null);
   selectedCell = signal<{ rowIndex: number; colLabel: string } | null>(null);
   dataLoaded = signal(false);
+  showBenchMark = signal(false);
 
-  // Computed values (replace getters)
+  // Computed values
+  profileName = computed(() => this.profileTitle() || this.payload?.Profile?.Name || '');
+
   showFacilityColumn = computed(() => {
     const type = this.viewContext()?.profileType;
     const isTypeWithFacility =
@@ -106,6 +110,7 @@ export class ProfileDetailsComponent
   compileResults: SmarTrackCompileCompileResults;
   private payload: SmarTrackCompileInput;
   private currentProfileOID: string;
+  private currentTs: string;
   private indicatorService = inject(IndicatorProfileService);
   private dashboardService = inject(DashboardService);
 
@@ -177,11 +182,30 @@ export class ProfileDetailsComponent
     });
 
     // Re-initialize when route params change (Angular reuses the component for same route pattern)
+    // Compare both ProfileOID and ts so switching between pills for the same profile also re-inits
     this.subSink.sink = this.route.params.subscribe(() => {
       const newOID = this.route.snapshot.paramMap.get('ProfileOID');
-      if (this.currentProfileOID && newOID !== this.currentProfileOID) {
-        this.saveDataToSessionStorage();
+      const newTs = this.route.snapshot.paramMap.get('ts');
+      if (this.currentTs && (newOID !== this.currentProfileOID || newTs !== this.currentTs)) {
+        // Save current pill state before switching
+        if (this.compileResults) {
+          this.saveDataToSessionStorage();
+        }
         this.resetProfileState();
+
+        // Update tracking params first to prevent re-entrance
+        this.currentProfileOID = newOID;
+        this.currentTs = newTs;
+
+        // Re-capture nav state — constructor only runs once but pills switch via route params
+        const navState = history.state?.navParams;
+        if (navState?.payload) {
+          this.payload = navState.payload;
+        }
+        if (navState?.viewContext) {
+          this.viewContext.set(navState.viewContext);
+        }
+
         this.initializeProfile();
       }
     });
@@ -192,6 +216,7 @@ export class ProfileDetailsComponent
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     this.currentProfileOID = this.route?.snapshot?.paramMap?.get('ProfileOID');
+    this.currentTs = this.route?.snapshot?.paramMap?.get('ts');
     this.initializePageTracking();
     this.restoreFromStorageIfExists();
 
@@ -226,16 +251,18 @@ export class ProfileDetailsComponent
     this.sortField.set('');
     this.sortOrder.set(null);
     this.dataLoaded.set(false);
+    this.showBenchMark.set(false);
   }
 
   protected initializePageTracking(): void {
     const route = this.router.url;
     const profileOID = this.route?.snapshot?.paramMap?.get('ProfileOID') || this.payload?.Profile?.OID || 0;
+    const ts = this.route?.snapshot?.paramMap?.get('ts') || Date.now();
     const pillParams = {
       Name: 'Profile',
       Description: this.payload?.Profile?.Name || '',
       Route: route,
-      componentKey: `INDICATOR_PROFILE|${profileOID}`,
+      componentKey: `INDICATOR_PROFILE|${profileOID}|${ts}`,
     };
     const fromStorage = this.getOrInitializePill(pillParams);
     if (fromStorage) {
@@ -298,9 +325,20 @@ export class ProfileDetailsComponent
 
   private buildTableData(results: SmarTrackCompileCompileResults): void {
     this.profileTitle.set(results?.ProfileTitle || '');
-    const newColumns = (results?.Labels || []).map((col) =>
-      col.Label === 'Total' ? { ...col, Label: 'Period Total' } : col
-    );
+
+    // BenchMark column visibility driven by TargetValue flag
+    const hasBenchMark = !!results?.IndicatorResults?.TargetValue;
+    this.showBenchMark.set(hasBenchMark);
+
+    const newColumns = (results?.Labels || [])
+      .filter((col) => {
+        if (col.Label === 'Total' && this.payload.NoofComparisonPeriods > 0) {
+          return false; // remove Period Total column when no of comparison periods is value enabled
+        }
+        return true; // keep everything else
+      })
+      .map((col) => (col.Label === 'Total' ? { ...col, Label: 'Period Total' } : col));
+
     this.columns.set(newColumns);
 
     const newRows: ProfileTableRow[] = [];
@@ -319,6 +357,7 @@ export class ProfileDetailsComponent
           hasMenu: false,
           isCrossTabChild: false,
           isFirstInGroup: false,
+          isLabelTextRow: false,
           groupRowSpan: 0,
           values: {},
         });
@@ -334,6 +373,7 @@ export class ProfileDetailsComponent
           hasMenu: false,
           isCrossTabChild: false,
           isFirstInGroup: false,
+          isLabelTextRow: false,
           groupRowSpan: 0,
           values: {},
         });
@@ -354,18 +394,23 @@ export class ProfileDetailsComponent
       if (indicatorOID) {
         seenIndicatorOIDs.add(indicatorOID);
       }
+      const isLabelTextRow = !!ind.LabelText;
 
       newRows.push({
         indicatorOID: indicatorOID || undefined,
         indicatorCode: ind.Indicator?.Code || undefined,
         indicator: isCrossTab ? indicatorName.trim() : indicatorName,
         facility: ind.Facility?.Name || '',
+        facilityOID: ind.Facility?.OID || undefined,
+        crossTabValues: isCrossTab ? ind.CrossTabValues?.CrossTabs?.[0] : undefined,
         isSubHeading: false,
         isSpacer: false,
         hasMenu: !isCrossTab && !!indicatorOID,
         isCrossTabChild: isCrossTab,
         isFirstInGroup,
+        isLabelTextRow,
         groupRowSpan: 0,
+        benchMark: hasBenchMark ? (ind.BenchMark || '') : undefined,
         values,
         color: ind.Color || undefined,
         fontStyle: ind.FontStyle || undefined,
@@ -429,9 +474,59 @@ export class ProfileDetailsComponent
     const current = this.selectedCell();
     if (current?.rowIndex === rowIndex && current?.colLabel === colLabel) {
       this.selectedCell.set(null);
-    } else {
-      this.selectedCell.set({ rowIndex, colLabel });
+      return;
     }
+    this.selectedCell.set({ rowIndex, colLabel });
+
+    // Skip drill-down for non-date columns
+    const EXCLUDED_COLUMNS = ['PERIOD TOTAL', 'BENCH MARK', 'SERVICE', 'SPECIALTY'];
+    if (EXCLUDED_COLUMNS.includes(colLabel.toUpperCase())) {
+      return;
+    }
+
+    const row = this.rows()[rowIndex];
+    if (!row?.indicatorOID || row.isLabelTextRow) return;
+
+    const { startDate, endDate } = this.columnLabelToDates(colLabel);
+
+    const ddi: SmarTrackCompileDrillDownInput = {
+      EncIndicator: { OID: row.indicatorOID, Name: row.indicator, Code: row.indicatorCode || '' },
+      EncFacility: { OID: row.facilityOID || 0, Name: row.facility || 'All Facilities', Code: '' },
+      StartDate: startDate,
+      EndDate: endDate,
+      ProfileType: row.crossTabValues
+        ? SmarTrackCompileProfileType.Crosstab
+        : this.viewContext()?.profileType || SmarTrackCompileProfileType.Total,
+      CurrentTypeOID: this.selectedDropdownOID() || 0,
+    };
+    if (row.crossTabValues) {
+      ddi.EncCrossTab = row.crossTabValues;
+    }
+
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.subSink.sink = this.indicatorService.smarTrackCompileDrillDown(ddi).subscribe({
+      next: (result) => {
+        this.spinner.hide();
+        if (!result) return;
+
+        if (result.DrillDownType === 'M') {
+          this.toastService.genericToast('Drill Down', 'Cannot "Drill Down" on a manual indicator.', 'warning');
+        } else if (result.DrillDownType === 'P') {
+          this.toastService.genericToast('Drill Down', 'Drill Down not available by registrant.', 'warning');
+        } else if (result.DrillDownType === 'X') {
+          this.toastService.genericToast('Drill Down', 'Drill Down not available.', 'warning');
+        } else if (!result.Encounters?.length && !result.Module) {
+          const label = row.isCrossTabChild ? 'Crosstab' : 'Indicator';
+          const facility = row.facility || 'All Facilities';
+          const msg = `No data found for "Drill Down".\n\n${label}: ${row.indicator}\nFacility: ${facility}\nDate: ${colLabel}`;
+          this.toastService.genericToast('No Data', msg, 'warning');
+        }
+      },
+      error: () => {
+        this.spinner.hide();
+        this.toastService.genericToast('Error', 'Failed to retrieve drill down data.', 'error');
+      },
+    });
   }
 
   onIndicatorMenu(event: { detail: string }, row: ProfileTableRow): void {
@@ -486,6 +581,47 @@ export class ProfileDetailsComponent
     this.router.navigate([pillParams.Route]);
   }
 
+  /**
+   * Converts column label to API date format (M/YYYY).
+   * "Feb 2026" → { startDate: "2/2026", endDate: "2/2026" }
+   * "Oct 2024-Dec 2024" → { startDate: "10/2024", endDate: "12/2024" }
+   * "2024" → { startDate: "1/2024", endDate: "12/2024" }
+   */
+  private columnLabelToDates(label: string): { startDate: string; endDate: string } {
+    const MONTHS: Record<string, number> = {
+      JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6,
+      JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12,
+    };
+    const toDate = (mon: string, yr: string): string => {
+      const m = MONTHS[mon.toUpperCase()];
+      return m ? m + '/' + yr : mon + ' ' + yr;
+    };
+
+    const cleaned = label.replace('(FY)', '').trim();
+
+    // Year-only (e.g. "2024")
+    if (/^\d{4}$/.test(cleaned)) {
+      return { startDate: '1/' + cleaned, endDate: '12/' + cleaned };
+    }
+
+    // Range (e.g. "Oct 2024-Dec 2024" or "Oct-Dec 2024")
+    const rangeMatch = cleaned.match(/^([A-Za-z]{3})\s*(\d{4})?\s*-\s*([A-Za-z]{3})\s+(\d{4})$/);
+    if (rangeMatch) {
+      const startYr = rangeMatch[2] || rangeMatch[4];
+      return { startDate: toDate(rangeMatch[1], startYr), endDate: toDate(rangeMatch[3], rangeMatch[4]) };
+    }
+
+    // Single month-year (e.g. "Feb 2026")
+    const singleMatch = cleaned.match(/^([A-Za-z]{3})\s+(\d{4})$/);
+    if (singleMatch) {
+      const d = toDate(singleMatch[1], singleMatch[2]);
+      return { startDate: d, endDate: d };
+    }
+
+    // Fallback — return as-is
+    return { startDate: cleaned, endDate: cleaned };
+  }
+
   exportToExcel(): void {
     const rows = this.rows();
     const columns = this.columns();
@@ -497,6 +633,9 @@ export class ProfileDetailsComponent
         const obj: Record<string, string> = { Indicator: row.indicator };
         if (this.showFacilityColumn()) {
           obj.Facility = row.facility || '';
+        }
+        if (this.showBenchMark()) {
+          obj['Bench Mark'] = row.benchMark || '';
         }
         columns.forEach((col) => {
           obj[col.Label] = row.values[col.Label] || '';
@@ -516,6 +655,9 @@ export class ProfileDetailsComponent
     if (this.showFacilityColumn()) {
       headerParts.push('Facility');
     }
+    if (this.showBenchMark()) {
+      headerParts.push('Bench Mark');
+    }
     headerParts.push(...columns.map((c) => c.Label));
     const header = headerParts.join('\t');
 
@@ -526,8 +668,11 @@ export class ProfileDetailsComponent
         if (this.showFacilityColumn()) {
           parts.push(row.facility || '');
         }
+        if (this.showBenchMark()) {
+          parts.push(row.benchMark || '');
+        }
         columns.forEach((col) => {
-          parts.push(col.Label ? (row.values[col.Label] ?? '') : '');
+          parts.push(col.Label ? row.values[col.Label] ?? '' : '');
         });
         return parts.join('\t');
       });
@@ -568,14 +713,21 @@ export class ProfileDetailsComponent
       this.selectedDropdownKey.set(String(storedData.selectedDropdownOID));
     }
     this.buildDropdownOptions();
+    if (storedData.payload) {
+      this.payload = storedData.payload;
+    }
     if (storedData.compileResults) {
       this.compileResults = storedData.compileResults;
       this.buildTableData(this.compileResults);
       this.dataLoaded.set(true);
     }
-    if (storedData.payload) {
-      this.payload = storedData.payload;
-    }
+  }
+
+  /**
+   * Loads Help Documentation
+   */
+  loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('Working_with_Indicator_Profiles');
   }
 
   public saveForm(): void {}

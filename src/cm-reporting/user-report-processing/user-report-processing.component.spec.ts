@@ -5,7 +5,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { MidasFunctions, ReporTrackService } from 'projects/cm-midas-api';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
@@ -25,6 +25,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { FormBuilder, FormControl } from '@angular/forms';
 
 // ── Shared subjects ──────────────────────────────────────────────────────────
 const pillCloseSubject = new Subject<any>();
@@ -47,11 +48,29 @@ const mockOpenItemsService = {
   pillCloseEvent: pillCloseSubject.asObservable(),
   setItemRoute: jasmine.createSpy('setItemRoute'),
   updateItem: jasmine.createSpy('updateItem'),
+  cameFromWorklist: jasmine.createSpy('cameFromWorklist').and.returnValue(false),
+  setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
+  getItemProp: jasmine.createSpy('getItemProp').and.returnValue(null),
+  setItemDescription: jasmine.createSpy('setItemDescription'),
+  setItemName: jasmine.createSpy('setItemName'),
+  setItemDescriptionMod: jasmine.createSpy('setItemDescriptionMod'),
+  setItemDescriptionType: jasmine.createSpy('setItemDescriptionType'),
+  selectItem: jasmine.createSpy('selectItem'),
+  removeItem: jasmine.createSpy('removeItem'),
+  getItemIndexByProp: jasmine.createSpy('getItemIndexByProp').and.returnValue(-1),
+  setItemKey: jasmine.createSpy('setItemKey'),
+  getTraversalIndex: jasmine.createSpy('getTraversalIndex').and.returnValue(-1),
+  getPreviousAvailablePill: jasmine.createSpy('getPreviousAvailablePill').and.returnValue(-1),
+  getItemList: jasmine.createSpy('getItemList').and.returnValue([]),
+  registerItem: jasmine.createSpy('registerItem').and.returnValue(0),
+  accessArray: [],
+  markTraversal: jasmine.createSpy('markTraversal'),
 };
 
 const mockModalService = {
   show: jasmine.createSpy('show').and.returnValue({ content: {} }),
   onHide: onHideSubject,
+  getModalsCount: jasmine.createSpy('getModalsCount').and.returnValue(0),
 };
 
 const mockToastrService = {
@@ -69,13 +88,19 @@ const mockLockingService = {
 };
 
 const mockParameterProcessor = {
-  hasVisibleParameters: jasmine.createSpy('hasVisibleParameters').and.returnValue(false),
-  processParameters: jasmine.createSpy('processParameters').and.returnValue([]),
+  processParameters: jasmine.createSpy('processParameters').and.returnValue(of([])),
 };
 
 const mockReportService = {
   getReportList: jasmine.createSpy('getReportList').and.returnValue(of({ Reports: [] })),
-  getReportDefinition: jasmine.createSpy('getReportDefinition').and.returnValue(
+  getReportTypeDefinition: jasmine.createSpy('getReportTypeDefinition').and.returnValue(of({
+    ReporTrackName: 'TestReport',
+    ReportType: 'ReporTrack Document',
+  })),
+};
+
+const mockReporTrackService = {
+  reporTrackReportGetByName: jasmine.createSpy('reporTrackReportGetByName').and.returnValue(
     of({ ReportStyle: 0, Parameters: [] })
   ),
 };
@@ -83,6 +108,56 @@ const mockReportService = {
 const mockSpinner = {
   show: jasmine.createSpy('show'),
   hide: jasmine.createSpy('hide'),
+  getSpinner: jasmine.createSpy('getSpinner').and.returnValue(of({ name: 'primary', show: false })),
+};
+
+const mockCoreService = {
+  listOfDocument: Object.assign(jasmine.createSpy('listOfDocument').and.returnValue(false), { set: jasmine.createSpy('set') }),
+  countOfDocument: Object.assign(jasmine.createSpy('countOfDocument').and.returnValue(false), { set: jasmine.createSpy('set') }),
+  documentCMDocListSet: jasmine.createSpy('documentCMDocListSet').and.returnValue(of(null)),
+  extendedScreenAppVarsGet: jasmine.createSpy('extendedScreenAppVarsGet').and.returnValue(of({ AppVars: [] })),
+  setCommonCodes: jasmine.createSpy('setCommonCodes'),
+  getFunctionDefn: jasmine.createSpy('getFunctionDefn').and.returnValue(of({})),
+};
+
+const mockAccessLogService = {
+  setAccessLogAction: jasmine.createSpy('setAccessLogAction').and.returnValue({}),
+  addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(null)),
+};
+
+const mockFieldRulesService = {
+  setUserFieldLoaded: jasmine.createSpy('setUserFieldLoaded'),
+  userFieldLoaded$: new BehaviorSubject(false).asObservable(),
+  showRules$: new BehaviorSubject(false).asObservable(),
+  setValidationDisplayStatus: jasmine.createSpy('setValidationDisplayStatus'),
+  setShowRules: jasmine.createSpy('setShowRules'),
+};
+
+const mockLoaderService = {
+  isLoading: new BehaviorSubject(false).asObservable(),
+};
+
+const mockRulesService = {
+  getInterQualValue: jasmine.createSpy('getInterQualValue').and.returnValue(of(null)),
+  setValidationDisplayStatus: jasmine.createSpy('setValidationDisplayStatus'),
+  setclikedsaveformStatus: jasmine.createSpy('setclikedsaveformStatus'),
+  setclickedcancelformStatus: jasmine.createSpy('setclickedcancelformStatus'),
+};
+
+const mockToastService = {
+  ErrorToast: jasmine.createSpy('ErrorToast'),
+  genericToast: jasmine.createSpy('genericToast'),
+  successToast: jasmine.createSpy('successToast'),
+};
+
+const mockDocumentService = {
+  documentCount: jasmine.createSpy('documentCount').and.returnValue(of(0)),
+};
+
+const mockSidebarCommentsService = {
+  getDocumentSidebarStatus: jasmine.createSpy('getDocumentSidebarStatus').and.returnValue(of(false)),
+  setDocumentSidebarStatus: jasmine.createSpy('setDocumentSidebarStatus'),
+  setDocumentDetails: jasmine.createSpy('setDocumentDetails'),
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -92,87 +167,15 @@ describe('UserReportProcessComponent', () => {
   let fixture: ComponentFixture<UserReportProcessComponent>;
   let routerNavigateSpy: jasmine.Spy;
 
-  // ── Additional mocks for ModuleComponent base-class dependencies ────────────
-  const mockCoreService = {
-    listOfDocument: { set: jasmine.createSpy('listOfDocument.set') },
-    countOfDocument: Object.assign(
-      jasmine.createSpy('countOfDocument').and.returnValue(false),
-      { set: jasmine.createSpy('countOfDocument.set') }
-    ),
-    documentCMDocListSet: jasmine.createSpy('documentCMDocListSet').and.returnValue(of(null)),
-    extendedScreenAppVarsGet: jasmine.createSpy('extendedScreenAppVarsGet').and.returnValue(of({ AppVars: [] })),
-    setCommonCodes: jasmine.createSpy('setCommonCodes'),
-    getFunctionDefn: jasmine.createSpy('getFunctionDefn').and.returnValue(of({})),
-  };
-
-  const mockAccessLogService = {
-    setAccessLogAction: jasmine.createSpy('setAccessLogAction').and.returnValue({}),
-    addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(null)),
-  };
-
-  const mockFieldRulesService = {
-    setUserFieldLoaded: jasmine.createSpy('setUserFieldLoaded'),
-    userFieldLoaded$: new BehaviorSubject(false).asObservable(),
-    showRules$: new BehaviorSubject(false).asObservable(),
-    setValidationDisplayStatus: jasmine.createSpy('setValidationDisplayStatus'),
-    setShowRules: jasmine.createSpy('setShowRules'),
-  };
-
-  const mockLoaderService = {
-    isLoading: new BehaviorSubject(false).asObservable(),
-  };
-
-  const mockRulesService = {
-    getInterQualValue: jasmine.createSpy('getInterQualValue').and.returnValue(of(null)),
-    setValidationDisplayStatus: jasmine.createSpy('setValidationDisplayStatus'),
-    setclikedsaveformStatus: jasmine.createSpy('setclikedsaveformStatus'),
-    setclickedcancelformStatus: jasmine.createSpy('setclickedcancelformStatus'),
-  };
-
-  const mockToastService = {
-    ErrorToast: jasmine.createSpy('ErrorToast'),
-    genericToast: jasmine.createSpy('genericToast'),
-    successToast: jasmine.createSpy('successToast'),
-  };
-
-  const mockDocumentService = {
-    documentCount: jasmine.createSpy('documentCount').and.returnValue(of(0)),
-  };
-
-  const mockSidebarCommentsService = {
-    getDocumentSidebarStatus: jasmine.createSpy('getDocumentSidebarStatus').and.returnValue(of(false)),
-    setDocumentSidebarStatus: jasmine.createSpy('setDocumentSidebarStatus'),
-    setDocumentDetails: jasmine.createSpy('setDocumentDetails'),
-  };
-
-  // Extend mockOpenItemsService with methods required by ModuleComponent lifecycle hooks
-  Object.assign(mockOpenItemsService, {
-    cameFromWorklist: jasmine.createSpy('cameFromWorklist').and.returnValue(false),
-    setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
-    getItemProp: jasmine.createSpy('getItemProp').and.returnValue(null),
-    setItemDescription: jasmine.createSpy('setItemDescription'),
-    setItemName: jasmine.createSpy('setItemName'),
-    setItemDescriptionMod: jasmine.createSpy('setItemDescriptionMod'),
-    setItemDescriptionType: jasmine.createSpy('setItemDescriptionType'),
-    selectItem: jasmine.createSpy('selectItem'),
-    removeItem: jasmine.createSpy('removeItem'),
-    getItemIndexByProp: jasmine.createSpy('getItemIndexByProp').and.returnValue(-1),
-    setItemKey: jasmine.createSpy('setItemKey'),
-    getTraversalIndex: jasmine.createSpy('getTraversalIndex').and.returnValue(-1),
-    getPreviousAvailablePill: jasmine.createSpy('getPreviousAvailablePill').and.returnValue(-1),
-    getItemList: jasmine.createSpy('getItemList').and.returnValue([]),
-    registerItem: jasmine.createSpy('registerItem').and.returnValue(0),
-    accessArray: [],
-    markTraversal: jasmine.createSpy('markTraversal'),
-  });
-
   beforeEach(async () => {
-    // Reset spies between tests
     mockAuthService.getUser.and.returnValue({ SessionID: '123', name: 'Test User' });
     mockReportService.getReportList.and.returnValue(of({ Reports: [] }));
-    mockReportService.getReportDefinition.and.returnValue(of({ ReportStyle: 0, Parameters: [] }));
-    mockParameterProcessor.hasVisibleParameters.and.returnValue(false);
-    mockParameterProcessor.processParameters.and.returnValue([]);
+    mockReportService.getReportTypeDefinition.and.returnValue(of({
+      ReporTrackName: 'TestReport',
+      ReportType: 'ReporTrack Document',
+    }));
+    mockReporTrackService.reporTrackReportGetByName.and.returnValue(of({ ReportStyle: 0, Parameters: [] }));
+    mockParameterProcessor.processParameters.and.returnValue(of([]));
     mockOpenItemsService.getOrInitializePill.and.returnValue(null);
     mockOpenItemsService.setItemRoute.calls.reset();
     mockOpenItemsService.updateItem.calls.reset();
@@ -182,7 +185,6 @@ describe('UserReportProcessComponent', () => {
     mockSpinner.show.calls.reset();
     mockSpinner.hide.calls.reset();
     mockToastService.ErrorToast.calls.reset();
-    mockToastService.genericToast.calls.reset();
 
     routerNavigateSpy = jasmine.createSpy('navigate');
 
@@ -194,25 +196,14 @@ describe('UserReportProcessComponent', () => {
         { provide: OpenitemsService, useValue: mockOpenItemsService },
         { provide: BsModalService, useValue: mockModalService },
         { provide: BsModalRef, useValue: {} },
-        {
-          provide: Router,
-          useValue: {
-            events: new Subject().asObservable(),
-            navigate: routerNavigateSpy,
-            url: '/user-reports',
-          },
-        },
-        {
-          provide: ActivatedRoute,
-          useValue: {
-            snapshot: { paramMap: { get: jasmine.createSpy('get').and.returnValue('URPT') } },
-          },
-        },
+        { provide: Router, useValue: { events: new Subject().asObservable(), navigate: routerNavigateSpy, url: '/user-reports' } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: jasmine.createSpy('get').and.returnValue('URPT') } } } },
         { provide: ToastrService, useValue: mockToastrService },
         { provide: HelpService, useValue: mockHelpService },
         { provide: CMValidators, useValue: {} },
         { provide: LockingService, useValue: mockLockingService },
         { provide: ReportService, useValue: mockReportService },
+        { provide: ReporTrackService, useValue: mockReporTrackService },
         { provide: ParameterProcessorService, useValue: mockParameterProcessor },
         { provide: NgxSpinnerService, useValue: mockSpinner },
         { provide: CoreService, useValue: mockCoreService },
@@ -223,13 +214,11 @@ describe('UserReportProcessComponent', () => {
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: DocumentService, useValue: mockDocumentService },
         { provide: SidebarCommentsService, useValue: mockSidebarCommentsService },
+        FormBuilder,
       ],
       teardown: { destroyAfterEach: true },
       schemas: [NO_ERRORS_SCHEMA],
     })
-    // CmCoreModule (imported by the standalone component) provides its own BsModalService
-    // at the component environment-injector level, which wins over the TestBed root mock.
-    // Override at the component level so the mock always wins.
     .overrideComponent(UserReportProcessComponent, {
       add: { providers: [{ provide: BsModalService, useValue: mockModalService }] },
     })
@@ -237,8 +226,8 @@ describe('UserReportProcessComponent', () => {
 
     fixture = TestBed.createComponent(UserReportProcessComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
     spyOn(component, 'initializePageTracking');
+    fixture.detectChanges();
   });
 
   // ── INITIAL STATE ───────────────────────────────────────────────────────────
@@ -247,28 +236,46 @@ describe('UserReportProcessComponent', () => {
       expect(component).toBeTruthy();
     });
 
-    it('should have outputList with 4 options', () => {
-      expect(component.outputList.length).toBe(4);
+    it('should have outputList signal with 5 options', () => {
+      expect(component.outputList().length).toBe(5);
     });
 
     it('should have delimiterOptions with 4 options', () => {
       expect(component.delimiterOptions.length).toBe(4);
     });
 
-    it('should initialize showDelimiterOptions to false', () => {
-      expect(component.showDelimiterOptions).toBeFalse();
+    it('should initialize showDelimiterOptions signal to false', () => {
+      expect(component.showDelimiterOptions()).toBeFalse();
     });
 
-    it('should initialize showCustomDelimiter to false', () => {
-      expect(component.showCustomDelimiter).toBeFalse();
+    it('should initialize showCustomDelimiter signal to false', () => {
+      expect(component.showCustomDelimiter()).toBeFalse();
     });
 
-    it('should initialize showSelectionCriteria to false', () => {
-      expect(component.showSelectionCriteria).toBeFalse();
+    it('should initialize showSelectionCriteria signal to false', () => {
+      expect(component.showSelectionCriteria()).toBeFalse();
     });
 
-    it('should initialize selectionCriteriaFields as empty array', () => {
-      expect(component.selectionCriteriaFields).toEqual([]);
+    it('should initialize selectionCriteriaFields signal as empty array', () => {
+      expect(component.selectionCriteriaFields()).toEqual([]);
+    });
+
+    it('should have userReportForm with ReportCreteria group', () => {
+      expect(component.userReportForm.controls.ReportCreteria).toBeTruthy();
+    });
+
+    it('should have report, reportType, output as required controls', () => {
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      controls.report.setValue('');
+      controls.reportType.setValue('');
+      controls.output.setValue('');
+      expect(controls.report.hasError('required')).toBeTrue();
+      expect(controls.reportType.hasError('required')).toBeTrue();
+      expect(controls.output.hasError('required')).toBeTrue();
+    });
+
+    it('should default recordSelection to false', () => {
+      expect(component.userReportForm.controls.ReportCreteria.controls.recordSelection.value).toBeFalse();
     });
   });
 
@@ -281,6 +288,7 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should call initializePageTracking when SessionID is truthy', () => {
+      (component.initializePageTracking as jasmine.Spy).calls.reset();
       component.ngOnInit();
       expect(component.initializePageTracking).toHaveBeenCalled();
     });
@@ -293,199 +301,181 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should call clearPatient on init', () => {
+      mockPatientService.clearPatient.calls.reset();
       component.ngOnInit();
       expect(mockPatientService.clearPatient).toHaveBeenCalled();
     });
 
-    it('should create userReportForm on init', () => {
-      component.ngOnInit();
-      expect(component.userReportForm).toBeTruthy();
-    });
-
-    it('should build reportList when Reports array is present', () => {
+    it('should build reportList signal when Reports array is present', () => {
       mockReportService.getReportList.and.returnValue(
-        of({ Reports: [{ Code: 'RPT001', OID: 1, Name: 'Report One' }] })
+        of({ Reports: [{ OID: 1, Name: 'Report One' }] })
       );
       component.ngOnInit();
-      expect(component.reportList.length).toBe(1);
-      expect(component.reportList[0]).toEqual({ key: 'RPT001', text: 'Report One' });
-    });
-
-    it('should use OID as key when Code is absent', () => {
-      mockReportService.getReportList.and.returnValue(
-        of({ Reports: [{ Code: null, OID: 42, Name: 'OID Report' }] })
-      );
-      component.ngOnInit();
-      expect(component.reportList[0].key).toBe('42');
-    });
-
-    it('should use empty string as key when both Code and OID are absent', () => {
-      mockReportService.getReportList.and.returnValue(
-        of({ Reports: [{ Code: null, OID: null, Name: 'No Key' }] })
-      );
-      component.ngOnInit();
-      expect(component.reportList[0].key).toBe('');
+      expect(component.reportList().length).toBe(1);
+      expect(component.reportList()[0]).toEqual({ key: '1', text: 'Report One' });
     });
 
     it('should use "Unknown Report" as text when Name is absent', () => {
       mockReportService.getReportList.and.returnValue(
-        of({ Reports: [{ Code: 'X', OID: 1, Name: null }] })
+        of({ Reports: [{ OID: 1, Name: null }] })
       );
       component.ngOnInit();
-      expect(component.reportList[0].text).toBe('Unknown Report');
+      expect(component.reportList()[0].text).toBe('Unknown Report');
     });
 
     it('should NOT set reportList when Reports is null', () => {
       mockReportService.getReportList.and.returnValue(of({ Reports: null }));
-      component.reportList = [];
       component.ngOnInit();
-      expect(component.reportList.length).toBe(0);
+      expect(component.reportList().length).toBe(0);
     });
 
     it('should call ErrorToast when getReportList fails', () => {
       mockReportService.getReportList.and.returnValue(throwError(() => new Error('Network error')));
-      mockToastService.ErrorToast.calls.reset();
       component.ngOnInit();
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Failed to load available reports');
     });
   });
 
-  // ── report valueChanges (switchMap) ─────────────────────────────────────────
+  // ── report valueChanges (switchMap chain) ──────────────────────────────────
   describe('report valueChanges subscription', () => {
-    it('should call getReportDefinition when a report key is selected', () => {
-      component.userReportForm.get('ReportCreteria.report').setValue('RPT001');
-      expect(mockReportService.getReportDefinition).toHaveBeenCalledWith('RPT001');
+    it('should call getReportTypeDefinition when a report key is selected', () => {
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+      expect(mockReportService.getReportTypeDefinition).toHaveBeenCalledWith('RPT001');
     });
 
     it('should call spinner.show when a report key is selected', () => {
-      component.userReportForm.get('ReportCreteria.report').setValue('RPT001');
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(mockSpinner.show).toHaveBeenCalled();
     });
 
     it('should call spinner.hide after report definition is received', () => {
-      mockReportService.getReportDefinition.and.returnValue(
-        of({ ReportStyle: 0, Parameters: [] } as any)
-      );
-      component.userReportForm.get('ReportCreteria.report').setValue('RPT001');
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(mockSpinner.hide).toHaveBeenCalled();
     });
 
-    it('should set currentReportDefinition when reportDef is returned', () => {
-      const mockDef = { ReportStyle: 0, Parameters: [] } as any;
-      mockReportService.getReportDefinition.and.returnValue(of(mockDef));
-      component.userReportForm.get('ReportCreteria.report').setValue('RPT001');
+    it('should set reportType from typeInfo.ReportType', () => {
+      mockReportService.getReportTypeDefinition.and.returnValue(of({
+        ReporTrackName: 'Test', ReportType: 'Tabular',
+      }));
+      mockReporTrackService.reporTrackReportGetByName.and.returnValue(of({ ReportStyle: 0, Parameters: [] }));
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+      expect(component.userReportForm.controls.ReportCreteria.controls.reportType.value).toBe('Tabular');
+    });
+
+    it('should call clearSelectionCriteria when reportKey is cleared', () => {
+      component.showSelectionCriteria.set(true);
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('');
+      expect(component.showSelectionCriteria()).toBeFalse();
+    });
+
+    it('should clear reportType when reportKey is cleared', () => {
+      component.userReportForm.controls.ReportCreteria.controls.reportType.setValue('Tabular');
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('');
+      expect(component.userReportForm.controls.ReportCreteria.controls.reportType.value).toBe('');
+    });
+
+    it('should handle typeInfo without ReporTrackName (EMPTY path)', () => {
+      mockReportService.getReportTypeDefinition.and.returnValue(of({
+        ReporTrackName: null, ReportType: 'Custom Type',
+      }));
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+      expect(mockSpinner.hide).toHaveBeenCalled();
+      expect(component.userReportForm.controls.ReportCreteria.controls.reportType.value).toBe('Custom Type');
+    });
+
+    it('should call ErrorToast and spinner.hide when the chain errors', () => {
+      mockReportService.getReportTypeDefinition.and.returnValue(throwError(() => new Error('err')));
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Failed to load report definition');
+      expect(mockSpinner.hide).toHaveBeenCalled();
+    });
+
+    it('should set currentReportTypeInfo to null on error', () => {
+      mockReportService.getReportTypeDefinition.and.returnValue(throwError(() => new Error('err')));
+      component['currentReportTypeInfo'] = { ReportType: 'X' } as any;
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+      expect(component['currentReportTypeInfo']).toBeNull();
+    });
+
+    it('should set currentReportDefinition when definition is returned', () => {
+      const mockDef = { ReportStyle: 1, Parameters: [] } as any;
+      mockReporTrackService.reporTrackReportGetByName.and.returnValue(of(mockDef));
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component['currentReportDefinition']).toBe(mockDef);
     });
 
-    it('should set reportType to "ReportTrack Document" when reportDef is present', () => {
-      mockReportService.getReportDefinition.and.returnValue(
-        of({ ReportStyle: 0, Parameters: [] } as any)
-      );
-      component.userReportForm.get('ReportCreteria.report').setValue('RPT001');
-      expect(component.userReportForm.get('ReportCreteria.reportType').value).toBe('ReportTrack Document');
-    });
-
-    it('should call clearSelectionCriteria when reportKey is set to null', () => {
-      component.showSelectionCriteria = true;
-      component.userReportForm.get('ReportCreteria.report').setValue(null);
-      expect(component.showSelectionCriteria).toBeFalse();
-    });
-
-    it('should call ErrorToast and spinner.hide when getReportDefinition fails', () => {
-      mockReportService.getReportDefinition.and.returnValue(throwError(() => new Error('err')));
-      mockToastService.ErrorToast.calls.reset();
-      component.userReportForm.get('ReportCreteria.report').setValue('RPT001');
-      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Failed to load report definition');
-      expect(mockSpinner.hide).toHaveBeenCalled();
+    it('should call clearSelectionCriteria when definition is falsy', () => {
+      mockReporTrackService.reporTrackReportGetByName.and.returnValue(of(null));
+      component.showSelectionCriteria.set(true);
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+      expect(component.showSelectionCriteria()).toBeFalse();
     });
   });
 
   // ── output valueChanges ──────────────────────────────────────────────────────
   describe('output valueChanges subscription', () => {
     it('should set showDelimiterOptions to true when output is "text"', () => {
-      component.userReportForm.get('ReportCreteria.output').setValue('text');
-      expect(component.showDelimiterOptions).toBeTrue();
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue('text');
+      expect(component.showDelimiterOptions()).toBeTrue();
     });
 
     it('should set showDelimiterOptions to false when output is not "text"', () => {
-      component.showDelimiterOptions = true;
-      component.userReportForm.get('ReportCreteria.output').setValue('tab');
-      expect(component.showDelimiterOptions).toBeFalse();
+      component.showDelimiterOptions.set(true);
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue('pdf');
+      expect(component.showDelimiterOptions()).toBeFalse();
     });
 
     it('should add required validator to delimiter when output is "text"', () => {
-      component.userReportForm.get('ReportCreteria.output').setValue('text');
-      const ctrl = component.userReportForm.get('ReportCreteria.delimiter');
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue('text');
+      const ctrl = component.userReportForm.controls.ReportCreteria.controls.delimiter;
       ctrl.setValue('');
       ctrl.markAsTouched();
       expect(ctrl.hasError('required')).toBeTrue();
     });
 
-    it('should clear delimiter validators, value and showCustomDelimiter when output is not "text"', () => {
-      component.userReportForm.get('ReportCreteria.output').setValue('text');
-      component.userReportForm.get('ReportCreteria.delimiter').setValue('comma');
-      component.showCustomDelimiter = true;
-      component.userReportForm.get('ReportCreteria.output').setValue('pdf');
-      expect(component.userReportForm.get('ReportCreteria.delimiter').value).toBe('');
-      expect(component.showCustomDelimiter).toBeFalse();
+    it('should clear delimiter value and showCustomDelimiter when output is not "text"', () => {
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue('text');
+      component.userReportForm.controls.ReportCreteria.controls.delimiter.setValue('comma');
+      component.showCustomDelimiter.set(true);
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue('pdf');
+      expect(component.userReportForm.controls.ReportCreteria.controls.delimiter.value).toBe('');
+      expect(component.showCustomDelimiter()).toBeFalse();
+    });
+
+    it('should clear customDelimiter validators and value when output is not "text"', () => {
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue('text');
+      component.userReportForm.controls.ReportCreteria.controls.customDelimiter.setValue(';');
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue('excel');
+      expect(component.userReportForm.controls.ReportCreteria.controls.customDelimiter.value).toBe('');
     });
   });
 
   // ── delimiter valueChanges ───────────────────────────────────────────────────
   describe('delimiter valueChanges subscription', () => {
     it('should set showCustomDelimiter to true when delimiter is "other"', () => {
-      component.userReportForm.get('ReportCreteria.delimiter').setValue('other');
-      expect(component.showCustomDelimiter).toBeTrue();
+      component.userReportForm.controls.ReportCreteria.controls.delimiter.setValue('other');
+      expect(component.showCustomDelimiter()).toBeTrue();
     });
 
     it('should set showCustomDelimiter to false when delimiter is not "other"', () => {
-      component.showCustomDelimiter = true;
-      component.userReportForm.get('ReportCreteria.delimiter').setValue('comma');
-      expect(component.showCustomDelimiter).toBeFalse();
+      component.showCustomDelimiter.set(true);
+      component.userReportForm.controls.ReportCreteria.controls.delimiter.setValue('comma');
+      expect(component.showCustomDelimiter()).toBeFalse();
     });
 
     it('should add required validator to customDelimiter when delimiter is "other"', () => {
-      component.userReportForm.get('ReportCreteria.delimiter').setValue('other');
-      const ctrl = component.userReportForm.get('ReportCreteria.customDelimiter');
+      component.userReportForm.controls.ReportCreteria.controls.delimiter.setValue('other');
+      const ctrl = component.userReportForm.controls.ReportCreteria.controls.customDelimiter;
       ctrl.setValue('');
       ctrl.markAsTouched();
       expect(ctrl.hasError('required')).toBeTrue();
     });
 
-    it('should clear customDelimiter validators and value when delimiter is not "other"', () => {
-      component.userReportForm.get('ReportCreteria.delimiter').setValue('other');
-      component.userReportForm.get('ReportCreteria.customDelimiter').setValue(';');
-      component.userReportForm.get('ReportCreteria.delimiter').setValue('tab');
-      expect(component.userReportForm.get('ReportCreteria.customDelimiter').value).toBe('');
-    });
-  });
-
-  // ── getDefaultForm ───────────────────────────────────────────────────────────
-  describe('getDefaultForm', () => {
-    it('should create form with all required controls inside ReportCreteria', () => {
-      const form = component.getDefaultForm();
-      expect(form.get('ReportCreteria')).toBeTruthy();
-      expect(form.get('ReportCreteria.report')).toBeTruthy();
-      expect(form.get('ReportCreteria.reportType')).toBeTruthy();
-      expect(form.get('ReportCreteria.output')).toBeTruthy();
-      expect(form.get('ReportCreteria.delimiter')).toBeTruthy();
-      expect(form.get('ReportCreteria.customDelimiter')).toBeTruthy();
-      expect(form.get('ReportCreteria.recordSelection')).toBeTruthy();
-    });
-
-    it('should mark report, reportType, and output as required', () => {
-      const form = component.getDefaultForm();
-      form.get('ReportCreteria.report').setValue('');
-      form.get('ReportCreteria.reportType').setValue('');
-      form.get('ReportCreteria.output').setValue('');
-      expect(form.get('ReportCreteria.report').hasError('required')).toBeTrue();
-      expect(form.get('ReportCreteria.reportType').hasError('required')).toBeTrue();
-      expect(form.get('ReportCreteria.output').hasError('required')).toBeTrue();
-    });
-
-    it('should default recordSelection to false', () => {
-      const form = component.getDefaultForm();
-      expect(form.get('ReportCreteria.recordSelection').value).toBeFalse();
+    it('should clear customDelimiter value when delimiter is not "other"', () => {
+      component.userReportForm.controls.ReportCreteria.controls.delimiter.setValue('other');
+      component.userReportForm.controls.ReportCreteria.controls.customDelimiter.setValue(';');
+      component.userReportForm.controls.ReportCreteria.controls.delimiter.setValue('tab');
+      expect(component.userReportForm.controls.ReportCreteria.controls.customDelimiter.value).toBe('');
     });
   });
 
@@ -552,18 +542,16 @@ describe('UserReportProcessComponent', () => {
 
   // ── getDataToStore ───────────────────────────────────────────────────────────
   describe('getDataToStore', () => {
-    it('should return object containing functionCode', () => {
+    it('should return object containing functionCode, encounterOID, patientOID', () => {
       component['functionCode'] = 'URPT' as MidasFunctions;
-      const result = component['getDataToStore']();
-      expect(result).toEqual(jasmine.objectContaining({ functionCode: 'URPT' as MidasFunctions }));
-    });
-
-    it('should include encounterOID and patientOID in result', () => {
       component['encounterOID'] = 55;
       component['patientOID'] = 77;
       const result = component['getDataToStore']();
-      expect(result.encounterOID).toBe(55);
-      expect(result.patientOID).toBe(77);
+      expect(result).toEqual(jasmine.objectContaining({
+        functionCode: 'URPT' as MidasFunctions,
+        encounterOID: 55,
+        patientOID: 77,
+      }));
     });
   });
 
@@ -585,12 +573,17 @@ describe('UserReportProcessComponent', () => {
   describe('onOutputChange', () => {
     it('should set the output form control value', () => {
       component.onOutputChange('excel', 'output');
-      expect(component.userReportForm.get('ReportCreteria.output').value).toBe('excel');
+      expect(component.userReportForm.controls.ReportCreteria.controls.output.value).toBe('excel');
     });
 
     it('should set the report form control value', () => {
       component.onOutputChange('RPT002', 'report');
-      expect(component.userReportForm.get('ReportCreteria.report').value).toBe('RPT002');
+      expect(component.userReportForm.controls.ReportCreteria.controls.report.value).toBe('RPT002');
+    });
+
+    it('should set the delimiter form control value', () => {
+      component.onOutputChange('comma', 'delimiter');
+      expect(component.userReportForm.controls.ReportCreteria.controls.delimiter.value).toBe('comma');
     });
   });
 
@@ -598,19 +591,18 @@ describe('UserReportProcessComponent', () => {
   describe('onDelimiterChange', () => {
     it('should update delimiter control with event.detail value', () => {
       component.onDelimiterChange({ detail: 'comma' } as any);
-      expect(component.userReportForm.get('ReportCreteria.delimiter').value).toBe('comma');
+      expect(component.userReportForm.controls.ReportCreteria.controls.delimiter.value).toBe('comma');
     });
 
     it('should update delimiter to "other"', () => {
       component.onDelimiterChange({ detail: 'other' } as any);
-      expect(component.userReportForm.get('ReportCreteria.delimiter').value).toBe('other');
+      expect(component.userReportForm.controls.ReportCreteria.controls.delimiter.value).toBe('other');
     });
   });
 
   // ── openDocumentDetail ───────────────────────────────────────────────────────
   describe('openDocumentDetail', () => {
     it('should call ErrorToast and return early when currentReportDefinition is null', () => {
-      mockToastService.ErrorToast.calls.reset();
       component['currentReportDefinition'] = null;
       component.openDocumentDetail();
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('No report selected');
@@ -619,17 +611,21 @@ describe('UserReportProcessComponent', () => {
 
     it('should open DocumentDetailsComponent modal when report is selected', () => {
       component['currentReportDefinition'] = { ReportStyle: 0, Parameters: [] } as any;
+      component['currentReportTypeInfo'] = { ReportType: 'Tabular' } as any;
       component.openDocumentDetail();
-      expect(mockModalService.show).toHaveBeenCalledWith(
-        DocumentDetailsComponent,
-        jasmine.anything()
-      );
+      expect(mockModalService.show).toHaveBeenCalledWith(DocumentDetailsComponent, jasmine.anything());
+    });
+
+    it('should use getReportTypeName fallback when currentReportTypeInfo has no ReportType', () => {
+      component['currentReportDefinition'] = { ReportStyle: 1, Parameters: [] } as any;
+      component['currentReportTypeInfo'] = { ReportType: '' } as any;
+      component.openDocumentDetail();
+      expect(mockModalService.show).toHaveBeenCalled();
     });
 
     it('should subscribe to onHide and unsubscribe after it fires', () => {
       component['currentReportDefinition'] = { ReportStyle: 0, Parameters: [] } as any;
       component.openDocumentDetail();
-      // Should not throw when the modal hides
       expect(() => onHideSubject.next(null)).not.toThrow();
     });
   });
@@ -683,12 +679,9 @@ describe('UserReportProcessComponent', () => {
   // ── compileReport ────────────────────────────────────────────────────────────
   describe('compileReport', () => {
     it('should call ErrorToast and markAllAsTouched when form is invalid', () => {
-      mockToastService.ErrorToast.calls.reset();
       spyOn(component.userReportForm, 'markAllAsTouched');
       component.compileReport();
-      expect(mockToastService.ErrorToast).toHaveBeenCalledWith(
-        'Please fill all required fields'
-      );
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
       expect(component.userReportForm.markAllAsTouched).toHaveBeenCalled();
     });
 
@@ -699,28 +692,30 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should include delimiter:null when showDelimiterOptions is false', () => {
-      component.userReportForm.get('ReportCreteria.report').setValue('RPT001');
-      component.userReportForm.get('ReportCreteria.reportType').setValue('Tabular');
-      component.userReportForm.get('ReportCreteria.output').setValue('tab');
-      component.showDelimiterOptions = false;
-      component.showCustomDelimiter = false;
-      component.showSelectionCriteria = false;
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      controls.report.setValue('RPT001');
+      controls.reportType.setValue('Tabular');
+      controls.output.setValue('excel');
+      component.showDelimiterOptions.set(false);
+      component.showCustomDelimiter.set(false);
+      component.showSelectionCriteria.set(false);
       spyOn(console, 'log');
       component.compileReport();
       expect(console.log).toHaveBeenCalledWith(
         'Compiling report with data:',
-        jasmine.objectContaining({ delimiter: null })
+        jasmine.objectContaining({ delimiter: null, customDelimiter: null, selectionCriteria: null })
       );
     });
 
     it('should include delimiter value when showDelimiterOptions is true', () => {
-      component.userReportForm.get('ReportCreteria.report').setValue('RPT001');
-      component.userReportForm.get('ReportCreteria.reportType').setValue('Tabular');
-      component.userReportForm.get('ReportCreteria.output').setValue('tab');
-      component.userReportForm.get('ReportCreteria.delimiter').setValue('comma');
-      component.showDelimiterOptions = true;
-      component.showCustomDelimiter = false;
-      component.showSelectionCriteria = false;
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      controls.report.setValue('RPT001');
+      controls.reportType.setValue('Tabular');
+      controls.output.setValue('text');
+      controls.delimiter.setValue('comma');
+      component.showDelimiterOptions.set(true);
+      component.showCustomDelimiter.set(false);
+      component.showSelectionCriteria.set(false);
       spyOn(console, 'log');
       component.compileReport();
       expect(console.log).toHaveBeenCalledWith(
@@ -730,128 +725,108 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should include customDelimiter value when showCustomDelimiter is true', () => {
-      component.userReportForm.get('ReportCreteria.report').setValue('RPT001');
-      component.userReportForm.get('ReportCreteria.reportType').setValue('Tabular');
-      component.userReportForm.get('ReportCreteria.output').setValue('tab');
-      component.userReportForm.get('ReportCreteria.customDelimiter').setValue(';');
-      component.showDelimiterOptions = false;
-      component.showCustomDelimiter = true;
-      component.showSelectionCriteria = false;
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      controls.report.setValue('RPT001');
+      controls.reportType.setValue('Tabular');
+      controls.output.setValue('text');
+      controls.delimiter.setValue('other');
+      controls.customDelimiter.setValue('|');
+      component.showDelimiterOptions.set(true);
+      component.showCustomDelimiter.set(true);
+      component.showSelectionCriteria.set(false);
       spyOn(console, 'log');
       component.compileReport();
       expect(console.log).toHaveBeenCalledWith(
         'Compiling report with data:',
-        jasmine.objectContaining({ customDelimiter: ';' })
-      );
-    });
-
-    it('should include customDelimiter:null when showCustomDelimiter is false', () => {
-      component.userReportForm.get('ReportCreteria.report').setValue('RPT001');
-      component.userReportForm.get('ReportCreteria.reportType').setValue('Tabular');
-      component.userReportForm.get('ReportCreteria.output').setValue('tab');
-      component.showDelimiterOptions = false;
-      component.showCustomDelimiter = false;
-      component.showSelectionCriteria = false;
-      spyOn(console, 'log');
-      component.compileReport();
-      expect(console.log).toHaveBeenCalledWith(
-        'Compiling report with data:',
-        jasmine.objectContaining({ customDelimiter: null })
+        jasmine.objectContaining({ customDelimiter: '|' })
       );
     });
 
     it('should include selectionCriteria when showSelectionCriteria is true', () => {
-      component.userReportForm.get('ReportCreteria.report').setValue('RPT001');
-      component.userReportForm.get('ReportCreteria.reportType').setValue('Tabular');
-      component.userReportForm.get('ReportCreteria.output').setValue('tab');
-      component.showDelimiterOptions = false;
-      component.showCustomDelimiter = false;
-      component.showSelectionCriteria = true;
-      component.selectionCriteriaModel = { param1: 'value1' };
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      controls.report.setValue('RPT001');
+      controls.reportType.setValue('Tabular');
+      controls.output.setValue('excel');
+      component.showDelimiterOptions.set(false);
+      component.showCustomDelimiter.set(false);
+      component.showSelectionCriteria.set(true);
+      component.selectionCriteriaModel = { param1: 'val' };
       spyOn(console, 'log');
       component.compileReport();
       expect(console.log).toHaveBeenCalledWith(
         'Compiling report with data:',
-        jasmine.objectContaining({ selectionCriteria: { param1: 'value1' } })
-      );
-    });
-
-    it('should include selectionCriteria:null when showSelectionCriteria is false', () => {
-      component.userReportForm.get('ReportCreteria.report').setValue('RPT001');
-      component.userReportForm.get('ReportCreteria.reportType').setValue('Tabular');
-      component.userReportForm.get('ReportCreteria.output').setValue('tab');
-      component.showDelimiterOptions = false;
-      component.showCustomDelimiter = false;
-      component.showSelectionCriteria = false;
-      spyOn(console, 'log');
-      component.compileReport();
-      expect(console.log).toHaveBeenCalledWith(
-        'Compiling report with data:',
-        jasmine.objectContaining({ selectionCriteria: null })
+        jasmine.objectContaining({ selectionCriteria: { param1: 'val' } })
       );
     });
   });
 
   // ── loadSelectionCriteria (private) ──────────────────────────────────────────
   describe('loadSelectionCriteria (private)', () => {
-    it('should set showSelectionCriteria to true when hasVisibleParameters returns true', () => {
-      mockParameterProcessor.hasVisibleParameters.and.returnValue(true);
-      mockParameterProcessor.processParameters.and.returnValue([]);
+    it('should set showSelectionCriteria to true when parameters have PromptForValues', () => {
+      mockParameterProcessor.processParameters.and.returnValue(of([{ key: 'f1' }]));
       component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
-      expect(component.showSelectionCriteria).toBeTrue();
+      expect(component.showSelectionCriteria()).toBeTrue();
     });
 
-    it('should call processParameters when hasVisibleParameters is true', () => {
-      mockParameterProcessor.hasVisibleParameters.and.returnValue(true);
-      mockParameterProcessor.processParameters.and.returnValue([{ key: 'field1' }]);
-      component['loadSelectionCriteria']({ Parameters: [] } as any);
-      expect(mockParameterProcessor.processParameters).toHaveBeenCalled();
+    it('should call processParameters with filtered parameters', () => {
+      mockParameterProcessor.processParameters.calls.reset();
+      mockParameterProcessor.processParameters.and.returnValue(of([]));
+      component['loadSelectionCriteria']({
+        Parameters: [{ PromptForValues: true }, { PromptForValues: false }],
+      } as any);
+      expect(mockParameterProcessor.processParameters).toHaveBeenCalledWith(
+        [jasmine.objectContaining({ PromptForValues: true })]
+      );
     });
 
-    it('should reset selectionCriteriaModel to {} when hasVisibleParameters is true', () => {
-      mockParameterProcessor.hasVisibleParameters.and.returnValue(true);
-      mockParameterProcessor.processParameters.and.returnValue([]);
+    it('should reset selectionCriteriaModel to {} on success', () => {
+      mockParameterProcessor.processParameters.and.returnValue(of([]));
       component.selectionCriteriaModel = { old: 'data' };
-      component['loadSelectionCriteria']({ Parameters: [] } as any);
+      component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
       expect(component.selectionCriteriaModel).toEqual({});
     });
 
-    it('should set showSelectionCriteria to false when hasVisibleParameters is false', () => {
-      mockParameterProcessor.hasVisibleParameters.and.returnValue(false);
-      component.showSelectionCriteria = true;
-      component['loadSelectionCriteria']({ Parameters: [] } as any);
-      expect(component.showSelectionCriteria).toBeFalse();
+    it('should clearSelectionCriteria when no parameters have PromptForValues', () => {
+      component.showSelectionCriteria.set(true);
+      component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: false }] } as any);
+      expect(component.showSelectionCriteria()).toBeFalse();
     });
 
-    it('should handle null Parameters without throwing (uses [] fallback)', () => {
-      mockParameterProcessor.hasVisibleParameters.and.returnValue(false);
-      expect(() =>
-        component['loadSelectionCriteria']({ Parameters: null } as any)
-      ).not.toThrow();
+    it('should clearSelectionCriteria when Parameters is null', () => {
+      component.showSelectionCriteria.set(true);
+      component['loadSelectionCriteria']({ Parameters: null } as any);
+      expect(component.showSelectionCriteria()).toBeFalse();
+    });
+
+    it('should clearSelectionCriteria on processParameters error', () => {
+      mockParameterProcessor.processParameters.and.returnValue(throwError(() => new Error('fail')));
+      component.showSelectionCriteria.set(true);
+      component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
+      expect(component.showSelectionCriteria()).toBeFalse();
     });
   });
 
   // ── clearSelectionCriteria (private) ─────────────────────────────────────────
   describe('clearSelectionCriteria (private)', () => {
-    it('should reset showSelectionCriteria, fields, and model', () => {
-      component.showSelectionCriteria = true;
-      component.selectionCriteriaFields = [{ key: 'f1' }] as any;
+    it('should reset all selection criteria state', () => {
+      component.showSelectionCriteria.set(true);
+      component.selectionCriteriaFields.set([{ key: 'f1' }] as any);
       component.selectionCriteriaModel = { f1: 'val' };
+      component['currentReportTypeInfo'] = { ReportType: 'X' } as any;
       component['clearSelectionCriteria']();
-      expect(component.showSelectionCriteria).toBeFalse();
-      expect(component.selectionCriteriaFields).toEqual([]);
+      expect(component.showSelectionCriteria()).toBeFalse();
+      expect(component.selectionCriteriaFields()).toEqual([]);
       expect(component.selectionCriteriaModel).toEqual({});
+      expect(component['currentReportTypeInfo']).toBeNull();
     });
   });
 
   // ── addSelectionCriteriaControls (private) ───────────────────────────────────
   describe('addSelectionCriteriaControls (private)', () => {
     it('should add a required control when field.props.required is true', () => {
-      component.selectionCriteriaFields = [
-        { key: 'param1', props: { required: true } },
-      ] as any;
+      component.selectionCriteriaFields.set([{ key: 'param1', props: { required: true } }] as any);
       component['addSelectionCriteriaControls']();
-      const ctrl = component.userReportForm.get('ReportCreteria.param1');
+      const ctrl = component.userReportForm.get('ReportCreteria.param1') as unknown as FormControl;
       expect(ctrl).toBeTruthy();
       ctrl.setValue('');
       ctrl.markAsTouched();
@@ -859,43 +834,47 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should add a required control when field.templateOptions.required is true', () => {
-      component.selectionCriteriaFields = [
-        { key: 'param2', props: {}, templateOptions: { required: true } },
-      ] as any;
+      component.selectionCriteriaFields.set([{ key: 'param2', props: {}, templateOptions: { required: true } }] as any);
       component['addSelectionCriteriaControls']();
-      const ctrl = component.userReportForm.get('ReportCreteria.param2');
+      const ctrl = component.userReportForm.get('ReportCreteria.param2') as unknown as FormControl;
       ctrl.setValue('');
       ctrl.markAsTouched();
       expect(ctrl.hasError('required')).toBeTrue();
     });
 
     it('should add a non-required control when field is not required', () => {
-      component.selectionCriteriaFields = [
-        { key: 'param3', props: { required: false } },
-      ] as any;
+      component.selectionCriteriaFields.set([{ key: 'param3', props: { required: false } }] as any);
       component['addSelectionCriteriaControls']();
-      const ctrl = component.userReportForm.get('ReportCreteria.param3');
+      const ctrl = component.userReportForm.get('ReportCreteria.param3') as unknown as FormControl;
       expect(ctrl).toBeTruthy();
       ctrl.setValue('');
-      ctrl.markAsTouched();
       expect(ctrl.hasError('required')).toBeFalse();
     });
 
     it('should skip fields without a key', () => {
-      const criteriaGroup = component.userReportForm.get('ReportCreteria') as any;
-      const before = Object.keys(criteriaGroup.controls).length;
-      component.selectionCriteriaFields = [{ key: null, props: {} }] as any;
+      const before = Object.keys((component.userReportForm.get('ReportCreteria') as any).controls).length;
+      component.selectionCriteriaFields.set([{ key: null, props: {} }] as any);
       component['addSelectionCriteriaControls']();
-      expect(Object.keys(criteriaGroup.controls).length).toBe(before);
+      expect(Object.keys((component.userReportForm.get('ReportCreteria') as any).controls).length).toBe(before);
+    });
+
+    it('should handle nested fieldGroup children', () => {
+      component.selectionCriteriaFields.set([{
+        fieldGroup: [
+          { key: 'nested1', props: { required: true } },
+          { key: 'nested2', props: { required: false } },
+        ],
+      }] as any);
+      component['addSelectionCriteriaControls']();
+      expect(component.userReportForm.get('ReportCreteria.nested1')).toBeTruthy();
+      expect(component.userReportForm.get('ReportCreteria.nested2')).toBeTruthy();
     });
   });
 
   // ── removeSelectionCriteriaControls (private) ────────────────────────────────
   describe('removeSelectionCriteriaControls (private)', () => {
-    it('should remove extra parameter controls added by addSelectionCriteriaControls', () => {
-      component.selectionCriteriaFields = [
-        { key: 'extraParam', props: { required: false } },
-      ] as any;
+    it('should remove extra parameter controls', () => {
+      component.selectionCriteriaFields.set([{ key: 'extraParam', props: { required: false } }] as any);
       component['addSelectionCriteriaControls']();
       expect(component.userReportForm.get('ReportCreteria.extraParam')).toBeTruthy();
       component['removeSelectionCriteriaControls']();
@@ -904,12 +883,74 @@ describe('UserReportProcessComponent', () => {
 
     it('should preserve all six base controls after removal', () => {
       component['removeSelectionCriteriaControls']();
-      expect(component.userReportForm.get('ReportCreteria.report')).toBeTruthy();
-      expect(component.userReportForm.get('ReportCreteria.reportType')).toBeTruthy();
-      expect(component.userReportForm.get('ReportCreteria.output')).toBeTruthy();
-      expect(component.userReportForm.get('ReportCreteria.delimiter')).toBeTruthy();
-      expect(component.userReportForm.get('ReportCreteria.customDelimiter')).toBeTruthy();
-      expect(component.userReportForm.get('ReportCreteria.recordSelection')).toBeTruthy();
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      expect(controls.report).toBeTruthy();
+      expect(controls.reportType).toBeTruthy();
+      expect(controls.output).toBeTruthy();
+      expect(controls.delimiter).toBeTruthy();
+      expect(controls.customDelimiter).toBeTruthy();
+      expect(controls.recordSelection).toBeTruthy();
+    });
+  });
+
+  // ── filterOutputOptions (private) ────────────────────────────────────────────
+  describe('filterOutputOptions (private)', () => {
+    it('should show all options when reportType is undefined', () => {
+      component['filterOutputOptions'](undefined);
+      expect(component.outputList().length).toBe(5);
+    });
+
+    it('should show all options when reportType is empty string', () => {
+      component['filterOutputOptions']('');
+      expect(component.outputList().length).toBe(5);
+    });
+
+    it('should filter to [gen, pdf] for "reportrack document"', () => {
+      component['filterOutputOptions']('ReporTrack Document');
+      const keys = component.outputList().map(o => o.key);
+      expect(keys).toEqual(['gen', 'pdf']);
+    });
+
+    it('should filter to [gen] for "reportrack group"', () => {
+      component['filterOutputOptions']('ReporTrack Group');
+      const keys = component.outputList().map(o => o.key);
+      expect(keys).toEqual(['gen']);
+    });
+
+    it('should filter to [excel, pdf, text, standard] for "reportrack report"', () => {
+      component['filterOutputOptions']('ReporTrack Report');
+      const keys = component.outputList().map(o => o.key);
+      expect(keys).toEqual(['standard', 'excel', 'pdf', 'text']);
+    });
+
+    it('should show all options for unknown report type', () => {
+      component['filterOutputOptions']('Unknown Type XYZ');
+      expect(component.outputList().length).toBe(5);
+    });
+
+    it('should clear output value if current selection is no longer valid', () => {
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue('excel');
+      component['filterOutputOptions']('ReporTrack Document');
+      expect(component.userReportForm.controls.ReportCreteria.controls.output.value).toBe('');
+    });
+
+    it('should keep output value if current selection is still valid', () => {
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue('pdf');
+      component['filterOutputOptions']('ReporTrack Document');
+      expect(component.userReportForm.controls.ReportCreteria.controls.output.value).toBe('pdf');
+    });
+
+    it('should use partial matching for report type variations', () => {
+      component['filterOutputOptions']('reportrack document v2');
+      const keys = component.outputList().map(o => o.key);
+      expect(keys).toEqual(['gen', 'pdf']);
+    });
+  });
+
+  // ── copyright signal ─────────────────────────────────────────────────────────
+  describe('copyright', () => {
+    it('should have initial value of empty string', () => {
+      expect(component.copyright()).toBe('');
     });
   });
 });

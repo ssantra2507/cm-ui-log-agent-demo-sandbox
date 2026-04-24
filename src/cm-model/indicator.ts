@@ -1,6 +1,7 @@
 export type TabKey = 'GraphTab' | 'ProfileTab';
 
 import { BehaviorSubject } from 'rxjs';
+import { SmarTrackCompileCrossTab } from 'projects/cm-midas-api';
 import { CrossTabObj } from './sidebarComments';
 
 export interface GraphTabPlaceholderMap {
@@ -222,12 +223,16 @@ export interface ProfileTableRow {
   indicatorCode?: string;
   indicator: string;
   facility?: string;
+  facilityOID?: number;
+  crossTabValues?: SmarTrackCompileCrossTab;
   isSubHeading: boolean;
   isSpacer: boolean;
   hasMenu: boolean;
   isCrossTabChild: boolean;
   isFirstInGroup: boolean;
+  isLabelTextRow: boolean;
   groupRowSpan: number;
+  benchMark?: string;
   values: Record<string, string>;
   color?: string;
   fontStyle?: string;

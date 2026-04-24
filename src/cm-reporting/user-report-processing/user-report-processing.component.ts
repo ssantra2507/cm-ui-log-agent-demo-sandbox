@@ -1,6 +1,6 @@
-import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit } from '@angular/core';
-import { FormBuilder, FormsModule, ReactiveFormsModule, UntypedFormGroup, Validators } from '@angular/forms';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ISymplDropdownOption, ISymplRadioGroupOption, SymplRadioGroupCustomEvent } from '@symplr-ux/alloy-components';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
@@ -41,10 +41,22 @@ enum ReportType {
   WordListing = 5,
 }
 
+interface ReportCriteriaForm {
+  report: FormControl<string>;
+  reportType: FormControl<string>;
+  output: FormControl<string>;
+  delimiter: FormControl<string>;
+  customDelimiter: FormControl<string>;
+  recordSelection: FormControl<boolean>;
+}
+
+interface UserReportForm {
+  ReportCreteria: FormGroup<ReportCriteriaForm>;
+}
+
 @Component({
   selector: 'cm-app-user-report-process',
-  standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, NgxSpinnerModule, CmCoreModule],
+  imports: [FormsModule, ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, NgxSpinnerModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './user-report-processing.component.html',
   styleUrl: './user-report-processing.component.scss',
@@ -54,8 +66,17 @@ export class UserReportProcessComponent
   implements OnInit
 {
   private midasUser: MidasUser;
-  public userReportForm: UntypedFormGroup;
-  public fb: FormBuilder = new FormBuilder();
+  private readonly nonNullableFb = inject(FormBuilder).nonNullable;
+  public userReportForm = this.nonNullableFb.group<UserReportForm>({
+    ReportCreteria: this.nonNullableFb.group<ReportCriteriaForm>({
+      report: this.nonNullableFb.control('', [Validators.required]),
+      reportType: this.nonNullableFb.control('', [Validators.required]),
+      output: this.nonNullableFb.control('', [Validators.required]),
+      delimiter: this.nonNullableFb.control(''),
+      customDelimiter: this.nonNullableFb.control(''),
+      recordSelection: this.nonNullableFb.control(false),
+    }),
+  });
   private readonly allOutputOptions: ISymplDropdownOption[] = [
     { key: 'gen', text: 'Generate Document' },
     { key: 'standard', text: 'Standard Window' },
@@ -63,110 +84,81 @@ export class UserReportProcessComponent
     { key: 'pdf', text: 'Save as PDF' },
     { key: 'text', text: 'Save as text file' },
   ];
-  // Filtered output list based on report type
-  public outputList: ISymplDropdownOption[] = [...this.allOutputOptions];
-  public reportList: ISymplDropdownOption[] = [];
+
+  // Signals for reactive state
+  public outputList = signal<ISymplDropdownOption[]>([...this.allOutputOptions]);
+  public reportList = signal<ISymplDropdownOption[]>([]);
   public delimiterOptions: ISymplRadioGroupOption[] = [
     { key: 'comma', text: 'Comma' },
     { key: 'tab', text: 'Tab' },
     { key: 'space', text: 'Space' },
     { key: 'other', text: 'Other' }
   ];
-  public showDelimiterOptions: boolean = false;
-  public showCustomDelimiter: boolean = false;
+  public showDelimiterOptions = signal(false);
+  public showCustomDelimiter = signal(false);
 
   // Dynamic selection criteria
-  public selectionCriteriaFields: FormlyFieldConfig[] = [];
+  public selectionCriteriaFields = signal<FormlyFieldConfig[]>([]);
   public selectionCriteriaModel: Record<string, unknown> = {};
-  public showSelectionCriteria: boolean = false;
+  public showSelectionCriteria = signal(false);
 
   // Report definition
   private currentReportDefinition: ReporTrackReport | null = null;
-  // Report type information fetched from API
   private currentReportTypeInfo: UserReportDefn | null = null;
+
   private reportTrackService = inject(ReporTrackService);
-  constructor(
-    authenticationService: AuthenticationService,
-    patientService: PatientService,
-    fb: FormBuilder,
-    router: Router,
-    route: ActivatedRoute,
-    toastr: ToastrService,
-    modalService: BsModalService,
-    protected modalRef: BsModalRef,
-    openItemsService: OpenitemsService,
-    customValidators: CMValidators,
-    lockingService: LockingService,
-    cd: ChangeDetectorRef,
-    coreService: CoreService,
-    accesslogService: AccessLogService,
-    fieldRulesService: FieldRulesService,
-    loaderService: LoaderService,
-    rulesService: RulesService,
-    spinner: NgxSpinnerService,
-    helpService: HelpService,
-    protected toastService: ToastNotificationService,
-    public cdRef: ChangeDetectorRef,
-    private reportService: ReportService,
-    private parameterProcessor: ParameterProcessorService,
-  ) {
+  private destroyRef = inject(DestroyRef);
+  private reportService = inject(ReportService);
+  private parameterProcessor = inject(ParameterProcessorService);
+  protected modalRef = inject(BsModalRef);
+  protected toastService = inject(ToastNotificationService);
+  public cdRef = inject(ChangeDetectorRef);
+
+  public copyright = toSignal(this.cptCopyright$ ?? EMPTY, { initialValue: '' });
+
+  constructor() {
     super(
-      authenticationService,
-      patientService,
-      fb,
-      router,
-      route,
-      toastr,
-      modalService,
-      openItemsService,
-      customValidators,
-      lockingService,
-      cd,
-      coreService,
-      accesslogService,
-      fieldRulesService,
-      loaderService,
-      rulesService,
-      spinner,
+      inject(AuthenticationService),
+      inject(PatientService),
+      inject(FormBuilder),
+      inject(Router),
+      inject(ActivatedRoute),
+      inject(ToastrService),
+      inject(BsModalService),
+      inject(OpenitemsService),
+      inject(CMValidators),
+      inject(LockingService),
+      inject(ChangeDetectorRef),
+      inject(CoreService),
+      inject(AccessLogService),
+      inject(FieldRulesService),
+      inject(LoaderService),
+      inject(RulesService),
+      inject(NgxSpinnerService),
       null,
-      helpService,
-      toastService
+      inject(HelpService),
+      inject(ToastNotificationService)
     );
   }
+
   ngOnInit() {
     this.midasUser = this.authenticationService.getUser();
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
-    // clear patient
     this.patientService.clearPatient();
-    // Set up to properly call initializePageTracking
+
     if (this.midasUser?.SessionID) {
       this.initializePageTracking({ functionCode: this.functionCode });
     }
-    this.userReportForm = this.getDefaultForm();
+    this.getReportList();
 
-    // Fetch available reports
-    this.subSink.sink = this.reportService.getReportList().subscribe({
-      next: (reportListData) => {
-        if (reportListData?.Reports) {
-          this.reportList = reportListData.Reports.map(report => ({
-            key: report.OID?.toString(),
-            text: report.Name || 'Unknown Report'
-          }));
-        }
-      },
-      error: (error) => {
-        console.error('Failed to load report list:', error);
-        this.toastService.ErrorToast('Failed to load available reports');
-      }
-    });
+    const criteria = this.userReportForm.controls.ReportCreteria.controls;
 
-    // Subscribe to report changes to load both definition and type information
-    this.subSink.sink = this.userReportForm.get('ReportCreteria.report')?.valueChanges
+    this.subSink.sink = criteria.report.valueChanges
       .pipe(
         tap((reportKey) => {
           if (!reportKey) {
             this.clearSelectionCriteria();
-            this.userReportForm.get('ReportCreteria.reportType')?.setValue('');
+            criteria.reportType.setValue('');
           }
         }),
         filter((reportKey) => !!reportKey),
@@ -179,7 +171,7 @@ export class UserReportProcessComponent
           if (!typeInfo?.ReporTrackName) {
             this.spinner.hide();
             this.clearSelectionCriteria();
-            this.userReportForm.get('ReportCreteria.reportType')?.setValue(typeInfo?.ReportType || '');
+            criteria.reportType.setValue(typeInfo?.ReportType || '');
             return EMPTY;
           }
           return this.reportTrackService.reporTrackReportGetByName(typeInfo.ReporTrackName, false);
@@ -195,10 +187,8 @@ export class UserReportProcessComponent
       .subscribe({
         next: (definition) => {
           this.spinner.hide();
-
-          // Always set ReportType from the type info API response
           const reportTypeName = this.currentReportTypeInfo?.ReportType || '';
-          this.userReportForm.get('ReportCreteria.reportType')?.setValue(reportTypeName);
+          criteria.reportType.setValue(reportTypeName);
           this.filterOutputOptions(reportTypeName);
           if (definition) {
             this.currentReportDefinition = definition;
@@ -209,56 +199,35 @@ export class UserReportProcessComponent
         },
       });
 
-    // Subscribe to output changes to show/hide delimiter options
-    this.subSink.sink = this.userReportForm.get('ReportCreteria.output')?.valueChanges.subscribe((value) => {
-      this.showDelimiterOptions = value === 'text';
+    this.subSink.sink = criteria.output.valueChanges.subscribe((value) => {
+      this.showDelimiterOptions.set(value === 'text');
 
-      if (this.showDelimiterOptions) {
-        // Add required validator when shown
-        this.userReportForm.get('ReportCreteria.delimiter')?.setValidators([Validators.required]);
+      if (value === 'text') {
+        criteria.delimiter.setValidators([Validators.required]);
       } else {
-        // Clear validators and value when hidden
-        this.userReportForm.get('ReportCreteria.delimiter')?.clearValidators();
-        this.userReportForm.get('ReportCreteria.delimiter')?.setValue('');
-        this.showCustomDelimiter = false;
-        this.userReportForm.get('ReportCreteria.customDelimiter')?.clearValidators();
-        this.userReportForm.get('ReportCreteria.customDelimiter')?.setValue('');
+        criteria.delimiter.clearValidators();
+        criteria.delimiter.setValue('');
+        this.showCustomDelimiter.set(false);
+        criteria.customDelimiter.clearValidators();
+        criteria.customDelimiter.setValue('');
       }
-      this.userReportForm.get('ReportCreteria.delimiter')?.updateValueAndValidity();
-      this.userReportForm.get('ReportCreteria.customDelimiter')?.updateValueAndValidity();
+      criteria.delimiter.updateValueAndValidity();
+      criteria.customDelimiter.updateValueAndValidity();
     });
 
-    // Subscribe to delimiter changes to show/hide custom delimiter input
-    this.subSink.sink = this.userReportForm.get('ReportCreteria.delimiter')?.valueChanges.subscribe((value) => {
-      this.showCustomDelimiter = value === 'other';
+    this.subSink.sink = criteria.delimiter.valueChanges.subscribe((value) => {
+      this.showCustomDelimiter.set(value === 'other');
 
-      if (this.showCustomDelimiter) {
-        // Add required validator when shown
-        this.userReportForm.get('ReportCreteria.customDelimiter')?.setValidators([Validators.required]);
+      if (value === 'other') {
+        criteria.customDelimiter.setValidators([Validators.required]);
       } else {
-        // Clear validators and value when hidden
-        this.userReportForm.get('ReportCreteria.customDelimiter')?.clearValidators();
-        this.userReportForm.get('ReportCreteria.customDelimiter')?.setValue('');
+        criteria.customDelimiter.clearValidators();
+        criteria.customDelimiter.setValue('');
       }
-      this.userReportForm.get('ReportCreteria.customDelimiter')?.updateValueAndValidity();
+      criteria.customDelimiter.updateValueAndValidity();
     });
   }
-  getDefaultForm(): UntypedFormGroup {
-    const reportCreteria = this.fb.group({
-      report: ['', [Validators.required]],
-      reportType: ['', [Validators.required]],
-      output: ['', [Validators.required]],
-      delimiter: [''],
-      customDelimiter: [''],
-      recordSelection: [false]
-    });
 
-    return this.fb.group({
-      ReportCreteria: reportCreteria,
-    });
-  }
-  /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables
-  * @params parameters - JSON object of parameters from URL. */
   initializePageTracking(parameters) {
     const route = this.router.url;
     const pillParams = {
@@ -279,10 +248,29 @@ export class UserReportProcessComponent
     });
     this.updateMyFooter({ description: 'User reports' });
   }
+
   closeForm() {
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
+
+  public getReportList(){
+    this.subSink.sink = this.reportService.getReportList().subscribe({
+      next: (reportListData) => {
+        if (reportListData?.Reports) {
+          this.reportList.set(reportListData.Reports.map(report => ({
+            key: report.OID?.toString(),
+            text: report.Name || 'Unknown Report'
+          })));
+        }
+      },
+      error: (error) => {
+        console.error('Failed to load report list:', error);
+        this.toastService.ErrorToast('Failed to load available reports');
+      }
+    });
+  }
+
   protected getDataToStore(): DocumentListStorageEntity {
     return {
       functionCode: this.functionCode,
@@ -292,16 +280,22 @@ export class UserReportProcessComponent
       patient: this.patient,
     };
   }
+
   protected getTabReferences(): { ByField; ByTab? } {
     return { ByField: null };
   }
-  /** clean up form data before save. */
+
   protected cleanUpForm(): void {}
-  public onOutputChange(value,formControlName): void {
-    this.userReportForm.get('ReportCreteria.' + formControlName)?.setValue(value);
+
+  public onOutputChange(
+    value: string,
+    formControlName: 'report' | 'output' | 'delimiter' | 'customDelimiter'
+  ): void {
+    this.userReportForm.controls.ReportCreteria.controls[formControlName].setValue(value);
   }
+
   public onDelimiterChange(event: SymplRadioGroupCustomEvent<string>): void {
-    this.userReportForm.get('ReportCreteria.delimiter')?.setValue(event.detail);
+    this.userReportForm.controls.ReportCreteria.controls.delimiter.setValue(event.detail);
   }
 
   public openDocumentDetail(): void {
@@ -310,24 +304,21 @@ export class UserReportProcessComponent
       return;
     }
 
-    // Prefer ReportType from API, fallback to derived type name
     const reportTypeName = this.currentReportTypeInfo?.ReportType
       || this.getReportTypeName(this.currentReportDefinition.ReportStyle);
 
-    // Create extended document object with ReportType string
     const documentDetails: extReporTrackDocument = {
       Report: this.currentReportDefinition,
       Functions: [],
       ReportType: reportTypeName,
     };
 
-    // Configure modal options
     const modalOptions = Utilities.getModalOptions<DocumentDetailsComponent>(
       {
         lookuptitle: 'User Report',
         fieldLabelText: 'Document details',
         data: documentDetails,
-        reportType: false, // Set to false to hide "Generate document" button
+        reportType: false,
         functionCode: this.functionCode,
         patientOID: '',
         encounterOID: '',
@@ -337,10 +328,8 @@ export class UserReportProcessComponent
       false
     );
 
-    // Open modal
     this.modalRef = this.modalService.show(DocumentDetailsComponent, modalOptions);
 
-    // Clean up subscription on modal close
     const finishedSubscriber = this.modalService.onHide.subscribe(() => {
       finishedSubscriber.unsubscribe();
     });
@@ -365,73 +354,77 @@ export class UserReportProcessComponent
     }
   }
   public loadHelpDocument(): void {
-    // Open help documentation for User Reports
     this.helpService.loadHelpDocument('User_Reports');
   }
-  public async saveForm(){}
-  public compileReport(){
+
+  public async saveForm() {}
+
+  public compileReport() {
     if (!this.userReportForm.valid) {
       this.toastService.ErrorToast('Please fill all required fields');
       this.userReportForm.markAllAsTouched();
       return;
     }
 
-    const formValue = this.userReportForm.value;
+    const { report, reportType, output, delimiter, customDelimiter, recordSelection } =
+      this.userReportForm.controls.ReportCreteria.getRawValue();
+
     const compiledData = {
-      report: formValue.ReportCreteria.report,
-      reportType: formValue.ReportCreteria.reportType,
-      output: formValue.ReportCreteria.output,
-      delimiter: this.showDelimiterOptions ? formValue.ReportCreteria.delimiter : null,
-      customDelimiter: this.showCustomDelimiter ? formValue.ReportCreteria.customDelimiter : null,
-      selectionCriteria: this.showSelectionCriteria ? this.selectionCriteriaModel : null,
-      recordSelection: formValue.ReportCreteria.recordSelection,
+      report,
+      reportType,
+      output,
+      delimiter: this.showDelimiterOptions() ? delimiter : null,
+      customDelimiter: this.showCustomDelimiter() ? customDelimiter : null,
+      selectionCriteria: this.showSelectionCriteria() ? this.selectionCriteriaModel : null,
+      recordSelection,
     };
 
     console.log('Compiling report with data:', compiledData);
-    // TODO: Send to backend API
   }
 
   private loadSelectionCriteria(reportDef: ReporTrackReport): void {
-    const parameters = reportDef.Parameters?.filter(param=> !!param.PromptForValues) || [];
+    const parameters = reportDef.Parameters?.filter(param => !!param.PromptForValues) || [];
 
-    // Check if there are any promptable parameters
-    this.showSelectionCriteria = this.parameterProcessor.hasVisibleParameters(parameters);
-
-    if (this.showSelectionCriteria) {
-      // Process parameters into formly field config
-      this.selectionCriteriaFields = this.parameterProcessor.processParameters(parameters);
-
-      // Reset model
-      this.selectionCriteriaModel = {};
-
-      // Add dynamic form controls to reactive form
-      this.addSelectionCriteriaControls();
-    } else {
+    if (!parameters.length) {
       this.clearSelectionCriteria();
+      return;
     }
+
+    this.parameterProcessor.processParameters(parameters).pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: (fields) => {
+        this.showSelectionCriteria.set(true);
+        this.selectionCriteriaFields.set(fields);
+        this.selectionCriteriaModel = {};
+        this.addSelectionCriteriaControls();
+      },
+      error: (error) => {
+        console.error('Failed to process selection criteria:', error);
+        this.clearSelectionCriteria();
+      }
+    });
   }
 
   private clearSelectionCriteria(): void {
-    this.showSelectionCriteria = false;
-    this.selectionCriteriaFields = [];
+    this.showSelectionCriteria.set(false);
+    this.selectionCriteriaFields.set([]);
     this.selectionCriteriaModel = {};
-    this.currentReportTypeInfo = null; // Clear type info on report deselection
+    this.currentReportTypeInfo = null;
     this.removeSelectionCriteriaControls();
   }
 
   private addSelectionCriteriaControls(): void {
-    const criteriaGroup = this.userReportForm.get('ReportCreteria') as UntypedFormGroup;
-
-    // Remove old criteria controls
     this.removeSelectionCriteriaControls();
 
-    // Add new controls based on fields (including nested fieldGroup children)
+    const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
+
     const addControl = (field: FormlyFieldConfig) => {
       if (field.key) {
         const isRequired = field.props?.required || field.templateOptions?.required;
-        criteriaGroup?.addControl(
+        criteriaGroup.addControl(
           field.key.toString(),
-          this.fb.control(null, isRequired ? [Validators.required] : [])
+          new FormControl(null, isRequired ? [Validators.required] : [])
         );
       }
       if (field.fieldGroup?.length) {
@@ -439,48 +432,36 @@ export class UserReportProcessComponent
       }
     };
 
-    this.selectionCriteriaFields.forEach(field => addControl(field));
+    this.selectionCriteriaFields().forEach(field => addControl(field));
   }
 
   private removeSelectionCriteriaControls(): void {
-    const criteriaGroup = this.userReportForm.get('ReportCreteria') as UntypedFormGroup;
+    const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
+    const baseControls: (keyof ReportCriteriaForm)[] = ['report', 'reportType', 'output', 'delimiter', 'customDelimiter', 'recordSelection'];
 
-    // Remove all parameter controls (keep report, reportType, output, delimiter, customDelimiter, recordSelection)
-    const baseControls = ['report', 'reportType', 'output', 'delimiter', 'customDelimiter', 'recordSelection'];
-    Object.keys(criteriaGroup?.controls || {}).forEach(key => {
-      if (!baseControls.includes(key)) {
-        criteriaGroup?.removeControl(key);
+    Object.keys(criteriaGroup.controls).forEach(key => {
+      if (!baseControls.includes(key as keyof ReportCriteriaForm)) {
+        criteriaGroup.removeControl(key);
       }
     });
   }
 
-  /**
-   * Filters output options based on report type
-   * @param reportType - The report type string from API (e.g., 'ReportTrack Document', 'ReportTrack Report', 'ReportTrack Group')
-   */
   private filterOutputOptions(reportType: string | undefined): void {
-
     if (!reportType) {
-      // No report type, show all options
-      this.outputList = [...this.allOutputOptions];
+      this.outputList.set([...this.allOutputOptions]);
       return;
     }
 
-    // Normalize report type for comparison
     const normalizedType = reportType.trim().toLowerCase();
 
-    // Define which outputs are available for each report type
     const outputMapping: Record<string, string[]> = {
-      // ReportTrack variations
       'reportrack document': ['gen', 'pdf'],
       'reportrack group': ['gen'],
       'reportrack report': ['excel', 'pdf', 'text', 'standard']
     };
 
-    // Try exact match first
     let allowedKeys = outputMapping[normalizedType];
 
-    // If no exact match, try partial matching
     if (!allowedKeys) {
       for (const key in outputMapping) {
         if (normalizedType.includes(key) || key.includes(normalizedType)) {
@@ -491,19 +472,16 @@ export class UserReportProcessComponent
     }
 
     if (allowedKeys) {
-      // Filter output list to only allowed options
-      this.outputList = this.allOutputOptions.filter(option =>
+      this.outputList.set(this.allOutputOptions.filter(option =>
         allowedKeys.includes(option.key as string)
-      );
+      ));
     } else {
-      // Unknown report type, show all options as fallback
-      this.outputList = [...this.allOutputOptions];
+      this.outputList.set([...this.allOutputOptions]);
     }
 
-    // Clear output selection if current value is no longer valid
-    const currentOutput = this.userReportForm.get('ReportCreteria.output')?.value;
-    if (currentOutput && !this.outputList.some(opt => opt.key === currentOutput)) {
-      this.userReportForm.get('ReportCreteria.output')?.setValue('');
+    const currentOutput = this.userReportForm.controls.ReportCreteria.controls.output.value;
+    if (currentOutput && !this.outputList().some(opt => opt.key === currentOutput)) {
+      this.userReportForm.controls.ReportCreteria.controls.output.setValue('');
     }
   }
 }
