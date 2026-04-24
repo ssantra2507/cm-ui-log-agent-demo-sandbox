@@ -241,7 +241,7 @@ export class GraphNavigationService {
       varCode = indicatorData.ProviderVar?.Code || '';
       facilitiesMapping = selectedItems.map((item: SelectedSidebarItem) => ({
         OID: item.OID || 0,
-        Name: item.Value,
+        Name: `${item.Value} (${item.Count})`,
         Code: item.Value,
       }));
       crossTabType = 'PROVIDER';
@@ -279,12 +279,12 @@ export class GraphNavigationService {
 
     const pillDescription = `${indicatorName} - ${varName}`;
 
+    this.sidebarService.requestCloseCrossTabSidebar();
     this.sidebarService.setCrossTabSidebarStatus(false);
-    if (mode === 'provider') {
-      this.sidebarService.setCrossTabDetails(null);
-      this.sidebarService.crossTabCheckedCount.set(0);
-    }
+    this.sidebarService.setCrossTabDetails(null);
+    this.sidebarService.crossTabCheckedCount.set(0);
     showCrossTabSidebar.set(false);
+    const hasApiResponses = data.apiResponses && Array.isArray(data.apiResponses) && data.apiResponses.length > 0;
 
     const existingItem = this.openItemsService.getItemByProp('componentKey', componentKey);
 
@@ -298,7 +298,7 @@ export class GraphNavigationService {
       const storageData: DisplayGraphStorageEntity = {
         ...getDataToStore(),
         options: newOptions,
-        rawIndicatorData: undefined,
+        rawIndicatorData: hasApiResponses ? data.apiResponses : undefined, // Use API responses if available
         indData: undefined,
         chartData: undefined,
         shouldAutoOpenSidebar: false,
@@ -307,14 +307,14 @@ export class GraphNavigationService {
     } else {
       pillIndex = this.openItemsService.registerItem(pillTitle, pillDescription, newRoute, componentKey);
 
-      const storageKey = `OpenItem_${componentKey}`;
+      const storageKey = `OpenItems|${pillIndex}`;
       const storageData: DisplayGraphStorageEntity = {
         ...getDataToStore(),
         options: newOptions,
-        rawIndicatorData: undefined,
+        rawIndicatorData: hasApiResponses ? data.apiResponses : undefined, // Use API responses if available
         indData: undefined,
         chartData: undefined,
-        shouldAutoOpenSidebar: true,
+        shouldAutoOpenSidebar: false, // Don't auto-open sidebar for pills created from sidebar view graph action
       };
       sessionStorage.setItem(storageKey, JSON.stringify(storageData));
     }
@@ -322,6 +322,10 @@ export class GraphNavigationService {
     this.dashboardService.graphPayload$.next(newOptions);
     this.openItemsService.selectItem(pillIndex);
     this.router.navigate([newRoute]);
+    setTimeout(() => {
+      this.sidebarService.requestCloseCrossTabSidebar();
+      this.sidebarService.setCrossTabSidebarStatus(false);
+    }, 100);
   }
 
   private closeSidebar(cdr: ChangeDetectorRef): void {
