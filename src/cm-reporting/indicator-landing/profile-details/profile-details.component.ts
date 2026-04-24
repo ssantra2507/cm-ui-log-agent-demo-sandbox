@@ -664,7 +664,7 @@ export class ProfileDetailsComponent
    * Loads Help Documentation
    */
   loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('Profile_Profile');
+    this.helpService.loadHelpDocument('Working_with_Indicator_Profiles');
   }
 
   public saveForm(): void {}
