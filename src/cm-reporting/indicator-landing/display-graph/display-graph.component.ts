@@ -22,6 +22,7 @@ import { CoreService } from 'src/cm-services/public-api';
 import { AccessLogService, AuthenticationService, LockingService, PatientService } from 'src/cm-services/public-api';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DxChartComponent, DxChartModule, DxPieChartModule, DxPolarChartModule } from 'devextreme-angular';
+import { PointClickEvent, SeriesClickEvent } from 'devextreme/viz/chart';
 import { FormsModule, ReactiveFormsModule, UntypedFormBuilder } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -160,7 +161,8 @@ export class DisplayGraphComponent
     rotationAngle: 0,
     overlappingBehavior: 'hide',
   };
-
+  private pointClickHandled = false;
+  // Argument axis (X-axis) properties for template binding
   protected argumentAxisLabelRotationAngle = 0;
   protected argumentAxisLabelDisplayMode: 'rotate' | 'stagger' | 'standard' = 'stagger';
   graphPayload: SmarTrackCompile;
@@ -674,6 +676,42 @@ export class DisplayGraphComponent
     return this.graphRenderingService.buildLegendItems(this.seriesColorMap);
   }
 
+  onPointClick(e: PointClickEvent): void {
+    this.pointClickHandled = true;
+    const value = e.target.originalValue;
+
+    if (!value) {
+      this.toastService.genericToast('No data available', 'No data available for the selected point.', 'warning');
+      return;
+    }
+
+    this.router.navigate([`/reporting/indicator-drilldown/${this.functionCode}`]);
+  }
+
+  onSeriesClick(e: SeriesClickEvent): void {
+    // Skip if onPointClick already handled this click (bar, line, scatter, etc.)
+    if (this.pointClickHandled) {
+      this.pointClickHandled = false;
+      return;
+    }
+
+    // For area-type charts (area, stackedArea, stepArea), onPointClick doesn't fire
+    // when clicking the filled region. Grab the first point for its name, data and value.
+    const series = e.target;
+    const point = series.getAllPoints()?.[0];
+
+    if (!point || !point.originalValue) {
+      this.toastService.genericToast('No data available', 'No data available for the selected point.', 'warning');
+      return;
+    }
+
+    this.router.navigate([`/reporting/indicator-drilldown/${this.functionCode}`]);
+  }
+
+  /**
+   * Called when the chart is drawn/redrawn.
+   * Extract colors from the rendered chart.
+   */
   onChartDrawn(): void {
     if (this.pendingSpinnerHide) {
       this.pendingSpinnerHide = false;
