@@ -513,8 +513,10 @@
 
 .export-note-text {
   margin: 0;
-  font-family: var(--alloy-alias-type-bodysm-font);
-  font-size: var(--alloy-alias-type-bodysm-size);
-  line-height: var(--alloy-alias-type-bodysm-height);
-  color: var(--alloy-alias-color-text-default);
+  font-family: var(--alloy-alias-type-bodymd-font);
+  font-size: var(--alloy-alias-type-bodymd-size);
+  line-height: var(--alloy-alias-type-bodymd-height);
+  letter-spacing: var(--alloy-alias-type-bodymd-spacing);
+  font-weight: var(--alloy-alias-type-bodymd-weight);
+  color: var(--alloy-alias-color-text-default) !important;
 }
