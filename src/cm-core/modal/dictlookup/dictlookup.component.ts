@@ -573,7 +573,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
       this.selectedRows = selected;
     }
 
-    this.selectedData = this.selectedRows.map((row) =>
+    this.selectedData = this.selectedRows.map((row: DictTerm & { OriginalName?: string }): DictTerm =>
       row.OriginalName ? { ...row, Name: row.OriginalName } : row
     );
 
