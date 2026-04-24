@@ -245,11 +245,13 @@ export class DocumentlistUtilityComponent
     this.lookupID = responseType?.SessionID;
     // below 3 api calls are also calling in legacy . its taking a sessionID and mapping the docuemnts for that user .
     let WordDocsOnly: boolean = true;
-    this.subSink.sink = this.documentService.uiAllCMDocsLUSet(WordDocsOnly).subscribe(() => {});
+    let bInclInquiry: boolean = true;
 
-    this.subSink.sink = this.documentService.uIReporTrackLetterModuleLUBuild().subscribe(() => {});
+    this.subSink.sink = this.documentService.uiAllCMDocsLUSet(WordDocsOnly, bInclInquiry).subscribe(() => {});
 
-    this.subSink.sink = this.documentService.uIDocumentGroupLUSet().subscribe(() => {});
+    this.subSink.sink = this.documentService.uIReporTrackLetterModuleLUBuild(bInclInquiry).subscribe(() => {});
+
+    this.subSink.sink = this.documentService.uIDocumentGroupLUSet(bInclInquiry).subscribe((bInclInquiry) => {});
     this.subSink.sink = merge(
       this.theForm.get('patientName')?.valueChanges,
       this.theForm.get('generatedFrom')?.valueChanges,
@@ -266,7 +268,7 @@ export class DocumentlistUtilityComponent
     if (hasDirtyForm) {
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
     }
-     if (documentList?.dirty) {
+    if (documentList?.dirty) {
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, true);
     }
   }
@@ -460,8 +462,8 @@ export class DocumentlistUtilityComponent
       this.previousRadioSelected = this.radioSelected;
       this.radioSelected = radio.detail ?? this.docOptions[0].key;
       this.showUnsavedChangesPopup('Data has been changed in the current document list.<br>Do you wish to save the changes?', () => {
-        this.resetForm();
-        this.proceedWithRadioChange(radio);
+          this.resetForm();
+          this.proceedWithRadioChange(radio);
       });
       return;
     }
