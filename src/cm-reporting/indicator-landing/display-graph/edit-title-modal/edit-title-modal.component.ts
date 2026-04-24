@@ -42,11 +42,11 @@ export class EditTitleModalComponent implements OnInit {
   fontFamily = [...FONT_FAMILY_OPTIONS].sort((a, b) => a.text.localeCompare(b.text));
 
   // Input data from parent component - array of data for each tab
-  initialData: EditTitleModalData[] = [
-    { titleText: '', textColor: GRAPH_COLORS.TEXT_PRIMARY, fontFamily: GRAPH_FONTS.FAMILY_TITLE },
-    { titleText: '', textColor: GRAPH_COLORS.TEXT_PRIMARY, fontFamily: GRAPH_FONTS.FAMILY_TITLE },
-    { titleText: '', textColor: GRAPH_COLORS.TEXT_PRIMARY, fontFamily: GRAPH_FONTS.FAMILY_TITLE },
-  ];
+  initialData: EditTitleModalData[] = Array.from({ length: 3 }, () => ({
+    titleText: '',
+    textColor: GRAPH_COLORS.TEXT_PRIMARY,
+    fontFamily: GRAPH_FONTS.FAMILY_TITLE
+  }));
 
   // Form group for each tab
   tabForms: FormGroup[] = [];

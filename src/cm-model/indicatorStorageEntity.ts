@@ -33,15 +33,15 @@ export interface IndicatorStorageEntity extends PillEntity {
 export interface DisplayGraphStorageEntity extends PillEntity {
   Title: string;
   // Edit Title data (3 tabs)
-  graphHeaderTitle?: string;
-  graphTextColor?: string;
-  graphFontFamily?: string;
-  graphHeaderTitle2?: string;
-  graphTextColor2?: string;
-  graphFontFamily2?: string;
-  graphHeaderTitle3?: string;
-  graphTextColor3?: string;
-  graphFontFamily3?: string;
+  graphPrimaryTitle?: string;
+  graphPrimaryTitleColor?: string;
+  graphPrimaryTitleFont?: string;
+  graphSecondaryTitle?: string;
+  graphSecondaryTitleColor?: string;
+  graphSecondaryTitleFont?: string;
+  graphTertiaryTitle?: string;
+  graphTertiaryTitleColor?: string;
+  graphTertiaryTitleFont?: string;
   // Edit Axis data
   valueAxisData?: EditAxisTabData;
   timeLineAxisData?: EditAxisTabData;

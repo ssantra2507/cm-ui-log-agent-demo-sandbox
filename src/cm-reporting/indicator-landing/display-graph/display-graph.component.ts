@@ -97,14 +97,14 @@ export class DisplayGraphComponent
   rawIndicatorData: SmarTrackCompileGINDIndicator[] = [];
   protected pieChartData: { label: string; value: number }[] = [];
 
-  protected graphTextColor: string;
-  protected graphFontFamily: string;
+  protected graphPrimaryTitleColor: string;
+  protected graphPrimaryTitleFont: string;
   @ViewChild('editTitleModal') editTitleModal!: EditTitleModalComponent;
   @ViewChild('editAxisModal') editAxisModal!: EditAxisModalComponent;
   @ViewChild('editLegendsModal') editLegendsModal!: EditLegendsModalComponent;
   @ViewChild('crosstabSidebar') crosstabSidebar!: CrosstabSidebarComponent;
 
-  protected graphHeaderTitle: string = '';
+  protected graphPrimaryTitle: string = '';
   public dataSource: DataSource;
   protected indData: unknown[];
   protected graphYears: string[] = [];
@@ -175,13 +175,13 @@ export class DisplayGraphComponent
 
   private cachedDataSource: DataSource | null = null;
 
-  protected graphHeaderTitle2: string = '';
-  protected graphTextColor2: string = '';
-  protected graphFontFamily2: string = '';
+  protected graphSecondaryTitle: string = '';
+  protected graphSecondaryTitleColor: string = '';
+  protected graphSecondaryTitleFont: string = '';
 
-  protected graphHeaderTitle3: string = '';
-  protected graphTextColor3: string = '';
-  protected graphFontFamily3: string = '';
+  protected graphTertiaryTitle: string = '';
+  protected graphTertiaryTitleColor: string = '';
+  protected graphTertiaryTitleFont: string = '';
   seriesType: string;
 
   showGraphGalleryDropdown = false;
@@ -434,15 +434,15 @@ export class DisplayGraphComponent
   protected getDataToStore(): DisplayGraphStorageEntity {
     return {
       Title: this.title,
-      graphHeaderTitle: this.graphHeaderTitle,
-      graphTextColor: this.graphTextColor,
-      graphFontFamily: this.graphFontFamily,
-      graphHeaderTitle2: this.graphHeaderTitle2,
-      graphTextColor2: this.graphTextColor2,
-      graphFontFamily2: this.graphFontFamily2,
-      graphHeaderTitle3: this.graphHeaderTitle3,
-      graphTextColor3: this.graphTextColor3,
-      graphFontFamily3: this.graphFontFamily3,
+      graphPrimaryTitle: this.graphPrimaryTitle,
+      graphPrimaryTitleColor: this.graphPrimaryTitleColor,
+      graphPrimaryTitleFont: this.graphPrimaryTitleFont,
+      graphSecondaryTitle: this.graphSecondaryTitle,
+      graphSecondaryTitleColor: this.graphSecondaryTitleColor,
+      graphSecondaryTitleFont: this.graphSecondaryTitleFont,
+      graphTertiaryTitle: this.graphTertiaryTitle,
+      graphTertiaryTitleColor: this.graphTertiaryTitleColor,
+      graphTertiaryTitleFont: this.graphTertiaryTitleFont,
       valueAxisData: { ...this.valueAxisData, titles: this.valueAxisData.titles.map((t) => ({ ...t })) },
       timeLineAxisData: { ...this.timeLineAxisData, titles: this.timeLineAxisData.titles.map((t) => ({ ...t })) },
       chartPalette: this.chartPalette,
@@ -466,15 +466,20 @@ export class DisplayGraphComponent
   protected assignDataFromStorage(storedData: DisplayGraphStorageEntity): void {
     if (!storedData) return;
 
-    if (storedData.graphHeaderTitle !== undefined) this.graphHeaderTitle = storedData.graphHeaderTitle;
-    if (storedData.graphTextColor !== undefined) this.graphTextColor = storedData.graphTextColor;
-    if (storedData.graphFontFamily !== undefined) this.graphFontFamily = storedData.graphFontFamily;
-    if (storedData.graphHeaderTitle2 !== undefined) this.graphHeaderTitle2 = storedData.graphHeaderTitle2;
-    if (storedData.graphTextColor2 !== undefined) this.graphTextColor2 = storedData.graphTextColor2;
-    if (storedData.graphFontFamily2 !== undefined) this.graphFontFamily2 = storedData.graphFontFamily2;
-    if (storedData.graphHeaderTitle3 !== undefined) this.graphHeaderTitle3 = storedData.graphHeaderTitle3;
-    if (storedData.graphTextColor3 !== undefined) this.graphTextColor3 = storedData.graphTextColor3;
-    if (storedData.graphFontFamily3 !== undefined) this.graphFontFamily3 = storedData.graphFontFamily3;
+    if (storedData.graphPrimaryTitle !== undefined) this.graphPrimaryTitle = storedData.graphPrimaryTitle;
+    if (storedData.graphPrimaryTitleColor !== undefined)
+      this.graphPrimaryTitleColor = storedData.graphPrimaryTitleColor;
+    if (storedData.graphPrimaryTitleFont !== undefined) this.graphPrimaryTitleFont = storedData.graphPrimaryTitleFont;
+    if (storedData.graphSecondaryTitle !== undefined) this.graphSecondaryTitle = storedData.graphSecondaryTitle;
+    if (storedData.graphSecondaryTitleColor !== undefined)
+      this.graphSecondaryTitleColor = storedData.graphSecondaryTitleColor;
+    if (storedData.graphSecondaryTitleFont !== undefined)
+      this.graphSecondaryTitleFont = storedData.graphSecondaryTitleFont;
+    if (storedData.graphTertiaryTitle !== undefined) this.graphTertiaryTitle = storedData.graphTertiaryTitle;
+    if (storedData.graphTertiaryTitleColor !== undefined)
+      this.graphTertiaryTitleColor = storedData.graphTertiaryTitleColor;
+    if (storedData.graphTertiaryTitleFont !== undefined)
+      this.graphTertiaryTitleFont = storedData.graphTertiaryTitleFont;
 
     if (storedData.valueAxisData) {
       this.valueAxisData = {
@@ -587,13 +592,13 @@ export class DisplayGraphComponent
       this.showCrossTabSidebar.set(false);
     });
 
-    if (!this.graphHeaderTitle) {
+    if (!this.graphPrimaryTitle) {
       this.graphTitle = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
-      this.graphHeaderTitle = this.graphTitle;
+      this.graphPrimaryTitle = this.graphTitle;
     }
 
     this.updateMyFooter({
-      description: this.graphHeaderTitle || this.graphTitle || 'Graph',
+      description: this.graphPrimaryTitle || this.graphTitle || 'Graph',
     });
   }
 
@@ -625,19 +630,19 @@ export class DisplayGraphComponent
     this.closeAllDropdowns();
     this.editTitleModal.initialData = [
       {
-        titleText: this.graphHeaderTitle || '',
-        textColor: this.graphTextColor || GRAPH_COLORS.TEXT_PRIMARY,
-        fontFamily: this.graphFontFamily || GRAPH_FONTS.FAMILY_TITLE,
+        titleText: this.graphPrimaryTitle || '',
+        textColor: this.graphPrimaryTitleColor || GRAPH_COLORS.TEXT_PRIMARY,
+        fontFamily: this.graphPrimaryTitleFont || GRAPH_FONTS.FAMILY_TITLE,
       },
       {
-        titleText: this.graphHeaderTitle2 || '',
-        textColor: this.graphTextColor2 || GRAPH_COLORS.TEXT_PRIMARY,
-        fontFamily: this.graphFontFamily2 || GRAPH_FONTS.FAMILY_TITLE,
+        titleText: this.graphSecondaryTitle || '',
+        textColor: this.graphSecondaryTitleColor || GRAPH_COLORS.TEXT_PRIMARY,
+        fontFamily: this.graphSecondaryTitleFont || GRAPH_FONTS.FAMILY_TITLE,
       },
       {
-        titleText: this.graphHeaderTitle3 || '',
-        textColor: this.graphTextColor3 || GRAPH_COLORS.TEXT_PRIMARY,
-        fontFamily: this.graphFontFamily3 || GRAPH_FONTS.FAMILY_TITLE,
+        titleText: this.graphTertiaryTitle || '',
+        textColor: this.graphTertiaryTitleColor || GRAPH_COLORS.TEXT_PRIMARY,
+        fontFamily: this.graphTertiaryTitleFont || GRAPH_FONTS.FAMILY_TITLE,
       },
     ];
 
@@ -650,17 +655,17 @@ export class DisplayGraphComponent
     const tab2Data = dataArray[1];
     const tab3Data = dataArray[2];
 
-    this.graphHeaderTitle = tab1Data.titleText;
-    this.graphTextColor = tab1Data.textColor;
-    this.graphFontFamily = tab1Data.fontFamily;
+    this.graphPrimaryTitle = tab1Data.titleText;
+    this.graphPrimaryTitleColor = tab1Data.textColor;
+    this.graphPrimaryTitleFont = tab1Data.fontFamily;
 
-    this.graphHeaderTitle2 = tab2Data.titleText;
-    this.graphTextColor2 = tab2Data.textColor;
-    this.graphFontFamily2 = tab2Data.fontFamily;
+    this.graphSecondaryTitle = tab2Data.titleText;
+    this.graphSecondaryTitleColor = tab2Data.textColor;
+    this.graphSecondaryTitleFont = tab2Data.fontFamily;
 
-    this.graphHeaderTitle3 = tab3Data.titleText;
-    this.graphTextColor3 = tab3Data.textColor;
-    this.graphFontFamily3 = tab3Data.fontFamily;
+    this.graphTertiaryTitle = tab3Data.titleText;
+    this.graphTertiaryTitleColor = tab3Data.textColor;
+    this.graphTertiaryTitleFont = tab3Data.fontFamily;
 
     this.saveDataToSessionStorage();
   }
@@ -734,22 +739,10 @@ export class DisplayGraphComponent
       };
       sessionStorage.setItem(storageKey, JSON.stringify(updatedStorage));
 
-      if (this.isCrosstabGraph) {
-        this.navigationService.openGraphView(
-          'crosstab',
-          this.rawIndicatorData,
-          this.options,
-          this.facilities,
-          this.cdr
-        );
-      } else if (this.isProviderGraph) {
-        this.navigationService.openGraphView(
-          'provider',
-          this.rawIndicatorData,
-          this.options,
-          this.facilities,
-          this.cdr
-        );
+      const graphType = this.isCrosstabGraph ? 'crosstab' : this.isProviderGraph ? 'provider' : null;
+
+      if (graphType) {
+        this.navigationService.openGraphView(graphType, this.rawIndicatorData, this.options, this.facilities, this.cdr);
       }
     }
   }
@@ -860,8 +853,8 @@ export class DisplayGraphComponent
   /** Apply custom styles to the main graph header title */
   getStyles() {
     return {
-      color: this.graphTextColor ? this.graphTextColor : GRAPH_COLORS.TEXT_PRIMARY,
-      'font-family': this.graphFontFamily ? this.graphFontFamily : GRAPH_FONTS.FAMILY_TITLE,
+      color: this.graphPrimaryTitleColor ? this.graphPrimaryTitleColor : GRAPH_COLORS.TEXT_PRIMARY,
+      'font-family': this.graphPrimaryTitleFont ? this.graphPrimaryTitleFont : GRAPH_FONTS.FAMILY_TITLE,
       'text-align': 'center',
     };
   }
@@ -876,8 +869,8 @@ export class DisplayGraphComponent
   /** Apply custom styles to the secondary graph title */
   getStyles2() {
     return {
-      color: this.graphTextColor2 ? this.graphTextColor2 : GRAPH_COLORS.TEXT_PRIMARY,
-      'font-family': this.graphFontFamily2 ? this.graphFontFamily2 : GRAPH_FONTS.FAMILY_TITLE,
+      color: this.graphSecondaryTitleColor ? this.graphSecondaryTitleColor : GRAPH_COLORS.TEXT_PRIMARY,
+      'font-family': this.graphSecondaryTitleFont ? this.graphSecondaryTitleFont : GRAPH_FONTS.FAMILY_TITLE,
       'font-size': '0.875rem',
       'margin-top': '0.5rem',
       'text-align': 'center',
@@ -887,8 +880,8 @@ export class DisplayGraphComponent
   /** Apply custom styles to the tertiary graph title */
   getStyles3() {
     return {
-      color: this.graphTextColor3 ? this.graphTextColor3 : GRAPH_COLORS.TEXT_PRIMARY,
-      'font-family': this.graphFontFamily3 ? this.graphFontFamily3 : GRAPH_FONTS.FAMILY_TITLE,
+      color: this.graphTertiaryTitleColor ? this.graphTertiaryTitleColor : GRAPH_COLORS.TEXT_PRIMARY,
+      'font-family': this.graphTertiaryTitleFont ? this.graphTertiaryTitleFont : GRAPH_FONTS.FAMILY_TITLE,
       'font-size': '0.875rem',
       'margin-top': '0.5rem',
       'text-align': 'center',
