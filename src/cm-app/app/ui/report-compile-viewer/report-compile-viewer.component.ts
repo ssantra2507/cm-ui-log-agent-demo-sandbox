@@ -286,6 +286,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
       const t = Math.min(1, (now - start) / durationMs);
       const eased = 1 - Math.pow(1 - t, 3);
       this.progress = Math.round(from + (to - from) * eased);
+      this.cd.detectChanges();
       if (t < 1) {
         this.progressAnimationHandle = requestAnimationFrame(step);
       } else {
