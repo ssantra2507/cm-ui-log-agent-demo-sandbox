@@ -1,6 +1,6 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="d-flex flex-row fill-available position-relative">
-  <div class="flex-grow-1 d-flex flex-column graph-content-area" [class.with-sidebar]="showCrossTabSidebar">
+  <div class="flex-grow-1 d-flex flex-column graph-content-area" [class.with-sidebar]="showCrossTabSidebar()">
     <div class="container-fluid no-padding alloybody form-background pe-custom">
       <div class="d-flex flex-column pt-4 pb-1">
         <div class="d-flex align-items-center gap-2">
@@ -8,13 +8,13 @@
           <div class="details-btn-wrapper">
             <span
               class="details-trigger"
-              [class.details-trigger--active]="showDetailsPopup"
+              [class.details-trigger--active]="showDetailsPopup()"
               (click)="toggleDetailsPopup()"
             >
               <sympl-icon name="si-info-square" size="sm"></sympl-icon>
               Details
             </span>
-            @if (showDetailsPopup) {
+            @if (showDetailsPopup()) {
             <div class="details-popup">
               <div class="details-popup__arrow"></div>
               <div class="details-popup__row">
@@ -51,7 +51,7 @@
       [indicators]="indicators"
       [facilities]="facilities"
       [shouldAggregate]="shouldAggregate"
-      [graphHeaderTitle]="graphHeaderTitle"
+      [graphHeaderTitle]="graphPrimaryTitle"
       (copyAsImage)="copyChartAsImage()"
       [isCrosstabGraph]="isCrosstabGraph"
       [isProviderGraph]="isProviderGraph"
@@ -80,7 +80,7 @@
                 </sympl-icon-button>
 
                 <!-- GRAPH GALLERY DROPDOWN -->
-                <div [hidden]="!showGraphDropdown" class="palette-dropdown">
+                <div [hidden]="!showGraphDropdown()" class="palette-dropdown">
                   <div class="palette-scroll">
                     <div
                       *ngFor="let chart of dashboardService.chartTypes"
@@ -107,7 +107,7 @@
                 </sympl-icon-button>
 
                 <!-- PALETTE DROPDOWN  -->
-                <div [hidden]="!showPaletteDropdown" class="palette-dropdown">
+                <div [hidden]="!showPaletteDropdown()" class="palette-dropdown">
                   <div class="palette-scroll">
                     <div
                       *ngFor="let theme of chartThemes"
@@ -132,7 +132,7 @@
                 </sympl-icon-button>
 
                 <!-- AXES DROPDOWN -->
-                <div [hidden]="!showAxesDropdown" class="axes-dropdown">
+                <div [hidden]="!showAxesDropdown()" class="axes-dropdown">
                   <h5>Axes Settings</h5>
 
                   <div class="axis-section">
@@ -216,13 +216,13 @@
             <div class="content-area">
               <div class="title-area">
                 <!-- Main Title (Large) -->
-                <h2 [ngStyle]="getStyles()">{{ graphHeaderTitle }}</h2>
+                <h2 [ngStyle]="getStyles()">{{ graphPrimaryTitle }}</h2>
 
                 <!-- Additional Titles (Smaller) - Only show if they exist -->
-                @if(graphHeaderTitle2) {
-                <h4 [ngStyle]="getStyles2()">{{ graphHeaderTitle2 }}</h4>
-                } @if(graphHeaderTitle3) {
-                <h4 [ngStyle]="getStyles3()">{{ graphHeaderTitle3 }}</h4>
+                @if(graphSecondaryTitle) {
+                <h4 [ngStyle]="getStyles2()">{{ graphSecondaryTitle }}</h4>
+                } @if(graphTertiaryTitle) {
+                <h4 [ngStyle]="getStyles3()">{{ graphTertiaryTitle }}</h4>
                 }
               </div>
               <div class="chart-wrapper">
@@ -408,7 +408,7 @@
   </div>
 
   <!-- Crosstab Sidebar Area -->
-  <div class="graph-sidebar-area" [class.visible]="showCrossTabSidebar">
+  <div class="graph-sidebar-area" [class.visible]="showCrossTabSidebar()">
     <cm-app-crosstab-sidebar #crosstabSidebar></cm-app-crosstab-sidebar>
   </div>
 </div>
@@ -421,7 +421,7 @@
 <!-- Edit Title Modal Component -->
 <cm-app-edit-title-modal
   #editTitleModal
-  [initialData]="{ titleText: graphHeaderTitle, textColor: graphTextColor, fontFamily: graphFontFamily }"
+  [initialData]="{ titleText: graphPrimaryTitle, textColor: graphPrimaryTitleColor, fontFamily: graphPrimaryTitleFont }"
   (saveData)="onTitleSaved($event)"
 ></cm-app-edit-title-modal>
 
