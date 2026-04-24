@@ -102,6 +102,9 @@ export class UserReportProcessComponent
   public selectionCriteriaModel: Record<string, unknown> = {};
   public showSelectionCriteria = signal(false);
 
+  // Multi-text entries for InList/NotInList params without dictionary
+  public multiTextEntries: Record<string, string[]> = {};
+
   // Report definition
   private currentReportDefinition: ReporTrackReport | null = null;
   private currentReportTypeInfo: UserReportDefn | null = null;
@@ -163,7 +166,7 @@ export class UserReportProcessComponent
         }),
         filter((reportKey) => !!reportKey),
         switchMap((reportKey) => {
-          this.spinner.show();
+          this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
           return this.reportService.getReportTypeDefinition(reportKey);
         }),
         switchMap((typeInfo) => {
@@ -410,6 +413,7 @@ export class UserReportProcessComponent
     this.showSelectionCriteria.set(false);
     this.selectionCriteriaFields.set([]);
     this.selectionCriteriaModel = {};
+    this.multiTextEntries = {};
     this.currentReportTypeInfo = null;
     this.removeSelectionCriteriaControls();
   }
@@ -444,6 +448,32 @@ export class UserReportProcessComponent
         criteriaGroup.removeControl(key);
       }
     });
+  }
+
+  isMultiTextField(field: FormlyFieldConfig): boolean {
+    return (field as FormlyFieldConfig & { data?: { fieldType?: string } }).data?.fieldType === 'MultiText';
+  }
+
+  addMultiTextEntry(fieldKey: string): void {
+    const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
+    const control = criteriaGroup.get(fieldKey);
+    const value = control?.value?.trim();
+    if (!value) return;
+
+    if (!this.multiTextEntries[fieldKey]) {
+      this.multiTextEntries[fieldKey] = [];
+    }
+
+    if (this.multiTextEntries[fieldKey].includes(value)) return;
+
+    this.multiTextEntries[fieldKey] = [...this.multiTextEntries[fieldKey], value];
+    control.setValue('');
+    this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
+  }
+
+  removeMultiTextEntry(fieldKey: string, index: number): void {
+    this.multiTextEntries[fieldKey] = this.multiTextEntries[fieldKey].filter((_, i) => i !== index);
+    this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
   }
 
   private filterOutputOptions(reportType: string | undefined): void {

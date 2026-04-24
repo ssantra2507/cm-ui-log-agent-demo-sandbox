@@ -947,6 +947,166 @@ describe('UserReportProcessComponent', () => {
     });
   });
 
+  // ── isMultiTextField ──────────────────────────────────────────────────────────
+  describe('isMultiTextField', () => {
+    it('should return true when field data fieldType is "MultiText"', () => {
+      const field = { key: 'f1', data: { fieldType: 'MultiText' } } as any;
+      expect(component.isMultiTextField(field)).toBeTrue();
+    });
+
+    it('should return false when field data fieldType is not "MultiText"', () => {
+      const field = { key: 'f1', data: { fieldType: 'TextSingle' } } as any;
+      expect(component.isMultiTextField(field)).toBeFalse();
+    });
+
+    it('should return false when field has no data property', () => {
+      const field = { key: 'f1' } as any;
+      expect(component.isMultiTextField(field)).toBeFalse();
+    });
+
+    it('should return false when field data has no fieldType', () => {
+      const field = { key: 'f1', data: {} } as any;
+      expect(component.isMultiTextField(field)).toBeFalse();
+    });
+  });
+
+  // ── addMultiTextEntry ───────────────────────────────────────────────────────
+  describe('addMultiTextEntry', () => {
+    beforeEach(() => {
+      component.selectionCriteriaFields.set([{ key: 'param1', props: { required: false } }] as any);
+      component['addSelectionCriteriaControls']();
+    });
+
+    it('should return early when control value is empty', () => {
+      const ctrl = component.userReportForm.get('ReportCreteria.param1') as unknown as FormControl;
+      ctrl.setValue('');
+      component.addMultiTextEntry('param1');
+      expect(component.multiTextEntries['param1']).toBeUndefined();
+    });
+
+    it('should return early when control value is only whitespace', () => {
+      const ctrl = component.userReportForm.get('ReportCreteria.param1') as unknown as FormControl;
+      ctrl.setValue('   ');
+      component.addMultiTextEntry('param1');
+      expect(component.multiTextEntries['param1']).toBeUndefined();
+    });
+
+    it('should return early when control is null (fieldKey not found)', () => {
+      component.addMultiTextEntry('nonExistent');
+      expect(component.multiTextEntries['nonExistent']).toBeUndefined();
+    });
+
+    it('should create new array and add entry when fieldKey has no existing entries', () => {
+      const ctrl = component.userReportForm.get('ReportCreteria.param1') as unknown as FormControl;
+      ctrl.setValue('Value1');
+      component.addMultiTextEntry('param1');
+      expect(component.multiTextEntries['param1']).toEqual(['Value1']);
+    });
+
+    it('should add entry to existing array', () => {
+      component.multiTextEntries['param1'] = ['Existing'];
+      const ctrl = component.userReportForm.get('ReportCreteria.param1') as unknown as FormControl;
+      ctrl.setValue('NewValue');
+      component.addMultiTextEntry('param1');
+      expect(component.multiTextEntries['param1']).toEqual(['Existing', 'NewValue']);
+    });
+
+    it('should NOT add duplicate entry', () => {
+      component.multiTextEntries['param1'] = ['AlreadyHere'];
+      const ctrl = component.userReportForm.get('ReportCreteria.param1') as unknown as FormControl;
+      ctrl.setValue('AlreadyHere');
+      component.addMultiTextEntry('param1');
+      expect(component.multiTextEntries['param1']).toEqual(['AlreadyHere']);
+    });
+
+    it('should clear control value after successful add', () => {
+      const ctrl = component.userReportForm.get('ReportCreteria.param1') as unknown as FormControl;
+      ctrl.setValue('Value1');
+      component.addMultiTextEntry('param1');
+      expect(ctrl.value).toBe('');
+    });
+
+    it('should update selectionCriteriaModel with the entries array', () => {
+      const ctrl = component.userReportForm.get('ReportCreteria.param1') as unknown as FormControl;
+      ctrl.setValue('Val1');
+      component.addMultiTextEntry('param1');
+      expect(component.selectionCriteriaModel['param1']).toEqual(['Val1']);
+    });
+
+    it('should trim whitespace from value before adding', () => {
+      const ctrl = component.userReportForm.get('ReportCreteria.param1') as unknown as FormControl;
+      ctrl.setValue('  Trimmed  ');
+      component.addMultiTextEntry('param1');
+      expect(component.multiTextEntries['param1']).toEqual(['Trimmed']);
+    });
+  });
+
+  // ── removeMultiTextEntry ────────────────────────────────────────────────────
+  describe('removeMultiTextEntry', () => {
+    it('should remove entry at the given index', () => {
+      component.multiTextEntries['param1'] = ['A', 'B', 'C'];
+      component.removeMultiTextEntry('param1', 1);
+      expect(component.multiTextEntries['param1']).toEqual(['A', 'C']);
+    });
+
+    it('should update selectionCriteriaModel after removal', () => {
+      component.multiTextEntries['param1'] = ['A', 'B'];
+      component.removeMultiTextEntry('param1', 0);
+      expect(component.selectionCriteriaModel['param1']).toEqual(['B']);
+    });
+
+    it('should result in empty array when last entry is removed', () => {
+      component.multiTextEntries['param1'] = ['Only'];
+      component.removeMultiTextEntry('param1', 0);
+      expect(component.multiTextEntries['param1']).toEqual([]);
+      expect(component.selectionCriteriaModel['param1']).toEqual([]);
+    });
+  });
+
+  // ── onOutputChange (customDelimiter) ────────────────────────────────────────
+  describe('onOutputChange - customDelimiter', () => {
+    it('should set the customDelimiter form control value', () => {
+      component.onOutputChange('|', 'customDelimiter');
+      expect(component.userReportForm.controls.ReportCreteria.controls.customDelimiter.value).toBe('|');
+    });
+  });
+
+  // ── openDocumentDetail (null currentReportTypeInfo) ─────────────────────────
+  describe('openDocumentDetail - null ReportTypeInfo', () => {
+    it('should use getReportTypeName fallback when currentReportTypeInfo is null', () => {
+      component['currentReportDefinition'] = { ReportStyle: 2, Parameters: [] } as any;
+      component['currentReportTypeInfo'] = null;
+      component.openDocumentDetail();
+      expect(mockModalService.show).toHaveBeenCalledWith(DocumentDetailsComponent, jasmine.anything());
+    });
+  });
+
+  // ── initializePageTracking (null event) ─────────────────────────────────────
+  describe('initializePageTracking - null event', () => {
+    beforeEach(() => {
+      (component.initializePageTracking as jasmine.Spy).and.callThrough();
+    });
+
+    it('should NOT call closeForm when pillCloseEvent fires with null and footerItemIndex is set', () => {
+      component['footerItemIndex'] = 7;
+      spyOn(component, 'getOrInitializePill').and.returnValue(null);
+      spyOn(component, 'updateMyFooter');
+      spyOn(component, 'closeForm');
+      component.initializePageTracking({ functionCode: 'URPT' as MidasFunctions });
+      pillCloseSubject.next(null);
+      expect(component.closeForm).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── filterOutputOptions (reverse partial match) ─────────────────────────────
+  describe('filterOutputOptions - reverse partial match', () => {
+    it('should match when outputMapping key includes the normalizedType', () => {
+      component['filterOutputOptions']('document');
+      const keys = component.outputList().map(o => o.key);
+      expect(keys).toEqual(['gen', 'pdf']);
+    });
+  });
+
   // ── copyright signal ─────────────────────────────────────────────────────────
   describe('copyright', () => {
     it('should have initial value of empty string', () => {
