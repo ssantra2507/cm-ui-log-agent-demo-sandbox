@@ -224,8 +224,6 @@ describe('DisplayGraphComponent', () => {
     expect(component.showGraphDropdown()).toBeFalse();
   });
 
-
-
   // ---------------------------
   // GETTERS
   // ---------------------------
@@ -313,10 +311,10 @@ describe('DisplayGraphComponent', () => {
   });
 
   it('should return custom styles when colors are set', () => {
-    component['graphTextColor'] = '#ff0000';
-    component['graphFontFamily'] = 'Arial';
+    component['graphPrimaryTitleColor'] = '#292e35';
+    component['graphPrimaryTitleFont'] = 'Arial';
     const styles = component.getStyles();
-    expect(styles.color).toBe('#ff0000');
+    expect(styles.color).toBe('#292e35');
     expect(styles['font-family']).toBe('Arial');
   });
 
@@ -413,24 +411,24 @@ describe('DisplayGraphComponent', () => {
 
   it('should update graph titles from saved data', () => {
     const dataArray: EditTitleModalData[] = [
-      { titleText: 'Title 1', textColor: '#ff0000', fontFamily: 'Arial' },
+      { titleText: 'Title 1', textColor: '#292e35', fontFamily: 'Arial' },
       { titleText: 'Title 2', textColor: '#00ff00', fontFamily: 'Georgia' },
       { titleText: 'Title 3', textColor: '#0000ff', fontFamily: 'Verdana' },
     ];
 
     component.onTitleSaved(dataArray);
 
-    expect(component['graphHeaderTitle']).toBe('Title 1');
-    expect(component['graphTextColor']).toBe('#ff0000');
-    expect(component['graphFontFamily']).toBe('Arial');
+    expect(component['graphPrimaryTitle']).toBe('Title 1');
+    expect(component['graphPrimaryTitleColor']).toBe('#292e35');
+    expect(component['graphPrimaryTitleFont']).toBe('Arial');
 
-    expect(component['graphHeaderTitle2']).toBe('Title 2');
-    expect(component['graphTextColor2']).toBe('#00ff00');
-    expect(component['graphFontFamily2']).toBe('Georgia');
+    expect(component['graphSecondaryTitle']).toBe('Title 2');
+    expect(component['graphSecondaryTitleColor']).toBe('#00ff00');
+    expect(component['graphSecondaryTitleFont']).toBe('Georgia');
 
-    expect(component['graphHeaderTitle3']).toBe('Title 3');
-    expect(component['graphTextColor3']).toBe('#0000ff');
-    expect(component['graphFontFamily3']).toBe('Verdana');
+    expect(component['graphTertiaryTitle']).toBe('Title 3');
+    expect(component['graphTertiaryTitleColor']).toBe('#0000ff');
+    expect(component['graphTertiaryTitleFont']).toBe('Verdana');
   });
 
   // ---------------------------
@@ -1229,7 +1227,10 @@ describe('DisplayGraphComponent', () => {
   describe('customizeLegendItems', () => {
     it('should return items when includeLegendToggle is true', () => {
       component['includeLegendToggle'] = true;
-      const items = [{ text: 'Series 1', visible: true }, { text: 'Series 2', visible: true }];
+      const items = [
+        { text: 'Series 1', visible: true },
+        { text: 'Series 2', visible: true },
+      ];
 
       const result = component.customizeLegendItems(items);
 
@@ -1239,7 +1240,10 @@ describe('DisplayGraphComponent', () => {
 
     it('should return empty array when includeLegendToggle is false', () => {
       component['includeLegendToggle'] = false;
-      const items = [{ text: 'Series 1', visible: true }, { text: 'Series 2', visible: true }];
+      const items = [
+        { text: 'Series 1', visible: true },
+        { text: 'Series 2', visible: true },
+      ];
 
       const result = component.customizeLegendItems(items);
 
@@ -1297,7 +1301,7 @@ describe('DisplayGraphComponent', () => {
   describe('getDataToStore', () => {
     it('should return complete storage entity with all properties', () => {
       component['title'] = 'Test Graph';
-      component['graphHeaderTitle'] = 'Header';
+      component['graphPrimaryTitle'] = 'Header';
       component['chartPalette'] = 'Bright';
       component['xGrid'] = true;
       component['yGrid'] = false;
@@ -1306,7 +1310,7 @@ describe('DisplayGraphComponent', () => {
       const stored = component['getDataToStore']();
 
       expect(stored.Title).toBe('Test Graph');
-      expect(stored.graphHeaderTitle).toBe('Header');
+      expect(stored.graphPrimaryTitle).toBe('Header');
       expect(stored.chartPalette).toBe('Bright');
       expect(stored.xGrid).toBe(true);
       expect(stored.yGrid).toBe(false);
@@ -1358,15 +1362,15 @@ describe('DisplayGraphComponent', () => {
     it('should restore all properties from storage', () => {
       const storedData: DisplayGraphStorageEntity = {
         Title: 'Stored Graph',
-        graphHeaderTitle: 'Stored Header',
-        graphTextColor: '#FF0000',
-        graphFontFamily: 'Courier',
-        graphHeaderTitle2: '',
-        graphTextColor2: '',
-        graphFontFamily2: '',
-        graphHeaderTitle3: '',
-        graphTextColor3: '',
-        graphFontFamily3: '',
+        graphPrimaryTitle: 'Stored Header',
+        graphPrimaryTitleColor: '#292e35',
+        graphPrimaryTitleFont: 'Courier',
+        graphSecondaryTitle: '',
+        graphSecondaryTitleColor: '',
+        graphSecondaryTitleFont: '',
+        graphTertiaryTitle: '',
+        graphTertiaryTitleColor: '',
+        graphTertiaryTitleFont: '',
         valueAxisData: {
           titles: [],
           labelAngle: '0',
@@ -1424,9 +1428,9 @@ describe('DisplayGraphComponent', () => {
       component['assignDataFromStorage'](storedData);
 
       // Note: title property is not restored by assignDataFromStorage (only used for getDataToStore)
-      expect(component['graphHeaderTitle']).toBe('Stored Header');
-      expect(component['graphTextColor']).toBe('#FF0000');
-      expect(component['graphFontFamily']).toBe('Courier');
+      expect(component['graphPrimaryTitle']).toBe('Stored Header');
+      expect(component['graphPrimaryTitleColor']).toBe('#292e35');
+      expect(component['graphPrimaryTitleFont']).toBe('Courier');
       expect(component['xGrid']).toBe(true);
       expect(component['yGrid']).toBe(true);
       expect(component['includeLegendToggle']).toBe(true);
@@ -1436,15 +1440,15 @@ describe('DisplayGraphComponent', () => {
     it('should handle missing optional properties gracefully', () => {
       const minimalData: DisplayGraphStorageEntity = {
         Title: 'Minimal',
-        graphHeaderTitle: '',
-        graphTextColor: '',
-        graphFontFamily: '',
-        graphHeaderTitle2: '',
-        graphTextColor2: '',
-        graphFontFamily2: '',
-        graphHeaderTitle3: '',
-        graphTextColor3: '',
-        graphFontFamily3: '',
+        graphPrimaryTitle: '',
+        graphPrimaryTitleColor: '',
+        graphPrimaryTitleFont: '',
+        graphSecondaryTitle: '',
+        graphSecondaryTitleColor: '',
+        graphSecondaryTitleFont: '',
+        graphTertiaryTitle: '',
+        graphTertiaryTitleColor: '',
+        graphTertiaryTitleFont: '',
         valueAxisData: {
           titles: [],
           labelAngle: '0',
@@ -1633,19 +1637,19 @@ describe('DisplayGraphComponent', () => {
 
   describe('getStyles', () => {
     it('should return custom styles when colors are set', () => {
-      component['graphTextColor'] = '#FF0000';
-      component['graphFontFamily'] = 'Courier';
+      component['graphPrimaryTitleColor'] = '#292e35';
+      component['graphPrimaryTitleFont'] = 'Courier';
 
       const styles = component.getStyles();
 
-      expect(styles.color).toBe('#FF0000');
+      expect(styles.color).toBe('#292e35');
       expect(styles['font-family']).toBe('Courier');
       expect(styles['text-align']).toBe('center');
     });
 
     it('should return default styles when colors not set', () => {
-      component['graphTextColor'] = '';
-      component['graphFontFamily'] = '';
+      component['graphPrimaryTitleColor'] = '';
+      component['graphPrimaryTitleFont'] = '';
 
       const styles = component.getStyles();
 
@@ -1656,8 +1660,8 @@ describe('DisplayGraphComponent', () => {
 
   describe('getStyles2', () => {
     it('should return custom styles2 when set', () => {
-      component['graphTextColor2'] = '#00FF00';
-      component['graphFontFamily2'] = 'Times';
+      component['graphSecondaryTitleColor'] = '#00FF00';
+      component['graphSecondaryTitleFont'] = 'Times';
 
       const styles = component.getStyles2();
 
@@ -1666,8 +1670,8 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should return default styles2 when not set', () => {
-      component['graphTextColor2'] = '';
-      component['graphFontFamily2'] = '';
+      component['graphSecondaryTitleColor'] = '';
+      component['graphSecondaryTitleFont'] = '';
 
       const styles = component.getStyles2();
 
@@ -1678,8 +1682,8 @@ describe('DisplayGraphComponent', () => {
 
   describe('getStyles3', () => {
     it('should return custom styles3 when set', () => {
-      component['graphTextColor3'] = '#0000FF';
-      component['graphFontFamily3'] = 'Georgia';
+      component['graphTertiaryTitleColor'] = '#0000FF';
+      component['graphTertiaryTitleFont'] = 'Georgia';
 
       const styles = component.getStyles3();
 
@@ -1688,8 +1692,8 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should return default styles3 when not set', () => {
-      component['graphTextColor3'] = '';
-      component['graphFontFamily3'] = '';
+      component['graphTertiaryTitleColor'] = '';
+      component['graphTertiaryTitleFont'] = '';
 
       const styles = component.getStyles3();
 
@@ -4471,7 +4475,7 @@ describe('DisplayGraphComponent', () => {
       component['initializePageTracking']();
 
       expect(component['graphTitle']).toBe('Test Indicator');
-      expect(component['graphHeaderTitle']).toBe('Test Indicator');
+      expect(component['graphPrimaryTitle']).toBe('Test Indicator');
     });
 
     it('should set empty graphTitle when multiple indicators', () => {
@@ -4484,7 +4488,7 @@ describe('DisplayGraphComponent', () => {
       component['initializePageTracking']();
 
       expect(component['graphTitle']).toBe('');
-      expect(component['graphHeaderTitle']).toBe('');
+      expect(component['graphPrimaryTitle']).toBe('');
     });
 
     it('should call updateMyFooter with description', () => {
@@ -4558,15 +4562,15 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should set initial data for 3 title tabs', () => {
-      component['graphHeaderTitle'] = 'Title 1';
-      component['graphTextColor'] = '#FF0000';
-      component['graphFontFamily'] = 'Arial';
-      component['graphHeaderTitle2'] = 'Title 2';
-      component['graphTextColor2'] = '#00FF00';
-      component['graphFontFamily2'] = 'Verdana';
-      component['graphHeaderTitle3'] = 'Title 3';
-      component['graphTextColor3'] = '#0000FF';
-      component['graphFontFamily3'] = 'Times';
+      component['graphPrimaryTitle'] = 'Title 1';
+      component['graphPrimaryTitleColor'] = '#292e35';
+      component['graphPrimaryTitleFont'] = 'Arial';
+      component['graphSecondaryTitle'] = 'Title 2';
+      component['graphSecondaryTitleColor'] = '#00FF00';
+      component['graphSecondaryTitleFont'] = 'Verdana';
+      component['graphTertiaryTitle'] = 'Title 3';
+      component['graphTertiaryTitleColor'] = '#0000FF';
+      component['graphTertiaryTitleFont'] = 'Times';
 
       component.openEditTitleModel();
 
@@ -4577,9 +4581,9 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should use default values when titles not set', () => {
-      component['graphHeaderTitle'] = '';
-      component['graphTextColor'] = '';
-      component['graphFontFamily'] = '';
+      component['graphPrimaryTitle'] = '';
+      component['graphPrimaryTitleColor'] = '';
+      component['graphPrimaryTitleFont'] = '';
 
       component.openEditTitleModel();
 
@@ -4611,15 +4615,15 @@ describe('DisplayGraphComponent', () => {
 
       component.onTitleSaved(dataArray);
 
-      expect(component['graphHeaderTitle']).toBe('New Title 1');
-      expect(component['graphTextColor']).toBe('#FF0000');
-      expect(component['graphFontFamily']).toBe('Arial');
-      expect(component['graphHeaderTitle2']).toBe('New Title 2');
-      expect(component['graphTextColor2']).toBe('#00FF00');
-      expect(component['graphFontFamily2']).toBe('Verdana');
-      expect(component['graphHeaderTitle3']).toBe('New Title 3');
-      expect(component['graphTextColor3']).toBe('#0000FF');
-      expect(component['graphFontFamily3']).toBe('Times');
+      expect(component['graphPrimaryTitle']).toBe('New Title 1');
+      expect(component['graphPrimaryTitleColor']).toBe('#292e35');
+      expect(component['graphPrimaryTitleFont']).toBe('Arial');
+      expect(component['graphSecondaryTitle']).toBe('New Title 2');
+      expect(component['graphSecondaryTitleColor']).toBe('#00FF00');
+      expect(component['graphSecondaryTitleFont']).toBe('Verdana');
+      expect(component['graphTertiaryTitle']).toBe('New Title 3');
+      expect(component['graphTertiaryTitleColor']).toBe('#0000FF');
+      expect(component['graphTertiaryTitleFont']).toBe('Times');
     });
 
     it('should save to session storage', () => {
