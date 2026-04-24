@@ -499,13 +499,8 @@
 }
 
 .export-note-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: block;
   margin-bottom: 6px;
-  font-family: var(--alloy-alias-type-bodysm-font);
-  font-size: var(--alloy-alias-type-bodymd-size);
-  color: var(--alloy-alias-color-text-strong);
 }
 
 .export-note-text {
