@@ -93,6 +93,7 @@ export class DisplayGraphComponent
 {
   showGraphDropdown = signal(false);
   showDetailsPopup = signal(false);
+  exportNote = '';
   rawIndicatorData: SmarTrackCompileGINDIndicator[] = [];
   protected pieChartData: { label: string; value: number }[] = [];
 
@@ -458,6 +459,7 @@ export class DisplayGraphComponent
       rawIndicatorData: this.rawIndicatorData,
       options: this.options,
       graphYears: this.graphYears,
+      exportNote: this.exportNote,
     };
   }
 
@@ -529,6 +531,9 @@ export class DisplayGraphComponent
     }
     if (storedData.graphYears) {
       this.graphYears = storedData.graphYears;
+    }
+    if (storedData.exportNote !== undefined) {
+      this.exportNote = storedData.exportNote;
     }
 
     this.cd.markForCheck();
