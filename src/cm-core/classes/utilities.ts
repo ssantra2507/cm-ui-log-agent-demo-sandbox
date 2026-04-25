@@ -958,6 +958,88 @@ export class Utilities {
     }
   }
 
+  /**
+   * Function to export data to Excel file with formatting support (bold headers)
+   * @param items Array of data objects
+   * @param fileTitle Name of the file
+   * @param boldRows Array of row indices that should be bold (0-based)
+   */
+  public static exportToExcelFile(items: Array<Object>, fileTitle: string, boldRows: number[] = []): void {
+    // Dynamic import of exceljs to avoid bundle bloat
+    import('exceljs').then(ExcelJS => {
+      const workbook = new ExcelJS.default.Workbook();
+      const worksheet = workbook.addWorksheet('Sheet1');
+
+      // Convert items to rows, converting numeric strings to numbers
+      const rows: (string | number)[][] = items.map(item => {
+        const row: (string | number)[] = [];
+        for (const key in item) {
+          if (item.hasOwnProperty(key)) {
+            let value = item[key];
+
+            // Convert numeric strings to numbers (except those starting with ')
+            if (typeof value === 'string') {
+              // Remove leading apostrophe if present (used to force text in CSV)
+              if (value.startsWith('\'')) {
+                value = value.substring(1);
+              }
+              // Try to convert to number if it's a numeric string
+              const numValue = Number(value);
+              if (!isNaN(numValue) && value.trim() !== '') {
+                value = numValue;
+              }
+            }
+
+            row.push(value);
+          }
+        }
+        return row;
+      });
+
+      // Add rows to worksheet
+      rows.forEach((row, rowIndex) => {
+        const excelRow = worksheet.addRow(row);
+
+        // Apply formatting to all cells
+        excelRow.eachCell((cell) => {
+          // Left align all cells
+          cell.alignment = { horizontal: 'left', vertical: 'top' };
+
+          // Apply bold formatting to specified rows
+          if (boldRows.includes(rowIndex)) {
+            cell.font = { bold: true };
+          }
+        });
+      });
+
+      // Auto-fit column widths
+      worksheet.columns.forEach(column => {
+        let maxLength = 0;
+        column.eachCell({ includeEmpty: true }, cell => {
+          const cellValue = cell.value ? cell.value.toString() : '';
+          maxLength = Math.max(maxLength, cellValue.length);
+        });
+        column.width = Math.min(maxLength + 2, 50); // Cap at 50 characters
+      });
+
+      // Generate Excel file and trigger download
+      const exportedFileName = fileTitle || 'export.xlsx';
+      workbook.xlsx.writeBuffer().then(buffer => {
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const link = document.createElement('a');
+        if (link.download !== undefined) {
+          const url = URL.createObjectURL(blob);
+          link.setAttribute('href', url);
+          link.setAttribute('download', exportedFileName);
+          link.style.visibility = 'hidden';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        }
+      });
+    });
+  }
+
   public static copySvgAsImage(
     svgElement: SVGElement,
     titles: { text: string; font: string; color: string; lineHeight: number }[] = [],
@@ -1026,7 +1108,7 @@ export class Utilities {
     // Try modern File System Access API first (Chrome/Edge) - shows true "Save As" dialog
     if ('showSaveFilePicker' in window) {
       try {
-        const handle = await (window as any).showSaveFilePicker({
+        const handle = await (window as unknown as { showSaveFilePicker: (options: unknown) => Promise<{ createWritable: () => Promise<{ write: (data: Blob) => Promise<void>; close: () => Promise<void> }>; name: string }> }).showSaveFilePicker({
           suggestedName: exportedFileName,
           types: [{
             description: 'Text Files',
@@ -1038,9 +1120,9 @@ export class Utilities {
         await writable.close();
         // Return the actual filename user chose (from file handle)
         return { success: true, filename: handle.name };
-      } catch (err: any) {
+      } catch (err: unknown) {
         // User cancelled or browser doesn't support - fall back to download
-        if (err.name !== 'AbortError') {
+        if ((err as { name?: string }).name !== 'AbortError') {
           console.warn('Save dialog failed, falling back to download:', err);
         } else {
           return { success: false }; // User cancelled, don't trigger fallback download
