@@ -27,25 +27,20 @@
       </div>
 
       <!-- Scrollable Wrapper -->
-      <div class="indicator-radio-list-wrapper">
-        <!-- Indicator Radio List -->
-        <div class="indicator-radio-list">
+      <div class="indicator-list-wrapper">
+        <!-- Indicator Clickable List -->
+        <div class="indicator-clickable-list">
           @for (crossTab of crossTabs; track $index) {
-          <div class="indicator-radio-item" (click)="selectIndicatorRadio($index)">
-            <div class="radio-wrapper">
-              <input
-                type="radio"
-                [name]="'indicator-selection'"
-                [checked]="selectedIndicatorIndex === $index"
-                [id]="'indicator-' + $index"
-                (change)="selectIndicatorRadio($index)"
-              />
-              <label [for]="'indicator-' + $index" class="radio-label"></label>
-            </div>
+          <div
+            class="indicator-list-item"
+            (click)="selectIndicatorAndProceed($index)"
+            [class.selected]="selectedIndicatorIndex === $index"
+          >
             <div class="indicator-info">
               <span class="indicator-name">{{ crossTab.CrossTabVar?.Name }}</span>
-              <span class="indicator-count">{{ getIndicatorItemCount($index) }}</span>
+              <!-- <span class="indicator-count">{{ getIndicatorItemCount($index) }}</span> -->
             </div>
+            <sympl-icon name="si-chevron-right" size="sm"></sympl-icon>
           </div>
           }
         </div>
@@ -64,33 +59,38 @@
       </div>
 
       <!-- Selected Indicator with Edit -->
-      <div class="selected-indicator-section mt-2">
-        <div class="indicator-with-radio">
-          <div class="radio-wrapper">
-            <input type="radio" [checked]="true" />
+      <div class="simple-info-section mt-2">
+        <div class="info-row info-row-with-edit">
+          <div class="info-content">
+            <!-- <span class="info-label">Indicator</span> -->
+            <span class="info-value">{{ selectedIndicatorData?.indicatorName || 'Selected Indicator' }}</span>
           </div>
-          <span class="selected-indicator-text">{{
-            selectedIndicatorData?.indicatorName || 'Selected Indicator'
-          }}</span>
+          <sympl-secondary-button
+            type="button"
+            text="Edit"
+            size="xs"
+            (click)="goBackToIndicators()"
+          ></sympl-secondary-button>
         </div>
-        <sympl-secondary-button
-          type="button"
-          text="Edit"
-          size="xs"
-          (click)="goBackToIndicators()"
-        ></sympl-secondary-button>
       </div>
 
       <!-- Choose up to 13 header -->
       <div class="selection-header mt-2">
         <span class="selection-count-text">Select and choose up to 13 providers</span>
-        <!-- <span class="selected-count-badge">{{ getSelectedProviderItemsCount() }} of 13 selected</span> -->
-        <sympl-text-badge
-          badge-status="success"
-          show-icon="false"
-          size="sm"
-          [text]="getSelectedProviderItemsCount() + ' of 13 selected'"
-        ></sympl-text-badge>
+        <div class="badge-wrapper" (click)="openSelectedItemsModal('provider')">
+          <sympl-text-badge
+            badge-status="success"
+            show-icon="false"
+            size="sm"
+            [text]="getSelectedProviderItemsCount() + ' of 13 selected'"
+          ></sympl-text-badge>
+          <sympl-icon name="si-chevron-down" size="sm" class="badge-caret-icon"></sympl-icon>
+
+          <!-- Shared Tooltip for Provider -->
+          @if (showSelectedItemsTooltip() && selectedModalType === 'provider') {
+          <ng-container *ngTemplateOutlet="selectedItemsTooltip"></ng-container>
+          }
+        </div>
       </div>
 
       <!-- Search Box -->
@@ -107,7 +107,10 @@
       <div class="crosstab-checkbox-list mt-2">
         @if (filteredProviderItems && filteredProviderItems.length > 0) { @for (item of filteredProviderItems; track
         $index) {
-        <div class="crosstab-checkbox-item">
+        <div
+          class="crosstab-checkbox-item"
+          [class.disabled-item]="!item.selected && getSelectedProviderItemsCount() >= maxSelectionCount"
+        >
           <sympl-check-box
             [value]="item.selected"
             (symplvalue)="onProviderItemCheckboxChange(item, $event)"
@@ -134,33 +137,38 @@
       </div>
 
       <!-- Selected Indicator with Edit -->
-      <div class="selected-indicator-section mt-2">
-        <div class="indicator-with-radio">
-          <div class="radio-wrapper">
-            <input type="radio" [checked]="true" />
+      <div class="simple-info-section mt-2">
+        <div class="info-row info-row-with-edit">
+          <div class="info-content">
+            <!-- <span class="info-label">Indicator</span> -->
+            <span class="info-value">{{ selectedIndicatorData?.indicatorName || 'Selected Indicator' }}</span>
           </div>
-          <span class="selected-indicator-text">{{
-            selectedIndicatorData?.indicatorName || 'Selected Indicator'
-          }}</span>
+          <sympl-secondary-button
+            type="button"
+            text="Edit"
+            size="xs"
+            (click)="goBackToIndicators()"
+          ></sympl-secondary-button>
         </div>
-        <sympl-secondary-button
-          type="button"
-          text="Edit"
-          size="xs"
-          (click)="goBackToIndicators()"
-        ></sympl-secondary-button>
       </div>
 
       <!-- Choose up to 13 header -->
       <div class="selection-header mt-2">
         <span class="selection-count-text">Select and choose up to 13 values</span>
-        <!-- <span class="selected-count-badge">{{ getSelectedCrosstabItemsCount() }} of 13 selected</span> -->
-        <sympl-text-badge
-          badge-status="success"
-          show-icon="false"
-          size="sm"
-          [text]="getSelectedCrosstabItemsCount() + ' of 13 selected'"
-        ></sympl-text-badge>
+        <div class="badge-wrapper" (click)="openSelectedItemsModal('crosstab')">
+          <sympl-text-badge
+            badge-status="success"
+            show-icon="false"
+            size="sm"
+            [text]="getSelectedCrosstabItemsCount() + ' of 13 selected'"
+          ></sympl-text-badge>
+          <sympl-icon name="si-chevron-down" size="sm" class="badge-caret-icon"></sympl-icon>
+
+          <!-- Shared Tooltip for Crosstab -->
+          @if (showSelectedItemsTooltip() && selectedModalType === 'crosstab') {
+          <ng-container *ngTemplateOutlet="selectedItemsTooltip"></ng-container>
+          }
+        </div>
       </div>
 
       <!-- Search Box -->
@@ -177,7 +185,10 @@
       <div class="crosstab-checkbox-list mt-2">
         @if (filteredCrosstabItems && filteredCrosstabItems.length > 0) { @for (item of filteredCrosstabItems; track
         $index) {
-        <div class="crosstab-checkbox-item">
+        <div
+          class="crosstab-checkbox-item"
+          [class.disabled-item]="!item.selected && getSelectedCrosstabItemsCount() >= maxSelectionCount"
+        >
           <sympl-check-box
             [value]="item.selected"
             (symplvalue)="onCrosstabItemCheckboxChange(item, $event)"
@@ -497,15 +508,8 @@
 
   <div class="sidebar-footer">
     @if (isShowingIndicators() && !showProviderItemsView && !showCrosstabItemsView) {
-    <div class="footer-buttons space-between">
+    <div class="footer-buttons flex-start">
       <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
-      <sympl-primary-button
-        type="button"
-        text="Next"
-        size="sm"
-        (click)="proceedToItemSelection()"
-        [disabled]="selectedIndicatorIndex === null"
-      ></sympl-primary-button>
     </div>
     } @else if (showProviderItemsView) {
     <div class="footer-buttons space-between">
@@ -542,3 +546,38 @@
     }
   </div>
 </div>
+
+<!-- ========== SHARED SELECTED ITEMS TOOLTIP TEMPLATE ========== -->
+<ng-template #selectedItemsTooltip>
+  <div class="selected-items-tooltip">
+    <div class="selected-items-tooltip-header">
+      <span class="selected-items-tooltip-title">{{ getModalTitle() }}</span>
+    </div>
+    <div class="selected-items-tooltip-body">
+      @if (getSelectedItemsArray().length > 0) {
+      <p-table
+        [value]="getSelectedItemsArray()"
+        [scrollable]="true"
+        scrollHeight="320px"
+        styleClass="selected-items-table"
+      >
+        <ng-template pTemplate="body" let-item let-rowIndex="rowIndex">
+          <tr class="selected-item-row">
+            <td class="selected-item-name">{{ item.Value }}</td>
+            <td class="selected-item-actions">
+              <sympl-icon
+                name="si-x"
+                size="sm"
+                class="selected-item-remove"
+                (click)="onRemoveItemFromTooltip(item); $event.stopPropagation()"
+              ></sympl-icon>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+      } @else {
+      <p class="no-items-text">No items selected</p>
+      }
+    </div>
+  </div>
+</ng-template>

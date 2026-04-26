@@ -4,9 +4,9 @@ import {
   Output,
   EventEmitter,
   CUSTOM_ELEMENTS_SCHEMA,
-  HostListener,
-  ElementRef,
   signal,
+  OnChanges,
+  SimpleChanges,
   inject,
 } from '@angular/core';
 import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
@@ -23,7 +23,7 @@ import { ToastrService } from 'ngx-toastr';
   templateUrl: './actions-graph.html',
   styleUrl: './actions-graph.scss',
 })
-export class ActionsGraphComponent {
+export class ActionsGraphComponent implements OnChanges {
   // Get next book number from session storage (persists across component lifecycle)
   private static getNextBookNumber(): number {
     const storageKey = 'actionsGraphBookCounter';
@@ -41,20 +41,21 @@ export class ActionsGraphComponent {
   @Input() isCrosstabGraph: boolean = false;
   @Input() isProviderGraph: boolean = false;
   @Input() hasComparisonYears: boolean = false;
+  @Input() exportNote: string = '';
   @Output() openProvidersGraphEvent = new EventEmitter<void>();
   @Output() openCrosstabsGraphEvent = new EventEmitter<void>();
+  @Output() noteAdded = new EventEmitter<string>();
 
   showNotesTooltip = signal(false);
+  hasNote = signal(false);
   exportNoteControl = new FormControl('');
 
-   private elementRef = inject(ElementRef);
   private toastr = inject(ToastrService);
 
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    const notesWrapper = this.elementRef.nativeElement.querySelector('.notes-tooltip-wrapper');
-    if (this.showNotesTooltip() && notesWrapper && !notesWrapper.contains(event.target)) {
-      this.showNotesTooltip.set(false);
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes.exportNote && this.exportNote) {
+      this.exportNoteControl.setValue(this.exportNote);
+      this.hasNote.set(true);
     }
   }
 
@@ -70,6 +71,13 @@ export class ActionsGraphComponent {
   private getIndicatorNameByOID(oid: number): string {
     const indicator = this.indicators.find(ind => ind.OID === oid);
     return indicator?.Name || '';
+  }
+
+  addNote(): void {
+    const note = this.exportNoteControl.value?.trim() || '';
+    this.noteAdded.emit(note);
+    this.hasNote.set(!!note);
+    this.showNotesTooltip.set(false);
   }
 
   exportToCSV(): void {
@@ -299,6 +307,12 @@ export class ActionsGraphComponent {
           });
         });
       }
+    }
+
+    if (this.exportNote) {
+      csvData.push({});
+      csvData.push({ col0: 'Note:' });
+      csvData.push({ col0: this.exportNote });
     }
 
     // Use Utilities.exportToExcelFile for Excel export with bold headers
@@ -853,6 +867,10 @@ export class ActionsGraphComponent {
           }
         });
       }
+    }
+
+    if (this.exportNote) {
+      textContent += `\nNote:\n${this.exportNote}\n`;
     }
     // CASE 5: Single indicator + Single facility
     else if (isSingleIndicator && isSingleFacility) {

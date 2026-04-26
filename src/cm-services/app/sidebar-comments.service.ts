@@ -20,6 +20,7 @@ export interface SidebarSelectionData {
     CrossTabVar?: DictTerm;
     ProviderVar?: DictTerm;
   };
+  apiResponses?: unknown[];
 }
 
 @Injectable({

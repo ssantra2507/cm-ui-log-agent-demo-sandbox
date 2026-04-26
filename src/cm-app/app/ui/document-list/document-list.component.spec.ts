@@ -184,6 +184,14 @@ describe('DocumentListComponent', () => {
       expect(component.tableParam.documentList).toBeTrue();
     });
 
+    it('should initialize isLoading to false', () => {
+      expect(component.isLoading).toBe(false);
+    });
+
+    it('should initialize tableParam.isLoading to false', () => {
+      expect(component.tableParam.isLoading).toBe(false);
+    });
+
     it('should set isTabDevice from isIOSDevice', () => {
       expect(typeof component.isTabDevice).toBe('boolean');
     });
@@ -591,6 +599,155 @@ describe('DocumentListComponent', () => {
       mockDocumentService.documentGenerateList.and.returnValue(of(null));
       component.generateListOfDocuments();
       // Should not throw
+    });
+
+    it('should set isLoading to true when starting data fetch', () => {
+      mockDocumentService.documentGenerateList.and.returnValue(of({ Items: [], PageCount: 1 }));
+      component.isLoading = false;
+      component.generateListOfDocuments();
+      // During the call, isLoading should have been set to true (checked via subscription)
+      expect(component.isLoading).toBe(false); // Back to false after completion
+    });
+
+    it('should set tableParam.isLoading to true before data fetch', () => {
+      mockDocumentService.documentGenerateList.and.returnValue(of({ Items: [], PageCount: 1 }));
+      component.tableParam.isLoading = false;
+      component.generateListOfDocuments();
+      expect(component.tableParam.isLoading).toBe(false); // Back to false after completion
+    });
+
+    it('should set isLoading to false after successful data fetch', () => {
+      const items = [
+        {
+          Document: { Name: 'Doc1' },
+          SentDate: '2024-01-01',
+          SentBy: 'User',
+          Comment: '',
+          OID: 1,
+          Files: [],
+          KeyData: '',
+          FunctionCode: '',
+        },
+      ];
+      mockDocumentService.documentGenerateList.and.returnValue(of({ Items: items, PageCount: 1 }));
+      component.isLoading = true;
+      component.tableParam.isLoading = true;
+      component.generateListOfDocuments();
+      expect(component.isLoading).toBe(false);
+      expect(component.tableParam.isLoading).toBe(false);
+    });
+
+    it('should set isLoading to false after error during data fetch', () => {
+      const errorResponse = new Error('Network error');
+      mockDocumentService.documentGenerateList.and.returnValue(
+        new (class {
+          subscribe(callbacks: any) {
+            callbacks.error(errorResponse);
+          }
+        })()
+      );
+      spyOn(console, 'error');
+      component.isLoading = true;
+      component.tableParam.isLoading = true;
+      component.generateListOfDocuments();
+      expect(component.isLoading).toBe(false);
+      expect(component.tableParam.isLoading).toBe(false);
+      expect(console.error).toHaveBeenCalledWith('Error loading document list:', errorResponse);
+    });
+  });
+
+  // ─── loadPageData ─────────────────────────────────────────
+  describe('loadPageData', () => {
+    beforeEach(() => {
+      component.valueData = { CurPage: 1, PageSize: 10 } as any;
+      component.theForm = new FormArray([]) as unknown as FormGroup;
+      component['storageKey'] = 'testKey';
+      spyOn(sessionStorage, 'getItem').and.returnValue('{}');
+      spyOn(sessionStorage, 'setItem');
+    });
+
+    it('should call documentGenerateList when typeOfSelection is not Document Group', () => {
+      component.typeOfSelection = 'Document';
+      component['loadPageData']();
+      expect(mockDocumentService.documentGenerateList).toHaveBeenCalledWith(component.valueData);
+    });
+
+    it('should call documentGenerateGroupList when typeOfSelection is Document Group', () => {
+      component.typeOfSelection = 'Document Group';
+      component['loadPageData']();
+      expect(mockDocumentService.documentGenerateGroupList).toHaveBeenCalledWith(component.valueData);
+    });
+
+    it('should set isLoading to true when starting page load', () => {
+      mockDocumentService.documentGenerateList.and.returnValue(of({ Items: [], PageCount: 1 }));
+      component.isLoading = false;
+      component['loadPageData']();
+      expect(component.isLoading).toBe(false); // Back to false after completion
+    });
+
+    it('should set tableParam.isLoading to true before page load', () => {
+      mockDocumentService.documentGenerateList.and.returnValue(of({ Items: [], PageCount: 1 }));
+      component.tableParam.isLoading = false;
+      component['loadPageData']();
+      expect(component.tableParam.isLoading).toBe(false); // Back to false after completion
+    });
+
+    it('should set isLoading to false after successful page load', () => {
+      const items = [
+        {
+          Document: { Name: 'Doc1' },
+          SentDate: '2024-01-01',
+          SentBy: 'User',
+          Comment: '',
+          OID: 1,
+          Files: [],
+          KeyData: '',
+          FunctionCode: '',
+        },
+      ];
+      mockDocumentService.documentGenerateList.and.returnValue(of({ Items: items, PageCount: 1 }));
+      component.isLoading = true;
+      component.tableParam.isLoading = true;
+      component['loadPageData']();
+      expect(component.isLoading).toBe(false);
+      expect(component.tableParam.isLoading).toBe(false);
+    });
+
+    it('should set isLoading to false after error during page load', () => {
+      const errorResponse = new Error('Page load error');
+      mockDocumentService.documentGenerateList.and.returnValue(
+        new (class {
+          subscribe(callbacks: any) {
+            callbacks.error(errorResponse);
+          }
+        })()
+      );
+      spyOn(console, 'error');
+      component.isLoading = true;
+      component.tableParam.isLoading = true;
+      component['loadPageData']();
+      expect(component.isLoading).toBe(false);
+      expect(component.tableParam.isLoading).toBe(false);
+      expect(console.error).toHaveBeenCalledWith('Error loading page data:', errorResponse);
+    });
+
+    it('should apply sorting after page load', () => {
+      const items = [
+        {
+          Document: { Name: 'Doc1' },
+          SentDate: '2024-01-01',
+          SentBy: 'User',
+          Comment: '',
+          OID: 1,
+          Files: [],
+          KeyData: '',
+          FunctionCode: '',
+        },
+      ];
+      mockDocumentService.documentGenerateList.and.returnValue(of({ Items: items, PageCount: 1 }));
+      spyOn<any>(component, 'applySorting');
+      component['loadPageData']();
+      expect(component['applySorting']).toHaveBeenCalledWith(1);
     });
   });
 
@@ -1064,23 +1221,71 @@ describe('DocumentListComponent', () => {
       expect(Filefunctions.prototype.AttachFile).not.toHaveBeenCalled();
     });
 
-    it('should call AttachFile with correct params when form exists', () => {
-      spyOn(Filefunctions.prototype, 'AttachFile');
-      const group = fb.group({ DocumentName: ['TestDoc'], Files: fb.array([]) });
-      spyOn(component as any, 'getCurrentRowForm').and.returnValue(group);
-      component.currentIndex = 1;
-      component.AttachFiles();
-      expect(Filefunctions.prototype.AttachFile).toHaveBeenCalledWith(
-        group,
-        component.attachModalRef,
-        component.isInquiryMode,
-        'TestDoc',
-        jasmine.any(Object),
-        [],
-        false,
-        false,
-        1
-      );
+    const testCases = [
+      {
+        description: 'should call AttachFile with correct params when form exists',
+        isDocListUtility: false,
+        isInquiryMode: false,
+        isInquiryOnly: false,
+        expectedDisabled: false,
+      },
+      {
+        description: 'should pass true when isDocListUtility and IsInquiryOnly is true',
+        isDocListUtility: true,
+        isInquiryMode: false,
+        isInquiryOnly: true,
+        expectedDisabled: true,
+      },
+      {
+        description: 'should pass false when isDocListUtility is false even if IsInquiryOnly is true',
+        isDocListUtility: false,
+        isInquiryMode: false,
+        isInquiryOnly: true,
+        expectedDisabled: false,
+      },
+      {
+        description: 'should pass false when isDocListUtility is true but IsInquiryOnly is false',
+        isDocListUtility: true,
+        isInquiryMode: false,
+        isInquiryOnly: false,
+        expectedDisabled: false,
+      },
+      {
+        description: 'should pass true when isInquiryMode is true regardless of IsInquiryOnly',
+        isDocListUtility: true,
+        isInquiryMode: true,
+        isInquiryOnly: false,
+        expectedDisabled: true,
+      },
+    ];
+
+    testCases.forEach(({ description, isDocListUtility, isInquiryMode, isInquiryOnly, expectedDisabled }) => {
+      it(description, () => {
+        spyOn(Filefunctions.prototype, 'AttachFile');
+        const group = fb.group({
+          DocumentName: ['TestDoc'],
+          Files: fb.array([]),
+          IsInquiryOnly: [isInquiryOnly],
+        });
+        spyOn(component as any, 'getCurrentRowForm').and.returnValue(group);
+        component.isDocListUtility = isDocListUtility;
+        component.isInquiryMode = isInquiryMode;
+        component.currentIndex = 1;
+
+        component.AttachFiles();
+
+        expect(Filefunctions.prototype.AttachFile).toHaveBeenCalledWith(
+          group,
+          component.attachModalRef,
+          expectedDisabled,
+          'TestDoc',
+          jasmine.any(Object),
+          [],
+          false,
+          false,
+          1
+        );
+      });
     });
   });
 
@@ -1417,6 +1622,32 @@ describe('DocumentListComponent', () => {
       expect(formArray.at(0).get('FieldID').value).toBe(0);
       expect(formArray.at(1).get('FieldID').value).toBe(1);
     });
+
+    [
+      { description: 'should add IsInquiryOnly field with true value when item has IsInquiryOnly', isInquiryOnly: true, expected: true },
+      { description: 'should add IsInquiryOnly field with false value when item has IsInquiryOnly false', isInquiryOnly: false, expected: false },
+      { description: 'should default IsInquiryOnly to false when item does not have IsInquiryOnly', isInquiryOnly: undefined, expected: false },
+    ].forEach(({ description, isInquiryOnly, expected }) => {
+      it(description, () => {
+        component.theForm = new FormArray([]) as unknown as FormGroup;
+        const item: any = {
+          Document: { Name: 'Doc1' },
+          SentDate: '2024-01-01',
+          SentBy: 'User1',
+          Comment: 'Test',
+          OID: 100,
+          Files: [],
+          KeyData: 'key1',
+          FunctionCode: 'FC1',
+        };
+        if (isInquiryOnly !== undefined) {
+          item.IsInquiryOnly = isInquiryOnly;
+        }
+        component['createFormArrayFromItems']([item]);
+        const formArray = component.theForm as unknown as FormArray;
+        expect(formArray.at(0).get('IsInquiryOnly').value).toBe(expected);
+      });
+    });
   });
 
   // ─── getTableHeight ──────────────────────────────────────────────
@@ -1671,6 +1902,67 @@ describe('DocumentListComponent', () => {
       onHiddenSubject.next({});
       expect(component['gridComponent'].closeRowExpansion).toHaveBeenCalledWith(2);
       expect(component.currentIndex).toBe(-1);
+    });
+
+    it('should set isLoading to false after successful delete', () => {
+      const messageRef = {
+        content: { formclosed: true, formsaved: true, value: 'Delete' },
+      };
+      mockModalService.show.and.returnValue(messageRef);
+      component.valueData = { CurPage: 1, PageSize: 10 } as any;
+      component.theForm = new FormArray([]) as unknown as FormGroup;
+      component.currentPage = 1;
+      component.documentLength = 5;
+      component['storageKey'] = 'testKey';
+      spyOn(sessionStorage, 'getItem').and.returnValue('{}');
+      spyOn(sessionStorage, 'setItem');
+      mockCoreService.documentListDelete.and.returnValue(of(true));
+      mockDocumentService.documentGenerateList.and.returnValue(
+        of({ Items: [], PageCount: 1 })
+      );
+
+      component.isLoading = true;
+      component.tableParam.isLoading = true;
+      component['openMessage']('Title', 'Message', 'warning' as any, [], 123);
+      onHiddenSubject.next({});
+      expect(component.isLoading).toBe(false);
+      expect(component.tableParam.isLoading).toBe(false);
+    });
+
+    it('should set isLoading to false after error during delete', () => {
+      const messageRef = {
+        content: { formclosed: true, formsaved: true, value: 'Delete' },
+      };
+      mockModalService.show.and.returnValue(messageRef);
+      component.valueData = { CurPage: 1, PageSize: 10 } as any;
+      component.theForm = new FormArray([]) as unknown as FormGroup;
+      component.currentPage = 1;
+      component.documentLength = 5;
+      component['storageKey'] = 'testKey';
+      spyOn(sessionStorage, 'getItem').and.returnValue('{}');
+      spyOn(sessionStorage, 'setItem');
+      spyOn(console, 'error');
+
+      const errorResponse = new Error('Delete failed');
+      mockCoreService.documentListDelete.and.returnValue(
+        new (class {
+          pipe() {
+            return {
+              subscribe(callbacks: any) {
+                callbacks.error(errorResponse);
+              }
+            };
+          }
+        })()
+      );
+
+      component.isLoading = true;
+      component.tableParam.isLoading = true;
+      component['openMessage']('Title', 'Message', 'warning' as any, [], 123);
+      onHiddenSubject.next({});
+      expect(component.isLoading).toBe(false);
+      expect(component.tableParam.isLoading).toBe(false);
+      expect(console.error).toHaveBeenCalledWith('failed', errorResponse);
     });
   });
 

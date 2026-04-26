@@ -52,7 +52,7 @@
                     formControlName="focusDate"
                     [cmclass]="hasError(theForm.get('focusDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                     [currentDateError]="validationError(theForm.get('focusDate'), 'Focus Date')"
-                    (changed)="focusIDAutoAssign()"
+                    (changed)="theData.DateOfFocusAppVarOID ? onChangeDateOfFocus() : null; focusIDAutoAssign()"
                     ngDefaultControl
                   ></cm-date>
                   @if (hasError(theForm.get('focusDate'))) {

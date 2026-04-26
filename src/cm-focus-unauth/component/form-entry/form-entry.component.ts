@@ -295,6 +295,15 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
     super.ngOnDestroy();
   }
 
+  /** processes change from Focus Date field */
+  public onChangeDateOfFocus = () => {
+    // Calculated values use current Form Data from user fields form; however, Focus Date value is stored in parent focus form.
+    // Rules expect non-user field form data to be static upon initialization (e.g. Today's Date, Last Update, etc.) and stored in appVarData[] array.
+    // Focus Date is only appVar that can change so it must update appVarData value for calculated values to update on change.
+    this.rulesService.updateAppVarIDValue(this.theData.DateOfFocusAppVarOID, this.theForm.value.focusDate);
+    this.rulesService.processRuleByAppVarID(this.theData.DateOfFocusAppVarOID);
+  };
+
   /** Used by DOM to close any open modals when timeout expires
    * @returns timeout boolean
    */

@@ -1,5 +1,6 @@
 .graph-content-area {
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 /* PAGE */
 .page-wrapper {
@@ -367,7 +368,11 @@
     background-color: var(--alloy-comp-color-action-tertiarycta-text-default) !important;
   }
 
-  &--active {
+  &:hover {
+    background-color: var(--alloy-alias-color-background-secondary-subtle);
+  }
+
+  &:active {
     background-color: var(--alloy-alias-color-background-secondary-default);
   }
 }
@@ -442,9 +447,6 @@
   }
 }
 
-::ng-deep .sympl-tertiary-button--sm:hover .sympl-tertiary-button__text {
-  text-decoration: none !important;
-}
 
 /* SIDEBAR AREA FOR CROSSTAB */
 .with-sidebar {
@@ -477,4 +479,37 @@
       opacity: 1;
     }
   }
+}
+
+.export-note-section {
+  padding: 0 16px 16px;
+}
+
+.export-note-divider {
+  border: none;
+  border-top: 1px solid var(--alloy-alias-color-border-subtle, #e2e6ef);
+  margin: 0 0 12px;
+}
+
+.export-note-content {
+  padding: 12px 16px;
+  background: var(--alloy-alias-color-background-subtle);
+  border: 1px solid var(--alloy-alias-color-border-subtle, #e2e6ef);
+  border-radius: 4px;
+}
+
+.export-note-header {
+  display: block;
+  margin-bottom: 6px;
+  margin-left: 6px;
+}
+
+.export-note-text {
+  margin: 0;
+  font-family: var(--alloy-alias-type-bodymd-font);
+  font-size: var(--alloy-alias-type-bodymd-size);
+  line-height: var(--alloy-alias-type-bodymd-height);
+  letter-spacing: var(--alloy-alias-type-bodymd-spacing);
+  font-weight: var(--alloy-alias-type-bodymd-weight);
+  color: var(--alloy-alias-color-text-default) !important;
 }

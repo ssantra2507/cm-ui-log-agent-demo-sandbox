@@ -44,4 +44,8 @@ export interface CrossTabObj {
   checkedCount?: number;
   formValues?: Record<string, unknown>; // Stores form state (checkboxes and selected values)
   componentState?: Record<string, unknown>; // Stores component UI state (expansion, inputs, etc.)
+  startDate?: string;
+  endDate?: string;
+  trend?: string;
+  facilities?: string;
 }

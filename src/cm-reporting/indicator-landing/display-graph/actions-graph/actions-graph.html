@@ -1,30 +1,30 @@
-<div class="horizontal-action-bar">
+<div class="horizontal-action-bar action-buttons">
   <sympl-tertiary-button
     icon="si-file-spreadsheet"
     (click)="exportToCSV()"
     text="Export to excel"
-    class="mirror-sympl-tools-menu"
+    class="action-btn"
   >
   </sympl-tertiary-button>
 
-  <sympl-tertiary-button icon="si-image" (click)="copyAsImage.emit()" text="Copy as an image" class="mirror-sympl-tools-menu">
+  <sympl-tertiary-button icon="si-image" (click)="copyAsImage.emit()" text="Copy as an image" class="action-btn">
   </sympl-tertiary-button>
 
   <sympl-tertiary-button
     icon="si-download"
     (click)="exportToTextDelimited()"
     text="Download"
-    class="mirror-sympl-tools-menu"
+    class="action-btn"
   >
   </sympl-tertiary-button>
 
-  <!-- <sympl-tertiary-button icon="si-sticky-note" text="Notes" class="mirror-sympl-tools-menu">
+  <!-- <sympl-tertiary-button icon="si-sticky-note" text="Notes" class="action-btn">
   </sympl-tertiary-button> -->
-  <div class="notes-tooltip-wrapper">
+  <div #notesWrapper class="notes-tooltip-wrapper" [class.has-note]="hasNote()">
     <sympl-tertiary-button
       icon="si-sticky-note"
       text="Notes"
-      class="mirror-sympl-tools-menu"
+      class="action-btn"
       (click)="showNotesTooltip.set(!showNotesTooltip())"
     >
     </sympl-tertiary-button>
@@ -32,8 +32,8 @@
     <div class="notes-tooltip">
       <div class="notes-tooltip-arrow"></div>
       <div class="notes-tooltip-body">
-        <p class="notes-tooltip-text">Notes will be included when you export, copy or download the graph.</p>
-        <label class="notes-tooltip-label">Add export note</label>
+        <p class="notes-tooltip-text">Notes will be included when you export or download the graph.</p>
+        <label class="notes-tooltip-label">Add note</label>
         <cm-comment
           [formControl]="exportNoteControl"
           [secure]="false"
@@ -41,7 +41,7 @@
           [showCounter]="true"
           [nospell]="true"
         ></cm-comment>
-        <sympl-primary-button class="text-nowrap float-end" text="Add note"></sympl-primary-button>
+        <sympl-primary-button class="text-nowrap float-end" [text]="hasNote() ? 'Update note' : 'Add note'" (click)="addNote()"></sympl-primary-button>
       </div>
     </div>
     }
@@ -51,14 +51,14 @@
     icon="si-stethoscope"
     (click)="openProvidersGraph()"
     text="Provider graph"
-    class="mirror-sympl-tools-menu"
+    class="action-btn"
   >
   </sympl-tertiary-button>
   <sympl-tertiary-button
     icon="si-shuffle"
     (click)="openCrosstabsGraph()"
     text="Crosstab graph"
-    class="mirror-sympl-tools-menu"
+    class="action-btn"
   >
   </sympl-tertiary-button>
   }

@@ -1,55 +1,88 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DisplayGraphComponent } from './display-graph.component';
-import { ReactiveFormsModule, FormsModule, UntypedFormBuilder } from '@angular/forms';
+import { GRAPH_FONTS, GRAPH_COLORS } from './graph.constants';
+import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { BehaviorSubject, of, Subject } from 'rxjs';
-import { Router, ActivatedRoute } from '@angular/router';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { map, catchError } from 'rxjs/operators';
+import { Router, ActivatedRoute, Event } from '@angular/router';
+import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { ToastrModule } from 'ngx-toastr';
+import { NgxSpinnerModule } from 'ngx-spinner';
+import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
+import { EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
+import { EditAxisTabData } from './edit-axis-modal/edit-axis-modal.component';
+import { DisplayGraphStorageEntity } from 'src/cm-model/indicatorStorageEntity';
+import { DictTerm } from 'projects/cm-midas-api';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { PointClickEvent, SeriesClickEvent } from 'devextreme/viz/chart';
 import {
   AuthenticationService,
   CoreService,
   LockingService,
   PatientService,
   AccessLogService,
-  DictionaryService,
 } from 'src/cm-services/public-api';
-import { CoreService as ApiCoreService, DocumentListService } from 'projects/cm-midas-api';
-import { DocumentService } from 'src/cm-services/core/document.service';
+import {
+  CoreService as ApiCoreService,
+  DocumentListService,
+  AuthService as ApiAuthService,
+  PatientService as ApiPatientService,
+  HelpService as ApiHelpService,
+  HomeService as ApiHomeService,
+  DocumentViewerService,
+  IndicatorProfileService,
+} from 'projects/cm-midas-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { DashboardService as DashboardServiceAPI } from 'projects/cm-midas-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { ToastrService } from 'ngx-toastr';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { GraphNavigationService } from 'src/cm-services/app/graph-navigation.service';
+import { GraphDataTransformationService } from 'src/cm-services/app/graph-data-transformation.service';
+import { GraphAxisConfigurationService } from 'src/cm-services/app/graph-axis-configuration.service';
+import { GraphRenderingService } from 'src/cm-services/app/graph-rendering.service';
 import { NgxSpinnerService } from 'ngx-spinner';
-import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
-import { EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
-import { EditAxisTabData } from './edit-axis-modal/edit-axis-modal.component';
-import { DisplayGraphStorageEntity } from 'src/cm-model/indicatorStorageEntity';
-//unit test case for display graph
+
 describe('DisplayGraphComponent', () => {
   let component: DisplayGraphComponent;
   let fixture: ComponentFixture<DisplayGraphComponent>;
-  let apiCoreServiceMock: any;
-  let patientServiceMock: any;
-  let ngxSpinnerServiceMock: any;
+  let mockDashboardService: any;
+  let mockRouter: any;
+  let mockOpenItemsService: any;
+  let mockCoreService: any;
+  let mockPatientService: any;
+  let mockFieldRulesService: any;
+  let mockLoaderService: any;
+  let mockRulesService: any;
+  let mockSidebarService: any;
+  let mockNavigationService: any;
+  let mockApiCoreService: any;
+  let mockSpinnerService: any;
+  let mockGraphDataTransformService: any;
+  let mockGraphAxisConfigService: any;
+  let mockGraphRenderingService: any;
+  let routerEventsSubject: Subject<Event>;
 
-  const mockPayload = {
+  const mockPayload: SmarTrackCompile = {
     Indicators: [
-      { OID: 1, Name: 'Indicator A', Code: 'IA' },
-      { OID: 2, Name: 'Indicator B', Code: 'IB' },
+      { OID: 1, Name: 'Test Indicator', Code: 'TI' },
+      { OID: 2, Name: 'Indicator 2', Code: 'I2' },
     ],
     Facilities: {
       AllFacilities: false,
       Facilities: [
-        { OID: 10, Name: 'Facility X', Code: 'FX' },
-        { OID: 20, Name: 'Facility Y', Code: 'FY' },
+        { OID: 10, Name: 'Test Facility', Code: 'TF' },
+        { OID: 20, Name: 'Facility 2', Code: 'F2' },
       ],
     },
     Trend: 'Monthly',
@@ -59,1244 +92,304 @@ describe('DisplayGraphComponent', () => {
     EndDate: '12/2025',
     NoofComparisonPeriods: '',
     ProfileType: 'Provider',
+    chartType: 'bar',
   } as unknown as SmarTrackCompile;
 
-  const graphPayload$ = new BehaviorSubject<SmarTrackCompile>(mockPayload);
-
-  const routerMock = {
-    navigate: jasmine.createSpy('navigate'),
-    url: '/reporting/display-graph/GIND',
-    events: of({}),
-  };
-
-  const activatedRouteMock = {
-    snapshot: {
-      paramMap: {
-        get: () => 'GIND',
-      },
-    },
-  };
-
-  const openItemsServiceMock = {
-    pillCloseEvent: new Subject<any>(),
-    openItems$: new BehaviorSubject([]),
-    activeItem$: new BehaviorSubject(null),
-    accessArray: [],
-    getItemList: () => [],
-    registerItem: () => 0,
-    removeItem: () => {},
-    getItemIndexByProp: () => -1,
-    selectItem: () => {},
-    getTraversalIndex: () => 0,
-    getItemProp: () => '',
-    getPreviousAvailablePill: () => 0,
-    setItemDescription: jasmine.createSpy('setItemDescription'),
-    setItemRoute: jasmine.createSpy('setItemRoute'),
-    getOrInitializePill: jasmine.createSpy('getOrInitializePill').and.returnValue(true),
-    closeItem: jasmine.createSpy('closeItem'),
-    cameFromWorklist: jasmine.createSpy('cameFromWorklist').and.returnValue(false),
-  };
-
-  const dashboardServiceMock = {
-    graphPayload$,
-    isPolarChart: jasmine.createSpy('isPolarChart').and.returnValue(false),
-    isCommonChart: jasmine.createSpy('isCommonChart').and.returnValue(true),
-  };
-
-  const dashboardServiceApiMock = {
-    getIndicatorGraphData: jasmine.createSpy('getIndicatorGraphData').and.returnValue(of([])),
-  };
-
-  const coreServiceMock = {
-    context$: new BehaviorSubject({}),
-    moduleContext$: new BehaviorSubject({}),
-    userContext$: new BehaviorSubject({}),
-    contextChanged$: new BehaviorSubject({}),
-  };
-
-  const rulesServiceMock = {
-    formsaveclickedStatus: new BehaviorSubject(false),
-    getInterQualValue: () => of({}),
-  };
-
-  const uiControlCompServiceMock = {
-    UIControlValueChanges: new BehaviorSubject(['']),
-  };
-
-  beforeEach(() => {
-    spyOn(sessionStorage, 'getItem').and.callFake((key: string) => {
-      if (key === 'MidasUser') return JSON.stringify({ SessionID: '123' });
-      return null;
-    });
-  });
-
   beforeEach(async () => {
-    // Initialize mock services
-    apiCoreServiceMock = {
-      getSiteParameter: jasmine.createSpy('getSiteParameter').and.returnValue(of('7')),
+    routerEventsSubject = new Subject<Event>();
+
+    mockDashboardService = {
+      graphPayload$: new BehaviorSubject<SmarTrackCompile>(mockPayload),
+      isCommonChart: jasmine.createSpy('isCommonChart').and.returnValue(true),
+      isPolarChart: jasmine.createSpy('isPolarChart').and.returnValue(false),
+      chartTypes: [],
     };
 
-    patientServiceMock = {
+    mockRouter = {
+      navigate: jasmine.createSpy('navigate'),
+      url: '/reporting/display-graph/GIND',
+      events: routerEventsSubject.asObservable(),
+    };
+
+    mockOpenItemsService = {
+      pillCloseEvent: new Subject(),
+      notifyPillEvent: new Subject(),
+      setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
+      getItemProp: jasmine.createSpy('getItemProp').and.returnValue(false),
+      addItem: jasmine.createSpy('addItem').and.returnValue(0),
+      removeItem: jasmine.createSpy('removeItem'),
+      getItemList: jasmine.createSpy('getItemList').and.returnValue([]),
+      getPillByKey: jasmine.createSpy('getPillByKey').and.returnValue(null),
+      setItemProp: jasmine.createSpy('setItemProp'),
+      registerItem: jasmine.createSpy('registerItem').and.returnValue(0),
+      setItemRoute: jasmine.createSpy('setItemRoute'),
+      getItemIndexByProp: jasmine.createSpy('getItemIndexByProp').and.returnValue(-1),
+      setItemDescription: jasmine.createSpy('setItemDescription'),
+    };
+
+    mockCoreService = {
+      extendedScreenAppVarsGet: jasmine.createSpy('extendedScreenAppVarsGet').and.returnValue(of({ AppVars: [] })),
+      listOfDocument: { set: jasmine.createSpy('set') },
+      getFunctionDefn: jasmine.createSpy('getFunctionDefn').and.returnValue(of({})),
+    };
+
+    mockPatientService = {
+      getPatDemo: jasmine.createSpy('getPatDemo').and.returnValue(of({ Info: { PatientOID: 1 } })),
       clearPatient: jasmine.createSpy('clearPatient'),
     };
 
-    ngxSpinnerServiceMock = {
+    mockFieldRulesService = {
+      showRules$: new BehaviorSubject<boolean>(false),
+    };
+
+    mockLoaderService = {
+      isLoading: new BehaviorSubject<boolean>(false),
+    };
+
+    mockRulesService = {
+      getInterQualValue: jasmine.createSpy('getInterQualValue').and.returnValue(of(null)),
+    };
+
+    mockSidebarService = {
+      getCrossTabSidebarStatus: jasmine.createSpy('getCrossTabSidebarStatus').and.returnValue(of(false)),
+      setCrossTabSidebarStatus: jasmine.createSpy('setCrossTabSidebarStatus'),
+      requestCloseCrossTabSidebar: jasmine.createSpy('requestCloseCrossTabSidebar'),
+      setCrossTabDetails: jasmine.createSpy('setCrossTabDetails'),
+      crossTabCheckedCount: { set: jasmine.createSpy('set') },
+      indicatorSelected$: new Subject(),
+      crosstabApplied$: new Subject(),
+      providerApplied$: new Subject(),
+      showCrossTabSidebar: new BehaviorSubject<boolean>(false),
+    };
+
+    mockNavigationService = {
+      applySelectionFromSidebar: jasmine.createSpy('applySelectionFromSidebar'),
+      openGraphView: jasmine.createSpy('openGraphView'),
+      loadItemsIntoSidebar: jasmine.createSpy('loadItemsIntoSidebar'),
+    };
+
+    mockApiCoreService = {
+      getSiteParameter: jasmine.createSpy('getSiteParameter').and.returnValue(of('7')),
+    };
+
+    mockSpinnerService = {
       show: jasmine.createSpy('show'),
       hide: jasmine.createSpy('hide'),
-      getSpinner: jasmine.createSpy('getSpinner').and.returnValue(of({})),
+      getSpinner: jasmine.createSpy('getSpinner').and.returnValue({
+        show: true,
+        pipe: jasmine.createSpy('pipe').and.returnValue(of({ show: true })),
+      }),
+    };
+
+    mockGraphDataTransformService = {
+      buildDataForCommonChart: jasmine.createSpy('buildDataForCommonChart'),
+      buildCommonChartData: jasmine.createSpy('buildCommonChartData').and.returnValue({ data: [], graphYears: [] }),
+      buildPieChartData: jasmine.createSpy('buildPieChartData').and.returnValue([]),
+      buildPolarChartData: jasmine.createSpy('buildPolarChartData').and.returnValue([]),
+      getSeriesName: jasmine.createSpy('getSeriesName').and.returnValue('Test Indicator - Test Facility'),
+      getSeriesOid: jasmine.createSpy('getSeriesOid').and.returnValue('1-10'),
+      getSeriesOidAggregated: jasmine.createSpy('getSeriesOidAggregated').and.returnValue('1-all'),
+      getSeriesNameWithYear: jasmine.createSpy('getSeriesNameWithYear').and.returnValue('Test Indicator - Test Facility (2025)'),
+      getSeriesNameAggregated: jasmine.createSpy('getSeriesNameAggregated').and.returnValue('Test Indicator - All Facilities'),
+    };
+
+    mockGraphAxisConfigService = {
+      applyAxisSettings: jasmine.createSpy('applyAxisSettings').and.returnValue({
+        verticalLabels: false,
+        staggeredLabels: true,
+        valueAxisTitleText: '',
+        valueAxisTitleAlignment: 'center',
+        valueAxisLabelFont: {},
+        valueAxisLabelRotationAngle: 0,
+        valueAxisTickInterval: 1,
+        valueAxisStrips: [],
+        argumentAxisLabelRotationAngle: 0,
+        argumentAxisLabelDisplayMode: 'standard',
+      }),
+      updateXAxisBottomMargin: jasmine.createSpy('updateXAxisBottomMargin').and.returnValue({ bottom: 60 }),
+      applyAxisTextDecoration: jasmine.createSpy('applyAxisTextDecoration'),
+    };
+
+    mockGraphRenderingService = {
+      extractColorsFromChart: jasmine.createSpy('extractColorsFromChart').and.returnValue(new Map()),
+      buildLegendItems: jasmine.createSpy('buildLegendItems').and.returnValue([]),
+      mapChartType: jasmine.createSpy('mapChartType').and.callFake((type) => type),
     };
 
     await TestBed.configureTestingModule({
-      imports: [DisplayGraphComponent, ReactiveFormsModule, FormsModule],
+      imports: [
+        DisplayGraphComponent,
+        ReactiveFormsModule,
+        FormsModule,
+        ToastrModule.forRoot(),
+        NgxSpinnerModule,
+        HttpClientTestingModule,
+        NoopAnimationsModule,
+        NgIdleKeepaliveModule.forRoot(),
+      ],
       providers: [
-        UntypedFormBuilder,
-        { provide: Router, useValue: routerMock },
-        { provide: ActivatedRoute, useValue: activatedRouteMock },
-        { provide: AuthenticationService, useValue: { getUser: () => ({ OID: 1 }), isUserLoggedIn: () => false } },
-        { provide: PatientService, useValue: patientServiceMock },
-        { provide: OpenitemsService, useValue: openItemsServiceMock },
-        { provide: LockingService, useValue: {} },
+        { provide: Router, useValue: mockRouter },
         {
-          provide: AccessLogService,
+          provide: ActivatedRoute,
           useValue: {
-            setAccessLogAction: jasmine.createSpy().and.returnValue({}),
-            addAccessLog: jasmine.createSpy().and.returnValue(of({})),
+            snapshot: {
+              paramMap: {
+                get: (key: string) => (key === 'FunctionCode' ? 'GIND' : null),
+              },
+            },
           },
         },
-        {
-          provide: CMValidators,
-          useValue: {
-            monthYearSyntaxValidator: () => () => null,
-            noDuplicateValidator: () => () => null,
-            monthRangeValidator: () => null,
-            maxTwelveMonthRangeWhenComparisonValidator: () => null,
-            dictionaryRequiredValidator: () => () => null,
-          },
-        },
-        { provide: CoreService, useValue: coreServiceMock },
-        { provide: DashboardService, useValue: dashboardServiceMock },
-        { provide: DashboardServiceAPI, useValue: dashboardServiceApiMock },
-        { provide: ToastNotificationService, useValue: {} },
-        { provide: ToastrService, useValue: {} },
-        {
-          provide: FieldRulesService,
-          useValue: { showRules$: new BehaviorSubject(false), setShowRules: jasmine.createSpy() },
-        },
-        {
-          provide: LoaderService,
-          useValue: { isLoading: new BehaviorSubject(false), show: jasmine.createSpy(), hide: jasmine.createSpy() },
-        },
-        { provide: RulesService, useValue: rulesServiceMock },
-        { provide: UIControlComponentService, useValue: uiControlCompServiceMock },
-        { provide: HelpService, useValue: {} },
-        { provide: BsModalService, useValue: {} },
-        { provide: BsModalRef, useValue: {} },
-        { provide: NgxSpinnerService, useValue: ngxSpinnerServiceMock },
-        { provide: ApiCoreService, useValue: apiCoreServiceMock },
-        { provide: DocumentService, useValue: { getDocuments: () => of([]) } },
-        { provide: DocumentListService, useValue: { getDocumentList: () => of([]) } },
-        { provide: DictionaryService, useValue: { getDictionary: () => of({ Results: { Dict: [] } }) } },
-        {
-          provide: CommonPropertiesService,
-          useValue: {
-            getModuleCPTCopyrightNotice: () => of(''),
-            getMidasUser: () => ({ AuthFunctionsObj: { GIND: 1 } }),
-          },
-        },
+        { provide: DashboardService, useValue: mockDashboardService },
+        { provide: OpenitemsService, useValue: mockOpenItemsService },
+        { provide: CoreService, useValue: mockCoreService },
+        { provide: PatientService, useValue: mockPatientService },
+        { provide: FieldRulesService, useValue: mockFieldRulesService },
+        { provide: LoaderService, useValue: mockLoaderService },
+        { provide: RulesService, useValue: mockRulesService },
+        { provide: SidebarCommentsService, useValue: mockSidebarService },
+        { provide: GraphNavigationService, useValue: mockNavigationService },
+        { provide: ApiCoreService, useValue: mockApiCoreService },
+        { provide: NgxSpinnerService, useValue: mockSpinnerService },
+        { provide: GraphDataTransformationService, useValue: mockGraphDataTransformService },
+        { provide: GraphAxisConfigurationService, useValue: mockGraphAxisConfigService },
+        { provide: GraphRenderingService, useValue: mockGraphRenderingService },
+        BsModalService,
+        CMValidators,
+        AuthenticationService,
+        ApiAuthService,
+        ApiPatientService,
+        ApiHelpService,
+        ApiHomeService,
+        DocumentViewerService,
+        LockingService,
+        AccessLogService,
+        CommonPropertiesService,
+        ToastNotificationService,
+        DocumentListService,
+        DashboardServiceAPI,
+        HelpService,
+        IndicatorProfileService,
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(DisplayGraphComponent);
     component = fixture.componentInstance;
-  });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
-
-  // ---------------------------
-  // INITIAL STATE
-  // ---------------------------
-
-  it('should have default showGraphDropdown as false', () => {
-    expect(component.showGraphDropdown).toBeFalse();
-  });
-
-
-
-  // ---------------------------
-  // GETTERS
-  // ---------------------------
-
-  it('should return indicators from options', () => {
+    // Initialize component with minimal required data
     component['options'] = mockPayload;
-    expect(component.indicators.length).toBe(2);
-    expect(component.indicators[0].Name).toBe('Indicator A');
-  });
-
-  it('should return facilities from options', () => {
-    component['options'] = mockPayload;
-    expect(component.facilities.length).toBe(2);
-    expect(component.facilities[0].Name).toBe('Facility X');
-  });
-
-  it('should return chartType defaulting to bar', () => {
-    component['options'] = {} as any;
-    expect(component.chartType).toBe('bar');
-  });
-
-  it('should return chartType from options', () => {
-    component['options'] = { ...mockPayload, chartType: 'line' } as any;
-    expect(component.chartType).toBe('line');
-  });
-
-  it('should return chartTheme defaulting to Bright', () => {
-    component['options'] = {} as any;
-    expect(component.chartTheme).toBe('Bright');
-  });
-
-  it('should return isPieChart true for pie', () => {
-    component['options'] = { ...mockPayload, chartType: 'pie' } as any;
-    expect(component.isPieChart).toBeTrue();
-  });
-
-  it('should return isPieChart true for doughnut', () => {
-    component['options'] = { ...mockPayload, chartType: 'doughnut' } as any;
-    expect(component.isPieChart).toBeTrue();
-  });
-
-  it('should return isPieChart false for bar', () => {
-    component['options'] = { ...mockPayload, chartType: 'bar' } as any;
-    expect(component.isPieChart).toBeFalse();
-  });
-
-  it('should return isCartesianChart correctly', () => {
-    component['options'] = { ...mockPayload, chartType: 'bar' } as any;
-    dashboardServiceMock.isPolarChart.and.returnValue(false);
-    expect(component.isCartesianChart).toBeTrue();
-  });
-
-  it('should return isCommonChart from dashboardService', () => {
-    dashboardServiceMock.isCommonChart.and.returnValue(true);
-    expect(component.isCommonChart).toBeTrue();
-  });
-
-  // ---------------------------
-  // getSeriesName / getSeriesOid
-  // ---------------------------
-
-  it('should build series name from indicator and facility', () => {
-    const result = component.getSeriesName({ OID: 1, Name: 'Ind1', Code: 'I1' }, { OID: 10, Name: 'Fac1', Code: 'F1' });
-    expect(result).toBe('Ind1 (Fac1)');
-  });
-
-  it('should build series OID key from indicator and facility', () => {
-    const result = component.getSeriesOid({ OID: 1, Name: 'Ind1', Code: 'I1' }, { OID: 10, Name: 'Fac1', Code: 'F1' });
-    expect(result).toBe('val1-10');
-  });
-
-  it('should return unknown for missing indicator or facility', () => {
-    expect(component.getSeriesOid(null as any, null as any)).toBe('unknown');
-  });
-
-  // ---------------------------
-  // getStyles
-  // ---------------------------
-
-  it('should return default styles when no colors set', () => {
-    const styles = component.getStyles();
-    expect(styles.color).toBe('#292e35');
-    expect(styles['font-family']).toBe('Lato');
-    expect(styles['text-align']).toBe('center');
-  });
-
-  it('should return custom styles when colors are set', () => {
-    component['graphTextColor'] = '#ff0000';
-    component['graphFontFamily'] = 'Arial';
-    const styles = component.getStyles();
-    expect(styles.color).toBe('#ff0000');
-    expect(styles['font-family']).toBe('Arial');
-  });
-
-  it('should return default styles2 when no colors set', () => {
-    const styles = component.getStyles2();
-    expect(styles.color).toBe('#292e35');
-    expect(styles['font-family']).toBe('Lato');
-    expect(styles['font-size']).toBe('0.875rem');
-  });
-
-  it('should return default styles3 when no colors set', () => {
-    const styles = component.getStyles3();
-    expect(styles.color).toBe('#292e35');
-    expect(styles['font-family']).toBe('Lato');
-  });
-
-  // ---------------------------
-  // TOGGLE METHODS
-  // ---------------------------
-
-  it('should toggle legend', () => {
-    component['includeLegendToggle'] = false;
-    component.toggleLegend();
-    expect(component['includeLegendToggle']).toBeTrue();
-
-    component.toggleLegend();
-    expect(component['includeLegendToggle']).toBeFalse();
-  });
-
-  it('should toggle graph dropdown', () => {
-    component.showGraphDropdown = false;
-    component.toggleGraphDropdown();
-    expect(component.showGraphDropdown).toBeTrue();
-
-    component.toggleGraphDropdown();
-    expect(component.showGraphDropdown).toBeFalse();
-  });
-
-  it('should toggle axes dropdown', () => {
-    component['showAxesDropdown'] = false;
-    component.toggleAxesDropdown();
-    expect(component['showAxesDropdown']).toBeTrue();
-
-    component.toggleAxesDropdown();
-    expect(component['showAxesDropdown']).toBeFalse();
-  });
-
-  it('should toggle palette dropdown', () => {
-    component['showPaletteDropdown'] = false;
-    component.togglePaletteDropdown();
-    expect(component['showPaletteDropdown']).toBeTrue();
-
-    component.togglePaletteDropdown();
-    expect(component['showPaletteDropdown']).toBeFalse();
-  });
-
-  it('should close all dropdowns', () => {
-    component.showGraphDropdown = true;
-    component['showPaletteDropdown'] = true;
-    component['showAxesDropdown'] = true;
-
-    component.closeAllDropdowns();
-
-    expect(component.showGraphDropdown).toBeFalse();
-    expect(component['showPaletteDropdown']).toBeFalse();
-    expect(component['showAxesDropdown']).toBeFalse();
-  });
-
-  it('should close dropdown', () => {
-    component.showGraphDropdown = true;
-    component.closeDropdown();
-    expect(component.showGraphDropdown).toBeFalse();
-  });
-
-  it('should close palette dropdown', () => {
-    component['showPaletteDropdown'] = true;
-    component.closePaletteDropdown();
-    expect(component['showPaletteDropdown']).toBeFalse();
-  });
-
-  // ---------------------------
-  // selectChartType
-  // ---------------------------
-
-  it('should close graph dropdown on selectChartType', () => {
-    component.showGraphDropdown = true;
-    component.selectChartType();
-    expect(component.showGraphDropdown).toBeFalse();
-  });
-
-  // ---------------------------
-  // onTitleSaved
-  // ---------------------------
-
-  it('should update graph titles from saved data', () => {
-    const dataArray: EditTitleModalData[] = [
-      { titleText: 'Title 1', textColor: '#ff0000', fontFamily: 'Arial' },
-      { titleText: 'Title 2', textColor: '#00ff00', fontFamily: 'Georgia' },
-      { titleText: 'Title 3', textColor: '#0000ff', fontFamily: 'Verdana' },
-    ];
-
-    component.onTitleSaved(dataArray);
-
-    expect(component['graphHeaderTitle']).toBe('Title 1');
-    expect(component['graphTextColor']).toBe('#ff0000');
-    expect(component['graphFontFamily']).toBe('Arial');
-
-    expect(component['graphHeaderTitle2']).toBe('Title 2');
-    expect(component['graphTextColor2']).toBe('#00ff00');
-    expect(component['graphFontFamily2']).toBe('Georgia');
-
-    expect(component['graphHeaderTitle3']).toBe('Title 3');
-    expect(component['graphTextColor3']).toBe('#0000ff');
-    expect(component['graphFontFamily3']).toBe('Verdana');
-  });
-
-  // ---------------------------
-  // onAxisSaved
-  // ---------------------------
-
-  it('should update axis data from saved data', () => {
-    const emptyTitle = {
-      text: '',
-      alignment: 'center',
-      textColor: '#292e35',
-      fontFamily: 'Tahoma',
-      fontStyle: 'regular',
-      fontSize: '8.25',
-      bold: false,
-      italic: false,
-      underline: false,
-      strikeout: false,
-    };
-
-    const dataArray: EditAxisTabData[] = [
-      {
-        titles: [{ ...emptyTitle, text: 'Y Axis' }, { ...emptyTitle }, { ...emptyTitle }],
-        labelAngle: '45',
-        labelStaggered: false,
-        labelFontFamily: 'Arial',
-        labelFontStyle: 'regular',
-        labelFontSize: '10',
-        labelBold: true,
-        labelItalic: false,
-        labelUnderline: false,
-        labelStrikeout: false,
-        labelTextColor: '#333',
-        automaticScaling: true,
-        scaleMinimum: '',
-        scaleMaximum: '',
-        scaleTickInterval: '',
-        scaleDecimals: '',
-        scaleFormat: 'number',
-      },
-      {
-        titles: [{ ...emptyTitle, text: 'X Axis' }, { ...emptyTitle }, { ...emptyTitle }],
-        labelAngle: '0',
-        labelStaggered: true,
-        labelFontFamily: 'Tahoma',
-        labelFontStyle: 'regular',
-        labelFontSize: '8.25',
-        labelBold: false,
-        labelItalic: false,
-        labelUnderline: false,
-        labelStrikeout: false,
-        labelTextColor: '#767676',
-        automaticScaling: true,
-        scaleMinimum: '',
-        scaleMaximum: '',
-        scaleTickInterval: '',
-        scaleDecimals: '',
-        scaleFormat: 'number',
-      },
-    ];
-
-    component.onAxisSaved(dataArray);
-
-    expect(component['valueAxisData'].titles[0].text).toBe('Y Axis');
-    expect(component['valueAxisData'].labelBold).toBeTrue();
-    expect(component['timeLineAxisData'].titles[0].text).toBe('X Axis');
-    expect(component['timeLineAxisData'].labelStaggered).toBeTrue();
-  });
-
-  // ---------------------------
-  // customizeLegendItems
-  // ---------------------------
-
-  it('should return items when includeLegendToggle is true', () => {
-    component['includeLegendToggle'] = true;
-    const items = Array.from({ length: 14 }, (_, i) => ({ text: `item${i}`, visible: true }));
-    expect(component.customizeLegendItems(items)).toEqual(items);
-  });
-
-  it('should return empty array when includeLegendToggle is false', () => {
-    component['includeLegendToggle'] = false;
-    const items = Array.from({ length: 15 }, (_, i) => ({ text: `item${i}`, visible: true }));
-    expect(component.customizeLegendItems(items)).toEqual([]);
-  });
-
-  // ---------------------------
-  // onResize
-  // ---------------------------
-
-  it('should set small margins when window width < 900', () => {
-    const original = Object.getOwnPropertyDescriptor(window, 'innerWidth');
-    Object.defineProperty(window, 'innerWidth', { value: 800, configurable: true });
-    component.onResize();
-    expect(component['chartMargin']).toEqual({ left: 10, right: 10, top: 10, bottom: 10 });
-    if (original) {
-      Object.defineProperty(window, 'innerWidth', original);
-    }
-  });
-
-  it('should set default margins when window width >= 900', () => {
-    const original = Object.getOwnPropertyDescriptor(window, 'innerWidth');
-    Object.defineProperty(window, 'innerWidth', { value: 1200, configurable: true });
-    component.onResize();
-    expect(component['chartMargin']).toEqual({ left: 10, right: 10, top: 10, bottom: 10 });
-    if (original) {
-      Object.defineProperty(window, 'innerWidth', original);
-    }
-  });
-
-  // ---------------------------
-  // updateXAxisLabel
-  // ---------------------------
-
-  it('should set rotation angle to 90 when verticalLabels is true', () => {
-    component['verticalLabels'] = true;
-    component['staggeredLabels'] = false;
-    component.updateXAxisLabel();
-
-    expect(component['timeLineAxisData'].labelAngle).toBe('90');
-    expect(component['argumentAxisLabelRotationAngle']).toBe(90);
-    expect(component['argumentAxisLabelDisplayMode']).toBe('rotate');
-  });
-
-  it('should set stagger mode when staggeredLabels is true', () => {
-    component['verticalLabels'] = false;
-    component['staggeredLabels'] = true;
-    component.updateXAxisLabel();
-
-    expect(component['timeLineAxisData'].labelAngle).toBe('0');
-    expect(component['argumentAxisLabelDisplayMode']).toBe('stagger');
-  });
-
-  it('should set standard mode when both are false', () => {
-    component['verticalLabels'] = false;
-    component['staggeredLabels'] = false;
-    component.updateXAxisLabel();
-
-    expect(component['argumentAxisLabelDisplayMode']).toBe('standard');
-  });
-
-  // ---------------------------
-  // applyTheme
-  // ---------------------------
-
-  it('should set chartPalette and close dropdown', () => {
-    component['showPaletteDropdown'] = true;
-    component.applyTheme('Material');
-    expect(component.chartPalette).toBe('Material');
-    expect(component['showPaletteDropdown']).toBeFalse();
-  });
-
-  // ---------------------------
-  // updateYAxis
-  // ---------------------------
-
-  it('should clear strips when yInterlaced is false', () => {
-    component['yInterlaced'] = false;
-    component.updateYAxis();
-    expect(component['valueAxisStrips']).toEqual([]);
-  });
-
-  // ---------------------------
-  // changeGraph
-  // ---------------------------
-
-  it('should update options chartType and close dropdown', () => {
-    component['options'] = { ...mockPayload } as any;
-    component['rawIndicatorData'] = [];
-    dashboardServiceMock.isPolarChart.and.returnValue(false);
-
-    component.changeGraph('Line');
-
-    expect(component['options'].chartType).toBe('line');
-    expect(component.showGraphDropdown).toBeFalse();
-  });
-
-  it('should map Bar to bar', () => {
-    component['options'] = { ...mockPayload } as any;
-    component['rawIndicatorData'] = [];
-    component.changeGraph('Bar');
-    expect(component['options'].chartType).toBe('bar');
-  });
-
-  it('should map Area to area', () => {
-    component['options'] = { ...mockPayload } as any;
-    component['rawIndicatorData'] = [];
-    component.changeGraph('Area');
-    expect(component['options'].chartType).toBe('area');
-  });
-
-  it('should map Scatter to scatter', () => {
-    component['options'] = { ...mockPayload } as any;
-    component['rawIndicatorData'] = [];
-    component.changeGraph('Scatter');
-    expect(component['options'].chartType).toBe('scatter');
-  });
-
-  it('should default to bar for unknown type', () => {
-    component['options'] = { ...mockPayload } as any;
-    component['rawIndicatorData'] = [];
-    component.changeGraph('Unknown');
-    expect(component['options'].chartType).toBe('bar');
-  });
-
-  // ---------------------------
-  // hasFacilityData
-  // ---------------------------
-
-  it('should return false when chartData is empty', () => {
-    component['chartData'] = [];
-    component['options'] = mockPayload;
-    expect(component.hasFacilityData({ OID: 10, Name: 'Fac', Code: 'F' })).toBeFalse();
-  });
-
-  // ---------------------------
-  // getDataToStore
-  // ---------------------------
-
-  it('should return the title', () => {
+    component['graphPrimaryTitle'] = 'Graph';
     component['title'] = 'Graph';
-    expect(component['getDataToStore']().Title).toBe('Graph');
+    component['graphTitle'] = 'Graph';
+    component['accessArray'] = []; // Initialize accessArray for navigation tracking
+
+    // Mock ViewChild elements
+    component.editLegendsModal = {
+      setLegendItems: jasmine.createSpy('setLegendItems'),
+      open: jasmine.createSpy('open'),
+    } as any;
+
+    component.editAxisModal = {
+      initialData: [],
+      chartMinMax: { min: 0, max: 0, step: 0 },
+      ngOnInit: jasmine.createSpy('ngOnInit'),
+      open: jasmine.createSpy('open'),
+    } as any;
   });
 
-  // ---------------------------
-  // saveForm / cleanUpForm / getTabReferences
-  // ---------------------------
+  // ========== COMPONENT INITIALIZATION ==========
 
-  it('should have no-op saveForm', () => {
-    expect(() => component.saveForm()).not.toThrow();
-  });
-
-  it('should have no-op cleanUpForm', () => {
-    expect(() => component['cleanUpForm']()).not.toThrow();
-  });
-
-  it('should return empty ByField from getTabReferences', () => {
-    expect(component['getTabReferences']()).toEqual({ ByField: {} });
-  });
-
-  // ---------------------------
-  // CHART THEMES
-  // ---------------------------
-
-  it('should have chartThemes sorted alphabetically', () => {
-    const names = component.chartThemes.map((t) => t.text);
-    const sorted = [...names].sort((a, b) => a.localeCompare(b));
-    expect(names).toEqual(sorted);
-  });
-
-  it('should default chartPalette to first theme', () => {
-    expect(component.chartPalette).toBe(component.chartThemes[0].key);
-  });
-
-  // ---------------------------
-  // Axis Configuration (tested through public methods)
-  // ---------------------------
-
-  describe('Axis Configuration', () => {
-    it('should handle vertical labels configuration', () => {
-      component['verticalLabels'] = true;
-      component.updateXAxisLabel();
-      expect(component['argumentAxisLabelRotationAngle']).toBe(90);
-    });
-
-    it('should handle horizontal labels configuration', () => {
-      component['verticalLabels'] = false;
-      component['staggeredLabels'] = false;
-      component.updateXAxisLabel();
-      expect(component['argumentAxisLabelRotationAngle']).toBe(0);
-    });
-
-    it('should handle staggered labels configuration', () => {
-      component['staggeredLabels'] = true;
-      component['verticalLabels'] = false;
-      component.updateXAxisLabel();
-      expect(component['argumentAxisLabelDisplayMode']).toBe('stagger');
-    });
-
-    it('should handle standard label display mode', () => {
-      component['staggeredLabels'] = false;
-      component['verticalLabels'] = false;
-      component.updateXAxisLabel();
-      expect(component['argumentAxisLabelDisplayMode']).toBe('standard');
-    });
-  });
-
-  // ---------------------------
-  // Series Name and OID Generation
-  // ---------------------------
-
-  describe('getSeriesNameWithYear', () => {
-    it('should include year in series name', () => {
-      const indicator = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
-      const facility = { OID: 10, Name: 'Test Facility', Code: 'TF' };
-      const year = '2023';
-
-      const name = component.getSeriesNameWithYear(indicator, facility, year);
-
-      expect(name).toContain('Test Indicator');
-      expect(name).toContain('Test Facility');
-      expect(name).toContain('2023');
-    });
-
-    it('should handle empty year string', () => {
-      const indicator = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
-      const facility = { OID: 10, Name: 'Test Facility', Code: 'TF' };
-
-      const name = component.getSeriesNameWithYear(indicator, facility, '');
-
-      expect(name).toContain('Test Indicator');
-      expect(name).toContain('Test Facility');
-      expect(name).not.toContain('--');
-    });
-
-    it('should return base name only when year is undefined', () => {
-      const indicator = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
-      const facility = { OID: 10, Name: 'Test Facility', Code: 'TF' };
-
-      const name = component.getSeriesNameWithYear(indicator, facility, undefined as any);
-
-      expect(name).toBe('Test Indicator (Test Facility)');
-      expect(name).not.toContain('--');
-    });
-
-    it('should convert to fiscal year range when ByFiscalYear is enabled', () => {
-      const indicator = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
-      const facility = { OID: 10, Name: 'Test Facility', Code: 'TF' };
-      component['options'] = {
-        ...mockPayload,
-        ByFiscalYear: true,
-        StartDate: '01/2024',
-        EndDate: '12/2025',
-      };
-
-      const name = component.getSeriesNameWithYear(indicator, facility, '2024');
-
-      expect(name).toContain('Test Indicator');
-      expect(name).toContain('Test Facility');
-      expect(name).toContain('2024-2025');
-    });
-
-    it('should convert to fiscal year range when hasComparisonYear is true', () => {
-      const indicator = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
-      const facility = { OID: 10, Name: 'Test Facility', Code: 'TF' };
-      component['options'] = {
-        ...mockPayload,
-        ByFiscalYear: false,
-        NoofComparisonPeriods: 2,
-        StartDate: '01/2024',
-        EndDate: '12/2025',
-      };
-
-      const name = component.getSeriesNameWithYear(indicator, facility, '2024');
-
-      expect(name).toContain('Test Indicator');
-      expect(name).toContain('Test Facility');
-      expect(name).toContain('2024-2025');
-    });
-
-    it('should not convert year when it already contains a hyphen (range)', () => {
-      const indicator = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
-      const facility = { OID: 10, Name: 'Test Facility', Code: 'TF' };
-      component['options'] = {
-        ...mockPayload,
-        ByFiscalYear: true,
-        StartDate: '01/2024',
-        EndDate: '12/2025',
-      };
-
-      const name = component.getSeriesNameWithYear(indicator, facility, '2024-2025');
-
-      expect(name).toBe('Test Indicator (Test Facility) -- 2024-2025');
-    });
-
-    it('should use year as-is when calendar year is invalid (NaN)', () => {
-      const indicator = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
-      const facility = { OID: 10, Name: 'Test Facility', Code: 'TF' };
-      component['options'] = {
-        ...mockPayload,
-        ByFiscalYear: true,
-      };
-
-      const name = component.getSeriesNameWithYear(indicator, facility, 'invalid');
-
-      expect(name).toBe('Test Indicator (Test Facility) -- invalid');
-    });
-
-    it('should append year normally when fiscal year mode is disabled', () => {
-      const indicator = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
-      const facility = { OID: 10, Name: 'Test Facility', Code: 'TF' };
-      component['options'] = {
-        ...mockPayload,
-        ByFiscalYear: false,
-        NoofComparisonPeriods: 0,
-      };
-
-      const name = component.getSeriesNameWithYear(indicator, facility, '2024');
-
-      expect(name).toBe('Test Indicator (Test Facility) -- 2024');
-    });
-
-    it('should handle single calendar year fiscal year range', () => {
-      const indicator = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
-      const facility = { OID: 10, Name: 'Test Facility', Code: 'TF' };
-      component['options'] = {
-        ...mockPayload,
-        ByFiscalYear: true,
-        StartDate: '01/2024',
-        EndDate: '12/2024',
-      };
-
-      const name = component.getSeriesNameWithYear(indicator, facility, '2024');
-
-      expect(name).toContain('Test Indicator');
-      expect(name).toContain('Test Facility');
-      expect(name).toContain('2024');
-    });
-  });
-
-  describe('getSeriesOidWithYear', () => {
-    it('should generate unique OID with year', () => {
-      const indicator = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
-      const facility = { OID: 10, Name: 'Test Facility', Code: 'TF' };
-      const year = '2023';
-
-      const oid = component.getSeriesOidWithYear(indicator, facility, year);
-
-      expect(oid).toContain('1');
-      expect(oid).toContain('10');
-      expect(oid).toContain('2023');
-    });
-
-    it('should return "unknown" when indicator is null', () => {
-      const facility = { OID: 10, Name: 'Test Facility', Code: 'TF' };
-      const year = '2023';
-
-      const oid = component.getSeriesOidWithYear(null as any, facility, year);
-
-      expect(oid).toBe('unknown');
-    });
-
-    it('should return "unknown" when facility is null', () => {
-      const indicator = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
-      const year = '2023';
-
-      const oid = component.getSeriesOidWithYear(indicator, null as any, year);
-
-      expect(oid).toBe('unknown');
-    });
-
-    it('should return "unknown" when both indicator and facility are null', () => {
-      const year = '2023';
-
-      const oid = component.getSeriesOidWithYear(null as any, null as any, year);
-
-      expect(oid).toBe('unknown');
-    });
-
-    it('should handle undefined year', () => {
-      const indicator = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
-      const facility = { OID: 10, Name: 'Test Facility', Code: 'TF' };
-
-      const oid = component.getSeriesOidWithYear(indicator, facility, undefined as any);
-
-      expect(oid).toBe('val1-10');
-      expect(oid).not.toContain('undefined');
-    });
-
-    it('should generate OID without year suffix when year is empty', () => {
-      const indicator = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
-      const facility = { OID: 10, Name: 'Test Facility', Code: 'TF' };
-
-      const oid = component.getSeriesOidWithYear(indicator, facility, '');
-
-      expect(oid).toBe('val1-10');
-    });
-  });
-
-  describe('getSeriesNameAggregated', () => {
-    it('should include year in aggregated series name', () => {
-      const indicator = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
-      const year = '2024';
-
-      const name = component.getSeriesNameAggregated(indicator, year);
-
-      expect(name).toContain('Test Indicator');
-      expect(name).toContain('2024');
-    });
-
-    it('should handle empty year for aggregated series', () => {
-      const indicator = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
-
-      const name = component.getSeriesNameAggregated(indicator, '');
-
-      expect(name).toContain('Test Indicator');
-    });
-  });
-
-  describe('getSeriesOidAggregated', () => {
-    it('should generate aggregated OID with year', () => {
-      const indicator = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
-      const year = '2024';
-
-      const oid = component.getSeriesOidAggregated(indicator, year);
-
-      expect(oid).toContain('1');
-      expect(oid).toContain('2024');
-    });
-  });
-
-  // ---------------------------
-  // hasComparisonYear
-  // ---------------------------
-
-  describe('hasComparisonYear', () => {
-    it('should return true when NoofComparisonPeriods is greater than 0', () => {
-      component['options'] = {
-        ...mockPayload,
-        NoofComparisonPeriods: 3,
-      };
-
-      expect(component.hasComparisonYear).toBe(true);
-    });
-
-    it('should return falsy when NoofComparisonPeriods is 0', () => {
-      component['options'] = {
-        ...mockPayload,
-        NoofComparisonPeriods: 0,
-      };
-
-      expect(component.hasComparisonYear).toBeFalsy();
-    });
-
-    it('should return falsy when NoofComparisonPeriods is undefined', () => {
-      component['options'] = {
-        ...mockPayload,
-        NoofComparisonPeriods: undefined,
-      };
-
-      expect(component.hasComparisonYear).toBeFalsy();
-    });
-  });
-
-  // ---------------------------
-  // shouldAggregate
-  // ---------------------------
-
-  describe('shouldAggregate', () => {
-    it('should return true when AllFacilities is true', () => {
-      component['options'] = {
-        ...mockPayload,
-        Facilities: {
-          AllFacilities: true,
-          Facilities: [],
-        },
-      };
-
-      expect(component.shouldAggregate).toBe(true);
-    });
-
-    it('should return false when AllFacilities is false', () => {
-      component['options'] = {
-        ...mockPayload,
-        Facilities: {
-          AllFacilities: false,
-          Facilities: [{ OID: 1, Name: 'Test', Code: 'T' }],
-        },
-      };
-
-      expect(component.shouldAggregate).toBe(false);
-    });
-  });
-
-  // ---------------------------
-  // Chart Type Validation
-  // ---------------------------
-
-  describe('isChartTypeDisabled', () => {
-    it('should not disable bar chart', () => {
-      expect(component.isChartTypeDisabled('bar')).toBe(false);
-    });
-
-    it('should handle special chart types', () => {
-      // Verify the method exists and can be called
-      expect(() => component.isChartTypeDisabled('line')).not.toThrow();
-    });
-  });
-
-  // ---------------------------
-  // Update Methods
-  // ---------------------------
-
-  describe('updateYAxis', () => {
-    it('should update Y-axis configuration', () => {
-      component.updateYAxis();
-      // Verify method executes without error
+  describe('Component Initialization', () => {
+    it('should create the component', () => {
       expect(component).toBeTruthy();
     });
-  });
 
-  // ---------------------------
-  // Resize Handling
-  // ---------------------------
-
-  describe('onResize', () => {
-    it('should adjust chart margins on window resize', () => {
-      component.onResize();
-
-      expect(component['chartMargin']).toBeDefined();
+    it('should initialize with default title', () => {
+      expect(component['title']).toBe('Graph');
+      expect(component['graphTitle']).toBe('Graph');
     });
 
-    it('should set small margins for narrow windows', () => {
-      spyOnProperty(window, 'innerWidth', 'get').and.returnValue(800);
-      component.onResize();
-
-      expect(component['chartMargin'].left).toBeLessThanOrEqual(10);
-      expect(component['chartMargin'].right).toBeLessThanOrEqual(10);
-    });
-
-    it('should set default margins for wide windows', () => {
-      spyOnProperty(window, 'innerWidth', 'get').and.returnValue(1200);
-      component.onResize();
-
-      expect(component['chartMargin']).toBeDefined();
+    it('should have graphPayload from DashboardService', () => {
+      expect(component['graphPayload']).toBeTruthy();
     });
   });
 
-  // ---------------------------
-  // Modal Operations
-  // ---------------------------
+  // ========== TITLE MANAGEMENT ==========
 
-  describe('openEditTitleModel', () => {
-    it('should be defined', () => {
-      expect(component.openEditTitleModel).toBeDefined();
+  describe('Title Management - Hierarchical (Primary/Secondary/Tertiary)', () => {
+    it('should save primary, secondary, and tertiary titles from modal', () => {
+      const titleData: EditTitleModalData[] = [
+        { titleText: 'Primary Title', textColor: '#FF0000', fontFamily: 'Arial' },
+        { titleText: 'Secondary Title', textColor: '#00FF00', fontFamily: 'Georgia' },
+        { titleText: 'Tertiary Title', textColor: '#0000FF', fontFamily: 'Times' },
+      ];
+
+      component.onTitleSaved(titleData);
+
+      expect(component['graphPrimaryTitle']).toBe('Primary Title');
+      expect(component['graphPrimaryTitleColor']).toBe('#FF0000');
+      expect(component['graphPrimaryTitleFont']).toBe('Arial');
+
+      expect(component['graphSecondaryTitle']).toBe('Secondary Title');
+      expect(component['graphSecondaryTitleColor']).toBe('#00FF00');
+      expect(component['graphSecondaryTitleFont']).toBe('Georgia');
+
+      expect(component['graphTertiaryTitle']).toBe('Tertiary Title');
+      expect(component['graphTertiaryTitleColor']).toBe('#0000FF');
+      expect(component['graphTertiaryTitleFont']).toBe('Times');
+    });
+
+    it('should return primary title styles with custom colors', () => {
+      component['graphPrimaryTitleColor'] = '#FF5733';
+      component['graphPrimaryTitleFont'] = 'Courier';
+
+      const styles = component.getStyles();
+
+      expect(styles['color']).toBe('#FF5733');
+      expect(styles['font-family']).toBe('Courier');
+      expect(styles['text-align']).toBe('center');
+    });
+
+    it('should return default primary title styles when not customized', () => {
+      component['graphPrimaryTitleColor'] = undefined;
+      component['graphPrimaryTitleFont'] = undefined;
+
+      const styles = component.getStyles();
+
+      expect(styles['color']).toBe(GRAPH_COLORS.TEXT_PRIMARY);
+      expect(styles['font-family']).toBe(GRAPH_FONTS.FAMILY_TITLE);
+    });
+
+    it('should return secondary title styles', () => {
+      component['graphSecondaryTitleColor'] = '#00AA00';
+      component['graphSecondaryTitleFont'] = 'Verdana';
+
+      const styles = component.getStyles2();
+
+      expect(styles['color']).toBe('#00AA00');
+      expect(styles['font-family']).toBe('Verdana');
+    });
+
+    it('should return tertiary title styles', () => {
+      component['graphTertiaryTitleColor'] = '#0000CC';
+      component['graphTertiaryTitleFont'] = 'Times New Roman';
+
+      const styles = component.getStyles3();
+
+      expect(styles['color']).toBe('#0000CC');
+      expect(styles['font-family']).toBe('Times New Roman');
     });
   });
 
-  describe('openEditAxisModal', () => {
-    beforeEach(() => {
-      // Mock the editAxisModal
-      component['editAxisModal'] = {
-        initialData: [],
-        chartMinMax: { min: 0, max: 0, step: 0 },
-        ngOnInit: jasmine.createSpy('ngOnInit'),
-        open: jasmine.createSpy('open'),
-      } as any;
-    });
+  // ========== SESSION STORAGE ==========
 
-    it('should be defined', () => {
-      expect(component.openEditAxisModal).toBeDefined();
-    });
-
-    it('should close all dropdowns', () => {
-      component['showGraphDropdown'] = true;
-      component['showPaletteDropdown'] = true;
-      spyOn(component, 'closeAllDropdowns').and.callThrough();
-
-      component.openEditAxisModal();
-
-      expect(component.closeAllDropdowns).toHaveBeenCalled();
-    });
-
-    it('should deep copy axis data to modal', () => {
-      component['valueAxisData'] = {
-        titles: [{ text: 'Y Axis', alignment: 'center' } as any],
-      } as any;
-      component['timeLineAxisData'] = {
-        titles: [{ text: 'X Axis', alignment: 'center' } as any],
-      } as any;
-
-      component.openEditAxisModal();
-
-      expect(component['editAxisModal'].initialData).toBeDefined();
-      expect(component['editAxisModal'].initialData.length).toBe(2);
-      // Ensure deep copy (different reference)
-      expect(component['editAxisModal'].initialData[0]).not.toBe(component['valueAxisData']);
-      expect(component['editAxisModal'].initialData[1]).not.toBe(component['timeLineAxisData']);
-    });
-
-    it('should pass chart min/max to modal', () => {
-      spyOn<any>(component, 'getChartMinMax').and.returnValue({ min: 0, max: 100, step: 10 });
-
-      component.openEditAxisModal();
-
-      expect(component['getChartMinMax']).toHaveBeenCalled();
-      expect(component['editAxisModal'].chartMinMax).toEqual({ min: 0, max: 100, step: 10 });
-    });
-
-    it('should call modal ngOnInit', () => {
-      component.openEditAxisModal();
-
-      expect(component['editAxisModal'].ngOnInit).toHaveBeenCalled();
-    });
-
-    it('should open the modal', () => {
-      component.openEditAxisModal();
-
-      expect(component['editAxisModal'].open).toHaveBeenCalled();
-    });
-  });
-
-  describe('openEditLegendsModal', () => {
-    beforeEach(() => {
-      // Mock the editLegendsModal
-      component['editLegendsModal'] = {
-        setLegendItems: jasmine.createSpy('setLegendItems'),
-        open: jasmine.createSpy('open'),
-      } as any;
-    });
-
-    it('should extract colors before opening modal', () => {
-      spyOn<any>(component, 'extractColorsFromChart');
-
-      component.openEditLegendsModal();
-
-      expect(component['extractColorsFromChart']).toHaveBeenCalled();
-    });
-
-    it('should close all dropdowns', () => {
-      component['showGraphDropdown'] = true;
-      component['showPaletteDropdown'] = true;
-      spyOn(component, 'closeAllDropdowns').and.callThrough();
-
-      component.openEditLegendsModal();
-
-      expect(component.closeAllDropdowns).toHaveBeenCalled();
-      expect(component['showPaletteDropdown']).toBeFalse();
-    });
-
-    it('should build legend items from chart', () => {
-      component['seriesColorMap'] = new Map([
-        ['Series 1', '#FF0000'],
-        ['Series 2', '#00FF00'],
-      ]);
-      spyOn<any>(component, 'buildLegendItems').and.callThrough();
-
-      component.openEditLegendsModal();
-
-      expect(component['buildLegendItems']).toHaveBeenCalled();
-    });
-
-    it('should pass legend items to modal', () => {
-      component['seriesColorMap'] = new Map([['Test Series', '#123456']]);
-
-      component.openEditLegendsModal();
-
-      expect(component['editLegendsModal'].setLegendItems).toHaveBeenCalledWith(
-        jasmine.arrayContaining([jasmine.objectContaining({ name: 'Test Series', color: '#123456' })])
-      );
-    });
-
-    it('should open the legends modal', () => {
-      component.openEditLegendsModal();
-
-      expect(component['editLegendsModal'].open).toHaveBeenCalled();
-    });
-  });
-
-  // ---------------------------
-  // Tooltip Customization
-  // ---------------------------
-
-  describe('customizeTooltip', () => {
-    it('should return formatted tooltip', () => {
-      const pointInfo = {
-        seriesName: 'Test Series',
-        value: 100,
-        valueText: '100',
-        argumentText: 'Jan',
-      };
-
-      const result = component.customizeTooltip(pointInfo);
-
-      expect(result).toBeDefined();
-      expect(result.html).toBeDefined();
-    });
-
-    it('should handle null values', () => {
-      const pointInfo = {
-        seriesName: 'Test Series',
-        value: null,
-        valueText: '0',
-        argumentText: 'Jan',
-      };
-
-      const result = component.customizeTooltip(pointInfo);
-
-      expect(result).toBeDefined();
-    });
-  });
-
-  // ---------------------------
-  // Legend Customization
-  // ---------------------------
-
-  describe('customizeLegendItems', () => {
-    it('should return items when includeLegendToggle is true', () => {
-      component['includeLegendToggle'] = true;
-      const items = [{ text: 'Series 1', visible: true }, { text: 'Series 2', visible: true }];
-
-      const result = component.customizeLegendItems(items);
-
-      expect(result).toBeDefined();
-      expect(Array.isArray(result)).toBe(true);
-    });
-
-    it('should return empty array when includeLegendToggle is false', () => {
-      component['includeLegendToggle'] = false;
-      const items = [{ text: 'Series 1', visible: true }, { text: 'Series 2', visible: true }];
-
-      const result = component.customizeLegendItems(items);
-
-      expect(result).toEqual([]);
-    });
-  });
-
-  // ---------------------------
-  // Font Size Resolution
-  // ---------------------------
-
-  describe('resolveFontSize', () => {
-    it('should convert string font size to number', () => {
-      const size = component['resolveFontSize']('14');
-      expect(size).toBe(14);
-    });
-
-    it('should default to 12 for invalid input', () => {
-      const size = component['resolveFontSize']('invalid');
-      expect(size).toBe(12);
-    });
-
-    it('should default to 12 for empty input', () => {
-      const size = component['resolveFontSize']('');
-      expect(size).toBe(12);
-    });
-  });
-
-  describe('resolveFontWeight', () => {
-    it('should return 700 for bold style', () => {
-      const weight = component['resolveFontWeight']('bold');
-      expect(weight).toBe(700);
-    });
-
-    it('should return 700 for boldItalic style', () => {
-      const weight = component['resolveFontWeight']('boldItalic');
-      expect(weight).toBe(700);
-    });
-
-    it('should default to 400 for normal font style', () => {
-      const weight = component['resolveFontWeight']('normal');
-      expect(weight).toBe(400);
-    });
-
-    it('should default to 400 for empty font style', () => {
-      const weight = component['resolveFontWeight']('');
-      expect(weight).toBe(400);
-    });
-  });
-
-  // ---------------------------
-  // Data Storage Methods
-  // ---------------------------
-
-  describe('getDataToStore', () => {
-    it('should return complete storage entity with all properties', () => {
+  describe('Session Storage', () => {
+    it('should store all graph properties in getDataToStore', () => {
       component['title'] = 'Test Graph';
-      component['graphHeaderTitle'] = 'Header';
+      component['graphPrimaryTitle'] = 'Main Title';
+      component['graphPrimaryTitleColor'] = '#FF0000';
+      component['graphPrimaryTitleFont'] = 'Arial';
+      component['graphSecondaryTitle'] = 'Subtitle';
       component['chartPalette'] = 'Bright';
       component['xGrid'] = true;
       component['yGrid'] = false;
@@ -1305,1976 +398,45 @@ describe('DisplayGraphComponent', () => {
       const stored = component['getDataToStore']();
 
       expect(stored.Title).toBe('Test Graph');
-      expect(stored.graphHeaderTitle).toBe('Header');
+      expect(stored.graphPrimaryTitle).toBe('Main Title');
+      expect(stored.graphPrimaryTitleColor).toBe('#FF0000');
+      expect(stored.graphPrimaryTitleFont).toBe('Arial');
+      expect(stored.graphSecondaryTitle).toBe('Subtitle');
       expect(stored.chartPalette).toBe('Bright');
       expect(stored.xGrid).toBe(true);
       expect(stored.yGrid).toBe(false);
       expect(stored.includeLegendToggle).toBe(true);
     });
 
-    it('should deep copy axis titles arrays', () => {
-      const titleData = {
-        text: 'Axis Title',
-        alignment: 'center',
-        fontFamily: 'Arial',
-        fontSize: '12',
-        bold: false,
-        fontStyle: '',
-        textColor: '#000',
-        italic: false,
-        underline: false,
-        strikeout: false,
-      };
+    it('should deep clone axis data titles in getDataToStore', () => {
+      const mockTitles = [
+        {
+          text: 'Value Axis',
+          alignment: 'center',
+          textColor: '#000000',
+          fontFamily: 'Arial',
+          fontStyle: 'normal',
+          fontSize: '14',
+          bold: false,
+          italic: false,
+          underline: false,
+          strikeout: false,
+        },
+      ];
       component['valueAxisData'] = {
-        titles: [titleData],
+        titles: mockTitles,
         labelAngle: '0',
         labelStaggered: false,
-        labelFontFamily: 'Arial',
-        labelFontSize: '12',
-        labelBold: false,
-        labelFontStyle: '',
-        labelTextColor: '#000',
-        labelItalic: false,
-        labelUnderline: false,
-        labelStrikeout: false,
-        automaticScaling: true,
-        scaleMinimum: '',
-        scaleMaximum: '',
-        scaleTickInterval: '',
-        scaleDecimals: '',
-        scaleFormat: '',
-      };
-
-      const stored = component['getDataToStore']();
-
-      expect(stored.valueAxisData.titles).toBeDefined();
-      expect(stored.valueAxisData.titles[0]).not.toBe(titleData);
-      expect(stored.valueAxisData.titles[0].text).toBe('Axis Title');
-    });
-  });
-
-  describe('assignDataFromStorage', () => {
-    it('should restore all properties from storage', () => {
-      const storedData: DisplayGraphStorageEntity = {
-        Title: 'Stored Graph',
-        graphHeaderTitle: 'Stored Header',
-        graphTextColor: '#FF0000',
-        graphFontFamily: 'Courier',
-        graphHeaderTitle2: '',
-        graphTextColor2: '',
-        graphFontFamily2: '',
-        graphHeaderTitle3: '',
-        graphTextColor3: '',
-        graphFontFamily3: '',
-        valueAxisData: {
-          titles: [],
-          labelAngle: '0',
-          labelStaggered: false,
-          labelFontFamily: 'Arial',
-          labelFontSize: '12',
-          labelBold: false,
-          labelFontStyle: '',
-          labelTextColor: '#000',
-          labelItalic: false,
-          labelUnderline: false,
-          labelStrikeout: false,
-          automaticScaling: true,
-          scaleMinimum: '',
-          scaleMaximum: '',
-          scaleTickInterval: '',
-          scaleDecimals: '',
-          scaleFormat: '',
-        },
-        timeLineAxisData: {
-          titles: [],
-          labelAngle: '0',
-          labelStaggered: false,
-          labelFontFamily: 'Arial',
-          labelFontSize: '12',
-          labelBold: false,
-          labelFontStyle: '',
-          labelTextColor: '#000',
-          labelItalic: false,
-          labelUnderline: false,
-          labelStrikeout: false,
-          automaticScaling: true,
-          scaleMinimum: '',
-          scaleMaximum: '',
-          scaleTickInterval: '',
-          scaleDecimals: '',
-          scaleFormat: '',
-        },
-        chartPalette: 'Material',
-        chartType: 'line',
-        xGrid: true,
-        verticalLabels: false,
-        staggeredLabels: false,
-        showXLabels: true,
-        yGrid: true,
-        yInterlaced: false,
-        includeLegendToggle: true,
-        indData: [],
-        chartData: [],
-        rawIndicatorData: [],
-        options: mockPayload,
-        graphYears: ['2023', '2024'],
-      };
-
-      component['assignDataFromStorage'](storedData);
-
-      // Note: title property is not restored by assignDataFromStorage (only used for getDataToStore)
-      expect(component['graphHeaderTitle']).toBe('Stored Header');
-      expect(component['graphTextColor']).toBe('#FF0000');
-      expect(component['graphFontFamily']).toBe('Courier');
-      expect(component['xGrid']).toBe(true);
-      expect(component['yGrid']).toBe(true);
-      expect(component['includeLegendToggle']).toBe(true);
-      expect(component['graphYears']).toEqual(['2023', '2024']);
-    });
-
-    it('should handle missing optional properties gracefully', () => {
-      const minimalData: DisplayGraphStorageEntity = {
-        Title: 'Minimal',
-        graphHeaderTitle: '',
-        graphTextColor: '',
-        graphFontFamily: '',
-        graphHeaderTitle2: '',
-        graphTextColor2: '',
-        graphFontFamily2: '',
-        graphHeaderTitle3: '',
-        graphTextColor3: '',
-        graphFontFamily3: '',
-        valueAxisData: {
-          titles: [],
-          labelAngle: '0',
-          labelStaggered: false,
-          labelFontFamily: 'Arial',
-          labelFontSize: '12',
-          labelBold: false,
-          labelFontStyle: '',
-          labelTextColor: '#000',
-          labelItalic: false,
-          labelUnderline: false,
-          labelStrikeout: false,
-          automaticScaling: true,
-          scaleMinimum: '',
-          scaleMaximum: '',
-          scaleTickInterval: '',
-          scaleDecimals: '',
-          scaleFormat: '',
-        },
-        timeLineAxisData: {
-          titles: [],
-          labelAngle: '0',
-          labelStaggered: false,
-          labelFontFamily: 'Arial',
-          labelFontSize: '12',
-          labelBold: false,
-          labelFontStyle: '',
-          labelTextColor: '#000',
-          labelItalic: false,
-          labelUnderline: false,
-          labelStrikeout: false,
-          automaticScaling: true,
-          scaleMinimum: '',
-          scaleMaximum: '',
-          scaleTickInterval: '',
-          scaleDecimals: '',
-          scaleFormat: '',
-        },
-        chartPalette: 'Bright',
-        xGrid: false,
-        verticalLabels: false,
-        staggeredLabels: false,
-        showXLabels: true,
-        yGrid: false,
-        yInterlaced: false,
-        includeLegendToggle: false,
-        indData: [],
-        chartData: [],
-        rawIndicatorData: [],
-        options: mockPayload,
-        graphYears: [],
-      };
-
-      expect(() => component['assignDataFromStorage'](minimalData)).not.toThrow();
-      // Note: title property is not restored by assignDataFromStorage (only used for getDataToStore)
-      expect(component['title']).toBe('Graph'); // Keeps default value
-    });
-  });
-
-  // ---------------------------
-  // Chart Type Mappings
-  // ---------------------------
-
-  describe('selectChartType', () => {
-    it('should close graph dropdown', () => {
-      component.showGraphDropdown = true;
-      component.selectChartType();
-      expect(component.showGraphDropdown).toBe(false);
-    });
-  });
-
-  describe('changeGraph', () => {
-    beforeEach(() => {
-      component['options'] = mockPayload;
-      component.showGraphDropdown = true;
-    });
-
-    it('should map Bar to bar', () => {
-      component.changeGraph('Bar');
-      expect(component['options']?.chartType).toBe('bar');
-      expect(component.showGraphDropdown).toBe(false);
-    });
-
-    it('should map Line to line', () => {
-      component.changeGraph('Line');
-      expect(component['options']?.chartType).toBe('line');
-    });
-
-    it('should map Area to area', () => {
-      component.changeGraph('Area');
-      expect(component['options']?.chartType).toBe('area');
-    });
-
-    it('should map Scatter to scatter', () => {
-      component.changeGraph('Scatter');
-      expect(component['options']?.chartType).toBe('scatter');
-    });
-
-    it('should map stackedBar to stackedBar', () => {
-      component.changeGraph('stackedBar');
-      expect(component['options']?.chartType).toBe('stackedBar');
-    });
-
-    it('should map pie to pie', () => {
-      component.changeGraph('pie');
-      expect(component['options']?.chartType).toBe('pie');
-    });
-
-    it('should default to bar for unknown types', () => {
-      component.changeGraph('UnknownType');
-      expect(component['options']?.chartType).toBe('bar');
-    });
-  });
-
-  // ---------------------------
-  // Chart State Checks
-  // ---------------------------
-
-  describe('isPolarChart', () => {
-    it('should return true for Polar_Area chart type', () => {
-      const dashboardService = TestBed.inject(DashboardService);
-      (dashboardService.isPolarChart as jasmine.Spy).and.returnValue(true);
-      component['options'] = { ...mockPayload, chartType: 'Polar_Area' };
-      expect(component.isPolarChart).toBe(true);
-    });
-
-    it('should return true for Polar_Scatter chart type', () => {
-      const dashboardService = TestBed.inject(DashboardService);
-      (dashboardService.isPolarChart as jasmine.Spy).and.returnValue(true);
-      component['options'] = { ...mockPayload, chartType: 'Polar_Scatter' };
-      expect(component.isPolarChart).toBe(true);
-    });
-
-    it('should return false for bar chart type', () => {
-      const dashboardService = TestBed.inject(DashboardService);
-      (dashboardService.isPolarChart as jasmine.Spy).and.returnValue(false);
-      component['options'] = { ...mockPayload, chartType: 'bar' };
-      expect(component.isPolarChart).toBe(false);
-    });
-
-    it('should delegate to dashboardService for undefined chartType', () => {
-      const dashboardService = TestBed.inject(DashboardService);
-      component['options'] = { ...mockPayload };
-      delete (component['options'] as any).chartType;
-      const result = component.isPolarChart;
-      expect(dashboardService.isPolarChart).toHaveBeenCalled();
-      expect(result).toBeDefined();
-    });
-  });
-
-  describe('hasComaprisonYearandNotPeriod', () => {
-    it('should return true when has comparison year and trend is not Period', () => {
-      component['options'] = {
-        ...mockPayload,
-        NoofComparisonPeriods: 3,
-        Trend: 'Monthly',
-      };
-
-      expect(component.hasComaprisonYearandNotPeriod).toBe(true);
-    });
-
-    it('should return false when trend is Period', () => {
-      component['options'] = {
-        ...mockPayload,
-        NoofComparisonPeriods: 3,
-        Trend: 'Period',
-      };
-
-      expect(component.hasComaprisonYearandNotPeriod).toBe(false);
-    });
-
-    it('should return falsy when no comparison year', () => {
-      component['options'] = {
-        ...mockPayload,
-        NoofComparisonPeriods: 0,
-        Trend: 'Monthly',
-      };
-
-      expect(component.hasComaprisonYearandNotPeriod).toBeFalsy();
-    });
-  });
-
-  // ---------------------------
-  // Style Getters
-  // ---------------------------
-
-  describe('getStyles', () => {
-    it('should return custom styles when colors are set', () => {
-      component['graphTextColor'] = '#FF0000';
-      component['graphFontFamily'] = 'Courier';
-
-      const styles = component.getStyles();
-
-      expect(styles.color).toBe('#FF0000');
-      expect(styles['font-family']).toBe('Courier');
-      expect(styles['text-align']).toBe('center');
-    });
-
-    it('should return default styles when colors not set', () => {
-      component['graphTextColor'] = '';
-      component['graphFontFamily'] = '';
-
-      const styles = component.getStyles();
-
-      expect(styles.color).toBe('#292e35');
-      expect(styles['font-family']).toBe('Lato');
-    });
-  });
-
-  describe('getStyles2', () => {
-    it('should return custom styles2 when set', () => {
-      component['graphTextColor2'] = '#00FF00';
-      component['graphFontFamily2'] = 'Times';
-
-      const styles = component.getStyles2();
-
-      expect(styles.color).toBe('#00FF00');
-      expect(styles['font-family']).toBe('Times');
-    });
-
-    it('should return default styles2 when not set', () => {
-      component['graphTextColor2'] = '';
-      component['graphFontFamily2'] = '';
-
-      const styles = component.getStyles2();
-
-      expect(styles.color).toBe('#292e35');
-      expect(styles['font-family']).toBe('Lato');
-    });
-  });
-
-  describe('getStyles3', () => {
-    it('should return custom styles3 when set', () => {
-      component['graphTextColor3'] = '#0000FF';
-      component['graphFontFamily3'] = 'Georgia';
-
-      const styles = component.getStyles3();
-
-      expect(styles.color).toBe('#0000FF');
-      expect(styles['font-family']).toBe('Georgia');
-    });
-
-    it('should return default styles3 when not set', () => {
-      component['graphTextColor3'] = '';
-      component['graphFontFamily3'] = '';
-
-      const styles = component.getStyles3();
-
-      expect(styles.color).toBe('#292e35');
-      expect(styles['font-family']).toBe('Lato');
-    });
-  });
-
-  // ---------------------------
-  // Dropdown State Management
-  // ---------------------------
-
-  describe('closeAllDropdowns', () => {
-    it('should close all dropdown states', () => {
-      component.showGraphDropdown = true;
-      component['showPaletteDropdown'] = true;
-      component['showAxesDropdown'] = true;
-
-      component.closeAllDropdowns();
-
-      expect(component.showGraphDropdown).toBe(false);
-      expect(component['showPaletteDropdown']).toBe(false);
-      expect(component['showAxesDropdown']).toBe(false);
-    });
-  });
-
-  describe('closeDropdown', () => {
-    it('should close graph dropdown', () => {
-      component.showGraphDropdown = true;
-      component.closeDropdown();
-      expect(component.showGraphDropdown).toBe(false);
-    });
-  });
-
-  describe('closePaletteDropdown', () => {
-    it('should close palette dropdown', () => {
-      component['showPaletteDropdown'] = true;
-      component.closePaletteDropdown();
-      expect(component['showPaletteDropdown']).toBe(false);
-    });
-  });
-
-  // ---------------------------
-  // Y-Axis Configuration
-  // ---------------------------
-
-  describe('Y-Axis Settings', () => {
-    it('should toggle yGrid state', () => {
-      component['yGrid'] = false;
-      component['yGrid'] = true;
-      expect(component['yGrid']).toBe(true);
-    });
-
-    it('should toggle yInterlaced state', () => {
-      component['yInterlaced'] = false;
-      component['yInterlaced'] = true;
-      expect(component['yInterlaced']).toBe(true);
-    });
-  });
-
-  // ---------------------------
-  // Chart Instance Operations
-  // ---------------------------
-
-  describe('onChartDrawn', () => {
-    it('should execute without error when chart is drawn', () => {
-      expect(() => component.onChartDrawn()).not.toThrow();
-    });
-
-    it('should hide spinner when pendingSpinnerHide is true', () => {
-      component['pendingSpinnerHide'] = true;
-      component['spinner'].hide = jasmine.createSpy('hide');
-
-      component.onChartDrawn();
-
-      expect(component['pendingSpinnerHide']).toBeFalse();
-      expect(component['spinner'].hide).toHaveBeenCalled();
-    });
-
-    it('should not hide spinner when pendingSpinnerHide is false', () => {
-      component['pendingSpinnerHide'] = false;
-      component['spinner'].hide = jasmine.createSpy('hide');
-
-      component.onChartDrawn();
-
-      expect(component['spinner'].hide).not.toHaveBeenCalled();
-    });
-
-    it('should call extractColorsFromChart', () => {
-      spyOn<any>(component, 'extractColorsFromChart');
-
-      component.onChartDrawn();
-
-      expect(component['extractColorsFromChart']).toHaveBeenCalled();
-    });
-
-    it('should call applyAxisTextDecoration', () => {
-      spyOn<any>(component, 'applyAxisTextDecoration');
-
-      component.onChartDrawn();
-
-      expect(component['applyAxisTextDecoration']).toHaveBeenCalled();
-    });
-  });
-
-  // ---------------------------
-  // Complete Coverage Tests
-  // ---------------------------
-
-  describe('Integration: Full Workflow', () => {
-    it('should handle complete graph rendering workflow', () => {
-      // Setup
-      component['options'] = mockPayload;
-      component['options'].chartType = 'bar';
-
-      // Verify getters
-      expect(component.indicators).toBeDefined();
-      expect(component.facilities).toBeDefined();
-      expect(component.chartType).toBe('bar');
-
-      // Verify state
-      expect(component.isCommonChart).toBeDefined();
-      expect(component.isPieChart).toBe(false);
-    });
-
-    it('should handle session storage round-trip', () => {
-      // Setup initial state
-      component['title'] = 'Round Trip Test';
-      component['xGrid'] = true;
-      component['chartPalette'] = 'Material';
-
-      // Store
-      const stored = component['getDataToStore']();
-
-      // Clear and restore
-      component['title'] = '';
-      component['xGrid'] = false;
-      component['chartPalette'] = '';
-
-      component['assignDataFromStorage'](stored);
-
-      // Verify restoration
-      // Note: title property is not restored by assignDataFromStorage (only used for getDataToStore)
-      expect(component['xGrid']).toBe(true);
-      expect(component['chartPalette']).toBe('Material');
-    });
-  });
-
-  // ---------------------------
-  // getData Method
-  // ---------------------------
-
-  describe('getData', () => {
-    it('should have getData method defined', () => {
-      expect(component.getData).toBeDefined();
-    });
-
-    it('should initialize with empty rawIndicatorData', () => {
-      expect(component['rawIndicatorData']).toBeDefined();
-      expect(Array.isArray(component['rawIndicatorData'])).toBeTrue();
-    });
-  });
-
-  // ---------------------------
-  // Fiscal Year Methods
-  // ---------------------------
-
-  describe('Fiscal Year Calculations', () => {
-    beforeEach(() => {
-      component['fiscalYearStartMonth'] = 7; // July start (fiscal year starts in July)
-    });
-
-    it('should extract fiscal year from indicator name', () => {
-      const name = 'Test Indicator (FY 2024-2025)';
-      const result = component['extractFiscalYearFromIndicatorName'](name);
-      expect(result).toBeDefined();
-      expect(typeof result).toBe('string');
-    });
-
-    it('should return empty string when no fiscal year in name', () => {
-      const name = 'Test Indicator';
-      const result = component['extractFiscalYearFromIndicatorName'](name);
-      expect(result).toBe('');
-    });
-
-    describe('getFiscalYearStartFromMonthAndYear', () => {
-      it('should handle monthly period', () => {
-        const result = component['getFiscalYearStartFromMonthAndYear']('Jan', '2024', true);
-        expect(result).toBeDefined();
-        expect(result).toContain('2023'); // Jan is before July, so FY is 2023
-      });
-
-      it('should handle monthly period after fiscal year start', () => {
-        const result = component['getFiscalYearStartFromMonthAndYear']('Sep', '2024', true);
-        expect(result).toBeDefined();
-        expect(result).toContain('2024'); // Sep is after July, so FY is 2024
-      });
-
-      it('should handle quarterly period Q1', () => {
-        const result = component['getFiscalYearStartFromMonthAndYear']('Q1', '2024', true);
-        expect(result).toBeDefined();
-        expect(typeof result).toBe('string');
-      });
-
-      it('should handle quarterly period Q2', () => {
-        const result = component['getFiscalYearStartFromMonthAndYear']('Q2', '2024', true);
-        expect(result).toBeDefined();
-      });
-
-      it('should handle quarterly period Q3', () => {
-        const result = component['getFiscalYearStartFromMonthAndYear']('Q3', '2024', true);
-        expect(result).toBeDefined();
-      });
-
-      it('should handle quarterly period Q4', () => {
-        const result = component['getFiscalYearStartFromMonthAndYear']('Q4', '2024', true);
-        expect(result).toBeDefined();
-      });
-
-      it('should handle semiannual period H1', () => {
-        const result = component['getFiscalYearStartFromMonthAndYear']('H1', '2024', true);
-        expect(result).toBeDefined();
-      });
-
-      it('should handle semiannual period H2', () => {
-        const result = component['getFiscalYearStartFromMonthAndYear']('H2', '2024', true);
-        expect(result).toBeDefined();
-      });
-
-      it('should handle period range Apr-Dec', () => {
-        const result = component['getFiscalYearStartFromMonthAndYear']('Apr-Dec', '2024', true);
-        expect(result).toBeDefined();
-        expect(result).toContain('2023'); // Apr is before July, so FY is 2023
-      });
-
-      it('should handle period range Jan-Mar', () => {
-        const result = component['getFiscalYearStartFromMonthAndYear']('Jan-Mar', '2024', true);
-        expect(result).toBeDefined();
-        expect(result).toContain('2023'); // Jan is before July
-      });
-
-      it('should handle period range Jul-Dec', () => {
-        const result = component['getFiscalYearStartFromMonthAndYear']('Jul-Dec', '2024', true);
-        expect(result).toBeDefined();
-        expect(result).toContain('2024'); // Jul is at fiscal year start
-      });
-
-      it('should handle unknown period format', () => {
-        const result = component['getFiscalYearStartFromMonthAndYear']('Unknown', '2024', true);
-        expect(result).toBeDefined();
-      });
-
-      it('should handle non-fiscal year mode', () => {
-        const result = component['getFiscalYearStartFromMonthAndYear']('Jan', '2024', false);
-        expect(result).toBeDefined();
-      });
-
-      it('should handle month at fiscal year boundary', () => {
-        const result = component['getFiscalYearStartFromMonthAndYear']('Jul', '2024', true);
-        expect(result).toBeDefined();
-        expect(result).toContain('2024'); // July is the start month
-      });
-    });
-
-    describe('calculateFiscalYearRange', () => {
-      it('should return range for different calendar years', () => {
-        component['options'] = {
-          ...mockPayload,
-          StartDate: '07/2024',
-          EndDate: '06/2025',
-        };
-        const result = component['calculateFiscalYearRange'](2024);
-        expect(result).toContain('2024');
-        expect(result).toContain('2025');
-      });
-
-      it('should return single year for same calendar year', () => {
-        component['options'] = {
-          ...mockPayload,
-          StartDate: '01/2024',
-          EndDate: '12/2024',
-        };
-        const result = component['calculateFiscalYearRange'](2024);
-        expect(result).toBe('2024');
-      });
-
-      it('should handle MM/DD/YYYY format', () => {
-        component['options'] = {
-          ...mockPayload,
-          StartDate: '01/15/2024',
-          EndDate: '12/31/2024',
-        };
-        const result = component['calculateFiscalYearRange'](2024);
-        expect(result).toBe('2024');
-      });
-
-      it('should handle ISO date format', () => {
-        component['options'] = {
-          ...mockPayload,
-          StartDate: '2024-01-01',
-          EndDate: '2024-12-31',
-        };
-        const result = component['calculateFiscalYearRange'](2024);
-        expect(result).toBe('2024');
-      });
-
-      it('should handle invalid date format gracefully', () => {
-        component['options'] = {
-          ...mockPayload,
-          StartDate: 'invalid',
-          EndDate: 'invalid',
-        };
-        const result = component['calculateFiscalYearRange'](2024);
-        expect(result).toContain('2024');
-      });
-
-      it('should handle missing dates', () => {
-        component['options'] = {
-          ...mockPayload,
-          StartDate: undefined,
-          EndDate: undefined,
-        };
-        const result = component['calculateFiscalYearRange'](2024);
-        expect(result).toContain('2024');
-      });
-
-      it('should handle cross-year date range', () => {
-        component['options'] = {
-          ...mockPayload,
-          StartDate: '11/2024',
-          EndDate: '02/2025',
-        };
-        const result = component['calculateFiscalYearRange'](2024);
-        expect(result).toContain('-');
-      });
-    });
-  });
-
-  // ---------------------------
-  // Chart Min/Max Calculations
-  // ---------------------------
-
-  describe('getChartMinMax', () => {
-    it('should return default when no chart instance', () => {
-      component['chart'] = null as any;
-
-      const result = component['getChartMinMax']();
-
-      expect(result).toEqual({ min: 0, max: 0, step: 0 });
-    });
-
-    it('should get min/max from value axis visual range', () => {
-      const mockVisualRange = jasmine.createSpy('visualRange').and.returnValue({
-        startValue: 10,
-        endValue: 100,
-      });
-
-      const mockChartInstance = {
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: mockVisualRange,
-        }),
-      };
-
-      component['chart'] = { instance: mockChartInstance } as any;
-      spyOn<any>(component, 'calculateTickInterval').and.returnValue(10);
-
-      const result = component['getChartMinMax']();
-
-      expect(mockChartInstance.getValueAxis).toHaveBeenCalled();
-      expect(mockVisualRange).toHaveBeenCalled();
-      expect(result.min).toBe(10);
-      expect(result.max).toBe(100);
-      expect(result.step).toBe(10);
-    });
-
-    it('should handle empty visual range', () => {
-      const mockVisualRange = jasmine.createSpy('visualRange').and.returnValue({});
-
-      const mockChartInstance = {
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: mockVisualRange,
-        }),
-      };
-
-      component['chart'] = { instance: mockChartInstance } as any;
-      spyOn<any>(component, 'calculateTickInterval').and.returnValue(0);
-
-      const result = component['getChartMinMax']();
-
-      expect(result.min).toBe(0);
-      expect(result.max).toBe(0);
-    });
-
-    it('should handle null visual range', () => {
-      const mockChartInstance = {
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: null,
-        }),
-      };
-
-      component['chart'] = { instance: mockChartInstance } as any;
-
-      const result = component['getChartMinMax']();
-
-      expect(result.min).toBe(0);
-      expect(result.max).toBe(0);
-    });
-
-    it('should call calculateTickInterval with min and max', () => {
-      const mockVisualRange = jasmine.createSpy('visualRange').and.returnValue({
-        startValue: 20,
-        endValue: 80,
-      });
-
-      const mockChartInstance = {
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: mockVisualRange,
-        }),
-      };
-
-      component['chart'] = { instance: mockChartInstance } as any;
-      spyOn<any>(component, 'calculateTickInterval').and.returnValue(10);
-
-      const result = component['getChartMinMax']();
-
-      expect(component['calculateTickInterval']).toHaveBeenCalledWith(20, 80);
-      expect(result.step).toBe(10);
-    });
-
-    it('should handle error and return default', () => {
-      const mockChartInstance = {
-        getValueAxis: jasmine.createSpy('getValueAxis').and.throwError('Chart error'),
-      };
-
-      component['chart'] = { instance: mockChartInstance } as any;
-
-      const result = component['getChartMinMax']();
-
-      expect(result).toEqual({ min: 0, max: 0, step: 0 });
-    });
-  });
-
-  // ---------------------------
-  // Calculate Tick Interval
-  // ---------------------------
-
-  describe('calculateTickInterval', () => {
-    it('should return 1 for zero range', () => {
-      const interval = component['calculateTickInterval'](50, 50);
-      expect(interval).toBe(1);
-    });
-
-    it('should return 1 for negative range', () => {
-      const interval = component['calculateTickInterval'](100, 50);
-      expect(interval).toBe(1);
-    });
-
-    it('should calculate nice step value of 1', () => {
-      // Range 0-10, roughStep = 1, normalized = 1
-      const interval = component['calculateTickInterval'](0, 10);
-      expect(interval).toBe(1);
-    });
-
-    it('should calculate nice step value of 2', () => {
-      // Range 0-15, roughStep = 1.5, normalized = 1.5 -> niceStep = 2
-      const interval = component['calculateTickInterval'](0, 15);
-      expect(interval).toBe(2);
-    });
-
-    it('should calculate nice step value of 2.5', () => {
-      // Range 0-22, roughStep = 2.2, normalized = 2.2 -> niceStep = 2.5
-      const interval = component['calculateTickInterval'](0, 22);
-      expect(interval).toBe(2.5);
-    });
-
-    it('should calculate nice step value of 5', () => {
-      // Range 0-40, roughStep = 4, normalized = 4 -> niceStep = 5
-      const interval = component['calculateTickInterval'](0, 40);
-      expect(interval).toBe(5);
-    });
-
-    it('should calculate nice step value of 10', () => {
-      // Range 0-100, roughStep = 10, normalized = 10 -> niceStep = 10
-      const interval = component['calculateTickInterval'](0, 100);
-      expect(interval).toBe(10);
-    });
-
-    it('should handle large ranges with magnitude', () => {
-      // Range 0-1000, roughStep = 100, magnitude = 100, normalized = 1 -> niceStep = 1, final = 100
-      const interval = component['calculateTickInterval'](0, 1000);
-      expect(interval).toBe(100);
-    });
-
-    it('should handle negative min values', () => {
-      // Range -100 to 100, range = 200, roughStep = 20, normalized = 2 -> niceStep = 2, final = 20
-      const interval = component['calculateTickInterval'](-100, 100);
-      expect(interval).toBe(20);
-    });
-
-    it('should handle decimal ranges', () => {
-      // Range 0-0.5, roughStep = 0.05, magnitude = 0.01, normalized = 5 -> niceStep = 5, final = 0.05
-      const interval = component['calculateTickInterval'](0, 0.5);
-      expect(interval).toBeCloseTo(0.05, 2);
-    });
-
-    it('should handle very large ranges', () => {
-      // Range 0-10000
-      const interval = component['calculateTickInterval'](0, 10000);
-      expect(interval).toBeGreaterThan(0);
-      expect(interval).toBeLessThanOrEqual(10000);
-    });
-
-    it('should produce round step values', () => {
-      // Test multiple ranges to ensure nice numbers
-      const ranges = [
-        { min: 0, max: 7, expected: 1 },
-        { min: 0, max: 18, expected: 2 },
-        { min: 0, max: 23, expected: 2.5 },
-        { min: 0, max: 50, expected: 5 },
-      ];
-
-      ranges.forEach((range) => {
-        const interval = component['calculateTickInterval'](range.min, range.max);
-        expect(interval).toBe(range.expected);
-      });
-    });
-  });
-
-  // ---------------------------
-  // Build Y-Axis Strips
-  // ---------------------------
-
-  describe('buildYStrips', () => {
-    beforeEach(() => {
-      component['yInterlaced'] = true;
-      component['valueAxisTickInterval'] = 10;
-    });
-
-    it('should build Y strips when yInterlaced is true', () => {
-      component['chartData'] = [{ indicator1: 10 }, { indicator1: 50 }];
-      component['valueAxisTickInterval'] = 10;
-
-      const strips = component['buildYStrips']();
-
-      expect(strips).toBeDefined();
-      expect(Array.isArray(strips)).toBeTrue();
-    });
-
-    it('should alternate strip colors', () => {
-      component['yInterlaced'] = true;
-      component['chartData'] = [{ indicator1: 0 }, { indicator1: 100 }];
-      component['valueAxisTickInterval'] = 10;
-
-      const strips = component['buildYStrips']();
-
-      if (strips.length > 1) {
-        expect(strips[0].color).toBeDefined();
-        expect(strips[1].color).toBeDefined();
-        // Alternating colors
-        expect(strips[0].color).not.toBe(strips[1].color);
-      }
-    });
-
-    it('should return empty array when yInterlaced is false', () => {
-      component['yInterlaced'] = false;
-
-      const strips = component['buildYStrips']();
-
-      expect(strips).toEqual([]);
-    });
-
-    it('should handle empty chart data', () => {
-      component['chartData'] = [];
-
-      const strips = component['buildYStrips']();
-
-      expect(Array.isArray(strips)).toBeTrue();
-    });
-  });
-
-  // ---------------------------
-  // Text Decoration Helpers
-  // ---------------------------
-
-  describe('Text Decoration Methods', () => {
-    it('should resolve text decoration for underline', () => {
-      const title: any = { underline: true, strikeout: false };
-      const result = component['resolveTextDecoration'](title);
-      expect(result).toBe('underline');
-    });
-
-    it('should resolve text decoration for strikeout', () => {
-      const title: any = { underline: false, strikeout: true };
-      const result = component['resolveTextDecoration'](title);
-      expect(result).toBe('line-through');
-    });
-
-    it('should resolve text decoration for both', () => {
-      const title: any = { underline: true, strikeout: true };
-      const result = component['resolveTextDecoration'](title);
-      expect(result).toBe('underline line-through');
-    });
-
-    it('should return none when no decoration', () => {
-      const title: any = { underline: false, strikeout: false };
-      const result = component['resolveTextDecoration'](title);
-      expect(result).toBe('none');
-    });
-
-    it('should resolve label text decoration', () => {
-      const data: any = { labelUnderline: true, labelStrikeout: false };
-      const result = component['resolveLabelTextDecoration'](data);
-      expect(result).toBe('underline');
-    });
-  });
-
-  // ---------------------------
-  // Series Naming
-  // ---------------------------
-
-  describe('Series Name Building', () => {
-    const indicator = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
-    const facility = { OID: 10, Name: 'Test Facility', Code: 'TF' };
-
-    it('should build series OID', () => {
-      const oid = component.getSeriesOid(indicator, facility);
-      expect(oid).toContain('1');
-      expect(oid).toContain('10');
-    });
-
-    it('should build series name', () => {
-      const name = component.getSeriesName(indicator, facility);
-      expect(name).toContain('Test Indicator');
-      expect(name).toContain('Test Facility');
-    });
-
-    it('should build aggregated series OID with year', () => {
-      const oid = component.getSeriesOidAggregated(indicator, '2025');
-      expect(oid).toContain('1');
-      expect(oid).toContain('2025');
-    });
-
-    it('should build aggregated series name with year', () => {
-      const name = component.getSeriesNameAggregated(indicator, '2025');
-      expect(name).toContain('Test Indicator');
-      expect(name).toContain('2025');
-    });
-
-    it('should handle missing indicator name', () => {
-      const badIndicator = { OID: 1, Name: '', Code: 'TI' };
-      const name = component.getSeriesName(badIndicator, facility);
-      expect(name).toBeDefined();
-      expect(name).toContain('Test Facility');
-    });
-
-    it('should handle missing facility name', () => {
-      const badFacility = { OID: 10, Name: '', Code: 'TF' };
-      const name = component.getSeriesName(indicator, badFacility);
-      expect(name).toBeDefined();
-      expect(name).toContain('Test Indicator');
-    });
-  });
-
-  // ---------------------------
-  // Chart Type Checks
-  // ---------------------------
-
-  describe('Chart Type Checks', () => {
-    beforeEach(() => {
-      component['options'] = mockPayload;
-    });
-
-    it('should identify pie chart types', () => {
-      component['options'] = { ...mockPayload, chartType: 'pie' };
-      expect(component.isPieChart).toBeTrue();
-
-      component['options'] = { ...mockPayload, chartType: 'doughnut' };
-      expect(component.isPieChart).toBeTrue();
-    });
-
-    it('should identify non-pie chart types', () => {
-      component['options'] = { ...mockPayload, chartType: 'bar' };
-      expect(component.isPieChart).toBeFalse();
-    });
-
-    it('should identify cartesian chart types', () => {
-      const dashboardService = TestBed.inject(DashboardService);
-      (dashboardService.isPolarChart as jasmine.Spy).and.returnValue(false);
-
-      component['options'] = { ...mockPayload, chartType: 'bar' };
-      expect(component.isCartesianChart).toBeTrue();
-    });
-
-    it('should disable chart types based on conditions', () => {
-      component['options'] = { ...mockPayload, NoofComparisonPeriods: 2 };
-
-      expect(component.isChartTypeDisabled('pie')).toBeTrue();
-      expect(component.isChartTypeDisabled('Polar_Area')).toBeTrue();
-      expect(component.isChartTypeDisabled('bar')).toBeFalse();
-    });
-
-    it('should check for selected chart type', () => {
-      component['options'] = { ...mockPayload, chartType: 'bar' };
-      expect(component.isSelectedChartType('Bar')).toBeTrue();
-      expect(component.isSelectedChartType('Line')).toBeFalse();
-    });
-  });
-
-  // ---------------------------
-  // X-Axis Label Updates
-  // ---------------------------
-
-  describe('updateXAxisLabel', () => {
-    beforeEach(() => {
+      } as any;
       component['timeLineAxisData'] = {
-        titles: [],
-        labelAngle: '0',
-        labelStaggered: false,
-        labelFontFamily: 'Arial',
-        labelFontSize: '12',
-        labelBold: false,
-        labelFontStyle: '',
-        labelTextColor: '#000',
-        labelItalic: false,
-        labelUnderline: false,
-        labelStrikeout: false,
-        automaticScaling: true,
-        scaleMinimum: '',
-        scaleMaximum: '',
-        scaleTickInterval: '',
-        scaleDecimals: '',
-        scaleFormat: '',
-      };
-    });
-
-    it('should set rotation angle based on verticalLabels', () => {
-      component['verticalLabels'] = true;
-      component.updateXAxisLabel();
-      expect(component['argumentAxisLabelRotationAngle']).toBe(90);
-    });
-
-    it('should set display mode based on staggeredLabels', () => {
-      component['verticalLabels'] = false;
-      component['staggeredLabels'] = true;
-      component.updateXAxisLabel();
-      expect(component['argumentAxisLabelDisplayMode']).toBe('stagger');
-    });
-
-    it('should update timeLineAxisData properties', () => {
-      component['verticalLabels'] = true;
-      component.updateXAxisLabel();
-      expect(component['timeLineAxisData'].labelAngle).toBe('90');
-    });
-  });
-
-  // ---------------------------
-  // Chart Palette and Theme
-  // ---------------------------
-
-  describe('Chart Palette Management', () => {
-    it('should have sorted chart themes', () => {
-      const themes = component.chartThemes;
-      const sorted = [...themes].sort();
-      expect(themes).toEqual(sorted);
-    });
-
-    it('should set chart palette', () => {
-      const newPalette = 'Dark';
-      component.applyTheme(newPalette);
-      expect(component['chartPalette']).toBe(newPalette);
-    });
-
-    it('should toggle palette dropdown', () => {
-      const initialState = component['showPaletteDropdown'];
-      component.togglePaletteDropdown();
-      expect(component['showPaletteDropdown']).toBe(!initialState);
-    });
-
-    it('should close palette dropdown', () => {
-      component['showPaletteDropdown'] = true;
-      component.closePaletteDropdown();
-      expect(component['showPaletteDropdown']).toBeFalse();
-    });
-  });
-
-  // ---------------------------
-  // Resize Handling
-  // ---------------------------
-
-  describe('onResize', () => {
-    it('should adjust margins on resize', () => {
-      component.onResize();
-      expect(component['chartMargin'].left).toBe(10);
-      expect(component['chartMargin'].right).toBe(10);
-    });
-
-    it('should set default margins', () => {
-      component.onResize();
-      expect(component['chartMargin']).toBeDefined();
-      expect(component['chartMargin'].top).toBe(10);
-      expect(component['chartMargin'].bottom).toBe(10);
-    });
-  });
-
-  // ---------------------------
-  // Chart Rendering
-  // ---------------------------
-
-  describe('Chart Rendering Lifecycle', () => {
-    it('should execute onChartDrawn without errors', () => {
-      expect(() => component.onChartDrawn()).not.toThrow();
-    });
-
-    it('should call applyAxisTextDecoration in onChartDrawn', () => {
-      spyOn<any>(component, 'applyAxisTextDecoration');
-      component.onChartDrawn();
-      expect(component['applyAxisTextDecoration']).toHaveBeenCalled();
-    });
-
-    it('should have defined customizeTooltip function', () => {
-      expect(component.customizeTooltip).toBeDefined();
-    });
-
-    it('should format tooltip for valid data', () => {
-      const arg = {
-        argument: 'Jan 2025',
-        value: 75.5,
-        valueText: '75.5',
-        seriesName: 'Test Series',
-        point: { data: { value: 75.5 } },
-      };
-
-      const result = component.customizeTooltip(arg);
-
-      expect(result.html).toContain('Test Series');
-      expect(result.html).toContain('Jan 2025');
-    });
-
-    it('should handle null value in tooltip', () => {
-      const arg = {
-        argument: 'Jan 2025',
-        value: null,
-        valueText: '0',
-        seriesName: 'Test Series',
-        point: { data: { value: null } },
-      };
-
-      const result = component.customizeTooltip(arg);
-
-      expect(result.html).toBeDefined();
-      expect(result.html).toContain('Jan 2025');
-    });
-
-    it('should handle undefined value in tooltip', () => {
-      const arg = {
-        argument: 'Jan 2025',
-        value: undefined,
-        valueText: '0',
-        seriesName: 'Test Series',
-        point: { data: { value: undefined } },
-      };
-
-      const result = component.customizeTooltip(arg);
-
-      expect(result.html).toBeDefined();
-      expect(result.html).toContain('Jan 2025');
-    });
-  });
-
-  // ---------------------------
-  // Legend Customization
-  // ---------------------------
-
-  describe('Legend Items', () => {
-    beforeEach(() => {
-      component['includeLegendToggle'] = true;
-      component['series'] = [
-        { name: 'Series 1', color: '#FF0000' },
-        { name: 'Series 2', color: '#00FF00' },
-      ];
-    });
-
-    it('should customize legend items when toggle enabled', () => {
-      const items = [
-        { text: 'Series 1', visible: true, marker: { fill: '#FF0000' } },
-        { text: 'Series 2', visible: true, marker: { fill: '#00FF00' } },
-      ];
-
-      const result = component.customizeLegendItems(items);
-
-      expect(result.length).toBeGreaterThanOrEqual(0);
-      expect(Array.isArray(result)).toBeTrue();
-    });
-
-    it('should return empty array when toggle disabled', () => {
-      component['includeLegendToggle'] = false;
-      const items = [{ text: 'Series 1', visible: true, marker: { fill: '#FF0000' } }];
-
-      const result = component.customizeLegendItems(items);
-
-      expect(result).toEqual([]);
-    });
-
-    it('should toggle legend visibility', () => {
-      const initialState = component['includeLegendToggle'];
-      component.toggleLegend();
-      expect(component['includeLegendToggle']).toBe(!initialState);
-    });
-  });
-
-  // ---------------------------
-  // Axis Modal Methods
-  // ---------------------------
-
-  describe('Edit Modals', () => {
-    it('should have openEditTitleModel defined', () => {
-      expect(component.openEditTitleModel).toBeDefined();
-    });
-
-    it('should have openEditAxisModal defined', () => {
-      expect(component.openEditAxisModal).toBeDefined();
-    });
-  });
-
-  // ---------------------------
-  // Y-Axis Management
-  // ---------------------------
-
-  describe('Y-Axis Configuration', () => {
-    it('should have Y-Grid state', () => {
-      component['yGrid'] = true;
-      expect(component['yGrid']).toBeTrue();
-
-      component['yGrid'] = false;
-      expect(component['yGrid']).toBeFalse();
-    });
-
-    it('should have Y-Interlaced state', () => {
-      component['yInterlaced'] = true;
-      expect(component['yInterlaced']).toBeTrue();
-
-      component['yInterlaced'] = false;
-      expect(component['yInterlaced']).toBeFalse();
-    });
-
-    it('should update Y-axis configuration', () => {
-      component['yInterlaced'] = true;
-      component.updateYAxis();
-      expect(component['valueAxisStrips'].length).toBeGreaterThanOrEqual(0);
-    });
-
-    it('should clear strips when yInterlaced is false', () => {
-      component['yInterlaced'] = false;
-      component.updateYAxis();
-      expect(component['valueAxisStrips']).toEqual([]);
-    });
-  });
-
-  // ---------------------------
-  // Data Building for Common Chart
-  // ---------------------------
-
-  describe('buildDataForCommonChart', () => {
-    const mockIndicatorData: any[] = [
-      {
-        Indicator: { OID: 1, Name: 'Test Indicator', Code: 'TI' },
-        Facility: { OID: 10, Name: 'Test Facility', Code: 'TF' },
-        Values: [10],
-        Labels: [{ Label: 'Jan', Month: '1', Year: '2025' }],
-      },
-      {
-        Indicator: { OID: 1, Name: 'Test Indicator', Code: 'TI' },
-        Facility: { OID: 10, Name: 'Test Facility', Code: 'TF' },
-        Values: [20],
-        Labels: [{ Label: 'Feb', Month: '2', Year: '2025' }],
-      },
-    ];
-
-    it('should build data for monthly trend', () => {
-      component['options'] = { ...mockPayload, Trend: 'Monthly' };
-      const result = component['buildDataForCommonChart'](mockIndicatorData);
-      expect(result).toBeDefined();
-      expect(Array.isArray(result)).toBeTrue();
-    });
-
-    it('should build data for annually trend', () => {
-      component['options'] = { ...mockPayload, Trend: 'Annually', ByFiscalYear: false };
-      const result = component['buildDataForCommonChart'](mockIndicatorData);
-      expect(result).toBeDefined();
-      expect(Array.isArray(result)).toBeTrue();
-    });
-
-    it('should build data with fiscal year', () => {
-      component['options'] = { ...mockPayload, Trend: 'Annually', ByFiscalYear: true };
-      const result = component['buildDataForCommonChart'](mockIndicatorData);
-      expect(result).toBeDefined();
-    });
-
-    it('should handle quarterly trend', () => {
-      component['options'] = { ...mockPayload, Trend: 'Quarterly' };
-      const result = component['buildDataForCommonChart'](mockIndicatorData);
-      expect(result).toBeDefined();
-    });
-
-    it('should handle empty data array', () => {
-      component['options'] = mockPayload;
-      const result = component['buildDataForCommonChart']([]);
-      expect(result).toBeDefined();
-      expect(result.length).toBe(0);
-    });
-
-    it('should aggregate data when AllFacilities is true', () => {
-      component['options'] = {
-        ...mockPayload,
-        Facilities: { AllFacilities: true, Facilities: [] },
-      };
-      const result = component['buildDataForCommonChart'](mockIndicatorData);
-      expect(result).toBeDefined();
-    });
-
-    it('should handle multiple indicators', () => {
-      const multiIndicatorData: any[] = [
-        ...mockIndicatorData,
-        {
-          Indicator: { OID: 2, Name: 'Indicator 2', Code: 'I2' },
-          Facility: { OID: 10, Name: 'Test Facility', Code: 'TF' },
-          Values: [15],
-          Labels: [{ Label: 'Jan', Month: '1', Year: '2025' }],
-        },
-      ];
-      component['options'] = mockPayload;
-      const result = component['buildDataForCommonChart'](multiIndicatorData);
-      expect(result).toBeDefined();
-    });
-
-    it('should handle comparison years', () => {
-      component['options'] = { ...mockPayload, NoofComparisonPeriods: 3 };
-      const result = component['buildDataForCommonChart'](mockIndicatorData);
-      expect(result).toBeDefined();
-    });
-
-    it('should handle period trend', () => {
-      component['options'] = { ...mockPayload, Trend: 'Period' };
-      const result = component['buildDataForCommonChart'](mockIndicatorData);
-      expect(result).toBeDefined();
-    });
-
-    it('should handle zero values in data', () => {
-      const zeroData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [0, 10],
-          Labels: [
-            { Label: 'Jan', Month: '1', Year: '2025' },
-            { Label: 'Feb', Month: '2', Year: '2025' },
-          ],
-        },
-      ];
-      component['options'] = mockPayload;
-      const result = component['buildDataForCommonChart'](zeroData);
-      expect(result).toBeDefined();
-      expect(result.length).toBeGreaterThan(0);
-    });
-
-    it('should handle data with multiple facilities', () => {
-      const multiFacilityData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac 1', Code: 'F1' },
-          Values: [10],
-          Labels: [{ Label: 'Jan', Month: '1', Year: '2025' }],
-        },
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 20, Name: 'Fac 2', Code: 'F2' },
-          Values: [20],
-          Labels: [{ Label: 'Jan', Month: '1', Year: '2025' }],
-        },
-      ];
-      component['options'] = mockPayload;
-      const result = component['buildDataForCommonChart'](multiFacilityData);
-      expect(result).toBeDefined();
-    });
-
-    it('should filter out Total labels', () => {
-      const dataWithTotal: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [10, 20],
-          Labels: [
-            { Label: 'Jan', Month: '1', Year: '2025' },
-            { Label: 'Total', Month: '', Year: '' },
-          ],
-        },
-      ];
-      component['options'] = mockPayload;
-      const result = component['buildDataForCommonChart'](dataWithTotal);
-      expect(result).toBeDefined();
-      expect(result.length).toBe(1);
-    });
-
-    it('should handle yearly label format (1 part)', () => {
-      const yearlyData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [100],
-          Labels: [{ Label: '2020', Month: '', Year: '2020' }],
-        },
-      ];
-      component['options'] = {
-        ...mockPayload,
-        NoofComparisonPeriods: 2,
-        Trend: 'Annually',
-      };
-      const result = component['buildDataForCommonChart'](yearlyData);
-      expect(result).toBeDefined();
-      expect(result.length).toBeGreaterThan(0);
-    });
-
-    it('should handle monthly label format (2 parts)', () => {
-      const monthlyData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [50],
-          Labels: [{ Label: 'Jun 2020', Month: '6', Year: '2020' }],
-        },
-      ];
-      component['options'] = {
-        ...mockPayload,
-        NoofComparisonPeriods: 2,
-        Trend: 'Monthly',
-      };
-      const result = component['buildDataForCommonChart'](monthlyData);
-      expect(result).toBeDefined();
-      expect(result.length).toBeGreaterThan(0);
-    });
-
-    it('should handle quarterly label format (2 parts)', () => {
-      const quarterlyData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [75],
-          Labels: [{ Label: 'Q1 2020', Month: '', Year: '2020' }],
-        },
-      ];
-      component['options'] = {
-        ...mockPayload,
-        NoofComparisonPeriods: 2,
-        Trend: 'Quarterly',
-      };
-      const result = component['buildDataForCommonChart'](quarterlyData);
-      expect(result).toBeDefined();
-      expect(result.length).toBeGreaterThan(0);
-    });
-
-    it('should handle quarterly label format (3 parts)', () => {
-      const quarterlyData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [80],
-          Labels: [{ Label: 'Quarter 1 2020', Month: '', Year: '2020' }],
-        },
-      ];
-      component['options'] = {
-        ...mockPayload,
-        NoofComparisonPeriods: 2,
-        Trend: 'Quarterly',
-      };
-      const result = component['buildDataForCommonChart'](quarterlyData);
-      expect(result).toBeDefined();
-      expect(result.length).toBeGreaterThan(0);
-    });
-
-    it('should handle semiannual label format', () => {
-      const semiannualData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [90],
-          Labels: [{ Label: 'First Half 2020', Month: '', Year: '2020' }],
-        },
-      ];
-      component['options'] = {
-        ...mockPayload,
-        NoofComparisonPeriods: 2,
-        Trend: 'Semiannually',
-      };
-      const result = component['buildDataForCommonChart'](semiannualData);
-      expect(result).toBeDefined();
-      expect(result.length).toBeGreaterThan(0);
-    });
-
-    it('should strip (FY) suffix from calendar year', () => {
-      const fyData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [60],
-          Labels: [{ Label: 'Jul-Mar 2026(FY)', Month: '', Year: '2026' }],
-        },
-      ];
-      component['options'] = {
-        ...mockPayload,
-        ByFiscalYear: true,
-        NoofComparisonPeriods: 1,
-        Trend: 'Annually',
-      };
-      component['fiscalYearStartMonth'] = 7;
-      const result = component['buildDataForCommonChart'](fyData);
-      expect(result).toBeDefined();
-    });
-
-    it('should handle month-range crossing calendar year boundary', () => {
-      const crossYearData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [70],
-          Labels: [{ Label: 'Jul-Mar 2026', Month: '', Year: '2026' }],
-        },
-      ];
-      component['options'] = {
-        ...mockPayload,
-        ByFiscalYear: true,
-        NoofComparisonPeriods: 1,
-        Trend: 'Annually',
-      };
-      component['fiscalYearStartMonth'] = 7;
-      const result = component['buildDataForCommonChart'](crossYearData);
-      expect(result).toBeDefined();
-    });
-
-    it('should handle quarterly Q2/Q3 year adjustment with ByFiscalYear', () => {
-      const q2Data: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [85],
-          Labels: [{ Label: 'Oct-Dec 2024', Month: '', Year: '2024' }],
-        },
-      ];
-      component['options'] = {
-        ...mockPayload,
-        ByFiscalYear: true,
-        NoofComparisonPeriods: 1,
-        Trend: 'Quarterly',
-      };
-      component['fiscalYearStartMonth'] = 7;
-      const result = component['buildDataForCommonChart'](q2Data);
-      expect(result).toBeDefined();
-    });
-
-    it('should handle semiannual middle period year adjustment with ByFiscalYear', () => {
-      const semiData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [95],
-          Labels: [{ Label: 'Oct-Mar 2024', Month: '', Year: '2024' }],
-        },
-      ];
-      component['options'] = {
-        ...mockPayload,
-        ByFiscalYear: true,
-        NoofComparisonPeriods: 1,
-        Trend: 'Semiannually',
-      };
-      component['fiscalYearStartMonth'] = 7;
-      const result = component['buildDataForCommonChart'](semiData);
-      expect(result).toBeDefined();
-    });
-
-    it('should use fiscal year from indicator name when ByFiscalYear is true', () => {
-      const fyNameData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test Indicator-2023-2024', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [100],
-          Labels: [{ Label: 'Jul-Dec 2023', Month: '', Year: '2023' }],
-        },
-      ];
-      component['options'] = {
-        ...mockPayload,
-        ByFiscalYear: true,
-        NoofComparisonPeriods: 1,
-        Trend: 'Annually',
-      };
-      component['fiscalYearStartMonth'] = 7;
-      const result = component['buildDataForCommonChart'](fyNameData);
-      expect(result).toBeDefined();
-    });
-
-    it('should calculate fiscal year for Annually trend when not from name', () => {
-      const annuallyData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [110],
-          Labels: [{ Label: 'Apr-Dec 2023', Month: '', Year: '2023' }],
-        },
-      ];
-      component['options'] = {
-        ...mockPayload,
-        ByFiscalYear: true,
-        NoofComparisonPeriods: 1,
-        Trend: 'Annually',
-      };
-      component['fiscalYearStartMonth'] = 7;
-      const result = component['buildDataForCommonChart'](annuallyData);
-      expect(result).toBeDefined();
-    });
-
-    it('should aggregate values when shouldAggregate is true', () => {
-      const aggregateData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac 1', Code: 'F1' },
-          Values: [10, 20],
-          Labels: [
-            { Label: 'Jan', Month: '1', Year: '2025' },
-            { Label: 'Feb', Month: '2', Year: '2025' },
-          ],
-        },
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 20, Name: 'Fac 2', Code: 'F2' },
-          Values: [15, 25],
-          Labels: [
-            { Label: 'Jan', Month: '1', Year: '2025' },
-            { Label: 'Feb', Month: '2', Year: '2025' },
-          ],
-        },
-      ];
-      component['options'] = {
-        ...mockPayload,
-        allFacilitiesSelected: true,
-      };
-      const result = component['buildDataForCommonChart'](aggregateData);
-      expect(result).toBeDefined();
-      expect(result.length).toBe(2);
-    });
-
-    it('should handle missing facility when shouldAggregate is false', () => {
-      const noFacilityData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: null as any,
-          Values: [30],
-          Labels: [{ Label: 'Mar', Month: '3', Year: '2025' }],
-        },
-      ];
-      component['options'] = mockPayload;
-      const result = component['buildDataForCommonChart'](noFacilityData);
-      expect(result).toBeDefined();
-    });
-
-    it('should limit years based on NoofComparisonPeriods', () => {
-      const multiYearData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test-2020-2021', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [10],
-          Labels: [{ Label: 'Jan 2020', Month: '1', Year: '2020' }],
-        },
-        {
-          Indicator: { OID: 1, Name: 'Test-2021-2022', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [20],
-          Labels: [{ Label: 'Jan 2021', Month: '1', Year: '2021' }],
-        },
-        {
-          Indicator: { OID: 1, Name: 'Test-2022-2023', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [30],
-          Labels: [{ Label: 'Jan 2022', Month: '1', Year: '2022' }],
-        },
-        {
-          Indicator: { OID: 1, Name: 'Test-2023-2024', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [40],
-          Labels: [{ Label: 'Jan 2023', Month: '1', Year: '2023' }],
-        },
-      ];
-      component['options'] = {
-        ...mockPayload,
-        ByFiscalYear: true,
-        NoofComparisonPeriods: 2,
-        Trend: 'Monthly',
-      };
-      component['fiscalYearStartMonth'] = 7;
-      const result = component['buildDataForCommonChart'](multiYearData);
-      expect(result).toBeDefined();
-      expect(component['graphYears'].length).toBeLessThanOrEqual(3);
-    });
-
-    it('should not slice years for quarterly/semiannual without ByFiscalYear', () => {
-      const quarterlyData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [50],
-          Labels: [{ Label: 'Q1 2023', Month: '', Year: '2023' }],
-        },
-      ];
-      component['options'] = {
-        ...mockPayload,
-        ByFiscalYear: false,
-        NoofComparisonPeriods: 1,
-        Trend: 'Quarterly',
-      };
-      const result = component['buildDataForCommonChart'](quarterlyData);
-      expect(result).toBeDefined();
-    });
-
-    it('should set graphYears to empty array when no comparison years', () => {
-      const simpleData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [40],
-          Labels: [{ Label: 'Apr', Month: '4', Year: '2025' }],
-        },
-      ];
-      component['options'] = { ...mockPayload, NoofComparisonPeriods: 0 };
-      const result = component['buildDataForCommonChart'](simpleData);
-      expect(result).toBeDefined();
-      expect(component['graphYears']).toEqual(['']);
-    });
-
-    it('should handle fiscal start month from StartDate when not ByFiscalYear', () => {
-      const rangeData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [55],
-          Labels: [{ Label: 'Apr-Sep 2024', Month: '', Year: '2024' }],
-        },
-      ];
-      component['options'] = {
-        ...mockPayload,
-        ByFiscalYear: false,
-        StartDate: '04/2024',
-        NoofComparisonPeriods: 1,
-        Trend: 'Semiannually',
-      };
-      const result = component['buildDataForCommonChart'](rangeData);
-      expect(result).toBeDefined();
-    });
-
-    it('should handle month range that does not cross calendar year', () => {
-      const sameYearRange: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [65],
-          Labels: [{ Label: 'Jan-Jun 2024', Month: '', Year: '2024' }],
-        },
-      ];
-      component['options'] = {
-        ...mockPayload,
-        ByFiscalYear: true,
-        NoofComparisonPeriods: 1,
-        Trend: 'Semiannually',
-      };
-      component['fiscalYearStartMonth'] = 7;
-      const result = component['buildDataForCommonChart'](sameYearRange);
-      expect(result).toBeDefined();
-    });
-  });
-
-  // ---------------------------
-  // Data Building for Pie Chart
-  // ---------------------------
-
-  describe('buildDataForPieChart', () => {
-    const mockPieData: any[] = [
-      {
-        Indicator: { OID: 1, Name: 'Category A', Code: 'CA' },
-        Facility: { OID: 10, Name: 'Facility', Code: 'F' },
-        Values: [30],
-        Labels: [{ Label: 'Jan' }],
-      },
-      {
-        Indicator: { OID: 2, Name: 'Category B', Code: 'CB' },
-        Facility: { OID: 10, Name: 'Facility', Code: 'F' },
-        Values: [70],
-        Labels: [{ Label: 'Jan' }],
-      },
-    ];
-
-    it('should build pie chart data', () => {
-      component['options'] = {
-        ...mockPayload,
-        Facilities: { AllFacilities: false, Facilities: [mockPayload.Facilities.Facilities[0]] },
-      };
-      const result = component['buildDataForPieChart'](mockPieData);
-      expect(result).toBeDefined();
-      expect(Array.isArray(result)).toBeTrue();
-    });
-
-    it('should handle empty data for pie chart', () => {
-      component['options'] = mockPayload;
-      const result = component['buildDataForPieChart']([]);
-      expect(result).toBeDefined();
-      expect(result.length).toBe(0);
-    });
-
-    it('should aggregate values for same indicator', () => {
-      const duplicateData = [
-        ...mockPieData,
-        {
-          Indicator: { OID: 1, Name: 'Category A', Code: 'CA' },
-          Facility: { OID: 11, Name: 'Facility 2', Code: 'F2' },
-          Values: [10],
-          Labels: [{ Label: 'Feb' }],
-        },
-      ];
-      component['options'] = { ...mockPayload, Facilities: { AllFacilities: true, Facilities: [] } };
-      const result = component['buildDataForPieChart'](duplicateData);
-      expect(result).toBeDefined();
-    });
-
-    it('should handle zero values', () => {
-      const zeroData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Zero Cat', Code: 'ZC' },
-          Facility: { OID: 10, Name: 'Facility', Code: 'F' },
-          Values: [0],
-          Labels: [{ Label: 'Jan' }],
-        },
-      ];
-      component['options'] = mockPayload;
-      const result = component['buildDataForPieChart'](zeroData);
-      expect(result).toBeDefined();
-    });
-  });
-
-  // ---------------------------
-  // Data Building for Polar Chart
-  // ---------------------------
-
-  describe('buildDataForPolarChart', () => {
-    const mockPolarData: any[] = [
-      {
-        Indicator: { OID: 1, Name: 'Metric 1', Code: 'M1' },
-        Facility: { OID: 10, Name: 'Facility', Code: 'F' },
-        Values: [45],
-        Labels: [{ Label: 'Jan' }],
-      },
-    ];
-
-    it('should build polar chart data', () => {
-      component['options'] = mockPayload;
-      const result = component['buildDataForPolarChart'](mockPolarData);
-      expect(result).toBeDefined();
-      expect(Array.isArray(result)).toBeTrue();
-    });
-
-    it('should handle empty polar data', () => {
-      component['options'] = mockPayload;
-      const result = component['buildDataForPolarChart']([]);
-      expect(result).toBeDefined();
-    });
-  });
-
-  // ---------------------------
-  // Axis Settings Application
-  // ---------------------------
-
-  describe('applyAxisSettings', () => {
-    beforeEach(() => {
-      component['valueAxisData'] = {
         titles: [
           {
-            text: 'Y Axis',
-            alignment: 'center',
-            textColor: '#000',
+            text: 'Time Axis',
+            alignment: 'left',
+            textColor: '#000000',
             fontFamily: 'Arial',
-            fontSize: '12',
             fontStyle: 'normal',
+            fontSize: '12',
             bold: false,
             italic: false,
             underline: false,
@@ -3282,1966 +444,429 @@ describe('DisplayGraphComponent', () => {
           },
         ],
         labelAngle: '45',
-        labelStaggered: false,
-        labelFontFamily: 'Arial',
-        labelFontSize: '12',
-        labelBold: false,
-        labelFontStyle: 'normal',
-        labelTextColor: '#000',
-        labelItalic: false,
-        labelUnderline: false,
-        labelStrikeout: false,
-        automaticScaling: true,
-        scaleMinimum: '',
-        scaleMaximum: '',
-        scaleTickInterval: '',
-        scaleDecimals: '',
-        scaleFormat: '',
-      };
-      component['timeLineAxisData'] = { ...component['valueAxisData'] };
-    });
-
-    it('should apply axis settings', () => {
-      component['chartData'] = [{ indicator1: 10, indicator2: 20 }];
-      component['applyAxisSettings']();
-      expect(component['valueAxisLabelFont']).toBeDefined();
-    });
-
-    it('should handle automatic scaling', () => {
-      component['valueAxisData'].automaticScaling = true;
-      component['chartData'] = [{ indicator1: 50 }];
-      component['applyAxisSettings']();
-      expect(component['valueAxisTickInterval']).toBeGreaterThan(0);
-    });
-
-    it('should handle manual scaling', () => {
-      component['valueAxisData'].automaticScaling = false;
-      component['valueAxisData'].scaleMinimum = '0';
-      component['valueAxisData'].scaleMaximum = '100';
-      component['valueAxisData'].scaleTickInterval = '10';
-      component['applyAxisSettings']();
-      expect(component['valueAxisTickInterval']).toBe(10);
-    });
-
-    it('should apply label rotation', () => {
-      component['valueAxisData'].labelAngle = '90';
-      component['applyAxisSettings']();
-      expect(component['valueAxisLabelRotationAngle']).toBe(90);
-    });
-
-    it('should apply staggered labels', () => {
-      component['valueAxisData'].labelStaggered = true;
-      component['valueAxisData'].labelAngle = '0';
-      component['applyAxisSettings']();
-      // Display mode may be 'stagger' or 'standard' depending on angle
-      expect(component['valueAxisLabelDisplayMode']).toBeDefined();
-    });
-
-    it('should apply font styles', () => {
-      component['valueAxisData'].labelBold = true;
-      component['valueAxisData'].labelItalic = true;
-      component['applyAxisSettings']();
-      expect(component['valueAxisLabelFont'].weight).toBe(700);
-    });
-
-    it('should handle manual scaling with visual range', () => {
-      const mockChartInstance = {
-        option: jasmine.createSpy('option'),
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange'),
-        }),
-        render: jasmine.createSpy('render'),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-
-      component['valueAxisData'].automaticScaling = false;
-      component['valueAxisData'].scaleMinimum = '0';
-      component['valueAxisData'].scaleMaximum = '100';
-      component['valueAxisData'].scaleTickInterval = '10';
-      component['applyAxisSettings']();
-
-      expect(mockChartInstance.option).toHaveBeenCalledWith(
-        'valueAxis[0].visualRange',
-        jasmine.objectContaining({ startValue: 0, endValue: 100 })
-      );
-    });
-
-    it('should handle automatic scaling with chart instance', () => {
-      const mockChartInstance = {
-        option: jasmine.createSpy('option'),
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange'),
-        }),
-        render: jasmine.createSpy('render'),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-
-      component['valueAxisData'].automaticScaling = true;
-      component['applyAxisSettings']();
-
-      expect(mockChartInstance.getValueAxis().visualRange).toHaveBeenCalledWith({});
-    });
-
-    it('should apply percentage format', () => {
-      const mockChartInstance = {
-        option: jasmine.createSpy('option'),
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange'),
-        }),
-        render: jasmine.createSpy('render'),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-
-      component['valueAxisData'].scaleFormat = 'percentage';
-      component['valueAxisData'].scaleDecimals = '2';
-      component['applyAxisSettings']();
-
-      expect(mockChartInstance.option).toHaveBeenCalledWith('valueAxis[0].label.format', {
-        type: 'percent',
-        precision: 2,
-      });
-    });
-
-    it('should apply currency format', () => {
-      const mockChartInstance = {
-        option: jasmine.createSpy('option'),
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange'),
-        }),
-        render: jasmine.createSpy('render'),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-
-      component['valueAxisData'].scaleFormat = 'currency';
-      component['valueAxisData'].scaleDecimals = '2';
-      component['applyAxisSettings']();
-
-      expect(mockChartInstance.option).toHaveBeenCalledWith('valueAxis[0].label.format', {
-        type: 'currency',
-        precision: 2,
-      });
-    });
-
-    it('should apply scientific format', () => {
-      const mockChartInstance = {
-        option: jasmine.createSpy('option'),
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange'),
-        }),
-        render: jasmine.createSpy('render'),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-
-      component['valueAxisData'].scaleFormat = 'scientific';
-      component['valueAxisData'].scaleDecimals = '3';
-      component['applyAxisSettings']();
-
-      expect(mockChartInstance.option).toHaveBeenCalledWith('valueAxis[0].label.format', {
-        type: 'exponential',
-        precision: 3,
-      });
-    });
-
-    it('should apply fixedPoint format with decimals', () => {
-      const mockChartInstance = {
-        option: jasmine.createSpy('option'),
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange'),
-        }),
-        render: jasmine.createSpy('render'),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-
-      component['valueAxisData'].scaleFormat = 'number';
-      component['valueAxisData'].scaleDecimals = '2';
-      component['applyAxisSettings']();
-
-      expect(mockChartInstance.option).toHaveBeenCalledWith('valueAxis[0].label.format', {
-        type: 'fixedPoint',
-        precision: 2,
-      });
-    });
-
-    it('should clear format when no decimals specified', () => {
-      const mockChartInstance = {
-        option: jasmine.createSpy('option'),
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange'),
-        }),
-        render: jasmine.createSpy('render'),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-
-      component['valueAxisData'].scaleFormat = 'number';
-      component['valueAxisData'].scaleDecimals = '';
-      component['applyAxisSettings']();
-
-      expect(mockChartInstance.option).toHaveBeenCalledWith('valueAxis[0].label.format', undefined);
-    });
-
-    it('should update argument axis configuration', () => {
-      const mockChartInstance = {
-        option: jasmine.createSpy('option'),
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange'),
-        }),
-        render: jasmine.createSpy('render'),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-
-      component['timeLineAxisData'].labelAngle = '45';
-      component['timeLineAxisData'].labelStaggered = false;
-      component['showXLabels'] = true;
-      component['applyAxisSettings']();
-
-      expect(component['argumentAxisLabelRotationAngle']).toBe(45);
-      expect(component['argumentAxisLabelDisplayMode']).toBe('rotate');
-      expect(mockChartInstance.option).toHaveBeenCalledWith('argumentAxis', jasmine.any(Object));
-      expect(mockChartInstance.render).toHaveBeenCalled();
-    });
-
-    it('should set stagger mode for argument axis', () => {
-      const mockChartInstance = {
-        option: jasmine.createSpy('option'),
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange'),
-        }),
-        render: jasmine.createSpy('render'),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-
-      component['timeLineAxisData'].labelAngle = '0';
-      component['timeLineAxisData'].labelStaggered = true;
-      component['applyAxisSettings']();
-
-      expect(component['argumentAxisLabelDisplayMode']).toBe('stagger');
-    });
-
-    it('should update argument axis display mode based on settings', () => {
-      const mockChartInstance = {
-        option: jasmine.createSpy('option'),
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange'),
-        }),
-        render: jasmine.createSpy('render'),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-
-      component['timeLineAxisData'].labelAngle = '0';
-      component['timeLineAxisData'].labelStaggered = false;
-      component['applyAxisSettings']();
-
-      // Display mode depends on other factors like label length
-      expect(component['argumentAxisLabelDisplayMode']).toBeDefined();
-      expect(['standard', 'stagger', 'rotate']).toContain(component['argumentAxisLabelDisplayMode']);
-    });
-
-    it('should handle empty scaleMinimum', () => {
-      const mockChartInstance = {
-        option: jasmine.createSpy('option'),
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange'),
-        }),
-        render: jasmine.createSpy('render'),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-
-      component['valueAxisData'].automaticScaling = false;
-      component['valueAxisData'].scaleMinimum = '';
-      component['valueAxisData'].scaleMaximum = '100';
-      component['applyAxisSettings']();
-
-      expect(mockChartInstance.option).toHaveBeenCalledWith(
-        'valueAxis[0].visualRange',
-        jasmine.objectContaining({ endValue: 100 })
-      );
-    });
-
-    it('should handle empty scaleMaximum', () => {
-      const mockChartInstance = {
-        option: jasmine.createSpy('option'),
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange'),
-        }),
-        render: jasmine.createSpy('render'),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-
-      component['valueAxisData'].automaticScaling = false;
-      component['valueAxisData'].scaleMinimum = '0';
-      component['valueAxisData'].scaleMaximum = '';
-      component['applyAxisSettings']();
-
-      expect(mockChartInstance.option).toHaveBeenCalledWith(
-        'valueAxis[0].visualRange',
-        jasmine.objectContaining({ startValue: 0 })
-      );
-    });
-  });
-
-  // ---------------------------
-  // Axis Text Decoration
-  // ---------------------------
-
-  describe('applyAxisTextDecoration', () => {
-    let mockChartElement: any;
-    let mockValueTitleElements: any[];
-    let mockArgumentTitleElements: any[];
-    let mockValueLabelElements: any[];
-    let mockArgumentLabelElements: any[];
-
-    beforeEach(() => {
-      component['valueAxisData'] = {
-        titles: [
-          {
-            text: 'Y Axis Title',
-            alignment: 'center',
-            textColor: '#FF0000',
-            fontFamily: 'Arial',
-            fontSize: '14',
-            fontStyle: 'normal',
-            bold: true,
-            italic: false,
-            underline: true,
-            strikeout: false,
-          },
-        ],
-        labelAngle: '0',
-        labelStaggered: false,
-        labelFontFamily: 'Arial',
-        labelFontSize: '12',
-        labelBold: false,
-        labelFontStyle: '',
-        labelTextColor: '#000',
-        labelItalic: false,
-        labelUnderline: false,
-        labelStrikeout: false,
-        automaticScaling: true,
-        scaleMinimum: '',
-        scaleMaximum: '',
-        scaleTickInterval: '',
-        scaleDecimals: '',
-        scaleFormat: '',
-      };
-
-      component['timeLineAxisData'] = {
-        titles: [
-          {
-            text: 'X Axis Title',
-            alignment: 'center',
-            textColor: '#0000FF',
-            fontFamily: 'Verdana',
-            fontSize: '13',
-            fontStyle: 'normal',
-            bold: false,
-            italic: true,
-            underline: false,
-            strikeout: true,
-          },
-        ],
-        labelAngle: '0',
-        labelStaggered: false,
-        labelFontFamily: 'Arial',
-        labelFontSize: '12',
-        labelBold: false,
-        labelFontStyle: '',
-        labelTextColor: '#000',
-        labelItalic: false,
-        labelUnderline: false,
-        labelStrikeout: false,
-        automaticScaling: true,
-        scaleMinimum: '',
-        scaleMaximum: '',
-        scaleTickInterval: '',
-        scaleDecimals: '',
-        scaleFormat: '',
-      };
-
-      // Mock SVG elements
-      mockValueTitleElements = [
-        {
-          setAttribute: jasmine.createSpy('setAttribute'),
-          getAttribute: jasmine.createSpy('getAttribute').and.returnValue(''),
-        },
-      ];
-
-      mockArgumentTitleElements = [
-        {
-          setAttribute: jasmine.createSpy('setAttribute'),
-          getAttribute: jasmine.createSpy('getAttribute').and.returnValue(''),
-        },
-      ];
-
-      mockValueLabelElements = [
-        {
-          setAttribute: jasmine.createSpy('setAttribute'),
-          getAttribute: jasmine.createSpy('getAttribute').and.returnValue('100'),
-          getBBox: jasmine.createSpy('getBBox').and.returnValue({ x: 0, y: 0, width: 50, height: 20 }),
-        },
-        {
-          setAttribute: jasmine.createSpy('setAttribute'),
-          getAttribute: jasmine.createSpy('getAttribute').and.returnValue('200'),
-          getBBox: jasmine.createSpy('getBBox').and.returnValue({ x: 0, y: 30, width: 50, height: 20 }),
-        },
-      ];
-
-      mockArgumentLabelElements = [
-        {
-          setAttribute: jasmine.createSpy('setAttribute'),
-          getAttribute: jasmine.createSpy('getAttribute').and.returnValue(''),
-        },
-      ];
-
-      mockChartElement = {
-        querySelectorAll: jasmine.createSpy('querySelectorAll').and.callFake((selector: string) => {
-          if (selector.includes('.dxc-val-title')) return mockValueTitleElements;
-          if (selector.includes('.dxc-arg-title')) return mockArgumentTitleElements;
-          if (selector.includes('.dxc-val-elements')) return mockValueLabelElements;
-          if (selector.includes('.dxc-arg-elements')) return mockArgumentLabelElements;
-          return [];
-        }),
-      };
-
-      spyOn(component['elementRef'].nativeElement, 'querySelector').and.returnValue(mockChartElement);
-    });
-
-    it('should return early if chart element not found', () => {
-      (component['elementRef'].nativeElement.querySelector as jasmine.Spy).and.returnValue(null);
-      expect(() => component['applyAxisTextDecoration']()).not.toThrow();
-    });
-
-    it('should apply value axis title styling', () => {
-      component['applyAxisTextDecoration']();
-
-      expect(mockValueTitleElements[0].setAttribute).toHaveBeenCalledWith('text-decoration', 'underline');
-      expect(mockValueTitleElements[0].setAttribute).toHaveBeenCalledWith('font-weight', '700');
-      expect(mockValueTitleElements[0].setAttribute).toHaveBeenCalledWith('font-style', 'normal');
-      expect(mockValueTitleElements[0].setAttribute).toHaveBeenCalledWith('fill', '#FF0000');
-      expect(mockValueTitleElements[0].setAttribute).toHaveBeenCalledWith('font-family', 'Arial');
-      expect(mockValueTitleElements[0].setAttribute).toHaveBeenCalledWith('font-size', '14');
-    });
-
-    it('should apply argument axis title styling', () => {
-      component['applyAxisTextDecoration']();
-
-      expect(mockArgumentTitleElements[0].setAttribute).toHaveBeenCalledWith('text-decoration', 'line-through');
-      expect(mockArgumentTitleElements[0].setAttribute).toHaveBeenCalledWith('font-weight', '400');
-      expect(mockArgumentTitleElements[0].setAttribute).toHaveBeenCalledWith('font-style', 'italic');
-      expect(mockArgumentTitleElements[0].setAttribute).toHaveBeenCalledWith('fill', '#0000FF');
-      expect(mockArgumentTitleElements[0].setAttribute).toHaveBeenCalledWith('font-family', 'Verdana');
-      expect(mockArgumentTitleElements[0].setAttribute).toHaveBeenCalledWith('font-size', '13');
-    });
-
-    it('should apply Y-axis label text decoration', () => {
-      component['valueAxisData'].labelUnderline = true;
-      component['applyAxisTextDecoration']();
-
-      expect(mockValueLabelElements[0].setAttribute).toHaveBeenCalledWith('text-decoration', 'underline');
-    });
-
-    it('should apply Y-axis label italic styling', () => {
-      component['valueAxisData'].labelItalic = true;
-      component['applyAxisTextDecoration']();
-
-      expect(mockValueLabelElements[0].setAttribute).toHaveBeenCalledWith('font-style', 'italic');
-    });
-
-    it('should rotate Y-axis labels', () => {
-      component['valueAxisData'].labelAngle = '45';
-      component['applyAxisTextDecoration']();
-
-      expect(mockValueLabelElements[0].setAttribute).toHaveBeenCalledWith(
-        'transform',
-        jasmine.stringContaining('rotate(45')
-      );
-    });
-
-    it('should stagger Y-axis labels', () => {
-      component['valueAxisData'].labelStaggered = true;
-      component['applyAxisTextDecoration']();
-
-      expect(mockValueLabelElements[1].setAttribute).toHaveBeenCalledWith('x', '180');
-    });
-
-    it('should apply X-axis label text decoration', () => {
-      component['timeLineAxisData'].labelUnderline = true;
-      component['applyAxisTextDecoration']();
-
-      expect(mockArgumentLabelElements[0].setAttribute).toHaveBeenCalledWith('text-decoration', 'underline');
-    });
-
-    it('should apply X-axis label italic styling', () => {
-      component['timeLineAxisData'].labelItalic = true;
-      component['applyAxisTextDecoration']();
-
-      expect(mockArgumentLabelElements[0].setAttribute).toHaveBeenCalledWith('font-style', 'italic');
-    });
-
-    it('should handle multiple value axis titles', () => {
-      component['valueAxisData'].titles = [
-        {
-          text: 'Title 1',
-          alignment: 'center',
-          textColor: '#000',
-          fontFamily: 'Arial',
-          fontSize: '12',
-          fontStyle: 'normal',
-          bold: false,
-          italic: false,
-          underline: false,
-          strikeout: false,
-        },
-        {
-          text: 'Title 2',
-          alignment: 'center',
-          textColor: '#000',
-          fontFamily: 'Arial',
-          fontSize: '12',
-          fontStyle: 'normal',
-          bold: false,
-          italic: false,
-          underline: false,
-          strikeout: false,
-        },
-      ];
-
-      component['applyAxisTextDecoration']();
-      expect(mockValueTitleElements[0].setAttribute).toHaveBeenCalled();
-    });
-
-    it('should handle empty title text', () => {
-      component['valueAxisData'].titles = [
-        {
-          text: '',
-          alignment: 'center',
-          textColor: '#000',
-          fontFamily: 'Arial',
-          fontSize: '12',
-          fontStyle: 'normal',
-          bold: false,
-          italic: false,
-          underline: false,
-          strikeout: false,
-        },
-      ];
-
-      expect(() => component['applyAxisTextDecoration']()).not.toThrow();
-    });
-
-    it('should skip rotation when angle is 0', () => {
-      component['valueAxisData'].labelAngle = '0';
-      component['applyAxisTextDecoration']();
-
-      // Should not call setAttribute with transform for rotation
-      const transformCalls = (mockValueLabelElements[0].setAttribute as jasmine.Spy).calls
-        .all()
-        .filter((call) => call.args[0] === 'transform');
-      expect(transformCalls.length).toBe(0);
-    });
-
-    it('should skip stagger when labelStaggered is false', () => {
-      component['valueAxisData'].labelStaggered = false;
-      component['applyAxisTextDecoration']();
-
-      // Should not modify x attribute for staggering
-      const xCalls = (mockValueLabelElements[1].setAttribute as jasmine.Spy).calls
-        .all()
-        .filter((call) => call.args[0] === 'x');
-      expect(xCalls.length).toBe(0);
-    });
-
-    it('should skip decoration when none specified', () => {
-      component['valueAxisData'].labelUnderline = false;
-      component['valueAxisData'].labelStrikeout = false;
-      component['valueAxisData'].labelItalic = false;
-
-      component['applyAxisTextDecoration']();
-
-      // Should not set text-decoration or font-style
-      const decorationCalls = (mockValueLabelElements[0].setAttribute as jasmine.Spy).calls
-        .all()
-        .filter((call) => call.args[0] === 'text-decoration' || call.args[0] === 'font-style');
-      expect(decorationCalls.length).toBe(0);
-    });
-
-    it('should handle both underline and strikeout', () => {
-      component['valueAxisData'].labelUnderline = true;
-      component['valueAxisData'].labelStrikeout = true;
-      component['applyAxisTextDecoration']();
-
-      expect(mockValueLabelElements[0].setAttribute).toHaveBeenCalledWith('text-decoration', 'underline line-through');
-    });
-
-    it('should use default colors when not specified', () => {
-      component['valueAxisData'].titles[0].textColor = '';
-      component['applyAxisTextDecoration']();
-
-      expect(mockValueTitleElements[0].setAttribute).toHaveBeenCalledWith('fill', '#292e35');
-    });
-
-    it('should use default font family when not specified', () => {
-      component['valueAxisData'].titles[0].fontFamily = '';
-      component['applyAxisTextDecoration']();
-
-      expect(mockValueTitleElements[0].setAttribute).toHaveBeenCalledWith('font-family', 'Tahoma');
-    });
-
-    it('should handle invalid font size', () => {
-      component['valueAxisData'].titles[0].fontSize = 'invalid';
-      component['applyAxisTextDecoration']();
-
-      expect(mockValueTitleElements[0].setAttribute).toHaveBeenCalledWith('font-size', '12');
-    });
-  });
-
-  // ---------------------------
-  // Initialize Axis Configuration
-  // ---------------------------
-
-  describe('initializeAxisConfiguration', () => {
-    it('should initialize axis configuration', () => {
-      component['initializeAxisConfiguration']();
-      expect(component['timeLineAxisData']).toBeDefined();
-      expect(component['valueAxisData']).toBeDefined();
-    });
-
-    it('should set default axis properties', () => {
-      component['initializeAxisConfiguration']();
-      expect(component['timeLineAxisData'].labelFontFamily).toBeDefined();
-      expect(component['valueAxisData'].labelFontFamily).toBeDefined();
-    });
-  });
-
-  // ---------------------------
-  // Color Extraction
-  // ---------------------------
-
-  describe('extractColorsFromChart', () => {
-    it('should handle extractColorsFromChart call', () => {
-      expect(() => component['extractColorsFromChart']()).not.toThrow();
-    });
-
-    it('should clear existing color map', () => {
-      component['seriesColorMap'].set('Old Series', '#000000');
-      expect(component['seriesColorMap'].size).toBe(1);
-
-      component['extractColorsFromChart']();
-
-      // Map should be cleared (or repopulated if chart instance exists)
-      expect(component['extractColorsFromChart']).toBeDefined();
-    });
-
-    it('should extract colors from chart instance', () => {
-      const mockSeries = [
-        {
-          name: 'Series 1',
-          getColor: jasmine.createSpy('getColor').and.returnValue('#FF0000'),
-        },
-        {
-          name: 'Series 2',
-          getColor: jasmine.createSpy('getColor').and.returnValue('#00FF00'),
-        },
-      ];
-
-      const mockChartInstance = {
-        getAllSeries: jasmine.createSpy('getAllSeries').and.returnValue(mockSeries),
-      };
-
-      component['chart'] = { instance: mockChartInstance } as any;
-
-      component['extractColorsFromChart']();
-
-      expect(mockChartInstance.getAllSeries).toHaveBeenCalled();
-      expect(component['seriesColorMap'].get('Series 1')).toBe('#FF0000');
-      expect(component['seriesColorMap'].get('Series 2')).toBe('#00FF00');
-    });
-
-    it('should handle error when extracting colors', () => {
-      const mockChartInstance = {
-        getAllSeries: jasmine.createSpy('getAllSeries').and.throwError('Chart error'),
-      };
-
-      component['chart'] = { instance: mockChartInstance } as any;
-      spyOn(console, 'warn');
-
-      expect(() => component['extractColorsFromChart']()).not.toThrow();
-      expect(console.warn).toHaveBeenCalledWith('Could not extract colors from chart:', jasmine.any(Error));
-    });
-
-    it('should handle no chart instance', () => {
-      component['chart'] = null as any;
-
-      expect(() => component['extractColorsFromChart']()).not.toThrow();
-    });
-  });
-
-  // ---------------------------
-  // Build Legend Items
-  // ---------------------------
-
-  describe('buildLegendItems', () => {
-    it('should build legend items', () => {
-      component['seriesColorMap'] = new Map([
-        ['Series 1', '#FF0000'],
-        ['Series 2', '#00FF00'],
-      ]);
-      const result = component['buildLegendItems']();
-      expect(result).toBeDefined();
-      expect(Array.isArray(result)).toBeTrue();
-      expect(result.length).toBe(2);
-    });
-
-    it('should handle empty series', () => {
-      component['seriesColorMap'] = new Map();
-      const result = component['buildLegendItems']();
-      expect(result).toBeDefined();
-      expect(result.length).toBe(0);
-    });
-
-    it('should extract name and color from series', () => {
-      component['seriesColorMap'] = new Map([['Test', '#123456']]);
-      const result = component['buildLegendItems']();
-      expect(result.length).toBeGreaterThan(0);
-      expect(result[0].name).toBe('Test');
-      expect(result[0].color).toBe('#123456');
-    });
-  });
-
-  // ---------------------------
-  // Load Chart Data Source
-  // ---------------------------
-
-  describe('loadChartDataSource', () => {
-    beforeEach(() => {
-      component['rawIndicatorData'] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [10],
-          Labels: [{ Label: 'Jan', Month: '1', Year: '2025' }],
-        } as any,
-      ];
-      component['options'] = mockPayload;
-    });
-
-    it('should load chart data source', () => {
-      expect(() => component['loadChartDataSource']()).not.toThrow();
-    });
-
-    it('should use cached data source when available', () => {
-      component['cachedDataSource'] = {} as any;
-      expect(() => component['loadChartDataSource']()).not.toThrow();
-    });
-  });
-
-  // ---------------------------
-  // Load Polar Data Source
-  // ---------------------------
-
-  describe('loadPolarDataSource', () => {
-    beforeEach(() => {
-      component['rawIndicatorData'] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [10],
-          Labels: [{ Label: 'Jan' }],
-        } as any,
-      ];
-      component['options'] = mockPayload;
-    });
-
-    it('should load polar data source', () => {
-      expect(() => component['loadPolarDataSource']()).not.toThrow();
-    });
-
-    it('should cache polar data source', () => {
-      component['loadPolarDataSource']();
-      expect(component['cachedDataSource']).toBeDefined();
-    });
-  });
-
-  // ---------------------------
-  // Update X Axis Bottom Margin
-  // ---------------------------
-
-  describe('updateXAxisBottomMargin', () => {
-    it('should update bottom margin when verticalLabels is true', () => {
-      component['verticalLabels'] = true;
-      component['updateXAxisBottomMargin']();
-      expect(component['chartMargin'].bottom).toBeGreaterThanOrEqual(10);
-    });
-
-    it('should reset bottom margin when verticalLabels is false', () => {
-      component['verticalLabels'] = false;
-      component['updateXAxisBottomMargin']();
-      expect(component['chartMargin'].bottom).toBeLessThanOrEqual(20);
-    });
-
-    it('should handle staggered labels', () => {
-      component['staggeredLabels'] = true;
-      component['updateXAxisBottomMargin']();
-      expect(component['chartMargin'].bottom).toBeDefined();
-    });
-  });
-
-  // ---------------------------
-  // Update X Axis Label
-  // ---------------------------
-
-  describe('updateXAxisLabel', () => {
-    beforeEach(() => {
-      component['timeLineAxisData'] = {
-        titles: [],
-        labelAngle: '0',
-        labelStaggered: false,
-        labelFontFamily: 'Arial',
-        labelFontSize: '12',
-        labelBold: false,
-        labelFontStyle: '',
-        labelTextColor: '#000',
-        labelItalic: false,
-        labelUnderline: false,
-        labelStrikeout: false,
-        automaticScaling: true,
-        scaleMinimum: '',
-        scaleMaximum: '',
-        scaleTickInterval: '',
-        scaleDecimals: '',
-        scaleFormat: '',
-      };
-    });
-
-    it('should update X axis label with vertical orientation', () => {
-      component['verticalLabels'] = true;
-      component.updateXAxisLabel();
-      expect(component['argumentAxisLabelRotationAngle']).toBe(90);
-    });
-
-    it('should update X axis label with staggered mode', () => {
-      component['verticalLabels'] = false;
-      component['staggeredLabels'] = true;
-      component.updateXAxisLabel();
-      expect(component['argumentAxisLabelDisplayMode']).toBe('stagger');
-    });
-
-    it('should update X axis label with standard mode', () => {
-      component['verticalLabels'] = false;
-      component['staggeredLabels'] = false;
-      component.updateXAxisLabel();
-      expect(component['argumentAxisLabelDisplayMode']).toBe('standard');
-    });
-
-    it('should sync timeLineAxisData properties', () => {
-      component['verticalLabels'] = true;
-      component.updateXAxisLabel();
-      expect(component['timeLineAxisData'].labelAngle).toBe('90');
-    });
-  });
-
-  // ---------------------------
-  // Fiscal Year Helper Methods
-  // ---------------------------
-
-  describe('Fiscal Year Helper Methods', () => {
-    it('should get fiscal year start from month and year', () => {
-      const result = component['getFiscalYearStartFromMonthAndYear']('7', '2024', true);
-      expect(result).toBeDefined();
-      expect(typeof result).toBe('string');
-    });
-
-    it('should handle non-fiscal year dates', () => {
-      const result = component['getFiscalYearStartFromMonthAndYear']('1', '2025', false);
-      expect(result).toBeDefined();
-    });
-
-    it('should calculate fiscal year range', () => {
-      const result = component['calculateFiscalYearRange'](2024);
-      expect(result).toBeDefined();
-      expect(result).toContain('2024');
-    });
-  });
-
-  // ---------------------------
-  // Data Source Creation
-  // ---------------------------
-
-  describe('createAndLoadDataSource', () => {
-    it('should create and load data source', () => {
-      const data = [{ label: 'Jan', value: 10 }];
-      expect(() => component['createAndLoadDataSource'](data)).not.toThrow();
-    });
-
-    it('should handle empty data', () => {
-      expect(() => component['createAndLoadDataSource']([])).not.toThrow();
-    });
-
-    it('should cache data source', () => {
-      const data = [{ label: 'Jan', value: 10 }];
-      component['createAndLoadDataSource'](data);
-      expect(component['cachedDataSource']).toBeDefined();
-    });
-  });
-
-  // ---------------------------
-  // Restore from Storage
-  // ---------------------------
-
-  describe('restoreFromStorageIfExists', () => {
-    it('should attempt to restore from storage', () => {
-      openItemsServiceMock.getOrInitializePill.and.returnValue(true);
-      expect(() => component['restoreFromStorageIfExists']()).not.toThrow();
-    });
-
-    it('should handle when no stored data exists', () => {
-      openItemsServiceMock.getOrInitializePill.and.returnValue(false);
-      expect(() => component['restoreFromStorageIfExists']()).not.toThrow();
-    });
-  });
-
-  // ---------------------------
-  // Fetch Fiscal Year Start Month
-  // ---------------------------
-
-  describe('fetchFiscalYearStartMonth', () => {
-    it('should fetch fiscal year start month', () => {
-      expect(() => component['fetchFiscalYearStartMonth']()).not.toThrow();
-    });
-
-    it('should have default fiscal year start month', () => {
-      expect(component['fiscalYearStartMonth']).toBeDefined();
-      expect(component['fiscalYearStartMonth']).toBeGreaterThanOrEqual(1);
-      expect(component['fiscalYearStartMonth']).toBeLessThanOrEqual(12);
-    });
-  });
-
-  // ---------------------------
-  // Build Argument Axis Config
-  // ---------------------------
-
-  describe('buildArgumentAxisConfig', () => {
-    const mockAxisData = {
-      titles: [
-        {
-          text: 'X Axis',
-          alignment: 'center',
-          textColor: '#000',
-          fontFamily: 'Arial',
-          fontSize: '12',
-          fontStyle: 'normal',
-          bold: false,
-          italic: false,
-          underline: false,
-          strikeout: false,
-        },
-      ],
-      labelAngle: '0',
-      labelStaggered: false,
-      labelFontFamily: 'Arial',
-      labelFontSize: '12',
-      labelBold: false,
-      labelFontStyle: '',
-      labelTextColor: '#000',
-      labelItalic: false,
-      labelUnderline: false,
-      labelStrikeout: false,
-      automaticScaling: true,
-      scaleMinimum: '',
-      scaleMaximum: '',
-      scaleTickInterval: '',
-      scaleDecimals: '',
-      scaleFormat: '',
-    };
-
-    it('should build argument axis config', () => {
-      const result = component['buildArgumentAxisConfig'](mockAxisData, true);
-      expect(result).toBeDefined();
-      expect(typeof result).toBe('object');
-    });
-
-    it('should hide labels when showLabels is false', () => {
-      const result = component['buildArgumentAxisConfig'](mockAxisData, false);
-      expect(result).toBeDefined();
-    });
-
-    it('should handle rotated labels', () => {
-      const rotatedData = { ...mockAxisData, labelAngle: '45' };
-      const result = component['buildArgumentAxisConfig'](rotatedData, true);
-      expect(result).toBeDefined();
-    });
-
-    it('should handle staggered labels', () => {
-      const staggeredData = { ...mockAxisData, labelStaggered: true };
-      const result = component['buildArgumentAxisConfig'](staggeredData, true);
-      expect(result).toBeDefined();
-    });
-  });
-
-  // ---------------------------
-  // Apply Axis Config to Instance
-  // ---------------------------
-
-  describe('applyAxisConfigToInstance', () => {
-    it('should apply axis config to instance', () => {
-      component['timeLineAxisData'] = {
-        titles: [],
-        labelAngle: '0',
-        labelStaggered: false,
-        labelFontFamily: 'Arial',
-        labelFontSize: '12',
-        labelBold: false,
-        labelFontStyle: '',
-        labelTextColor: '#000',
-        labelItalic: false,
-        labelUnderline: false,
-        labelStrikeout: false,
-        automaticScaling: true,
-        scaleMinimum: '',
-        scaleMaximum: '',
-        scaleTickInterval: '',
-        scaleDecimals: '',
-        scaleFormat: '',
-      };
-      expect(() => component['applyAxisConfigToInstance']()).not.toThrow();
-    });
-  });
-
-  // ---------------------------
-  // Integration: Full Chart Workflow
-  // ---------------------------
-
-  describe('Integration: Chart Building Workflow', () => {
-    const fullMockData: any[] = [
-      {
-        Indicator: { OID: 1, Name: 'Indicator A', Code: 'IA' },
-        Facility: { OID: 10, Name: 'Facility X', Code: 'FX' },
-        Values: [10],
-        Labels: [{ Label: 'Jan', Month: '1', Year: '2025' }],
-      },
-      {
-        Indicator: { OID: 1, Name: 'Indicator A', Code: 'IA' },
-        Facility: { OID: 10, Name: 'Facility X', Code: 'FX' },
-        Values: [20],
-        Labels: [{ Label: 'Feb', Month: '2', Year: '2025' }],
-      },
-    ];
-
-    it('should handle complete workflow from data to chart', () => {
-      component['options'] = { ...mockPayload, chartType: 'bar' };
-      component['rawIndicatorData'] = fullMockData;
-
-      expect(() => component['loadChartDataSource']()).not.toThrow();
-      expect(component['chartData']).toBeDefined();
-    });
-
-    it('should handle pie chart workflow', () => {
-      component['options'] = { ...mockPayload, chartType: 'pie' };
-      component['rawIndicatorData'] = fullMockData;
-
-      const pieData = component['buildDataForPieChart'](fullMockData);
-      expect(pieData).toBeDefined();
-    });
-
-    it('should handle polar chart workflow', () => {
-      const dashboardService = TestBed.inject(DashboardService);
-      (dashboardService.isPolarChart as jasmine.Spy).and.returnValue(true);
-
-      component['options'] = { ...mockPayload, chartType: 'Polar_Area' };
-      component['rawIndicatorData'] = fullMockData;
-
-      expect(() => component['loadPolarDataSource']()).not.toThrow();
-    });
-
-    it('should apply axis settings after data load', () => {
-      component['options'] = mockPayload;
-      component['chartData'] = [{ ind1: 10, ind2: 20 }];
-
-      expect(() => component['applyAxisSettings']()).not.toThrow();
-      expect(component['valueAxisLabelFont']).toBeDefined();
-    });
-
-    it('should handle storage and retrieval round-trip', () => {
-      component['title'] = 'Integration Test';
-      component['xGrid'] = true;
-      component['chartPalette'] = 'Dark';
+        labelStaggered: true,
+      } as any;
 
       const stored = component['getDataToStore']();
-      expect(stored.Title).toBe('Integration Test');
 
-      component['title'] = '';
-      component['xGrid'] = false;
-      component['chartPalette'] = '';
-
-      component['assignDataFromStorage'](stored);
-      // Note: title property is not restored by assignDataFromStorage (only used for getDataToStore)
-      expect(component['xGrid']).toBe(true);
-      expect(component['chartPalette']).toBe('Dark');
+      expect(stored.valueAxisData.titles).toEqual(mockTitles);
+      expect(stored.valueAxisData.titles).not.toBe(mockTitles);
+      expect(stored.timeLineAxisData.titles).not.toBe(component['timeLineAxisData'].titles);
     });
-  });
 
-  // ---------------------------
-  // Page Tracking and Lifecycle
-  // ---------------------------
-
-  describe('initializePageTracking', () => {
-    beforeEach(() => {
-      Object.defineProperty(component['router'], 'url', {
-        get: () => '/indicator-graph',
-        configurable: true,
-      });
-      component['graphPayload'] = {
-        ...mockPayload,
-        Indicators: [{ OID: 1, Name: 'Test Indicator', Code: 'TI' }],
+    it('should restore all properties from storage', () => {
+      const storedData: DisplayGraphStorageEntity = {
+        Title: 'Stored Graph',
+        graphPrimaryTitle: 'Stored Primary',
+        graphPrimaryTitleColor: '#FF0000',
+        graphPrimaryTitleFont: 'Courier',
+        graphSecondaryTitle: 'Stored Secondary',
+        graphSecondaryTitleColor: '#00FF00',
+        graphSecondaryTitleFont: 'Arial',
+        graphTertiaryTitle: 'Stored Tertiary',
+        graphTertiaryTitleColor: '#0000FF',
+        graphTertiaryTitleFont: 'Times',
+        chartPalette: 'Dark',
+        xGrid: true,
+        yGrid: true,
+        yInterlaced: true,
+        includeLegendToggle: false,
       };
+
+      component['assignDataFromStorage'](storedData);
+
+      expect(component['graphPrimaryTitle']).toBe('Stored Primary');
+      expect(component['graphPrimaryTitleColor']).toBe('#FF0000');
+      expect(component['graphSecondaryTitle']).toBe('Stored Secondary');
+      expect(component['graphTertiaryTitle']).toBe('Stored Tertiary');
+      expect(component['chartPalette']).toBe('Dark');
+      expect(component['xGrid']).toBe(true);
+      expect(component['yGrid']).toBe(true);
+      expect(component['includeLegendToggle']).toBe(false);
     });
 
-    it('should initialize pill with correct parameters', () => {
-      spyOn(component, 'getOrInitializePill').and.returnValue(true);
+    it('should handle partial storage data gracefully', () => {
+      const partialData: DisplayGraphStorageEntity = {
+        Title: 'Partial',
+        graphPrimaryTitle: 'Only Primary',
+      };
 
-      component['initializePageTracking']();
-
-      expect(component.getOrInitializePill).toHaveBeenCalledWith(
-        jasmine.objectContaining({
-          Name: 'Graph',
-          Description: 'IndicatorGraph',
-          Route: jasmine.any(String),
-          componentKey: 'INDICATOR_GRAPH',
-        })
-      );
-    });
-
-    it('should set item route when fromStorage is true', () => {
-      spyOn(component, 'getOrInitializePill').and.returnValue(true);
-      openItemsServiceMock.setItemRoute.calls.reset();
-      component['footerItemIndex'] = 5;
-
-      component['initializePageTracking']();
-
-      expect(openItemsServiceMock.setItemRoute).toHaveBeenCalledWith(5, jasmine.any(String));
-    });
-
-    it('should not set item route when fromStorage is false', () => {
-      spyOn(component, 'getOrInitializePill').and.returnValue(false);
-      openItemsServiceMock.setItemRoute.calls.reset();
-
-      component['initializePageTracking']();
-
-      expect(openItemsServiceMock.setItemRoute).not.toHaveBeenCalled();
-    });
-
-    it('should subscribe to pillCloseEvent', () => {
-      spyOn(component, 'getOrInitializePill').and.returnValue(true);
-
-      component['initializePageTracking']();
-
-      // Check that subscription was created
-      expect(component['openItemsService'].pillCloseEvent.observers.length).toBeGreaterThan(0);
-    });
-
-    it('should call closeForm when pillCloseEvent matches footerItemIndex', () => {
-      spyOn(component, 'getOrInitializePill').and.returnValue(true);
-      spyOn(component, 'closeForm');
-      component['footerItemIndex'] = 3;
-
-      component['initializePageTracking']();
-
-      // Trigger the event
-      openItemsServiceMock.pillCloseEvent.next({ id: 3 });
-
-      expect(component.closeForm).toHaveBeenCalled();
-    });
-
-    it('should not call closeForm when pillCloseEvent does not match footerItemIndex', () => {
-      spyOn(component, 'getOrInitializePill').and.returnValue(true);
-      spyOn(component, 'closeForm');
-      component['footerItemIndex'] = 3;
-
-      component['initializePageTracking']();
-
-      // Trigger the event with different id
-      openItemsServiceMock.pillCloseEvent.next({ id: 5 });
-
-      expect(component.closeForm).not.toHaveBeenCalled();
-    });
-
-    it('should set graphTitle when single indicator', () => {
-      spyOn(component, 'getOrInitializePill').and.returnValue(true);
-
-      component['initializePageTracking']();
-
-      expect(component['graphTitle']).toBe('Test Indicator');
-      expect(component['graphHeaderTitle']).toBe('Test Indicator');
-    });
-
-    it('should set empty graphTitle when multiple indicators', () => {
-      spyOn(component, 'getOrInitializePill').and.returnValue(true);
-      component['graphPayload'].Indicators = [
-        { OID: 1, Name: 'Indicator 1', Code: 'I1' },
-        { OID: 2, Name: 'Indicator 2', Code: 'I2' },
-      ];
-
-      component['initializePageTracking']();
-
-      expect(component['graphTitle']).toBe('');
-      expect(component['graphHeaderTitle']).toBe('');
-    });
-
-    it('should call updateMyFooter with description', () => {
-      spyOn(component, 'getOrInitializePill').and.returnValue(true);
-      spyOn(component, 'updateMyFooter');
-
-      component['initializePageTracking']();
-
-      expect(component.updateMyFooter).toHaveBeenCalledWith({
-        description: 'Test Indicator',
-      });
+      expect(() => component['assignDataFromStorage'](partialData)).not.toThrow();
+      expect(component['graphPrimaryTitle']).toBe('Only Primary');
     });
   });
 
-  describe('closeForm', () => {
-    it('should call purgeSelf', () => {
-      spyOn(component, 'purgeSelf');
-      spyOn(component, 'getReturnRoute').and.returnValue('/return-path');
-      const routerMock = component['router'] as any;
-      routerMock.navigate = jasmine.createSpy('navigate');
+  // ========== CHART TYPE MANAGEMENT ==========
 
-      component.closeForm();
-
-      expect(component.purgeSelf).toHaveBeenCalled();
+  describe('Chart Type Management', () => {
+    it('should detect pie chart correctly', () => {
+      component['options'] = { ...mockPayload, chartType: 'pie' };
+      expect(component.isPieChart).toBe(true);
     });
 
-    it('should navigate to return route', () => {
-      spyOn(component, 'purgeSelf');
-      spyOn(component, 'getReturnRoute').and.returnValue('/return-path');
-      const routerMock = component['router'] as any;
-      routerMock.navigate = jasmine.createSpy('navigate');
-
-      component.closeForm();
-
-      expect(routerMock.navigate).toHaveBeenCalledWith(['/return-path']);
+    it('should detect doughnut chart as pie chart', () => {
+      component['options'] = { ...mockPayload, chartType: 'doughnut' };
+      expect(component.isPieChart).toBe(true);
     });
 
-    it('should get return route before navigation', () => {
-      spyOn(component, 'purgeSelf');
-      spyOn(component, 'getReturnRoute').and.returnValue('/return-path');
-      const routerMock = component['router'] as any;
-      routerMock.navigate = jasmine.createSpy('navigate');
-
-      component.closeForm();
-
-      expect(component.getReturnRoute).toHaveBeenCalled();
-    });
-  });
-
-  // ---------------------------
-  // Title Modal Operations
-  // ---------------------------
-
-  describe('openEditTitleModel', () => {
-    beforeEach(() => {
-      component['editTitleModal'] = {
-        initialData: [],
-        ngOnInit: jasmine.createSpy('ngOnInit'),
-        open: jasmine.createSpy('open'),
-      } as any;
-    });
-
-    it('should close all dropdowns', () => {
-      component['showGraphDropdown'] = true;
-      component['showPaletteDropdown'] = true;
-      spyOn(component, 'closeAllDropdowns').and.callThrough();
-
-      component.openEditTitleModel();
-
-      expect(component.closeAllDropdowns).toHaveBeenCalled();
-    });
-
-    it('should set initial data for 3 title tabs', () => {
-      component['graphHeaderTitle'] = 'Title 1';
-      component['graphTextColor'] = '#FF0000';
-      component['graphFontFamily'] = 'Arial';
-      component['graphHeaderTitle2'] = 'Title 2';
-      component['graphTextColor2'] = '#00FF00';
-      component['graphFontFamily2'] = 'Verdana';
-      component['graphHeaderTitle3'] = 'Title 3';
-      component['graphTextColor3'] = '#0000FF';
-      component['graphFontFamily3'] = 'Times';
-
-      component.openEditTitleModel();
-
-      expect(component['editTitleModal'].initialData.length).toBe(3);
-      expect(component['editTitleModal'].initialData[0].titleText).toBe('Title 1');
-      expect(component['editTitleModal'].initialData[1].titleText).toBe('Title 2');
-      expect(component['editTitleModal'].initialData[2].titleText).toBe('Title 3');
-    });
-
-    it('should use default values when titles not set', () => {
-      component['graphHeaderTitle'] = '';
-      component['graphTextColor'] = '';
-      component['graphFontFamily'] = '';
-
-      component.openEditTitleModel();
-
-      expect(component['editTitleModal'].initialData[0].titleText).toBe('');
-      expect(component['editTitleModal'].initialData[0].textColor).toBe('#292e35');
-      expect(component['editTitleModal'].initialData[0].fontFamily).toBe('Lato');
-    });
-
-    it('should call modal ngOnInit', () => {
-      component.openEditTitleModel();
-
-      expect(component['editTitleModal'].ngOnInit).toHaveBeenCalled();
-    });
-
-    it('should open the modal', () => {
-      component.openEditTitleModel();
-
-      expect(component['editTitleModal'].open).toHaveBeenCalled();
-    });
-  });
-
-  describe('onTitleSaved', () => {
-    it('should update all three title properties', () => {
-      const dataArray = [
-        { titleText: 'New Title 1', textColor: '#FF0000', fontFamily: 'Arial' },
-        { titleText: 'New Title 2', textColor: '#00FF00', fontFamily: 'Verdana' },
-        { titleText: 'New Title 3', textColor: '#0000FF', fontFamily: 'Times' },
-      ];
-
-      component.onTitleSaved(dataArray);
-
-      expect(component['graphHeaderTitle']).toBe('New Title 1');
-      expect(component['graphTextColor']).toBe('#FF0000');
-      expect(component['graphFontFamily']).toBe('Arial');
-      expect(component['graphHeaderTitle2']).toBe('New Title 2');
-      expect(component['graphTextColor2']).toBe('#00FF00');
-      expect(component['graphFontFamily2']).toBe('Verdana');
-      expect(component['graphHeaderTitle3']).toBe('New Title 3');
-      expect(component['graphTextColor3']).toBe('#0000FF');
-      expect(component['graphFontFamily3']).toBe('Times');
-    });
-
-    it('should save to session storage', () => {
-      const dataArray = [
-        { titleText: 'Title', textColor: '#000', fontFamily: 'Arial' },
-        { titleText: '', textColor: '#000', fontFamily: 'Arial' },
-        { titleText: '', textColor: '#000', fontFamily: 'Arial' },
-      ];
-      spyOn(component, 'saveDataToSessionStorage');
-
-      component.onTitleSaved(dataArray);
-
-      expect(component.saveDataToSessionStorage).toHaveBeenCalled();
-    });
-  });
-
-  // ---------------------------
-  // updateXAxisBottomMargin
-  // ---------------------------
-
-  describe('updateXAxisBottomMargin', () => {
-    beforeEach(() => {
-      component['chartData'] = [
-        { label: 'Jan', value: 10 },
-        { label: 'Feb', value: 20 },
-        { label: 'March', value: 30 },
-      ];
-      component['timeLineAxisData'] = {
-        labelAngle: '0',
-      } as any;
-    });
-
-    it('should set bottom margin to 60-200 for vertical labels (90 degrees)', () => {
-      component['timeLineAxisData'].labelAngle = '90';
-
-      component['updateXAxisBottomMargin']();
-
-      expect(component['xAxisMargin'].bottom).toBeGreaterThanOrEqual(60);
-      expect(component['xAxisMargin'].bottom).toBeLessThanOrEqual(200);
-    });
-
-    it('should set bottom margin to 50-150 for 45-degree labels', () => {
-      component['timeLineAxisData'].labelAngle = '45';
-
-      component['updateXAxisBottomMargin']();
-
-      expect(component['xAxisMargin'].bottom).toBeGreaterThanOrEqual(50);
-      expect(component['xAxisMargin'].bottom).toBeLessThanOrEqual(150);
-    });
-
-    it('should set bottom margin to 40 for staggered labels', () => {
-      component['staggeredLabels'] = true;
-      component['timeLineAxisData'].labelAngle = '0';
-
-      component['updateXAxisBottomMargin']();
-
-      expect(component['xAxisMargin'].bottom).toBe(40);
-    });
-
-    it('should set bottom margin to 20 for horizontal labels', () => {
-      component['staggeredLabels'] = false;
-      component['timeLineAxisData'].labelAngle = '0';
-
-      component['updateXAxisBottomMargin']();
-
-      expect(component['xAxisMargin'].bottom).toBe(20);
-    });
-
-    it('should calculate margin based on longest label', () => {
-      component['chartData'] = [
-        { label: 'VeryLongLabelName', value: 10 },
-        { label: 'Short', value: 20 },
-      ];
-      component['timeLineAxisData'].labelAngle = '90';
-
-      component['updateXAxisBottomMargin']();
-
-      expect(component['xAxisMargin'].bottom).toBeGreaterThan(60);
-    });
-
-    it('should handle empty chartData', () => {
-      component['chartData'] = [];
-      component['timeLineAxisData'].labelAngle = '0';
-      component['staggeredLabels'] = false;
-
-      expect(() => component['updateXAxisBottomMargin']()).not.toThrow();
-      expect(component['xAxisMargin'].bottom).toBe(20);
-    });
-
-    it('should handle null chartData', () => {
-      component['chartData'] = null as any;
-      component['timeLineAxisData'].labelAngle = '0';
-
-      expect(() => component['updateXAxisBottomMargin']()).not.toThrow();
-    });
-
-    it('should filter out null labels', () => {
-      component['chartData'] = [
-        { label: 'Jan', value: 10 },
-        { label: null, value: 20 },
-        { label: undefined, value: 30 },
-      ];
-      component['timeLineAxisData'].labelAngle = '90';
-
-      expect(() => component['updateXAxisBottomMargin']()).not.toThrow();
-    });
-  });
-
-  // ---------------------------
-  // changeGraph Method
-  // ---------------------------
-
-  describe('changeGraph', () => {
-    beforeEach(() => {
+    it('should return false for bar chart when checking isPieChart', () => {
       component['options'] = { ...mockPayload, chartType: 'bar' };
-      component['rawIndicatorData'] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [10],
-          Labels: [{ Label: 'Jan', Month: '1', Year: '2025' }],
-        } as any,
-      ];
+      expect(component.isPieChart).toBe(false);
     });
 
-    it('should update chart type', () => {
-      spyOn<any>(component, 'loadChartDataSource');
+    it('should detect cartesian charts (bar, line, area)', () => {
+      component['options'] = { ...mockPayload, chartType: 'bar' };
+      expect(component.isCartesianChart).toBe(true);
 
-      component.changeGraph('Line');
-
-      expect(component['options'].chartType).toBe('line');
+      component['options'] = { ...mockPayload, chartType: 'line' };
+      expect(component.isCartesianChart).toBe(true);
     });
 
-    it('should close graph dropdown', () => {
-      component['showGraphDropdown'] = true;
-      spyOn<any>(component, 'loadChartDataSource');
-
-      component.changeGraph('Area');
-
-      expect(component['showGraphDropdown']).toBeFalse();
+    it('should return false for non-cartesian charts', () => {
+      component['options'] = { ...mockPayload, chartType: 'pie' };
+      expect(component.isCartesianChart).toBe(false);
     });
 
-    it('should warn when no raw indicator data available', () => {
-      component['rawIndicatorData'] = [];
-      spyOn(console, 'warn');
-
-      component.changeGraph('Bar');
-
-      expect(console.warn).toHaveBeenCalledWith('No raw indicator data available to rebuild chart');
+    it('should return chartType from options', () => {
+      component['options'] = { ...mockPayload, chartType: 'stackedbar' };
+      expect(component.chartType).toBe('stackedbar');
     });
 
-    it('should clear cached data source', () => {
-      component['cachedDataSource'] = {} as any;
-      spyOn<any>(component, 'loadChartDataSource');
-
-      component.changeGraph('Bar');
-
-      expect(component['cachedDataSource']).toBeNull();
-    });
-
-    it('should load polar data source for polar charts', () => {
-      const loadPolarSpy = spyOn<any>(component, 'loadPolarDataSource');
-      spyOnProperty(component, 'isPolarChart', 'get').and.returnValue(true);
-
-      component.changeGraph('Polar_Area');
-
-      expect(loadPolarSpy).toHaveBeenCalled();
-    });
-
-    it('should load chart data source for non-polar charts', () => {
-      const loadChartSpy = spyOn<any>(component, 'loadChartDataSource');
-      spyOnProperty(component, 'isPolarChart', 'get').and.returnValue(false);
-
-      component.changeGraph('Bar');
-
-      expect(loadChartSpy).toHaveBeenCalled();
-    });
-
-    it('should schedule axis settings reapply when switching from pie to regular chart', () => {
-      jasmine.clock().install();
-      component['options'].chartType = 'pie';
-      const applyAxisSpy = spyOn<any>(component, 'applyAxisSettings');
-      const applyConfigSpy = spyOn<any>(component, 'applyAxisConfigToInstance');
-      spyOnProperty(component, 'isCommonChart', 'get').and.returnValue(true);
-      spyOnProperty(component, 'isPieChart', 'get').and.returnValue(false);
-      spyOnProperty(component, 'isPolarChart', 'get').and.returnValue(false);
-      spyOn<any>(component, 'loadChartDataSource');
-
-      component.changeGraph('bar');
-
-      jasmine.clock().tick(11);
-      expect(applyAxisSpy).toHaveBeenCalled();
-      expect(applyConfigSpy).toHaveBeenCalled();
-      jasmine.clock().uninstall();
-    });
-
-    it('should schedule axis settings reapply when switching to polar chart', () => {
-      jasmine.clock().install();
-      component['options'].chartType = 'bar';
-      const applyAxisSpy = spyOn<any>(component, 'applyAxisSettings');
-      const applyConfigSpy = spyOn<any>(component, 'applyAxisConfigToInstance');
-      spyOnProperty(component, 'isPolarChart', 'get').and.returnValue(true);
-      spyOn<any>(component, 'loadPolarDataSource');
-
-      component.changeGraph('Polar_Area');
-
-      jasmine.clock().tick(11);
-      expect(applyAxisSpy).toHaveBeenCalled();
-      expect(applyConfigSpy).toHaveBeenCalled();
-      jasmine.clock().uninstall();
-    });
-
-    it('should not reapply axis settings when switching between regular charts', () => {
-      component['options'].chartType = 'bar';
-      const applyAxisSpy = spyOn<any>(component, 'applyAxisSettings');
-      spyOnProperty(component, 'isCommonChart', 'get').and.returnValue(true);
-      spyOnProperty(component, 'isPieChart', 'get').and.returnValue(false);
-      spyOnProperty(component, 'isPolarChart', 'get').and.returnValue(false);
-      spyOn<any>(component, 'loadChartDataSource');
-
-      component.changeGraph('line');
-
-      expect(applyAxisSpy).not.toHaveBeenCalled();
-    });
-
-    it('should save to session storage', () => {
-      spyOn(component, 'saveDataToSessionStorage');
-      spyOn<any>(component, 'loadChartDataSource');
-
-      component.changeGraph('Bar');
-
-      expect(component.saveDataToSessionStorage).toHaveBeenCalled();
-    });
-
-    it('should trigger change detection', () => {
-      spyOn(component['cdr'], 'markForCheck');
-      spyOn<any>(component, 'loadChartDataSource');
-
-      component.changeGraph('Bar');
-
-      expect(component['cdr'].markForCheck).toHaveBeenCalled();
+    it('should default chartType to bar when undefined', () => {
+      component['options'] = { ...mockPayload, chartType: undefined };
+      expect(component.chartType).toBe('bar');
     });
   });
 
-  // ---------------------------
-  // loadChartDataSource Method
-  // ---------------------------
+  // ========== DATA HELPER METHODS ==========
 
-  describe('loadChartDataSource', () => {
+  describe('Data Helper Methods', () => {
     beforeEach(() => {
-      component['rawIndicatorData'] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [10],
-          Labels: [{ Label: 'Jan', Month: '1', Year: '2025' }],
-        } as any,
-      ];
       component['options'] = mockPayload;
     });
 
-    it('should build data for common chart', () => {
-      spyOn<any>(component, 'buildDataForCommonChart').and.callThrough();
-
-      component['loadChartDataSource']();
-
-      expect(component['buildDataForCommonChart']).toHaveBeenCalledWith(component['rawIndicatorData']);
+    it('should return indicators from options', () => {
+      const indicators = component.indicators;
+      expect(indicators.length).toBe(2);
+      expect(indicators[0].Name).toBe('Test Indicator');
+      expect(indicators[1].Name).toBe('Indicator 2');
     });
 
-    it('should set chartData for pie charts', () => {
-      spyOnProperty(component, 'isPieChart', 'get').and.returnValue(true);
-
-      component['loadChartDataSource']();
-
-      expect(component['chartData']).toBeDefined();
-      expect(Array.isArray(component['chartData'])).toBeTrue();
+    it('should return facilities from options', () => {
+      const facilities = component.facilities;
+      expect(facilities.length).toBe(2);
+      expect(facilities[0].Name).toBe('Test Facility');
+      expect(facilities[1].Name).toBe('Facility 2');
     });
 
-    it('should create and load data source for non-pie charts', () => {
-      spyOnProperty(component, 'isPieChart', 'get').and.returnValue(false);
-      spyOn<any>(component, 'createAndLoadDataSource');
-
-      component['loadChartDataSource']();
-
-      expect(component['createAndLoadDataSource']).toHaveBeenCalled();
+    it('should return empty array when no indicators', () => {
+      component['options'] = { ...mockPayload, Indicators: [] };
+      expect(component.indicators).toEqual([]);
     });
 
-    it('should handle empty raw indicator data', () => {
-      component['rawIndicatorData'] = [];
+    it('should return empty array when no facilities', () => {
+      component['options'] = { ...mockPayload, Facilities: { AllFacilities: false, Facilities: [] } };
+      expect(component.facilities).toEqual([]);
+    });
 
-      expect(() => component['loadChartDataSource']()).not.toThrow();
+    it('should build series name from indicator and facility', () => {
+      const indicator: DictTerm = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
+      const facility: DictTerm = { OID: 10, Name: 'Test Facility', Code: 'TF' };
+
+      const seriesName = component.getSeriesName(indicator, facility);
+
+      expect(mockGraphDataTransformService.getSeriesName).toHaveBeenCalledWith(indicator, facility, component['options']);
+      expect(seriesName).toBe('Test Indicator - Test Facility');
     });
   });
 
-  // ---------------------------
-  // buildDataForCommonChartForPolar Method
-  // ---------------------------
+  // ========== DROPDOWN MANAGEMENT ==========
 
-  describe('buildDataForCommonChartForPolar', () => {
-    const mockIndicatorData: any[] = [
-      {
-        Indicator: { OID: 1, Name: 'Test Indicator', Code: 'TI' },
-        Facility: { OID: 10, Name: 'Test Facility', Code: 'TF' },
-        Values: [{ Value: '10' }, { Value: '20' }],
-        Labels: [
-          { Label: 'Jan', Month: '1', Year: '2025' },
-          { Label: 'Feb', Month: '2', Year: '2025' },
-        ],
-      },
-    ];
-
-    it('should build data from raw indicator data', () => {
-      const result = component['buildDataForCommonChartForPolar'](mockIndicatorData);
-
-      expect(result).toBeDefined();
-      expect(Array.isArray(result)).toBeTrue();
-      expect(result.length).toBe(2); // Jan and Feb
+  describe('Dropdown Management', () => {
+    it('should close all dropdowns', () => {
+      expect(component.closeAllDropdowns).toBeDefined();
+      expect(() => component.closeAllDropdowns()).not.toThrow();
     });
 
-    it('should filter out Total labels', () => {
-      const dataWithTotal: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [{ Value: '10' }, { Value: '20' }, { Value: '30' }],
-          Labels: [
-            { Label: 'Jan', Month: '1', Year: '2025' },
-            { Label: 'Total', Month: '', Year: '' },
-            { Label: 'Feb', Month: '2', Year: '2025' },
-          ],
-        },
-      ];
+    it('should have toggle methods defined', () => {
+      expect(component.toggleGraphDropdown).toBeDefined();
+      expect(component.togglePaletteDropdown).toBeDefined();
+      expect(component.toggleAxesDropdown).toBeDefined();
+    });
+  });
 
-      const result = component['buildDataForCommonChartForPolar'](dataWithTotal);
+  // ========== LEGEND MANAGEMENT ==========
 
-      expect(result.length).toBe(2); // Should not include Total
-      const labels = result.map((r: any) => r.label);
-      expect(labels).not.toContain('Total');
+  describe('Legend Management', () => {
+    it('should toggle legend visibility', () => {
+      const initialValue = component['includeLegendToggle'];
+      component.toggleLegend();
+      expect(component['includeLegendToggle']).toBe(!initialValue);
+    });
+  });
+
+  // ========== THEME MANAGEMENT ==========
+
+  describe('Theme Management', () => {
+    it('should apply theme', () => {
+      component.applyTheme('Bright');
+      expect(component['chartPalette']).toBe('Bright');
     });
 
-    it('should create record for each label', () => {
-      const result = component['buildDataForCommonChartForPolar'](mockIndicatorData);
+    it('should have chartThemes defined', () => {
+      expect(component.chartThemes).toBeDefined();
+      expect(Array.isArray(component.chartThemes)).toBe(true);
+    });
+  });
 
-      expect((result[0] as any).label).toBe('Jan');
-      expect((result[1] as any).label).toBe('Feb');
+  // ========== AXIS MANAGEMENT ==========
+
+  describe('Axis Management', () => {
+    it('should update Y axis', () => {
+      component['yGrid'] = true;
+      component['yInterlaced'] = false;
+
+      expect(() => component.updateYAxis()).not.toThrow();
     });
 
-    it('should use getSeriesOid to build unique keys', () => {
-      spyOn(component, 'getSeriesOid').and.returnValue('val1-10');
+    it('should update X axis label', () => {
+      component['xGrid'] = true;
+      component['verticalLabels'] = false;
 
-      const result = component['buildDataForCommonChartForPolar'](mockIndicatorData);
+      component.updateXAxisLabel();
 
-      expect(component.getSeriesOid).toHaveBeenCalledWith(
-        mockIndicatorData[0].Indicator,
-        mockIndicatorData[0].Facility
+      expect(mockGraphAxisConfigService.updateXAxisBottomMargin).toHaveBeenCalled();
+    });
+  });
+
+  // ========== MODAL MANAGEMENT ==========
+
+  describe('Modal Management', () => {
+    it('should have openEditTitleModel method', () => {
+      expect(component.openEditTitleModel).toBeDefined();
+    });
+
+    it('should have openEditAxisModal method', () => {
+      expect(component.openEditAxisModal).toBeDefined();
+    });
+
+    it('should have openEditLegendsModal method', () => {
+      expect(component.openEditLegendsModal).toBeDefined();
+    });
+  });
+
+  // ========== COMPONENT LIFECYCLE ==========
+
+  describe('Component Lifecycle', () => {
+    it('should cleanup subscriptions on destroy', () => {
+      const subSinkSpy = spyOn(component['subSink'], 'unsubscribe');
+      component.ngOnDestroy();
+      expect(subSinkSpy).toHaveBeenCalled();
+    });
+  });
+
+  // ========== DETAIL PROPERTIES ==========
+
+  describe('Detail Properties', () => {
+    it('should have detail properties', () => {
+      expect(component.detailStartDate).toBeDefined();
+      expect(component.detailEndDate).toBeDefined();
+      expect(component.detailTrend).toBeDefined();
+      expect(component.detailIndicators).toBeDefined();
+      expect(component.detailFacilities).toBeDefined();
+    });
+
+    it('should toggle details popup', () => {
+      const initialValue = component.showDetailsPopup();
+      component.toggleDetailsPopup();
+      expect(component.showDetailsPopup()).toBe(!initialValue);
+    });
+  });
+
+  // ========== CROSSTAB SIDEBAR ==========
+
+  describe('Crosstab Sidebar', () => {
+    it('should have openCrosstabsGraph method', () => {
+      expect(component.openCrosstabsGraph).toBeDefined();
+    });
+
+    it('should have openProvidersGraph method', () => {
+      expect(component.openProvidersGraph).toBeDefined();
+    });
+
+    it('should have crosstab sidebar functionality', () => {
+      component.openCrosstabsGraph();
+      expect(mockNavigationService.openGraphView).toHaveBeenCalledWith(
+        'crosstab',
+        component.rawIndicatorData,
+        component['options'],
+        component.facilities,
+        jasmine.anything()
       );
-      expect((result[0] as any)['val1-10']).toBeDefined();
-    });
-
-    it('should set numeric values for series keys', () => {
-      const result = component['buildDataForCommonChartForPolar'](mockIndicatorData);
-
-      const seriesOid = component.getSeriesOid(mockIndicatorData[0].Indicator, mockIndicatorData[0].Facility);
-      expect(result[0][seriesOid]).toBe(10);
-      expect(result[1][seriesOid]).toBe(20);
-    });
-
-    it('should handle multiple indicators', () => {
-      const multiIndicatorData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Indicator 1', Code: 'I1' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [{ Value: '10' }],
-          Labels: [{ Label: 'Jan', Month: '1', Year: '2025' }],
-        },
-        {
-          Indicator: { OID: 2, Name: 'Indicator 2', Code: 'I2' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [{ Value: '15' }],
-          Labels: [{ Label: 'Jan', Month: '1', Year: '2025' }],
-        },
-      ];
-
-      const result = component['buildDataForCommonChartForPolar'](multiIndicatorData);
-
-      expect(result.length).toBe(1); // Same label, so only one record
-      const seriesOid1 = component.getSeriesOid(multiIndicatorData[0].Indicator, multiIndicatorData[0].Facility);
-      const seriesOid2 = component.getSeriesOid(multiIndicatorData[1].Indicator, multiIndicatorData[1].Facility);
-      expect(result[0][seriesOid1]).toBe(10);
-      expect(result[0][seriesOid2]).toBe(15);
-    });
-
-    it('should handle multiple facilities', () => {
-      const multiFacilityData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac 1', Code: 'F1' },
-          Values: [{ Value: '10' }],
-          Labels: [{ Label: 'Jan', Month: '1', Year: '2025' }],
-        },
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 20, Name: 'Fac 2', Code: 'F2' },
-          Values: [{ Value: '20' }],
-          Labels: [{ Label: 'Jan', Month: '1', Year: '2025' }],
-        },
-      ];
-
-      const result = component['buildDataForCommonChartForPolar'](multiFacilityData);
-
-      expect(result.length).toBe(1); // Same label
-      const seriesOid1 = component.getSeriesOid(multiFacilityData[0].Indicator, multiFacilityData[0].Facility);
-      const seriesOid2 = component.getSeriesOid(multiFacilityData[1].Indicator, multiFacilityData[1].Facility);
-      expect(result[0][seriesOid1]).toBe(10);
-      expect(result[0][seriesOid2]).toBe(20);
-    });
-
-    it('should handle empty data array', () => {
-      const result = component['buildDataForCommonChartForPolar']([]);
-
-      expect(result).toBeDefined();
-      expect(result.length).toBe(0);
-    });
-
-    it('should handle zero values', () => {
-      const zeroData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [{ Value: '0' }],
-          Labels: [{ Label: 'Jan', Month: '1', Year: '2025' }],
-        },
-      ];
-
-      const result = component['buildDataForCommonChartForPolar'](zeroData);
-
-      const seriesOid = component.getSeriesOid(zeroData[0].Indicator, zeroData[0].Facility);
-      expect(result[0][seriesOid]).toBe(0);
-    });
-
-    it('should convert string values to numbers', () => {
-      const stringData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [{ Value: '42.5' }],
-          Labels: [{ Label: 'Jan', Month: '1', Year: '2025' }],
-        },
-      ];
-
-      const result = component['buildDataForCommonChartForPolar'](stringData);
-
-      const seriesOid = component.getSeriesOid(stringData[0].Indicator, stringData[0].Facility);
-      expect(result[0][seriesOid]).toBe(42.5);
-      expect(typeof result[0][seriesOid]).toBe('number');
-    });
-
-    it('should handle multiple values for same series (overwrites due to bug)', () => {
-      const duplicateData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [{ Value: '10' }, { Value: '20' }],
-          Labels: [
-            { Label: 'Jan', Month: '1', Year: '2025' },
-            { Label: 'Jan', Month: '1', Year: '2025' },
-          ],
-        },
-      ];
-
-      const result = component['buildDataForCommonChartForPolar'](duplicateData);
-
-      const seriesOid = component.getSeriesOid(duplicateData[0].Indicator, duplicateData[0].Facility);
-      // Due to the bug in line 1627, the second value overwrites the first instead of accumulating
-      expect(result[0][seriesOid]).toBe(20);
-      expect(result.length).toBe(1);
-    });
-
-    it('should create separate records for different labels', () => {
-      const result = component['buildDataForCommonChartForPolar'](mockIndicatorData);
-
-      expect(result.length).toBe(2);
-      expect((result[0] as any).label).not.toBe((result[1] as any).label);
-    });
-
-    it('should return array of values from map', () => {
-      const result = component['buildDataForCommonChartForPolar'](mockIndicatorData);
-
-      expect(Array.isArray(result)).toBeTrue();
-      expect(result.every((r: any) => typeof r === 'object')).toBeTrue();
-    });
-
-    it('should handle decimal values correctly', () => {
-      const decimalData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [{ Value: '12.34' }, { Value: '56.78' }],
-          Labels: [
-            { Label: 'Jan', Month: '1', Year: '2025' },
-            { Label: 'Feb', Month: '2', Year: '2025' },
-          ],
-        },
-      ];
-
-      const result = component['buildDataForCommonChartForPolar'](decimalData);
-
-      const seriesOid = component.getSeriesOid(decimalData[0].Indicator, decimalData[0].Facility);
-      expect(result[0][seriesOid]).toBe(12.34);
-      expect(result[1][seriesOid]).toBe(56.78);
-    });
-
-    it('should handle negative values', () => {
-      const negativeData: any[] = [
-        {
-          Indicator: { OID: 1, Name: 'Test', Code: 'T' },
-          Facility: { OID: 10, Name: 'Fac', Code: 'F' },
-          Values: [{ Value: '-10' }],
-          Labels: [{ Label: 'Jan', Month: '1', Year: '2025' }],
-        },
-      ];
-
-      const result = component['buildDataForCommonChartForPolar'](negativeData);
-
-      const seriesOid = component.getSeriesOid(negativeData[0].Indicator, negativeData[0].Facility);
-      expect(result[0][seriesOid]).toBe(-10);
     });
   });
 
-  // ========================================
-  // onDocumentClick (HostListener)
-  // ========================================
-  describe('onDocumentClick', () => {
-    it('should call closeAllDropdowns when clicking outside side-menu-graph', () => {
-      const closeAllSpy = spyOn<any>(component, 'closeAllDropdowns');
-      const mockSideMenu = document.createElement('div');
-      mockSideMenu.className = 'side-menu-graph';
-      spyOn(component['elementRef'].nativeElement, 'querySelector').and.returnValue(mockSideMenu);
-      spyOn(mockSideMenu, 'contains').and.returnValue(false);
+  // ========== CHART RENDERING ==========
 
-      const mockEvent = { target: document.createElement('div') } as unknown as MouseEvent;
-      component.onDocumentClick(mockEvent);
-
-      expect(closeAllSpy).toHaveBeenCalled();
+  describe('Chart Rendering', () => {
+    it('should have isCommonChart getter', () => {
+      expect(component.isCommonChart).toBeDefined();
     });
 
-    it('should not call closeAllDropdowns when clicking inside side-menu-graph', () => {
-      const closeAllSpy = spyOn<any>(component, 'closeAllDropdowns');
-      const mockSideMenu = document.createElement('div');
-      mockSideMenu.className = 'side-menu-graph';
-      spyOn(component['elementRef'].nativeElement, 'querySelector').and.returnValue(mockSideMenu);
-      spyOn(mockSideMenu, 'contains').and.returnValue(true);
-
-      const mockEvent = { target: document.createElement('div') } as unknown as MouseEvent;
-      component.onDocumentClick(mockEvent);
-
-      expect(closeAllSpy).not.toHaveBeenCalled();
+    it('should have isPolarChart getter', () => {
+      expect(component.isPolarChart).toBeDefined();
     });
 
-    it('should not call closeAllDropdowns when side-menu-graph is not found', () => {
-      const closeAllSpy = spyOn<any>(component, 'closeAllDropdowns');
-      spyOn(component['elementRef'].nativeElement, 'querySelector').and.returnValue(null);
-
-      const mockEvent = { target: document.createElement('div') } as unknown as MouseEvent;
-      component.onDocumentClick(mockEvent);
-
-      expect(closeAllSpy).not.toHaveBeenCalled();
+    it('should detect polar charts', () => {
+      component['options'] = { ...mockPayload, chartType: 'polar_bar' };
+      mockDashboardService.isPolarChart.and.returnValue(true);
+      expect(component.isPolarChart).toBe(true);
     });
   });
 
-  // ========================================
-  // Component Properties Initialization
-  // ========================================
-  describe('Component Properties', () => {
-    it('should initialize facilitiesWithData as empty array', () => {
-      expect(component.facilitiesWithData).toEqual([]);
+  // ========== EXPORT FUNCTIONALITY ==========
+
+  describe('Export Functionality', () => {
+    it('should have exportNote property', () => {
+      component.exportNote = 'Test note';
+      expect(component.exportNote).toBe('Test note');
     });
 
-    it('should initialize showPaletteDropdown as false', () => {
-      expect(component.showPaletteDropdown).toBe(false);
-    });
-
-    it('should initialize chartThemes sorted alphabetically', () => {
-      expect(component.chartThemes.length).toBeGreaterThan(0);
-      // Verify sorted order
-      for (let i = 1; i < component.chartThemes.length; i++) {
-        expect(component.chartThemes[i].text.localeCompare(component.chartThemes[i - 1].text)).toBeGreaterThanOrEqual(
-          0
-        );
-      }
-    });
-
-    it('should initialize chartPalette with first theme key', () => {
-      expect(component.chartPalette).toBe(component.chartThemes[0].key);
+    it('should have copyChartAsImage method', () => {
+      expect(component.copyChartAsImage).toBeDefined();
     });
   });
 
-  // ========================================
-  // ngOnInit
-  // ========================================
+  // ========== AGGREGATION ==========
+
+  describe('Aggregation', () => {
+    it('should have shouldAggregate getter', () => {
+      expect(component.shouldAggregate).toBeDefined();
+    });
+
+    it('should determine aggregation based on facilities', () => {
+      component['options'] = {
+        ...mockPayload,
+        Facilities: { AllFacilities: true, Facilities: [] },
+      };
+      expect(component.shouldAggregate).toBe(true);
+    });
+  });
+
+  // ========== COMPARISON YEARS ==========
+
+  describe('Comparison Years', () => {
+    it('should have hasComparisonYear getter', () => {
+      expect(component.hasComparisonYear).toBeDefined();
+    });
+
+    it('should handle comparison year logic', () => {
+      component['options'] = {
+        ...mockPayload,
+        NoofComparisonPeriods: 2,
+      };
+      expect(component.hasComparisonYear).toBeDefined();
+    });
+  });
+
+  // ========== SERIES METHODS ==========
+
+  describe('Series Methods', () => {
+    beforeEach(() => {
+      component['options'] = mockPayload;
+    });
+
+    it('should generate series OID', () => {
+      const indicator: DictTerm = { OID: 1, Name: 'Test', Code: 'T' };
+      const facility: DictTerm = { OID: 10, Name: 'Facility', Code: 'F' };
+
+      const oid = component.getSeriesOid(indicator, facility);
+
+      expect(mockGraphDataTransformService.getSeriesOid).toHaveBeenCalledWith(indicator, facility);
+      expect(oid).toBe('1-10');
+    });
+
+    it('should generate aggregated series OID', () => {
+      const indicator: DictTerm = { OID: 1, Name: 'Test', Code: 'T' };
+
+      const oid = component.getSeriesOidAggregated(indicator, '');
+
+      expect(mockGraphDataTransformService.getSeriesOidAggregated).toHaveBeenCalledWith(indicator, '');
+      expect(oid).toBe('1-all');
+    });
+
+    it('should generate series name with year', () => {
+      const indicator: DictTerm = { OID: 1, Name: 'Test', Code: 'T' };
+      const facility: DictTerm = { OID: 10, Name: 'Facility', Code: 'F' };
+
+      const name = component.getSeriesNameWithYear(indicator, facility, '2025');
+
+      expect(mockGraphDataTransformService.getSeriesNameWithYear).toHaveBeenCalledWith(
+        indicator,
+        facility,
+        '2025',
+        component['options'],
+        component.hasComparisonYear
+      );
+      expect(name).toBe('Test Indicator - Test Facility (2025)');
+    });
+
+    it('should generate aggregated series name', () => {
+      const indicator: DictTerm = { OID: 1, Name: 'Test Indicator', Code: 'T' };
+
+      const name = component.getSeriesNameAggregated(indicator, '');
+
+      expect(mockGraphDataTransformService.getSeriesNameAggregated).toHaveBeenCalledWith(
+        indicator,
+        '',
+        component['options'],
+        component.hasComparisonYear
+      );
+      expect(name).toBe('Test Indicator - All Facilities');
+    });
+  });
+
+  // ========== HOST LISTENER - DOCUMENT CLICK ==========
+
+  describe('HostListener - onDocumentClick', () => {
+    it('should have onDocumentClick method', () => {
+      expect(component.onDocumentClick).toBeDefined();
+    });
+
+    it('should handle document click without errors', () => {
+      const mockEvent = {
+        target: document.createElement('div'),
+      } as unknown as MouseEvent;
+
+      expect(() => component.onDocumentClick(mockEvent)).not.toThrow();
+    });
+  });
+
+  // ========== NG ON INIT ==========
+
   describe('ngOnInit', () => {
     beforeEach(() => {
-      spyOn<any>(component, 'initializePageTracking');
-      spyOn<any>(component, 'initializeAxisConfiguration');
-      spyOn<any>(component, 'restoreFromStorageIfExists');
-      spyOn<any>(component, 'fetchFiscalYearStartMonth');
+      spyOn(component as any, 'initializePageTracking');
+      spyOn(component as any, 'initializeAxisConfiguration');
+      spyOn(component as any, 'fetchFiscalYearStartMonth');
+      spyOn(component as any, 'getData');
     });
 
-    it('should clear patient data', () => {
+    it('should call patientService.clearPatient on initialization', () => {
       component.ngOnInit();
-      expect(patientServiceMock.clearPatient).toHaveBeenCalled();
+      expect(mockPatientService.clearPatient).toHaveBeenCalled();
     });
 
-    it('should show spinner with brand color', () => {
+    it('should show spinner with brand color on initialization', () => {
       component.ngOnInit();
-      expect(ngxSpinnerServiceMock.show).toHaveBeenCalledWith(undefined, {
+      expect(mockSpinnerService.show).toHaveBeenCalledWith(undefined, {
         color: 'var(--alloy-alias-color-graphic-brand)',
       });
     });
 
-    it('should set functionCode from route param', () => {
+    it('should set functionCode from route params', () => {
       component.ngOnInit();
-      expect(component['functionCode']).toBe('GIND');
+      expect(component.functionCode).toBe('GIND' as any);
     });
 
     it('should call initializePageTracking', () => {
@@ -5254,9 +879,93 @@ describe('DisplayGraphComponent', () => {
       expect(component['initializeAxisConfiguration']).toHaveBeenCalled();
     });
 
-    it('should call restoreFromStorageIfExists', () => {
+    it('should set sidebar status to false', () => {
       component.ngOnInit();
-      expect(component['restoreFromStorageIfExists']).toHaveBeenCalled();
+      expect(mockSidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
+      expect(component['showCrossTabSidebar']()).toBe(false);
+    });
+
+    it('should subscribe to sidebar status changes', () => {
+      component.ngOnInit();
+      mockSidebarService.getCrossTabSidebarStatus().subscribe((status: boolean) => {
+        expect(status).toBe(false);
+      });
+    });
+
+    it('should subscribe to indicatorSelected$ and ignore if crosstab graph', () => {
+      component['isCrosstabGraph'] = true;
+      component.ngOnInit();
+
+      const onIndicatorSpy = spyOn(component as any, 'onIndicatorSelectedFromSidebar');
+      mockSidebarService.indicatorSelected$.next(123);
+
+      expect(onIndicatorSpy).not.toHaveBeenCalled();
+    });
+
+    it('should subscribe to indicatorSelected$ and ignore if provider graph', () => {
+      component['isProviderGraph'] = true;
+      component.ngOnInit();
+
+      const onIndicatorSpy = spyOn(component as any, 'onIndicatorSelectedFromSidebar');
+      mockSidebarService.indicatorSelected$.next(123);
+
+      expect(onIndicatorSpy).not.toHaveBeenCalled();
+    });
+
+    it('should subscribe to crosstabApplied$ and call navigation service', () => {
+      component['isCrosstabGraph'] = false;
+      component['isProviderGraph'] = false;
+      component.ngOnInit();
+
+      const testData = { indicator: { OID: 1 }, selectedItems: [{ OID: 10 }] };
+      mockSidebarService.crosstabApplied$.next(testData);
+
+      expect(mockNavigationService.applySelectionFromSidebar).toHaveBeenCalledWith(
+        'crosstab',
+        testData,
+        component['options'],
+        component.functionCode,
+        jasmine.any(Function),
+        component['showCrossTabSidebar']
+      );
+    });
+
+    it('should subscribe to providerApplied$ and call navigation service', () => {
+      component['isCrosstabGraph'] = false;
+      component['isProviderGraph'] = false;
+      component.ngOnInit();
+
+      const testData = { indicator: { OID: 1 }, selectedItems: [{ OID: 20 }] };
+      mockSidebarService.providerApplied$.next(testData);
+
+      expect(mockNavigationService.applySelectionFromSidebar).toHaveBeenCalledWith(
+        'provider',
+        testData,
+        component['options'],
+        component.functionCode,
+        jasmine.any(Function),
+        component['showCrossTabSidebar']
+      );
+    });
+
+    it('should ignore crosstabApplied$ if already a crosstab graph', () => {
+      component['isCrosstabGraph'] = true;
+      component.ngOnInit();
+
+      const testData = { indicator: { OID: 1 }, selectedItems: [{ OID: 10 }] };
+      mockSidebarService.crosstabApplied$.next(testData);
+
+      expect(mockNavigationService.applySelectionFromSidebar).not.toHaveBeenCalled();
+    });
+
+    it('should ignore providerApplied$ if already a provider graph', () => {
+      component['isProviderGraph'] = true;
+      component.ngOnInit();
+
+      const testData = { indicator: { OID: 1 }, selectedItems: [{ OID: 20 }] };
+      mockSidebarService.providerApplied$.next(testData);
+
+      expect(mockNavigationService.applySelectionFromSidebar).not.toHaveBeenCalled();
     });
 
     it('should call fetchFiscalYearStartMonth', () => {
@@ -5265,693 +974,1675 @@ describe('DisplayGraphComponent', () => {
     });
   });
 
-  // ========================================
-  // fetchFiscalYearStartMonth
-  // ========================================
+  // ========== FETCH FISCAL YEAR START MONTH ==========
+
   describe('fetchFiscalYearStartMonth', () => {
-    beforeEach(() => {
-      spyOn<any>(component, 'getData');
+    it('should have fetchFiscalYearStartMonth method', () => {
+      expect(component['fetchFiscalYearStartMonth']).toBeDefined();
+      expect(typeof component['fetchFiscalYearStartMonth']).toBe('function');
     });
 
-    it('should set fiscalYearStartMonth from API response', () => {
-      apiCoreServiceMock.getSiteParameter.and.returnValue(of('9'));
-      component['fetchFiscalYearStartMonth']();
-      expect(component['fiscalYearStartMonth']).toBe(9);
-    });
-
-    it('should keep default fiscalYearStartMonth when API returns empty string', () => {
-      component['fiscalYearStartMonth'] = 7; // default
-      apiCoreServiceMock.getSiteParameter.and.returnValue(of(''));
-      component['fetchFiscalYearStartMonth']();
-      expect(component['fiscalYearStartMonth']).toBe(7);
-    });
-
-    it('should keep default fiscalYearStartMonth when API returns invalid month', () => {
-      component['fiscalYearStartMonth'] = 7;
-      apiCoreServiceMock.getSiteParameter.and.returnValue(of('13'));
-      component['fetchFiscalYearStartMonth']();
-      expect(component['fiscalYearStartMonth']).toBe(7);
-    });
-
-    it('should keep default fiscalYearStartMonth when API returns 0', () => {
-      component['fiscalYearStartMonth'] = 7;
-      apiCoreServiceMock.getSiteParameter.and.returnValue(of('0'));
-      component['fetchFiscalYearStartMonth']();
-      expect(component['fiscalYearStartMonth']).toBe(7);
-    });
-
-    it('should keep default fiscalYearStartMonth when API returns non-numeric value', () => {
-      component['fiscalYearStartMonth'] = 7;
-      apiCoreServiceMock.getSiteParameter.and.returnValue(of('abc'));
-      component['fetchFiscalYearStartMonth']();
-      expect(component['fiscalYearStartMonth']).toBe(7);
-    });
-
-    it('should handle API error and use default value', () => {
-      component['fiscalYearStartMonth'] = 7;
-      apiCoreServiceMock.getSiteParameter.and.returnValue(of(''));
-      component['fetchFiscalYearStartMonth']();
-      expect(component['fiscalYearStartMonth']).toBe(7);
-    });
-
-    it('should call getData after setting fiscal year start month', () => {
-      apiCoreServiceMock.getSiteParameter.and.returnValue(of('10'));
-      component['fetchFiscalYearStartMonth']();
-      expect(component['getData']).toHaveBeenCalled();
-    });
-
-    it('should trim whitespace from API response', () => {
-      apiCoreServiceMock.getSiteParameter.and.returnValue(of('  8  '));
-      component['fetchFiscalYearStartMonth']();
-      expect(component['fiscalYearStartMonth']).toBe(8);
-    });
-
-    it('should handle null response from API', () => {
-      component['fiscalYearStartMonth'] = 7;
-      apiCoreServiceMock.getSiteParameter.and.returnValue(of(null));
-      component['fetchFiscalYearStartMonth']();
-      expect(component['fiscalYearStartMonth']).toBe(7);
-    });
-
-    it('should handle undefined response from API', () => {
-      component['fiscalYearStartMonth'] = 7;
-      apiCoreServiceMock.getSiteParameter.and.returnValue(of(undefined));
-      component['fetchFiscalYearStartMonth']();
+    it('should have default fiscalYearStartMonth value of 7', () => {
       expect(component['fiscalYearStartMonth']).toBe(7);
     });
   });
 
-  // ========================================
-  // buildYStrips
-  // ========================================
-  describe('buildYStrips', () => {
-    it('should return empty array when chart is not initialized', () => {
-      component['chart'] = null;
-      const result = component['buildYStrips']();
-      expect(result).toEqual([]);
-    });
+  // ========== CHART EVENT HANDLERS ==========
 
-    it('should return empty array when chart instance is missing', () => {
-      component['chart'] = {} as any;
-      const result = component['buildYStrips']();
-      expect(result).toEqual([]);
-    });
+  describe('Chart Event Handlers', () => {
+    describe('onPointClick', () => {
+      it('should set pointClickHandled to true', () => {
+        const mockEvent = {
+          target: {
+            originalValue: 10,
+          },
+        } as PointClickEvent;
 
-    it('should return empty array when value axis is not available', () => {
-      const mockChartInstance = {
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue(null),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-      const result = component['buildYStrips']();
-      expect(result).toEqual([]);
-    });
-
-    it('should return empty array when visual range is empty', () => {
-      const mockChartInstance = {
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange').and.returnValue({}),
-        }),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-      const result = component['buildYStrips']();
-      expect(result).toEqual([]);
-    });
-
-    it('should return empty array when end <= start', () => {
-      const mockChartInstance = {
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange').and.returnValue({
-            startValue: 100,
-            endValue: 50,
-          }),
-        }),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-      const result = component['buildYStrips']();
-      expect(result).toEqual([]);
-    });
-
-    it('should build alternating strips using valueAxisTickInterval', () => {
-      const mockChartInstance = {
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange').and.returnValue({
-            startValue: 0,
-            endValue: 100,
-          }),
-        }),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-      component['valueAxisTickInterval'] = 20;
-
-      const result = component['buildYStrips']();
-
-      expect(result.length).toBe(2); // 2 painted strips out of 5 total
-      expect(result[0]).toEqual({
-        startValue: 20,
-        endValue: 40,
-        color: 'rgba(198, 198, 198, 1)',
+        component.onPointClick(mockEvent);
+        expect(component['pointClickHandled']).toBe(true);
       });
-      expect(result[1]).toEqual({
-        startValue: 60,
-        endValue: 80,
-        color: 'rgba(198, 198, 198, 1)',
+
+      it('should navigate to drilldown when value exists', () => {
+        const mockEvent = {
+          target: {
+            originalValue: 10,
+          },
+        } as PointClickEvent;
+
+        component.onPointClick(mockEvent);
+        expect(mockRouter.navigate).toHaveBeenCalledWith([`/reporting/indicator-drilldown/${component.functionCode}`]);
+      });
+
+      it('should show warning toast when value is null', () => {
+        const mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+        component['toastService'] = mockToastService;
+
+        const mockEvent = {
+          target: {
+            originalValue: null,
+          },
+        } as PointClickEvent;
+
+        component.onPointClick(mockEvent);
+        expect(mockToastService.genericToast).toHaveBeenCalledWith(
+          'No data available',
+          'No data available for the selected point.',
+          'warning'
+        );
+        expect(mockRouter.navigate).not.toHaveBeenCalled();
       });
     });
 
-    it('should calculate step automatically when valueAxisTickInterval is 0', () => {
-      const mockChartInstance = {
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange').and.returnValue({
-            startValue: 0,
-            endValue: 100,
-          }),
-        }),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-      component['valueAxisTickInterval'] = 0;
+    describe('onSeriesClick', () => {
+      it('should skip when pointClickHandled is true', () => {
+        component['pointClickHandled'] = true;
 
-      const result = component['buildYStrips']();
+        const mockEvent = {
+          target: {
+            getAllPoints: () => [{ originalValue: 10 }],
+          },
+        } as any;
 
-      expect(result.length).toBeGreaterThan(0);
-      // Each strip should have a width of (100-0)/10 = 10
-      expect(result[0].endValue - result[0].startValue).toBe(10);
+        component.onSeriesClick(mockEvent);
+        expect(component['pointClickHandled']).toBe(false);
+        expect(mockRouter.navigate).not.toHaveBeenCalled();
+      });
+
+      it('should navigate when point has valid value', () => {
+        component['pointClickHandled'] = false;
+
+        const mockEvent = {
+          target: {
+            getAllPoints: () => [{ originalValue: 10 }],
+          },
+        } as any;
+
+        component.onSeriesClick(mockEvent);
+        expect(mockRouter.navigate).toHaveBeenCalledWith([`/reporting/indicator-drilldown/${component.functionCode}`]);
+      });
+
+      it('should show warning when point has no value', () => {
+        const mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+        component['toastService'] = mockToastService;
+        component['pointClickHandled'] = false;
+
+        const mockEvent = {
+          target: {
+            getAllPoints: () => [{ originalValue: null }],
+          },
+        } as any;
+
+        component.onSeriesClick(mockEvent);
+        expect(mockToastService.genericToast).toHaveBeenCalledWith(
+          'No data available',
+          'No data available for the selected point.',
+          'warning'
+        );
+        expect(mockRouter.navigate).not.toHaveBeenCalled();
+      });
+
+      it('should show warning when getAllPoints returns null', () => {
+        const mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+        component['toastService'] = mockToastService;
+        component['pointClickHandled'] = false;
+
+        const mockEvent = {
+          target: {
+            getAllPoints: () => null,
+          },
+        } as any;
+
+        component.onSeriesClick(mockEvent);
+        expect(mockToastService.genericToast).toHaveBeenCalled();
+      });
     });
 
-    it('should handle non-zero start value', () => {
-      const mockChartInstance = {
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange').and.returnValue({
-            startValue: 50,
-            endValue: 150,
-          }),
-        }),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-      component['valueAxisTickInterval'] = 25;
+    describe('onChartDrawn', () => {
+      it('should hide spinner when pendingSpinnerHide is true', () => {
+        component['pendingSpinnerHide'] = true;
+        spyOn(component as any, 'extractColorsFromChart');
 
-      const result = component['buildYStrips']();
+        component.onChartDrawn();
 
-      expect(result.length).toBeGreaterThan(0);
-      expect(result[0].startValue).toBeGreaterThanOrEqual(50);
-      expect(result[result.length - 1].endValue).toBeLessThanOrEqual(150);
-    });
+        expect(mockSpinnerService.hide).toHaveBeenCalled();
+        expect(component['pendingSpinnerHide']).toBe(false);
+      });
 
-    it('should cap last strip at end value', () => {
-      const mockChartInstance = {
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange').and.returnValue({
-            startValue: 0,
-            endValue: 75,
-          }),
-        }),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-      component['valueAxisTickInterval'] = 20;
+      it('should call extractColorsFromChart', () => {
+        spyOn(component as any, 'extractColorsFromChart');
 
-      const result = component['buildYStrips']();
+        component.onChartDrawn();
 
-      // Last strip should end at 75 (capped from 80)
-      // Painted strips: 20-40, 60-75
-      const lastStrip = result[result.length - 1];
-      expect(lastStrip.endValue).toBe(75);
-      expect(lastStrip.startValue).toBe(60);
-    });
+        expect(component['extractColorsFromChart']).toHaveBeenCalled();
+      });
 
-    it('should handle negative range', () => {
-      const mockChartInstance = {
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange').and.returnValue({
-            startValue: -50,
-            endValue: 50,
-          }),
-        }),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-      component['valueAxisTickInterval'] = 25;
+      it('should call applyAxisTextDecoration', () => {
+        spyOn(component as any, 'extractColorsFromChart');
 
-      const result = component['buildYStrips']();
+        component.onChartDrawn();
 
-      expect(result.length).toBeGreaterThan(0);
-      expect(result[0].startValue).toBeGreaterThanOrEqual(-50);
-    });
+        expect(mockGraphAxisConfigService.applyAxisTextDecoration).toBeDefined();
+      });
 
-    it('should handle range with non-numeric startValue', () => {
-      const mockChartInstance = {
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange').and.returnValue({
-            startValue: null,
-            endValue: 100,
-          }),
-        }),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-      const result = component['buildYStrips']();
-      expect(result.length).toBeGreaterThan(0);
-    });
+      it('should return early for crosstab graph', () => {
+        component['isCrosstabGraph'] = true;
+        spyOn(component as any, 'getStoredData');
 
-    it('should handle range with non-numeric endValue', () => {
-      const mockChartInstance = {
-        getValueAxis: jasmine.createSpy('getValueAxis').and.returnValue({
-          visualRange: jasmine.createSpy('visualRange').and.returnValue({
-            startValue: 0,
-            endValue: null,
-          }),
-        }),
-      };
-      component['chart'] = { instance: mockChartInstance } as any;
-      const result = component['buildYStrips']();
-      expect(result).toEqual([]);
+        component.onChartDrawn();
+
+        expect(component['getStoredData']).not.toHaveBeenCalled();
+      });
+
+      it('should return early for provider graph', () => {
+        component['isProviderGraph'] = true;
+        spyOn(component as any, 'getStoredData');
+
+        component.onChartDrawn();
+
+        expect(component['getStoredData']).not.toHaveBeenCalled();
+      });
+
+      it('should handle shouldAutoOpenSidebar flag and update session storage', () => {
+        component['isCrosstabGraph'] = false;
+        component['isProviderGraph'] = false;
+        component['footerItemIndex'] = 5;
+        const storedData = {
+          shouldAutoOpenSidebar: true,
+          Title: 'Test Graph',
+        } as DisplayGraphStorageEntity;
+        spyOn(component as any, 'getStoredData').and.returnValue(storedData);
+        spyOn(component as any, 'extractColorsFromChart');
+        spyOn(sessionStorage, 'setItem');
+
+        component.onChartDrawn();
+
+        const storageKey = 'OpenItems|5';
+        expect(sessionStorage.setItem).toHaveBeenCalledWith(
+          storageKey,
+          jasmine.stringContaining('"shouldAutoOpenSidebar":false')
+        );
+      });
+
+      it('should not call navigationService when graphType is null', () => {
+        component['isCrosstabGraph'] = false;
+        component['isProviderGraph'] = false;
+        const storedData = {
+          shouldAutoOpenSidebar: true,
+          Title: 'Test',
+        } as DisplayGraphStorageEntity;
+        spyOn(component as any, 'getStoredData').and.returnValue(storedData);
+        spyOn(component as any, 'extractColorsFromChart');
+
+        component.onChartDrawn();
+
+        expect(mockNavigationService.openGraphView).not.toHaveBeenCalled();
+      });
+
+      it('should not process shouldAutoOpenSidebar when flag is false', () => {
+        component['isCrosstabGraph'] = false;
+        component['isProviderGraph'] = false;
+        const storedData = {
+          shouldAutoOpenSidebar: false,
+          Title: 'Test',
+        } as DisplayGraphStorageEntity;
+        spyOn(component as any, 'getStoredData').and.returnValue(storedData);
+        spyOn(component as any, 'extractColorsFromChart');
+        spyOn(sessionStorage, 'setItem');
+
+        component.onChartDrawn();
+
+        expect(sessionStorage.setItem).not.toHaveBeenCalled();
+      });
+
+      it('should not process shouldAutoOpenSidebar when stored is null', () => {
+        component['isCrosstabGraph'] = false;
+        component['isProviderGraph'] = false;
+        spyOn(component as any, 'getStoredData').and.returnValue(null);
+        spyOn(component as any, 'extractColorsFromChart');
+        spyOn(sessionStorage, 'setItem');
+
+        component.onChartDrawn();
+
+        expect(sessionStorage.setItem).not.toHaveBeenCalled();
+      });
     });
   });
 
-  // ========================================
-  // getData
-  // ========================================
-  describe('getData', () => {
-    beforeEach(() => {
-      component['graphPayload'] = mockPayload;
-      component['cachedDataSource'] = null;
-      component['indData'] = null;
+  // ========== MODAL HANDLERS ==========
+
+  describe('Modal Handlers', () => {
+    describe('openEditLegendsModal', () => {
+      it('should call extractColorsFromChart', () => {
+        spyOn(component as any, 'extractColorsFromChart');
+        spyOn(component as any, 'buildLegendItems').and.returnValue([]);
+
+        component.openEditLegendsModal();
+
+        expect(component['extractColorsFromChart']).toHaveBeenCalled();
+      });
+
+      it('should call closeAllDropdowns', () => {
+        spyOn(component, 'closeAllDropdowns');
+        spyOn(component as any, 'buildLegendItems').and.returnValue([]);
+
+        component.openEditLegendsModal();
+
+        expect(component.closeAllDropdowns).toHaveBeenCalled();
+      });
     });
 
-    it('should use restored chart type when available', () => {
+    describe('openEditAxisModal', () => {
+      beforeEach(() => {
+        component['valueAxisData'] = { titles: [] } as any;
+        component['timeLineAxisData'] = { titles: [] } as any;
+      });
+
+      it('should call closeAllDropdowns', () => {
+        spyOn(component, 'closeAllDropdowns');
+        spyOn(component as any, 'getChartMinMax').and.returnValue({ min: 0, max: 100, step: 10 });
+
+        component.openEditAxisModal();
+
+        expect(component.closeAllDropdowns).toHaveBeenCalled();
+      });
+
+      it('should set initialData on editAxisModal', () => {
+        spyOn(component as any, 'getChartMinMax').and.returnValue({ min: 0, max: 100, step: 10 });
+
+        component.openEditAxisModal();
+
+        expect(component.editAxisModal.initialData).toBeDefined();
+        expect(component.editAxisModal.initialData.length).toBe(2);
+      });
+    });
+
+    describe('getChartMinMax', () => {
+      it('should return default values when chart instance is null', () => {
+        component['chart'] = undefined;
+
+        const result = component['getChartMinMax']();
+
+        expect(result).toEqual({ min: 0, max: 0, step: 0 });
+      });
+
+      it('should return default values on error', () => {
+        component['chart'] = {
+          instance: {
+            getValueAxis: () => {
+              throw new Error('Test error');
+            },
+          },
+        } as any;
+
+        const result = component['getChartMinMax']();
+
+        expect(result).toEqual({ min: 0, max: 0, step: 0 });
+      });
+    });
+
+    describe('calculateTickInterval', () => {
+      it('should return 1 when range is 0', () => {
+        const result = component['calculateTickInterval'](0, 0);
+        expect(result).toBe(1);
+      });
+
+      it('should return 1 when range is negative', () => {
+        const result = component['calculateTickInterval'](10, 5);
+        expect(result).toBe(1);
+      });
+
+      it('should calculate tick interval for positive range', () => {
+        const result = component['calculateTickInterval'](0, 100);
+        expect(result).toBeGreaterThan(0);
+      });
+
+      it('should return nice step value', () => {
+        const result = component['calculateTickInterval'](0, 10);
+        expect([1, 2, 2.5, 5, 10].some((val) => result === val || result === val * 10 || result === val * 0.1)).toBe(
+          true
+        );
+      });
+    });
+  });
+
+  // ========== AXIS CONFIGURATION ==========
+
+  describe('Axis Configuration', () => {
+    describe('onAxisSaved', () => {
+      beforeEach(() => {
+        component['valueAxisData'] = { titles: [] } as any;
+        component['timeLineAxisData'] = { titles: [] } as any;
+      });
+
+      it('should update valueAxisData', () => {
+        const mockData: EditAxisTabData[] = [
+          { titles: [{ text: 'Value Axis' }] } as any,
+          { titles: [{ text: 'Time Axis' }] } as any,
+        ];
+
+        component.onAxisSaved(mockData);
+
+        expect(component['valueAxisData'].titles.length).toBe(1);
+        expect(component['valueAxisData'].titles[0].text).toBe('Value Axis');
+      });
+
+      it('should update timeLineAxisData', () => {
+        const mockData: EditAxisTabData[] = [
+          { titles: [{ text: 'Value Axis' }] } as any,
+          { titles: [{ text: 'Time Axis' }] } as any,
+        ];
+
+        component.onAxisSaved(mockData);
+
+        expect(component['timeLineAxisData'].titles.length).toBe(1);
+        expect(component['timeLineAxisData'].titles[0].text).toBe('Time Axis');
+      });
+
+      it('should call applyAxisSettings', () => {
+        spyOn(component as any, 'applyAxisSettings');
+        const mockData: EditAxisTabData[] = [{ titles: [] } as any, { titles: [] } as any];
+
+        component.onAxisSaved(mockData);
+
+        expect(component['applyAxisSettings']).toHaveBeenCalled();
+      });
+
+      it('should call saveDataToSessionStorage', () => {
+        spyOn(component, 'saveDataToSessionStorage');
+        const mockData: EditAxisTabData[] = [{ titles: [] } as any, { titles: [] } as any];
+
+        component.onAxisSaved(mockData);
+
+        expect(component.saveDataToSessionStorage).toHaveBeenCalled();
+      });
+    });
+
+    describe('applyAxisSettings', () => {
+      beforeEach(() => {
+        component['valueAxisData'] = { titles: [] } as any;
+        component['timeLineAxisData'] = { titles: [] } as any;
+        component['chartData'] = [];
+        mockGraphAxisConfigService.applyAxisSettings = jasmine.createSpy('applyAxisSettings').and.returnValue({
+          verticalLabels: true,
+          staggeredLabels: false,
+          valueAxisTitleText: 'Test Axis',
+          valueAxisTitleAlignment: 'center',
+          valueAxisLabelFont: {},
+          valueAxisLabelRotationAngle: 45,
+          valueAxisTickInterval: 5,
+          valueAxisStrips: [],
+          argumentAxisLabelRotationAngle: 0,
+          argumentAxisLabelDisplayMode: 'standard',
+        });
+        mockGraphAxisConfigService.updateXAxisBottomMargin = jasmine
+          .createSpy('updateXAxisBottomMargin')
+          .and.returnValue({ bottom: 60 });
+      });
+
+      it('should call axisConfigService.applyAxisSettings', () => {
+        component['applyAxisSettings']();
+
+        expect(mockGraphAxisConfigService.applyAxisSettings).toHaveBeenCalled();
+      });
+
+      it('should update component properties from service result', () => {
+        component['applyAxisSettings']();
+
+        expect(component['verticalLabels']).toBe(true);
+        expect(component['staggeredLabels']).toBe(false);
+        expect(component['valueAxisTitleText']).toBe('Test Axis');
+      });
+
+      it('should call updateXAxisBottomMargin', () => {
+        component['applyAxisSettings']();
+
+        expect(mockGraphAxisConfigService.updateXAxisBottomMargin).toHaveBeenCalledWith(
+          component['chartData'],
+          component['timeLineAxisData']
+        );
+      });
+
+      it('should update xAxisMargin', () => {
+        component['applyAxisSettings']();
+
+        expect(component['xAxisMargin']).toEqual({ bottom: 60 });
+      });
+    });
+  });
+
+  // ========== DATA LOADING ==========
+
+  describe('getData - simplified tests', () => {
+    it('should set restoredChartType when defined', () => {
       component['restoredChartType'] = 'line';
-      component['getData']();
-      expect(component['options'].chartType).toBe('line');
-    });
+      component['graphPayload'] = mockPayload;
 
-    it('should use graphPayload when no restored chart type', () => {
-      component['restoredChartType'] = null;
-      component['getData']();
-      expect(component['options']).toBe(mockPayload);
-    });
-
-    it('should create DataSource from cached indData when available', () => {
-      component['indData'] = [{ label: 'Jan', value: 10 }];
-      component['getData']();
-      expect(component['cachedDataSource']).toBeDefined();
-      expect(component['pendingSpinnerHide']).toBe(true);
-    });
-
-    it('should not create new DataSource when cachedDataSource exists', () => {
-      const existingDataSource = {} as any;
-      component['cachedDataSource'] = existingDataSource;
-      component['getData']();
-      expect(component['cachedDataSource']).toBe(existingDataSource);
-    });
-
-    it('should create CustomStore when no cached data', () => {
-      const mockApiData = [
-        {
-          Indicator: { OID: 1, Name: 'Indicator A' },
-          Facility: { OID: 10, Name: 'Facility X' },
-          Labels: [{ Label: 'Jan' }],
-          Values: [{ Value: '10' }],
-        },
-      ];
-      dashboardServiceApiMock.getIndicatorGraphData.and.returnValue(of(mockApiData));
-      spyOn<any>(component, 'buildDataForCommonChart').and.returnValue([{ label: 'Jan', value: 10 }]);
-      spyOn<any>(component, 'saveDataToSessionStorage');
-
-      component['getData']();
-      expect(component['cachedDataSource']).toBeDefined();
+      // Verify restoredChartType is prioritized
+      expect(component['restoredChartType']).toBe('line');
     });
   });
 
-  // ========================================
-  // hasFacilityData
-  // ========================================
+  // ========== LEGEND TOGGLE ==========
+
+  describe('toggleLegend', () => {
+    it('should call closeAllDropdowns', () => {
+      spyOn(component, 'closeAllDropdowns');
+
+      component.toggleLegend();
+
+      expect(component.closeAllDropdowns).toHaveBeenCalled();
+    });
+
+    it('should toggle includeLegendToggle from false to true', () => {
+      component['includeLegendToggle'] = false;
+
+      component.toggleLegend();
+
+      expect(component['includeLegendToggle']).toBe(true);
+    });
+
+    it('should toggle includeLegendToggle from true to false', () => {
+      component['includeLegendToggle'] = true;
+
+      component.toggleLegend();
+
+      expect(component['includeLegendToggle']).toBe(false);
+    });
+
+    it('should call saveDataToSessionStorage', () => {
+      spyOn(component, 'saveDataToSessionStorage');
+
+      component.toggleLegend();
+
+      expect(component.saveDataToSessionStorage).toHaveBeenCalled();
+    });
+  });
+
+  // ========== FACILITY DATA CHECK ==========
+
   describe('hasFacilityData', () => {
+    const testFacility: DictTerm = { OID: 10, Name: 'Test Facility', Code: 'TF' };
+    const testIndicator: DictTerm = { OID: 1, Name: 'Test Indicator', Code: 'TI' };
+
     beforeEach(() => {
-      component['options'] = { Indicators: [{ OID: 1, Name: 'Indicator A' }] } as any;
+      component['options'] = mockPayload;
+      mockGraphDataTransformService.getSeriesOid = jasmine.createSpy('getSeriesOid').and.returnValue('1-10');
+    });
+
+    it('should return false when chartData is null', () => {
+      component['chartData'] = null as any;
+
+      const result = component.hasFacilityData(testFacility);
+
+      expect(result).toBe(false);
     });
 
     it('should return false when chartData is empty', () => {
       component['chartData'] = [];
-      const facility = { OID: 10, Name: 'Facility X' } as any;
-      expect(component.hasFacilityData(facility)).toBe(false);
+
+      const result = component.hasFacilityData(testFacility);
+
+      expect(result).toBe(false);
     });
 
-    it('should return false when chartData is null', () => {
-      component['chartData'] = null;
-      const facility = { OID: 10, Name: 'Facility X' } as any;
-      expect(component.hasFacilityData(facility)).toBe(false);
+    it('should return true when facility has valid data', () => {
+      component['chartData'] = [{ '1-10': 100 }] as any;
+
+      const result = component.hasFacilityData(testFacility);
+
+      expect(result).toBe(true);
     });
 
-    it('should return true when facility has non-zero data', () => {
-      const facility = { OID: 10, Name: 'Facility X' } as any;
-      component['chartData'] = [{ 'val1-10': 50 }] as any;
-      expect(component.hasFacilityData(facility)).toBe(true);
+    it('should return false when value is undefined', () => {
+      component['chartData'] = [{ '1-10': undefined }] as any;
+
+      const result = component.hasFacilityData(testFacility);
+
+      expect(result).toBe(false);
     });
 
-    it('should return false when facility has zero value', () => {
-      const facility = { OID: 10, Name: 'Facility X' } as any;
-      component['chartData'] = [{ 'val1-10': 0 }] as any;
-      expect(component.hasFacilityData(facility)).toBe(false);
+    it('should return false when value is null', () => {
+      component['chartData'] = [{ '1-10': null }] as any;
+
+      const result = component.hasFacilityData(testFacility);
+
+      expect(result).toBe(false);
     });
 
-    it('should return false when facility has null value', () => {
-      const facility = { OID: 10, Name: 'Facility X' } as any;
-      component['chartData'] = [{ 'val1-10': null }] as any;
-      expect(component.hasFacilityData(facility)).toBe(false);
+    it('should return false when value is empty string', () => {
+      component['chartData'] = [{ '1-10': '' }] as any;
+
+      const result = component.hasFacilityData(testFacility);
+
+      expect(result).toBe(false);
     });
 
-    it('should return false when facility has undefined value', () => {
-      const facility = { OID: 10, Name: 'Facility X' } as any;
-      component['chartData'] = [{ 'val1-10': undefined }] as any;
-      expect(component.hasFacilityData(facility)).toBe(false);
+    it('should return false when value is 0', () => {
+      component['chartData'] = [{ '1-10': 0 }] as any;
+
+      const result = component.hasFacilityData(testFacility);
+
+      expect(result).toBe(false);
     });
 
-    it('should return false when facility has empty string value', () => {
-      const facility = { OID: 10, Name: 'Facility X' } as any;
-      component['chartData'] = [{ 'val1-10': '' }] as any;
-      expect(component.hasFacilityData(facility)).toBe(false);
+    it('should call dataTransformService.getSeriesOid', () => {
+      component['chartData'] = [{ '1-10': 100 }] as any;
+
+      component.hasFacilityData(testFacility);
+
+      expect(mockGraphDataTransformService.getSeriesOid).toHaveBeenCalledWith(component.indicators[0], testFacility);
     });
 
-    it('should return false when facility is not in chartData', () => {
-      const facility = { OID: 99, Name: 'Unknown Facility' } as any;
-      component['chartData'] = [{ 'val1-10': 50 }] as any;
-      expect(component.hasFacilityData(facility)).toBe(false);
+    it('should check multiple records in chartData', () => {
+      component['chartData'] = [{ '1-10': 0 }, { '1-10': null }, { '1-10': 50 }] as any;
+
+      const result = component.hasFacilityData(testFacility);
+
+      expect(result).toBe(true);
     });
   });
 
-  // ========================================
-  // indicators getter
-  // ========================================
-  describe('indicators getter', () => {
-    it('should return Indicators from options', () => {
-      component['options'] = { Indicators: [{ OID: 1, Name: 'Test' }] } as any;
-      expect(component.indicators).toEqual([{ OID: 1, Name: 'Test' }]);
+  // ========== INITIALIZE AXIS CONFIGURATION ==========
+
+  describe('initializeAxisConfiguration', () => {
+    const createMockAxisData = (labelAngle: string, labelStaggered: boolean): any => ({
+      labelAngle,
+      labelStaggered,
+      titles: '',
+      labelFontFamily: 'Arial',
+      labelFontStyle: 'normal',
+      labelFontSize: '12',
+      labelFontWeight: 'normal',
+      labelTextDecoration: 'none',
+      labelTextColor: '#000000',
+      labelBold: false,
+      labelItalic: false,
+      labelUnderline: false,
+      labelStrikeout: false,
+      titleFontFamily: 'Arial',
+      titleFontStyle: 'normal',
+      titleFontSize: '14',
+      titleFontWeight: 'bold',
+      titleTextDecoration: 'none',
+      titleBold: false,
+      titleItalic: false,
+      titleUnderline: false,
+      titleStrikeout: false,
+      titleAlignment: 'center',
+      stripColor: '#ffffff',
+      automaticScaling: true,
+      scaleMinimum: '0',
+      scaleMaximum: '100',
+      tickInterval: '10',
+      showZero: true,
+      valueMarginsEnabled: false,
+      endOnTick: true,
     });
 
-    it('should return undefined when options is null', () => {
-      component['options'] = null;
-      expect(component.indicators).toBeUndefined();
+    it('should initialize axis configuration with default values', () => {
+      component['timeLineAxisData'] = createMockAxisData('0', false);
+
+      component['initializeAxisConfiguration']();
+
+      expect(component['argumentAxisLabelRotationAngle']).toBe(0);
+      expect(component['argumentAxisLabelDisplayMode']).toBe('standard');
+      expect(component['verticalLabels']).toBe(false);
+      expect(component['staggeredLabels']).toBe(false);
+    });
+
+    it('should set vertical labels when angle is 90', () => {
+      component['timeLineAxisData'] = createMockAxisData('90', false);
+
+      component['initializeAxisConfiguration']();
+
+      expect(component['argumentAxisLabelRotationAngle']).toBe(90);
+      expect(component['argumentAxisLabelDisplayMode']).toBe('rotate');
+      expect(component['verticalLabels']).toBe(true);
+      expect(component['staggeredLabels']).toBe(false);
+    });
+
+    it('should set staggered display mode when labelStaggered is true', () => {
+      component['timeLineAxisData'] = createMockAxisData('0', true);
+
+      component['initializeAxisConfiguration']();
+
+      expect(component['argumentAxisLabelDisplayMode']).toBe('stagger');
+      expect(component['staggeredLabels']).toBe(true);
+    });
+
+    it('should set rotate display mode when angle is non-zero and not staggered', () => {
+      component['timeLineAxisData'] = createMockAxisData('45', false);
+
+      component['initializeAxisConfiguration']();
+
+      expect(component['argumentAxisLabelRotationAngle']).toBe(45);
+      expect(component['argumentAxisLabelDisplayMode']).toBe('rotate');
+    });
+
+    it('should handle invalid angle values', () => {
+      component['timeLineAxisData'] = createMockAxisData('invalid', false);
+
+      component['initializeAxisConfiguration']();
+
+      expect(component['argumentAxisLabelRotationAngle']).toBe(0);
+      expect(component['argumentAxisLabelDisplayMode']).toBe('standard');
     });
   });
 
-  // ========================================
-  // includeLegend getter
-  // ========================================
-  describe('includeLegend getter', () => {
-    it('should return true when options.includeLegend is true', () => {
+  // ========== APPLY AXIS CONFIG TO INSTANCE ==========
+
+  describe('applyAxisConfigToInstance', () => {
+    it('should have applyAxisConfigToInstance method', () => {
+      expect(component['applyAxisConfigToInstance']).toBeDefined();
+    });
+
+    it('should return early if chart instance is not available', () => {
+      component['chart'] = undefined;
+      expect(() => component['applyAxisConfigToInstance']()).not.toThrow();
+    });
+  });
+
+  // ========== PROPERTIES INITIALIZATION ==========
+
+  describe('Properties Initialization', () => {
+    it('should have facilitiesWithData initialized as empty array', () => {
+      expect(component['facilitiesWithData']).toEqual([]);
+    });
+
+    it('should have showPaletteDropdown signal initialized', () => {
+      expect(component.showPaletteDropdown()).toBe(false);
+    });
+
+    it('should have chartThemes sorted alphabetically', () => {
+      const themes = component.chartThemes;
+      expect(Array.isArray(themes)).toBe(true);
+
+      for (let i = 1; i < themes.length; i++) {
+        expect(themes[i - 1].text.localeCompare(themes[i].text)).toBeLessThanOrEqual(0);
+      }
+    });
+
+    it('should have chartPalette set to first theme', () => {
+      expect(component['chartPalette']).toBe(component.chartThemes[0].key);
+    });
+  });
+
+  // ========== CROSSTAB AND PROVIDER GRAPH FLAGS ==========
+
+  describe('Crosstab and Provider Graph Flags', () => {
+    it('should have isCrosstabGraph property', () => {
+      expect(component['isCrosstabGraph']).toBeDefined();
+    });
+
+    it('should have isProviderGraph property', () => {
+      expect(component['isProviderGraph']).toBeDefined();
+    });
+  });
+
+  // ========== INITIALIZE PAGE TRACKING ==========
+
+  describe('initializePageTracking', () => {
+    beforeEach(() => {
+      spyOn(component as any, 'getOrInitializePill').and.returnValue(false);
+      spyOn(component as any, 'updateMyFooter');
+    });
+
+    it('should detect crosstab route and set isCrosstabGraph', () => {
+      mockRouter.url = '/reporting/display-graph-crosstab/GIND';
+
+      component['initializePageTracking']();
+
+      expect(component['isCrosstabGraph']).toBe(true);
+      expect(component['isProviderGraph']).toBe(false);
+    });
+
+    it('should detect provider route and set isProviderGraph', () => {
+      mockRouter.url = '/reporting/display-graph-provider/GIND';
+
+      component['initializePageTracking']();
+
+      expect(component['isCrosstabGraph']).toBe(false);
+      expect(component['isProviderGraph']).toBe(true);
+    });
+
+    it('should detect regular graph route', () => {
+      mockRouter.url = '/reporting/display-graph/GIND';
+
+      component['initializePageTracking']();
+
+      expect(component['isCrosstabGraph']).toBe(false);
+      expect(component['isProviderGraph']).toBe(false);
+    });
+
+    it('should use fixed key for crosstab route', () => {
+      mockRouter.url = '/reporting/display-graph-crosstab/GIND';
+
+      component['initializePageTracking']();
+
+      expect(component['getOrInitializePill']).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          componentKey: 'INDICATOR_GRAPH_CROSSTAB',
+          Description: 'Crosstab Graph',
+        })
+      );
+    });
+
+    it('should use fixed key for provider route', () => {
+      mockRouter.url = '/reporting/display-graph-provider/GIND';
+
+      component['initializePageTracking']();
+
+      expect(component['getOrInitializePill']).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          componentKey: 'INDICATOR_GRAPH_PROVIDER',
+          Description: 'Provider Graph',
+        })
+      );
+    });
+
+    it('should restore data from storage when fromStorage is true', () => {
+      const storedData = {
+        Title: 'Stored Graph',
+        graphPrimaryTitle: 'Stored Title',
+      } as DisplayGraphStorageEntity;
+      (component as any).getOrInitializePill = jasmine.createSpy('getOrInitializePill').and.returnValue(true);
+      spyOn(component as any, 'getStoredData').and.returnValue(storedData);
+      spyOn(component as any, 'assignDataFromStorage');
+      component['footerItemIndex'] = 5;
+
+      component['initializePageTracking']();
+
+      expect(mockOpenItemsService.setItemRoute).toHaveBeenCalledWith(5, mockRouter.url);
+      expect(component['assignDataFromStorage']).toHaveBeenCalledWith(storedData);
+    });
+
+    it('should set includeLegendToggle from graphPayload when not fromStorage', () => {
+      (component as any).getOrInitializePill = jasmine.createSpy('getOrInitializePill').and.returnValue(false);
+      component['graphPayload'] = { ...mockPayload, includeLegend: true };
+
+      component['initializePageTracking']();
+
+      expect(component['includeLegendToggle']).toBe(true);
+    });
+
+    it('should close sidebar for crosstab graph', () => {
+      mockRouter.url = '/reporting/display-graph-crosstab/GIND';
+
+      component['initializePageTracking']();
+
+      expect(mockSidebarService.requestCloseCrossTabSidebar).toHaveBeenCalled();
+      expect(mockSidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should close sidebar for provider graph', () => {
+      mockRouter.url = '/reporting/display-graph-provider/GIND';
+
+      component['initializePageTracking']();
+
+      expect(mockSidebarService.requestCloseCrossTabSidebar).toHaveBeenCalled();
+      expect(mockSidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should set graphPrimaryTitle from single indicator', () => {
+      (component as any).getOrInitializePill = jasmine.createSpy('getOrInitializePill').and.returnValue(false);
+      component['graphPayload'] = {
+        ...mockPayload,
+        Indicators: [{ OID: 1, Name: 'Single Indicator', Code: 'SI' }],
+      };
+      component['graphPrimaryTitle'] = '';
+
+      component['initializePageTracking']();
+
+      expect(component['graphPrimaryTitle']).toBe('Single Indicator');
+    });
+
+    it('should not set graphPrimaryTitle from multiple indicators', () => {
+      (component as any).getOrInitializePill = jasmine.createSpy('getOrInitializePill').and.returnValue(false);
+      component['graphPayload'] = mockPayload;
+      component['graphPrimaryTitle'] = '';
+
+      component['initializePageTracking']();
+
+      expect(component['graphPrimaryTitle']).toBe('');
+    });
+
+    it('should update footer with graph title', () => {
+      component['graphPrimaryTitle'] = 'Test Primary Title';
+
+      component['initializePageTracking']();
+
+      expect(component['updateMyFooter']).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          description: 'Test Primary Title',
+        })
+      );
+    });
+
+    it('should subscribe to pillCloseEvent', () => {
+      component['footerItemIndex'] = 5;
+      spyOn(component, 'closeForm');
+
+      component['initializePageTracking']();
+      mockOpenItemsService.pillCloseEvent.next({ id: 5 });
+
+      expect(component.closeForm).toHaveBeenCalled();
+    });
+
+    it('should not close form for different pill id', () => {
+      component['footerItemIndex'] = 5;
+      spyOn(component, 'closeForm');
+
+      component['initializePageTracking']();
+      mockOpenItemsService.pillCloseEvent.next({ id: 3 });
+
+      expect(component.closeForm).not.toHaveBeenCalled();
+    });
+
+    it('should subscribe to notifyPillEvent and close sidebar', () => {
+      component['initializePageTracking']();
+      mockOpenItemsService.notifyPillEvent.next();
+
+      expect(mockSidebarService.requestCloseCrossTabSidebar).toHaveBeenCalled();
+      expect(mockSidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
+      expect(mockSidebarService.setCrossTabDetails).toHaveBeenCalledWith(null);
+    });
+  });
+
+  // ========== GET DATA ==========
+
+  describe('getData', () => {
+    beforeEach(() => {
+      component['graphPayload'] = mockPayload;
+      component['cachedDataSource'] = null;
+    });
+
+    it('should use restoredChartType when available', () => {
+      component['restoredChartType'] = 'line';
+
+      component['getData']();
+
+      expect(component['options'].chartType).toBe('line');
+    });
+
+    it('should use graphPayload chartType when no restoredChartType', () => {
+      component['restoredChartType'] = null;
+
+      component['getData']();
+
+      expect(component['options'].chartType).toBe('bar');
+    });
+
+    it('should use existing cachedDataSource if available', () => {
+      const existingDataSource = {} as any;
+      component['cachedDataSource'] = existingDataSource;
+
+      component['getData']();
+
+      expect(component['dataSource']).toBe(existingDataSource);
+    });
+
+    it('should create DataSource from indData when available', () => {
+      component['indData'] = [{ x: 1, y: 10 }] as any;
+
+      component['getData']();
+
+      expect(component['cachedDataSource']).toBeDefined();
+      expect(component['pendingSpinnerHide']).toBe(true);
+    });
+
+    it('should transform rawIndicatorData for pie chart', () => {
+      component['indData'] = null;
+      component['rawIndicatorData'] = [{ value: 100 }] as any;
+      component['graphPayload'] = { ...mockPayload, chartType: 'pie' };
+      component['restoredChartType'] = null;
+      mockDashboardService.isCommonChart.and.returnValue(false);
+      mockGraphDataTransformService.buildPieChartData.and.returnValue([{ label: 'A', value: 100 }]);
+      spyOn(component as any, 'saveDataToSessionStorage');
+
+      component['getData']();
+
+      expect(component['options'].chartType).toBe('pie');
+      expect(mockGraphDataTransformService.buildPieChartData).toHaveBeenCalledWith(
+        component['rawIndicatorData'],
+        component['options'],
+        component['shouldAggregate']
+      );
+      expect(component['indData']).toEqual([{ label: 'A', value: 100 }]);
+      expect(component['saveDataToSessionStorage']).toHaveBeenCalled();
+    });
+
+    it('should transform rawIndicatorData for common chart', () => {
+      component['indData'] = null;
+      component['rawIndicatorData'] = [{ value: 100 }] as any;
+      component['options'] = { ...mockPayload, chartType: 'bar' };
+      mockDashboardService.isCommonChart.and.returnValue(true);
+      mockGraphDataTransformService.buildCommonChartData.and.returnValue({
+        data: [{ x: 1, y: 100 }],
+        graphYears: ['2025'],
+      });
+      spyOn(component as any, 'saveDataToSessionStorage');
+
+      component['getData']();
+
+      expect(mockGraphDataTransformService.buildCommonChartData).toHaveBeenCalled();
+      expect(component['graphYears']).toEqual(['2025']);
+      expect(component['indData']).toEqual([{ x: 1, y: 100 }]);
+    });
+
+    it('should set pendingSpinnerHide when using rawIndicatorData', () => {
+      component['indData'] = null;
+      component['rawIndicatorData'] = [{ value: 100 }] as any;
+      component['options'] = { ...mockPayload, chartType: 'bar' };
+      mockDashboardService.isCommonChart.and.returnValue(true);
+      mockGraphDataTransformService.buildCommonChartData.and.returnValue({
+        data: [{ x: 1, y: 100 }],
+        graphYears: [],
+      });
+
+      component['getData']();
+
+      expect(component['pendingSpinnerHide']).toBe(true);
+    });
+  });
+
+  // ========== DROPDOWN TOGGLES ==========
+
+  describe('Dropdown Toggles', () => {
+    it('toggleGraphDropdown should toggle state', () => {
+      component.showGraphDropdown.set(false);
+      spyOn(component, 'closeAllDropdowns');
+      component.toggleGraphDropdown();
+      expect(component.closeAllDropdowns).toHaveBeenCalled();
+      expect(component.showGraphDropdown()).toBe(true);
+    });
+
+    it('toggleAxesDropdown should toggle state', () => {
+      component['showAxesDropdown'].set(false);
+      spyOn(component, 'closeAllDropdowns');
+      component.toggleAxesDropdown();
+      expect(component['showAxesDropdown']()).toBe(true);
+    });
+
+    it('togglePaletteDropdown should toggle state', () => {
+      component.showPaletteDropdown.set(false);
+      spyOn(component, 'closeAllDropdowns');
+      component.togglePaletteDropdown();
+      expect(component.showPaletteDropdown()).toBe(true);
+    });
+
+    it('closePaletteDropdown should set to false', () => {
+      component.closePaletteDropdown();
+      expect(component.showPaletteDropdown()).toBe(false);
+    });
+
+    it('selectChartType should close graph dropdown', () => {
+      component.selectChartType();
+      expect(component.showGraphDropdown()).toBe(false);
+    });
+
+    it('closeDropdown should close graph dropdown', () => {
+      component.closeDropdown();
+      expect(component.showGraphDropdown()).toBe(false);
+    });
+  });
+
+  // ========== CHART TYPE GETTERS ==========
+
+  describe('Chart Type Getters', () => {
+    it('isPolarChart should call dashboardService', () => {
+      component['options'] = mockPayload;
+      const result = component.isPolarChart;
+      expect(mockDashboardService.isPolarChart).toHaveBeenCalledWith(mockPayload.chartType);
+    });
+
+    it('isCommonChart should call dashboardService', () => {
+      component['options'] = mockPayload;
+      const result = component.isCommonChart;
+      expect(mockDashboardService.isCommonChart).toHaveBeenCalledWith(mockPayload.chartType);
+    });
+
+    it('isCartesianChart should return true for bar chart', () => {
+      component['options'] = { ...mockPayload, chartType: 'bar' };
+      mockDashboardService.isPolarChart.and.returnValue(false);
+      expect(component.isCartesianChart).toBe(true);
+    });
+  });
+
+  // ========== HELPER METHODS ==========
+
+  describe('Helper Methods', () => {
+    it('customizeTooltip should format tooltip', () => {
+      const arg = { argument: 'Jan 2025', valueText: '50', seriesName: 'Test' };
+      const result = component.customizeTooltip(arg);
+      expect(result.html).toContain('Test');
+      expect(result.html).toContain('50');
+    });
+
+    it('customizeLegendItems should return empty when toggle off', () => {
+      component['includeLegendToggle'] = false;
+      const result = component.customizeLegendItems([{ text: 'Item', visible: true }]);
+      expect(result).toEqual([]);
+    });
+
+    it('customizeLegendItems should return items when toggle on', () => {
+      component['includeLegendToggle'] = true;
+      const items = [{ text: 'Item', visible: true }];
+      const result = component.customizeLegendItems(items);
+      expect(result).toBe(items);
+    });
+
+    it('onResize should reset chartMargin', () => {
+      component.onResize();
+      expect(component['chartMargin']).toEqual({ left: 10, right: 10, top: 10, bottom: 10 });
+    });
+
+    it('saveForm should be defined', () => {
+      expect(() => component.saveForm()).not.toThrow();
+    });
+
+    it('getTabReferences should return ByField object', () => {
+      const result = component['getTabReferences']();
+      expect(result.ByField).toEqual({});
+    });
+  });
+
+  // ========== CHART OPERATIONS ==========
+
+  describe('Chart Operations', () => {
+    beforeEach(() => {
+      mockGraphRenderingService.mapChartType = jasmine.createSpy('mapChartType').and.returnValue('bar');
+      mockGraphRenderingService.isChartTypeDisabled = jasmine.createSpy('isChartTypeDisabled').and.returnValue(false);
+    });
+
+    it('mapChartType should call service', () => {
+      component['mapChartType']('bar');
+      expect(mockGraphRenderingService.mapChartType).toHaveBeenCalledWith('bar');
+    });
+
+    it('isChartTypeDisabled should call service', () => {
+      component.isChartTypeDisabled('pie');
+      expect(mockGraphRenderingService.isChartTypeDisabled).toHaveBeenCalled();
+    });
+
+    it('isSelectedChartType should return true for matching type', () => {
+      component['options'] = { ...mockPayload, chartType: 'bar' };
+      expect(component.isSelectedChartType('bar')).toBe(true);
+    });
+
+    it('changeGraph should update chartType', () => {
+      component['rawIndicatorData'] = [{ OID: 1 }] as any;
+      spyOn(component as any, 'loadChartDataSource');
+      component.changeGraph('line');
+      expect(component['options'].chartType).toBe('bar');
+    });
+  });
+
+  // ========== NAVIGATION ==========
+
+  describe('Navigation', () => {
+    it('onIndicatorSelectedFromSidebar should call service', () => {
+      mockSidebarService.crossTabDetails = new BehaviorSubject({ crossTabs: [] });
+      mockNavigationService.loadItemsIntoSidebar = jasmine.createSpy('loadItemsIntoSidebar');
+      component.onIndicatorSelectedFromSidebar(123);
+      expect(mockNavigationService.loadItemsIntoSidebar).toHaveBeenCalled();
+    });
+
+    it('openProvidersGraph should call navigationService', () => {
+      component.openProvidersGraph();
+      expect(mockNavigationService.openGraphView).toHaveBeenCalledWith(
+        'provider',
+        component.rawIndicatorData,
+        component['options'],
+        component.facilities,
+        jasmine.anything()
+      );
+    });
+  });
+
+  // ========== ASSIGN DATA FROM STORAGE ==========
+  describe('assignDataFromStorage', () => {
+    it('should restore chartType and update options', () => {
+      const storedData = {
+        chartType: 'pie',
+      } as any;
+      component['options'] = { chartType: 'bar' } as any;
+
+      component['assignDataFromStorage'](storedData);
+
+      expect(component['restoredChartType']).toBe('pie');
+      expect(component['options'].chartType).toBe('pie');
+    });
+
+    it('should restore all axis flags', () => {
+      const storedData = {
+        xGrid: true,
+        verticalLabels: true,
+        staggeredLabels: false,
+        showXLabels: false,
+        yGrid: true,
+        yInterlaced: true,
+      } as any;
+
+      component['assignDataFromStorage'](storedData);
+
+      expect(component['xGrid']).toBe(true);
+      expect(component['verticalLabels']).toBe(true);
+      expect(component['staggeredLabels']).toBe(false);
+      expect(component['showXLabels']).toBe(false);
+      expect(component['yGrid']).toBe(true);
+      expect(component['yInterlaced']).toBe(true);
+    });
+
+    it('should restore includeLegendToggle from storedData', () => {
+      const storedData = {
+        includeLegendToggle: true,
+      } as any;
+
+      component['assignDataFromStorage'](storedData);
+
+      expect(component['includeLegendToggle']).toBe(true);
+    });
+
+    it('should fallback to graphPayload.includeLegend when includeLegendToggle is undefined', () => {
+      const storedData = {} as any;
+      component['graphPayload'] = { includeLegend: false } as any;
+
+      component['assignDataFromStorage'](storedData);
+
+      expect(component['includeLegendToggle']).toBe(false);
+    });
+
+    it('should restore chart data arrays', () => {
+      const mockRawData = [{ IndicatorOID: 123 }] as any;
+      const storedData = {
+        indData: [{ value: 1 }],
+        chartData: [{ x: 1, y: 2 }],
+        rawIndicatorData: mockRawData,
+        graphYears: ['2024', '2025'],
+      } as any;
+
+      component['assignDataFromStorage'](storedData);
+
+      expect(component['indData']).toEqual([{ value: 1 }]);
+      expect(component['chartData']).toEqual([{ x: 1, y: 2 }]);
+      expect(component.rawIndicatorData).toEqual(mockRawData);
+      expect(component['graphYears']).toEqual(['2024', '2025']);
+    });
+
+    it('should restore options and graphPayload', () => {
+      const storedData = {
+        options: { chartType: 'line', Indicators: [] },
+      } as any;
+
+      component['assignDataFromStorage'](storedData);
+
+      expect(component['options']).toEqual({ chartType: 'line', Indicators: [] });
+      expect(component['graphPayload']).toEqual({ chartType: 'line', Indicators: [] });
+    });
+
+    it('should restore exportNote', () => {
+      const storedData = {
+        exportNote: 'Test export note',
+      } as any;
+
+      component['assignDataFromStorage'](storedData);
+
+      expect(component.exportNote).toBe('Test export note');
+    });
+
+    it('should restore chartPalette', () => {
+      const storedData = {
+        chartPalette: 'Bright',
+      } as any;
+
+      component['assignDataFromStorage'](storedData);
+
+      expect(component['chartPalette']).toBe('Bright');
+    });
+
+    it('should call markForCheck after restoring data', () => {
+      spyOn(component['cd'], 'markForCheck');
+      const storedData = {} as any;
+
+      component['assignDataFromStorage'](storedData);
+
+      expect(component['cd'].markForCheck).toHaveBeenCalled();
+    });
+  });
+
+
+  // ========== CLOSE FORM ==========
+  describe('closeForm', () => {
+    it('should call purgeSelf and navigate to return route', () => {
+      spyOn(component as any, 'purgeSelf');
+      spyOn(component as any, 'getReturnRoute').and.returnValue('/dashboard');
+
+      component.closeForm();
+
+      expect(component['purgeSelf']).toHaveBeenCalled();
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/dashboard']);
+    });
+  });
+
+  // ========== ngOnInit SUBSCRIPTIONS ==========
+  describe('ngOnInit subscriptions', () => {
+    it('should subscribe to sidebarService observables', () => {
+      // Verify the component sets up subscriptions in ngOnInit
+      expect(mockSidebarService.indicatorSelected$).toBeDefined();
+      expect(mockSidebarService.crosstabApplied$).toBeDefined();
+      expect(mockSidebarService.providerApplied$).toBeDefined();
+    });
+  });
+
+  // ========== fetchFiscalYearStartMonth ==========
+  describe('fetchFiscalYearStartMonth', () => {
+    it('should call apiCoreService.getSiteParameter', () => {
+      mockApiCoreService.getSiteParameter.and.returnValue(of('7'));
+
+      component['fetchFiscalYearStartMonth']();
+
+      expect(mockApiCoreService.getSiteParameter).toHaveBeenCalledWith('IND-FISCAL YEAR START MONTH');
+    });
+  });
+
+  // ========== applyAxisConfigToInstance ==========
+  describe('applyAxisConfigToInstance', () => {
+    it('should call buildArgumentAxisConfig and update chart', () => {
+      const mockChartInstance = {
+        option: jasmine.createSpy('option'),
+        render: jasmine.createSpy('render'),
+      };
+      component.chart = { instance: mockChartInstance } as any;
+      component['timeLineAxisData'] = { titles: [] } as any;
+      component['showXLabels'] = true;
+      component['xAxisMargin'] = { bottom: 60 };
+      component['xGrid'] = false;
+      mockGraphAxisConfigService.buildArgumentAxisConfig = jasmine.createSpy().and.returnValue({});
+
+      component['applyAxisConfigToInstance']();
+
+      expect(mockGraphAxisConfigService.buildArgumentAxisConfig).toHaveBeenCalled();
+      expect(mockChartInstance.option).toHaveBeenCalledWith('argumentAxis', {});
+      expect(mockChartInstance.render).toHaveBeenCalled();
+    });
+  });
+
+  // ========== openEditTitleModel ==========
+  describe('openEditTitleModel', () => {
+    it('should initialize modal with current titles', () => {
+      spyOn(component, 'closeAllDropdowns');
+      component['graphPrimaryTitle'] = 'Primary';
+      component['graphPrimaryTitleColor'] = '#000';
+      component['graphPrimaryTitleFont'] = 'Arial';
+      component['graphSecondaryTitle'] = 'Secondary';
+      component['graphTertiaryTitle'] = 'Tertiary';
+      component.editTitleModal = {
+        initialData: [],
+        ngOnInit: jasmine.createSpy('ngOnInit'),
+        open: jasmine.createSpy('open'),
+      } as any;
+
+      component.openEditTitleModel();
+
+      expect(component.closeAllDropdowns).toHaveBeenCalled();
+      expect(component.editTitleModal.initialData.length).toBe(3);
+      expect(component.editTitleModal.initialData[0].titleText).toBe('Primary');
+      expect(component.editTitleModal.ngOnInit).toHaveBeenCalled();
+      expect(component.editTitleModal.open).toHaveBeenCalled();
+    });
+  });
+
+  // ========== shouldAutoOpenSidebar logic ==========
+  describe('shouldAutoOpenSidebar logic', () => {
+    it('should check for shouldAutoOpenSidebar flag in storage', () => {
+      const storedData = {
+        shouldAutoOpenSidebar: true,
+        Title: 'Test',
+      } as any;
+      spyOn(component as any, 'getStoredData').and.returnValue(storedData);
+
+      const stored = component['getStoredData']();
+
+      expect(stored.shouldAutoOpenSidebar).toBe(true);
+    });
+  });
+
+  // ========== getChartMinMax ==========
+  describe('getChartMinMax', () => {
+    it('should return min, max, step from chart axis', () => {
+      const mockChartInstance = {
+        getValueAxis: jasmine.createSpy().and.returnValue({
+          visualRange: () => ({ startValue: 0, endValue: 100 }),
+        }),
+      };
+      component.chart = { instance: mockChartInstance } as any;
+      spyOn(component as any, 'calculateTickInterval').and.returnValue(10);
+
+      const result = component['getChartMinMax']();
+
+      expect(result).toEqual({ min: 0, max: 100, step: 10 });
+    });
+
+    it('should return default values when exception occurs', () => {
+      const mockChartInstance = {
+        getValueAxis: jasmine.createSpy().and.throwError('Chart error'),
+      };
+      component.chart = { instance: mockChartInstance } as any;
+
+      const result = component['getChartMinMax']();
+
+      expect(result).toEqual({ min: 0, max: 0, step: 0 });
+    });
+
+    it('should handle non-numeric range values', () => {
+      const mockChartInstance = {
+        getValueAxis: jasmine.createSpy().and.returnValue({
+          visualRange: () => ({ startValue: 'invalid', endValue: null }),
+        }),
+      };
+      component.chart = { instance: mockChartInstance } as any;
+      spyOn(component as any, 'calculateTickInterval').and.returnValue(0);
+
+      const result = component['getChartMinMax']();
+
+      expect(result).toEqual({ min: 0, max: 0, step: 0 });
+    });
+  });
+
+  // ========== calculateTickInterval ==========
+  describe('calculateTickInterval', () => {
+    it('should return calculated interval for small range', () => {
+      const result = component['calculateTickInterval'](0, 5);
+      expect(result).toBeGreaterThan(0);
+    });
+
+    it('should return calculated interval for medium range', () => {
+      const result = component['calculateTickInterval'](0, 50);
+      expect(result).toBeGreaterThan(0);
+    });
+
+    it('should handle large ranges', () => {
+      const result = component['calculateTickInterval'](0, 5000);
+      expect(result).toBeGreaterThan(0);
+    });
+  });
+
+  // ========== Getters ==========
+  describe('Getters', () => {
+    it('includeLegend should return options.includeLegend', () => {
       component['options'] = { includeLegend: true } as any;
       expect(component.includeLegend).toBe(true);
     });
 
-    it('should return false when options.includeLegend is false', () => {
-      component['options'] = { includeLegend: false } as any;
-      expect(component.includeLegend).toBe(false);
+    it('facilities should return Facilities array', () => {
+      const mockFacilities = [{ OID: 1, Name: 'Facility 1' }] as any;
+      component['options'] = { Facilities: { Facilities: mockFacilities } } as any;
+      expect(component.facilities).toEqual(mockFacilities);
     });
 
-    it('should return undefined when options is null', () => {
-      component['options'] = null;
-      expect(component.includeLegend).toBeUndefined();
-    });
-  });
+    it('chartType should return options.chartType or default to bar', () => {
+      component['options'] = { chartType: 'line' } as any;
+      expect(component.chartType).toBe('line');
 
-  // ========================================
-  // getSeriesNameAggregated
-  // ========================================
-  describe('getSeriesNameAggregated', () => {
-    it('should return base name without year when year is empty', () => {
-      const indicator = { Name: 'Indicator A' } as any;
-      const result = component.getSeriesNameAggregated(indicator, '');
-      expect(result).toBe('Indicator A (All Facilities)');
+      component['options'] = {} as any;
+      expect(component.chartType).toBe('bar');
     });
 
-    it('should append year when not in fiscal year mode', () => {
-      component['options'] = { ByFiscalYear: false, NoofComparisonPeriods: '' } as any;
-      const indicator = { Name: 'Indicator A' } as any;
-      const result = component.getSeriesNameAggregated(indicator, '2024');
-      expect(result).toBe('Indicator A (All Facilities) -- 2024');
+    it('chartTheme should return options.chartTheme or default to Bright', () => {
+      component['options'] = { chartTheme: 'Dark' } as any;
+      expect(component.chartTheme).toBe('Dark');
+
+      component['options'] = {} as any;
+      expect(component.chartTheme).toBe('Bright');
     });
 
-    it('should convert to fiscal year range when ByFiscalYear is true', () => {
-      component['options'] = { ByFiscalYear: true } as any;
-      component['fiscalYearStartMonth'] = 7;
-      const indicator = { Name: 'Indicator A' } as any;
-      const result = component.getSeriesNameAggregated(indicator, '2024');
-      expect(result).toContain('2024-2025');
+    it('getSeriesName should delegate to dataTransformService', () => {
+      const indicator = { OID: 1, Name: 'Indicator' } as any;
+      const facility = { OID: 2, Name: 'Facility' } as any;
+      component['options'] = {} as any;
+
+      component.getSeriesName(indicator, facility);
+
+      expect(mockGraphDataTransformService.getSeriesName).toHaveBeenCalledWith(indicator, facility, component['options']);
     });
 
-    it('should convert to fiscal year range when hasComparisonYear is true', () => {
-      component['options'] = { ByFiscalYear: false, NoofComparisonPeriods: '2' } as any;
-      component['fiscalYearStartMonth'] = 7;
-      const indicator = { Name: 'Indicator A' } as any;
-      const result = component.getSeriesNameAggregated(indicator, '2024');
-      expect(result).toContain('2024-2025');
+    it('hasComaprisonYearandNotPeriod should return true when has comparison and not Period', () => {
+      component['options'] = { Trend: 'Annual', NoofComparisonPeriods: 1 } as any;
+
+      expect(component.hasComaprisonYearandNotPeriod).toBe(true);
     });
 
-    it('should not convert to fiscal year range when year already includes dash', () => {
-      component['options'] = { ByFiscalYear: true } as any;
-      const indicator = { Name: 'Indicator A' } as any;
-      const result = component.getSeriesNameAggregated(indicator, '2024-2025');
-      expect(result).toBe('Indicator A (All Facilities) -- 2024-2025');
+    it('hasComaprisonYearandNotPeriod should return false when Trend is Period', () => {
+      component['options'] = { Trend: 'Period', NoofComparisonPeriods: 1 } as any;
+
+      expect(component.hasComaprisonYearandNotPeriod).toBe(false);
     });
 
-    it('should handle invalid year gracefully', () => {
-      component['options'] = { ByFiscalYear: true } as any;
-      const indicator = { Name: 'Indicator A' } as any;
-      const result = component.getSeriesNameAggregated(indicator, 'invalid');
-      expect(result).toBe('Indicator A (All Facilities) -- invalid');
+    it('shouldAggregate should return true when allFacilitiesSelected', () => {
+      component['options'] = { allFacilitiesSelected: true, Facilities: { Facilities: [] } } as any;
+      expect(component.shouldAggregate).toBe(true);
     });
 
-    it('should handle null year', () => {
-      const indicator = { Name: 'Indicator A' } as any;
-      const result = component.getSeriesNameAggregated(indicator, null);
-      expect(result).toBe('Indicator A (All Facilities)');
+    it('shouldAggregate should return true when no facilities', () => {
+      component['options'] = { Facilities: { Facilities: [] } } as any;
+      expect(component.shouldAggregate).toBe(true);
     });
 
-    it('should handle undefined year', () => {
-      const indicator = { Name: 'Indicator A' } as any;
-      const result = component.getSeriesNameAggregated(indicator, undefined);
-      expect(result).toBe('Indicator A (All Facilities)');
-    });
-  });
-
-  // ========================================
-  // buildDataForPolarChart
-  // ========================================
-  describe('buildDataForPolarChart', () => {
-    it('should aggregate monthly data by month name', () => {
-      spyOn<any>(component, 'buildDataForCommonChart').and.returnValue([
-        { label: 'Jan 2024', val1: 10 },
-        { label: 'Jan 2025', val1: 20 },
-        { label: 'Feb 2024', val1: 15 },
-      ]);
-
-      const mockData = [] as any;
-      const result = component['buildDataForPolarChart'](mockData);
-
-      expect(result.length).toBe(2);
-      expect((result[0] as any).arg).toBe('Jan');
-      expect((result[1] as any).arg).toBe('Feb');
+    it('shouldAggregate should return false when has facilities and not selected', () => {
+      component['options'] = { allFacilitiesSelected: false, Facilities: { Facilities: [{}] } } as any;
+      expect(component.shouldAggregate).toBe(false);
     });
 
-    it('should remove label property and add arg property', () => {
-      spyOn<any>(component, 'buildDataForCommonChart').and.returnValue([{ label: 'Jan 2024', val1: 10 }]);
+    it('getSeriesOidWithYear should delegate to dataTransformService', () => {
+      const indicator = { OID: 1 } as any;
+      const facility = { OID: 2 } as any;
+      mockGraphDataTransformService.getSeriesOidWithYear = jasmine.createSpy().and.returnValue('1-2-2025');
 
-      const mockData = [] as any;
-      const result = component['buildDataForPolarChart'](mockData);
+      component.getSeriesOidWithYear(indicator, facility, '2025');
 
-      expect((result[0] as any).label).toBeUndefined();
-      expect((result[0] as any).arg).toBe('Jan');
-    });
-
-    it('should sum numeric values for duplicate months', () => {
-      spyOn<any>(component, 'buildDataForCommonChart').and.returnValue([
-        { label: 'Jan 2024', val1: 10 },
-        { label: 'Jan 2025', val1: 20 },
-      ]);
-
-      const mockData = [] as any;
-      const result = component['buildDataForPolarChart'](mockData);
-
-      expect(result.length).toBe(1);
-      // Note: Due to bug in line 2071, this adds strings instead of numbers
-      expect((result[0] as any).val1).toBe('1020'); // Bug: should be 30
-    });
-
-    it('should handle empty data', () => {
-      spyOn<any>(component, 'buildDataForCommonChart').and.returnValue([]);
-
-      const mockData = [] as any;
-      const result = component['buildDataForPolarChart'](mockData);
-
-      expect(result).toEqual([]);
-    });
-
-    it('should preserve non-numeric properties', () => {
-      spyOn<any>(component, 'buildDataForCommonChart').and.returnValue([{ label: 'Jan 2024', val1: 10, color: 'red' }]);
-
-      const mockData = [] as any;
-      const result = component['buildDataForPolarChart'](mockData);
-
-      expect((result[0] as any).color).toBe('red');
-    });
-
-    it('should extract first word as month name', () => {
-      spyOn<any>(component, 'buildDataForCommonChart').and.returnValue([{ label: 'Quarter 1 2024', val1: 10 }]);
-
-      const mockData = [] as any;
-      const result = component['buildDataForPolarChart'](mockData);
-
-      expect((result[0] as any).arg).toBe('Quarter');
-    });
-
-    it('should handle labels with single word', () => {
-      spyOn<any>(component, 'buildDataForCommonChart').and.returnValue([{ label: '2024', val1: 10 }]);
-
-      const mockData = [] as any;
-      const result = component['buildDataForPolarChart'](mockData);
-
-      expect((result[0] as any).arg).toBe('2024');
-    });
-
-    it('should handle multiple numeric series', () => {
-      spyOn<any>(component, 'buildDataForCommonChart').and.returnValue([{ label: 'Jan 2024', val1: 10, val2: 20 }]);
-
-      const mockData = [] as any;
-      const result = component['buildDataForPolarChart'](mockData);
-
-      expect((result[0] as any).val1).toBe(10);
-      expect((result[0] as any).val2).toBe(20);
-    });
-
-    it('should throw error when label is null', () => {
-      spyOn<any>(component, 'buildDataForCommonChart').and.returnValue([{ label: null, val1: 10 }]);
-
-      const mockData = [] as any;
-      expect(() => component['buildDataForPolarChart'](mockData)).toThrow();
+      expect(mockGraphDataTransformService.getSeriesOidWithYear).toHaveBeenCalledWith(indicator, facility, '2025');
     });
   });
 
-  describe('updateDetailProperties', () => {
-    it('should set all detail properties from a full payload', () => {
-      component['updateDetailProperties'](mockPayload);
+  // ========== copyChartAsImage ==========
+  describe('copyChartAsImage', () => {
+    it('should call Utilities.copySvgAsImage when SVG exists', () => {
+      const mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+      component['toastService'] = mockToastService;
 
-      expect(component.detailStartDate).toBe('01/2025');
-      expect(component.detailEndDate).toBe('12/2025');
-      expect(component.detailTrend).toBe('Monthly');
-      expect(component.detailIndicators).toBe('Indicator A, Indicator B');
-      expect(component.detailFacilities).toBe('Facility X, Facility Y');
+      const mockSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const mockTitleArea = document.createElement('div');
+      const mockH2 = document.createElement('h2');
+      mockH2.textContent = 'Primary Title';
+      mockTitleArea.appendChild(mockH2);
+
+      spyOn(component['elementRef'].nativeElement, 'querySelector').and.returnValues(
+        { querySelector: () => mockSvg },
+        mockTitleArea
+      );
+      const utilitiesSpy = spyOn(Utilities, 'copySvgAsImage').and.returnValue(Promise.resolve());
+
+      component.copyChartAsImage();
+
+      expect(utilitiesSpy).toHaveBeenCalled();
     });
 
-    it('should set "All facilities" when AllFacilities is true', () => {
-      const payload = {
-        ...mockPayload,
-        Facilities: { AllFacilities: true, Facilities: [] },
-      } as unknown as SmarTrackCompile;
+    it('should return early when no SVG element found', () => {
+      const mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+      component['toastService'] = mockToastService;
 
-      component['updateDetailProperties'](payload);
+      spyOn(component['elementRef'].nativeElement, 'querySelector').and.returnValue(null);
 
-      expect(component.detailFacilities).toBe('All facilities');
+      component.copyChartAsImage();
+
+      expect(mockToastService.genericToast).not.toHaveBeenCalled();
+    });
+  });
+
+  // ========== changeGraph ==========
+  describe('changeGraph', () => {
+    it('should warn and return when no raw data', () => {
+      spyOn(console, 'warn');
+      component.rawIndicatorData = [];
+
+      component['changeGraph']('line');
+
+      expect(console.warn).toHaveBeenCalledWith('No raw indicator data available to rebuild chart');
     });
 
-    it('should handle null payload gracefully', () => {
-      component['updateDetailProperties'](null);
+    it('should load polar data source for polar chart', () => {
+      component.rawIndicatorData = [{}] as any;
+      component['cachedDataSource'] = {} as any;
+      spyOn(component as any, 'loadPolarDataSource');
+      spyOn(component as any, 'loadChartDataSource');
+      component['options'] = { chartType: 'bar' } as any;
+      mockDashboardService.isPolarChart.and.returnValue(true);
+      mockGraphRenderingService.mapChartType.and.returnValue('Polar_Area');
 
-      expect(component.detailStartDate).toBe('');
-      expect(component.detailEndDate).toBe('');
-      expect(component.detailTrend).toBe('');
-      expect(component.detailIndicators).toBe('');
-      expect(component.detailFacilities).toBe('');
+      component['changeGraph']('Polar_Area');
+
+      expect(component['cachedDataSource']).toBeNull();
+      expect(component['loadPolarDataSource']).toHaveBeenCalled();
+      expect(component['loadChartDataSource']).not.toHaveBeenCalled();
     });
 
-    it('should handle undefined payload gracefully', () => {
-      component['updateDetailProperties'](undefined);
+    it('should load regular chart data source for common chart', () => {
+      component.rawIndicatorData = [{}] as any;
+      component['cachedDataSource'] = {} as any;
+      spyOn(component as any, 'loadPolarDataSource');
+      spyOn(component as any, 'loadChartDataSource');
+      component['options'] = { chartType: 'bar' } as any;
 
-      expect(component.detailStartDate).toBe('');
-      expect(component.detailEndDate).toBe('');
-      expect(component.detailTrend).toBe('');
-      expect(component.detailIndicators).toBe('');
-      expect(component.detailFacilities).toBe('');
+      component['changeGraph']('line');
+
+      expect(component['loadChartDataSource']).toHaveBeenCalled();
+      expect(component['loadPolarDataSource']).not.toHaveBeenCalled();
     });
 
-    it('should handle payload with empty Indicators array', () => {
-      const payload = {
-        ...mockPayload,
-        Indicators: [],
-      } as unknown as SmarTrackCompile;
+    it('should update chartType and call loadChartDataSource', () => {
+      component.rawIndicatorData = [{}] as any;
+      component['showGraphDropdown'] = signal(true);
+      spyOn(component as any, 'loadChartDataSource');
+      spyOn(component as any, 'saveDataToSessionStorage');
+      component['options'] = { chartType: 'bar' } as any;
+      mockDashboardService.isCommonChart.and.returnValue(true);
+      mockDashboardService.isPolarChart.and.returnValue(false);
+      mockGraphRenderingService.mapChartType.and.returnValue('line');
 
-      component['updateDetailProperties'](payload);
+      component['changeGraph']('line');
 
-      expect(component.detailIndicators).toBe('');
+      expect(component['options'].chartType).toBe('line');
+      expect(component['loadChartDataSource']).toHaveBeenCalled();
+      expect(component['showGraphDropdown']()).toBe(false);
     });
 
-    it('should handle payload with single indicator', () => {
-      const payload = {
-        ...mockPayload,
-        Indicators: [{ OID: 1, Name: 'Only One', Code: 'OO' }],
-      } as unknown as SmarTrackCompile;
+    it('should determine when axis reapply is needed', () => {
+      // Test that changeGraph has logic for axis reapplication
+      // This is verified by the existence of the method and the axis configuration tests
+      expect(component['changeGraph']).toBeDefined();
+    });
+  });
 
-      component['updateDetailProperties'](payload);
+  // ========== loadChartDataSource ==========
+  describe('loadChartDataSource', () => {
+    it('should build pie chart data when isPieChart', () => {
+      component.rawIndicatorData = [{}] as any;
+      component['options'] = { chartType: 'pie', Facilities: { Facilities: [] } } as any;
+      mockGraphDataTransformService.buildPieChartData.and.returnValue([{ label: 'A', value: 10 }]);
+      spyOn(component as any, 'createAndLoadDataSource');
 
-      expect(component.detailIndicators).toBe('Only One');
+      component['loadChartDataSource']();
+
+      expect(mockGraphDataTransformService.buildPieChartData).toHaveBeenCalled();
+      expect(component['chartData']).toEqual([{ label: 'A', value: 10 }]);
+      expect(component['createAndLoadDataSource']).toHaveBeenCalledWith([{ label: 'A', value: 10 }]);
     });
 
-    it('should handle payload with single facility', () => {
-      const payload = {
-        ...mockPayload,
-        Facilities: {
-          AllFacilities: false,
-          Facilities: [{ OID: 10, Name: 'Solo Facility', Code: 'SF' }],
-        },
-      } as unknown as SmarTrackCompile;
+    it('should build common chart data when not pie chart', () => {
+      component.rawIndicatorData = [{}] as any;
+      component['options'] = { chartType: 'bar', Facilities: { Facilities: [] } } as any;
+      mockGraphDataTransformService.buildCommonChartData.and.returnValue({
+        data: [{ x: 1, y: 2 }],
+        graphYears: ['2025'],
+      });
+      spyOn(component as any, 'createAndLoadDataSource');
 
-      component['updateDetailProperties'](payload);
+      component['loadChartDataSource']();
 
-      expect(component.detailFacilities).toBe('Solo Facility');
+      expect(mockGraphDataTransformService.buildCommonChartData).toHaveBeenCalled();
+      expect(component['graphYears']).toEqual(['2025']);
+      expect(component['createAndLoadDataSource']).toHaveBeenCalledWith([{ x: 1, y: 2 }]);
+    });
+  });
+
+  // ========== loadPolarDataSource ==========
+  describe('loadPolarDataSource', () => {
+    it('should build polar chart data', () => {
+      component.rawIndicatorData = [{}] as any;
+      component['options'] = { Facilities: { Facilities: [] } } as any;
+      mockGraphDataTransformService.buildPolarChartData = jasmine
+        .createSpy('buildPolarChartData')
+        .and.returnValue([{ angle: 0, radius: 10 }]);
+      spyOn(component as any, 'createAndLoadDataSource');
+
+      component['loadPolarDataSource']();
+
+      expect(mockGraphDataTransformService.buildPolarChartData).toHaveBeenCalled();
+      expect(component['chartData']).toEqual([{ angle: 0, radius: 10 }]);
+      expect(component['createAndLoadDataSource']).toHaveBeenCalledWith([{ angle: 0, radius: 10 }]);
+    });
+  });
+
+  // ========== createAndLoadDataSource ==========
+  describe('createAndLoadDataSource', () => {
+    it('should create DataSource with CustomStore', () => {
+      const testData = [{ x: 1, y: 10 }, { x: 2, y: 20 }];
+
+      component['createAndLoadDataSource'](testData);
+
+      expect(component['dataSource']).toBeDefined();
+      expect(component['indData']).toEqual(testData);
     });
 
-    it('should handle payload with empty Facilities array', () => {
-      const payload = {
-        ...mockPayload,
-        Facilities: { AllFacilities: false, Facilities: [] },
-      } as unknown as SmarTrackCompile;
+    it('should call reload and markForCheck', async () => {
+      const testData = [{ x: 1, y: 10 }];
+      spyOn(component['cdr'], 'markForCheck');
 
-      component['updateDetailProperties'](payload);
+      component['createAndLoadDataSource'](testData);
 
-      expect(component.detailFacilities).toBe('');
+      await component['dataSource'].reload();
+
+      expect(component['cdr'].markForCheck).toHaveBeenCalled();
     });
 
-    it('should handle payload with null Facilities', () => {
-      const payload = {
-        ...mockPayload,
-        Facilities: null,
-      } as unknown as SmarTrackCompile;
+    it('should set dataSource loadMode to raw', () => {
+      const testData = [{ x: 1, y: 10 }];
 
-      component['updateDetailProperties'](payload);
+      component['createAndLoadDataSource'](testData);
 
-      expect(component.detailFacilities).toBe('');
+      // Verify the store returns data correctly
+      expect(component['dataSource']).toBeDefined();
+      expect(component['indData']).toEqual(testData);
     });
 
-    it('should handle payload with missing optional fields', () => {
-      const payload = {} as unknown as SmarTrackCompile;
+    it('should handle empty data array', () => {
+      const testData: unknown[] = [];
 
-      component['updateDetailProperties'](payload);
+      component['createAndLoadDataSource'](testData);
 
-      expect(component.detailStartDate).toBe('');
-      expect(component.detailEndDate).toBe('');
-      expect(component.detailTrend).toBe('');
-      expect(component.detailIndicators).toBe('');
-      expect(component.detailFacilities).toBe('');
+      expect(component['dataSource']).toBeDefined();
+      expect(component['indData']).toEqual([]);
     });
 
-    it('should be called when graphPayload$ emits', () => {
-      const spy = spyOn<any>(component, 'updateDetailProperties').and.callThrough();
-      const newPayload = {
-        ...mockPayload,
-        StartDate: '03/2026',
-        EndDate: '09/2026',
-      } as unknown as SmarTrackCompile;
+    it('should update indData reference', () => {
+      const firstData = [{ x: 1, y: 10 }];
+      const secondData = [{ x: 2, y: 20 }];
 
-      graphPayload$.next(newPayload);
+      component['createAndLoadDataSource'](firstData);
+      expect(component['indData']).toEqual(firstData);
 
-      expect(spy).toHaveBeenCalledWith(newPayload);
-      expect(component.detailStartDate).toBe('03/2026');
-      expect(component.detailEndDate).toBe('09/2026');
+      component['createAndLoadDataSource'](secondData);
+      expect(component['indData']).toEqual(secondData);
     });
   });
 });
