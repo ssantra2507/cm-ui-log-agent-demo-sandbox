@@ -673,8 +673,6 @@ export class ActionsGraphComponent implements OnChanges {
     }
     // CASE 5: Single indicator + Single facility - KEEP ORIGINAL LOGIC
     else if (isSingleIndicator && isSingleFacility) {
-      const firstIndicator = this.rawIndicatorData[0];
-      const indicatorName = this.getIndicatorNameByOID(firstIndicator?.Indicator?.OID) || 'Graph Data';
       const facilityName = this.facilities?.[0]?.Name || 'Facility';
 
       textContent += `Graph Data\n`;
