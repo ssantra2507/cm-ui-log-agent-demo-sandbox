@@ -67,6 +67,65 @@
                         [model]="selectionCriteriaModel">
                       </formly-form>
                     </div>
+
+                    <!-- Multi-text add/remove UI for InList/NotInList fields without dictionary -->
+                    @for (field of selectionCriteriaFields(); track field.key) {
+                      @if (isMultiTextField(field)) {
+                        <fieldset class="col-lg-12 col-md-12 mb-3" [attr.aria-required]="field.props?.required">
+                          <legend class="form-label">
+                            {{ field.props?.label }}
+                            @if (field.props?.required) {
+                              <span class="text-danger" aria-hidden="true">*</span>
+                            }
+                          </legend>
+                          <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add entries for ' + field.props?.label">
+                            <div class="col px-0 pe-2">
+                              <cm-text
+                                [formControl]="criteria.get(field.key.toString())"
+                                placeholder=""
+                                [attr.aria-label]="'Enter value for ' + field.props?.label"
+                                autocomplete="off"
+                                autocorrect="off"
+                                autocapitalize="off"
+                                spellcheck="false"
+                                (keydown.enter)="addMultiTextEntry(field.key.toString()); $event.preventDefault()"
+                              ></cm-text>
+                            </div>
+                            <div class="col-auto px-0">
+                              <sympl-secondary-button
+                                type="button"
+                                icon="si-plus"
+                                icon-position="left"
+                                text="Add"
+                                size="sm"
+                                [attr.aria-label]="'Add entry to ' + field.props?.label"
+                                [disabled]="field.props?.disabled"
+                                (click)="addMultiTextEntry(field.key.toString())"
+                              ></sympl-secondary-button>
+                            </div>
+                          </div>
+                          @if (multiTextEntries[field.key.toString()]?.length > 0) {
+                            <ul class="list-unstyled mb-0 mt-2" role="list" [attr.aria-label]="'Entries for ' + field.props?.label">
+                              @for (entry of multiTextEntries[field.key.toString()]; track entry; let i = $index) {
+                                <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
+                                  <span class="text-truncate" [title]="entry">{{ entry }}</span>
+                                  <sympl-icon
+                                    name="si-x"
+                                    size="sm"
+                                    role="button"
+                                    tabindex="0"
+                                    class="multi-text-delete-icon ms-2"
+                                    [attr.aria-label]="'Remove ' + entry"
+                                    (click)="removeMultiTextEntry(field.key.toString(), i)"
+                                    (keydown.enter)="removeMultiTextEntry(field.key.toString(), i)"
+                                  ></sympl-icon>
+                                </li>
+                              }
+                            </ul>
+                          }
+                        </fieldset>
+                      }
+                    }
                   }
                   <div class="col-lg-12 col-md-12">
                     <hr class="form-separator">
