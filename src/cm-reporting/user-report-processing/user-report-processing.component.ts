@@ -344,7 +344,7 @@ export class UserReportProcessComponent
       criteria.customDelimiter.updateValueAndValidity();
     });
 
-    this.subSink.sink = this.patientService.patientLookupDetails.subscribe((details) => {
+    this.patientService.patientLookupDetails.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((details) => {
       if (!details?.OID && !details?.Name) {
         return;
       }
