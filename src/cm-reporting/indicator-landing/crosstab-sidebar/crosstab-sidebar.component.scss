@@ -382,6 +382,24 @@
       }
     }
 
+    .search-box-container {
+      ::ng-deep sympl-search-box {
+        .sympl-search-box-wrapper {
+          position: relative;
+        }
+
+        input {
+          padding-right: 2.5rem !important;
+        }
+        .fa-search,
+        button[type='button'] {
+          position: absolute;
+          right: 1rem;
+          transform: translateY(-6%);
+        }
+      }
+    }
+
     .crosstab-checkbox-list {
       max-height: calc(100vh - 450px);
       overflow-y: auto;
@@ -404,7 +422,7 @@
         }
 
         &:hover {
-          background-color: #d1ecf1;
+          background-color: var(--alloy-alias-color-background-secondary-subtle);
         }
 
         // Disabled state when max selection reached
@@ -563,7 +581,7 @@
       }
 
       &:hover {
-        background-color: #d1ecf1;
+        background-color: var(--alloy-alias-color-background-secondary-subtle);
       }
 
       &.selected {
@@ -638,6 +656,7 @@
   max-height: 400px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
   animation: tooltipFadeIn 0.2s ease;
+  cursor: default;
 
   @keyframes tooltipFadeIn {
     from {
@@ -698,8 +717,14 @@
           border-bottom: none;
         }
 
+        &.selected-item-row:hover {
+          background-color: var(--alloy-alias-color-background-secondary-subtle);
+        }
+
         td {
           padding: 0.25rem 1rem;
+          vertical-align: middle;
+          line-height: 1.5;
 
           &.selected-item-name {
             max-width: 220px;
@@ -711,9 +736,11 @@
           &.selected-item-actions {
             width: 60px;
             text-align: center;
+            cursor: default;
 
             .selected-item-remove {
               cursor: pointer;
+              vertical-align: middle;
             }
           }
         }
