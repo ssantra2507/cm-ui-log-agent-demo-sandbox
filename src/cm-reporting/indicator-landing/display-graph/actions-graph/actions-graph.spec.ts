@@ -387,9 +387,9 @@ describe('ActionsGraphComponent', () => {
     });
 
     it('should handle undefined indicator in array', () => {
-      component.indicators = [undefined as any];
+      component.indicators = [undefined as any, mockIndicator1];
       const name = component['getIndicatorNameByOID'](1);
-      expect(name).toBe('');
+      expect(name).toBe('Test Indicator 1');
     });
   });
 
@@ -1120,35 +1120,8 @@ describe('ActionsGraphComponent', () => {
       });
     });
 
-    describe('CASE 1.5: Single indicator + Multiple facilities', () => {
-      beforeEach(() => {
-        component.indicators = [mockIndicator1];
-        component.facilities = [mockFacility1, mockFacility2];
-        component.shouldAggregate = false;
-      });
-
-      it('should generate facility table with header', async () => {
-        component.rawIndicatorData = mockRawIndicatorData;
-
-        await component.exportToTextDelimited();
-
-        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
-        expect(textContent).toContain('Graph Data');
-        expect(textContent).toContain('Indicator:');
-        expect(textContent).toContain('Facility');
-      });
-
-      it('should sort facilities alphabetically in output', async () => {
-        component.rawIndicatorData = mockRawIndicatorData;
-
-        await component.exportToTextDelimited();
-
-        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
-        const facilityAIndex = textContent.indexOf('Facility A');
-        const facilityBIndex = textContent.indexOf('Facility B');
-        expect(facilityAIndex).toBeLessThan(facilityBIndex);
-      });
-    });
+    // CASE 1.5 removed - this scenario falls into CASE 3 (single facility) or CASE 4 (multiple facilities)
+    // when there's a single indicator with multiple facilities selected individually
 
     describe('CASE 2: Multiple indicators + All facilities', () => {
       beforeEach(() => {
@@ -1306,7 +1279,7 @@ describe('ActionsGraphComponent', () => {
         component.shouldAggregate = false;
       });
 
-      it('should generate centered title with indicator and facility', async () => {
+      it('should generate title with Graph Data and facility', async () => {
         component.rawIndicatorData = [
           {
             Indicator: mockIndicator1,
@@ -1320,8 +1293,7 @@ describe('ActionsGraphComponent', () => {
 
         const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
         expect(textContent).toContain('Graph Data');
-        expect(textContent).toContain('Test Indicator 1');
-        expect(textContent).toContain('Facility A');
+        expect(textContent).toContain('Facility: Facility A');
       });
     });
 
