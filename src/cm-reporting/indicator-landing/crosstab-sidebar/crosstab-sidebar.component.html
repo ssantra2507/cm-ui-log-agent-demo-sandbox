@@ -173,12 +173,9 @@
 
       <!-- Search Box -->
       <div class="search-box-container mt-2">
-        <sympl-search-box
-          [value]="searchText"
-          (symplvalue)="onSearchChange($event)"
-          placeholder="Search values..."
-          show-icon="true"
-        ></sympl-search-box>
+        <sympl-search-box [value]="searchText" (symplvalue)="onSearchChange($event)" placeholder="Search values...">
+        </sympl-search-box>
+        <button type="button" class="fa fa-search form-icon mt-n4"></button>
       </div>
 
       <!-- Checkbox List -->
@@ -549,7 +546,7 @@
 
 <!-- ========== SHARED SELECTED ITEMS TOOLTIP TEMPLATE ========== -->
 <ng-template #selectedItemsTooltip>
-  <div class="selected-items-tooltip">
+  <div class="selected-items-tooltip" (click)="$event.stopPropagation()">
     <div class="selected-items-tooltip-header">
       <span class="selected-items-tooltip-title">{{ getModalTitle() }}</span>
     </div>
