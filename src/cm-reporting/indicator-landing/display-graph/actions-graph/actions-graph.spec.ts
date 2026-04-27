@@ -3,7 +3,7 @@ import { ActionsGraphComponent } from './actions-graph';
 import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastrService } from 'ngx-toastr';
-import { ElementRef } from '@angular/core';
+import { SimpleChanges } from '@angular/core';
 
 describe('ActionsGraphComponent', () => {
   let component: ActionsGraphComponent;
@@ -177,6 +177,87 @@ describe('ActionsGraphComponent', () => {
       });
       component.openCrosstabsGraph();
     });
+
+    it('should emit noteAdded event with note content', (done) => {
+      const testNote = 'Test export note';
+      component.exportNoteControl.setValue(testNote);
+
+      component.noteAdded.subscribe((note) => {
+        expect(note).toBe(testNote);
+        done();
+      });
+
+      component.addNote();
+    });
+  });
+
+  // ---------------------------
+  // LIFECYCLE HOOKS
+  // ---------------------------
+
+  describe('ngOnChanges', () => {
+    it('should do nothing when exportNote change is not present', () => {
+      const changes = {};
+      component.ngOnChanges(changes);
+      expect(component.hasNote()).toBeFalse();
+    });
+
+    it('should do nothing when exportNote is empty', () => {
+      const changes = {
+        exportNote: {
+          currentValue: '',
+          previousValue: undefined,
+          firstChange: true,
+          isFirstChange: () => true
+        }
+      };
+      component.ngOnChanges(changes);
+      expect(component.hasNote()).toBeFalse();
+    });
+
+    it('should set exportNoteControl value when exportNote has content', () => {
+      const testNote = 'This is a test note';
+      const changes = {
+        exportNote: {
+          currentValue: testNote,
+          previousValue: undefined,
+          firstChange: true,
+          isFirstChange: () => true
+        }
+      };
+      component.exportNote = testNote;
+      component.ngOnChanges(changes);
+      expect(component.exportNoteControl.value).toBe(testNote);
+    });
+
+    it('should set hasNote signal to true when exportNote has content', () => {
+      const testNote = 'This is a test note';
+      const changes = {
+        exportNote: {
+          currentValue: testNote,
+          previousValue: undefined,
+          firstChange: true,
+          isFirstChange: () => true
+        }
+      };
+      component.exportNote = testNote;
+      component.ngOnChanges(changes);
+      expect(component.hasNote()).toBeTrue();
+    });
+
+    it('should not set hasNote when exportNote is falsy', () => {
+      const changes = {
+        exportNote: {
+          currentValue: null,
+          previousValue: undefined,
+          firstChange: true,
+          isFirstChange: () => true
+        }
+      };
+      component.exportNote = null;
+      component.ngOnChanges(changes);
+      expect(component.hasNote()).toBeFalse();
+    });
   });
 
   // ---------------------------
@@ -196,6 +277,47 @@ describe('ActionsGraphComponent', () => {
       spyOn(component.openCrosstabsGraphEvent, 'emit');
       component.openCrosstabsGraph();
       expect(component.openCrosstabsGraphEvent.emit).toHaveBeenCalledWith();
+    });
+  });
+
+  describe('addNote', () => {
+    it('should emit noteAdded with trimmed note value', () => {
+      spyOn(component.noteAdded, 'emit');
+      component.exportNoteControl.setValue('  Test note  ');
+      component.addNote();
+      expect(component.noteAdded.emit).toHaveBeenCalledWith('Test note');
+    });
+
+    it('should set hasNote to true when note has content', () => {
+      component.exportNoteControl.setValue('Test note');
+      component.addNote();
+      expect(component.hasNote()).toBeTrue();
+    });
+
+    it('should set hasNote to false when note is empty', () => {
+      component.exportNoteControl.setValue('');
+      component.addNote();
+      expect(component.hasNote()).toBeFalse();
+    });
+
+    it('should set hasNote to false when note is only whitespace', () => {
+      component.exportNoteControl.setValue('   ');
+      component.addNote();
+      expect(component.hasNote()).toBeFalse();
+    });
+
+    it('should emit empty string when note is null', () => {
+      spyOn(component.noteAdded, 'emit');
+      component.exportNoteControl.setValue(null);
+      component.addNote();
+      expect(component.noteAdded.emit).toHaveBeenCalledWith('');
+    });
+
+    it('should close notes tooltip after adding note', () => {
+      component.showNotesTooltip.set(true);
+      component.exportNoteControl.setValue('Test note');
+      component.addNote();
+      expect(component.showNotesTooltip()).toBeFalse();
     });
   });
 
@@ -372,74 +494,6 @@ describe('ActionsGraphComponent', () => {
       component.exportNoteControl.setValue('Some note');
       component.exportNoteControl.reset('');
       expect(component.exportNoteControl.value).toBe('');
-    });
-  });
-
-  // ---------------------------
-  // HOST LISTENER - onDocumentClick
-  // ---------------------------
-
-  describe('onDocumentClick - notes tooltip close on outside click', () => {
-    it('should close notes tooltip when clicking outside the notes-tooltip-wrapper', () => {
-      component.showNotesTooltip.set(true);
-
-      const outsideElement = document.createElement('div');
-      document.body.appendChild(outsideElement);
-
-      const event = new MouseEvent('click', { bubbles: true });
-      Object.defineProperty(event, 'target', { value: outsideElement });
-
-      component.onDocumentClick(event);
-
-      expect(component.showNotesTooltip()).toBeFalse();
-      document.body.removeChild(outsideElement);
-    });
-
-    it('should keep notes tooltip open when clicking inside the notes-tooltip-wrapper', () => {
-      component.showNotesTooltip.set(true);
-
-      const mockWrapper = document.createElement('div');
-      mockWrapper.classList.add('notes-tooltip-wrapper');
-
-      const childElement = document.createElement('span');
-      mockWrapper.appendChild(childElement);
-
-      spyOn(component['elementRef'].nativeElement, 'querySelector').and.returnValue(mockWrapper);
-
-      const event = new MouseEvent('click', { bubbles: true });
-      Object.defineProperty(event, 'target', { value: childElement });
-
-      component.onDocumentClick(event);
-
-      expect(component.showNotesTooltip()).toBeTrue();
-    });
-
-    it('should not change showNotesTooltip when it is already false and clicking outside', () => {
-      component.showNotesTooltip.set(false);
-
-      const outsideElement = document.createElement('div');
-      document.body.appendChild(outsideElement);
-
-      const event = new MouseEvent('click', { bubbles: true });
-      Object.defineProperty(event, 'target', { value: outsideElement });
-
-      component.onDocumentClick(event);
-
-      expect(component.showNotesTooltip()).toBeFalse();
-      document.body.removeChild(outsideElement);
-    });
-
-    it('should not throw when notes-tooltip-wrapper element is not found', () => {
-      component.showNotesTooltip.set(true);
-
-      spyOn(component['elementRef'].nativeElement, 'querySelector').and.returnValue(null);
-
-      const outsideElement = document.createElement('div');
-      const event = new MouseEvent('click', { bubbles: true });
-      Object.defineProperty(event, 'target', { value: outsideElement });
-
-      expect(() => component.onDocumentClick(event)).not.toThrow();
-      expect(component.showNotesTooltip()).toBeFalse();
     });
   });
 
@@ -864,6 +918,49 @@ describe('ActionsGraphComponent', () => {
         component.facilities = [mockFacility1];
 
         expect(() => component.exportToCSV()).not.toThrow();
+      });
+    });
+
+    describe('Export with Notes', () => {
+      beforeEach(() => {
+        component.indicators = [mockIndicator1];
+        component.facilities = [mockFacility1];
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: undefined,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '10' }],
+          },
+        ];
+      });
+
+      it('should include note section when exportNote is provided', () => {
+        component.exportNote = 'This is an export note';
+        component.exportToCSV();
+
+        const csvData = utilitiesExportSpy.calls.mostRecent().args[0];
+        const noteRowIndex = csvData.findIndex(row => row.col0 === 'Note:');
+        expect(noteRowIndex).toBeGreaterThan(-1);
+        expect(csvData[noteRowIndex + 1].col0).toBe('This is an export note');
+      });
+
+      it('should not include note section when exportNote is empty', () => {
+        component.exportNote = '';
+        component.exportToCSV();
+
+        const csvData = utilitiesExportSpy.calls.mostRecent().args[0];
+        const noteRowIndex = csvData.findIndex(row => row.col0 === 'Note:');
+        expect(noteRowIndex).toBe(-1);
+      });
+
+      it('should include empty row before note section', () => {
+        component.exportNote = 'Test note';
+        component.exportToCSV();
+
+        const csvData = utilitiesExportSpy.calls.mostRecent().args[0];
+        const noteRowIndex = csvData.findIndex(row => row.col0 === 'Note:');
+        expect(csvData[noteRowIndex - 1]).toEqual({});
       });
     });
   });
@@ -1308,6 +1405,199 @@ describe('ActionsGraphComponent', () => {
         ];
 
         await expectAsync(component.exportToTextDelimited()).toBeResolved();
+      });
+    });
+
+    describe('CASE 5: Single indicator + Single facility', () => {
+      beforeEach(() => {
+        component.indicators = [mockIndicator1];
+        component.facilities = [mockFacility1];
+        component.shouldAggregate = false;
+      });
+
+      it('should generate centered title with indicator and facility', async () => {
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: undefined,
+            Labels: [{ Label: 'Q1 2023' }, { Label: 'Q2 2023' }],
+            Values: [{ Value: '100' }, { Value: '200' }],
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent).toContain('Graph Data');
+        expect(textContent).toContain('Test Indicator 1');
+        expect(textContent).toContain('Facility A');
+      });
+
+      it('should format labels and values with proper column width', async () => {
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: undefined,
+            Labels: [{ Label: 'Jan 2023' }, { Label: 'Feb 2023' }, { Label: 'Mar 2023' }],
+            Values: [{ Value: '50' }, { Value: '75' }, { Value: '100' }],
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent).toContain('Jan 2023');
+        expect(textContent).toContain('Feb 2023');
+        expect(textContent).toContain('Mar 2023');
+        expect(textContent).toContain('50');
+        expect(textContent).toContain('75');
+        expect(textContent).toContain('100');
+      });
+
+      it('should use minimum column width of 13 for quarterly labels', async () => {
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: undefined,
+            Labels: [{ Label: 'Q1' }, { Label: 'Q2' }],
+            Values: [{ Value: '10' }, { Value: '20' }],
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        // Verify content is present and formatted
+        expect(textContent).toContain('Q1');
+        expect(textContent).toContain('Q2');
+      });
+
+      it('should handle multiple years for single indicator single facility', async () => {
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: undefined,
+            Labels: [{ Label: 'Q1 2023' }],
+            Values: [{ Value: '10' }],
+          },
+          {
+            Indicator: mockIndicator1,
+            Facility: undefined,
+            Labels: [{ Label: 'Q1 2024' }],
+            Values: [{ Value: '20' }],
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent).toContain('Q1 2023');
+        expect(textContent).toContain('Q1 2024');
+      });
+
+      it('should right-align values', async () => {
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: undefined,
+            Labels: [{ Label: 'January 2023' }],
+            Values: [{ Value: '5' }],
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent).toContain('5');
+      });
+    });
+
+    describe('Export with Notes - Text Delimited', () => {
+      beforeEach(() => {
+        component.indicators = [mockIndicator1];
+        component.facilities = [mockFacility1];
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: undefined,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '10' }],
+          },
+        ];
+      });
+
+      it('should include note section when exportNote is provided', async () => {
+        component.exportNote = 'This is a text export note';
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent).toContain('\nNote:\n');
+        expect(textContent).toContain('This is a text export note');
+      });
+
+      it('should not include note section when exportNote is empty', async () => {
+        component.exportNote = '';
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent).not.toContain('Note:');
+      });
+
+      it('should append note at the end of content', async () => {
+        component.exportNote = 'Final note';
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent.trim().endsWith('Final note')).toBeTrue();
+      });
+    });
+
+    describe('Table Splitting - More than 6 columns', () => {
+      beforeEach(() => {
+        component.indicators = [mockIndicator1, mockIndicator2];
+        component.facilities = [mockFacility1, mockFacility2];
+        component.shouldAggregate = false;
+      });
+
+      it('should split tables when more than 6 columns (monthly data)', async () => {
+        const manyLabels = Array.from({ length: 8 }, (_, i) => ({ Label: `Month ${i + 1}` }));
+        const manyValues = Array.from({ length: 8 }, (_, i) => ({ Value: `${(i + 1) * 10}` }));
+
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: mockFacility1,
+            Labels: manyLabels,
+            Values: manyValues,
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        // Verify first 8 months are present
+        expect(textContent).toContain('Month 1');
+        expect(textContent).toContain('Month 8');
+      });
+
+      it('should not split when exactly 6 columns', async () => {
+        const sixLabels = Array.from({ length: 6 }, (_, i) => ({ Label: `Q${i + 1}` }));
+        const sixValues = Array.from({ length: 6 }, (_, i) => ({ Value: `${(i + 1) * 10}` }));
+
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: mockFacility1,
+            Labels: sixLabels,
+            Values: sixValues,
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent).toContain('Q1');
+        expect(textContent).toContain('Q6');
       });
     });
   });

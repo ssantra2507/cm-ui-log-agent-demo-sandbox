@@ -644,8 +644,8 @@ export class ActionsGraphComponent implements OnChanges {
           maxLabelWidth = label.Label.length;
         }
       });
-      const monthWidth = Math.max(9, maxLabelWidth + 1);
-      const totalWidth = 70 + 25 + (monthWidth * sampleLabels.length); // Indicator + Facility + all columns
+      const monthWidth = Math.max(17, maxLabelWidth + 2);
+      const totalWidth = 60 + 22 + (monthWidth * sampleLabels.length); // Indicator + Facility + all columns
       const shouldSplitTables = totalWidth > 160; // Split if total width exceeds 160 characters
 
       if (!shouldSplitTables) {
@@ -687,9 +687,9 @@ export class ActionsGraphComponent implements OnChanges {
           });
 
           const sortedIndicators = Array.from(groupedData.keys()).sort();
-          const maxIndicatorWidth = 70;
-          const maxFacilityWidth = 25;
-          const yearMonthWidth = Math.max(9, yearMaxLabelWidth + 1); // Minimal spacing
+          const maxIndicatorWidth = 60;
+          const maxFacilityWidth = 22;
+          const yearMonthWidth = Math.max(17, yearMaxLabelWidth + 2); // Increased spacing to prevent wrapping
 
           // Header row
           let headerRow = this.padString('Indicator', maxIndicatorWidth) +
@@ -768,9 +768,9 @@ export class ActionsGraphComponent implements OnChanges {
             });
 
             const sortedIndicators = Array.from(groupedData.keys()).sort();
-            const maxIndicatorWidth = 70;
-            const maxFacilityWidth = 25;
-            const firstPageMonthWidth = Math.max(9, firstPageMaxLabelWidth + 1);
+            const maxIndicatorWidth = 60;
+            const maxFacilityWidth = 22;
+            const firstPageMonthWidth = Math.max(17, firstPageMaxLabelWidth + 2);
 
             // Header row
             let headerRow = this.padString('Indicator', maxIndicatorWidth) +
@@ -831,9 +831,9 @@ export class ActionsGraphComponent implements OnChanges {
             });
 
             const sortedIndicators = Array.from(groupedData.keys()).sort();
-            const maxIndicatorWidth = 70;
-            const maxFacilityWidth = 25;
-            const secondPageMonthWidth = Math.max(9, secondPageMaxLabelWidth + 1);
+            const maxIndicatorWidth = 60;
+            const maxFacilityWidth = 22;
+            const secondPageMonthWidth = Math.max(17, secondPageMaxLabelWidth + 2);
 
             // Header row
             let headerRow = this.padString('Indicator', maxIndicatorWidth) +

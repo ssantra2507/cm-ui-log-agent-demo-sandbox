@@ -1105,32 +1105,7 @@ export class Utilities {
     const exportedFileName = fileTitle || 'export.txt';
     const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8;' });
 
-    // Try modern File System Access API first (Chrome/Edge) - shows true "Save As" dialog
-    if ('showSaveFilePicker' in window) {
-      try {
-        const handle = await (window as unknown as { showSaveFilePicker: (options: unknown) => Promise<{ createWritable: () => Promise<{ write: (data: Blob) => Promise<void>; close: () => Promise<void> }>; name: string }> }).showSaveFilePicker({
-          suggestedName: exportedFileName,
-          types: [{
-            description: 'Text Files',
-            accept: { 'text/plain': ['.txt'] }
-          }]
-        });
-        const writable = await handle.createWritable();
-        await writable.write(blob);
-        await writable.close();
-        // Return the actual filename user chose (from file handle)
-        return { success: true, filename: handle.name };
-      } catch (err: unknown) {
-        // User cancelled or browser doesn't support - fall back to download
-        if ((err as { name?: string }).name !== 'AbortError') {
-          console.warn('Save dialog failed, falling back to download:', err);
-        } else {
-          return { success: false }; // User cancelled, don't trigger fallback download
-        }
-      }
-    }
-
-    // Fallback: traditional download (triggers browser's download location)
+    // Use traditional download (automatic download to browser's default location)
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
@@ -1140,7 +1115,7 @@ export class Utilities {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    return { success: true, filename: exportedFileName }; // Download triggered successfully
+    return { success: true, filename: exportedFileName };
   }
 
   /** Function to filter and array based on a flag
