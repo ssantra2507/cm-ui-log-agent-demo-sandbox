@@ -111,8 +111,13 @@
 }
 
 .horizontal-action-bar ::ng-deep .sympl-tertiary-button__text {
-  font-size: 0.8125rem !important;
-  color: inherit !important;
+  color: var(--alloy-alias-color-text-strong, #2D4460) !important;
+  text-align: center;
+  font-family: var(--alloy-alias-type-bodymd-font, Lato) !important;
+  font-size: var(--alloy-alias-type-bodymd-size, 14px) !important;
+  font-style: normal;
+  font-weight: var(--alloy-alias-type-bodymd-weight, 400) !important;
+  line-height: var(--alloy-alias-type-bodymd-height, 20px) !important;
   text-decoration: none !important;
 }
 
@@ -185,6 +190,12 @@
 /* Grid (PrimeNG p-table) */
 .drilldown-grid {
   width: 100%;
+  max-width: 100%;
+}
+
+::ng-deep .drilldown-grid .p-datatable-table {
+  width: 100%;
+  table-layout: unset !important;
 }
 
 .drilldown-grid-wrapper {
