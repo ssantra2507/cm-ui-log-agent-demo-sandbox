@@ -9,7 +9,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { switchMap, filter, tap, catchError, EMPTY } from 'rxjs';
-import { MidasFunctions, ReporTrackReport, ReporTrackService, UserReportDefn } from 'projects/cm-midas-api';
+import { DictTerm, DocumentViewerService, GetDocumentRequest, MidasFunctions, ReporTrackReport, ReporTrackReportParameter, ReporTrackService, UserReportDefn } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -109,14 +109,19 @@ export class UserReportProcessComponent
   // Multi-text entries for InList/NotInList params without dictionary
   public multiTextEntries: Record<string, string[]> = {};
 
+  // Track which params resolved as dictionary fields
+  private resolvedDictionaryKeys = new Set<string>();
+
   // Episode selection
   public selectedEpisodeDisplay = signal('');
 
   // Report definition
+  private currentParameters: ReporTrackReportParameter[] = [];
   private currentReportDefinition: ReporTrackReport | null = null;
   private currentReportTypeInfo: UserReportDefn | null = null;
 
   private reportTrackService = inject(ReporTrackService);
+  private documentViewerService = inject(DocumentViewerService);
   private destroyRef = inject(DestroyRef);
   private reportService = inject(ReportService);
   private parameterProcessor = inject(ParameterProcessorService);
@@ -201,6 +206,16 @@ export class UserReportProcessComponent
           const reportTypeName = this.currentReportTypeInfo?.ReportType || '';
           criteria.reportType.setValue(reportTypeName);
           this.filterOutputOptions(reportTypeName);
+
+          if (reportTypeName === 'ReporTrack Document') {
+            criteria.episodeEntry.setValidators([Validators.required]);
+            this.fetchDocumentFunctions(this.currentReportTypeInfo?.ReporTrackName);
+          } else {
+            criteria.episodeEntry.clearValidators();
+            criteria.episodeEntry.setValue(null);
+          }
+          criteria.episodeEntry.updateValueAndValidity();
+
           if (definition) {
             this.currentReportDefinition = definition;
             this.loadSelectionCriteria(definition);
@@ -243,7 +258,12 @@ export class UserReportProcessComponent
         return;
       }
       this.selectedEpisodeDisplay.set(details.Name);
-      criteria.episodeEntry.setValue(details);
+      criteria.episodeEntry.setValue({
+        patientName: details.Name,
+        patientOID: details.OID,
+        encounterOID: details.SelectedEncounter?.OID,
+        encounterStartDate: details.SelectedEncounter?.StartDate,
+      });
     });
   }
 
@@ -395,6 +415,28 @@ export class UserReportProcessComponent
     this.helpService.loadHelpDocument('User_Reports');
   }
 
+  private fetchDocumentFunctions(reporTrackName: string | undefined): void {
+    if (!reporTrackName) return;
+
+    const request: GetDocumentRequest = {
+      Name: reporTrackName,
+      InquiryMode: false,
+      IncludeReport: true,
+      ReportDisplayed: false,
+    };
+
+    this.documentViewerService.getDocument(request).pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: (document) => {
+        console.log('Document functions:', document?.Functions);
+      },
+      error: (error) => {
+        console.error('Failed to fetch document:', error);
+      },
+    });
+  }
+
   public async saveForm() {}
 
   public compileReport() {
@@ -404,7 +446,7 @@ export class UserReportProcessComponent
       return;
     }
 
-    const { report, reportType, output, delimiter, customDelimiter, recordSelection } =
+    const { report, reportType, output, delimiter, customDelimiter, recordSelection, episodeEntry } =
       this.userReportForm.controls.ReportCreteria.getRawValue();
 
     const compiledData = {
@@ -413,11 +455,31 @@ export class UserReportProcessComponent
       output,
       delimiter: this.showDelimiterOptions() ? delimiter : null,
       customDelimiter: this.showCustomDelimiter() ? customDelimiter : null,
-      selectionCriteria: this.showSelectionCriteria() ? this.selectionCriteriaModel : null,
+      selectionCriteria: this.showSelectionCriteria() ? this.buildSelectionCriteriaPayload() : null,
       recordSelection,
+      episodeEntry,
     };
 
     console.log('Compiling report with data:', compiledData);
+  }
+
+  private buildSelectionCriteriaPayload(): { Parameters: ReporTrackReportParameter[] } {
+    const parameters = this.currentParameters.map(param => {
+      const paramKey = param.OID?.toString() || param.DisplayName;
+      const modelValue = this.selectionCriteriaModel[paramKey];
+
+      if (this.resolvedDictionaryKeys.has(paramKey) && modelValue) {
+        const predicateValues: DictTerm[] = Array.isArray(modelValue)
+          ? modelValue.map(v => ({ OID: v.OID ?? v, Name: v.Name ?? '', Code: v.Code ?? '' }))
+          : [{ OID: (modelValue as any).OID ?? modelValue, Name: (modelValue as any).Name ?? '', Code: (modelValue as any).Code ?? '' }];
+        return { ...param, PredicateValues: predicateValues };
+      }
+
+      const { PredicateValues, ...rest } = param;
+      return { ...rest };
+    });
+
+    return { Parameters: parameters };
   }
 
   private loadSelectionCriteria(reportDef: ReporTrackReport): void {
@@ -428,6 +490,8 @@ export class UserReportProcessComponent
       return;
     }
 
+    this.currentParameters = parameters;
+
     this.parameterProcessor.processParameters(parameters).pipe(
       takeUntilDestroyed(this.destroyRef)
     ).subscribe({
@@ -435,6 +499,9 @@ export class UserReportProcessComponent
         this.showSelectionCriteria.set(true);
         this.selectionCriteriaFields.set(fields);
         this.selectionCriteriaModel = {};
+        this.resolvedDictionaryKeys = new Set(
+          fields.filter(f => f.type === 'cm-formly-dictionary').map(f => f.key as string)
+        );
         this.addSelectionCriteriaControls();
       },
       error: (error) => {
@@ -449,6 +516,8 @@ export class UserReportProcessComponent
     this.selectionCriteriaFields.set([]);
     this.selectionCriteriaModel = {};
     this.multiTextEntries = {};
+    this.currentParameters = [];
+    this.resolvedDictionaryKeys.clear();
     this.currentReportTypeInfo = null;
     this.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false);
     this.removeSelectionCriteriaControls();
