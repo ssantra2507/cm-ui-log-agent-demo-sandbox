@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActionsGraphComponent } from './actions-graph';
 import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { ToastrService } from 'ngx-toastr';
 
 describe('ActionsGraphComponent', () => {
   let component: ActionsGraphComponent;
@@ -11,6 +12,7 @@ describe('ActionsGraphComponent', () => {
   const mockIndicator2: DictTerm = { OID: 2, Name: 'Test Indicator 2', Code: 'TI2' };
   const mockFacility1: DictTerm = { OID: 10, Name: 'Facility A', Code: 'FA' };
   const mockFacility2: DictTerm = { OID: 20, Name: 'Facility B', Code: 'FB' };
+   let mockToastrService: jasmine.SpyObj<ToastrService>;
 
   const mockRawIndicatorData: SmarTrackCompileGINDIndicator[] = [
     {
@@ -28,8 +30,12 @@ describe('ActionsGraphComponent', () => {
   ];
 
   beforeEach(async () => {
+     mockToastrService = jasmine.createSpyObj('ToastrService', ['success', 'error', 'warning', 'info']);
     await TestBed.configureTestingModule({
       imports: [ActionsGraphComponent],
+       providers: [
+        { provide: ToastrService, useValue: mockToastrService }
+      ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(ActionsGraphComponent);
@@ -523,60 +529,67 @@ describe('ActionsGraphComponent', () => {
     });
   });
 
-  // ---------------------------
-  // CLICK OUTSIDE NOTES TOOLTIP
-  // ---------------------------
-
-  describe('onDocumentClick - notes tooltip close on outside click', () => {
-    it('should close notes tooltip when clicking outside the notes-tooltip-wrapper', () => {
+  describe('addNote', () => {
+    it('should emit trimmed note, set hasNote to true, and close tooltip when note has content', () => {
+      spyOn(component.noteAdded, 'emit');
+      component.exportNoteControl.setValue('  My export note  ');
       component.showNotesTooltip.set(true);
 
-      const outsideElement = document.createElement('div');
-      document.body.appendChild(outsideElement);
+      component.addNote();
 
-      const event = new MouseEvent('click', { bubbles: true });
-      Object.defineProperty(event, 'target', { value: outsideElement });
-
-      component.onDocumentClick(event);
-
+      expect(component.noteAdded.emit).toHaveBeenCalledWith('My export note');
+      expect(component.hasNote()).toBeTrue();
       expect(component.showNotesTooltip()).toBeFalse();
-      document.body.removeChild(outsideElement);
     });
 
-    it('should keep notes tooltip open when clicking inside the notes-tooltip-wrapper', () => {
+    it('should emit empty string and set hasNote to false when note is empty', () => {
+      spyOn(component.noteAdded, 'emit');
+      component.exportNoteControl.setValue('');
+
+      component.addNote();
+
+      expect(component.noteAdded.emit).toHaveBeenCalledWith('');
+      expect(component.hasNote()).toBeFalse();
+    });
+
+    it('should emit empty string and set hasNote to false when note is whitespace only', () => {
+      spyOn(component.noteAdded, 'emit');
+      component.exportNoteControl.setValue('   ');
+
+      component.addNote();
+
+      expect(component.noteAdded.emit).toHaveBeenCalledWith('');
+      expect(component.hasNote()).toBeFalse();
+    });
+
+    it('should emit empty string and set hasNote to false when note control value is null', () => {
+      spyOn(component.noteAdded, 'emit');
+      component.exportNoteControl.setValue(null);
+
+      component.addNote();
+
+      expect(component.noteAdded.emit).toHaveBeenCalledWith('');
+      expect(component.hasNote()).toBeFalse();
+    });
+
+    it('should reset hasNote to false when clearing a previously added note', () => {
+      component.hasNote.set(true);
+      component.exportNoteControl.setValue('');
+      spyOn(component.noteAdded, 'emit');
+
+      component.addNote();
+
+      expect(component.hasNote()).toBeFalse();
+      expect(component.noteAdded.emit).toHaveBeenCalledWith('');
+    });
+
+    it('should always close tooltip regardless of note content', () => {
       component.showNotesTooltip.set(true);
+      component.exportNoteControl.setValue('');
 
-      // Spy on querySelector to return a mock wrapper
-      const mockWrapper = document.createElement('div');
-      mockWrapper.classList.add('notes-tooltip-wrapper');
-
-      // Create a child element inside the wrapper to click on
-      const childElement = document.createElement('span');
-      mockWrapper.appendChild(childElement);
-
-      spyOn(component['elementRef'].nativeElement, 'querySelector').and.returnValue(mockWrapper);
-
-      const event = new MouseEvent('click', { bubbles: true });
-      Object.defineProperty(event, 'target', { value: childElement });
-
-      component.onDocumentClick(event);
-
-      expect(component.showNotesTooltip()).toBeTrue();
-    });
-
-    it('should not change showNotesTooltip when it is already false and clicking outside', () => {
-      component.showNotesTooltip.set(false);
-
-      const outsideElement = document.createElement('div');
-      document.body.appendChild(outsideElement);
-
-      const event = new MouseEvent('click', { bubbles: true });
-      Object.defineProperty(event, 'target', { value: outsideElement });
-
-      component.onDocumentClick(event);
+      component.addNote();
 
       expect(component.showNotesTooltip()).toBeFalse();
-      document.body.removeChild(outsideElement);
     });
   });
 

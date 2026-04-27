@@ -6,21 +6,35 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   OnDestroy,
   OnInit,
+  HostListener,
+  signal,
 } from '@angular/core';
 import { ReactiveFormsModule, FormsModule, UntypedFormBuilder, UntypedFormGroup, FormControl } from '@angular/forms';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { SubSink } from 'subsink';
-import { Subscription } from 'rxjs';
-import { take } from 'rxjs/operators';
+import { Subscription, forkJoin } from 'rxjs';
+import { take, catchError } from 'rxjs/operators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CrossTabObj } from 'src/cm-model/sidebarComments';
 import { CrossTabFormData } from 'src/cm-model/crosstab-form';
-import { DictItem, SmarTrackCompileCrossTab, SelectItem } from 'projects/cm-midas-api';
+import {
+  DictItem,
+  SmarTrackCompileCrossTab,
+  SelectItem,
+  IndicatorProfileService as IndicatorProfileServiceAPI,
+  SmarTrackCompileGINDInput,
+  SmarTrackCompileGINDIndicator,
+  DictTerm,
+  SmarTrackCompileProfileType,
+  SmarTrackCompileTrend,
+} from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 /** Extended form data with UI state for session storage only */
 interface CrossTabStorageData extends CrossTabFormData {
@@ -79,11 +93,18 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   // New property for indicator radio selection
   public selectedIndicatorIndex: number | null = null;
 
+  // Properties for selected items tooltip
+  public showSelectedItemsTooltip = signal(false);
+  public selectedModalType: 'crosstab' | 'provider' | null = null;
+
   constructor(
     private sidebarService: SidebarCommentsService,
     private fb: UntypedFormBuilder,
     private cdRef: ChangeDetectorRef,
-    private modalService: BsModalService
+    private modalService: BsModalService,
+    private indicatorProfileApi: IndicatorProfileServiceAPI,
+    private spinner: NgxSpinnerService,
+    private toastService: ToastNotificationService
   ) {
     this.initializeForm();
   }
@@ -639,30 +660,121 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * View graph with selected crosstab items
+   * View graph with selected crosstab items - NEW API IMPLEMENTATION
+   * Fetches data from API for each selected crosstab item and binds to graph
    */
   public viewGraphWithCrosstab(): void {
     const selectedItems = this.crosstabItems.filter((item) => item.selected);
 
     if (selectedItems.length === 0) {
-      // Show validation message if needed
-      alert('Please select at least one item.');
+      this.toastService.ErrorToast('Validation Error', 'Please select at least one item.');
       return;
     }
 
     if (selectedItems.length > this.maxSelectionCount) {
-      // Show max selection error
-      alert(`You can only select up to ${this.maxSelectionCount} items.`);
+      this.toastService.ErrorToast('Validation Error', `You can only select up to ${this.maxSelectionCount} items.`);
       return;
     }
 
-    // Emit event to parent component to create the crosstab graph
-    this.sidebarService.applyCrosstabFromSidebar({
-      indicator: this.selectedIndicatorData,
-      selectedItems,
-    });
+    // Show spinner
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
-    // Keep sidebar open - do not call goBackToIndicators()
+    // Build API calls for each selected crosstab item
+    const apiCalls = selectedItems.map((item) => this.buildApiCallForCrosstabItem(item));
+
+    // Execute all API calls in parallel
+    forkJoin(apiCalls)
+      .pipe(
+        take(1),
+        catchError((error) => {
+          console.error('Error fetching crosstab data:', error);
+          this.spinner.hide();
+          this.toastService.ErrorToast('Error', 'Failed to fetch crosstab data. Please try again.');
+          throw error;
+        })
+      )
+      .subscribe((responses: SmarTrackCompileGINDIndicator[]) => {
+        this.spinner.hide();
+
+        // Transform API responses: Add Facility field for each selected crosstab item
+        const formattedResponses: SmarTrackCompileGINDIndicator[] = responses.map((response, index) => {
+          const selectedItem = selectedItems[index];
+          return {
+            ...response,
+            Facility: {
+              OID: selectedItem.OID || 0,
+              Name: `${selectedItem.Value} (${selectedItem.Count})`,
+              Code: selectedItem.Value,
+            } as DictTerm,
+          };
+        });
+
+        // Emit the formatted data to parent component
+        this.sidebarService.applyCrosstabFromSidebar({
+          indicator: this.selectedIndicatorData,
+          selectedItems,
+          apiResponses: formattedResponses, // Pass the formatted API responses with Facility info
+        });
+      });
+  }
+
+  /**
+   * Build API call for a single crosstab item
+   */
+  private buildApiCallForCrosstabItem(item: { Value: string; Count: number; OID?: number; selected: boolean }) {
+    const isProviderMode = this.isProviderMode();
+    const crossTabVar = isProviderMode
+      ? this.selectedIndicatorData?.ProviderVar
+      : this.selectedIndicatorData?.CrossTabVar;
+
+    // Build the API payload
+    const payload: SmarTrackCompileGINDInput = {
+      ByFiscalYear: false,
+      CrossTab: {
+        CrossTabCount: item.Count?.toString() || '0',
+        CrossTabDict: {
+          OID: crossTabVar?.OID || 0,
+          Name: crossTabVar?.Name || '',
+          Code: crossTabVar?.Code || '',
+        } as DictTerm,
+        CrossTabDictNumber: undefined,
+        CrossTabEntries: [
+          {
+            CrossTabDictEntry: {
+              OID: item.OID || 0,
+              Name: item.Value,
+              Code: item.Value,
+            } as DictTerm,
+            CrossTabEntry: undefined,
+          },
+        ],
+        CrossTabType: undefined,
+        CrossTabVar: {
+          OID: crossTabVar?.OID || 0,
+          Name: crossTabVar?.Name || '',
+          Code: crossTabVar?.Code || '',
+        } as DictTerm,
+      },
+      CurrentTypeOID: 0,
+      EndDate: this.crossTabData?.endDate || '',
+      Facilities: {
+        AllFacilities: true,
+      },
+      Indicators: [
+        {
+          OID: this.selectedIndicatorData?.indicatorOID || 0,
+          Name: this.selectedIndicatorData?.indicatorName || '',
+          Code: '', // Code might need to be extracted from indicator data
+        } as DictTerm,
+      ],
+      NoofComparisonPeriods: 0,
+      ProfileType: (isProviderMode ? 'Provider' : 'Crosstab') as SmarTrackCompileProfileType,
+      StartDate: this.crossTabData?.startDate || '',
+      Trend: (this.crossTabData?.trend || 'Quarterly') as SmarTrackCompileTrend,
+    };
+
+    // Call the API
+    return this.indicatorProfileApi.smarTrackCompileGINDSummaryGet(payload);
   }
 
   /**
@@ -783,22 +895,85 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     const selectedItems = this.providerItems.filter((item) => item.selected);
 
     if (selectedItems.length === 0) {
-      alert('Please select at least one provider.');
+      this.toastService.ErrorToast('Validation Error', 'Please select at least one provider.');
       return;
     }
 
     if (selectedItems.length > this.maxSelectionCount) {
-      alert(`You can only select up to ${this.maxSelectionCount} providers.`);
+      this.toastService.ErrorToast(
+        'Validation Error',
+        `You can only select up to ${this.maxSelectionCount} providers.`
+      );
       return;
     }
 
-    // Emit event to parent component to create the provider graph
-    this.sidebarService.applyProviderFromSidebar({
-      indicator: this.selectedIndicatorData,
-      selectedItems,
-    });
+    // Show spinner
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
-    // Keep sidebar open - do not call goBackToIndicators()
+    // Build API calls for each selected provider item
+    const apiCalls = selectedItems.map((item) => this.buildApiCallForProviderItem(item));
+
+    // Execute all API calls in parallel
+    forkJoin(apiCalls)
+      .pipe(
+        take(1),
+        catchError((error) => {
+          console.error('Error fetching provider data:', error);
+          this.spinner.hide();
+          this.toastService.ErrorToast('Error', 'Failed to fetch provider data. Please try again.');
+          throw error;
+        })
+      )
+      .subscribe((responses: SmarTrackCompileGINDIndicator[]) => {
+        this.spinner.hide();
+        const formattedResponses: SmarTrackCompileGINDIndicator[] = responses.map((response, index) => {
+          const selectedItem = selectedItems[index];
+          return {
+            ...response,
+            Facility: {
+              OID: selectedItem.OID || 0,
+              Name: `${selectedItem.Value} (${selectedItem.Count})`,
+              Code: selectedItem.Value,
+            } as DictTerm,
+          };
+        });
+
+        // Emit the formatted data to parent component
+        this.sidebarService.applyProviderFromSidebar({
+          indicator: this.selectedIndicatorData,
+          selectedItems,
+          apiResponses: formattedResponses, // Pass the formatted API responses with Facility info
+        });
+      });
+  }
+
+  /**
+   * Build API call for a single provider item
+   */
+  private buildApiCallForProviderItem(item: { Value: string; Count: number; OID?: number; selected: boolean }) {
+    // Build the API payload for provider
+    const payload: SmarTrackCompileGINDInput = {
+      ByFiscalYear: false,
+      CurrentTypeOID: item.OID || 0, // Provider OID
+      EndDate: this.crossTabData?.endDate || '',
+      Facilities: {
+        AllFacilities: true,
+      },
+      Indicators: [
+        {
+          OID: this.selectedIndicatorData?.indicatorOID || 0,
+          Name: this.selectedIndicatorData?.indicatorName || '',
+          Code: '', // Code might need to be extracted from indicator data
+        } as DictTerm,
+      ],
+      NoofComparisonPeriods: 0,
+      ProfileType: 'Provider' as SmarTrackCompileProfileType,
+      StartDate: this.crossTabData?.startDate || '',
+      Trend: (this.crossTabData?.trend || 'Quarterly') as SmarTrackCompileTrend,
+    };
+
+    // Call the API
+    return this.indicatorProfileApi.smarTrackCompileGINDSummaryGet(payload);
   }
 
   // ========== INDICATOR SELECTION WITH RADIO BUTTONS ==========
@@ -809,6 +984,19 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   public selectIndicatorRadio(index: number): void {
     this.selectedIndicatorIndex = index;
     this.cdRef.markForCheck();
+  }
+
+  /**
+   * Select indicator and proceed to item selection (combined action)
+   */
+  public selectIndicatorAndProceed(index: number): void {
+    this.selectedIndicatorIndex = index;
+    const selectedCrossTab = this.crossTabs[index];
+    const indicatorOID = selectedCrossTab.CrossTabVar?.OID;
+
+    if (indicatorOID) {
+      this.sidebarService.selectIndicatorForCrosstab(indicatorOID);
+    }
   }
 
   /**
@@ -839,6 +1027,113 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       return `${count} providers`;
     }
     return `${count} items`;
+  }
+
+  /**
+   * Toggle tooltip showing selected items
+   */
+  public openSelectedItemsModal(type: 'crosstab' | 'provider'): void {
+    this.selectedModalType = type;
+    this.showSelectedItemsTooltip.set(!this.showSelectedItemsTooltip());
+  }
+
+  /**
+   * Get selected crosstab items as array for p-table
+   */
+  public getSelectedCrosstabItemsArray(): Array<{ Value: string; Count: number; OID?: number; selected: boolean }> {
+    return this.crosstabItems?.filter((item) => item.selected) || [];
+  }
+
+  /**
+   * Get selected provider items as array for p-table
+   */
+  public getSelectedProviderItemsArray(): Array<{ Value: string; Count: number; OID?: number; selected: boolean }> {
+    return this.providerItems?.filter((item) => item.selected) || [];
+  }
+
+  /**
+   * Get selected items based on current modal type (unified getter)
+   */
+  public getSelectedItemsArray(): Array<{ Value: string; Count: number; OID?: number; selected: boolean }> {
+    return this.selectedModalType === 'crosstab'
+      ? this.getSelectedCrosstabItemsArray()
+      : this.getSelectedProviderItemsArray();
+  }
+
+  /**
+   * Get modal title based on type
+   */
+  public getModalTitle(): string {
+    return this.selectedModalType === 'crosstab' ? 'Selected Items' : 'Selected Providers';
+  }
+
+  /**
+   * Close the selected items tooltip
+   */
+  public closeSelectedItemsTooltip(): void {
+    this.showSelectedItemsTooltip.set(false);
+    this.selectedModalType = null;
+  }
+
+  /**
+   * Handle item removal from tooltip
+   */
+  public onRemoveItemFromTooltip(item: { Value: string; Count: number; OID?: number; selected: boolean }): void {
+    if (this.selectedModalType === 'crosstab') {
+      this.unselectItemFromModal('crosstab', item);
+    } else if (this.selectedModalType === 'provider') {
+      this.unselectItemFromModal('provider', item);
+    }
+    this.cdRef.markForCheck();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (this.showSelectedItemsTooltip()) {
+      const tooltip = document.querySelector('.selected-items-tooltip');
+      const badge = event.target as HTMLElement;
+      const clickedInsideBadge = badge.closest('.badge-wrapper');
+      const clickedInsideTooltip = tooltip && tooltip.contains(event.target as Node);
+
+      if (!clickedInsideBadge && !clickedInsideTooltip) {
+        this.closeSelectedItemsTooltip();
+      }
+    }
+  }
+
+  /**
+   * Get count of selected items in modal
+   */
+  public getModalSelectedCount(): number {
+    if (this.selectedModalType === 'crosstab') {
+      return this.getSelectedCrosstabItemsCount();
+    } else if (this.selectedModalType === 'provider') {
+      return this.getSelectedProviderItemsCount();
+    }
+    return 0;
+  }
+
+  /**
+   * Unselect an item from the modal
+   */
+  public unselectItemFromModal(
+    type: 'crosstab' | 'provider',
+    item: { Value: string; Count: number; OID?: number; selected: boolean }
+  ): void {
+    item.selected = false;
+
+    // Update filtered lists
+    if (type === 'crosstab') {
+      this.filteredCrosstabItems = this.crosstabItems.filter((i) =>
+        i.Value.toLowerCase().includes(this.searchText.toLowerCase())
+      );
+    } else {
+      this.filteredProviderItems = this.providerItems.filter((i) =>
+        i.Value.toLowerCase().includes(this.providerSearchText.toLowerCase())
+      );
+    }
+
+    this.cdRef.markForCheck();
   }
 
   /**

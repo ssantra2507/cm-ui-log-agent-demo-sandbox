@@ -70,7 +70,6 @@ const OUTPUT_DEVICE_MAP: Record<string, string> = {
   text: 'File',
 };
 
-
 const OUTPUT_OPTIONS_BY_TYPE: Record<string, string[]> = {
   'reportrack document': ['gen', 'pdf'],
   'reportrack group': ['gen'],
