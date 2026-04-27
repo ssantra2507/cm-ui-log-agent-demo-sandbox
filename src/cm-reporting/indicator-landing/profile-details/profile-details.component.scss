@@ -108,11 +108,6 @@
     border: none;
     box-shadow: inset 0 -1px 0 0 var(--alloy-comp-color-table-border-default, #e9ecf2);
   }
-
-  /* ── Row hover ── */
-  .p-datatable-tbody > tr:hover:not(.subheading-row) {
-    background: var(--alloy-comp-color-table-background-light, #f5f8fc);
-  }
 }
 
 /* ── Column widths ── */
@@ -132,12 +127,7 @@
   left: 282px;
 }
 
-.profile-table .p-datatable-thead > tr > th.indicator-col {
-  background: var(--alloy-comp-color-table-header-background-default, #dce8ed);
-}
-
 .profile-table .p-datatable-thead > tr > th.facility-col {
-  background: var(--alloy-comp-color-table-header-background-default, #dce8ed);
   z-index: 3 !important;
 }
 
@@ -178,16 +168,14 @@
 
 /* First cross-tab child indicator cell gets top + bottom border */
 .profile-table .p-datatable-tbody > tr.child-row-first > td.indicator-col {
-  box-shadow:
-    inset 0 1px 0 0 var(--alloy-comp-color-table-border-default, #e9ecf2),
+  box-shadow: inset 0 1px 0 0 var(--alloy-comp-color-table-border-default, #e9ecf2),
     inset 0 -1px 0 0 var(--alloy-comp-color-table-border-default, #e9ecf2) !important;
 }
 
 /* When child-row-first is directly after the parent indicator row, suppress the duplicate top border */
-.profile-table .p-datatable-tbody > tr:not(.child-row) + tr.child-row-first > td.indicator-col {
+.profile-table .p-datatable-tbody > tr.group-first + tr.child-row-first > td.indicator-col {
   box-shadow: inset 0 -1px 0 0 var(--alloy-comp-color-table-border-default, #e9ecf2) !important;
 }
-
 
 /* Overflow only on body cells, not headers */
 /* indicator-col: text truncation handled by inner .indicator-name; no overflow:hidden so quick-menu is visible */
@@ -216,6 +204,12 @@
   white-space: nowrap;
   padding-right: 1rem;
   cursor: pointer;
+}
+
+/* ── Group separator: thicker border on the last row before a new indicator group and on the very last row ── */
+.profile-table .p-datatable-tbody > tr:has(+ tr.group-first) > td,
+.profile-table .p-datatable-tbody > tr:last-child > td {
+  box-shadow: inset 0 -1px 0 0 var(--alloy-alias-color-border-subtle, #c0c7cf) !important;
 }
 
 /* ── Section sub-heading rows ("Risk summary", "Patient relations summary") ── */
