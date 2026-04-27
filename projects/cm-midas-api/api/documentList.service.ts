@@ -62,14 +62,21 @@ export class DocumentListService {
      * 
      * 
      * @param body 
+     * @param bInclInquiry 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public allCMDocsLUSet(body?: boolean, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
-    public allCMDocsLUSet(body?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
-    public allCMDocsLUSet(body?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
-    public allCMDocsLUSet(body?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public allCMDocsLUSet(body?: boolean, bInclInquiry?: boolean, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public allCMDocsLUSet(body?: boolean, bInclInquiry?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public allCMDocsLUSet(body?: boolean, bInclInquiry?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public allCMDocsLUSet(body?: boolean, bInclInquiry?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (bInclInquiry !== undefined && bInclInquiry !== null) {
+            queryParameters = queryParameters.set('bInclInquiry', <any>bInclInquiry);
+        }
 
         let headers = this.defaultHeaders;
 
@@ -104,6 +111,7 @@ export class DocumentListService {
         return this.httpClient.request<boolean>('post',`${this.basePath}/api/DocumentList/CareManagementAllDocsLUSet`,
             {
                 body: body,
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
@@ -169,13 +177,20 @@ export class DocumentListService {
     /**
      * 
      * 
+     * @param bInclInquiry 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public documentGroupLUSet(observe?: 'body', reportProgress?: boolean): Observable<boolean>;
-    public documentGroupLUSet(observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
-    public documentGroupLUSet(observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
-    public documentGroupLUSet(observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public documentGroupLUSet(bInclInquiry?: boolean, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public documentGroupLUSet(bInclInquiry?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public documentGroupLUSet(bInclInquiry?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public documentGroupLUSet(bInclInquiry?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (bInclInquiry !== undefined && bInclInquiry !== null) {
+            queryParameters = queryParameters.set('bInclInquiry', <any>bInclInquiry);
+        }
 
         let headers = this.defaultHeaders;
 
@@ -201,6 +216,7 @@ export class DocumentListService {
 
         return this.httpClient.request<boolean>('post',`${this.basePath}/api/DocumentList/DocumentGroupLUSet`,
             {
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
@@ -374,13 +390,20 @@ export class DocumentListService {
     /**
      * 
      * 
+     * @param bInclInquiry 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public reporTrackLetterModuleLUBuild(observe?: 'body', reportProgress?: boolean): Observable<boolean>;
-    public reporTrackLetterModuleLUBuild(observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
-    public reporTrackLetterModuleLUBuild(observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
-    public reporTrackLetterModuleLUBuild(observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public reporTrackLetterModuleLUBuild(bInclInquiry?: boolean, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public reporTrackLetterModuleLUBuild(bInclInquiry?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public reporTrackLetterModuleLUBuild(bInclInquiry?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public reporTrackLetterModuleLUBuild(bInclInquiry?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (bInclInquiry !== undefined && bInclInquiry !== null) {
+            queryParameters = queryParameters.set('bInclInquiry', <any>bInclInquiry);
+        }
 
         let headers = this.defaultHeaders;
 
@@ -406,6 +429,7 @@ export class DocumentListService {
 
         return this.httpClient.request<boolean>('post',`${this.basePath}/api/DocumentList/ReporTrackLetterModuleLUBuild`,
             {
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,

@@ -9,7 +9,7 @@ import {
   MidasFunctions,
   DocumentCMDocListUIUXResponse,
 } from 'projects/cm-midas-api';
-import { map, Observable , of } from 'rxjs';
+import { map, Observable, of } from 'rxjs';
 
 @Injectable({
   providedIn: 'root',
@@ -17,25 +17,25 @@ import { map, Observable , of } from 'rxjs';
 export class DocumentService {
   constructor(private apiCoreService: ApiCoreService, private documentListService: DocumentListService) {}
 
-public uiAllCMDocsLUSet(WordDocsOnly): Observable<boolean> {
+  public uiAllCMDocsLUSet(WordDocsOnly: boolean, bInclInquiry: boolean): Observable<boolean> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return this.documentListService.allCMDocsLUSet(WordDocsOnly);
+    return this.documentListService.allCMDocsLUSet(WordDocsOnly, bInclInquiry);
   }
 
- public getFunctionCode(functionString: string): Observable<string> {
+  public getFunctionCode(functionString: string): Observable<string> {
     return this.documentListService.reporTrackFunctionCodeGet(JSON.stringify(functionString));
   }
 
-public uIReporTrackLetterModuleLUBuild(): Observable<boolean> {
+  public uIReporTrackLetterModuleLUBuild(bInclInquiry: boolean): Observable<boolean> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return this.documentListService.reporTrackLetterModuleLUBuild();
+    return this.documentListService.reporTrackLetterModuleLUBuild(bInclInquiry);
   }
-public uIDocumentGroupLUSet(): Observable<boolean> {
+  public uIDocumentGroupLUSet(bInclInquiry: boolean): Observable<boolean> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return this.documentListService.documentGroupLUSet();
+    return this.documentListService.documentGroupLUSet(bInclInquiry);
   }
 
-  public documentCount(Item: ReporTrackDocumentListQuery,moduleFunctionCode?:MidasFunctions): Observable<number> {
+  public documentCount(Item: ReporTrackDocumentListQuery, moduleFunctionCode?: MidasFunctions): Observable<number> {
     const { FunctionCode, EncounterOID = 0, PatientOID = 0 } = Item ?? {};
 
     if (moduleFunctionCode !== 'CMDL') {

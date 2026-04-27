@@ -245,11 +245,13 @@ export class DocumentlistUtilityComponent
     this.lookupID = responseType?.SessionID;
     // below 3 api calls are also calling in legacy . its taking a sessionID and mapping the docuemnts for that user .
     let WordDocsOnly: boolean = true;
-    this.subSink.sink = this.documentService.uiAllCMDocsLUSet(WordDocsOnly).subscribe(() => {});
+    let bInclInquiry: boolean = true;
 
-    this.subSink.sink = this.documentService.uIReporTrackLetterModuleLUBuild().subscribe(() => {});
+    this.subSink.sink = this.documentService.uiAllCMDocsLUSet(WordDocsOnly, bInclInquiry).subscribe(() => {});
 
-    this.subSink.sink = this.documentService.uIDocumentGroupLUSet().subscribe(() => {});
+    this.subSink.sink = this.documentService.uIReporTrackLetterModuleLUBuild(bInclInquiry).subscribe(() => {});
+
+    this.subSink.sink = this.documentService.uIDocumentGroupLUSet(bInclInquiry).subscribe(() => {});
     this.subSink.sink = merge(
       this.theForm.get('patientName')?.valueChanges,
       this.theForm.get('generatedFrom')?.valueChanges,
@@ -266,7 +268,7 @@ export class DocumentlistUtilityComponent
     if (hasDirtyForm) {
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
     }
-     if (documentList?.dirty) {
+    if (documentList?.dirty) {
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, true);
     }
   }
@@ -456,13 +458,20 @@ export class DocumentlistUtilityComponent
       return;
     }
     const isRadioChanged = radio.detail !== this.radioSelected;
-    if (isRadioChanged && this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty') && !this.hasInvalidCharacter) {
+    if (
+      isRadioChanged &&
+      this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty') &&
+      !this.hasInvalidCharacter
+    ) {
       this.previousRadioSelected = this.radioSelected;
       this.radioSelected = radio.detail ?? this.docOptions[0].key;
-      this.showUnsavedChangesPopup('Data has been changed in the current document list.<br>Do you wish to save the changes?', () => {
-        this.resetForm();
-        this.proceedWithRadioChange(radio);
-      });
+      this.showUnsavedChangesPopup(
+        'Data has been changed in the current document list.<br>Do you wish to save the changes?',
+        () => {
+          this.resetForm();
+          this.proceedWithRadioChange(radio);
+        }
+      );
       return;
     }
 
@@ -504,9 +513,14 @@ export class DocumentlistUtilityComponent
   }
 
   async submitToSearch(fromStorage: boolean = false) {
-    if (this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty') && !fromStorage && !this.hasInvalidCharacter) {
-      this.showUnsavedChangesPopup('Data has been changed in the current document list.<br>Do you wish to save the changes?', () =>
-        this.proceedWithSearch(fromStorage)
+    if (
+      this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty') &&
+      !fromStorage &&
+      !this.hasInvalidCharacter
+    ) {
+      this.showUnsavedChangesPopup(
+        'Data has been changed in the current document list.<br>Do you wish to save the changes?',
+        () => this.proceedWithSearch(fromStorage)
       );
       return;
     }
@@ -517,7 +531,7 @@ export class DocumentlistUtilityComponent
   private async proceedWithSearch(fromStorage) {
     this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     this.targetPage = (this.savedData.invalidPage as number) || 1;
-    this.submittedInvalid = this.theForm.invalid ? fromStorage ? false : true : false;
+    this.submittedInvalid = this.theForm.invalid ? (fromStorage ? false : true) : false;
     if (
       this.theForm?.get('generatedFrom')?.value &&
       this.theForm?.get('generatedTo')?.value &&
@@ -585,9 +599,9 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       StartDate: this.theForm.get('generatedFrom')?.value,
       EndDate: this.theForm.get('generatedTo')?.value,
       DocumentName: fromStorage && documentOptions.includes(this.radioSelected) ? this.docNameFromStore : '',
-      CurPage: fromStorage ? (this.targetPage || 1) : 1,
+      CurPage: fromStorage ? this.targetPage || 1 : 1,
       PageSize: 4,
-      FunctionCode: (fromStorage &&  (this.radioSelected === '5') ? this.docNameFromStore : '') as MidasFunctions,
+      FunctionCode: (fromStorage && this.radioSelected === '5' ? this.docNameFromStore : '') as MidasFunctions,
       Product: 'Angular',
     };
   }
@@ -785,9 +799,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
         this.hasValueForFields = storedData.hasValueForFields;
         this.docNameFromStore = storedData.docName;
         if (this.hasResults && storedData.docListUtilityPayload) {
-          const hasInvalidTouchedControls = storedData.touchedControls?.some(
-            (key) => this.theForm.get(key)?.invalid
-          );
+          const hasInvalidTouchedControls = storedData.touchedControls?.some((key) => this.theForm.get(key)?.invalid);
           if (hasInvalidTouchedControls) {
             const gridData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
             delete gridData.invalidPage;
@@ -830,9 +842,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       hasValueForFields: this.hasValueInAnyControl,
       docName: this.docNameFromStore ?? this.theForm.value.patientName?.Name,
       docListUtilityPayload: this.docListUtilityPayload,
-      touchedControls: ['patientName', 'generatedFrom', 'generatedTo'].filter(
-        (key) => this.theForm.get(key)?.touched
-      ),
+      touchedControls: ['patientName', 'generatedFrom', 'generatedTo'].filter((key) => this.theForm.get(key)?.touched),
     };
   }
   protected getTabReferences(): { ByField; ByTab? } {
