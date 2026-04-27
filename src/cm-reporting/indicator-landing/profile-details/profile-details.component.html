@@ -126,6 +126,7 @@
                 <tr
                   [class.child-row]="row.isCrossTabChild"
                   [class.child-row-first]="row.isFirstCrossTabChild"
+                  [class.group-first]="row.isFirstInGroup"
                   [style.color]="row.color || null"
                   [style.font-style]="row.fontStyle === 'Italic' ? 'italic' : null"
                   [style.font-weight]="row.fontStyle === 'Bold' ? 'bold' : null"
