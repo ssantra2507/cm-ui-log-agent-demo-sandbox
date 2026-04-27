@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActionsGraphComponent } from './actions-graph';
 import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { ToastrService } from 'ngx-toastr';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SimpleChanges } from '@angular/core';
 
 describe('ActionsGraphComponent', () => {
@@ -13,7 +13,7 @@ describe('ActionsGraphComponent', () => {
   const mockIndicator2: DictTerm = { OID: 2, Name: 'Test Indicator 2', Code: 'TI2' };
   const mockFacility1: DictTerm = { OID: 10, Name: 'Facility A', Code: 'FA' };
   const mockFacility2: DictTerm = { OID: 20, Name: 'Facility B', Code: 'FB' };
-  let mockToastrService: jasmine.SpyObj<ToastrService>;
+  let mockToastService: jasmine.SpyObj<ToastNotificationService>;
 
   const mockRawIndicatorData: SmarTrackCompileGINDIndicator[] = [
     {
@@ -31,11 +31,11 @@ describe('ActionsGraphComponent', () => {
   ];
 
   beforeEach(async () => {
-    mockToastrService = jasmine.createSpyObj('ToastrService', ['success', 'error', 'warning', 'info']);
+    mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
     await TestBed.configureTestingModule({
       imports: [ActionsGraphComponent],
       providers: [
-        { provide: ToastrService, useValue: mockToastrService }
+        { provide: ToastNotificationService, useValue: mockToastService }
       ]
     }).compileComponents();
 
@@ -535,10 +535,10 @@ describe('ActionsGraphComponent', () => {
 
       component.exportToCSV();
 
-      expect(mockToastrService.success).toHaveBeenCalledWith(
-        'Book1.xlsx was downloaded successfully.',
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
         'Download complete',
-        { positionClass: 'toast-top-right' }
+        'Book1.xlsx was downloaded successfully.',
+        'success'
       );
     });
 
@@ -1024,10 +1024,10 @@ describe('ActionsGraphComponent', () => {
 
       await component.exportToTextDelimited();
 
-      expect(mockToastrService.success).toHaveBeenCalledWith(
-        'Book1.txt was downloaded successfully.',
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
         'Download complete',
-        { positionClass: 'toast-top-right' }
+        'Book1.txt was downloaded successfully.',
+        'success'
       );
     });
 
@@ -1049,7 +1049,7 @@ describe('ActionsGraphComponent', () => {
 
       await component.exportToTextDelimited();
 
-      expect(mockToastrService.success).not.toHaveBeenCalled();
+      expect(mockToastService.genericToast).not.toHaveBeenCalled();
     });
 
     describe('CASE 1: Single indicator + All facilities', () => {

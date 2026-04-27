@@ -13,7 +13,7 @@ import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FormControl } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { ToastrService } from 'ngx-toastr';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 @Component({
   selector: 'cm-app-actions-graph',
@@ -50,7 +50,7 @@ export class ActionsGraphComponent implements OnChanges {
   hasNote = signal(false);
   exportNoteControl = new FormControl('');
 
-  private toastr = inject(ToastrService);
+  private toastService = inject(ToastNotificationService);
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes.exportNote && this.exportNote) {
@@ -318,10 +318,10 @@ export class ActionsGraphComponent implements OnChanges {
     // Use Utilities.exportToExcelFile for Excel export with bold headers
     const filename = `Book${ActionsGraphComponent.getNextBookNumber()}.xlsx`;
     Utilities.exportToExcelFile(csvData, filename, boldRows);
-    this.toastr.success(
-      `${filename} was downloaded successfully.`,
+    this.toastService.genericToast(
       'Download complete',
-      { positionClass: 'toast-top-right' }
+      `${filename} was downloaded successfully.`,
+      'success'
     );
   }
 
@@ -699,10 +699,10 @@ export class ActionsGraphComponent implements OnChanges {
 
     // Only show success message if file was actually saved (not cancelled)
     if (result.success && result.filename) {
-      this.toastr.success(
-        `${result.filename} was downloaded successfully.`,
+      this.toastService.genericToast(
         'Download complete',
-        { positionClass: 'toast-top-right' }
+        `${result.filename} was downloaded successfully.`,
+        'success'
       );
     }
   }
