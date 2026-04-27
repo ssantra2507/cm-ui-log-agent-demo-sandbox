@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FONT_FAMILY_OPTIONS } from '../edit-axis-modal/edit-axis-modal.constants';
+import { GRAPH_COLORS, GRAPH_FONTS } from '../graph.constants';
 
 export interface EditTitleModalData {
   titleText: string;
@@ -41,11 +42,11 @@ export class EditTitleModalComponent implements OnInit {
   fontFamily = [...FONT_FAMILY_OPTIONS].sort((a, b) => a.text.localeCompare(b.text));
 
   // Input data from parent component - array of data for each tab
-  initialData: EditTitleModalData[] = [
-    { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
-    { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
-    { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
-  ];
+  initialData: EditTitleModalData[] = Array.from({ length: 3 }, () => ({
+    titleText: '',
+    textColor: GRAPH_COLORS.TEXT_PRIMARY,
+    fontFamily: GRAPH_FONTS.FAMILY_TITLE
+  }));
 
   // Form group for each tab
   tabForms: FormGroup[] = [];
@@ -55,8 +56,8 @@ export class EditTitleModalComponent implements OnInit {
     for (let i = 0; i < 3; i++) {
       const form = this.fb.group({
         titleText: ['', [Validators.maxLength(100)]],
-        textColor: [{ value: '#292e35', disabled: true }, [Validators.pattern(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)]],
-        fontFamily: [{ value: 'Lato', disabled: true }, []],
+        textColor: [{ value: GRAPH_COLORS.TEXT_PRIMARY, disabled: true }, [Validators.pattern(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)]],
+        fontFamily: [{ value: GRAPH_FONTS.FAMILY_TITLE, disabled: true }, []],
       });
 
       this.tabForms.push(form);
@@ -70,8 +71,8 @@ export class EditTitleModalComponent implements OnInit {
 
       form.patchValue({
         titleText,
-        textColor: this.initialData[index]?.textColor || '#292e35',
-        fontFamily: this.initialData[index]?.fontFamily || 'Lato',
+        textColor: this.initialData[index]?.textColor || GRAPH_COLORS.TEXT_PRIMARY,
+        fontFamily: this.initialData[index]?.fontFamily || GRAPH_FONTS.FAMILY_TITLE,
       });
 
       // Enable/disable fields based on titleText
@@ -169,8 +170,8 @@ export class EditTitleModalComponent implements OnInit {
 
       form.patchValue({
         titleText,
-        textColor: this.initialData[index]?.textColor || '#292e35',
-        fontFamily: this.initialData[index]?.fontFamily || 'Lato',
+        textColor: this.initialData[index]?.textColor || GRAPH_COLORS.TEXT_PRIMARY,
+        fontFamily: this.initialData[index]?.fontFamily || GRAPH_FONTS.FAMILY_TITLE,
       });
 
       // Restore enabled/disabled state based on titleText
@@ -197,8 +198,8 @@ export class EditTitleModalComponent implements OnInit {
       const rawValue = form.getRawValue();
       return {
         titleText: rawValue.titleText?.trim() || '',
-        textColor: rawValue.textColor || '#292e35',
-        fontFamily: rawValue.fontFamily || 'Lato',
+        textColor: rawValue.textColor || GRAPH_COLORS.TEXT_PRIMARY,
+        fontFamily: rawValue.fontFamily || GRAPH_FONTS.FAMILY_TITLE,
       };
     });
 

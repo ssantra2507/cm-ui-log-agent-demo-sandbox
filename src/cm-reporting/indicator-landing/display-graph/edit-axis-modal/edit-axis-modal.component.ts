@@ -12,6 +12,7 @@ import { FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Va
 import { CommonModule } from '@angular/common';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { GRAPH_COLORS } from '../graph.constants';
 import {
   FONT_FAMILY_OPTIONS,
   ALIGNMENT_OPTIONS,
@@ -155,7 +156,7 @@ export class EditAxisModalComponent implements OnInit {
   private static readonly DEFAULT_TITLE: AxisTitleData = {
     text: '',
     alignment: 'center',
-    textColor: '#292e35',
+    textColor: GRAPH_COLORS.TEXT_PRIMARY as string,
     fontFamily: 'Tahoma',
     fontStyle: 'regular',
     fontSize: '8.25',
@@ -181,7 +182,7 @@ export class EditAxisModalComponent implements OnInit {
       labelItalic: false,
       labelUnderline: false,
       labelStrikeout: false,
-      labelTextColor: '#767676',
+      labelTextColor: GRAPH_COLORS.TEXT_SECONDARY as string,
       automaticScaling: true,
       scaleMinimum: '',
       scaleMaximum: '',
@@ -211,7 +212,10 @@ export class EditAxisModalComponent implements OnInit {
       labelItalic: [false],
       labelUnderline: [false],
       labelStrikeout: [false],
-      labelTextColor: ['#767676', [Validators.pattern(/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/)]],
+      labelTextColor: [
+        GRAPH_COLORS.TEXT_SECONDARY as string,
+        [Validators.pattern(/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/)],
+      ],
       automaticScaling: [true],
       scaleMinimum: ['', [Validators.pattern(/^-?\d*\.?\d*$/)]],
       scaleMaximum: ['', [Validators.pattern(/^-?\d*\.?\d*$/)]],
