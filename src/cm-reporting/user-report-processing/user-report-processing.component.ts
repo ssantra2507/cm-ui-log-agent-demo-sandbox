@@ -476,7 +476,7 @@ export class UserReportProcessComponent
       userPrompts: Object.keys(userPrompts).length > 0 ? userPrompts : null,
       sessionID: this.midasUser?.SessionID,
       UserName: this.midasUser?.Name || '',
-      ...(output === 'text' && delimiter ? { delimiter: this.getDelimiterValue(delimiter, customDelimiter) } : {}),
+      ...(output === 'text' && delimiter && (delimiter !== 'other' || customDelimiter) ? { delimiter: this.getDelimiterValue(delimiter, customDelimiter) } : {}),
     };
 
     localStorage.setItem('report-compile-data', JSON.stringify(compileData));
