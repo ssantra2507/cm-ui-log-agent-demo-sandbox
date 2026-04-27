@@ -41,7 +41,7 @@
           [showCounter]="true"
           [nospell]="true"
         ></cm-comment>
-        <sympl-primary-button class="text-nowrap float-end" [text]="hasNote() ? 'Update note' : 'Add note'" (click)="addNote()"></sympl-primary-button>
+        <sympl-primary-button class="text-nowrap float-end" [text]="hasNote() ? 'Update note' : 'Add note'" [disabled]="isNoteInvalid()" (click)="addNote()"></sympl-primary-button>
       </div>
     </div>
     }

@@ -5,15 +5,23 @@ import {
   EventEmitter,
   CUSTOM_ELEMENTS_SCHEMA,
   signal,
+  Signal,
   OnChanges,
   SimpleChanges,
   inject,
+  ElementRef,
+  viewChild,
+  DestroyRef,
+  afterNextRender,
 } from '@angular/core';
 import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { FormControl } from '@angular/forms';
+import { FormControl, FormControlStatus } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs/operators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ToastrService } from 'ngx-toastr';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 @Component({
   selector: 'cm-app-actions-graph',
@@ -42,9 +50,31 @@ export class ActionsGraphComponent implements OnChanges {
 
   showNotesTooltip = signal(false);
   hasNote = signal(false);
-  exportNoteControl = new FormControl('');
+  exportNoteControl!: FormControl;
+  isNoteInvalid!: Signal<boolean>;
 
+  private notesWrapper = viewChild<ElementRef>('notesWrapper');
   private toastr = inject(ToastrService);
+  private customValidators = inject(CMValidators);
+  private destroyRef = inject(DestroyRef);
+
+  constructor() {
+    this.exportNoteControl = new FormControl('', [this.customValidators.noInvalidCacheCharacters()]);
+    this.isNoteInvalid = toSignal(
+      this.exportNoteControl.statusChanges.pipe(map((status: FormControlStatus) => status === 'INVALID')),
+      { initialValue: false }
+    );
+    afterNextRender(() => {
+      const handler = (event: MouseEvent) => {
+        const wrapper = this.notesWrapper()?.nativeElement;
+        if (this.showNotesTooltip() && wrapper && !wrapper.contains(event.target)) {
+          this.showNotesTooltip.set(false);
+        }
+      };
+      document.addEventListener('click', handler);
+      this.destroyRef.onDestroy(() => document.removeEventListener('click', handler));
+    });
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes.exportNote && this.exportNote) {
