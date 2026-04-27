@@ -342,8 +342,8 @@ export class ActionsGraphComponent implements OnChanges {
 
     if (this.exportNote) {
       csvData.push({});
-      csvData.push({ col0: 'Note:' });
-      csvData.push({ col0: this.exportNote });
+      const noteText = this.exportNote.replace(/[\r\n]+/g, ' ').trim();
+      csvData.push({ col0: `Note: ${noteText}` });
     }
 
     // Use Utilities.exportToExcelFile for Excel export with bold headers
@@ -722,6 +722,10 @@ export class ActionsGraphComponent implements OnChanges {
 
       textContent += labels.join(delimiter) + '\n';
       textContent += values.join(delimiter) + '\n';
+    }
+
+    if (this.exportNote) {
+      textContent += `\nNote:\n${this.exportNote}\n`;
     }
 
     // Create and download the text file using Utilities
