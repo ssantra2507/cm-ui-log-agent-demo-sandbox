@@ -130,50 +130,49 @@ describe('ParameterProcessorService', () => {
       expect(result[0].props!['dictionary']).toBe('Unknown_999');
     });
 
-    it('should return empty string when LookupDictionary is "None"', () => {
+    it('should build multi-text field when LookupDictionary is "None"', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 10, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      // Falls through to text input since resolved dictionary is ''
-      expect(result[0].type).toBe('cm-formly-text');
+      expect(result[0].data!['fieldType']).toBe('MultiText');
     });
 
-    it('should return empty string when LookupDictionary is empty', () => {
+    it('should build multi-text field when LookupDictionary is empty', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: '' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 10, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].type).toBe('cm-formly-text');
+      expect(result[0].data!['fieldType']).toBe('MultiText');
     });
 
-    it('should return empty string when LookupDictionary is null/undefined', () => {
+    it('should build multi-text field when LookupDictionary is null/undefined', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: null } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 10, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].type).toBe('cm-formly-text');
+      expect(result[0].data!['fieldType']).toBe('MultiText');
     });
 
-    it('should return empty string when result is null', () => {
+    it('should build multi-text field when result is null', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of(null as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 10, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].type).toBe('cm-formly-text');
+      expect(result[0].data!['fieldType']).toBe('MultiText');
     });
 
-    it('should catch API errors and resolve to empty string (fallthrough to text)', () => {
+    it('should build multi-text field when API errors for dictionary resolution', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(throwError(() => new Error('Network error')));
       const params: ReporTrackReportParameter[] = [
         { OID: 10, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].type).toBe('cm-formly-text');
+      expect(result[0].data!['fieldType']).toBe('MultiText');
     });
 
     it('should handle mix of dictionary and non-dictionary params', () => {
@@ -464,13 +463,13 @@ describe('ParameterProcessorService', () => {
       expect(result[0].wrappers).toEqual(['form-field']);
     });
 
-    it('should set className to "col-12 mb-3 d-block w-99"', () => {
+    it('should set className to "col-12 mb-3 d-block"', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 10, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].className).toBe('col-12 mb-3 d-block w-99');
+      expect(result[0].className).toBe('col-12 mb-3 d-block');
     });
 
     it('should use SpecialLookup as fallback when resolvedDictionary is undefined', () => {
@@ -616,6 +615,99 @@ describe('ParameterProcessorService', () => {
     });
   });
 
+  // ── applyFieldType - Multi-text field (InList/NotInList + DataSourceFields, no dictionary) ──
+
+  describe('applyFieldType - Multi-text fields', () => {
+    it('should build multi-text field for InList with DataSourceFields and no resolved dictionary', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 40, DisplayName: 'MultiField', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: true, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].data!['fieldType']).toBe('MultiText');
+      expect(result[0].className).toBe('d-none');
+    });
+
+    it('should build multi-text field for NotInList with DataSourceFields and no resolved dictionary', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: '' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 41, DisplayName: 'MultiField', Operator: 'NotInList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].data!['fieldType']).toBe('MultiText');
+      expect(result[0].className).toBe('d-none');
+    });
+
+    it('should set data with fieldID from OID', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 42, DisplayName: 'MF', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].data).toEqual({
+        fieldID: '42',
+        field: null,
+        model: null,
+        fieldType: 'MultiText',
+      });
+    });
+
+    it('should use DisplayName as fieldID fallback when OID is undefined', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { DisplayName: 'FallbackMulti', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].data!['fieldID']).toBe('FallbackMulti');
+    });
+
+    it('should use empty string as fieldID when both OID and DisplayName are undefined', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].data!['fieldID']).toBe('');
+    });
+
+    it('should preserve label from props', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 43, DisplayName: 'My Multi Field', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: true, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['label']).toBe('My Multi Field');
+    });
+
+    it('should preserve required from props when Mandatory is true', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 44, DisplayName: 'MF', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: true, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['required']).toBeTrue();
+    });
+
+    it('should preserve disabled from props when PromptForValues is false', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 45, DisplayName: 'MF', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: false },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['disabled']).toBeTrue();
+    });
+
+    it('should build multi-text when API returns error', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(throwError(() => new Error('fail')));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 46, DisplayName: 'MF', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].data!['fieldType']).toBe('MultiText');
+      expect(result[0].className).toBe('d-none');
+    });
+  });
+
   // ── applyFieldType - Text Input (comparison operators) ─────────────
 
   describe('applyFieldType - Text Input fields', () => {
@@ -729,22 +821,22 @@ describe('ParameterProcessorService', () => {
       expect(result[0].type).toBe('cm-formly-text');
     });
 
-    it('should fall through to text input when dictionary resolves to "None"', () => {
+    it('should build multi-text when dictionary resolves to "None"', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 1, DisplayName: 'P', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].type).toBe('cm-formly-text');
+      expect(result[0].data!['fieldType']).toBe('MultiText');
     });
 
-    it('should fall through to text input when API errors for dictionary resolution', () => {
+    it('should build multi-text when API errors for dictionary resolution', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(throwError(() => new Error('fail')));
       const params: ReporTrackReportParameter[] = [
         { OID: 1, DisplayName: 'P', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].type).toBe('cm-formly-text');
+      expect(result[0].data!['fieldType']).toBe('MultiText');
     });
   });
 
@@ -799,6 +891,52 @@ describe('ParameterProcessorService', () => {
       ];
       resolveSync(service.processParameters(params));
       expect(mockReporTrackService.reporTrackDataSourceFieldGet).toHaveBeenCalled();
+    });
+  });
+
+  // ── isMultiTextParam (private, tested via processParameters behavior) ──
+
+  describe('isMultiTextParam (private)', () => {
+    it('should identify InList with multiple DataSourceFields and no PredicateValues as multi-text', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'MT', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].data!['fieldType']).toBe('MultiText');
+    });
+
+    it('should identify NotInList with multiple DataSourceFields and no PredicateValues as multi-text', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: '' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'MT', Operator: 'NotInList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].data!['fieldType']).toBe('MultiText');
+    });
+
+    it('should NOT identify InList with PredicateValues as multi-text', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'MT', Operator: 'InList', DataSourceFields: ['A', 'B'], PredicateValues: [{ OID: 1 }], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].type).toBe('cm-formly-select');
+    });
+
+    it('should NOT identify EqualTo as multi-text even with DataSourceFields', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'MT', Operator: 'EqualTo', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].type).toBe('cm-formly-text');
+    });
+
+    it('should NOT identify InList with single DataSourceField as multi-text', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'MT', Operator: 'InList', DataSourceFields: ['A'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].type).toBe('cm-formly-text');
     });
   });
 });

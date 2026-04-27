@@ -48,7 +48,8 @@
         dataKey="{{ pTableParam?.dataKey }}"
         [scrollHeight]="tableHeight"
         [value]="formArray$"
-        [columnResizeMode]="'expand'"
+        [columnResizeMode]="fromUtility ? 'fit' :'expand'"
+        [resizableColumns]="fromUtility ? true : false"
         responsiveLayout="scroll"
         #customGrid
         [scrollable]="true"
@@ -73,6 +74,7 @@
               [ngClass]="[item?.tableHeader?.headerCssClass, item?.tableHeader?.isMandatory ? 'required' : '']"
               [pSortableColumnDisabled]="!item?.tableHeader?.isSortEnabled"
               [pSortableColumn]="item?.formControl"
+              pResizableColumn
             >
               {{ item?.tableHeader?.headerName }}
               <i
@@ -316,7 +318,7 @@
           </tr>
         </ng-template>
       </p-table>
-      @if(pTableParam?.pagination && pTableParam?.documentLength > 0 && !pTableParam?.isLoading) {
+      @if(pTableParam?.pagination && pTableParam?.documentTotalCount > 0 && pTableParam?.documentLength > 0 && initialLoadComplete ) {
       <sympl-paginator
         [current]="pTableParam?.currentPage"
         (paginate)="onPageChange($event)"
@@ -325,7 +327,6 @@
         class="pt-2"
         compact=""
         [ngClass]="{ 'padding-adjust': isQualityManagementRoute || isQualityReviewRoute }"
-        [hidden]="!pTableParam?.pagination"
       ></sympl-paginator>
       }
     </div>

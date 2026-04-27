@@ -32,6 +32,17 @@
 .common-grid .p-datatable-scrollable > .p-datatable-wrapper {
   position: unset;
 }
+cm-app-grid.isFromDocUtility {
+  .common-grid .p-datatable {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .common-grid .p-datatable .p-datatable-table {
+    width: 100%;
+    table-layout: unset !important;
+  }
+}
 
 .actions-width {
   width: 65px !important;
