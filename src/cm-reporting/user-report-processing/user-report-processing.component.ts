@@ -478,7 +478,6 @@ export class UserReportProcessComponent
     this.selectionCriteriaFields.set([]);
     this.selectionCriteriaModel = {};
     this.multiTextEntries = {};
-    this.currentReportTypeInfo = null;
     this.removeSelectionCriteriaControls();
   }
 
