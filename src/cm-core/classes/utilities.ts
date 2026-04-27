@@ -1101,7 +1101,7 @@ export class Utilities {
    * @param textContent The text content to export
    * @param fileTitle The filename for the export
    */
-  public static async exportTextDelimitedFile(textContent: string, fileTitle: string): Promise<{ success: boolean; filename?: string }> {
+  public static exportTextDelimitedFile(textContent: string, fileTitle: string): Promise<{ success: boolean; filename?: string }> {
     const exportedFileName = fileTitle || 'export.txt';
     const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8;' });
 
@@ -1115,7 +1115,7 @@ export class Utilities {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    return { success: true, filename: exportedFileName };
+    return Promise.resolve({ success: true, filename: exportedFileName });
   }
 
   /** Function to filter and array based on a flag
