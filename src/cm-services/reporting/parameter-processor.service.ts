@@ -258,7 +258,7 @@ export class ParameterProcessorService {
     return config;
   }
 
-  private isMultiTextParam(param: ReporTrackReportParameter): boolean {
+  isMultiTextParam(param: ReporTrackReportParameter): boolean {
     return (param.Operator === 'InList' || param.Operator === 'NotInList')
       && param.DataSourceFields?.length > 1
       && !param.PredicateValues?.length;

@@ -466,17 +466,61 @@ export class UserReportProcessComponent
   private buildSelectionCriteriaPayload(): { Parameters: ReporTrackReportParameter[] } {
     const parameters = this.currentParameters.map(param => {
       const paramKey = param.OID?.toString() || param.DisplayName;
-      const modelValue = this.selectionCriteriaModel[paramKey];
+      const { PredicateValues, ...rest } = param;
 
-      if (this.resolvedDictionaryKeys.has(paramKey) && modelValue) {
-        const predicateValues: DictTerm[] = Array.isArray(modelValue)
-          ? modelValue.map(v => ({ OID: v.OID ?? v, Name: v.Name ?? '', Code: v.Code ?? '' }))
-          : [{ OID: (modelValue as any).OID ?? modelValue, Name: (modelValue as any).Name ?? '', Code: (modelValue as any).Code ?? '' }];
-        return { ...param, PredicateValues: predicateValues };
+      // Dictionary params: pass OID and Name from selected dict terms
+      if (this.resolvedDictionaryKeys.has(paramKey)) {
+        const dictValue = this.selectionCriteriaModel[paramKey];
+        if (!dictValue) return { ...rest };
+        const dictValues = Array.isArray(dictValue) ? dictValue : [dictValue];
+        const predicateValues: DictTerm[] = dictValues.map((v: DictTerm) => ({
+          OID: v.OID ?? 0, Name: v.Name ?? '', Code: v.Code ?? '',
+        }));
+        return { ...rest, PredicateValues: predicateValues };
       }
 
-      const { PredicateValues, ...rest } = param;
-      return { ...rest };
+      // Between/NotBetween: two values from _start and _end fields
+      if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
+        const startVal = this.selectionCriteriaModel[`${paramKey}_start`] as string || '';
+        const endVal = this.selectionCriteriaModel[`${paramKey}_end`] as string || '';
+        return {
+          ...rest,
+          PredicateValues: [
+            { OID: 0, Name: startVal },
+            { OID: 0, Name: endVal },
+          ],
+        };
+      }
+
+      // Select fields (InList/NotInList with original PredicateValues options)
+      if ((param.Operator === 'InList' || param.Operator === 'NotInList') && PredicateValues?.length) {
+        const selectValue = this.selectionCriteriaModel[paramKey];
+        if (!selectValue) return { ...rest };
+        const selectedOIDs: number[] = Array.isArray(selectValue) ? selectValue : [selectValue];
+        const predicateValues: DictTerm[] = selectedOIDs.map(oid => {
+          const match = PredicateValues.find(pv => pv.OID === oid);
+          return { OID: match?.OID ?? oid, Name: match?.Name ?? '' };
+        });
+        return { ...rest, PredicateValues: predicateValues };
+      }
+
+      // Multi-text (InList/NotInList without dictionary): comma-separated values with OID 0
+      if (this.parameterProcessor.isMultiTextParam(param)) {
+        const entries = this.multiTextEntries[paramKey] || [];
+        if (!entries.length) return { ...rest };
+        return {
+          ...rest,
+          PredicateValues: [{ OID: 0, Name: entries.join(',') }],
+        };
+      }
+
+      // Single text fields (EqualTo, IsLike, etc.)
+      const modelValue = this.selectionCriteriaModel[paramKey];
+      if (!modelValue) return { ...rest };
+      return {
+        ...rest,
+        PredicateValues: [{ OID: 0, Name: String(modelValue) }],
+      };
     });
 
     return { Parameters: parameters };
