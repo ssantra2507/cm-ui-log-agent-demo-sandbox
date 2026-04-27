@@ -40,6 +40,7 @@ import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-p
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { extReporTrackDocument } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+import { CommonModule } from '@angular/common';
 
 enum ReportType {
   Tabular = 0,
@@ -78,7 +79,7 @@ const OUTPUT_OPTIONS_BY_TYPE: Record<string, string[]> = {
 
 @Component({
   selector: 'cm-app-user-report-process',
-  imports: [FormsModule, ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, NgxSpinnerModule, CmCoreModule],
+  imports: [CommonModule,FormsModule, ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, NgxSpinnerModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './user-report-processing.component.html',
   styleUrl: './user-report-processing.component.scss',
