@@ -840,9 +840,9 @@ describe('ParameterProcessorService', () => {
     });
   });
 
-  // ── isDictionaryParam (private, tested via processParameters behavior) ──
+  // ── isDictionaryParam ──────────────────────────────────────────────
 
-  describe('isDictionaryParam (private)', () => {
+  describe('isDictionaryParam', () => {
     it('should identify InList with multiple DataSourceFields and no PredicateValues as dictionary', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
       const params: ReporTrackReportParameter[] = [
@@ -892,11 +892,27 @@ describe('ParameterProcessorService', () => {
       resolveSync(service.processParameters(params));
       expect(mockReporTrackService.reporTrackDataSourceFieldGet).toHaveBeenCalled();
     });
+
+    it('should return true when called directly with InList, multiple DataSourceFields, no PredicateValues', () => {
+      expect(service.isDictionaryParam({ Operator: 'InList', DataSourceFields: ['A', 'B'] } as any)).toBeTrue();
+    });
+
+    it('should return false when called directly with PredicateValues present', () => {
+      expect(service.isDictionaryParam({ Operator: 'InList', DataSourceFields: ['A', 'B'], PredicateValues: [{ OID: 1 }] } as any)).toBeFalse();
+    });
+
+    it('should return false when called directly with single DataSourceField', () => {
+      expect(service.isDictionaryParam({ Operator: 'InList', DataSourceFields: ['A'] } as any)).toBeFalse();
+    });
+
+    it('should return false when called directly with EqualTo operator', () => {
+      expect(service.isDictionaryParam({ Operator: 'EqualTo', DataSourceFields: ['A', 'B'] } as any)).toBeFalse();
+    });
   });
 
-  // ── isMultiTextParam (private, tested via processParameters behavior) ──
+  // ── isMultiTextParam ───────────────────────────────────────────────
 
-  describe('isMultiTextParam (private)', () => {
+  describe('isMultiTextParam', () => {
     it('should identify InList with multiple DataSourceFields and no PredicateValues as multi-text', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None' } as any));
       const params: ReporTrackReportParameter[] = [
@@ -937,6 +953,22 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       expect(result[0].type).toBe('cm-formly-text');
+    });
+
+    it('should return true when called directly with InList, multiple DataSourceFields, no PredicateValues', () => {
+      expect(service.isMultiTextParam({ Operator: 'InList', DataSourceFields: ['A', 'B'] } as any)).toBeTrue();
+    });
+
+    it('should return false when called directly with PredicateValues present', () => {
+      expect(service.isMultiTextParam({ Operator: 'InList', DataSourceFields: ['A', 'B'], PredicateValues: [{ OID: 1 }] } as any)).toBeFalse();
+    });
+
+    it('should return false when called directly with single DataSourceField', () => {
+      expect(service.isMultiTextParam({ Operator: 'InList', DataSourceFields: ['A'] } as any)).toBeFalse();
+    });
+
+    it('should return false when called directly with EqualTo operator', () => {
+      expect(service.isMultiTextParam({ Operator: 'EqualTo', DataSourceFields: ['A', 'B'] } as any)).toBeFalse();
     });
   });
 });
