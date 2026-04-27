@@ -577,22 +577,23 @@ export class ProfileDetailsComponent
     });
   }
 
-  /** Move the contextual-menu element to <body> so it escapes overflow:auto clipping */
+  private portaledMenu = new WeakMap<HTMLElement, HTMLElement>();
+
   portalMenu(event: Event): void {
-    const host = (event.target as HTMLElement)?.closest('sympl-quick-menu');
+    const host = (event.target as HTMLElement)?.closest('sympl-quick-menu') as HTMLElement;
     const menu = host?.querySelector('sympl-contextual-menu') as HTMLElement;
-    if (menu && !menu.dataset.portaled) {
-      menu.dataset.portaled = 'true';
+    if (menu && host) {
+      this.portaledMenu.set(host, menu);
       document.body.appendChild(menu);
     }
   }
 
-  /** Return the contextual-menu element back to its original parent */
   unportalMenu(event: Event): void {
-    const host = (event.target as HTMLElement)?.closest('sympl-quick-menu');
-    const menu = document.body.querySelector('sympl-contextual-menu[data-portaled]') as HTMLElement;
-    if (menu && host) {
-      delete menu.dataset.portaled;
+    const host = (event.target as HTMLElement)?.closest('sympl-quick-menu') as HTMLElement;
+    if (!host) return;
+    const menu = this.portaledMenu.get(host);
+    if (menu) {
+      this.portaledMenu.delete(host);
       host.appendChild(menu);
     }
   }

@@ -176,11 +176,16 @@
   box-shadow: none !important;
 }
 
-/* First cross-tab child indicator cell gets top + bottom border; rest keep default bottom-only */
+/* First cross-tab child indicator cell gets top + bottom border */
 .profile-table .p-datatable-tbody > tr.child-row-first > td.indicator-col {
   box-shadow:
     inset 0 1px 0 0 var(--alloy-comp-color-table-border-default, #e9ecf2),
     inset 0 -1px 0 0 var(--alloy-comp-color-table-border-default, #e9ecf2) !important;
+}
+
+/* When child-row-first is directly after the parent indicator row, suppress the duplicate top border */
+.profile-table .p-datatable-tbody > tr:not(.child-row) + tr.child-row-first > td.indicator-col {
+  box-shadow: inset 0 -1px 0 0 var(--alloy-comp-color-table-border-default, #e9ecf2) !important;
 }
 
 
