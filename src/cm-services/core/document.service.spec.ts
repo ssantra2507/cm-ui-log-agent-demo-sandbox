@@ -55,16 +55,16 @@ describe('DocumentService', () => {
   describe('uiAllCMDocsLUSet', () => {
     it('should delegate to documentListService.allCMDocsLUSet with WordDocsOnly=true', () => {
       documentListMock.allCMDocsLUSet.and.returnValue(of(true) as any);
-      service.uiAllCMDocsLUSet(true).subscribe((result) => {
+      service.uiAllCMDocsLUSet(true, false).subscribe((result) => {
         expect(result).toBeTrue();
       });
-      expect(documentListMock.allCMDocsLUSet).toHaveBeenCalledWith(true);
+      expect(documentListMock.allCMDocsLUSet).toHaveBeenCalledWith(true, false);
     });
 
     it('should delegate to documentListService.allCMDocsLUSet with WordDocsOnly=false', () => {
       documentListMock.allCMDocsLUSet.and.returnValue(of(false) as any);
-      service.uiAllCMDocsLUSet(false).subscribe();
-      expect(documentListMock.allCMDocsLUSet).toHaveBeenCalledWith(false);
+      service.uiAllCMDocsLUSet(false, false).subscribe();
+      expect(documentListMock.allCMDocsLUSet).toHaveBeenCalledWith(false, false);
     });
   });
 
@@ -86,10 +86,10 @@ describe('DocumentService', () => {
   describe('uIReporTrackLetterModuleLUBuild', () => {
     it('should delegate to documentListService.reporTrackLetterModuleLUBuild', () => {
       documentListMock.reporTrackLetterModuleLUBuild.and.returnValue(of(true) as any);
-      service.uIReporTrackLetterModuleLUBuild().subscribe((result) => {
+      service.uIReporTrackLetterModuleLUBuild(false).subscribe((result) => {
         expect(result).toBeTrue();
       });
-      expect(documentListMock.reporTrackLetterModuleLUBuild).toHaveBeenCalled();
+      expect(documentListMock.reporTrackLetterModuleLUBuild).toHaveBeenCalledWith(false);
     });
   });
 
@@ -98,10 +98,10 @@ describe('DocumentService', () => {
   describe('uIDocumentGroupLUSet', () => {
     it('should delegate to documentListService.documentGroupLUSet', () => {
       documentListMock.documentGroupLUSet.and.returnValue(of(true) as any);
-      service.uIDocumentGroupLUSet().subscribe((result) => {
+      service.uIDocumentGroupLUSet(false).subscribe((result) => {
         expect(result).toBeTrue();
       });
-      expect(documentListMock.documentGroupLUSet).toHaveBeenCalled();
+      expect(documentListMock.documentGroupLUSet).toHaveBeenCalledWith(false);
     });
   });
 

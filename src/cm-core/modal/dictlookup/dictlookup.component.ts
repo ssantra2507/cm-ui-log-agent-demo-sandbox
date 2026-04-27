@@ -243,6 +243,14 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
               if (this.filter === 'ManageFavoritesFunction') {
                 this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
               }
+              if (this.dictionary === DictionaryEnum.CareManagementDocFunctions) {
+                this.rowData = this.rowData.map((row) => ({
+                  ...row,
+                  OriginalName: row.Name,
+                  Name: row.Name?.replace(/\s+(Entry|Inquiry)$/i, '').trim(),
+                }));
+              }
+
               /** Special case for favorites: Paging will be off for now since we filter results */
               this.paging = {
                 TotalBatches: response.PageCount,
@@ -565,7 +573,9 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
       this.selectedRows = selected;
     }
 
-    this.selectedData = this.selectedRows;
+    this.selectedData = this.selectedRows.map((row: DictTerm & { OriginalName?: string }): DictTerm =>
+      row.OriginalName ? { ...row, Name: row.OriginalName } : row
+    );
 
     this.close();
   }

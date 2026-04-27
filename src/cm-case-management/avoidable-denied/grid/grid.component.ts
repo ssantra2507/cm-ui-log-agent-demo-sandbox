@@ -107,6 +107,7 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
   sortOrder: number = 1;
   PaginateFieldSort: string;
   isPortrait: boolean;
+  initialLoadComplete: boolean = false;
   constructor(
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
@@ -157,6 +158,9 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
   }
 
   ngOnChanges() {
+    if (!this.initialLoadComplete && this.pTableParam?.pagination && !this.pTableParam?.isLoading && this.pTableParam?.documentTotalCount > 0) {
+      this.initialLoadComplete = true;
+    }
     if (this.pTableParam?.documentList && this.theForm?.valid) {
       this.tableHeight = this.pTableParam.tableHeight;
     }
