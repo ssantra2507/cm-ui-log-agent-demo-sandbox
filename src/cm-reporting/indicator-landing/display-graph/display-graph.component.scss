@@ -447,9 +447,6 @@
   }
 }
 
-::ng-deep .sympl-tertiary-button--sm:hover .sympl-tertiary-button__text {
-  text-decoration: none !important;
-}
 
 /* SIDEBAR AREA FOR CROSSTAB */
 .with-sidebar {
@@ -502,19 +499,17 @@
 }
 
 .export-note-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: block;
   margin-bottom: 6px;
-  font-family: var(--alloy-alias-type-bodysm-font);
-  font-size: var(--alloy-alias-type-bodymd-size);
-  color: var(--alloy-alias-color-text-strong);
+  margin-left: 6px;
 }
 
 .export-note-text {
   margin: 0;
-  font-family: var(--alloy-alias-type-bodysm-font);
-  font-size: var(--alloy-alias-type-bodysm-size);
-  line-height: var(--alloy-alias-type-bodysm-height);
-  color: var(--alloy-alias-color-text-default);
+  font-family: var(--alloy-alias-type-bodymd-font);
+  font-size: var(--alloy-alias-type-bodymd-size);
+  line-height: var(--alloy-alias-type-bodymd-height);
+  letter-spacing: var(--alloy-alias-type-bodymd-spacing);
+  font-weight: var(--alloy-alias-type-bodymd-weight);
+  color: var(--alloy-alias-color-text-default) !important;
 }
