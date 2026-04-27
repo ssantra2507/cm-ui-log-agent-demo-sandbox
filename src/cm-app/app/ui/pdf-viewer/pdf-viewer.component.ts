@@ -54,10 +54,17 @@ export class PdfViewerComponent implements OnInit {
     this.route.queryParamMap.subscribe((params) => {
       this.fileId = params.get('id');
       this.fileName = params.get('name');
+      const filePath = params.get('filePath');
 
-      if (this.fileId) {
-        this.subSink.sink = this.documentService
-          .getFileByOID(this.fileId)
+      // Load by server file path (used by compiled reports) or by OID
+      const blob$ = filePath
+        ? this.documentService.downloadDocumentViewer(filePath)
+        : this.fileId
+          ? this.documentService.getFileByOID(this.fileId)
+          : null;
+
+      if (blob$) {
+        this.subSink.sink = blob$
           .pipe(
             catchError((error) => {
               console.error('Error loading PDF:', error);
@@ -78,7 +85,7 @@ export class PdfViewerComponent implements OnInit {
                 ],
                 false
               );
-              return of(null); // continue flow
+              return of(null);
             })
           )
           .subscribe((blob: Blob) => {
