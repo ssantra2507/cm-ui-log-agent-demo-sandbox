@@ -460,7 +460,7 @@ export class UserReportProcessComponent
       return;
     }
 
-    const { output } = this.userReportForm.controls.ReportCreteria.getRawValue();
+    const { output, delimiter, customDelimiter } = this.userReportForm.controls.ReportCreteria.getRawValue();
     const outputDevice = OUTPUT_DEVICE_MAP[output];
     if (!outputDevice) {
       this.toastService.ErrorToast('Invalid output option selected');
@@ -476,6 +476,7 @@ export class UserReportProcessComponent
       userPrompts: Object.keys(userPrompts).length > 0 ? userPrompts : null,
       sessionID: this.midasUser?.SessionID,
       UserName: this.midasUser?.Name || '',
+      ...(output === 'text' && delimiter ? { delimiter: this.getDelimiterValue(delimiter, customDelimiter) } : {}),
     };
 
     localStorage.setItem('report-compile-data', JSON.stringify(compileData));
@@ -525,6 +526,21 @@ export class UserReportProcessComponent
     }
 
     return prompts;
+  }
+
+  private getDelimiterValue(delimiter: string, customDelimiter: string): string {
+    switch (delimiter) {
+      case 'comma':
+        return ',';
+      case 'tab':
+        return '\t';
+      case 'space':
+        return ' ';
+      case 'other':
+        return customDelimiter;
+      default:
+        return '\t';
+    }
   }
 
   private buildSelectionCriteriaPayload(): { Parameters: ReporTrackReportParameter[] } {
