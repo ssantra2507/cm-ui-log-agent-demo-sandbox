@@ -19,7 +19,6 @@
       <div class="tabs-with-help">
         <form
           [formGroup]="userReportForm"
-          (ngSubmit)="compileReport()"
           autocomplete="off"
           autocorrect="off"
           autocapitalize="off"
@@ -190,12 +189,14 @@
               type="button"
               text="Compile"
               class="text-nowrap button-pad float-end"
+              [disabled]="false"
               (click)="compileReport()"
             ></sympl-primary-button>
             <sympl-tertiary-button
               type="button"
               text="Clear"
               class="text-nowrap button-pad float-end"
+              [disabled]="false"
               (click)="cleanUpForm()"
             ></sympl-tertiary-button>
           </div>
