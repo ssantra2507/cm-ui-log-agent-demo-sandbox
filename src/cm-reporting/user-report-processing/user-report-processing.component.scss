@@ -100,11 +100,6 @@
     }
 
 
-    // Dictionary field width to match textboxes
-    .w-99 {
-      width: 99%;
-    }
-
     // Date range fields side-by-side
     .formly-field-datepicker {
       padding-left: 0.5rem;
@@ -138,4 +133,41 @@
     outline: 2px solid var(--alloy-alias-color-border-focus, #0066cc);
     outline-offset: 2px;
   }
+}
+
+// Multi-text entry items
+.multi-text-entry {
+  border-bottom: 1px solid #e9ecef;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+fieldset.mb-3 {
+  border: none;
+  padding-right: calc(var(--bs-gutter-x) * .5);
+  padding-left: calc(var(--bs-gutter-x) * .5);
+  margin: 0;
+
+  legend.form-label {
+    float: none;
+    width: auto;
+    font-size: inherit;
+    padding: 0;
+    margin-bottom: 0.5rem;
+  }
+}
+
+.multi-text-delete-icon {
+  cursor: pointer;
+  color: #6c757d;
+
+  &:hover {
+    color: #dc3545;
+  }
+}
+.shrinkReportList {
+    flex: 0 0 auto;
+    width: 70%;
 }

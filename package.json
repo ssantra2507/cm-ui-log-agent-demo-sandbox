@@ -59,6 +59,7 @@
     "devextreme": "^24.2.6",
     "devextreme-angular": "^24.2.6",
     "escape-string-regexp": "^5.0.0",
+    "exceljs": "^4.4.0",
     "file-saver": "^2.0.5",
     "focus-within-polyfill": "^5.2.1",
     "jquery": "^3.6.0",
