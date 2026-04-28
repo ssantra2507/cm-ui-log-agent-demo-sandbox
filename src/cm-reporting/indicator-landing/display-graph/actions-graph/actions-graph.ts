@@ -20,6 +20,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'cm-app-actions-graph',
@@ -65,7 +66,7 @@ export class ActionsGraphComponent implements OnChanges {
 
   constructor() {
     this.exportNoteControl = new FormControl('', [this.customValidators.noInvalidCacheCharacters()]);
-    this.uiControlComponent.UIControlValueChanges.subscribe(data =>
+    this.uiControlComponent.UIControlValueChanges.pipe(takeUntilDestroyed()).subscribe(data =>
       (data[1] === 'VALID') ? this.isNoteInvalid.set(false) : this.isNoteInvalid.set(true));
     afterNextRender(() => {
       const handler = (event: MouseEvent) => {
