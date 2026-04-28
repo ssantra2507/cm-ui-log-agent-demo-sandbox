@@ -52,7 +52,7 @@
                     </div>
                   </div>
                   <!-- Selection Criteria Section -->
-                  @if (reportTypeValue === 'ReporTrack Document') {
+                  @if (reportTypeValue === 'ReporTrack Document' && hasDocumentSelectionCriteria()) {
                     <!-- ReporTrack Document: episode lookup + checkbox + selection criteria -->
                     <aside class="col-12">
                       <hr class="form-separator">

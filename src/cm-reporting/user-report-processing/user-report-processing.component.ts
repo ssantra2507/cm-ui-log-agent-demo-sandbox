@@ -53,6 +53,10 @@ enum ReportType {
   WordListing = 5,
 }
 
+interface EpisodeEntry {
+  [key: string]: unknown;
+}
+
 interface ReportCriteriaForm {
   report: FormControl<string>;
   reportType: FormControl<string>;
@@ -61,6 +65,7 @@ interface ReportCriteriaForm {
   customDelimiter: FormControl<string>;
   recordSelection: FormControl<boolean>;
   episodeEntry: FormControl<unknown>;
+  documentFunction: FormControl<string>;
 }
 
 interface UserReportForm {
@@ -110,6 +115,7 @@ export class UserReportProcessComponent
       customDelimiter: this.nonNullableFb.control(''),
       recordSelection: this.nonNullableFb.control(false),
       episodeEntry: new FormControl(null, [Validators.required]),
+      documentFunction: this.nonNullableFb.control(''),
     }),
   });
 
@@ -140,8 +146,14 @@ export class UserReportProcessComponent
 
   // Track which params resolved as dictionary fields
   private resolvedDictionaryKeys = new Set<string>();
+  private cachedSelectionCriteriaFields: FormlyFieldConfig[] | null = null;
 
-  // Episode selection
+  // Document functions for ReporTrack Document reports
+  public functionList = signal<ISymplDropdownOption[]>([]);
+  public hasDocumentSelectionCriteria = signal(false);
+
+  // Episode selection (multi-select)
+  public selectedEpisodes = signal<EpisodeEntry[]>([]);
   public selectedEpisodeDisplay = signal('');
 
   // Report definition
@@ -268,9 +280,11 @@ export class UserReportProcessComponent
           }
         }),
         filter((reportKey) => !!reportKey),
-        tap(() => criteria.recordSelection.setValue(false)),
-        switchMap((reportKey) => {
+        tap(() => {
+          criteria.recordSelection.setValue(false);
           this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+        }),
+        switchMap((reportKey) => {
           return this.reportService.getReportTypeDefinition(reportKey);
         }),
         switchMap((typeInfo) => {
@@ -294,14 +308,21 @@ export class UserReportProcessComponent
       )
       .subscribe({
         next: (definition) => {
-          this.spinner.hide();
           const reportTypeName = this.currentReportTypeInfo?.ReportType || '';
           criteria.reportType.setValue(reportTypeName);
           this.filterOutputOptions(reportTypeName);
 
           if (reportTypeName === 'ReporTrack Document') {
-            criteria.episodeEntry.setValidators([Validators.required]);
-            this.fetchDocumentFunctions(this.currentReportTypeInfo?.ReporTrackName);
+            const hasParams = !!definition?.Parameters?.some(p => p.PromptForValues);
+            this.hasDocumentSelectionCriteria.set(hasParams);
+            if (hasParams) {
+              criteria.episodeEntry.setValidators([Validators.required]);
+              this.fetchDocumentFunctions(this.currentReportTypeInfo?.ReporTrackName);
+            } else {
+              this.spinner.hide();
+              criteria.episodeEntry.clearValidators();
+              criteria.episodeEntry.setValue(null);
+            }
           } else {
             criteria.episodeEntry.clearValidators();
             criteria.episodeEntry.setValue(null);
@@ -310,8 +331,11 @@ export class UserReportProcessComponent
 
           if (definition) {
             this.currentReportDefinition = definition;
-            this.loadSelectionCriteria(definition);
+            if (reportTypeName !== 'ReporTrack Document') {
+              this.loadSelectionCriteria(definition);
+            }
           } else {
+            this.spinner.hide();
             this.clearSelectionCriteria();
           }
         },
@@ -343,6 +367,22 @@ export class UserReportProcessComponent
         criteria.customDelimiter.setValue('');
       }
       criteria.customDelimiter.updateValueAndValidity();
+    });
+
+    criteria.recordSelection.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((checked) => {
+      if (checked && this.currentReportDefinition) {
+        if (this.cachedSelectionCriteriaFields) {
+          this.showSelectionCriteria.set(true);
+          this.selectionCriteriaFields.set(this.cachedSelectionCriteriaFields);
+          this.addSelectionCriteriaControls();
+        } else {
+          this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+          this.loadSelectionCriteria(this.currentReportDefinition);
+        }
+      }
+      if (!checked) {
+        this.showSelectionCriteria.set(false);
+      }
     });
 
     this.patientService.patientLookupDetails.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((details) => {
@@ -440,9 +480,16 @@ export class UserReportProcessComponent
       takeUntilDestroyed(this.destroyRef)
     ).subscribe({
       next: (document) => {
-        console.log('Document functions:', document?.Functions);
+        this.spinner.hide();
+        const functions = document?.Functions || [];
+        this.functionList.set(
+          functions
+            .filter(f => f.FunctionName)
+            .map(f => ({ key: f.FunctionCode?.toString() || f.FunctionName, text: f.FunctionName }))
+        );
       },
       error: (error) => {
+        this.spinner.hide();
         console.error('Failed to fetch document:', error);
       },
     });
@@ -594,6 +641,7 @@ export class UserReportProcessComponent
     const parameters = reportDef.Parameters?.filter((param) => !!param.PromptForValues) || [];
 
     if (!parameters.length) {
+      this.spinner.hide();
       this.clearSelectionCriteria();
       return;
     }
@@ -605,6 +653,8 @@ export class UserReportProcessComponent
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (fields) => {
+          this.spinner.hide();
+          this.cachedSelectionCriteriaFields = fields;
           this.showSelectionCriteria.set(true);
           this.selectionCriteriaFields.set(fields);
           this.selectionCriteriaModel = {};
@@ -614,6 +664,7 @@ export class UserReportProcessComponent
           this.addSelectionCriteriaControls();
         },
         error: (error) => {
+          this.spinner.hide();
           console.error('Failed to process selection criteria:', error);
           this.clearSelectionCriteria();
         },
@@ -627,7 +678,13 @@ export class UserReportProcessComponent
     this.multiTextEntries = {};
     this.currentParameters = [];
     this.resolvedDictionaryKeys.clear();
+    this.cachedSelectionCriteriaFields = null;
     this.currentReportTypeInfo = null;
+    this.functionList.set([]);
+    this.hasDocumentSelectionCriteria.set(false);
+    this.selectedEpisodes.set([]);
+    this.selectedEpisodeDisplay.set('');
+    this.userReportForm.controls.ReportCreteria.controls.documentFunction.setValue('');
     this.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false);
     this.removeSelectionCriteriaControls();
   }
@@ -660,6 +717,7 @@ export class UserReportProcessComponent
       'customDelimiter',
       'recordSelection',
       'episodeEntry',
+      'documentFunction',
     ];
 
     Object.keys(criteriaGroup.controls).forEach((key) => {
