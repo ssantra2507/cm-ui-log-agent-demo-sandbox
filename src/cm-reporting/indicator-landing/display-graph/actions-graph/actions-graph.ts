@@ -349,9 +349,15 @@ export class ActionsGraphComponent implements OnChanges {
       csvData.push({ col0: `Note:\n${this.exportNote}` });
 
       Utilities.exportToExcelFile(csvData, filename, boldRows, (ws: object) => {
-        const sheet = ws as { getCell: (ref: string) => { alignment: object } };
+        const sheet = ws as { getCell: (ref: string) => { alignment: object; value: unknown } };
         const noteCell = sheet.getCell(`A${noteRowIndex + 1}`);
         noteCell.alignment = { wrapText: true, vertical: 'top', horizontal: 'left' };
+        noteCell.value = {
+          richText: [
+            { font: { bold: true }, text: 'Note:\n' },
+            { text: this.exportNote },
+          ],
+        };
       });
     } else {
       Utilities.exportToExcelFile(csvData, filename, boldRows);
