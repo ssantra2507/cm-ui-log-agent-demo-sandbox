@@ -22,6 +22,8 @@ import { map } from 'rxjs/operators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { UIControlComponent } from 'src/cm-core/controls/uicontrol.component';
 
 @Component({
   selector: 'cm-app-actions-graph',
@@ -57,19 +59,24 @@ export class ActionsGraphComponent implements OnChanges {
   showNotesTooltip = signal(false);
   hasNote = signal(false);
   exportNoteControl!: FormControl;
-  isNoteInvalid!: Signal<boolean>;
+  isNoteInvalid =  signal(false);
 
   private notesWrapper = viewChild<ElementRef>('notesWrapper');
   private toastService = inject(ToastNotificationService);
+  private uiControlComponent = inject(UIControlComponentService);
   private customValidators = inject(CMValidators);
   private destroyRef = inject(DestroyRef);
 
   constructor() {
     this.exportNoteControl = new FormControl('', [this.customValidators.noInvalidCacheCharacters()]);
-    this.isNoteInvalid = toSignal(
-      this.exportNoteControl.statusChanges.pipe(map((status: FormControlStatus) => status === 'INVALID')),
-      { initialValue: false }
-    );
+    // this.isNoteInvalid = toSignal(
+    //   this.exportNoteControl.statusChanges.pipe(map((status: FormControlStatus) => status === 'INVALID')),
+    //   { initialValue: false }
+    // );
+    // this.isNoteInvalid = toSignal(this.uiControlComponent.UIControlValueChanges.pipe(map((status) => status[1] === 'INVALID')),{initialValue: false});
+    this.uiControlComponent.UIControlValueChanges.subscribe(data => {
+      data[1] === "VALID" ? this.isNoteInvalid.set(false) : this.isNoteInvalid.set(true);
+    });
     afterNextRender(() => {
       const handler = (event: MouseEvent) => {
         const wrapper = this.notesWrapper()?.nativeElement;
@@ -89,6 +96,9 @@ export class ActionsGraphComponent implements OnChanges {
       this.hasNote.set(true);
     }
   }
+  commentValueChange(event:any){
+    console.log(event);
+  }
 
   openProvidersGraph(): void {
     this.openProvidersGraphEvent.emit();
@@ -106,9 +116,15 @@ export class ActionsGraphComponent implements OnChanges {
 
   addNote(): void {
     const note = this.exportNoteControl.value?.trim() || '';
-    this.noteAdded.emit(note);
-    this.hasNote.set(!!note);
-    this.showNotesTooltip.set(false);
+    [this.customValidators.noInvalidCacheCharacters()]
+     if(['~', '^', '\\'].some(ele => this.exportNoteControl.value.includes(ele))){
+      return;
+    } else {
+      this.noteAdded.emit(note);
+      this.hasNote.set(!!note);
+      this.showNotesTooltip.set(false);
+    }
+    
   }
 
   exportToCSV(): void {
