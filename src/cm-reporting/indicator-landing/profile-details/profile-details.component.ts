@@ -322,10 +322,12 @@ export class ProfileDetailsComponent
 
   private buildDropdownOptions(): void {
     this.dropdownOptions.set(
-      (this.viewContext()?.dropdownItems || []).map((item) => ({
-        key: String(item.OID),
-        text: item.Name,
-      }))
+      (this.viewContext()?.dropdownItems || [])
+        .sort((a, b) => (a.Name || '').localeCompare(b.Name || ''))
+        .map((item) => ({
+          key: String(item.OID),
+          text: item.Name,
+        }))
     );
   }
 
