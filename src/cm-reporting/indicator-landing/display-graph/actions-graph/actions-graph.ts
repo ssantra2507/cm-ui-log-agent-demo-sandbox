@@ -5,7 +5,6 @@ import {
   EventEmitter,
   CUSTOM_ELEMENTS_SCHEMA,
   signal,
-  Signal,
   OnChanges,
   SimpleChanges,
   inject,
@@ -16,12 +15,12 @@ import {
 } from '@angular/core';
 import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { FormControl, FormControlStatus } from '@angular/forms';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { map } from 'rxjs/operators';
+import { FormControl } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'cm-app-actions-graph',
@@ -57,19 +56,18 @@ export class ActionsGraphComponent implements OnChanges {
   showNotesTooltip = signal(false);
   hasNote = signal(false);
   exportNoteControl!: FormControl;
-  isNoteInvalid!: Signal<boolean>;
+  isNoteInvalid =  signal(false);
 
   private notesWrapper = viewChild<ElementRef>('notesWrapper');
   private toastService = inject(ToastNotificationService);
+  private uiControlComponent = inject(UIControlComponentService);
   private customValidators = inject(CMValidators);
   private destroyRef = inject(DestroyRef);
 
   constructor() {
     this.exportNoteControl = new FormControl('', [this.customValidators.noInvalidCacheCharacters()]);
-    this.isNoteInvalid = toSignal(
-      this.exportNoteControl.statusChanges.pipe(map((status: FormControlStatus) => status === 'INVALID')),
-      { initialValue: false }
-    );
+    this.uiControlComponent.UIControlValueChanges.pipe(takeUntilDestroyed()).subscribe(data =>
+      (data[1] === 'VALID') ? this.isNoteInvalid.set(false) : this.isNoteInvalid.set(true));
     afterNextRender(() => {
       const handler = (event: MouseEvent) => {
         const wrapper = this.notesWrapper()?.nativeElement;
@@ -113,7 +111,6 @@ export class ActionsGraphComponent implements OnChanges {
 
   exportToCSV(): void {
     if (!this.rawIndicatorData || this.rawIndicatorData.length === 0) return;
-
     const csvData = [];
     const boldRows: number[] = []; // Track row indices that should be bold
 
