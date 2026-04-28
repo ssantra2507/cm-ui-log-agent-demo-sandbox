@@ -588,13 +588,17 @@ export class ActionsGraphComponent implements OnChanges {
 
       const sortedYears = Array.from(dataByYear.keys()).sort();
 
-      // Determine if we need to split tables based on number of columns
-      // Split if more than 4 columns (for quarterly data with reference years)
+      // Determine if we need to split tables based on label format and column count
+      // Check if labels contain fiscal year format like "Feb-Mar 2015(FY)"
       const firstYearData = dataByYear.get(sortedYears[0]);
       const sampleColumnCount = firstYearData && firstYearData[0]?.Labels?.length || 0;
-      const shouldSplitTables = sampleColumnCount > 4;
+      const hasLongLabels = firstYearData && firstYearData[0]?.Labels?.some(l => l.Label.includes('(FY)') || l.Label.length > 12) || false;
 
-      // Split each year into two tables: first 4 quarterly columns and remaining (Jan + Total)
+      // Split at 4 columns if labels are long (quarterly with FY format), otherwise split at 8 columns (monthly data)
+      const splitThreshold = hasLongLabels ? 4 : 8;
+      const shouldSplitTables = sampleColumnCount > splitThreshold;
+
+      // Split each year into two tables based on threshold
       const firstPageYears = [];
       const secondPageYears = [];
 
@@ -608,9 +612,9 @@ export class ActionsGraphComponent implements OnChanges {
         }
 
         if (shouldSplitTables) {
-          // Split labels into two groups: first 4 columns and rest (remaining columns)
-          const firstPageLabels = allLabels.slice(0, 4);
-          const secondPageLabels = allLabels.slice(4);
+          // Split labels into two groups based on threshold
+          const firstPageLabels = allLabels.slice(0, splitThreshold);
+          const secondPageLabels = allLabels.slice(splitThreshold);
 
           firstPageYears.push({ year, labels: firstPageLabels, data: yearData });
           secondPageYears.push({ year, labels: secondPageLabels, data: yearData });
@@ -669,8 +673,8 @@ export class ActionsGraphComponent implements OnChanges {
               let dataRow = this.padString(indicatorName, maxIndicatorWidth) +
                            this.padString(facilityName, maxFacilityWidth);
 
-              // Output values - either first 4 for split, or all for non-split
-              const maxColumns = shouldSplitTables ? 4 : yearInfo.labels.length;
+              // Output values - either first splitThreshold columns for split, or all for non-split
+              const maxColumns = shouldSplitTables ? splitThreshold : yearInfo.labels.length;
               for (let i = 0; i < maxColumns; i++) {
                 const value = item.Values[i]?.Value || '0';
                 dataRow += this.centerString(value, monthWidth);
@@ -731,8 +735,8 @@ export class ActionsGraphComponent implements OnChanges {
               let dataRow = this.padString(indicatorName, maxIndicatorWidth) +
                            this.padString(facilityName, maxFacilityWidth);
 
-              // Output remaining values (starting from column 4)
-              for (let i = 4; i < item.Values.length; i++) {
+              // Output remaining values (starting from splitThreshold)
+              for (let i = splitThreshold; i < item.Values.length; i++) {
                 const value = item.Values[i]?.Value || '0';
                 dataRow += this.centerString(value, monthWidth);
               }
@@ -852,12 +856,6 @@ export class ActionsGraphComponent implements OnChanges {
         });
         textContent += valueRow + '\n';
       });
-    }
-
-    // Add note if present
-    if (this.exportNote) {
-      textContent += '\nNote:\n';
-      textContent += this.exportNote + '\n';
     }
 
     if (this.exportNote) {
