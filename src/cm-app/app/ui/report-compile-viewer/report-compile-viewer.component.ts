@@ -22,6 +22,7 @@ import { LoaderComponent } from '../spinner/loader.component';
 const STORAGE_KEY = 'report-compile-data';
 
 const OUTPUT_EXTENSION_MAP: Record<string, string> = {
+  gen: 'pdf',
   excel: 'xlsx',
   text: 'txt',
   pdf: 'pdf',
@@ -191,7 +192,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
 
         const filePath = filePaths[0];
 
-        if (this.output === 'standard') {
+        if (this.output === 'standard' || this.output === 'gen') {
           this.openPdfViewer(filePath);
         } else {
           const extension = OUTPUT_EXTENSION_MAP[this.output] || 'pdf';

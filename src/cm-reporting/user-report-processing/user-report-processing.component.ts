@@ -77,6 +77,7 @@ interface UserReportForm {
 }
 
 const OUTPUT_DEVICE_MAP: Record<string, string> = {
+  gen: 'Standard Window',
   standard: 'Standard Window',
   excel: 'Excel',
   pdf: 'Printer',
@@ -166,8 +167,6 @@ export class UserReportProcessComponent
   private currentParameters: ReporTrackReportParameter[] = [];
   private currentReportDefinition: ReporTrackReport | null = null;
   private currentReportTypeInfo: UserReportDefn | null = null;
-
-  private documentViewerService = inject(DocumentViewerService);
 
   public copyright = toSignal(this.cptCopyright$ ?? EMPTY, { initialValue: '' });
 
@@ -497,6 +496,7 @@ export class UserReportProcessComponent
 
   private compileGroupReport(): void {
     const groupName = this.currentReportTypeInfo.ReporTrackName;
+    const { output } = this.userReportForm.controls.ReportCreteria.getRawValue();
 
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.documentViewerService
@@ -511,7 +511,7 @@ export class UserReportProcessComponent
           }
 
           for (const item of items) {
-            this.compileReportInNewTab(item.ReportName, 'standard', {});
+            this.compileReportInNewTab(item.ReportName, output, {});
           }
         },
         error: () => {
@@ -685,7 +685,6 @@ export class UserReportProcessComponent
     this.multiTextEntries = {};
     this.currentParameters = [];
     this.resolvedDictionaryKeys.clear();
-    this.currentReportTypeInfo = null;
     this.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false);
     this.removeSelectionCriteriaControls();
   }
