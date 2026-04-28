@@ -167,7 +167,12 @@ fieldset.mb-3 {
     color: #dc3545;
   }
 }
-.shrinkReportList {
-    flex: 0 0 auto;
-    width: 70%;
+
+.align-items-center {
+    align-items: center;
+    justify-content: end;
+}
+.align-items-end {
+    align-items: flex-end !important;
+    justify-content: end;
 }
