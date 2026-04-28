@@ -656,7 +656,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
    * Cancel crosstab items selection
    */
   public cancelCrosstabSelection(): void {
-    this.goBackToIndicators();
+    this.closeSidebar();
   }
 
   /**
@@ -882,10 +882,10 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Cancel provider selection and go back
+   * Cancel provider selection and close sidebar
    */
   public cancelProviderSelection(): void {
-    this.goBackToIndicators();
+    this.closeSidebar();
   }
 
   /**
