@@ -132,13 +132,7 @@
                   [style.font-weight]="row.fontStyle === 'Bold' ? 'bold' : null"
                   [style.font-size]="row.fontSize ? row.fontSize + 'pt' : null"
                 >
-                  <td
-                    class="indicator-col"
-                    pFrozenColumn
-                    [class.indicator-group-first]="showFacilityColumn() && row.isFirstInGroup && row.groupRowSpan > 1 && !row.isCrossTabChild"
-                    [class.indicator-group-middle]="showFacilityColumn() && row.isSpannedByParent && !row.isCrossTabChild"
-                  >
-                    @if (!showFacilityColumn() || row.isFirstInGroup || (row.isCrossTabChild && !row.isSpannedByParent)) {
+                  <td class="indicator-col" pFrozenColumn>
                     <div class="indicator-cell" [class.indicator-child]="row.isCrossTabChild">
                       <span class="indicator-name"
                         >{{ row.indicator }}<sympl-tooltip [text]="row.indicator"></sympl-tooltip
@@ -153,7 +147,6 @@
                       ></sympl-quick-menu>
                       }
                     </div>
-                    }
                   </td>
                   @if (showFacilityColumn()) {
                   <td
@@ -161,7 +154,7 @@
                     [class.facility-group-first]="row.isFirstFacilityInBlock && row.facilityRowSpan > 1"
                     [class.facility-group-middle]="row.isCrossTabChild && !row.isFirstFacilityInBlock"
                   >
-                    @if (row.isFirstFacilityInBlock || !row.isCrossTabChild) {
+                    @if (row.showFacilityName) {
                       <span class="facility-name">{{ row.facility }}<sympl-tooltip [text]="row.facility"></sympl-tooltip></span>
                     }
                   </td>
