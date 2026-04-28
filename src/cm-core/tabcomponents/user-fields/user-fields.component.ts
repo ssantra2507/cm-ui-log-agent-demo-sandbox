@@ -159,6 +159,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
 
   private subSink = new SubSink();
 
+  /** Subscription to visibility changes - tracked separately to prevent accumulation */
+  private visibilityChangeSubscription: Subscription;
+
   /** processes change from child component fields */
   public onChange = (fieldID: string, gridFieldID?: string) => {
     if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
@@ -374,6 +377,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   ngOnDestroy(): void {
     this.rulesService.clearGridFieldState();
     this.subSink.unsubscribe();
+    this.visibilityChangeSubscription?.unsubscribe();
     this.uiControlService.GenericUF.next(null);
     this.uiControlService.saveOrTabDeferGeneric.next(null);
     this.uiControlService.formPatchCompleted.set(false);
@@ -386,6 +390,14 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   /** establishContext sets the context for this instance of the component. */
   public establishContext(): void {
     this.rulesService.setContext(this);
+
+    // Unsubscribe previous visibility change subscription to prevent accumulation
+    this.visibilityChangeSubscription?.unsubscribe();
+
+    // Subscribe to visibility changes and trigger change detection
+    this.visibilityChangeSubscription = this.rulesService.fieldVisibilityChange$.subscribe(() => {
+      this.cd.markForCheck();
+    });
   }
 
   /** Send data to parent in order to save it back to cache when form is submitted */

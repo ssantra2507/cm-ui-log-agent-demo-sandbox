@@ -222,6 +222,11 @@ export class RulesService {
   public tabIsVisibleModel = new Subject();
   tabIsVisibleModel$ = this.tabIsVisibleModel.asObservable();
 
+  /** Subject to notify when field visibility changes */
+  private fieldVisibilityChange = new Subject<string>();
+  /** Observable for field visibility change notifications */
+  readonly fieldVisibilityChange$ = this.fieldVisibilityChange.asObservable();
+
   public pageName = signal<string>('');
 
   /** getter for gridFieldState: get the grid field state (disable/mandatory) for a given grid id,
@@ -1730,6 +1735,7 @@ export class RulesService {
       action.FieldIDs.forEach((fieldID) => {
         actionFields.push(fieldID);
         this.context.theModel.isVisible.set(fieldID, conditionMet);
+        this.fieldVisibilityChange.next(fieldID);
         this.visibilityTabCheck(fieldID, conditionMet);
         if (this.isMemberOfGrid(fieldID)) {
           this.actionOnGrid(fieldID, conditionMet, action.Action, rule, index, false);
@@ -1840,6 +1846,7 @@ export class RulesService {
           case RuleAction.Visible:
             if (!ruleOnGrid) {
               this.context.theModel.isVisible.set(fieldId, conditionMet);
+              this.fieldVisibilityChange.next(fieldId);
               this.isGridFieldVisibilityChange.next({ gridId, fieldId, action: 'hidden', value: !conditionMet });
             }
             break;
@@ -1847,6 +1854,7 @@ export class RulesService {
           case RuleAction.Invisible:
             if (!ruleOnGrid) {
               this.context.theModel.isVisible.set(fieldId, !conditionMet);
+              this.fieldVisibilityChange.next(fieldId);
               this.isGridFieldVisibilityChange.next({ gridId, fieldId, action: 'hidden', value: conditionMet });
               if (conditionMet) {
                 if (rule.OnLoadBehavior === RuleOnLoadBehavior.GridRowBased && gridRows) {
@@ -1861,6 +1869,7 @@ export class RulesService {
               }
             } else {
               this.context.theModel.isVisible.set(fieldId, !conditionMet);
+              this.fieldVisibilityChange.next(fieldId);
               if (conditionMet && canDelete) {
                 gridRows[_i]?.get(fieldId)?.setValue(null);
               }
@@ -1959,6 +1968,7 @@ export class RulesService {
     if (action?.FieldIDs) {
       action.FieldIDs.forEach((fieldID) => {
         this.context.theModel.isVisible.set(fieldID, !conditionMet);
+        this.fieldVisibilityChange.next(fieldID);
         this.visibilityTabCheck(fieldID, !conditionMet);
         //process only for the member fields of Grid, as visble/invisble of grid already been taken care by theModel.isVisible
         if (this.isMemberOfGrid(fieldID)) {
@@ -1979,6 +1989,7 @@ export class RulesService {
     if (action?.FieldIDs) {
       action?.FieldIDs.forEach((fieldID) => {
         this.context.theModel.isVisible.set(fieldID, !conditionMet);
+        this.fieldVisibilityChange.next(fieldID);
         this.visibilityTabCheck(fieldID, !conditionMet);
         if (conditionMet && this.context.theForm.get(fieldID)) {
           this.deleteElementItems(this.context.theForm.get(fieldID), fieldID);
