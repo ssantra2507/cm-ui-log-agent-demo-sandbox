@@ -5,14 +5,22 @@ import {
   EventEmitter,
   CUSTOM_ELEMENTS_SCHEMA,
   signal,
+  Signal,
   OnChanges,
   SimpleChanges,
   inject,
+  ElementRef,
+  viewChild,
+  DestroyRef,
+  afterNextRender,
 } from '@angular/core';
 import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { FormControl } from '@angular/forms';
+import { FormControl, FormControlStatus } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs/operators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 @Component({
@@ -48,9 +56,32 @@ export class ActionsGraphComponent implements OnChanges {
 
   showNotesTooltip = signal(false);
   hasNote = signal(false);
-  exportNoteControl = new FormControl('');
+  exportNoteControl!: FormControl;
+  isNoteInvalid!: Signal<boolean>;
 
+  private notesWrapper = viewChild<ElementRef>('notesWrapper');
   private toastService = inject(ToastNotificationService);
+  private customValidators = inject(CMValidators);
+  private destroyRef = inject(DestroyRef);
+
+  constructor() {
+    this.exportNoteControl = new FormControl('', [this.customValidators.noInvalidCacheCharacters()]);
+    this.isNoteInvalid = toSignal(
+      this.exportNoteControl.statusChanges.pipe(map((status: FormControlStatus) => status === 'INVALID')),
+      { initialValue: false }
+    );
+    afterNextRender(() => {
+      const handler = (event: MouseEvent) => {
+        const wrapper = this.notesWrapper()?.nativeElement;
+        if (this.showNotesTooltip() && wrapper && !wrapper.contains(event.target)) {
+          this.showNotesTooltip.set(false);
+        }
+      };
+      document.addEventListener('click', handler);
+      this.destroyRef.onDestroy(() => document.removeEventListener('click', handler));
+    });
+  }
+
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes.exportNote && this.exportNote) {
@@ -311,8 +342,8 @@ export class ActionsGraphComponent implements OnChanges {
 
     if (this.exportNote) {
       csvData.push({});
-      csvData.push({ col0: 'Note:' });
-      csvData.push({ col0: this.exportNote });
+      const noteText = this.exportNote.replace(/[\r\n]+/g, ' ').trim();
+      csvData.push({ col0: `Note: ${noteText}` });
     }
 
     // Use Utilities.exportToExcelFile for Excel export with bold headers
@@ -827,6 +858,10 @@ export class ActionsGraphComponent implements OnChanges {
     if (this.exportNote) {
       textContent += '\nNote:\n';
       textContent += this.exportNote + '\n';
+    }
+
+    if (this.exportNote) {
+      textContent += `\nNote:\n${this.exportNote}\n`;
     }
 
     // Create and download the text file using Utilities
