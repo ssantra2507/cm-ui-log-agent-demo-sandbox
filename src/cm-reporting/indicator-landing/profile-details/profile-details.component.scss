@@ -160,15 +160,8 @@
 }
 
 /* Visually merge grouped frozen cells to simulate rowspan */
-.profile-table .p-datatable-tbody > tr > td.indicator-group-first,
 .profile-table .p-datatable-tbody > tr > td.facility-group-first {
   vertical-align: top;
-}
-
-/* Hide bottom border on indicator-grouped cells so they look merged */
-.profile-table .p-datatable-tbody > tr > td.indicator-group-first,
-.profile-table .p-datatable-tbody > tr > td.indicator-group-middle {
-  border-bottom-color: transparent !important;
 }
 
 /* Hide bottom border on facility cells only when the next row continues the same facility block */
@@ -177,15 +170,6 @@
   border-bottom-color: transparent !important;
 }
 
-/* First cross-tab child indicator cell gets visible top + bottom border */
-.profile-table .p-datatable-tbody > tr.child-row-first > td.indicator-col {
-  border-top: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
-}
-
-/* When child-row-first is directly after the parent indicator row, suppress the duplicate top border */
-.profile-table .p-datatable-tbody > tr.group-first + tr.child-row-first > td.indicator-col {
-  border-top-color: transparent;
-}
 
 /* Overflow only on body cells, not headers */
 /* indicator-col: text truncation handled by inner .indicator-name; no overflow:hidden so quick-menu is visible */
