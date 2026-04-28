@@ -1,10 +1,10 @@
 import { Injectable, ChangeDetectorRef } from '@angular/core';
 import { Router } from '@angular/router';
-import { ToastrService } from 'ngx-toastr';
 import { DictTerm, SmarTrackCompileGINDIndicator } from 'projects/cm-midas-api';
 import { SmarTrackCompile } from '../../cm-model/smarTrackCompile';
 import { DisplayGraphStorageEntity } from '../../cm-model/indicatorStorageEntity';
 import { CrosstabSidebarComponent } from '../../cm-reporting/indicator-landing/crosstab-sidebar/crosstab-sidebar.component';
+import { ToastNotificationService } from '../core/toast-notification.service';
 import { SidebarCommentsService, SidebarSelectionData, SelectedSidebarItem } from './sidebar-comments.service';
 import { OpenitemsService } from './openitems.service';
 import { DashboardService } from './dashboard.service';
@@ -23,7 +23,7 @@ export class GraphNavigationService {
     private sidebarService: SidebarCommentsService,
     private openItemsService: OpenitemsService,
     private dashboardService: DashboardService,
-    private toastr: ToastrService,
+    private toastService: ToastNotificationService,
     private router: Router
   ) {}
 
@@ -52,7 +52,7 @@ export class GraphNavigationService {
     }
 
     if (!rawIndicatorData || rawIndicatorData.length === 0) {
-      this.toastr.info('No indicators available');
+      this.toastService.genericToast('No Data Available', 'No Indicators available', 'error');
       return;
     }
 
@@ -119,12 +119,20 @@ export class GraphNavigationService {
 
     if (mode === 'crosstab') {
       if (!indicatorData || !indicatorData.CrossTabValues || indicatorData.CrossTabValues.length === 0) {
-        this.toastr.info('No crosstab data available for the selected indicator');
+        this.toastService.genericToast(
+          'No Data Available',
+          'No Crosstab data available for the selected Indicator',
+          'error'
+        );
         return;
       }
     } else {
       if (!indicatorData || !indicatorData.Providers || indicatorData.Providers.length === 0) {
-        this.toastr.info('No provider data available for the selected indicator');
+        this.toastService.genericToast(
+          'No Data Available',
+          'No Provider data available for the selected Indicator',
+          'error'
+        );
         return;
       }
     }
