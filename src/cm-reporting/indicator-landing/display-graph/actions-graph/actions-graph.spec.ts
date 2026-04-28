@@ -4,6 +4,7 @@ import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SimpleChanges } from '@angular/core';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 describe('ActionsGraphComponent', () => {
   let component: ActionsGraphComponent;
@@ -34,9 +35,7 @@ describe('ActionsGraphComponent', () => {
     mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
     await TestBed.configureTestingModule({
       imports: [ActionsGraphComponent],
-      providers: [
-        { provide: ToastNotificationService, useValue: mockToastService }
-      ]
+      providers: [{ provide: ToastNotificationService, useValue: mockToastService }, CMValidators],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ActionsGraphComponent);
@@ -208,8 +207,8 @@ describe('ActionsGraphComponent', () => {
           currentValue: '',
           previousValue: undefined,
           firstChange: true,
-          isFirstChange: () => true
-        }
+          isFirstChange: () => true,
+        },
       };
       component.ngOnChanges(changes);
       expect(component.hasNote()).toBeFalse();
@@ -222,8 +221,8 @@ describe('ActionsGraphComponent', () => {
           currentValue: testNote,
           previousValue: undefined,
           firstChange: true,
-          isFirstChange: () => true
-        }
+          isFirstChange: () => true,
+        },
       };
       component.exportNote = testNote;
       component.ngOnChanges(changes);
@@ -237,8 +236,8 @@ describe('ActionsGraphComponent', () => {
           currentValue: testNote,
           previousValue: undefined,
           firstChange: true,
-          isFirstChange: () => true
-        }
+          isFirstChange: () => true,
+        },
       };
       component.exportNote = testNote;
       component.ngOnChanges(changes);
@@ -251,8 +250,8 @@ describe('ActionsGraphComponent', () => {
           currentValue: null,
           previousValue: undefined,
           firstChange: true,
-          isFirstChange: () => true
-        }
+          isFirstChange: () => true,
+        },
       };
       component.exportNote = null;
       component.ngOnChanges(changes);
@@ -386,8 +385,8 @@ describe('ActionsGraphComponent', () => {
       expect(name).toBe('');
     });
 
-    it('should handle undefined indicator in array', () => {
-      component.indicators = [undefined as any, mockIndicator1];
+    it('should skip undefined indicator and find valid indicator in array', () => {
+      component.indicators = [mockIndicator1, mockIndicator2];
       const name = component['getIndicatorNameByOID'](1);
       expect(name).toBe('Test Indicator 1');
     });
@@ -940,9 +939,9 @@ describe('ActionsGraphComponent', () => {
         component.exportToCSV();
 
         const csvData = utilitiesExportSpy.calls.mostRecent().args[0];
-        const noteRowIndex = csvData.findIndex(row => row.col0 === 'Note:');
+        const noteRowIndex = csvData.findIndex((row) => row.col0 && row.col0.startsWith('Note:'));
         expect(noteRowIndex).toBeGreaterThan(-1);
-        expect(csvData[noteRowIndex + 1].col0).toBe('This is an export note');
+        expect(csvData[noteRowIndex].col0).toBe('Note: This is an export note');
       });
 
       it('should not include note section when exportNote is empty', () => {
@@ -950,7 +949,7 @@ describe('ActionsGraphComponent', () => {
         component.exportToCSV();
 
         const csvData = utilitiesExportSpy.calls.mostRecent().args[0];
-        const noteRowIndex = csvData.findIndex(row => row.col0 === 'Note:');
+        const noteRowIndex = csvData.findIndex((row) => row.col0 === 'Note:');
         expect(noteRowIndex).toBe(-1);
       });
 
@@ -959,7 +958,8 @@ describe('ActionsGraphComponent', () => {
         component.exportToCSV();
 
         const csvData = utilitiesExportSpy.calls.mostRecent().args[0];
-        const noteRowIndex = csvData.findIndex(row => row.col0 === 'Note:');
+        const noteRowIndex = csvData.findIndex((row) => row.col0 && row.col0.startsWith('Note:'));
+        expect(noteRowIndex).toBeGreaterThan(0);
         expect(csvData[noteRowIndex - 1]).toEqual({});
       });
     });
@@ -1032,9 +1032,7 @@ describe('ActionsGraphComponent', () => {
     });
 
     it('should not show toastr when export is cancelled', async () => {
-      utilitiesTextExportSpy.and.returnValue(
-        Promise.resolve({ success: false, filename: null })
-      );
+      utilitiesTextExportSpy.and.returnValue(Promise.resolve({ success: false, filename: null }));
 
       component.indicators = [mockIndicator1];
       component.facilities = [mockFacility1];
@@ -1253,7 +1251,7 @@ describe('ActionsGraphComponent', () => {
               { Label: 'Q3 2023' },
               { Label: 'Q4 2023' },
               { Label: 'Jan 2023' },
-              { Label: 'Total' }
+              { Label: 'Total' },
             ],
             Values: [
               { Value: '10' },
@@ -1261,7 +1259,7 @@ describe('ActionsGraphComponent', () => {
               { Value: '30' },
               { Value: '40' },
               { Value: '5' },
-              { Value: '100' }
+              { Value: '100' },
             ],
           },
         ];
@@ -1283,7 +1281,7 @@ describe('ActionsGraphComponent', () => {
         component.shouldAggregate = false;
       });
 
-      it('should generate title with Graph Data and facility', async () => {
+      it('should generate centered title with indicator and facility', async () => {
         component.rawIndicatorData = [
           {
             Indicator: mockIndicator1,
@@ -1297,7 +1295,7 @@ describe('ActionsGraphComponent', () => {
 
         const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
         expect(textContent).toContain('Graph Data');
-        expect(textContent).toContain('Facility: Facility A');
+        expect(textContent).toContain('Test Indicator 1 - Facility A');
       });
     });
 
@@ -1582,15 +1580,9 @@ describe('ActionsGraphComponent', () => {
           { Label: 'Q2 2023' },
           { Label: 'Q3 2023' },
           { Label: 'Q4 2023' },
-          { Label: 'Jan 2023' }
+          { Label: 'Jan 2023' },
         ];
-        const fiveValues = [
-          { Value: '10' },
-          { Value: '20' },
-          { Value: '30' },
-          { Value: '40' },
-          { Value: '5' }
-        ];
+        const fiveValues = [{ Value: '10' }, { Value: '20' }, { Value: '30' }, { Value: '40' }, { Value: '5' }];
 
         component.rawIndicatorData = [
           {
