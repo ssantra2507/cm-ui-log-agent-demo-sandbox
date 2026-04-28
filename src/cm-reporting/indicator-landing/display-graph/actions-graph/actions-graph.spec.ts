@@ -1242,7 +1242,7 @@ describe('ActionsGraphComponent', () => {
         expect(utilitiesTextExportSpy).toHaveBeenCalled();
       });
 
-      it('should not split when 6 or fewer columns (quarterly data)', async () => {
+      it('should split when more than 4 columns (quarterly data with reference years)', async () => {
         component.rawIndicatorData = [
           {
             Indicator: mockIndicator1,
@@ -1269,6 +1269,10 @@ describe('ActionsGraphComponent', () => {
         await component.exportToTextDelimited();
 
         expect(utilitiesTextExportSpy).toHaveBeenCalled();
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        // Should split into two tables: first 4 columns, then remaining 2
+        expect(textContent).toContain('Q1 2023');
+        expect(textContent).toContain('Total');
       });
     });
 
@@ -1524,14 +1528,14 @@ describe('ActionsGraphComponent', () => {
       });
     });
 
-    describe('Table Splitting - More than 6 columns', () => {
+    describe('Table Splitting - More than 4 columns', () => {
       beforeEach(() => {
         component.indicators = [mockIndicator1, mockIndicator2];
         component.facilities = [mockFacility1, mockFacility2];
         component.shouldAggregate = false;
       });
 
-      it('should split tables when more than 6 columns (monthly data)', async () => {
+      it('should split tables when more than 4 columns (quarterly data with reference years)', async () => {
         const manyLabels = Array.from({ length: 8 }, (_, i) => ({ Label: `Month ${i + 1}` }));
         const manyValues = Array.from({ length: 8 }, (_, i) => ({ Value: `${(i + 1) * 10}` }));
 
@@ -1552,16 +1556,16 @@ describe('ActionsGraphComponent', () => {
         expect(textContent).toContain('Month 8');
       });
 
-      it('should not split when exactly 6 columns', async () => {
-        const sixLabels = Array.from({ length: 6 }, (_, i) => ({ Label: `Q${i + 1}` }));
-        const sixValues = Array.from({ length: 6 }, (_, i) => ({ Value: `${(i + 1) * 10}` }));
+      it('should not split when exactly 4 columns', async () => {
+        const fourLabels = Array.from({ length: 4 }, (_, i) => ({ Label: `Q${i + 1}` }));
+        const fourValues = Array.from({ length: 4 }, (_, i) => ({ Value: `${(i + 1) * 10}` }));
 
         component.rawIndicatorData = [
           {
             Indicator: mockIndicator1,
             Facility: mockFacility1,
-            Labels: sixLabels,
-            Values: sixValues,
+            Labels: fourLabels,
+            Values: fourValues,
           },
         ];
 
@@ -1569,7 +1573,40 @@ describe('ActionsGraphComponent', () => {
 
         const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
         expect(textContent).toContain('Q1');
-        expect(textContent).toContain('Q6');
+        expect(textContent).toContain('Q4');
+      });
+
+      it('should split when 5 or more columns', async () => {
+        const fiveLabels = [
+          { Label: 'Q1 2023' },
+          { Label: 'Q2 2023' },
+          { Label: 'Q3 2023' },
+          { Label: 'Q4 2023' },
+          { Label: 'Jan 2023' }
+        ];
+        const fiveValues = [
+          { Value: '10' },
+          { Value: '20' },
+          { Value: '30' },
+          { Value: '40' },
+          { Value: '5' }
+        ];
+
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: mockFacility1,
+            Labels: fiveLabels,
+            Values: fiveValues,
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        // Should split: first 4 columns, then remaining column
+        expect(textContent).toContain('Q1 2023');
+        expect(textContent).toContain('Jan 2023');
       });
     });
   });

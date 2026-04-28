@@ -352,31 +352,43 @@ export class ActionsGraphComponent implements OnChanges {
     const isAllFacilities = this.shouldAggregate || this.facilities?.length === 0;
 
     let textContent = '';
-    const delimiter = '\t'; // Tab delimiter
 
-    // CASE 1: Single indicator + All facilities (Screenshot 1 format)
+    // CASE 1: Single indicator + All facilities
     if (isSingleIndicator && isAllFacilities) {
       const firstIndicator = this.rawIndicatorData[0];
       const indicatorName = this.getIndicatorNameByOID(firstIndicator?.Indicator?.OID) || 'Graph Data';
 
-      // Title and header
-      textContent += `Graph Data\n`;
-      textContent += `${indicatorName} - All Facilities\n\n`;
+      // Center the title and subtitle
+      textContent += this.centerString('Graph Data', 120) + '\n';
+      textContent += this.centerString(`${indicatorName} - All Facilities`, 120) + '\n\n\n';
 
-      // Create month header row and value row
-      const labels = [];
-      const values = [];
-
+      // Process each year's data separately with proper column width
       this.rawIndicatorData.forEach((indicatorData) => {
-        indicatorData.Labels.forEach((label, idx) => {
-          labels.push(label.Label);
-          values.push(indicatorData.Values[idx]?.Value || '0');
+        // Calculate column width based on the longest label
+        let maxLabelWidth = 0;
+        indicatorData.Labels.forEach((label) => {
+          if (label.Label.length > maxLabelWidth) {
+            maxLabelWidth = label.Label.length;
+          }
         });
-      });
+        // Add padding for spacing between columns (minimum 10)
+        const columnWidth = Math.max(10, maxLabelWidth + 1);
 
-      // Output with labels and values in separate rows
-      textContent += labels.join(delimiter) + '\n';
-      textContent += values.join(delimiter) + '\n';
+        // Header row with right-padded labels
+        let headerRow = '';
+        indicatorData.Labels.forEach((label) => {
+          headerRow += this.padString(label.Label, columnWidth);
+        });
+        textContent += headerRow + '\n';
+
+        // Value row with right-padded values
+        let valueRow = '';
+        indicatorData.Values.forEach((val) => {
+          const value = val.Value || '0';
+          valueRow += this.padString(value, columnWidth);
+        });
+        textContent += valueRow + '\n';
+      });
     }
     // CASE 2: Multiple indicators + All facilities (Screenshot 2 format)
     else if (!isSingleIndicator && isAllFacilities) {
@@ -418,15 +430,17 @@ export class ActionsGraphComponent implements OnChanges {
           dataByIndicator.set(indicatorName, item);
         });
 
-        // Fixed column widths
+        // Column widths
         const sortedIndicators = Array.from(dataByIndicator.keys()).sort();
         const maxIndicatorWidth = 70;
-        const monthWidth = 9;
+        // Calculate column width based on longest label (minimum 9, add 2 for spacing)
+        const maxLabelLength = Math.max(...allLabels.map((l: string) => l.length));
+        const monthWidth = Math.max(9, maxLabelLength + 2);
 
         // Header row
         let headerRow = this.padString('Indicator', maxIndicatorWidth);
         allLabels.forEach(label => {
-          headerRow += this.padString(label, monthWidth, true);
+          headerRow += this.centerString(label, monthWidth);
         });
         textContent += headerRow + '\n';
 
@@ -438,7 +452,7 @@ export class ActionsGraphComponent implements OnChanges {
           // Ensure we output all values
           for (let i = 0; i < allLabels.length; i++) {
             const value = item.Values[i]?.Value || '0';
-            dataRow += this.padString(value, monthWidth, true);
+            dataRow += this.centerString(value, monthWidth);
           }
           textContent += dataRow + '\n';
         });
@@ -489,14 +503,16 @@ export class ActionsGraphComponent implements OnChanges {
           }))
           .sort((a, b) => a.name.localeCompare(b.name));
 
-        // Fixed column widths
+        // Column widths
         const maxIndicatorWidth = 70;
-        const monthWidth = 9;
+        // Calculate column width based on longest label (minimum 9, add 2 for spacing)
+        const maxLabelLength = Math.max(...allLabels.map((l: string) => l.length));
+        const monthWidth = Math.max(9, maxLabelLength + 2);
 
         // Header row
         let headerRow = this.padString('Indicator', maxIndicatorWidth);
         allLabels.forEach(label => {
-          headerRow += this.padString(label, monthWidth, true);
+          headerRow += this.centerString(label, monthWidth);
         });
         textContent += headerRow + '\n';
 
@@ -507,7 +523,7 @@ export class ActionsGraphComponent implements OnChanges {
           // Ensure we output all values
           for (let i = 0; i < allLabels.length; i++) {
             const value = item.Values[i]?.Value || '0';
-            dataRow += this.padString(value, monthWidth, true);
+            dataRow += this.centerString(value, monthWidth);
           }
           textContent += dataRow + '\n';
         });
@@ -515,8 +531,13 @@ export class ActionsGraphComponent implements OnChanges {
     }
     // CASE 4: Multiple facilities + Multiple indicators (Screenshot 4 format)
     else if (hasMultipleFacilities && !isSingleIndicator && !isSingleFacility) {
-      // Title centered at top
-      textContent += this.centerString('Graph Data', 120) + '\n\n';
+      // Title centered at top - calculate total width based on data
+      const sampleData = this.rawIndicatorData[0];
+      const sampleLabelCount = sampleData?.Labels?.length || 5;
+      const sampleMaxLabelLength = Math.max(...(sampleData?.Labels?.map(l => l.Label.length) || [5]));
+      const calculatedMonthWidth = Math.max(9, sampleMaxLabelLength + 2);
+      const totalWidth = 70 + 25 + (sampleLabelCount * calculatedMonthWidth);
+      textContent += this.centerString('Graph Data', totalWidth) + '\n\n';
 
       // Group data by fiscal year suffix from indicator name
       const dataByYear = new Map<string, SmarTrackCompileGINDIndicator[]>();
@@ -536,7 +557,13 @@ export class ActionsGraphComponent implements OnChanges {
 
       const sortedYears = Array.from(dataByYear.keys()).sort();
 
-      // Split each year into two tables: Feb-Sep and Oct-Jan+Total
+      // Determine if we need to split tables based on number of columns
+      // Split if more than 4 columns (for quarterly data with reference years)
+      const firstYearData = dataByYear.get(sortedYears[0]);
+      const sampleColumnCount = firstYearData && firstYearData[0]?.Labels?.length || 0;
+      const shouldSplitTables = sampleColumnCount > 4;
+
+      // Split each year into two tables: first 4 quarterly columns and remaining (Jan + Total)
       const firstPageYears = [];
       const secondPageYears = [];
 
@@ -549,12 +576,17 @@ export class ActionsGraphComponent implements OnChanges {
           yearData[0].Labels.forEach(l => allLabels.push(l.Label));
         }
 
-        // Split labels into two groups: first 8 (Feb-Sep) and rest (Oct-Jan+Total)
-        const firstPageLabels = allLabels.slice(0, 8);
-        const secondPageLabels = allLabels.slice(8);
+        if (shouldSplitTables) {
+          // Split labels into two groups: first 4 columns and rest (remaining columns)
+          const firstPageLabels = allLabels.slice(0, 4);
+          const secondPageLabels = allLabels.slice(4);
 
-        firstPageYears.push({ year, labels: firstPageLabels, data: yearData });
-        secondPageYears.push({ year, labels: secondPageLabels, data: yearData });
+          firstPageYears.push({ year, labels: firstPageLabels, data: yearData });
+          secondPageYears.push({ year, labels: secondPageLabels, data: yearData });
+        } else {
+          // Don't split - show all columns in single table
+          firstPageYears.push({ year, labels: allLabels, data: yearData });
+        }
       });
 
       // Output first page tables (Feb-Sep for all years)
@@ -580,13 +612,16 @@ export class ActionsGraphComponent implements OnChanges {
         const sortedIndicators = Array.from(groupedData.keys()).sort();
         const maxIndicatorWidth = 70;
         const maxFacilityWidth = 25;
-        const monthWidth = 9;
+
+        // Calculate column width based on longest label (minimum 9, add 2 for spacing)
+        const maxLabelLength = Math.max(...yearInfo.labels.map((l: string) => l.length));
+        const monthWidth = Math.max(9, maxLabelLength + 2);
 
         // Header row
         let headerRow = this.padString('Indicator', maxIndicatorWidth) +
                        this.padString('Facility', maxFacilityWidth);
         yearInfo.labels.forEach(label => {
-          headerRow += this.padString(label, monthWidth, true);
+          headerRow += this.centerString(label, monthWidth);
         });
         textContent += headerRow + '\n';
 
@@ -603,10 +638,11 @@ export class ActionsGraphComponent implements OnChanges {
               let dataRow = this.padString(indicatorName, maxIndicatorWidth) +
                            this.padString(facilityName, maxFacilityWidth);
 
-              // Output first 8 values (Feb-Sep)
-              for (let i = 0; i < 8; i++) {
+              // Output values - either first 4 for split, or all for non-split
+              const maxColumns = shouldSplitTables ? 4 : yearInfo.labels.length;
+              for (let i = 0; i < maxColumns; i++) {
                 const value = item.Values[i]?.Value || '0';
-                dataRow += this.padString(value, monthWidth, true);
+                dataRow += this.centerString(value, monthWidth);
               }
               textContent += dataRow + '\n';
             });
@@ -614,7 +650,8 @@ export class ActionsGraphComponent implements OnChanges {
         });
       });
 
-      // Output second page tables (Oct-Jan+Total for all years)
+      // Output second page tables (Oct-Jan+Total for all years) - only if we split
+      if (shouldSplitTables) {
       secondPageYears.forEach((yearInfo, yearIndex) => {
         if (yearIndex > 0) textContent += '\n';
 
@@ -637,13 +674,16 @@ export class ActionsGraphComponent implements OnChanges {
         const sortedIndicators = Array.from(groupedData.keys()).sort();
         const maxIndicatorWidth = 70;
         const maxFacilityWidth = 25;
-        const monthWidth = 9;
+
+        // Calculate column width based on longest label (minimum 9, add 2 for spacing)
+        const maxLabelLength = Math.max(...yearInfo.labels.map((l: string) => l.length));
+        const monthWidth = Math.max(9, maxLabelLength + 2);
 
         // Header row
         let headerRow = this.padString('Indicator', maxIndicatorWidth) +
                        this.padString('Facility', maxFacilityWidth);
         yearInfo.labels.forEach(label => {
-          headerRow += this.padString(label, monthWidth, true);
+          headerRow += this.centerString(label, monthWidth);
         });
         textContent += headerRow + '\n';
 
@@ -660,37 +700,133 @@ export class ActionsGraphComponent implements OnChanges {
               let dataRow = this.padString(indicatorName, maxIndicatorWidth) +
                            this.padString(facilityName, maxFacilityWidth);
 
-              // Output remaining values (Oct-Jan+Total)
-              for (let i = 8; i < item.Values.length; i++) {
+              // Output remaining values (starting from column 4)
+              for (let i = 4; i < item.Values.length; i++) {
                 const value = item.Values[i]?.Value || '0';
-                dataRow += this.padString(value, monthWidth, true);
+                dataRow += this.centerString(value, monthWidth);
               }
               textContent += dataRow + '\n';
             });
           });
         });
       });
+      }
     }
-    // CASE 5: Single indicator + Single facility - KEEP ORIGINAL LOGIC
-    else if (isSingleIndicator && isSingleFacility) {
-      const facilityName = this.facilities?.[0]?.Name || 'Facility';
+    // CASE 5: Single indicator + Multiple selected facilities (not aggregated)
+    else if (isSingleIndicator && hasMultipleFacilities && this.facilities?.length > 1) {
+      const firstIndicator = this.rawIndicatorData[0];
+      const indicatorName = this.getIndicatorNameByOID(firstIndicator?.Indicator?.OID) || 'Graph Data';
 
-      textContent += `Graph Data\n`;
-      textContent += `Facility: ${facilityName}\n\n`;
+      // Center title and indicator name
+      textContent += this.centerString('Graph Data', 120) + '\n';
+      textContent += this.centerString(indicatorName, 120) + '\n\n\n';
 
-      // Create month header row and value row
-      const labels = [];
-      const values = [];
+      // Group data by year
+      const dataByYear = new Map<string, SmarTrackCompileGINDIndicator[]>();
 
-      this.rawIndicatorData.forEach((indicatorData) => {
-        indicatorData.Labels.forEach((label, idx) => {
-          labels.push(label.Label);
-          values.push(indicatorData.Values[idx]?.Value || '0');
-        });
+      this.rawIndicatorData.forEach((item) => {
+        const firstLabel = item.Labels[0]?.Label || '';
+        const yearMatch = firstLabel.match(/\d{4}/);
+        const year = yearMatch ? yearMatch[0] : 'Unknown';
+
+        if (!dataByYear.has(year)) {
+          dataByYear.set(year, []);
+        }
+        dataByYear.get(year).push(item);
       });
 
-      textContent += labels.join(delimiter) + '\n';
-      textContent += values.join(delimiter) + '\n';
+      const sortedYears = Array.from(dataByYear.keys()).sort();
+
+      sortedYears.forEach((year, yearIndex) => {
+        const yearData = dataByYear.get(year);
+
+        // Get all labels from the first item
+        const allLabels = [];
+        if (yearData.length > 0 && yearData[0].Labels) {
+          yearData[0].Labels.forEach(l => allLabels.push(l.Label));
+        }
+
+        // Sort facilities
+        const sortedData = yearData
+          .map((item) => ({
+            name: item.Facility?.Name || '',
+            item,
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+
+        // Column widths
+        const maxFacilityWidth = 25;
+        // Calculate column width based on longest label (minimum 9, add 2 for spacing)
+        const maxLabelLength = Math.max(...allLabels.map((l: string) => l.length));
+        const monthWidth = Math.max(9, maxLabelLength + 2);
+
+        // Header row with Facility column
+        let headerRow = this.padString('Facility', maxFacilityWidth);
+        allLabels.forEach(label => {
+          headerRow += this.padString(label, monthWidth);
+        });
+        textContent += headerRow + '\n';
+
+        // Data rows
+        sortedData.forEach(({ name, item }) => {
+          // Facility name
+          let dataRow = this.padString(name, maxFacilityWidth);
+
+          // Ensure we output all values
+          for (let i = 0; i < allLabels.length; i++) {
+            const value = item.Values[i]?.Value || '0';
+            dataRow += this.padString(value, monthWidth);
+          }
+          textContent += dataRow + '\n';
+        });
+
+        // Add separator between years
+        if (yearIndex < sortedYears.length - 1) textContent += '\n';
+      });
+    }
+    // CASE 6: Single indicator + Single facility
+    else if (isSingleIndicator && isSingleFacility) {
+      const firstIndicator = this.rawIndicatorData[0];
+      const indicatorName = this.getIndicatorNameByOID(firstIndicator?.Indicator?.OID) || 'Graph Data';
+      const facilityName = this.facilities?.[0]?.Name || 'Facility';
+
+      // Center the title and subtitle
+      textContent += this.centerString('Graph Data', 120) + '\n';
+      textContent += this.centerString(`${indicatorName} - ${facilityName}`, 120) + '\n\n\n';
+
+      // Process each year's data separately with proper column width
+      this.rawIndicatorData.forEach((indicatorData) => {
+        // Calculate column width based on the longest label
+        let maxLabelWidth = 0;
+        indicatorData.Labels.forEach((label) => {
+          if (label.Label.length > maxLabelWidth) {
+            maxLabelWidth = label.Label.length;
+          }
+        });
+        // Add padding for spacing between columns (minimum 10)
+        const columnWidth = Math.max(10, maxLabelWidth + 1);
+
+        // Header row with right-padded labels
+        let headerRow = '';
+        indicatorData.Labels.forEach((label) => {
+          headerRow += this.padString(label.Label, columnWidth);
+        });
+        textContent += headerRow + '\n';
+
+        // Value row with right-padded values
+        let valueRow = '';
+        indicatorData.Values.forEach((val) => {
+          const value = val.Value || '0';
+          valueRow += this.padString(value, columnWidth);
+        });
+        textContent += valueRow + '\n';
+      });
+    }
+
+    // Add note if present
+    if (this.exportNote) {
+      textContent += '\nNote:\n';
+      textContent += this.exportNote + '\n';
     }
 
     // Create and download the text file using Utilities
