@@ -53,25 +53,54 @@
                   </div>
                   <!-- Selection Criteria Section -->
                   @if (reportTypeValue === 'ReporTrack Document' && hasDocumentSelectionCriteria()) {
-                    <!-- ReporTrack Document: episode lookup + checkbox + selection criteria -->
                     <aside class="col-12">
                       <hr class="form-separator">
                     </aside>
                     <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
 
                     @if (!controls.recordSelection.value) {
+                      @if (functionList().length) {
+                        <section class="col-12 mb-3">
+                          <sympl-dropdown
+                            label="Choose Function"
+                            [value]="controls.documentFunction.value"
+                            [options]="functionList()"
+                            placeholder="Select a function"
+                            (symplvalue)="onOutputChange($event.detail, 'documentFunction')">
+                          </sympl-dropdown>
+                        </section>
+                      }
+
                       @let episodeLabel = 'Choose observation entries';
                       <section class="col-12 mb-3">
                         <label class="form-label">{{ episodeLabel }} <span class="text-danger" aria-hidden="true">*</span></label>
                         <cm-dictionary
                           [IsDocUtilityScreen]="true"
                           (click)="openEpisodeLookup()"
-                          [valueNamePatient]="selectedEpisodeDisplay()"
-                          formControlName="episodeEntry"
+                          [valueNamePatient]="''"
                           [fieldLabelText]="episodeLabel"
                           dictionary="EpisodeEntry"
                           class="cmDict"
                         ></cm-dictionary>
+                        @if (selectedEpisodes().length) {
+                          <ul class="list-unstyled mb-0 mt-2" role="list" aria-label="Selected episodes">
+                            @for (episode of selectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID; let i = $index) {
+                              <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
+                                <span class="text-truncate" [title]="episode.patientName">{{ episode.patientName }}</span>
+                                <sympl-icon
+                                  name="si-x"
+                                  size="sm"
+                                  role="button"
+                                  tabindex="0"
+                                  class="multi-text-delete-icon ms-2"
+                                  [attr.aria-label]="'Remove ' + episode.patientName"
+                                  (click)="removeEpisode(i)"
+                                  (keydown.enter)="removeEpisode(i)"
+                                ></sympl-icon>
+                              </li>
+                            }
+                          </ul>
+                        }
                       </section>
                     }
 

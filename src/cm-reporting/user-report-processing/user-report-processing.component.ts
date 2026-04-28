@@ -18,7 +18,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { switchMap, filter, tap, catchError, EMPTY } from 'rxjs';
-import { DictTerm, DocumentViewerService, GetDocumentRequest, MidasFunctions, ReporTrackReport, ReporTrackReportParameter, ReporTrackService, UserReportDefn } from 'projects/cm-midas-api';
+import { DictTerm, DocumentViewerService, GetDocumentRequest, MidasFunctions, ReporTrackReport, ReporTrackReportParameter, UserReportDefn } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -54,7 +54,10 @@ enum ReportType {
 }
 
 interface EpisodeEntry {
-  [key: string]: unknown;
+  patientName: string;
+  patientOID: number;
+  encounterOID?: number;
+  encounterStartDate?: string;
 }
 
 interface ReportCriteriaForm {
@@ -98,7 +101,6 @@ export class UserReportProcessComponent
 {
   private midasUser: MidasUser;
   private readonly nonNullableFb = inject(FormBuilder).nonNullable;
-  private reportTrackService = inject(ReporTrackService);
   private destroyRef = inject(DestroyRef);
   private reportService = inject(ReportService);
   private parameterProcessor = inject(ParameterProcessorService);
@@ -154,7 +156,6 @@ export class UserReportProcessComponent
 
   // Episode selection (multi-select)
   public selectedEpisodes = signal<EpisodeEntry[]>([]);
-  public selectedEpisodeDisplay = signal('');
 
   // Report definition
   private currentParameters: ReporTrackReportParameter[] = [];
@@ -295,8 +296,13 @@ export class UserReportProcessComponent
             criteria.reportType.setValue(typeInfo?.ReportType || '');
             return EMPTY;
           }
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-          return this.reportTrackService.reporTrackReportGetByName(typeInfo.ReporTrackName, false);
+          const request: GetDocumentRequest = {
+            Name: typeInfo.ReporTrackName,
+            InquiryMode: false,
+            IncludeReport: true,
+            ReportDisplayed: false,
+          };
+          return this.documentViewerService.getDocument(request);
         }),
         catchError((error) => {
           this.spinner.hide();
@@ -307,25 +313,31 @@ export class UserReportProcessComponent
         })
       )
       .subscribe({
-        next: (definition) => {
+        next: (document) => {
           const reportTypeName = this.currentReportTypeInfo?.ReportType || '';
+          const definition = document?.Report;
           criteria.reportType.setValue(reportTypeName);
           this.filterOutputOptions(reportTypeName);
 
           if (reportTypeName === 'ReporTrack Document') {
+            const functions = document?.Functions || [];
+            this.functionList.set(
+              functions
+                .filter(f => f.FunctionName)
+                .map(f => ({ key: f.FunctionCode?.toString() || f.FunctionName, text: f.FunctionName }))
+            );
+
             const hasParams = !!definition?.Parameters?.some(p => p.PromptForValues);
             this.hasDocumentSelectionCriteria.set(hasParams);
             if (hasParams) {
               criteria.episodeEntry.setValidators([Validators.required]);
-              this.fetchDocumentFunctions(this.currentReportTypeInfo?.ReporTrackName);
             } else {
-              this.spinner.hide();
               criteria.episodeEntry.clearValidators();
-              criteria.episodeEntry.setValue(null);
+              criteria.episodeEntry.setValue(null, { emitModelToViewChange: false });
             }
           } else {
             criteria.episodeEntry.clearValidators();
-            criteria.episodeEntry.setValue(null);
+            criteria.episodeEntry.setValue(null, { emitModelToViewChange: false });
           }
           criteria.episodeEntry.updateValueAndValidity();
 
@@ -333,6 +345,8 @@ export class UserReportProcessComponent
             this.currentReportDefinition = definition;
             if (reportTypeName !== 'ReporTrack Document') {
               this.loadSelectionCriteria(definition);
+            } else {
+              this.spinner.hide();
             }
           } else {
             this.spinner.hide();
@@ -389,17 +403,23 @@ export class UserReportProcessComponent
       if (!details?.OID && !details?.Name) {
         return;
       }
-      this.selectedEpisodeDisplay.set(details.Name);
-      criteria.episodeEntry.setValue({
+      const entry: EpisodeEntry = {
         patientName: details.Name,
         patientOID: details.OID,
         encounterOID: details.SelectedEncounter?.OID,
         encounterStartDate: details.SelectedEncounter?.StartDate,
-      });
+      };
+      const isDuplicate = this.selectedEpisodes().some(
+        e => e.patientOID === entry.patientOID && e.encounterOID === entry.encounterOID
+      );
+      if (!isDuplicate) {
+        this.selectedEpisodes.update(list => [...list, entry]);
+      }
+      criteria.episodeEntry.setValue(this.selectedEpisodes());
     });
   }
 
-  public onOutputChange(value: string, formControlName: 'report' | 'output' | 'delimiter' | 'customDelimiter'): void {
+  public onOutputChange(value: string, formControlName: 'report' | 'output' | 'delimiter' | 'customDelimiter' | 'documentFunction'): void {
     this.userReportForm.controls.ReportCreteria.controls[formControlName].setValue(value);
   }
 
@@ -423,6 +443,13 @@ export class UserReportProcessComponent
       'patient-lookup-modal'
     );
     this.modalService.show(PatientlookupComponent, modalOptions);
+  }
+
+  removeEpisode(index: number): void {
+    this.selectedEpisodes.update(list => list.filter((_, i) => i !== index));
+    const criteria = this.userReportForm.controls.ReportCreteria.controls;
+    const episodes = this.selectedEpisodes();
+    criteria.episodeEntry.setValue(episodes.length ? episodes : null);
   }
 
   public openDocumentDetail(): void {
@@ -466,35 +493,6 @@ export class UserReportProcessComponent
     this.helpService.loadHelpDocument('User_Reports');
   }
 
-  private fetchDocumentFunctions(reporTrackName: string | undefined): void {
-    if (!reporTrackName) return;
-
-    const request: GetDocumentRequest = {
-      Name: reporTrackName,
-      InquiryMode: false,
-      IncludeReport: true,
-      ReportDisplayed: false,
-    };
-
-    this.documentViewerService.getDocument(request).pipe(
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe({
-      next: (document) => {
-        this.spinner.hide();
-        const functions = document?.Functions || [];
-        this.functionList.set(
-          functions
-            .filter(f => f.FunctionName)
-            .map(f => ({ key: f.FunctionCode?.toString() || f.FunctionName, text: f.FunctionName }))
-        );
-      },
-      error: (error) => {
-        this.spinner.hide();
-        console.error('Failed to fetch document:', error);
-      },
-    });
-  }
-
   public compileReport(): void {
     if (!this.userReportForm.valid) {
       this.toastService.ErrorToast('Please fill all required fields');
@@ -515,16 +513,21 @@ export class UserReportProcessComponent
     }
 
     const userPrompts = this.buildUserPrompts();
+    const selectionCriteria = this.buildSelectionCriteriaPayload();
     const reportName = this.currentReportTypeInfo.ReporTrackName;
 
+    const { documentFunction } = this.userReportForm.controls.ReportCreteria.getRawValue();
+    const episodes = this.selectedEpisodes();
     const compileData = {
       ReportName: reportName,
       OutputDevice: outputDevice,
       userPrompts: Object.keys(userPrompts).length > 0 ? userPrompts : null,
+      ...(selectionCriteria.Parameters.length > 0 && { SelectionCriteria: selectionCriteria }),
       sessionID: this.midasUser?.SessionID,
       UserName: this.midasUser?.Name || '',
+      ...(documentFunction && { FunctionCode: documentFunction }),
+      ...(episodes.length > 0 && { Episodes: episodes }),
     };
-
     localStorage.setItem('report-compile-data', JSON.stringify(compileData));
 
     const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
@@ -679,13 +682,11 @@ export class UserReportProcessComponent
     this.currentParameters = [];
     this.resolvedDictionaryKeys.clear();
     this.cachedSelectionCriteriaFields = null;
-    this.currentReportTypeInfo = null;
     this.functionList.set([]);
     this.hasDocumentSelectionCriteria.set(false);
     this.selectedEpisodes.set([]);
-    this.selectedEpisodeDisplay.set('');
-    this.userReportForm.controls.ReportCreteria.controls.documentFunction.setValue('');
-    this.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false);
+    this.userReportForm.controls.ReportCreteria.controls.documentFunction.setValue('', { emitModelToViewChange: false });
+    this.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false, { emitModelToViewChange: false });
     this.removeSelectionCriteriaControls();
   }
 
