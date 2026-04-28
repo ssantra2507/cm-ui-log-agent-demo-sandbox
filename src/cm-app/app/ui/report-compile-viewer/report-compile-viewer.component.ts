@@ -72,12 +72,14 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
       this.userId = params.get('userId') || '';
       this.reportName = params.get('name') || 'Report';
 
-      const stored = localStorage.getItem(STORAGE_KEY);
+      const dynamicKey = params.get('storageKey');
+      const key = dynamicKey || STORAGE_KEY;
+      const stored = localStorage.getItem(key);
       if (!stored) {
         this.showError('Missing compilation data. Please try again.');
         return;
       }
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(key);
 
       const compileData = JSON.parse(stored);
       this.startCompilation(compileData);

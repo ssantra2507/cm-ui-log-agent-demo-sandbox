@@ -18,7 +18,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { switchMap, filter, tap, catchError, EMPTY } from 'rxjs';
-import { MidasFunctions, ReporTrackReport, ReporTrackService, UserReportDefn } from 'projects/cm-midas-api';
+import { DocumentViewerService, MidasFunctions, ReporTrackReport, ReporTrackService, UserReportDefn } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -90,6 +90,7 @@ export class UserReportProcessComponent
   private midasUser: MidasUser;
   private readonly nonNullableFb = inject(FormBuilder).nonNullable;
   private reportTrackService = inject(ReporTrackService);
+  private documentViewerService = inject(DocumentViewerService);
   private destroyRef = inject(DestroyRef);
   private reportService = inject(ReportService);
   private parameterProcessor = inject(ParameterProcessorService);
@@ -381,6 +382,12 @@ export class UserReportProcessComponent
       return;
     }
 
+    const reportType = this.currentReportTypeInfo?.ReportType?.trim().toLowerCase();
+    if (reportType === 'reportrack group') {
+      this.compileGroupReport();
+      return;
+    }
+
     const { output } = this.userReportForm.controls.ReportCreteria.getRawValue();
     const outputDevice = OUTPUT_DEVICE_MAP[output];
     if (!outputDevice) {
@@ -391,6 +398,38 @@ export class UserReportProcessComponent
     const userPrompts = this.buildUserPrompts();
     const reportName = this.currentReportTypeInfo.ReporTrackName;
 
+    this.compileReportInNewTab(reportName, output, userPrompts);
+  }
+
+  private compileGroupReport(): void {
+    const groupName = this.currentReportTypeInfo.ReporTrackName;
+
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.documentViewerService
+      .documentGroupGet({ GroupName: groupName, ReturnFriendly: true, BWordDocumentsOnly: false })
+      .subscribe({
+        next: (groupItemList) => {
+          this.spinner.hide();
+          const items = groupItemList?.Items?.filter((item) => item?.ReportName) || [];
+          if (items.length === 0) {
+            this.toastService.ErrorToast('No reports found in this group');
+            return;
+          }
+
+          for (const item of items) {
+            this.compileReportInNewTab(item.ReportName, 'standard', {});
+          }
+        },
+        error: () => {
+          this.spinner.hide();
+          this.toastService.ErrorToast('Failed to load group reports');
+        },
+      });
+  }
+
+  private compileReportInNewTab(reportName: string, output: string, userPrompts: Record<string, string>): void {
+    const outputDevice = OUTPUT_DEVICE_MAP[output] || 'Standard Window';
+
     const compileData = {
       ReportName: reportName,
       OutputDevice: outputDevice,
@@ -399,7 +438,8 @@ export class UserReportProcessComponent
       UserName: this.midasUser?.Name || '',
     };
 
-    localStorage.setItem('report-compile-data', JSON.stringify(compileData));
+    const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
+    localStorage.setItem(storageKey, JSON.stringify(compileData));
 
     const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
     const params = new URLSearchParams({
@@ -407,6 +447,7 @@ export class UserReportProcessComponent
       output,
       userId: this.midasUser?.OID?.toString() || '',
       sessionID: this.midasUser?.SessionID?.toString() || '',
+      storageKey,
     });
     window.open(`${baseHref}#/report-compile-viewer?${params.toString()}`, '_blank');
   }
