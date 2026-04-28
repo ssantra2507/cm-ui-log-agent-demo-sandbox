@@ -467,16 +467,16 @@ fdescribe('UserReportProcessComponent', () => {
         Report: { ReportStyle: 0, Parameters: [] },
         Functions: [
           { FunctionCode: 'CMDL', FunctionName: 'Case Management' },
-          { FunctionCode: 'RMRR', FunctionName: 'Risk Management' },
+          { FunctionCode: 'QAE', FunctionName: 'Quality Assessment' },
         ],
       }));
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.functionList().length).toBe(2);
       expect(component.functionList()[0]).toEqual({ key: 'CMDL', text: 'Case Management' });
-      expect(component.functionList()[1]).toEqual({ key: 'RMRR', text: 'Risk Management' });
+      expect(component.functionList()[1]).toEqual({ key: 'QAE', text: 'Quality Assessment' });
     });
 
-    it('should filter out functions without FunctionName', () => {
+    it('should filter out functions without FunctionName or with invalid FunctionCode', () => {
       mockReportService.getReportTypeDefinition.and.returnValue(of({
         ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
       }));
@@ -484,24 +484,30 @@ fdescribe('UserReportProcessComponent', () => {
         Report: { ReportStyle: 0, Parameters: [] },
         Functions: [
           { FunctionCode: 'CMDL', FunctionName: 'Case Management' },
-          { FunctionCode: 'EMPTY', FunctionName: null },
-          { FunctionCode: null, FunctionName: '' },
+          { FunctionCode: 'INVALID_CODE', FunctionName: 'Bad Function' },
+          { FunctionCode: null, FunctionName: 'No Code' },
+          { FunctionCode: 'QAE', FunctionName: null },
+          { FunctionCode: 'RE', FunctionName: '' },
         ],
       }));
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.functionList().length).toBe(1);
+      expect(component.functionList()[0].key).toBe('CMDL');
     });
 
-    it('should use FunctionName as key fallback when FunctionCode is null', () => {
+    it('should filter out functions whose FunctionCode is not in MidasFunctions', () => {
       mockReportService.getReportTypeDefinition.and.returnValue(of({
         ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
       }));
       mockDocumentViewerService.getDocument.and.returnValue(of({
         Report: { ReportStyle: 0, Parameters: [] },
-        Functions: [{ FunctionCode: null, FunctionName: 'Custom Func' }],
+        Functions: [
+          { FunctionCode: 'ZZZZZ', FunctionName: 'Unknown Function' },
+          { FunctionCode: 'NOT_REAL', FunctionName: 'Fake Function' },
+        ],
       }));
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
-      expect(component.functionList()[0].key).toBe('Custom Func');
+      expect(component.functionList()).toEqual([]);
     });
 
     it('should set empty functionList when Functions is empty', () => {
@@ -526,6 +532,22 @@ fdescribe('UserReportProcessComponent', () => {
       }));
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.functionList()).toEqual([]);
+    });
+
+    it('should store raw Functions in currentDocumentFunctions for ReporTrack Document', () => {
+      mockReportService.getReportTypeDefinition.and.returnValue(of({
+        ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
+      }));
+      const rawFunctions = [
+        { FunctionCode: 'CMDL', FunctionName: 'Case Management' },
+        { FunctionCode: 'INVALID', FunctionName: 'Not Valid' },
+      ] as any[];
+      mockDocumentViewerService.getDocument.and.returnValue(of({
+        Report: { ReportStyle: 0, Parameters: [] },
+        Functions: rawFunctions,
+      }));
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+      expect(component['currentDocumentFunctions']).toEqual(rawFunctions);
     });
 
     it('should set hasDocumentSelectionCriteria to true when Document report has promptable params', () => {
@@ -1065,6 +1087,16 @@ fdescribe('UserReportProcessComponent', () => {
       expect(mockModalService.show).toHaveBeenCalledWith(DocumentDetailsComponent, jasmine.anything());
     });
 
+    it('should pass currentDocumentFunctions to modal data', () => {
+      const funcs = [{ FunctionCode: 'CMDL', FunctionName: 'Case Management' }] as any;
+      component['currentReportDefinition'] = { ReportStyle: 0, Parameters: [] } as any;
+      component['currentReportTypeInfo'] = { ReportType: 'ReporTrack Document' } as any;
+      component['currentDocumentFunctions'] = funcs;
+      component.openDocumentDetail();
+      const modalArgs = mockModalService.show.calls.mostRecent().args;
+      expect(modalArgs[1].initialState.data.Functions).toBe(funcs);
+    });
+
     it('should subscribe to onHide and unsubscribe after it fires', () => {
       component['currentReportDefinition'] = { ReportStyle: 0, Parameters: [] } as any;
       component.openDocumentDetail();
@@ -1484,6 +1516,7 @@ fdescribe('UserReportProcessComponent', () => {
       component['resolvedDictionaryKeys'] = new Set(['1']);
       component['cachedSelectionCriteriaFields'] = [{ key: 'f1' }] as any;
       component.functionList.set([{ key: 'CMDL', text: 'CM' }]);
+      component['currentDocumentFunctions'] = [{ FunctionCode: 'CMDL', FunctionName: 'CM' }] as any;
       component.hasDocumentSelectionCriteria.set(true);
       component.selectedEpisodes.set([{ patientName: 'Test', patientOID: 1 }]);
 
@@ -1497,6 +1530,7 @@ fdescribe('UserReportProcessComponent', () => {
       expect(component['resolvedDictionaryKeys'].size).toBe(0);
       expect(component['cachedSelectionCriteriaFields']).toBeNull();
       expect(component.functionList()).toEqual([]);
+      expect(component['currentDocumentFunctions']).toEqual([]);
       expect(component.hasDocumentSelectionCriteria()).toBeFalse();
       expect(component.selectedEpisodes()).toEqual([]);
     });

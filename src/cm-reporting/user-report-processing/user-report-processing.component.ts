@@ -18,7 +18,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { switchMap, filter, tap, catchError, EMPTY } from 'rxjs';
-import { DictTerm, DocumentViewerService, GetDocumentRequest, MidasFunctions, ReporTrackReport, ReporTrackReportParameter, UserReportDefn } from 'projects/cm-midas-api';
+import { DictTerm, DocumentViewerService, GetDocumentRequest, MidasFunctions, ReporTrackDocumentFunction, ReporTrackReport, ReporTrackReportParameter, UserReportDefn } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -161,6 +161,7 @@ export class UserReportProcessComponent
   private currentParameters: ReporTrackReportParameter[] = [];
   private currentReportDefinition: ReporTrackReport | null = null;
   private currentReportTypeInfo: UserReportDefn | null = null;
+  private currentDocumentFunctions: ReporTrackDocumentFunction[] = [];
 
   private documentViewerService = inject(DocumentViewerService);
 
@@ -321,9 +322,10 @@ export class UserReportProcessComponent
 
           if (reportTypeName === 'ReporTrack Document') {
             const functions = document?.Functions || [];
+            this.currentDocumentFunctions = functions;
             this.functionList.set(
               functions
-                .filter(f => f.FunctionName)
+                .filter(f => f.FunctionName && f.FunctionCode && (f.FunctionCode in MidasFunctions))
                 .map(f => ({ key: f.FunctionCode?.toString() || f.FunctionName, text: f.FunctionName }))
             );
 
@@ -463,7 +465,7 @@ export class UserReportProcessComponent
 
     const documentDetails: extReporTrackDocument = {
       Report: this.currentReportDefinition,
-      Functions: [],
+      Functions: this.currentDocumentFunctions,
       ReportType: reportTypeName,
     };
 
@@ -683,6 +685,7 @@ export class UserReportProcessComponent
     this.resolvedDictionaryKeys.clear();
     this.cachedSelectionCriteriaFields = null;
     this.functionList.set([]);
+    this.currentDocumentFunctions = [];
     this.hasDocumentSelectionCriteria.set(false);
     this.selectedEpisodes.set([]);
     this.userReportForm.controls.ReportCreteria.controls.documentFunction.setValue('', { emitModelToViewChange: false });
