@@ -52,7 +52,7 @@ export class GraphNavigationService {
     }
 
     if (!rawIndicatorData || rawIndicatorData.length === 0) {
-      this.toastService.genericToast('No Data Available', 'No indicators available', 'warning');
+      this.toastService.genericToast('No Data Available', 'No indicators available', 'error');
       return;
     }
 
@@ -121,8 +121,8 @@ export class GraphNavigationService {
       if (!indicatorData || !indicatorData.CrossTabValues || indicatorData.CrossTabValues.length === 0) {
         this.toastService.genericToast(
           'No Data Available',
-          'No crosstab data available for the selected indicator',
-          'warning'
+          'No Crosstab data available for the selected Indicator',
+          'error'
         );
         return;
       }
@@ -130,8 +130,8 @@ export class GraphNavigationService {
       if (!indicatorData || !indicatorData.Providers || indicatorData.Providers.length === 0) {
         this.toastService.genericToast(
           'No Data Available',
-          'No provider data available for the selected indicator',
-          'warning'
+          'No Provider data available for the selected Indicator',
+          'error'
         );
         return;
       }
