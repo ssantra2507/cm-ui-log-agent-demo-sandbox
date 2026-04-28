@@ -18,6 +18,7 @@ import {
   MidasFunctions,
   SmarTrackCompileCompileResults,
   SmarTrackCompileDrillDownInput,
+  SmarTrackCompileDrillDownResults,
   SmarTrackCompileIndicator,
   SmarTrackCompileInput,
   SmarTrackCompileLabels,
@@ -557,7 +558,7 @@ export class ProfileDetailsComponent
 
     this.spinner.show(undefined, this.spinnerOpts);
     this.subSink.sink = this.indicatorService.smarTrackCompileDrillDown(ddi).subscribe({
-      next: (result) => {
+      next: (result: SmarTrackCompileDrillDownResults) => {
         this.spinner.hide();
         if (!result) return;
 
@@ -572,6 +573,8 @@ export class ProfileDetailsComponent
           const facility = row.facility || 'All Facilities';
           const msg = `No data found for "Drill Down".\n\n${label}: ${row.indicator}\nFacility: ${facility}\nDate: ${colLabel}`;
           this.toastService.genericToast('No Data', msg, 'warning');
+        } else {
+          this.onPointClick(result);
         }
       },
       error: () => {
@@ -817,5 +820,11 @@ export class ProfileDetailsComponent
   protected cleanUpForm(): void {}
   protected getTabReferences(): { ByField; ByTab? } {
     return { ByField: {} };
+  }
+
+  onPointClick(result: SmarTrackCompileDrillDownResults): void {
+    this.router.navigate([`/reporting/indicator-drilldown/${this.functionCode}`], {
+      state: { payload: result },
+    });
   }
 }
