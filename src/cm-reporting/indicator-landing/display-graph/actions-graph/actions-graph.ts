@@ -69,11 +69,6 @@ export class ActionsGraphComponent implements OnChanges {
 
   constructor() {
     this.exportNoteControl = new FormControl('', [this.customValidators.noInvalidCacheCharacters()]);
-    // this.isNoteInvalid = toSignal(
-    //   this.exportNoteControl.statusChanges.pipe(map((status: FormControlStatus) => status === 'INVALID')),
-    //   { initialValue: false }
-    // );
-    // this.isNoteInvalid = toSignal(this.uiControlComponent.UIControlValueChanges.pipe(map((status) => status[1] === 'INVALID')),{initialValue: false});
     this.uiControlComponent.UIControlValueChanges.subscribe(data => {
       data[1] === "VALID" ? this.isNoteInvalid.set(false) : this.isNoteInvalid.set(true);
     });
