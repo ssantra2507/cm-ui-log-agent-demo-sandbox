@@ -52,7 +52,7 @@ export class GraphNavigationService {
     }
 
     if (!rawIndicatorData || rawIndicatorData.length === 0) {
-      this.toastService.genericToast('No Data Available', 'No indicators available', 'error');
+      this.toastService.genericToast('No Data Available', 'No Indicators available', 'error');
       return;
     }
 
