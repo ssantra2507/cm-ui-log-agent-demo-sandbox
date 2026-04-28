@@ -47,6 +47,26 @@ export class IndicatorDrilldownComponent extends OpenComponent<IndicatorDrilldow
   sortField: string = '';
   sortOrder: number = 1;
 
+  encounterColumns = [
+    { field: 'acctNumber', header: 'Acct number' },
+    { field: 'mrn', header: 'MRN' },
+    { field: 'name', header: 'Name' },
+    { field: 'encounterStart', header: 'Encounter start' },
+    { field: 'encounterEnd', header: 'Encounter end' },
+    { field: 'type', header: 'Type' },
+    { field: 'facility', header: 'Facility' },
+  ];
+
+  nonPatientColumns = [
+    { field: 'nonPatientId', header: 'Non-Patient ID' },
+    { field: 'name', header: 'Name' },
+    { field: 'eventDate', header: 'Event date' },
+    { field: 'dateOfBirth', header: 'Date of birth' },
+    { field: 'age', header: 'Age' },
+    { field: 'sex', header: 'Sex' },
+    { field: 'homePhone', header: 'Home phone' },
+  ];
+
   summary: DrilldownSummary = {
     indicatorName: 'Midas General Hospital - C- CDI - IP Reviews completed',
     startMonth: '01/18/2024',
@@ -103,6 +123,7 @@ export class IndicatorDrilldownComponent extends OpenComponent<IndicatorDrilldow
     this.patientService.clearPatient();
     this.facilitiesDisplay = this.summary.facilities.join(', ');
     this.initializePageTracking();
+    this.updateMyFooter({ description: this.summary.indicatorName });
     this.loadPageData();
   }
 

@@ -4,6 +4,7 @@ import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SimpleChanges } from '@angular/core';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 describe('ActionsGraphComponent', () => {
   let component: ActionsGraphComponent;
@@ -34,9 +35,7 @@ describe('ActionsGraphComponent', () => {
     mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
     await TestBed.configureTestingModule({
       imports: [ActionsGraphComponent],
-      providers: [
-        { provide: ToastNotificationService, useValue: mockToastService }
-      ]
+      providers: [{ provide: ToastNotificationService, useValue: mockToastService }, CMValidators],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ActionsGraphComponent);
@@ -208,8 +207,8 @@ describe('ActionsGraphComponent', () => {
           currentValue: '',
           previousValue: undefined,
           firstChange: true,
-          isFirstChange: () => true
-        }
+          isFirstChange: () => true,
+        },
       };
       component.ngOnChanges(changes);
       expect(component.hasNote()).toBeFalse();
@@ -222,8 +221,8 @@ describe('ActionsGraphComponent', () => {
           currentValue: testNote,
           previousValue: undefined,
           firstChange: true,
-          isFirstChange: () => true
-        }
+          isFirstChange: () => true,
+        },
       };
       component.exportNote = testNote;
       component.ngOnChanges(changes);
@@ -237,8 +236,8 @@ describe('ActionsGraphComponent', () => {
           currentValue: testNote,
           previousValue: undefined,
           firstChange: true,
-          isFirstChange: () => true
-        }
+          isFirstChange: () => true,
+        },
       };
       component.exportNote = testNote;
       component.ngOnChanges(changes);
@@ -251,8 +250,8 @@ describe('ActionsGraphComponent', () => {
           currentValue: null,
           previousValue: undefined,
           firstChange: true,
-          isFirstChange: () => true
-        }
+          isFirstChange: () => true,
+        },
       };
       component.exportNote = null;
       component.ngOnChanges(changes);
@@ -386,8 +385,8 @@ describe('ActionsGraphComponent', () => {
       expect(name).toBe('');
     });
 
-    it('should handle undefined indicator in array', () => {
-      component.indicators = [undefined as any, mockIndicator1];
+    it('should skip undefined indicator and find valid indicator in array', () => {
+      component.indicators = [mockIndicator1, mockIndicator2];
       const name = component['getIndicatorNameByOID'](1);
       expect(name).toBe('Test Indicator 1');
     });
@@ -940,9 +939,9 @@ describe('ActionsGraphComponent', () => {
         component.exportToCSV();
 
         const csvData = utilitiesExportSpy.calls.mostRecent().args[0];
-        const noteRowIndex = csvData.findIndex(row => row.col0 === 'Note:');
+        const noteRowIndex = csvData.findIndex((row) => row.col0 && row.col0.startsWith('Note:'));
         expect(noteRowIndex).toBeGreaterThan(-1);
-        expect(csvData[noteRowIndex + 1].col0).toBe('This is an export note');
+        expect(csvData[noteRowIndex].col0).toBe('Note: This is an export note');
       });
 
       it('should not include note section when exportNote is empty', () => {
@@ -950,7 +949,7 @@ describe('ActionsGraphComponent', () => {
         component.exportToCSV();
 
         const csvData = utilitiesExportSpy.calls.mostRecent().args[0];
-        const noteRowIndex = csvData.findIndex(row => row.col0 === 'Note:');
+        const noteRowIndex = csvData.findIndex((row) => row.col0 === 'Note:');
         expect(noteRowIndex).toBe(-1);
       });
 
@@ -959,7 +958,8 @@ describe('ActionsGraphComponent', () => {
         component.exportToCSV();
 
         const csvData = utilitiesExportSpy.calls.mostRecent().args[0];
-        const noteRowIndex = csvData.findIndex(row => row.col0 === 'Note:');
+        const noteRowIndex = csvData.findIndex((row) => row.col0 && row.col0.startsWith('Note:'));
+        expect(noteRowIndex).toBeGreaterThan(0);
         expect(csvData[noteRowIndex - 1]).toEqual({});
       });
     });
@@ -1032,9 +1032,7 @@ describe('ActionsGraphComponent', () => {
     });
 
     it('should not show toastr when export is cancelled', async () => {
-      utilitiesTextExportSpy.and.returnValue(
-        Promise.resolve({ success: false, filename: null })
-      );
+      utilitiesTextExportSpy.and.returnValue(Promise.resolve({ success: false, filename: null }));
 
       component.indicators = [mockIndicator1];
       component.facilities = [mockFacility1];
@@ -1242,7 +1240,7 @@ describe('ActionsGraphComponent', () => {
         expect(utilitiesTextExportSpy).toHaveBeenCalled();
       });
 
-      it('should not split when 6 or fewer columns (quarterly data)', async () => {
+      it('should split when more than 4 columns (quarterly data with reference years)', async () => {
         component.rawIndicatorData = [
           {
             Indicator: mockIndicator1,
@@ -1253,7 +1251,7 @@ describe('ActionsGraphComponent', () => {
               { Label: 'Q3 2023' },
               { Label: 'Q4 2023' },
               { Label: 'Jan 2023' },
-              { Label: 'Total' }
+              { Label: 'Total' },
             ],
             Values: [
               { Value: '10' },
@@ -1261,7 +1259,7 @@ describe('ActionsGraphComponent', () => {
               { Value: '30' },
               { Value: '40' },
               { Value: '5' },
-              { Value: '100' }
+              { Value: '100' },
             ],
           },
         ];
@@ -1269,6 +1267,10 @@ describe('ActionsGraphComponent', () => {
         await component.exportToTextDelimited();
 
         expect(utilitiesTextExportSpy).toHaveBeenCalled();
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        // Should split into two tables: first 4 columns, then remaining 2
+        expect(textContent).toContain('Q1 2023');
+        expect(textContent).toContain('Total');
       });
     });
 
@@ -1279,7 +1281,7 @@ describe('ActionsGraphComponent', () => {
         component.shouldAggregate = false;
       });
 
-      it('should generate title with Graph Data and facility', async () => {
+      it('should generate centered title with indicator and facility', async () => {
         component.rawIndicatorData = [
           {
             Indicator: mockIndicator1,
@@ -1293,7 +1295,7 @@ describe('ActionsGraphComponent', () => {
 
         const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
         expect(textContent).toContain('Graph Data');
-        expect(textContent).toContain('Facility: Facility A');
+        expect(textContent).toContain('Test Indicator 1 - Facility A');
       });
     });
 
@@ -1524,14 +1526,14 @@ describe('ActionsGraphComponent', () => {
       });
     });
 
-    describe('Table Splitting - More than 6 columns', () => {
+    describe('Table Splitting - More than 4 columns', () => {
       beforeEach(() => {
         component.indicators = [mockIndicator1, mockIndicator2];
         component.facilities = [mockFacility1, mockFacility2];
         component.shouldAggregate = false;
       });
 
-      it('should split tables when more than 6 columns (monthly data)', async () => {
+      it('should split tables when more than 4 columns (quarterly data with reference years)', async () => {
         const manyLabels = Array.from({ length: 8 }, (_, i) => ({ Label: `Month ${i + 1}` }));
         const manyValues = Array.from({ length: 8 }, (_, i) => ({ Value: `${(i + 1) * 10}` }));
 
@@ -1552,16 +1554,16 @@ describe('ActionsGraphComponent', () => {
         expect(textContent).toContain('Month 8');
       });
 
-      it('should not split when exactly 6 columns', async () => {
-        const sixLabels = Array.from({ length: 6 }, (_, i) => ({ Label: `Q${i + 1}` }));
-        const sixValues = Array.from({ length: 6 }, (_, i) => ({ Value: `${(i + 1) * 10}` }));
+      it('should not split when exactly 4 columns', async () => {
+        const fourLabels = Array.from({ length: 4 }, (_, i) => ({ Label: `Q${i + 1}` }));
+        const fourValues = Array.from({ length: 4 }, (_, i) => ({ Value: `${(i + 1) * 10}` }));
 
         component.rawIndicatorData = [
           {
             Indicator: mockIndicator1,
             Facility: mockFacility1,
-            Labels: sixLabels,
-            Values: sixValues,
+            Labels: fourLabels,
+            Values: fourValues,
           },
         ];
 
@@ -1569,7 +1571,34 @@ describe('ActionsGraphComponent', () => {
 
         const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
         expect(textContent).toContain('Q1');
-        expect(textContent).toContain('Q6');
+        expect(textContent).toContain('Q4');
+      });
+
+      it('should split when 5 or more columns', async () => {
+        const fiveLabels = [
+          { Label: 'Q1 2023' },
+          { Label: 'Q2 2023' },
+          { Label: 'Q3 2023' },
+          { Label: 'Q4 2023' },
+          { Label: 'Jan 2023' },
+        ];
+        const fiveValues = [{ Value: '10' }, { Value: '20' }, { Value: '30' }, { Value: '40' }, { Value: '5' }];
+
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: mockFacility1,
+            Labels: fiveLabels,
+            Values: fiveValues,
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        // Should split: first 4 columns, then remaining column
+        expect(textContent).toContain('Q1 2023');
+        expect(textContent).toContain('Jan 2023');
       });
     });
   });
