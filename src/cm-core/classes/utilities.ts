@@ -964,7 +964,7 @@ export class Utilities {
    * @param fileTitle Name of the file
    * @param boldRows Array of row indices that should be bold (0-based)
    */
-  public static exportToExcelFile(items: Array<Object>, fileTitle: string, boldRows: number[] = []): void {
+  public static exportToExcelFile(items: Array<Object>, fileTitle: string, boldRows: number[] = [], customizeFn?: (worksheet: object) => void): void {
     // Dynamic import of exceljs to avoid bundle bloat
     import('exceljs').then(ExcelJS => {
       const workbook = new ExcelJS.default.Workbook();
@@ -1021,6 +1021,10 @@ export class Utilities {
         });
         column.width = Math.min(maxLength + 2, 50); // Cap at 50 characters
       });
+
+      if (customizeFn) {
+        customizeFn(worksheet);
+      }
 
       // Generate Excel file and trigger download
       const exportedFileName = fileTitle || 'export.xlsx';

@@ -941,7 +941,7 @@ describe('ActionsGraphComponent', () => {
         const csvData = utilitiesExportSpy.calls.mostRecent().args[0];
         const noteRowIndex = csvData.findIndex((row) => row.col0 && row.col0.startsWith('Note:'));
         expect(noteRowIndex).toBeGreaterThan(-1);
-        expect(csvData[noteRowIndex].col0).toBe('Note: This is an export note');
+        expect(csvData[noteRowIndex].col0).toBe('Note:\nThis is an export note');
       });
 
       it('should not include note section when exportNote is empty', () => {
