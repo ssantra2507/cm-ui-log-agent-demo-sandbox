@@ -32,11 +32,11 @@
             @if (isProviderType()) {
             <div class="dropdown-group ps-3 pe-3">
               <label class="ControlLabel">Default service:</label>
-              <span class="checkboxlabel">{{ viewContext().defaultService }}&nbsp;</span>
+              <span class="checkboxlabel">{{ viewContext().defaultService || '--' }}&nbsp;</span>
             </div>
             <div class="dropdown-group ps-3">
               <label class="ControlLabel">Default specialty:</label>
-              <span class="checkboxlabel">{{ viewContext().defaultSpecialty }}&nbsp;</span>
+              <span class="checkboxlabel">{{ viewContext().defaultSpecialty || '--' }}&nbsp;</span>
             </div>
             }
           </div>
