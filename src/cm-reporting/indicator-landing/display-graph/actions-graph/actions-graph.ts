@@ -5,7 +5,6 @@ import {
   EventEmitter,
   CUSTOM_ELEMENTS_SCHEMA,
   signal,
-  Signal,
   OnChanges,
   SimpleChanges,
   inject,
@@ -16,14 +15,11 @@ import {
 } from '@angular/core';
 import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { FormControl, FormControlStatus } from '@angular/forms';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { map } from 'rxjs/operators';
+import { FormControl } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { UIControlComponent } from 'src/cm-core/controls/uicontrol.component';
 
 @Component({
   selector: 'cm-app-actions-graph',
@@ -69,9 +65,8 @@ export class ActionsGraphComponent implements OnChanges {
 
   constructor() {
     this.exportNoteControl = new FormControl('', [this.customValidators.noInvalidCacheCharacters()]);
-    this.uiControlComponent.UIControlValueChanges.subscribe(data => {
-      data[1] === "VALID" ? this.isNoteInvalid.set(false) : this.isNoteInvalid.set(true);
-    });
+    this.uiControlComponent.UIControlValueChanges.subscribe(data =>
+      (data[1] === 'VALID') ? this.isNoteInvalid.set(false) : this.isNoteInvalid.set(true));
     afterNextRender(() => {
       const handler = (event: MouseEvent) => {
         const wrapper = this.notesWrapper()?.nativeElement;
@@ -91,9 +86,6 @@ export class ActionsGraphComponent implements OnChanges {
       this.hasNote.set(true);
     }
   }
-  commentValueChange(event:any){
-    console.log(event);
-  }
 
   openProvidersGraph(): void {
     this.openProvidersGraphEvent.emit();
@@ -111,20 +103,13 @@ export class ActionsGraphComponent implements OnChanges {
 
   addNote(): void {
     const note = this.exportNoteControl.value?.trim() || '';
-    [this.customValidators.noInvalidCacheCharacters()]
-     if(['~', '^', '\\'].some(ele => this.exportNoteControl.value.includes(ele))){
-      return;
-    } else {
-      this.noteAdded.emit(note);
-      this.hasNote.set(!!note);
-      this.showNotesTooltip.set(false);
-    }
-    
+    this.noteAdded.emit(note);
+    this.hasNote.set(!!note);
+    this.showNotesTooltip.set(false);
   }
 
   exportToCSV(): void {
     if (!this.rawIndicatorData || this.rawIndicatorData.length === 0) return;
-
     const csvData = [];
     const boldRows: number[] = []; // Track row indices that should be bold
 
