@@ -413,7 +413,7 @@ export class ActionsGraphComponent implements OnChanges {
             // Save current chunk and start new one
             labelChunks.push({
               labels: currentChunk,
-              startIndex: startIndex
+              startIndex
             });
             currentChunk = [label];
             currentWidth = labelWidth;
@@ -428,7 +428,7 @@ export class ActionsGraphComponent implements OnChanges {
         if (currentChunk.length > 0) {
           labelChunks.push({
             labels: currentChunk,
-            startIndex: startIndex
+            startIndex
           });
         }
 
@@ -495,7 +495,7 @@ export class ActionsGraphComponent implements OnChanges {
           // Save current chunk and start new one
           labelChunks.push({
             labels: currentChunk,
-            startIndex: startIndex
+            startIndex
           });
           currentChunk = [label];
           currentWidth = labelWidth;
@@ -510,7 +510,7 @@ export class ActionsGraphComponent implements OnChanges {
       if (currentChunk.length > 0) {
         labelChunks.push({
           labels: currentChunk,
-          startIndex: startIndex
+          startIndex
         });
       }
 
@@ -607,7 +607,7 @@ export class ActionsGraphComponent implements OnChanges {
             // Save current chunk and start new one
             labelChunks.push({
               labels: currentChunk,
-              startIndex: startIndex
+              startIndex
             });
             currentChunk = [label];
             currentWidth = labelWidth;
@@ -622,7 +622,7 @@ export class ActionsGraphComponent implements OnChanges {
         if (currentChunk.length > 0) {
           labelChunks.push({
             labels: currentChunk,
-            startIndex: startIndex
+            startIndex
           });
         }
 
@@ -685,7 +685,7 @@ export class ActionsGraphComponent implements OnChanges {
           // Save current chunk and start new one
           labelChunks.push({
             labels: currentChunk,
-            startIndex: startIndex
+            startIndex
           });
           currentChunk = [label];
           currentWidth = labelWidth;
@@ -700,7 +700,7 @@ export class ActionsGraphComponent implements OnChanges {
       if (currentChunk.length > 0) {
         labelChunks.push({
           labels: currentChunk,
-          startIndex: startIndex
+          startIndex
         });
       }
 
@@ -794,7 +794,7 @@ export class ActionsGraphComponent implements OnChanges {
           // Save current chunk and start new one
           labelChunks.push({
             labels: currentChunk,
-            startIndex: startIndex
+            startIndex
           });
           currentChunk = [label];
           currentWidth = labelWidth;
@@ -809,7 +809,7 @@ export class ActionsGraphComponent implements OnChanges {
       if (currentChunk.length > 0) {
         labelChunks.push({
           labels: currentChunk,
-          startIndex: startIndex
+          startIndex
         });
       }
 
@@ -879,7 +879,7 @@ export class ActionsGraphComponent implements OnChanges {
             // Save current chunk and start new one
             labelChunks.push({
               labels: currentChunk,
-              startIndex: startIndex
+              startIndex
             });
             currentChunk = [label];
             currentWidth = labelWidth;
@@ -894,7 +894,7 @@ export class ActionsGraphComponent implements OnChanges {
         if (currentChunk.length > 0) {
           labelChunks.push({
             labels: currentChunk,
-            startIndex: startIndex
+            startIndex
           });
         }
 
