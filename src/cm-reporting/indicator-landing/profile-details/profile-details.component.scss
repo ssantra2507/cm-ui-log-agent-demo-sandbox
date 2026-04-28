@@ -41,7 +41,6 @@
 
   .help-action {
     position: absolute;
-    top: 0;
     right: 0;
     z-index: 1000;
   }
@@ -169,7 +168,6 @@
 .profile-table .p-datatable-tbody > tr:has(+ tr > td.facility-group-middle) > td.facility-group-middle {
   border-bottom-color: transparent !important;
 }
-
 
 /* Overflow only on body cells, not headers */
 /* indicator-col: text truncation handled by inner .indicator-name; no overflow:hidden so quick-menu is visible */
