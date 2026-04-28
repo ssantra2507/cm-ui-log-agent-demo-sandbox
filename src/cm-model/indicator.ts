@@ -230,8 +230,12 @@ export interface ProfileTableRow {
   hasMenu: boolean;
   isCrossTabChild: boolean;
   isFirstInGroup: boolean;
+  isSpannedByParent: boolean;
   isLabelTextRow: boolean;
   groupRowSpan: number;
+  isFirstFacilityInBlock: boolean;
+  isFirstCrossTabChild: boolean;
+  facilityRowSpan: number;
   benchMark?: string;
   values: Record<string, string>;
   color?: string;
