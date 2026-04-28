@@ -1798,6 +1798,7 @@ export class RulesService {
     }
     if (gridId && this.context.userFields.get(gridId).Type === BaseFieldTypes.Grid) {
       let fa = this.context.theForm.get(gridId) as UntypedFormArray;
+      let shouldEmitVisibilityChange = false;
       fa?.controls.forEach((fg: UntypedFormGroup, _i) => {
         let gridRows = (this.context.theForm.get(gridId) as UntypedFormArray)?.controls as UntypedFormGroup[];
         switch (action) {
@@ -1846,7 +1847,7 @@ export class RulesService {
           case RuleAction.Visible:
             if (!ruleOnGrid) {
               this.context.theModel.isVisible.set(fieldId, conditionMet);
-              this.fieldVisibilityChange.next(fieldId);
+              shouldEmitVisibilityChange = true;
               this.isGridFieldVisibilityChange.next({ gridId, fieldId, action: 'hidden', value: !conditionMet });
             }
             break;
@@ -1854,7 +1855,7 @@ export class RulesService {
           case RuleAction.Invisible:
             if (!ruleOnGrid) {
               this.context.theModel.isVisible.set(fieldId, !conditionMet);
-              this.fieldVisibilityChange.next(fieldId);
+              shouldEmitVisibilityChange = true;
               this.isGridFieldVisibilityChange.next({ gridId, fieldId, action: 'hidden', value: conditionMet });
               if (conditionMet) {
                 if (rule.OnLoadBehavior === RuleOnLoadBehavior.GridRowBased && gridRows) {
@@ -1869,7 +1870,7 @@ export class RulesService {
               }
             } else {
               this.context.theModel.isVisible.set(fieldId, !conditionMet);
-              this.fieldVisibilityChange.next(fieldId);
+              shouldEmitVisibilityChange = true;
               if (conditionMet && canDelete) {
                 gridRows[_i]?.get(fieldId)?.setValue(null);
               }
@@ -1923,6 +1924,10 @@ export class RulesService {
             break;
         }
       });
+      // Emit visibility change notification once after loop completes (not once per row)
+      if (shouldEmitVisibilityChange) {
+        this.fieldVisibilityChange.next(fieldId);
+      }
       this.context.theForm?.controls[gridId]?.updateValueAndValidity();
     }
   }
