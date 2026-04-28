@@ -393,32 +393,67 @@ export class ActionsGraphComponent implements OnChanges {
       textContent += this.centerString('Graph Data', 120) + '\n';
       textContent += this.centerString(`${indicatorName} - All Facilities`, 120) + '\n\n\n';
 
-      // Process each year's data separately with proper column width
+      // Process each year's data separately with proper column width and splitting
       this.rawIndicatorData.forEach((indicatorData) => {
-        // Calculate column width based on the longest label
-        let maxLabelWidth = 0;
-        indicatorData.Labels.forEach((label) => {
-          if (label.Label.length > maxLabelWidth) {
-            maxLabelWidth = label.Label.length;
+        // Get all labels
+        const allLabels: string[] = [];
+        indicatorData.Labels.forEach(l => allLabels.push(l.Label));
+
+        // Split labels into chunks based on actual cumulative width
+        const maxLineWidth = 160;
+        const labelChunks: Array<{ labels: string[]; startIndex: number }> = [];
+        let currentChunk: string[] = [];
+        let currentWidth = 0;
+        let startIndex = 0;
+
+        allLabels.forEach((label, index) => {
+          const labelWidth = Math.max(10, label.length + 1);
+
+          if (currentWidth + labelWidth > maxLineWidth && currentChunk.length > 0) {
+            // Save current chunk and start new one
+            labelChunks.push({
+              labels: currentChunk,
+              startIndex: startIndex
+            });
+            currentChunk = [label];
+            currentWidth = labelWidth;
+            startIndex = index;
+          } else {
+            currentChunk.push(label);
+            currentWidth += labelWidth;
           }
         });
-        // Add padding for spacing between columns (minimum 10)
-        const columnWidth = Math.max(10, maxLabelWidth + 1);
 
-        // Header row with right-padded labels
-        let headerRow = '';
-        indicatorData.Labels.forEach((label) => {
-          headerRow += this.padString(label.Label, columnWidth);
-        });
-        textContent += headerRow + '\n';
+        // Add the last chunk
+        if (currentChunk.length > 0) {
+          labelChunks.push({
+            labels: currentChunk,
+            startIndex: startIndex
+          });
+        }
 
-        // Value row with right-padded values
-        let valueRow = '';
-        indicatorData.Values.forEach((val) => {
-          const value = val.Value || '0';
-          valueRow += this.padString(value, columnWidth);
+        // Output each table chunk
+        labelChunks.forEach((chunk, chunkIndex) => {
+          if (chunkIndex > 0) textContent += '\n';
+
+          // Header row with center-aligned labels
+          let headerRow = '';
+          chunk.labels.forEach((label) => {
+            const columnWidth = Math.max(10, label.length + 1);
+            headerRow += this.centerString(label, columnWidth);
+          });
+          textContent += headerRow + '\n';
+
+          // Value row with center-aligned values
+          let valueRow = '';
+          for (let i = 0; i < chunk.labels.length; i++) {
+            const valueIndex = chunk.startIndex + i;
+            const value = indicatorData.Values[valueIndex]?.Value || '0';
+            const columnWidth = Math.max(10, chunk.labels[i].length + 1);
+            valueRow += this.centerString(value, columnWidth);
+          }
+          textContent += valueRow + '\n';
         });
-        textContent += valueRow + '\n';
       });
     }
     // CASE 2: Multiple indicators + All facilities (Screenshot 2 format)
@@ -442,29 +477,40 @@ export class ActionsGraphComponent implements OnChanges {
         firstItem.Labels.forEach(l => allLabels.push(l.Label));
       }
 
-      // Determine if we need to split tables based on label format and column count
-      const hasLongLabels = firstItem?.Labels?.some(l => l.Label.includes('(FY)') || l.Label.length > 12) || false;
-      const isQuarterly = firstItem?.Labels?.some(l => /^(Jan|Apr|Jul|Oct)-/.test(l.Label)) || false;
+      // Calculate column widths dynamically for each label
+      const maxIndicatorWidth = 70;
+      const maxLineWidth = 160;
+      const availableWidth = maxLineWidth - maxIndicatorWidth;
 
-      // Split at 4 columns if labels are long (quarterly with FY format),
-      // 5 columns for quarterly without FY, otherwise split at 8 columns (monthly data)
-      const splitThreshold = hasLongLabels ? 4 : (isQuarterly ? 5 : 8);
-      const totalColumns = allLabels.length;
-      const shouldSplitTables = totalColumns > splitThreshold;
-
-      // Split labels into chunks of splitThreshold size
+      // Split labels into chunks based on actual cumulative width
       const labelChunks = [];
-      if (shouldSplitTables) {
-        for (let i = 0; i < totalColumns; i += splitThreshold) {
+      let currentChunk = [];
+      let currentWidth = 0;
+      let startIndex = 0;
+
+      allLabels.forEach((label, index) => {
+        const labelWidth = Math.max(9, label.length + 1);
+
+        if (currentWidth + labelWidth > availableWidth && currentChunk.length > 0) {
+          // Save current chunk and start new one
           labelChunks.push({
-            labels: allLabels.slice(i, i + splitThreshold),
-            startIndex: i
+            labels: currentChunk,
+            startIndex: startIndex
           });
+          currentChunk = [label];
+          currentWidth = labelWidth;
+          startIndex = index;
+        } else {
+          currentChunk.push(label);
+          currentWidth += labelWidth;
         }
-      } else {
+      });
+
+      // Add the last chunk
+      if (currentChunk.length > 0) {
         labelChunks.push({
-          labels: allLabels,
-          startIndex: 0
+          labels: currentChunk,
+          startIndex: startIndex
         });
       }
 
@@ -473,16 +519,12 @@ export class ActionsGraphComponent implements OnChanges {
         if (chunkIndex > 0) textContent += '\n';
 
         const sortedIndicators = Array.from(allIndicatorData.keys()).sort();
-        const maxIndicatorWidth = 70;
-
-        // Calculate column width based on longest label in this chunk
-        const maxLabelLength = Math.max(...chunk.labels.map((l: string) => l.length));
-        const monthWidth = Math.max(9, maxLabelLength + 2);
 
         // Header row
         let headerRow = this.padString('Indicator', maxIndicatorWidth);
         chunk.labels.forEach(label => {
-          headerRow += this.centerString(label, monthWidth);
+          const labelWidth = Math.max(9, label.length + 1);
+          headerRow += this.centerString(label, labelWidth);
         });
         textContent += headerRow + '\n';
 
@@ -495,7 +537,8 @@ export class ActionsGraphComponent implements OnChanges {
           for (let i = 0; i < chunk.labels.length; i++) {
             const valueIndex = chunk.startIndex + i;
             const value = item.Values[valueIndex]?.Value || '0';
-            dataRow += this.centerString(value, monthWidth);
+            const labelWidth = Math.max(9, chunk.labels[i].length + 1);
+            dataRow += this.centerString(value, labelWidth);
           }
           textContent += dataRow + '\n';
         });
@@ -546,29 +589,68 @@ export class ActionsGraphComponent implements OnChanges {
           }))
           .sort((a, b) => a.name.localeCompare(b.name));
 
-        // Column widths
+        // Calculate column widths dynamically for each label
         const maxIndicatorWidth = 70;
-        // Calculate column width based on longest label (minimum 9, add 2 for spacing)
-        const maxLabelLength = Math.max(...allLabels.map((l: string) => l.length));
-        const monthWidth = Math.max(9, maxLabelLength + 2);
+        const maxLineWidth = 160;
+        const availableWidth = maxLineWidth - maxIndicatorWidth;
 
-        // Header row
-        let headerRow = this.padString('Indicator', maxIndicatorWidth);
-        allLabels.forEach(label => {
-          headerRow += this.centerString(label, monthWidth);
-        });
-        textContent += headerRow + '\n';
+        // Split labels into chunks based on actual cumulative width
+        const labelChunks = [];
+        let currentChunk = [];
+        let currentWidth = 0;
+        let startIndex = 0;
 
-        // Data rows
-        sortedData.forEach(({ name, item }) => {
-          let dataRow = this.padString(name, maxIndicatorWidth);
+        allLabels.forEach((label, index) => {
+          const labelWidth = Math.max(9, label.length + 1);
 
-          // Ensure we output all values
-          for (let i = 0; i < allLabels.length; i++) {
-            const value = item.Values[i]?.Value || '0';
-            dataRow += this.centerString(value, monthWidth);
+          if (currentWidth + labelWidth > availableWidth && currentChunk.length > 0) {
+            // Save current chunk and start new one
+            labelChunks.push({
+              labels: currentChunk,
+              startIndex: startIndex
+            });
+            currentChunk = [label];
+            currentWidth = labelWidth;
+            startIndex = index;
+          } else {
+            currentChunk.push(label);
+            currentWidth += labelWidth;
           }
-          textContent += dataRow + '\n';
+        });
+
+        // Add the last chunk
+        if (currentChunk.length > 0) {
+          labelChunks.push({
+            labels: currentChunk,
+            startIndex: startIndex
+          });
+        }
+
+        // Output each table chunk
+        labelChunks.forEach((chunk, chunkIndex) => {
+          if (chunkIndex > 0) textContent += '\n';
+
+          // Header row
+          let headerRow = this.padString('Indicator', maxIndicatorWidth);
+          chunk.labels.forEach(label => {
+            const labelWidth = Math.max(9, label.length + 1);
+            headerRow += this.centerString(label, labelWidth);
+          });
+          textContent += headerRow + '\n';
+
+          // Data rows
+          sortedData.forEach(({ name, item }) => {
+            let dataRow = this.padString(name, maxIndicatorWidth);
+
+            // Output values for this chunk
+            for (let i = 0; i < chunk.labels.length; i++) {
+              const valueIndex = chunk.startIndex + i;
+              const value = item.Values[valueIndex]?.Value || '0';
+              const labelWidth = Math.max(9, chunk.labels[i].length + 1);
+              dataRow += this.centerString(value, labelWidth);
+            }
+            textContent += dataRow + '\n';
+          });
         });
       });
     }
@@ -583,29 +665,42 @@ export class ActionsGraphComponent implements OnChanges {
         firstItem.Labels.forEach(l => allLabels.push(l.Label));
       }
 
-      // Determine if we need to split tables based on label format and column count
-      const hasLongLabels = firstItem?.Labels?.some(l => l.Label.includes('(FY)') || l.Label.length > 12) || false;
-      const isQuarterly = firstItem?.Labels?.some(l => /^(Jan|Apr|Jul|Oct)-/.test(l.Label)) || false;
+      // Calculate column widths dynamically for each label
+      const maxIndicatorWidth = 70;
+      const maxFacilityWidth = 25;
+      const maxLineWidth = 160;
+      const baseWidth = maxIndicatorWidth + maxFacilityWidth;
+      const availableWidth = maxLineWidth - baseWidth;
 
-      // Split at 4 columns if labels are long (quarterly with FY format),
-      // 5 columns for quarterly without FY, otherwise split at 8 columns (monthly data)
-      const splitThreshold = hasLongLabels ? 4 : (isQuarterly ? 5 : 8);
-      const totalColumns = allLabels.length;
-      const shouldSplitTables = totalColumns > splitThreshold;
-
-      // Split labels into chunks of splitThreshold size
+      // Split labels into chunks based on actual cumulative width
       const labelChunks = [];
-      if (shouldSplitTables) {
-        for (let i = 0; i < totalColumns; i += splitThreshold) {
+      let currentChunk = [];
+      let currentWidth = 0;
+      let startIndex = 0;
+
+      allLabels.forEach((label, index) => {
+        const labelWidth = Math.max(9, label.length + 1);
+
+        if (currentWidth + labelWidth > availableWidth && currentChunk.length > 0) {
+          // Save current chunk and start new one
           labelChunks.push({
-            labels: allLabels.slice(i, i + splitThreshold),
-            startIndex: i
+            labels: currentChunk,
+            startIndex: startIndex
           });
+          currentChunk = [label];
+          currentWidth = labelWidth;
+          startIndex = index;
+        } else {
+          currentChunk.push(label);
+          currentWidth += labelWidth;
         }
-      } else {
+      });
+
+      // Add the last chunk
+      if (currentChunk.length > 0) {
         labelChunks.push({
-          labels: allLabels,
-          startIndex: 0
+          labels: currentChunk,
+          startIndex: startIndex
         });
       }
 
@@ -630,18 +725,12 @@ export class ActionsGraphComponent implements OnChanges {
       labelChunks.forEach((chunk, chunkIndex) => {
         if (chunkIndex > 0) textContent += '\n';
 
-        const maxIndicatorWidth = 70;
-        const maxFacilityWidth = 25;
-
-        // Calculate column width based on longest label in this chunk
-        const maxLabelLength = Math.max(...chunk.labels.map((l: string) => l.length));
-        const monthWidth = Math.max(9, maxLabelLength + 2);
-
         // Header row
         let headerRow = this.padString('Indicator', maxIndicatorWidth) +
                        this.padString('Facility', maxFacilityWidth);
         chunk.labels.forEach(label => {
-          headerRow += this.centerString(label, monthWidth);
+          const labelWidth = Math.max(9, label.length + 1);
+          headerRow += this.centerString(label, labelWidth);
         });
         textContent += headerRow + '\n';
 
@@ -662,7 +751,8 @@ export class ActionsGraphComponent implements OnChanges {
               for (let i = 0; i < chunk.labels.length; i++) {
                 const valueIndex = chunk.startIndex + i;
                 const value = item.Values[valueIndex]?.Value || '0';
-                dataRow += this.centerString(value, monthWidth);
+                const labelWidth = Math.max(9, chunk.labels[i].length + 1);
+                dataRow += this.centerString(value, labelWidth);
               }
               textContent += dataRow + '\n';
             });
@@ -679,49 +769,67 @@ export class ActionsGraphComponent implements OnChanges {
       textContent += this.centerString('Graph Data', 120) + '\n';
       textContent += this.centerString(indicatorName, 120) + '\n\n\n';
 
-      // Group data by year
-      const dataByYear = new Map<string, SmarTrackCompileGINDIndicator[]>();
+      // Get all labels from first item
+      const firstItem = this.rawIndicatorData[0];
+      const allLabels: string[] = [];
+      if (firstItem && firstItem.Labels) {
+        firstItem.Labels.forEach(l => allLabels.push(l.Label));
+      }
 
-      this.rawIndicatorData.forEach((item) => {
-        const firstLabel = item.Labels[0]?.Label || '';
-        const yearMatch = firstLabel.match(/\d{4}/);
-        const year = yearMatch ? yearMatch[0] : 'Unknown';
+      // Calculate column widths dynamically for each label
+      const maxFacilityWidth = 25;
+      const maxLineWidth = 160;
+      const availableWidth = maxLineWidth - maxFacilityWidth;
 
-        if (!dataByYear.has(year)) {
-          dataByYear.set(year, []);
+      // Split labels into chunks based on actual cumulative width
+      const labelChunks: Array<{ labels: string[]; startIndex: number }> = [];
+      let currentChunk: string[] = [];
+      let currentWidth = 0;
+      let startIndex = 0;
+
+      allLabels.forEach((label, index) => {
+        const labelWidth = Math.max(9, label.length + 1);
+
+        if (currentWidth + labelWidth > availableWidth && currentChunk.length > 0) {
+          // Save current chunk and start new one
+          labelChunks.push({
+            labels: currentChunk,
+            startIndex: startIndex
+          });
+          currentChunk = [label];
+          currentWidth = labelWidth;
+          startIndex = index;
+        } else {
+          currentChunk.push(label);
+          currentWidth += labelWidth;
         }
-        dataByYear.get(year).push(item);
       });
 
-      const sortedYears = Array.from(dataByYear.keys()).sort();
+      // Add the last chunk
+      if (currentChunk.length > 0) {
+        labelChunks.push({
+          labels: currentChunk,
+          startIndex: startIndex
+        });
+      }
 
-      sortedYears.forEach((year, yearIndex) => {
-        const yearData = dataByYear.get(year);
+      // Sort facilities
+      const sortedData = this.rawIndicatorData
+        .map((item) => ({
+          name: item.Facility?.Name || '',
+          item,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name));
 
-        // Get all labels from the first item
-        const allLabels = [];
-        if (yearData.length > 0 && yearData[0].Labels) {
-          yearData[0].Labels.forEach(l => allLabels.push(l.Label));
-        }
-
-        // Sort facilities
-        const sortedData = yearData
-          .map((item) => ({
-            name: item.Facility?.Name || '',
-            item,
-          }))
-          .sort((a, b) => a.name.localeCompare(b.name));
-
-        // Column widths
-        const maxFacilityWidth = 25;
-        // Calculate column width based on longest label (minimum 9, add 2 for spacing)
-        const maxLabelLength = Math.max(...allLabels.map((l: string) => l.length));
-        const monthWidth = Math.max(9, maxLabelLength + 2);
+      // Output each table chunk
+      labelChunks.forEach((chunk, chunkIndex) => {
+        if (chunkIndex > 0) textContent += '\n';
 
         // Header row with Facility column
         let headerRow = this.padString('Facility', maxFacilityWidth);
-        allLabels.forEach(label => {
-          headerRow += this.padString(label, monthWidth);
+        chunk.labels.forEach(label => {
+          const labelWidth = Math.max(9, label.length + 1);
+          headerRow += this.centerString(label, labelWidth);
         });
         textContent += headerRow + '\n';
 
@@ -730,16 +838,15 @@ export class ActionsGraphComponent implements OnChanges {
           // Facility name
           let dataRow = this.padString(name, maxFacilityWidth);
 
-          // Ensure we output all values
-          for (let i = 0; i < allLabels.length; i++) {
-            const value = item.Values[i]?.Value || '0';
-            dataRow += this.padString(value, monthWidth);
+          // Output values for this chunk (center-aligned)
+          for (let i = 0; i < chunk.labels.length; i++) {
+            const valueIndex = chunk.startIndex + i;
+            const value = item.Values[valueIndex]?.Value || '0';
+            const labelWidth = Math.max(9, chunk.labels[i].length + 1);
+            dataRow += this.centerString(value, labelWidth);
           }
           textContent += dataRow + '\n';
         });
-
-        // Add separator between years
-        if (yearIndex < sortedYears.length - 1) textContent += '\n';
       });
     }
     // CASE 6: Single indicator + Single facility
@@ -752,32 +859,67 @@ export class ActionsGraphComponent implements OnChanges {
       textContent += this.centerString('Graph Data', 120) + '\n';
       textContent += this.centerString(`${indicatorName} - ${facilityName}`, 120) + '\n\n\n';
 
-      // Process each year's data separately with proper column width
+      // Process each year's data separately with proper column width and splitting
       this.rawIndicatorData.forEach((indicatorData) => {
-        // Calculate column width based on the longest label
-        let maxLabelWidth = 0;
-        indicatorData.Labels.forEach((label) => {
-          if (label.Label.length > maxLabelWidth) {
-            maxLabelWidth = label.Label.length;
+        // Get all labels
+        const allLabels: string[] = [];
+        indicatorData.Labels.forEach(l => allLabels.push(l.Label));
+
+        // Split labels into chunks based on actual cumulative width
+        const maxLineWidth = 160;
+        const labelChunks: Array<{ labels: string[]; startIndex: number }> = [];
+        let currentChunk: string[] = [];
+        let currentWidth = 0;
+        let startIndex = 0;
+
+        allLabels.forEach((label, index) => {
+          const labelWidth = Math.max(10, label.length + 1);
+
+          if (currentWidth + labelWidth > maxLineWidth && currentChunk.length > 0) {
+            // Save current chunk and start new one
+            labelChunks.push({
+              labels: currentChunk,
+              startIndex: startIndex
+            });
+            currentChunk = [label];
+            currentWidth = labelWidth;
+            startIndex = index;
+          } else {
+            currentChunk.push(label);
+            currentWidth += labelWidth;
           }
         });
-        // Add padding for spacing between columns (minimum 10)
-        const columnWidth = Math.max(10, maxLabelWidth + 1);
 
-        // Header row with right-padded labels
-        let headerRow = '';
-        indicatorData.Labels.forEach((label) => {
-          headerRow += this.padString(label.Label, columnWidth);
-        });
-        textContent += headerRow + '\n';
+        // Add the last chunk
+        if (currentChunk.length > 0) {
+          labelChunks.push({
+            labels: currentChunk,
+            startIndex: startIndex
+          });
+        }
 
-        // Value row with right-padded values
-        let valueRow = '';
-        indicatorData.Values.forEach((val) => {
-          const value = val.Value || '0';
-          valueRow += this.padString(value, columnWidth);
+        // Output each table chunk
+        labelChunks.forEach((chunk, chunkIndex) => {
+          if (chunkIndex > 0) textContent += '\n';
+
+          // Header row with center-aligned labels
+          let headerRow = '';
+          chunk.labels.forEach((label) => {
+            const columnWidth = Math.max(10, label.length + 1);
+            headerRow += this.centerString(label, columnWidth);
+          });
+          textContent += headerRow + '\n';
+
+          // Value row with center-aligned values
+          let valueRow = '';
+          for (let i = 0; i < chunk.labels.length; i++) {
+            const valueIndex = chunk.startIndex + i;
+            const value = indicatorData.Values[valueIndex]?.Value || '0';
+            const columnWidth = Math.max(10, chunk.labels[i].length + 1);
+            valueRow += this.centerString(value, columnWidth);
+          }
+          textContent += valueRow + '\n';
         });
-        textContent += valueRow + '\n';
       });
     }
 
