@@ -236,6 +236,7 @@ export interface ProfileTableRow {
   isFirstFacilityInBlock: boolean;
   isFirstCrossTabChild: boolean;
   facilityRowSpan: number;
+  showFacilityName?: boolean;
   benchMark?: string;
   values: Record<string, string>;
   color?: string;
