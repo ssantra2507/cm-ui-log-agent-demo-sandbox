@@ -3,7 +3,8 @@
 }
 
 .form-indicator {
-  border: 1px solid var(--Border-subtle, #c0c7cf);
+  border-top: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
+  border-left: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
 }
 
 /* ── Header bar: dropdown + toolbar ───────────────────────────────────────── */
@@ -40,7 +41,6 @@
 
   .help-action {
     position: absolute;
-    top: 0;
     right: 0;
     z-index: 1000;
   }
@@ -69,6 +69,8 @@
 .profile-table {
   .p-datatable-table {
     width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
   }
 
   > .p-datatable-wrapper {
@@ -83,6 +85,9 @@
   .p-datatable-thead > tr > th {
     padding: 0.6rem 0.7rem;
     white-space: nowrap;
+    border: none;
+    border-right: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
+    border-bottom: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
   }
 
   /* Hide PrimeNG default sort icon — using custom Symplr icons */
@@ -90,7 +95,7 @@
     display: none !important;
   }
 
-  /* ── Body rows — no border on tr; border via box-shadow on td for sticky-compatible per-cell control ── */
+  /* ── Body rows ── */
   .p-datatable-tbody > tr {
     border: none !important;
     position: relative;
@@ -101,12 +106,13 @@
     z-index: 2;
   }
 
-  /* ── Body cells ── */
+  /* ── Body cells — right + bottom border only; top + left provided by table outer border / adjacent cells ── */
   .p-datatable-tbody > tr > td {
     padding: 8px 12px;
     font-size: 0.8125rem;
     border: none;
-    box-shadow: inset 0 -1px 0 0 var(--alloy-comp-color-table-border-default, #e9ecf2);
+    border-right: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
+    border-bottom: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
   }
 }
 
@@ -153,28 +159,14 @@
 }
 
 /* Visually merge grouped frozen cells to simulate rowspan */
-.profile-table .p-datatable-tbody > tr > td.indicator-group-first,
 .profile-table .p-datatable-tbody > tr > td.facility-group-first {
   vertical-align: top;
 }
 
-/* Hide border on grouped cells so they look merged */
-.profile-table .p-datatable-tbody > tr > td.indicator-group-first,
-.profile-table .p-datatable-tbody > tr > td.indicator-group-middle,
-.profile-table .p-datatable-tbody > tr > td.facility-group-first,
-.profile-table .p-datatable-tbody > tr > td.facility-group-middle {
-  box-shadow: none !important;
-}
-
-/* First cross-tab child indicator cell gets top + bottom border */
-.profile-table .p-datatable-tbody > tr.child-row-first > td.indicator-col {
-  box-shadow: inset 0 1px 0 0 var(--alloy-comp-color-table-border-default, #e9ecf2),
-    inset 0 -1px 0 0 var(--alloy-comp-color-table-border-default, #e9ecf2) !important;
-}
-
-/* When child-row-first is directly after the parent indicator row, suppress the duplicate top border */
-.profile-table .p-datatable-tbody > tr.group-first + tr.child-row-first > td.indicator-col {
-  box-shadow: inset 0 -1px 0 0 var(--alloy-comp-color-table-border-default, #e9ecf2) !important;
+/* Hide bottom border on facility cells only when the next row continues the same facility block */
+.profile-table .p-datatable-tbody > tr:has(+ tr > td.facility-group-middle) > td.facility-group-first,
+.profile-table .p-datatable-tbody > tr:has(+ tr > td.facility-group-middle) > td.facility-group-middle {
+  border-bottom-color: transparent !important;
 }
 
 /* Overflow only on body cells, not headers */
@@ -209,7 +201,7 @@
 /* ── Group separator: thicker border on the last row before a new indicator group and on the very last row ── */
 .profile-table .p-datatable-tbody > tr:has(+ tr.group-first) > td,
 .profile-table .p-datatable-tbody > tr:last-child > td {
-  box-shadow: inset 0 -1px 0 0 var(--alloy-alias-color-border-subtle, #c0c7cf) !important;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf) !important;
 }
 
 /* ── Section sub-heading rows ("Risk summary", "Patient relations summary") ── */
@@ -224,7 +216,7 @@
 
 /* ── Spacer / empty rows from backend ── */
 .profile-table .spacer-row td {
-  border-bottom: none;
+  border-bottom-color: transparent;
 }
 
 /* ── Child / indented rows ── */

@@ -23,22 +23,21 @@ import {
 } from 'src/cm-model/indicator-drilldown';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { PatientService } from 'src/cm-services/public-api';
+import { SmarTrackCompileDrillDownResults } from 'projects/cm-midas-api';
 
 @Component({
   selector: 'cm-app-indicator-drilldown',
   standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    TableModule,
-    NgxSpinnerModule,
-  ],
+  imports: [CommonModule, FormsModule, TableModule, NgxSpinnerModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './indicator-drilldown.component.html',
   styleUrl: './indicator-drilldown.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class IndicatorDrilldownComponent extends OpenComponent<IndicatorDrilldownStorageEntity> implements OnInit, OnDestroy {
+export class IndicatorDrilldownComponent
+  extends OpenComponent<IndicatorDrilldownStorageEntity>
+  implements OnInit, OnDestroy
+{
   activeTab: 'encounters' | 'nonPatient' = 'encounters';
 
   // Pagination
@@ -73,29 +72,144 @@ export class IndicatorDrilldownComponent extends OpenComponent<IndicatorDrilldow
     endMonth: '01/18/2025',
     trend: 'Quarterly',
     facilities: [
-      'Facility 1', 'Facility 2', 'Facility 3', 'Facility 4', 'Facility 5',
-      'Facility 6', 'Facility 7', 'Facility 8', 'Facility 10', 'Facility 11',
-      'Facility 12', 'Facility 13', 'Facility 14', 'Facility 15',
+      'Facility 1',
+      'Facility 2',
+      'Facility 3',
+      'Facility 4',
+      'Facility 5',
+      'Facility 6',
+      'Facility 7',
+      'Facility 8',
+      'Facility 10',
+      'Facility 11',
+      'Facility 12',
+      'Facility 13',
+      'Facility 14',
+      'Facility 15',
     ],
   };
 
   encounters: DrilldownEncounter[] = [
-    { acctNumber: '110012031', mrn: '11172023', name: 'Aaron, Macy', encounterStart: '10/1/2025', encounterEnd: '11/28/2023', type: 'Impatient', facility: 'Midas Health System' },
-    { acctNumber: '200489321', mrn: '98765432', name: 'John, Smith', encounterStart: '03/04/2024', encounterEnd: '03/05/2024', type: 'Outpatient', facility: 'Acme Medical Center' },
-    { acctNumber: '300596432', mrn: '87654321', name: 'Jane, Doe', encounterStart: '04/02/2024', encounterEnd: '04/02/2024', type: 'Inpatient', facility: 'Zenith Hospital' },
-    { acctNumber: '400675843', mrn: '76543210', name: 'Robert, Jones', encounterStart: '05/03/2024', encounterEnd: '05/04/2024', type: 'Emergency', facility: 'Global Health Clinic' },
-    { acctNumber: '500786954', mrn: '65432109', name: 'Emily, White', encounterStart: '06/04/2024', encounterEnd: '06/05/2024', type: 'Observation', facility: 'Apex Medical Group' },
-    { acctNumber: '600897165', mrn: '54321098', name: 'Michael, Brown', encounterStart: '07/05/2024', encounterEnd: '07/06/2024', type: 'Rehab', facility: 'United Family Hospital' },
-    { acctNumber: '700918276', mrn: '43210987', name: 'Ashley, Green', encounterStart: '08/06/2024', encounterEnd: '08/07/2024', type: 'Surgery', facility: 'Prime Care Network' },
-    { acctNumber: '800129387', mrn: '32109876', name: 'Christopher, Lee', encounterStart: '09/07/2024', encounterEnd: '09/08/2024', type: 'Consult', facility: 'Community Health Center' },
-    { acctNumber: '900230498', mrn: '21098765', name: 'Brittany, Hall', encounterStart: '10/08/2024', encounterEnd: '10/09/2024', type: 'Follow-up', facility: 'Elite Medical Institute' },
-    { acctNumber: '123456789', mrn: '98765432', name: 'David, King', encounterStart: '11/09/2024', encounterEnd: '11/10/2024', type: 'Wellness', facility: 'Pinnacle Healthcare' },
+    {
+      acctNumber: '110012031',
+      mrn: '11172023',
+      name: 'Aaron, Macy',
+      encounterStart: '10/1/2025',
+      encounterEnd: '11/28/2023',
+      type: 'Impatient',
+      facility: 'Midas Health System',
+    },
+    {
+      acctNumber: '200489321',
+      mrn: '98765432',
+      name: 'John, Smith',
+      encounterStart: '03/04/2024',
+      encounterEnd: '03/05/2024',
+      type: 'Outpatient',
+      facility: 'Acme Medical Center',
+    },
+    {
+      acctNumber: '300596432',
+      mrn: '87654321',
+      name: 'Jane, Doe',
+      encounterStart: '04/02/2024',
+      encounterEnd: '04/02/2024',
+      type: 'Inpatient',
+      facility: 'Zenith Hospital',
+    },
+    {
+      acctNumber: '400675843',
+      mrn: '76543210',
+      name: 'Robert, Jones',
+      encounterStart: '05/03/2024',
+      encounterEnd: '05/04/2024',
+      type: 'Emergency',
+      facility: 'Global Health Clinic',
+    },
+    {
+      acctNumber: '500786954',
+      mrn: '65432109',
+      name: 'Emily, White',
+      encounterStart: '06/04/2024',
+      encounterEnd: '06/05/2024',
+      type: 'Observation',
+      facility: 'Apex Medical Group',
+    },
+    {
+      acctNumber: '600897165',
+      mrn: '54321098',
+      name: 'Michael, Brown',
+      encounterStart: '07/05/2024',
+      encounterEnd: '07/06/2024',
+      type: 'Rehab',
+      facility: 'United Family Hospital',
+    },
+    {
+      acctNumber: '700918276',
+      mrn: '43210987',
+      name: 'Ashley, Green',
+      encounterStart: '08/06/2024',
+      encounterEnd: '08/07/2024',
+      type: 'Surgery',
+      facility: 'Prime Care Network',
+    },
+    {
+      acctNumber: '800129387',
+      mrn: '32109876',
+      name: 'Christopher, Lee',
+      encounterStart: '09/07/2024',
+      encounterEnd: '09/08/2024',
+      type: 'Consult',
+      facility: 'Community Health Center',
+    },
+    {
+      acctNumber: '900230498',
+      mrn: '21098765',
+      name: 'Brittany, Hall',
+      encounterStart: '10/08/2024',
+      encounterEnd: '10/09/2024',
+      type: 'Follow-up',
+      facility: 'Elite Medical Institute',
+    },
+    {
+      acctNumber: '123456789',
+      mrn: '98765432',
+      name: 'David, King',
+      encounterStart: '11/09/2024',
+      encounterEnd: '11/10/2024',
+      type: 'Wellness',
+      facility: 'Pinnacle Healthcare',
+    },
   ];
 
   nonPatients: DrilldownNonPatient[] = [
-    { nonPatientId: 'NP-001', name: 'Anonymous Report 1', eventDate: '01/15/2024', dateOfBirth: '', age: '', sex: '', homePhone: '' },
-    { nonPatientId: 'NP-002', name: 'Anonymous Report 2', eventDate: '02/20/2024', dateOfBirth: '', age: '', sex: '', homePhone: '' },
-    { nonPatientId: 'NP-003', name: 'Anonymous Report 3', eventDate: '03/10/2024', dateOfBirth: '', age: '', sex: 'F', homePhone: '555-0123' },
+    {
+      nonPatientId: 'NP-001',
+      name: 'Anonymous Report 1',
+      eventDate: '01/15/2024',
+      dateOfBirth: '',
+      age: '',
+      sex: '',
+      homePhone: '',
+    },
+    {
+      nonPatientId: 'NP-002',
+      name: 'Anonymous Report 2',
+      eventDate: '02/20/2024',
+      dateOfBirth: '',
+      age: '',
+      sex: '',
+      homePhone: '',
+    },
+    {
+      nonPatientId: 'NP-003',
+      name: 'Anonymous Report 3',
+      eventDate: '03/10/2024',
+      dateOfBirth: '',
+      age: '',
+      sex: 'F',
+      homePhone: '555-0123',
+    },
   ];
 
   // Paged data for display - simulates server-side pagination
@@ -107,6 +221,7 @@ export class IndicatorDrilldownComponent extends OpenComponent<IndicatorDrilldow
   totalEncounterPages: number = 0;
   totalNonPatientPages: number = 0;
   activeTotal: number = 0;
+  payload: SmarTrackCompileDrillDownResults | null = null;
 
   constructor(
     openItemsService: OpenitemsService,
@@ -114,9 +229,16 @@ export class IndicatorDrilldownComponent extends OpenComponent<IndicatorDrilldow
     router: Router,
     private route: ActivatedRoute,
     private cdr: ChangeDetectorRef,
-    public patientService: PatientService,
+    public patientService: PatientService
   ) {
     super(openItemsService, modalService, router);
+
+    /**
+     * This is base object from profile page drilldown, this object contains the necessary information to fetch the encounter/episode list for the drilldown page.
+     * We need to update the model with "SmarTrackCompileEncountersGet" and also add new method to fetch the data accordingly.
+     * "SmarTrackCompileEncountersGet" - this is the actual model required to fetch the encounter/episode list
+     */
+    this.payload = history.state?.payload ?? null;
   }
 
   ngOnInit(): void {

@@ -18,6 +18,7 @@ import {
   MidasFunctions,
   SmarTrackCompileCompileResults,
   SmarTrackCompileDrillDownInput,
+  SmarTrackCompileDrillDownResults,
   SmarTrackCompileIndicator,
   SmarTrackCompileInput,
   SmarTrackCompileLabels,
@@ -354,7 +355,7 @@ export class ProfileDetailsComponent
     const seenIndicatorOIDs = new Set<number>();
 
     indicators.forEach((ind: SmarTrackCompileIndicator) => {
-      const indicatorName = ind.LabelText || ind.Indicator?.Name || '';
+      const indicatorName = ind.Indicator?.Name || '';
 
       // Empty line from API → render as a blank spacer row
       if (!indicatorName.trim() && !ind.SubHeading) {
@@ -490,6 +491,8 @@ export class ProfileDetailsComponent
       }
       row.isFirstFacilityInBlock = true;
       row.facilityRowSpan = span;
+      const centerOffset = Math.floor((span - 1) / 2);
+      rows[i + centerOffset].showFacilityName = true;
       i += span;
     }
   }
@@ -555,7 +558,7 @@ export class ProfileDetailsComponent
 
     this.spinner.show(undefined, this.spinnerOpts);
     this.subSink.sink = this.indicatorService.smarTrackCompileDrillDown(ddi).subscribe({
-      next: (result) => {
+      next: (result: SmarTrackCompileDrillDownResults) => {
         this.spinner.hide();
         if (!result) return;
 
@@ -570,6 +573,8 @@ export class ProfileDetailsComponent
           const facility = row.facility || 'All Facilities';
           const msg = `No data found for "Drill Down".\n\n${label}: ${row.indicator}\nFacility: ${facility}\nDate: ${colLabel}`;
           this.toastService.genericToast('No Data', msg, 'warning');
+        } else {
+          this.onPointClick(result);
         }
       },
       error: () => {
@@ -709,7 +714,7 @@ export class ProfileDetailsComponent
     if (!rows.length || !columns.length) return;
 
     const exportData = rows
-      .filter((r) => !r.isSubHeading && !r.isSpacer)
+      .filter((r) => !r.isSubHeading && !r.isSpacer && !r.isLabelTextRow)
       .map((row) => {
         const obj: Record<string, string> = { Indicator: row.indicator };
         if (this.showFacilityColumn()) {
@@ -743,7 +748,7 @@ export class ProfileDetailsComponent
     const header = headerParts.join('\t');
 
     const dataRows = rows
-      .filter((r) => !r.isSubHeading && !r.isSpacer)
+      .filter((r) => !r.isSubHeading && !r.isSpacer && !r.isLabelTextRow)
       .map((row) => {
         const parts = [row.indicator];
         if (this.showFacilityColumn()) {
@@ -815,5 +820,11 @@ export class ProfileDetailsComponent
   protected cleanUpForm(): void {}
   protected getTabReferences(): { ByField; ByTab? } {
     return { ByField: {} };
+  }
+
+  onPointClick(result: SmarTrackCompileDrillDownResults): void {
+    this.router.navigate([`/reporting/indicator-drilldown/${this.functionCode}`], {
+      state: { payload: result },
+    });
   }
 }
