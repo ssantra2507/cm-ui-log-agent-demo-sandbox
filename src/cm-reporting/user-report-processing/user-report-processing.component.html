@@ -42,7 +42,7 @@
                       <div>
                         <span class="text-nowrap"><b>Type: </b>{{ reportTypeValue }}</span>
                       </div>
-                      @if (reportTypeValue) {
+                      @if (reportTypeValue && reportTypeValue !== 'ReporTrack Group') {
                         <div>
                           <sympl-secondary-button type="button" size="xs" icon="si-file-search_v4" text="Details"
                             class="text-nowrap" (click)="openDocumentDetail()">
