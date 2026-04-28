@@ -3,14 +3,20 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { CrosstabSidebarComponent } from './crosstab-sidebar.component';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { CrossTabObj } from 'src/cm-model/sidebarComments';
 import { CrossTabFormData } from 'src/cm-model/crosstab-form';
 import { signal } from '@angular/core';
-import { CoreService as ApiCoreService, SmarTrackCompileCrossTab } from 'projects/cm-midas-api';
+import {
+  CoreService as ApiCoreService,
+  SmarTrackCompileCrossTab,
+  IndicatorProfileService,
+} from 'projects/cm-midas-api';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 describe('CrosstabSidebarComponent', () => {
   let component: CrosstabSidebarComponent;
@@ -20,6 +26,9 @@ describe('CrosstabSidebarComponent', () => {
   let sidebarStatusSubject: BehaviorSubject<boolean>;
   let crossTabCloseRequestSubject: Subject<void>;
   let mockModalService: jasmine.SpyObj<BsModalService>;
+  let mockSpinnerService: jasmine.SpyObj<NgxSpinnerService>;
+  let mockToastService: jasmine.SpyObj<ToastNotificationService>;
+  let mockIndicatorProfileService: jasmine.SpyObj<IndicatorProfileService>;
 
   const createCrossTab = (
     type: string,
@@ -57,6 +66,9 @@ describe('CrosstabSidebarComponent', () => {
       'getCrossTabDetails',
       'setCrossTabSidebarStatus',
       'setCrossTabDetails',
+      'selectIndicatorForCrosstab',
+      'applyCrosstabFromSidebar',
+      'applyProviderFromSidebar',
     ]);
     mockSidebarService.getCrossTabSidebarStatus.and.returnValue(sidebarStatusSubject.asObservable());
     mockSidebarService.getCrossTabDetails.and.returnValue(crossTabDetailsSubject.asObservable());
@@ -65,6 +77,10 @@ describe('CrosstabSidebarComponent', () => {
 
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
     (mockModalService as any).onHide = new Subject();
+
+    mockSpinnerService = jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide']);
+    mockToastService = jasmine.createSpyObj('ToastNotificationService', ['ErrorToast', 'successToast']);
+    mockIndicatorProfileService = jasmine.createSpyObj('IndicatorProfileService', ['smarTrackCompileGINDSummaryGet']);
 
     await TestBed.configureTestingModule({
       imports: [CrosstabSidebarComponent, ReactiveFormsModule],
@@ -75,6 +91,9 @@ describe('CrosstabSidebarComponent', () => {
         { provide: DictionaryService, useValue: {} },
         { provide: HelpService, useValue: {} },
         { provide: BsModalRef, useValue: {} },
+        { provide: IndicatorProfileService, useValue: mockIndicatorProfileService },
+        { provide: NgxSpinnerService, useValue: mockSpinnerService },
+        { provide: ToastNotificationService, useValue: mockToastService },
         Utilities,
       ],
     })
@@ -1039,6 +1058,797 @@ describe('CrosstabSidebarComponent', () => {
 
     it('should handle removeEntry for non-existent index gracefully', () => {
       expect(() => component.removeEntry(999, 0)).not.toThrow();
+    });
+  });
+
+  describe('Provider and Indicator Selection', () => {
+    describe('isShowingIndicators', () => {
+      it('should return true when crossTab type is INDICATOR', () => {
+        const indicatorCrossTab = { ...createCrossTab('FTX'), CrossTabType: 'INDICATOR' };
+        crossTabDetailsSubject.next(buildCrossTabData([indicatorCrossTab]));
+        expect(component.isShowingIndicators()).toBeTrue();
+      });
+
+      it('should return true when crossTab type is PROVIDER', () => {
+        const providerCrossTab = { ...createCrossTab('FTX'), CrossTabType: 'PROVIDER' };
+        crossTabDetailsSubject.next(buildCrossTabData([providerCrossTab]));
+        expect(component.isShowingIndicators()).toBeTrue();
+      });
+
+      it('should return false when crossTab type is not INDICATOR or PROVIDER', () => {
+        crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX')]));
+        expect(component.isShowingIndicators()).toBeFalse();
+      });
+
+      it('should return false when no crossTabs exist', () => {
+        crossTabDetailsSubject.next(buildCrossTabData([]));
+        expect(component.isShowingIndicators()).toBeFalse();
+      });
+    });
+
+    describe('isProviderMode', () => {
+      it('should return true when crossTab type is PROVIDER', () => {
+        const providerCrossTab = { ...createCrossTab('FTX'), CrossTabType: 'PROVIDER' };
+        crossTabDetailsSubject.next(buildCrossTabData([providerCrossTab]));
+        expect(component.isProviderMode()).toBeTrue();
+      });
+
+      it('should return false when crossTab type is not PROVIDER', () => {
+        crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX')]));
+        expect(component.isProviderMode()).toBeFalse();
+      });
+
+      it('should return false when no crossTabs exist', () => {
+        crossTabDetailsSubject.next(buildCrossTabData([]));
+        expect(component.isProviderMode()).toBeFalse();
+      });
+    });
+
+    describe('getSidebarHeaderTitle', () => {
+      it('should return "Provider graph" when in provider mode and showing provider items view', () => {
+        const providerCrossTab = { ...createCrossTab('FTX'), CrossTabType: 'PROVIDER' };
+        crossTabDetailsSubject.next(buildCrossTabData([providerCrossTab]));
+        component['showProviderItemsView'] = true;
+        expect(component.getSidebarHeaderTitle()).toBe('Provider graph');
+      });
+
+      it('should return "Crosstab graph" when not in provider mode and showing crosstab items view', () => {
+        const indicatorCrossTab = { ...createCrossTab('FTX'), CrossTabType: 'INDICATOR' };
+        crossTabDetailsSubject.next(buildCrossTabData([indicatorCrossTab]));
+        component['showCrosstabItemsView'] = true;
+        expect(component.getSidebarHeaderTitle()).toBe('Crosstab graph');
+      });
+
+      it('should return "Provider graph" when showing indicators in provider mode', () => {
+        const providerCrossTab = { ...createCrossTab('FTX'), CrossTabType: 'PROVIDER' };
+        crossTabDetailsSubject.next(buildCrossTabData([providerCrossTab]));
+        expect(component.getSidebarHeaderTitle()).toBe('Provider graph');
+      });
+
+      it('should return "Crosstab variables" when not showing indicators or items view', () => {
+        crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX')]));
+        expect(component.getSidebarHeaderTitle()).toBe('Crosstab variables');
+      });
+    });
+
+    describe('getSidebarTitle', () => {
+      it('should return "Select an Indicator" when showing indicators', () => {
+        const indicatorCrossTab = { ...createCrossTab('FTX'), CrossTabType: 'INDICATOR' };
+        crossTabDetailsSubject.next(buildCrossTabData([indicatorCrossTab]));
+        expect(component.getSidebarTitle()).toBe('Select an Indicator');
+      });
+
+      it('should return "Crosstab variables" when not showing indicators', () => {
+        crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX')]));
+        expect(component.getSidebarTitle()).toBe('Crosstab variables');
+      });
+    });
+
+    describe('selectIndicatorRadio', () => {
+      it('should set selected indicator index', () => {
+        crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX'), createCrossTab('SET')]));
+        component.selectIndicatorRadio(1);
+        expect(component['selectedIndicatorIndex']).toBe(1);
+      });
+    });
+
+    describe('selectIndicatorAndProceed', () => {
+      it('should set indicator index and call service when OID exists', () => {
+        crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX'), createCrossTab('SET')]));
+        mockSidebarService.selectIndicatorForCrosstab.calls.reset();
+        component.selectIndicatorAndProceed(1);
+        expect(component['selectedIndicatorIndex']).toBe(1);
+        expect(mockSidebarService.selectIndicatorForCrosstab).toHaveBeenCalledWith(1);
+      });
+
+      it('should not call service when OID is missing', () => {
+        const crossTab = { ...createCrossTab('FTX'), CrossTabVar: { OID: 0, Name: 'Test', Code: 'T' } };
+        crossTabDetailsSubject.next(buildCrossTabData([crossTab]));
+        mockSidebarService.selectIndicatorForCrosstab.calls.reset();
+        component.selectIndicatorAndProceed(0);
+        expect(mockSidebarService.selectIndicatorForCrosstab).not.toHaveBeenCalled();
+      });
+
+      it('should not call service when CrossTabVar is undefined', () => {
+        const crossTab = { ...createCrossTab('FTX'), CrossTabVar: undefined };
+        crossTabDetailsSubject.next(buildCrossTabData([crossTab]));
+        mockSidebarService.selectIndicatorForCrosstab.calls.reset();
+        component.selectIndicatorAndProceed(0);
+        expect(mockSidebarService.selectIndicatorForCrosstab).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('proceedToItemSelection', () => {
+      it('should return early when selectedIndicatorIndex is null', () => {
+        component['selectedIndicatorIndex'] = null;
+        mockSidebarService.selectIndicatorForCrosstab.calls.reset();
+        component.proceedToItemSelection();
+        expect(mockSidebarService.selectIndicatorForCrosstab).not.toHaveBeenCalled();
+      });
+
+      it('should call service when valid indicator index and OID exist', () => {
+        crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX'), createCrossTab('SET')]));
+        component['selectedIndicatorIndex'] = 1;
+        mockSidebarService.selectIndicatorForCrosstab.calls.reset();
+        component.proceedToItemSelection();
+        expect(mockSidebarService.selectIndicatorForCrosstab).toHaveBeenCalledWith(1);
+      });
+
+      it('should not call service when OID is missing', () => {
+        const crossTab = { ...createCrossTab('FTX'), CrossTabVar: { OID: 0, Name: 'Test', Code: 'T' } };
+        crossTabDetailsSubject.next(buildCrossTabData([crossTab]));
+        component['selectedIndicatorIndex'] = 0;
+        mockSidebarService.selectIndicatorForCrosstab.calls.reset();
+        component.proceedToItemSelection();
+        expect(mockSidebarService.selectIndicatorForCrosstab).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('getIndicatorItemCount', () => {
+      it('should return provider count when in provider mode', () => {
+        const providerCrossTab = { ...createCrossTab('FTX'), CrossTabType: 'PROVIDER', CrossTabCount: '25' };
+        crossTabDetailsSubject.next(buildCrossTabData([providerCrossTab]));
+        expect(component.getIndicatorItemCount(0)).toBe('25 providers');
+      });
+
+      it('should return items count when not in provider mode', () => {
+        const crossTab = { ...createCrossTab('FTX'), CrossTabCount: '15' };
+        crossTabDetailsSubject.next(buildCrossTabData([crossTab]));
+        expect(component.getIndicatorItemCount(0)).toBe('15 items');
+      });
+
+      it('should return "0 items" when count is not available', () => {
+        const crossTab = { ...createCrossTab('FTX'), CrossTabCount: undefined };
+        crossTabDetailsSubject.next(buildCrossTabData([crossTab]));
+        expect(component.getIndicatorItemCount(0)).toBe('0 items');
+      });
+    });
+  });
+
+  describe('Crosstab Item Selection', () => {
+    beforeEach(() => {
+      component['crosstabItems'] = [
+        { Value: 'Item A', Count: 10, OID: 1, selected: false },
+        { Value: 'Item B', Count: 20, OID: 2, selected: false },
+      ];
+      component['filteredCrosstabItems'] = [...component['crosstabItems']];
+    });
+
+    describe('selectIndicatorForCrosstab', () => {
+      it('should call service when valid formData with OID exists', () => {
+        crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX')]));
+        mockSidebarService.selectIndicatorForCrosstab.calls.reset();
+        component.selectIndicatorForCrosstab(0);
+        expect(mockSidebarService.selectIndicatorForCrosstab).toHaveBeenCalledWith(1);
+      });
+
+      it('should not call service when formData is null', () => {
+        mockSidebarService.selectIndicatorForCrosstab.calls.reset();
+        component.selectIndicatorForCrosstab(999);
+        expect(mockSidebarService.selectIndicatorForCrosstab).not.toHaveBeenCalled();
+      });
+
+      it('should not call service when CrossTabVar OID is missing', () => {
+        const crossTab = { ...createCrossTab('FTX'), CrossTabVar: { OID: 0, Name: 'Test', Code: 'T' } };
+        crossTabDetailsSubject.next(buildCrossTabData([crossTab]));
+        mockSidebarService.selectIndicatorForCrosstab.calls.reset();
+        component.selectIndicatorForCrosstab(0);
+        expect(mockSidebarService.selectIndicatorForCrosstab).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('showCrosstabItemsSelectionView', () => {
+      it('should set showCrosstabItemsView to true', (done) => {
+        component.showCrosstabItemsSelectionView();
+        expect(component['showCrosstabItemsView']).toBeTrue();
+        setTimeout(() => {
+          done();
+        }, 10);
+      });
+    });
+
+    describe('loadCrosstabItemsForIndicator', () => {
+      it('should load and initialize crosstab items', () => {
+        const items = [
+          { Value: 'Item X', Count: 5, OID: 10 },
+          { Value: 'Item Y', Count: 15, OID: 11 },
+        ];
+        component.loadCrosstabItemsForIndicator(items);
+        expect(component['crosstabItems'].length).toBe(2);
+        expect(component['crosstabItems'][0].selected).toBeFalse();
+        expect(component['filteredCrosstabItems'].length).toBe(2);
+        expect(component['searchText']).toBe('');
+      });
+
+      it('should clear existing items before loading new ones', () => {
+        component['crosstabItems'] = [{ Value: 'Old', Count: 1, selected: true }];
+        component.loadCrosstabItemsForIndicator([{ Value: 'New', Count: 2 }]);
+        expect(component['crosstabItems'].length).toBe(1);
+        expect(component['crosstabItems'][0].Value).toBe('New');
+      });
+    });
+
+    describe('onSearchChange', () => {
+      it('should filter crosstab items by search string', () => {
+        component.onSearchChange('Item A');
+        expect(component['filteredCrosstabItems'].length).toBe(1);
+        expect(component['filteredCrosstabItems'][0].Value).toBe('Item A');
+      });
+
+      it('should show all items when search is empty', () => {
+        component.onSearchChange('');
+        expect(component['filteredCrosstabItems'].length).toBe(2);
+      });
+
+      it('should handle CustomEvent with detail', () => {
+        component.onSearchChange({ detail: 'Item B' } as CustomEvent);
+        expect(component['filteredCrosstabItems'].length).toBe(1);
+        expect(component['filteredCrosstabItems'][0].Value).toBe('Item B');
+      });
+
+      it('should handle Event with target', () => {
+        const event = { target: { value: 'Item A' } } as any;
+        component.onSearchChange(event);
+        expect(component['filteredCrosstabItems'].length).toBe(1);
+      });
+
+      it('should be case insensitive', () => {
+        component.onSearchChange('item a');
+        expect(component['filteredCrosstabItems'].length).toBe(1);
+      });
+    });
+
+    describe('onCrosstabItemCheckboxChange', () => {
+      it('should mark item as selected when checked', () => {
+        const item = component['crosstabItems'][0];
+        component.onCrosstabItemCheckboxChange(item, { detail: true } as CustomEvent);
+        expect(item.selected).toBeTrue();
+      });
+
+      it('should mark item as unselected when unchecked', () => {
+        const item = component['crosstabItems'][0];
+        item.selected = true;
+        component.onCrosstabItemCheckboxChange(item, { detail: false } as CustomEvent);
+        expect(item.selected).toBeFalse();
+      });
+    });
+
+    describe('getSelectedCrosstabItemsCount', () => {
+      it('should return count of selected items', () => {
+        component['crosstabItems'][0].selected = true;
+        component['crosstabItems'][1].selected = true;
+        expect(component.getSelectedCrosstabItemsCount()).toBe(2);
+      });
+
+      it('should return 0 when no items selected', () => {
+        expect(component.getSelectedCrosstabItemsCount()).toBe(0);
+      });
+    });
+
+    describe('toggleGraphDetails', () => {
+      it('should toggle graphDetailsExpanded from false to true', () => {
+        component['graphDetailsExpanded'] = false;
+        component.toggleGraphDetails();
+        expect(component['graphDetailsExpanded']).toBeTrue();
+      });
+
+      it('should toggle graphDetailsExpanded from true to false', () => {
+        component['graphDetailsExpanded'] = true;
+        component.toggleGraphDetails();
+        expect(component['graphDetailsExpanded']).toBeFalse();
+      });
+    });
+
+    describe('goBackToIndicators', () => {
+      it('should reset all state and clear items', () => {
+        component['showCrosstabItemsView'] = true;
+        component['showProviderItemsView'] = true;
+        component['crosstabItems'] = [{ Value: 'Test', Count: 1, selected: true }];
+        component['providerItems'] = [{ Value: 'Test', Count: 1, selected: true }];
+        component['searchText'] = 'search';
+        component['providerSearchText'] = 'provider search';
+        component['selectedIndicatorData'] = { indicatorOID: 1, indicatorName: 'Test' } as any;
+        component['selectedIndicatorIndex'] = 0;
+
+        component.goBackToIndicators();
+
+        expect(component['showCrosstabItemsView']).toBeFalse();
+        expect(component['showProviderItemsView']).toBeFalse();
+        expect(component['crosstabItems']).toEqual([]);
+        expect(component['filteredCrosstabItems']).toEqual([]);
+        expect(component['providerItems']).toEqual([]);
+        expect(component['filteredProviderItems']).toEqual([]);
+        expect(component['searchText']).toBe('');
+        expect(component['providerSearchText']).toBe('');
+        expect(component['selectedIndicatorData']).toBeNull();
+        expect(component['selectedIndicatorIndex']).toBeNull();
+      });
+    });
+
+    describe('cancelCrosstabSelection', () => {
+      it('should call goBackToIndicators', () => {
+        spyOn(component, 'goBackToIndicators');
+        component.cancelCrosstabSelection();
+        expect(component.goBackToIndicators).toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('Provider Item Selection', () => {
+    beforeEach(() => {
+      component['providerItems'] = [
+        { Value: 'Provider A', Count: 10, OID: 1, selected: false },
+        { Value: 'Provider B', Count: 20, OID: 2, selected: false },
+      ];
+      component['filteredProviderItems'] = [...component['providerItems']];
+    });
+
+    describe('loadProviderItemsForIndicator', () => {
+      it('should load provider items and initialize selection state', () => {
+        const items = [
+          { Value: 'Provider X', Count: 5, OID: 10 },
+          { Value: 'Provider Y', Count: 15, OID: 11 },
+        ];
+        component.loadProviderItemsForIndicator(items);
+        expect(component['providerItems'].length).toBe(2);
+        expect(component['providerItems'][0].selected).toBeFalse();
+        expect(component['filteredProviderItems'].length).toBe(2);
+      });
+    });
+
+    describe('showProviderItemsSelectionView', () => {
+      it('should show provider items view and hide crosstab view', () => {
+        component.showProviderItemsSelectionView();
+        expect(component['showProviderItemsView']).toBeTrue();
+        expect(component['showCrosstabItemsView']).toBeFalse();
+      });
+    });
+
+    describe('onProviderSearchChange', () => {
+      it('should filter providers by search string', () => {
+        component.onProviderSearchChange('Provider A');
+        expect(component['filteredProviderItems'].length).toBe(1);
+        expect(component['filteredProviderItems'][0].Value).toBe('Provider A');
+      });
+
+      it('should show all providers when search is empty', () => {
+        component.onProviderSearchChange('');
+        expect(component['filteredProviderItems'].length).toBe(2);
+      });
+
+      it('should handle CustomEvent with detail', () => {
+        component.onProviderSearchChange({ detail: 'Provider B' } as CustomEvent);
+        expect(component['filteredProviderItems'].length).toBe(1);
+        expect(component['filteredProviderItems'][0].Value).toBe('Provider B');
+      });
+
+      it('should handle Event with target', () => {
+        const event = { target: { value: 'Provider A' } } as any;
+        component.onProviderSearchChange(event);
+        expect(component['filteredProviderItems'].length).toBe(1);
+      });
+
+      it('should be case insensitive', () => {
+        component.onProviderSearchChange('provider a');
+        expect(component['filteredProviderItems'].length).toBe(1);
+      });
+    });
+
+    describe('onProviderItemCheckboxChange', () => {
+      it('should mark item as selected when checked', () => {
+        const item = component['providerItems'][0];
+        component.onProviderItemCheckboxChange(item, { detail: true } as CustomEvent);
+        expect(item.selected).toBeTrue();
+      });
+
+      it('should mark item as unselected when unchecked', () => {
+        const item = component['providerItems'][0];
+        item.selected = true;
+        component.onProviderItemCheckboxChange(item, { detail: false } as CustomEvent);
+        expect(item.selected).toBeFalse();
+      });
+    });
+
+    describe('getSelectedProviderItemsCount', () => {
+      it('should return count of selected providers', () => {
+        component['providerItems'][0].selected = true;
+        component['providerItems'][1].selected = true;
+        expect(component.getSelectedProviderItemsCount()).toBe(2);
+      });
+
+      it('should return 0 when no providers selected', () => {
+        expect(component.getSelectedProviderItemsCount()).toBe(0);
+      });
+    });
+
+    describe('getSelectedProviderItemsArray', () => {
+      it('should return only selected providers', () => {
+        component['providerItems'][0].selected = true;
+        const selected = component.getSelectedProviderItemsArray();
+        expect(selected.length).toBe(1);
+        expect(selected[0].Value).toBe('Provider A');
+      });
+
+      it('should return empty array when no providers selected', () => {
+        expect(component.getSelectedProviderItemsArray()).toEqual([]);
+      });
+    });
+
+    describe('cancelProviderSelection', () => {
+      it('should call goBackToIndicators', () => {
+        spyOn(component, 'goBackToIndicators');
+        component.cancelProviderSelection();
+        expect(component.goBackToIndicators).toHaveBeenCalled();
+      });
+    });
+
+    describe('viewGraphWithProvider', () => {
+      beforeEach(() => {
+        component['selectedIndicatorData'] = {
+          indicatorOID: 100,
+          indicatorName: 'Test Indicator',
+          ProviderVar: { OID: 1, Name: 'Provider Var', Code: 'PV' },
+        } as any;
+        component['crossTabData'] = {
+          startDate: '2024-01-01',
+          endDate: '2024-12-31',
+          trend: 'Monthly',
+        } as any;
+      });
+
+      it('should show error toast when no providers selected', () => {
+        component['providerItems'] = [{ Value: 'Provider A', Count: 10, selected: false }];
+        component.viewGraphWithProvider();
+        expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Validation Error', 'Please select at least one provider.');
+        expect(mockSpinnerService.show).not.toHaveBeenCalled();
+      });
+
+      it('should show error toast when more than max selection count', () => {
+        component['maxSelectionCount'] = 2;
+        component['providerItems'] = [
+          { Value: 'Provider A', Count: 10, selected: true },
+          { Value: 'Provider B', Count: 20, selected: true },
+          { Value: 'Provider C', Count: 30, selected: true },
+        ];
+        component.viewGraphWithProvider();
+        expect(mockToastService.ErrorToast).toHaveBeenCalledWith(
+          'Validation Error',
+          'You can only select up to 2 providers.'
+        );
+        expect(mockSpinnerService.show).not.toHaveBeenCalled();
+      });
+
+      it('should call API and emit results when validation passes', (done) => {
+        component['providerItems'] = [
+          { Value: 'Provider A', Count: 10, OID: 1, selected: true },
+          { Value: 'Provider B', Count: 20, OID: 2, selected: true },
+        ];
+        const mockResponses = [
+          { IndicatorOID: 100, Indicators: [] },
+          { IndicatorOID: 100, Indicators: [] },
+        ];
+        mockIndicatorProfileService.smarTrackCompileGINDSummaryGet.and.returnValue(of(mockResponses[0] as any));
+
+        component.viewGraphWithProvider();
+
+        expect(mockSpinnerService.show).toHaveBeenCalled();
+
+        setTimeout(() => {
+          expect(mockSpinnerService.hide).toHaveBeenCalled();
+          expect(mockSidebarService.applyProviderFromSidebar).toHaveBeenCalled();
+          done();
+        }, 100);
+      });
+
+      it('should handle API error and show error toast', fakeAsync(() => {
+        component['providerItems'] = [{ Value: 'Provider A', Count: 10, OID: 1, selected: true }];
+        const error = new Error('API Error');
+        mockIndicatorProfileService.smarTrackCompileGINDSummaryGet.and.returnValue(
+          throwError(() => error)
+        );
+
+        spyOn(console, 'error');
+
+        try {
+          component.viewGraphWithProvider();
+          tick(100);
+        } catch (e) {
+          // Expected error is caught here
+        }
+
+        expect(mockSpinnerService.hide).toHaveBeenCalled();
+        expect(mockToastService.ErrorToast).toHaveBeenCalledWith(
+          'Error',
+          'Failed to fetch provider data. Please try again.'
+        );
+        expect(console.error).toHaveBeenCalledWith('Error fetching provider data:', error);
+      }));
+    });
+  });
+
+  describe('Crosstab Graph View', () => {
+    beforeEach(() => {
+      component['selectedIndicatorData'] = {
+        indicatorOID: 100,
+        indicatorName: 'Test Indicator',
+        CrossTabVar: { OID: 1, Name: 'CrossTab Var', Code: 'CV' },
+      } as any;
+      component['crossTabData'] = {
+        startDate: '2024-01-01',
+        endDate: '2024-12-31',
+        trend: 'Quarterly',
+      } as any;
+      component['crosstabItems'] = [
+        { Value: 'Item A', Count: 10, OID: 1, selected: false },
+        { Value: 'Item B', Count: 20, OID: 2, selected: false },
+      ];
+    });
+
+    describe('viewGraphWithCrosstab', () => {
+      it('should show error toast when no items selected', () => {
+        component.viewGraphWithCrosstab();
+        expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Validation Error', 'Please select at least one item.');
+        expect(mockSpinnerService.show).not.toHaveBeenCalled();
+      });
+
+      it('should show error toast when more than max selection count', () => {
+        component['maxSelectionCount'] = 2;
+        component['crosstabItems'] = [
+          { Value: 'Item A', Count: 10, selected: true },
+          { Value: 'Item B', Count: 20, selected: true },
+          { Value: 'Item C', Count: 30, selected: true },
+        ];
+        component.viewGraphWithCrosstab();
+        expect(mockToastService.ErrorToast).toHaveBeenCalledWith(
+          'Validation Error',
+          'You can only select up to 2 items.'
+        );
+        expect(mockSpinnerService.show).not.toHaveBeenCalled();
+      });
+
+      it('should call API and emit results when validation passes', (done) => {
+        component['crosstabItems'][0].selected = true;
+        component['crosstabItems'][1].selected = true;
+        const mockResponses = [
+          { IndicatorOID: 100, Indicators: [] },
+          { IndicatorOID: 100, Indicators: [] },
+        ];
+        mockIndicatorProfileService.smarTrackCompileGINDSummaryGet.and.returnValue(of(mockResponses[0] as any));
+
+        component.viewGraphWithCrosstab();
+
+        expect(mockSpinnerService.show).toHaveBeenCalled();
+
+        setTimeout(() => {
+          expect(mockSpinnerService.hide).toHaveBeenCalled();
+          expect(mockSidebarService.applyCrosstabFromSidebar).toHaveBeenCalled();
+          const callArgs = mockSidebarService.applyCrosstabFromSidebar.calls.mostRecent().args[0];
+          expect(callArgs.selectedItems.length).toBe(2);
+          expect(callArgs.apiResponses.length).toBe(2);
+          done();
+        }, 100);
+      });
+
+      it('should handle API error and show error toast', fakeAsync(() => {
+        component['crosstabItems'][0].selected = true;
+        const error = new Error('API Error');
+        mockIndicatorProfileService.smarTrackCompileGINDSummaryGet.and.returnValue(
+          throwError(() => error)
+        );
+
+        spyOn(console, 'error');
+
+        try {
+          component.viewGraphWithCrosstab();
+          tick(100);
+        } catch (e) {
+          // Expected error is caught here
+        }
+
+        expect(mockSpinnerService.hide).toHaveBeenCalled();
+        expect(mockToastService.ErrorToast).toHaveBeenCalledWith(
+          'Error',
+          'Failed to fetch crosstab data. Please try again.'
+        );
+        expect(console.error).toHaveBeenCalledWith('Error fetching crosstab data:', error);
+      }));
+
+      it('should format API responses with Facility field', (done) => {
+        component['crosstabItems'][0].selected = true;
+        const mockResponse = { IndicatorOID: 100, Indicators: [] };
+        mockIndicatorProfileService.smarTrackCompileGINDSummaryGet.and.returnValue(of(mockResponse as any));
+
+        component.viewGraphWithCrosstab();
+
+        setTimeout(() => {
+          const callArgs = mockSidebarService.applyCrosstabFromSidebar.calls.mostRecent().args[0];
+          const response = callArgs.apiResponses[0] as any;
+          expect(response.Facility).toBeDefined();
+          expect(response.Facility.Name).toBe('Item A (10)');
+          expect(response.Facility.Code).toBe('Item A');
+          done();
+        }, 100);
+      });
+    });
+  });
+
+  describe('Selected Items Modal', () => {
+    beforeEach(() => {
+      component['crosstabItems'] = [
+        { Value: 'Item A', Count: 5, selected: true },
+        { Value: 'Item B', Count: 10, selected: false },
+      ];
+      component['providerItems'] = [{ Value: 'Provider A', Count: 15, selected: true }];
+    });
+
+    describe('openSelectedItemsModal', () => {
+      it('should set modal type to crosstab and toggle tooltip', () => {
+        component.openSelectedItemsModal('crosstab');
+        expect(component['selectedModalType']).toBe('crosstab');
+        expect(component['showSelectedItemsTooltip']()).toBeTrue();
+      });
+
+      it('should set modal type to provider and toggle tooltip', () => {
+        component.openSelectedItemsModal('provider');
+        expect(component['selectedModalType']).toBe('provider');
+        expect(component['showSelectedItemsTooltip']()).toBeTrue();
+      });
+
+      it('should toggle tooltip off when called twice', () => {
+        component.openSelectedItemsModal('crosstab');
+        component.openSelectedItemsModal('crosstab');
+        expect(component['showSelectedItemsTooltip']()).toBeFalse();
+      });
+    });
+
+    describe('getSelectedCrosstabItemsArray', () => {
+      it('should return only selected crosstab items', () => {
+        const selected = component.getSelectedCrosstabItemsArray();
+        expect(selected.length).toBe(1);
+        expect(selected[0].Value).toBe('Item A');
+      });
+    });
+
+    describe('getSelectedItemsArray', () => {
+      it('should return crosstab items when modal type is crosstab', () => {
+        component['selectedModalType'] = 'crosstab';
+        const selected = component.getSelectedItemsArray();
+        expect(selected.length).toBe(1);
+        expect(selected[0].Value).toBe('Item A');
+      });
+
+      it('should return provider items when modal type is provider', () => {
+        component['selectedModalType'] = 'provider';
+        const selected = component.getSelectedItemsArray();
+        expect(selected.length).toBe(1);
+        expect(selected[0].Value).toBe('Provider A');
+      });
+    });
+
+    describe('getModalTitle', () => {
+      it('should return "Selected Items" for crosstab', () => {
+        component['selectedModalType'] = 'crosstab';
+        expect(component.getModalTitle()).toBe('Selected Items');
+      });
+
+      it('should return "Selected Providers" for provider', () => {
+        component['selectedModalType'] = 'provider';
+        expect(component.getModalTitle()).toBe('Selected Providers');
+      });
+    });
+
+    describe('getModalSelectedCount', () => {
+      it('should return crosstab count when modal type is crosstab', () => {
+        component['selectedModalType'] = 'crosstab';
+        expect(component.getModalSelectedCount()).toBe(1);
+      });
+
+      it('should return provider count when modal type is provider', () => {
+        component['selectedModalType'] = 'provider';
+        expect(component.getModalSelectedCount()).toBe(1);
+      });
+
+      it('should return 0 when modal type is null', () => {
+        component['selectedModalType'] = null;
+        expect(component.getModalSelectedCount()).toBe(0);
+      });
+    });
+
+    describe('closeSelectedItemsTooltip', () => {
+      it('should close tooltip and reset modal type', () => {
+        component['showSelectedItemsTooltip'].set(true);
+        component['selectedModalType'] = 'crosstab';
+        component.closeSelectedItemsTooltip();
+        expect(component['showSelectedItemsTooltip']()).toBeFalse();
+        expect(component['selectedModalType']).toBeNull();
+      });
+    });
+
+    describe('onRemoveItemFromTooltip', () => {
+      it('should unselect crosstab item when modal type is crosstab', () => {
+        component['selectedModalType'] = 'crosstab';
+        const item = component['crosstabItems'][0];
+        component.onRemoveItemFromTooltip(item);
+        expect(item.selected).toBeFalse();
+      });
+
+      it('should unselect provider item when modal type is provider', () => {
+        component['selectedModalType'] = 'provider';
+        const item = component['providerItems'][0];
+        component.onRemoveItemFromTooltip(item);
+        expect(item.selected).toBeFalse();
+      });
+    });
+
+    describe('unselectItemFromModal', () => {
+      it('should unselect crosstab item and update filtered list', () => {
+        component['searchText'] = '';
+        component['filteredCrosstabItems'] = [...component['crosstabItems']];
+        const item = component['crosstabItems'][0];
+        component.unselectItemFromModal('crosstab', item);
+        expect(item.selected).toBeFalse();
+      });
+
+      it('should unselect provider item and update filtered list', () => {
+        component['providerSearchText'] = '';
+        component['filteredProviderItems'] = [...component['providerItems']];
+        const item = component['providerItems'][0];
+        component.unselectItemFromModal('provider', item);
+        expect(item.selected).toBeFalse();
+      });
+    });
+
+    describe('onDocumentClick', () => {
+      it('should close tooltip when clicking outside', () => {
+        component['showSelectedItemsTooltip'].set(true);
+        const tooltipElement = document.createElement('div');
+        const clickTarget = document.createElement('div');
+        clickTarget.closest = jasmine.createSpy('closest').and.returnValue(null);
+
+        spyOn(document, 'querySelector').and.returnValue(tooltipElement);
+        const event = new MouseEvent('click');
+        Object.defineProperty(event, 'target', { value: clickTarget, enumerable: true });
+
+        component.onDocumentClick(event);
+        expect(component['showSelectedItemsTooltip']()).toBeFalse();
+      });
+
+      it('should not close tooltip when clicking inside tooltip', () => {
+        component['showSelectedItemsTooltip'].set(true);
+        const tooltipElement = document.createElement('div');
+        const clickTarget = document.createElement('span');
+        tooltipElement.appendChild(clickTarget);
+        clickTarget.closest = jasmine.createSpy('closest').and.returnValue(null);
+
+        spyOn(document, 'querySelector').and.returnValue(tooltipElement);
+        spyOn(tooltipElement, 'contains').and.returnValue(true);
+
+        const event = new MouseEvent('click', { bubbles: true });
+        Object.defineProperty(event, 'target', { value: clickTarget, enumerable: true });
+
+        component.onDocumentClick(event);
+        expect(component['showSelectedItemsTooltip']()).toBeTrue();
+      });
     });
   });
 });
