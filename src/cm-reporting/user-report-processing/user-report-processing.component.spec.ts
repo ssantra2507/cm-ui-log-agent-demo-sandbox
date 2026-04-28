@@ -476,7 +476,7 @@ fdescribe('UserReportProcessComponent', () => {
       expect(component.functionList()[1]).toEqual({ key: 'QAE', text: 'Quality Assessment' });
     });
 
-    it('should filter out functions without FunctionName or with invalid FunctionCode', () => {
+    it('should filter out functions without FunctionName', () => {
       mockReportService.getReportTypeDefinition.and.returnValue(of({
         ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
       }));
@@ -484,30 +484,24 @@ fdescribe('UserReportProcessComponent', () => {
         Report: { ReportStyle: 0, Parameters: [] },
         Functions: [
           { FunctionCode: 'CMDL', FunctionName: 'Case Management' },
-          { FunctionCode: 'INVALID_CODE', FunctionName: 'Bad Function' },
-          { FunctionCode: null, FunctionName: 'No Code' },
-          { FunctionCode: 'QAE', FunctionName: null },
-          { FunctionCode: 'RE', FunctionName: '' },
+          { FunctionCode: 'CUSTOM', FunctionName: null },
+          { FunctionCode: null, FunctionName: '' },
         ],
       }));
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.functionList().length).toBe(1);
-      expect(component.functionList()[0].key).toBe('CMDL');
     });
 
-    it('should filter out functions whose FunctionCode is not in MidasFunctions', () => {
+    it('should use FunctionName as key fallback when FunctionCode is null', () => {
       mockReportService.getReportTypeDefinition.and.returnValue(of({
         ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
       }));
       mockDocumentViewerService.getDocument.and.returnValue(of({
         Report: { ReportStyle: 0, Parameters: [] },
-        Functions: [
-          { FunctionCode: 'ZZZZZ', FunctionName: 'Unknown Function' },
-          { FunctionCode: 'NOT_REAL', FunctionName: 'Fake Function' },
-        ],
+        Functions: [{ FunctionCode: null, FunctionName: 'Custom Func' }],
       }));
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
-      expect(component.functionList()).toEqual([]);
+      expect(component.functionList()[0].key).toBe('Custom Func');
     });
 
     it('should set empty functionList when Functions is empty', () => {

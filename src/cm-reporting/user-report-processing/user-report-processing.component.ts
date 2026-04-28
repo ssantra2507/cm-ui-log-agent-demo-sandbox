@@ -325,7 +325,7 @@ export class UserReportProcessComponent
             this.currentDocumentFunctions = functions;
             this.functionList.set(
               functions
-                .filter(f => f.FunctionName && f.FunctionCode && (f.FunctionCode in MidasFunctions))
+                .filter(f => f.FunctionName)
                 .map(f => ({ key: f.FunctionCode?.toString() || f.FunctionName, text: f.FunctionName }))
             );
 
