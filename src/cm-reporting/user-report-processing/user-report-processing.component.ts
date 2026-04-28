@@ -18,10 +18,12 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { switchMap, filter, tap, catchError, EMPTY } from 'rxjs';
-import { MidasFunctions, ReporTrackReport, ReporTrackService, UserReportDefn } from 'projects/cm-midas-api';
+import { DictTerm, DocumentViewerService, GetDocumentRequest, MidasFunctions, ReporTrackReport, ReporTrackReportParameter, ReporTrackService, UserReportDefn } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
+import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DocumentListStorageEntity, DocumentListUtility } from 'src/cm-model/document-list-storage-entity';
 import { MidasUser } from 'src/cm-model/user';
@@ -40,6 +42,7 @@ import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-p
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { extReporTrackDocument } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+import { CommonModule } from '@angular/common';
 
 enum ReportType {
   Tabular = 0,
@@ -57,6 +60,7 @@ interface ReportCriteriaForm {
   delimiter: FormControl<string>;
   customDelimiter: FormControl<string>;
   recordSelection: FormControl<boolean>;
+  episodeEntry: FormControl<unknown>;
 }
 
 interface UserReportForm {
@@ -78,7 +82,7 @@ const OUTPUT_OPTIONS_BY_TYPE: Record<string, string[]> = {
 
 @Component({
   selector: 'cm-app-user-report-process',
-  imports: [FormsModule, ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, NgxSpinnerModule, CmCoreModule],
+  imports: [CommonModule,FormsModule, ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, NgxSpinnerModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './user-report-processing.component.html',
   styleUrl: './user-report-processing.component.scss',
@@ -105,6 +109,7 @@ export class UserReportProcessComponent
       delimiter: this.nonNullableFb.control(''),
       customDelimiter: this.nonNullableFb.control(''),
       recordSelection: this.nonNullableFb.control(false),
+      episodeEntry: new FormControl(null, [Validators.required]),
     }),
   });
 
@@ -133,9 +138,18 @@ export class UserReportProcessComponent
   // Multi-text entries for InList/NotInList params without dictionary
   public multiTextEntries: Record<string, string[]> = {};
 
+  // Track which params resolved as dictionary fields
+  private resolvedDictionaryKeys = new Set<string>();
+
+  // Episode selection
+  public selectedEpisodeDisplay = signal('');
+
   // Report definition
+  private currentParameters: ReporTrackReportParameter[] = [];
   private currentReportDefinition: ReporTrackReport | null = null;
   private currentReportTypeInfo: UserReportDefn | null = null;
+
+  private documentViewerService = inject(DocumentViewerService);
 
   public copyright = toSignal(this.cptCopyright$ ?? EMPTY, { initialValue: '' });
 
@@ -200,6 +214,7 @@ export class UserReportProcessComponent
   }
 
   closeForm() {
+    this.patientService.patientLookupDetails.next(null);
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -253,6 +268,7 @@ export class UserReportProcessComponent
           }
         }),
         filter((reportKey) => !!reportKey),
+        tap(() => criteria.recordSelection.setValue(false)),
         switchMap((reportKey) => {
           this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
           return this.reportService.getReportTypeDefinition(reportKey);
@@ -282,6 +298,16 @@ export class UserReportProcessComponent
           const reportTypeName = this.currentReportTypeInfo?.ReportType || '';
           criteria.reportType.setValue(reportTypeName);
           this.filterOutputOptions(reportTypeName);
+
+          if (reportTypeName === 'ReporTrack Document') {
+            criteria.episodeEntry.setValidators([Validators.required]);
+            this.fetchDocumentFunctions(this.currentReportTypeInfo?.ReporTrackName);
+          } else {
+            criteria.episodeEntry.clearValidators();
+            criteria.episodeEntry.setValue(null);
+          }
+          criteria.episodeEntry.updateValueAndValidity();
+
           if (definition) {
             this.currentReportDefinition = definition;
             this.loadSelectionCriteria(definition);
@@ -318,6 +344,19 @@ export class UserReportProcessComponent
       }
       criteria.customDelimiter.updateValueAndValidity();
     });
+
+    this.patientService.patientLookupDetails.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((details) => {
+      if (!details?.OID && !details?.Name) {
+        return;
+      }
+      this.selectedEpisodeDisplay.set(details.Name);
+      criteria.episodeEntry.setValue({
+        patientName: details.Name,
+        patientOID: details.OID,
+        encounterOID: details.SelectedEncounter?.OID,
+        encounterStartDate: details.SelectedEncounter?.StartDate,
+      });
+    });
   }
 
   public onOutputChange(value: string, formControlName: 'report' | 'output' | 'delimiter' | 'customDelimiter'): void {
@@ -326,6 +365,24 @@ export class UserReportProcessComponent
 
   public onDelimiterChange(event: SymplRadioGroupCustomEvent<string>): void {
     this.userReportForm.controls.ReportCreteria.controls.delimiter.setValue(event.detail);
+  }
+
+  public openEpisodeLookup(): void {
+    const cmFunction: CMFunction = {
+      FunctionCode: 'CMDL' as MidasFunctions,
+      ClickAction: 'openPatientLookup',
+      DisplayName: 'Encounter',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
+    };
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(
+      { cmFunction },
+      'patient-lookup-modal'
+    );
+    this.modalService.show(PatientlookupComponent, modalOptions);
   }
 
   public openDocumentDetail(): void {
@@ -367,6 +424,28 @@ export class UserReportProcessComponent
 
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('User_Reports');
+  }
+
+  private fetchDocumentFunctions(reporTrackName: string | undefined): void {
+    if (!reporTrackName) return;
+
+    const request: GetDocumentRequest = {
+      Name: reporTrackName,
+      InquiryMode: false,
+      IncludeReport: true,
+      ReportDisplayed: false,
+    };
+
+    this.documentViewerService.getDocument(request).pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: (document) => {
+        console.log('Document functions:', document?.Functions);
+      },
+      error: (error) => {
+        console.error('Failed to fetch document:', error);
+      },
+    });
   }
 
   public compileReport(): void {
@@ -448,6 +527,69 @@ export class UserReportProcessComponent
     return prompts;
   }
 
+  private buildSelectionCriteriaPayload(): { Parameters: ReporTrackReportParameter[] } {
+    const parameters = this.currentParameters.map(param => {
+      const paramKey = param.OID?.toString() || param.DisplayName;
+      const { PredicateValues, ...rest } = param;
+
+      // Dictionary params: pass OID and Name from selected dict terms
+      if (this.resolvedDictionaryKeys.has(paramKey)) {
+        const dictValue = this.selectionCriteriaModel[paramKey];
+        if (!dictValue) return { ...rest };
+        const dictValues = Array.isArray(dictValue) ? dictValue : [dictValue];
+        const predicateValues: DictTerm[] = dictValues.map((v: DictTerm) => ({
+          OID: v.OID ?? 0, Name: v.Name ?? '', Code: v.Code ?? '',
+        }));
+        return { ...rest, PredicateValues: predicateValues };
+      }
+
+      // Between/NotBetween: two values from _start and _end fields
+      if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
+        const startVal = this.selectionCriteriaModel[`${paramKey}_start`] as string || '';
+        const endVal = this.selectionCriteriaModel[`${paramKey}_end`] as string || '';
+        return {
+          ...rest,
+          PredicateValues: [
+            { OID: 0, Name: startVal },
+            { OID: 0, Name: endVal },
+          ],
+        };
+      }
+
+      // Select fields (InList/NotInList with original PredicateValues options)
+      if ((param.Operator === 'InList' || param.Operator === 'NotInList') && PredicateValues?.length) {
+        const selectValue = this.selectionCriteriaModel[paramKey];
+        if (!selectValue) return { ...rest };
+        const selectedOIDs: number[] = Array.isArray(selectValue) ? selectValue : [selectValue];
+        const predicateValues: DictTerm[] = selectedOIDs.map(oid => {
+          const match = PredicateValues.find(pv => pv.OID === oid);
+          return { OID: match?.OID ?? oid, Name: match?.Name ?? '' };
+        });
+        return { ...rest, PredicateValues: predicateValues };
+      }
+
+      // Multi-text (InList/NotInList without dictionary): comma-separated values with OID 0
+      if (this.parameterProcessor.isMultiTextParam(param)) {
+        const entries = this.multiTextEntries[paramKey] || [];
+        if (!entries.length) return { ...rest };
+        return {
+          ...rest,
+          PredicateValues: [{ OID: 0, Name: entries.join(',') }],
+        };
+      }
+
+      // Single text fields (EqualTo, IsLike, etc.)
+      const modelValue = this.selectionCriteriaModel[paramKey];
+      if (!modelValue) return { ...rest };
+      return {
+        ...rest,
+        PredicateValues: [{ OID: 0, Name: String(modelValue) }],
+      };
+    });
+
+    return { Parameters: parameters };
+  }
+
   private loadSelectionCriteria(reportDef: ReporTrackReport): void {
     const parameters = reportDef.Parameters?.filter((param) => !!param.PromptForValues) || [];
 
@@ -455,6 +597,8 @@ export class UserReportProcessComponent
       this.clearSelectionCriteria();
       return;
     }
+
+    this.currentParameters = parameters;
 
     this.parameterProcessor
       .processParameters(parameters)
@@ -464,6 +608,9 @@ export class UserReportProcessComponent
           this.showSelectionCriteria.set(true);
           this.selectionCriteriaFields.set(fields);
           this.selectionCriteriaModel = {};
+          this.resolvedDictionaryKeys = new Set(
+            fields.filter(f => f.type === 'cm-formly-dictionary').map(f => f.key as string)
+          );
           this.addSelectionCriteriaControls();
         },
         error: (error) => {
@@ -478,6 +625,10 @@ export class UserReportProcessComponent
     this.selectionCriteriaFields.set([]);
     this.selectionCriteriaModel = {};
     this.multiTextEntries = {};
+    this.currentParameters = [];
+    this.resolvedDictionaryKeys.clear();
+    this.currentReportTypeInfo = null;
+    this.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false);
     this.removeSelectionCriteriaControls();
   }
 
@@ -508,6 +659,7 @@ export class UserReportProcessComponent
       'delimiter',
       'customDelimiter',
       'recordSelection',
+      'episodeEntry',
     ];
 
     Object.keys(criteriaGroup.controls).forEach((key) => {
