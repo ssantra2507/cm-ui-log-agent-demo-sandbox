@@ -354,7 +354,7 @@ export class ProfileDetailsComponent
     const seenIndicatorOIDs = new Set<number>();
 
     indicators.forEach((ind: SmarTrackCompileIndicator) => {
-      const indicatorName = ind.LabelText || ind.Indicator?.Name || '';
+      const indicatorName = ind.Indicator?.Name || '';
 
       // Empty line from API → render as a blank spacer row
       if (!indicatorName.trim() && !ind.SubHeading) {
@@ -490,6 +490,8 @@ export class ProfileDetailsComponent
       }
       row.isFirstFacilityInBlock = true;
       row.facilityRowSpan = span;
+      const centerOffset = Math.floor((span - 1) / 2);
+      rows[i + centerOffset].showFacilityName = true;
       i += span;
     }
   }
@@ -709,7 +711,7 @@ export class ProfileDetailsComponent
     if (!rows.length || !columns.length) return;
 
     const exportData = rows
-      .filter((r) => !r.isSubHeading && !r.isSpacer)
+      .filter((r) => !r.isSubHeading && !r.isSpacer && !r.isLabelTextRow)
       .map((row) => {
         const obj: Record<string, string> = { Indicator: row.indicator };
         if (this.showFacilityColumn()) {
@@ -743,7 +745,7 @@ export class ProfileDetailsComponent
     const header = headerParts.join('\t');
 
     const dataRows = rows
-      .filter((r) => !r.isSubHeading && !r.isSpacer)
+      .filter((r) => !r.isSubHeading && !r.isSpacer && !r.isLabelTextRow)
       .map((row) => {
         const parts = [row.indicator];
         if (this.showFacilityColumn()) {
