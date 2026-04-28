@@ -45,11 +45,12 @@
   &::after {
     content: '';
     position: absolute;
-    top: -3px;
-    right: -4px;
-    width: 8px;
-    height: 8px;
-    background-color: var(--alloy-comp-color-action-tertiarycta-text-default);
+    top: -6px;
+    right: -8px;
+    width: 10px;
+    height: 10px;
+    background-color: var(--alloy-alias-color-status-info-midtone);
+    border: 1px solid var(--alloy-alias-color-border-dark);
     border-radius: 50%;
   }
 }

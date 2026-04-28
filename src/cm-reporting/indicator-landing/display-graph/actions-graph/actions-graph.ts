@@ -340,15 +340,22 @@ export class ActionsGraphComponent implements OnChanges {
       }
     }
 
-    if (this.exportNote) {
-      csvData.push({});
-      const noteText = this.exportNote.replace(/[\r\n]+/g, ' ').trim();
-      csvData.push({ col0: `Note: ${noteText}` });
-    }
-
     // Use Utilities.exportToExcelFile for Excel export with bold headers
     const filename = `Book${ActionsGraphComponent.getNextBookNumber()}.xlsx`;
-    Utilities.exportToExcelFile(csvData, filename, boldRows);
+
+    if (this.exportNote) {
+      const noteRowIndex = csvData.length + 1; // +1 for empty row
+      csvData.push({});
+      csvData.push({ col0: `Note:\n${this.exportNote}` });
+
+      Utilities.exportToExcelFile(csvData, filename, boldRows, (worksheet) => {
+        const noteCell = worksheet.getCell(`A${noteRowIndex + 1}`);
+        noteCell.alignment = { wrapText: true, vertical: 'top', horizontal: 'left' };
+      });
+    } else {
+      Utilities.exportToExcelFile(csvData, filename, boldRows);
+    }
+
     this.toastService.genericToast(
       'Download complete',
       `${filename} was downloaded successfully.`,
