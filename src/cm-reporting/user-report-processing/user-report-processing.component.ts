@@ -58,6 +58,7 @@ interface EpisodeEntry {
   patientOID: number;
   encounterOID?: number;
   encounterStartDate?: string;
+  episodeOID?: number;
 }
 
 interface ReportCriteriaForm {
@@ -410,9 +411,10 @@ export class UserReportProcessComponent
         patientOID: details.OID,
         encounterOID: details.SelectedEncounter?.OID,
         encounterStartDate: details.SelectedEncounter?.StartDate,
+        episodeOID: details.SelectedEpisodeOID ?? 0,
       };
       const isDuplicate = this.selectedEpisodes().some(
-        e => e.patientOID === entry.patientOID && e.encounterOID === entry.encounterOID
+        e => e.patientOID === entry.patientOID && e.encounterOID === entry.encounterOID && e.episodeOID === entry.episodeOID
       );
       if (!isDuplicate) {
         this.selectedEpisodes.update(list => [...list, entry]);
@@ -430,9 +432,11 @@ export class UserReportProcessComponent
   }
 
   public openEpisodeLookup(): void {
+    const selectedFunction = this.userReportForm.controls.ReportCreteria.controls.documentFunction.value;
+    const functionCode = (selectedFunction || 'CMDL') as MidasFunctions;
     const cmFunction: CMFunction = {
-      FunctionCode: 'CMDL' as MidasFunctions,
-      ClickAction: 'openPatientLookup',
+      FunctionCode: functionCode,
+      ClickAction: 'reportEpisodeLookup',
       DisplayName: 'Encounter',
       LookupOptions: {
         FormLevel: 'Encounter',

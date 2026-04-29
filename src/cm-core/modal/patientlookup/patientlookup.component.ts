@@ -513,7 +513,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.opening = false;
     this.patientservice.patientLookupDetails.next({
       ...this.selectedPatient,
-      SelectedEncounter: this.selectedEncounter
+      SelectedEncounter: this.selectedEncounter,
     });
   }
 
@@ -2351,6 +2351,15 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           )
           .subscribe(
             (response) => {
+              if (this.cmFunction?.ClickAction === 'reportEpisodeLookup') {
+                if (response.Episodes?.length > 0) {
+                  this.openEpisodeSelection(response);
+                } else {
+                  this.toastService.genericToast('No episode available for this patient/encounter', '', 'warning');
+                  this.opening = false;
+                }
+                return;
+              }
               if (response.Episodes) {
                 // direct user to appropriate episode select modal if any episodes are available, given sub-level securities
                 //  otherwise, skip selection screen and open form
@@ -2555,7 +2564,18 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
       finishedSubscriber.unsubscribe();
       if (episodeModal.content.formResult) {
-        if (episodeModal.content.formResult === 'NEW') {
+        if (this.cmFunction?.ClickAction === 'reportEpisodeLookup') {
+          const episodeOID = typeof episodeModal.content.formResult !== 'string'
+            ? episodeModal.content.formResult?.OID ?? 0
+            : 0;
+          this.close();
+          this.opening = false;
+          this.patientservice.patientLookupDetails.next({
+            ...this.selectedPatient,
+            SelectedEncounter: this.selectedEncounter,
+            SelectedEpisodeOID: episodeOID ?? 0,
+          });
+        } else if (episodeModal.content.formResult === 'NEW') {
           let encounterOID = 0;
           if (this.selectedEncounter?.OID) {
             encounterOID = this.selectedEncounter.OID;

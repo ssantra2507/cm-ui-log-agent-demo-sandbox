@@ -21,6 +21,7 @@ Name?: string;
     OID?: number;
     Encounters?: Array<PatLUResultsEncounter>;
     SelectedEncounter?: PatLUResultsEncounter;
+    SelectedEpisodeOID?: number;
 }
 
 interface PatientDemographics extends PatDemographics {

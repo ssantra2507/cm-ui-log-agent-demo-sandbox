@@ -761,6 +761,7 @@ fdescribe('UserReportProcessComponent', () => {
         OID: 100,
         Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 500,
       });
       expect(component.selectedEpisodes().length).toBe(1);
       expect(component.selectedEpisodes()[0]).toEqual({
@@ -768,6 +769,7 @@ fdescribe('UserReportProcessComponent', () => {
         patientOID: 100,
         encounterOID: 200,
         encounterStartDate: '2026-01-01',
+        episodeOID: 500,
       });
     });
 
@@ -775,34 +777,54 @@ fdescribe('UserReportProcessComponent', () => {
       patientLookupSubject.next({
         OID: 100, Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 500,
       });
       patientLookupSubject.next({
         OID: 101, Name: 'Doe, Jane',
         SelectedEncounter: { OID: 300, StartDate: '2026-02-01' },
+        SelectedEpisodeOID: 600,
       });
       expect(component.selectedEpisodes().length).toBe(2);
     });
 
-    it('should prevent duplicate episodes by patientOID + encounterOID', () => {
+    it('should prevent duplicate episodes by patientOID + encounterOID + episodeOID', () => {
       patientLookupSubject.next({
         OID: 100, Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 500,
       });
       patientLookupSubject.next({
         OID: 100, Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 500,
       });
       expect(component.selectedEpisodes().length).toBe(1);
+    });
+
+    it('should allow same patient and encounter with different episodeOIDs', () => {
+      patientLookupSubject.next({
+        OID: 100, Name: 'Smith, John',
+        SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 500,
+      });
+      patientLookupSubject.next({
+        OID: 100, Name: 'Smith, John',
+        SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 501,
+      });
+      expect(component.selectedEpisodes().length).toBe(2);
     });
 
     it('should allow same patient with different encounters', () => {
       patientLookupSubject.next({
         OID: 100, Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 500,
       });
       patientLookupSubject.next({
         OID: 100, Name: 'Smith, John',
         SelectedEncounter: { OID: 201, StartDate: '2026-03-01' },
+        SelectedEpisodeOID: 600,
       });
       expect(component.selectedEpisodes().length).toBe(2);
     });
@@ -811,6 +833,7 @@ fdescribe('UserReportProcessComponent', () => {
       patientLookupSubject.next({
         OID: 100, Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 500,
       });
       const ctrl = component.userReportForm.controls.ReportCreteria.controls.episodeEntry;
       expect(ctrl.value).toEqual(component.selectedEpisodes());
@@ -826,11 +849,11 @@ fdescribe('UserReportProcessComponent', () => {
       expect(component.selectedEpisodes()).toEqual([]);
     });
 
-    it('should handle details with OID but no SelectedEncounter', () => {
+    it('should handle details with OID but no SelectedEncounter or SelectedEpisodeOID', () => {
       patientLookupSubject.next({ OID: 50, Name: 'Doe, Jane' });
       expect(component.selectedEpisodes().length).toBe(1);
       expect(component.selectedEpisodes()[0]).toEqual(
-        jasmine.objectContaining({ patientOID: 50, encounterOID: undefined })
+        jasmine.objectContaining({ patientOID: 50, encounterOID: undefined, episodeOID: undefined })
       );
     });
   });
@@ -890,10 +913,10 @@ fdescribe('UserReportProcessComponent', () => {
       expect(modalArgs[1].initialState.cmFunction.FunctionCode).toBe('CMDL');
     });
 
-    it('should pass ClickAction as openPatientLookup', () => {
+    it('should pass ClickAction as reportEpisodeLookup', () => {
       component.openEpisodeLookup();
       const modalArgs = mockModalService.show.calls.mostRecent().args;
-      expect(modalArgs[1].initialState.cmFunction.ClickAction).toBe('openPatientLookup');
+      expect(modalArgs[1].initialState.cmFunction.ClickAction).toBe('reportEpisodeLookup');
     });
 
     it('should pass LookupOptions with FormLevel Encounter', () => {
@@ -1268,10 +1291,10 @@ fdescribe('UserReportProcessComponent', () => {
       expect(storedData.FunctionCode).toBeUndefined();
     });
 
-    it('should include Episodes when selectedEpisodes has entries', () => {
+    it('should include Episodes with episodeOID when selectedEpisodes has entries', () => {
       makeFormValid();
       component.selectedEpisodes.set([
-        { patientName: 'Smith', patientOID: 100, encounterOID: 200 },
+        { patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 500 },
       ]);
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
@@ -1279,6 +1302,8 @@ fdescribe('UserReportProcessComponent', () => {
       const storedData = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
       expect(storedData.Episodes.length).toBe(1);
       expect(storedData.Episodes[0].patientOID).toBe(100);
+      expect(storedData.Episodes[0].encounterOID).toBe(200);
+      expect(storedData.Episodes[0].episodeOID).toBe(500);
     });
 
     it('should NOT include Episodes when selectedEpisodes is empty', () => {
