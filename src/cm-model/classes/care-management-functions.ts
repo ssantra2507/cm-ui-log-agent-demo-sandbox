@@ -27,7 +27,8 @@ export class CMFunction {
     | 'openRemoteDataEntryParameterLookup'
     | 'openDefaultRouteFunction'
     | 'routerLink'
-    | 'reportEpisodeLookup';
+    | 'reportEpisodeLookup'
+    | 'reportEncounterLookup';
   ActionArgs?: string[];
   DisplayName?: string;
   SubMenus?: CMFunction[];

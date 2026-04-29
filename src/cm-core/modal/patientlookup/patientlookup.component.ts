@@ -490,20 +490,24 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.cmFunction.FunctionCode = this.inquiryFunctionCode;
         }
       }
-      switch (this.cmFunction.FunctionCode) {
-        case 'REG':
-        case 'REGI':
-          this.openPatientRegistration();
-          break;
-        case 'NAV':
-          this.openPatientExplorer();
-          break;
-          case 'CMDL':
-            this.openPatientLookupDocumentUtility();
+      if (this.cmFunction?.ClickAction === 'reportEncounterLookup') {
+        this.openPatientLookupDocumentUtility();
+      } else {
+        switch (this.cmFunction.FunctionCode) {
+          case 'REG':
+          case 'REGI':
+            this.openPatientRegistration();
             break;
-        default:
-          this.openEncounterOrFocus(false, this.hasEntryAccess, this.hasInquiryAccess);
-          break;
+          case 'NAV':
+            this.openPatientExplorer();
+            break;
+            case 'CMDL':
+              this.openPatientLookupDocumentUtility();
+              break;
+          default:
+            this.openEncounterOrFocus(false, this.hasEntryAccess, this.hasInquiryAccess);
+            break;
+        }
       }
     }
   }
@@ -890,10 +894,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.setCurrentEncounters();
 
           if (selEncounter) {
-            for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters.length; iEnc++) {
-              if (this.selectedPatient.Encounters[iEnc]?.OID === this.currentPatient.Info.EncounterOID) {
-                this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
-                this.openEncounterOrFocus(false, this.hasEntryAccess, this.hasInquiryAccess);
+            if (this.cmFunction?.ClickAction === 'reportEncounterLookup' || this.cmFunction?.ClickAction === 'reportEpisodeLookup') {
+              this.selectRecentPatient(this.selectedPatient);
+            } else {
+              for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters.length; iEnc++) {
+                if (this.selectedPatient.Encounters[iEnc]?.OID === this.currentPatient.Info.EncounterOID) {
+                  this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
+                  this.openEncounterOrFocus(false, this.hasEntryAccess, this.hasInquiryAccess);
+                }
               }
             }
           } else {
@@ -1397,24 +1405,15 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
         let encOpened = false;
         if (this.selectedRecent?.EncOID && this.selectedPatient?.Encounters?.length) {
-
           for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters?.length; iEnc++) {
             if (this.selectedPatient.Encounters[iEnc].OID === this.selectedRecent.EncOID) {
               this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
-              if (this.functionCode === 'CMDL') {
-                // For Document List Utility, emit the details and close modal
-                // The documentlist-utility component will handle the update via subscription
-                this.patientservice.patientLookupDetails.next({
-                  ...this.selectedPatient,
-                  SelectedEncounter: this.selectedEncounter,
-                });
-                this.close();
-                this.opening = false;
+              if (this.functionCode === 'CMDL' || this.cmFunction?.ClickAction === 'reportEncounterLookup') {
+                this.openPatientLookupDocumentUtility();
               } else {
                 this.openEncounterOrFocus(true, this.hasEntryAccess, this.hasInquiryAccess);
               }
               encOpened = true;
-
             }
           }
         }

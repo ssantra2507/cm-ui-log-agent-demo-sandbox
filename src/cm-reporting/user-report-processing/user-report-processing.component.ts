@@ -23,7 +23,7 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
-import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { CareManagementFunctions, CMFunction, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DocumentListStorageEntity, DocumentListUtility } from 'src/cm-model/document-list-storage-entity';
 import { MidasUser } from 'src/cm-model/user';
@@ -164,6 +164,7 @@ export class UserReportProcessComponent
   private currentReportTypeInfo: UserReportDefn | null = null;
   private currentDocumentFunctions: ReporTrackDocumentFunction[] = [];
 
+  private cmFunctions = new CareManagementFunctions();
   private documentViewerService = inject(DocumentViewerService);
 
   public copyright = toSignal(this.cptCopyright$ ?? EMPTY, { initialValue: '' });
@@ -285,6 +286,9 @@ export class UserReportProcessComponent
         filter((reportKey) => !!reportKey),
         tap(() => {
           criteria.recordSelection.setValue(false);
+          criteria.documentFunction.setValue('');
+          criteria.episodeEntry.setValue(null);
+          this.selectedEpisodes.set([]);
           this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
         }),
         switchMap((reportKey) => {
@@ -332,12 +336,7 @@ export class UserReportProcessComponent
 
             const hasParams = !!definition?.Parameters?.some(p => p.PromptForValues);
             this.hasDocumentSelectionCriteria.set(hasParams);
-            if (hasParams) {
-              criteria.episodeEntry.setValidators([Validators.required]);
-            } else {
-              criteria.episodeEntry.clearValidators();
-              criteria.episodeEntry.setValue(null, { emitModelToViewChange: false });
-            }
+            criteria.episodeEntry.setValidators([Validators.required]);
           } else {
             criteria.episodeEntry.clearValidators();
             criteria.episodeEntry.setValue(null, { emitModelToViewChange: false });
@@ -386,6 +385,11 @@ export class UserReportProcessComponent
       criteria.customDelimiter.updateValueAndValidity();
     });
 
+    criteria.documentFunction.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.selectedEpisodes.set([]);
+      criteria.episodeEntry.setValue(null);
+    });
+
     criteria.recordSelection.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((checked) => {
       if (checked && this.currentReportDefinition) {
         if (this.cachedSelectionCriteriaFields) {
@@ -406,6 +410,7 @@ export class UserReportProcessComponent
       if (!details?.OID && !details?.Name) {
         return;
       }
+      console.log('patientLookupDetails', details);
       const entry: EpisodeEntry = {
         patientName: details.Name,
         patientOID: details.OID,
@@ -434,9 +439,11 @@ export class UserReportProcessComponent
   public openEpisodeLookup(): void {
     const selectedFunction = this.userReportForm.controls.ReportCreteria.controls.documentFunction.value;
     const functionCode = (selectedFunction || 'CMDL') as MidasFunctions;
+    const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
+    const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
     const cmFunction: CMFunction = {
       FunctionCode: functionCode,
-      ClickAction: 'reportEpisodeLookup',
+      ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
       DisplayName: 'Encounter',
       LookupOptions: {
         FormLevel: 'Encounter',
@@ -534,6 +541,7 @@ export class UserReportProcessComponent
       ...(documentFunction && { FunctionCode: documentFunction }),
       ...(episodes.length > 0 && { Episodes: episodes }),
     };
+    console.log('compileData', compileData);
     localStorage.setItem('report-compile-data', JSON.stringify(compileData));
 
     const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));

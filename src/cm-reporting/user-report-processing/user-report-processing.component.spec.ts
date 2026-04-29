@@ -613,7 +613,7 @@ fdescribe('UserReportProcessComponent', () => {
       expect(ctrl.hasError('required')).toBeTrue();
     });
 
-    it('should clear episodeEntry validators for ReporTrack Document without promptable params', () => {
+    it('should set episodeEntry required for ReporTrack Document even without promptable params', () => {
       mockReportService.getReportTypeDefinition.and.returnValue(of({
         ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
       }));
@@ -624,7 +624,8 @@ fdescribe('UserReportProcessComponent', () => {
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       const ctrl = component.userReportForm.controls.ReportCreteria.controls.episodeEntry;
       ctrl.setValue(null);
-      expect(ctrl.hasError('required')).toBeFalse();
+      ctrl.markAsTouched();
+      expect(ctrl.hasError('required')).toBeTrue();
     });
 
     it('should clear episodeEntry validators when reportType is not ReporTrack Document', () => {
