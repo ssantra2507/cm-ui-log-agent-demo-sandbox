@@ -990,8 +990,6 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           const fileNumber = docNumber - 1;
           if (fileNumber >= 0 && fileNumber < this.files.length) {
             filePaths.push(this.files[fileNumber]);
-          } else {
-            console.warn(`Invalid document number: ${docNumber}. Skipping.`);
           }
         }
       } else {
