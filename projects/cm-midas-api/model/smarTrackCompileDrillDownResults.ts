@@ -19,4 +19,6 @@ export interface SmarTrackCompileDrillDownResults {
     OverDrillDownLimit?: boolean;
     Module?: string;
     NonPatients?: Array<SmarTrackCompileNonPatient>;
+    PageCountEncounters?: number;
+    PageCountNonPatients?: number;
 }

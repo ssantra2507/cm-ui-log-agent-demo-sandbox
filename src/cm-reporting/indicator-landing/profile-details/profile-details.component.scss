@@ -3,7 +3,8 @@
 }
 
 .form-indicator {
-  border: 1px solid var(--Border-subtle, #c0c7cf);
+  border-top: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
+  border-left: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
 }
 
 /* ── Header bar: dropdown + toolbar ───────────────────────────────────────── */
@@ -21,41 +22,10 @@
   margin-left: -18px;
 }
 
-.dropdown-section {
-  display: flex;
-  align-items: flex-end;
-  gap: 24px;
-  flex-wrap: wrap;
-}
-
 .dropdown-group {
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-
-.dropdown-select {
-  min-width: 200px;
-  max-width: 280px;
-  font-size: 0.8125rem;
-  padding: 4px 8px;
-  border: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
-  border-radius: 4px;
-  background: var(--alloy-alias-color-background-light, #fff);
-  height: 32px;
-}
-
-.provider-defaults {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  font-size: 0.8125rem;
-  white-space: nowrap;
-}
-
-.default-label {
-  color: var(--alloy-alias-color-text-subtle, #5a6370);
-  font-weight: var(--alloy-alias-type-supportlabelmd-weight, 500);
 }
 
 .toolbar-section {
@@ -71,7 +41,6 @@
 
   .help-action {
     position: absolute;
-    top: 0;
     right: 0;
     z-index: 1000;
   }
@@ -82,6 +51,11 @@
   display: flex;
   align-items: center;
   gap: 6px;
+
+  sympl-quick-menu {
+    position: relative;
+    z-index: 1000;
+  }
 }
 
 .indicator-name {
@@ -95,18 +69,25 @@
 .profile-table {
   .p-datatable-table {
     width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
   }
 
-  /* Sticky header within the scroll container */
-  .p-datatable-scrollable-table > .p-datatable-thead {
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 1;
+  > .p-datatable-wrapper {
+    overflow: auto !important;
+  }
+
+  /* Frozen header cell: z-index above thead(2) and frozen body cells(1) for dual-axis scroll */
+  .p-datatable-thead > tr > th.p-frozen-column {
+    z-index: 3 !important;
   }
 
   .p-datatable-thead > tr > th {
-    padding: 8px 12px;
+    padding: 0.6rem 0.7rem;
     white-space: nowrap;
+    border: none;
+    border-right: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
+    border-bottom: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
   }
 
   /* Hide PrimeNG default sort icon — using custom Symplr icons */
@@ -116,49 +97,93 @@
 
   /* ── Body rows ── */
   .p-datatable-tbody > tr {
-    border-width: 0 0 1px 0;
-    border-style: solid;
-    border-color: var(--alloy-comp-color-table-border-default, #e9ecf2);
+    border: none !important;
+    position: relative;
   }
 
-  /* ── Body cells ── */
+  /* Raise the row above siblings when quick-menu is open so dropdown isn't clipped */
+  .p-datatable-tbody > tr:focus-within {
+    z-index: 2;
+  }
+
+  /* ── Body cells — right + bottom border only; top + left provided by table outer border / adjacent cells ── */
   .p-datatable-tbody > tr > td {
     padding: 8px 12px;
     font-size: 0.8125rem;
     border: none;
-  }
-
-  /* ── Row hover ── */
-  .p-datatable-tbody > tr:hover:not(.subheading-row) {
-    background: var(--alloy-comp-color-table-background-light, #f5f8fc);
+    border-right: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
+    border-bottom: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
   }
 }
 
 /* ── Column widths ── */
 
-/* Indicator column */
+/* Indicator column — frozen via pFrozenColumn; fixed width for deterministic facility offset */
 .profile-table .indicator-col {
-  min-width: 280px;
-  width: 25%;
+  width: 282px;
+  min-width: 282px;
+  max-width: 282px;
 }
 
-/* Facility column */
+/* Facility column — frozen via CSS sticky (only one pFrozenColumn allowed per row) */
 .profile-table .facility-col {
   min-width: 150px;
   max-width: 200px;
+  position: sticky !important;
+  left: 282px;
 }
 
-/* Rowspan indicator cells align to top */
-.profile-table .p-datatable-tbody .indicator-col[rowspan] {
+.profile-table .p-datatable-thead > tr > th.facility-col {
+  z-index: 3 !important;
+}
+
+.profile-table .p-datatable-tbody > tr > td.indicator-col,
+.profile-table .p-datatable-tbody > tr > td.facility-col {
+  background: var(--alloy-alias-color-background-light, #fff);
+}
+
+/* Remove stacking context from frozen body cells so quick-menu dropdown can escape above subsequent rows */
+.profile-table .p-datatable-tbody > tr > td.p-frozen-column {
+  z-index: auto !important;
+}
+
+/* Raise frozen/sticky cells on hover so tooltip is not covered by adjacent sticky columns */
+.profile-table .p-datatable-tbody > tr > td.indicator-col:hover,
+.profile-table .p-datatable-tbody > tr > td.facility-col:hover {
+  z-index: 4 !important;
+}
+
+.profile-table .p-datatable-tbody > tr:hover:not(.subheading-row) > td.indicator-col,
+.profile-table .p-datatable-tbody > tr:hover:not(.subheading-row) > td.facility-col {
+  background: var(--alloy-comp-color-table-background-light, #f5f8fc);
+}
+
+/* Visually merge grouped frozen cells to simulate rowspan */
+.profile-table .p-datatable-tbody > tr > td.facility-group-first {
   vertical-align: top;
 }
 
+/* Hide bottom border on facility cells only when the next row continues the same facility block */
+.profile-table .p-datatable-tbody > tr:has(+ tr > td.facility-group-middle) > td.facility-group-first,
+.profile-table .p-datatable-tbody > tr:has(+ tr > td.facility-group-middle) > td.facility-group-middle {
+  border-bottom-color: transparent !important;
+}
+
 /* Overflow only on body cells, not headers */
-.profile-table .p-datatable-tbody .indicator-col,
-.profile-table .p-datatable-tbody .facility-col {
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* indicator-col: text truncation handled by inner .indicator-name; no overflow:hidden so quick-menu is visible */
+.profile-table .p-datatable-tbody .indicator-col {
   white-space: nowrap;
+}
+
+.profile-table .p-datatable-tbody .facility-col {
+  white-space: nowrap;
+  overflow: visible;
+
+  .facility-name {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 /* Value / month columns — right-align body cells only, headers stay left */
@@ -170,6 +195,13 @@
   text-align: right;
   white-space: nowrap;
   padding-right: 1rem;
+  cursor: pointer;
+}
+
+/* ── Group separator: thicker border on the last row before a new indicator group and on the very last row ── */
+.profile-table .p-datatable-tbody > tr:has(+ tr.group-first) > td,
+.profile-table .p-datatable-tbody > tr:last-child > td {
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf) !important;
 }
 
 /* ── Section sub-heading rows ("Risk summary", "Patient relations summary") ── */
@@ -184,7 +216,7 @@
 
 /* ── Spacer / empty rows from backend ── */
 .profile-table .spacer-row td {
-  border-bottom: none;
+  border-bottom-color: transparent;
 }
 
 /* ── Child / indented rows ── */
@@ -197,10 +229,6 @@
   background: var(--alloy-comp-color-table-background-light, #f5f8fc);
   text-decoration: underline;
   font-weight: 600;
-  cursor: pointer;
-}
-
-.profile-table .p-datatable-tbody .value-col {
   cursor: pointer;
 }
 

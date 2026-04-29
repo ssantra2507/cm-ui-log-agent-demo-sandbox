@@ -975,6 +975,7 @@ export class CommentComponent
   public onInput() {
     this.maximumCharacters(-1);
     this.commonProperties?.inlineError?.next(this.commentForm?.get('NewComment')?.status === 'INVALID' ? true : false);
+    this.uiControlService.onUIControlValueChange('NewComments',this.commentForm?.get('NewComment')?.status);
   }
 
   /**

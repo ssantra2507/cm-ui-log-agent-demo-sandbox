@@ -650,80 +650,86 @@ export class IndicatorLandingComponent
       ? this.indicatorService.smarTrackCompileIndicatorsGet(profileOID)
       : of({ Indicators: [], TargetValue: false } as SmarTrackCompileIndicators);
 
-    const storedCrossTabs = this.sidebarService.crossTabDetails.getValue()?.crossTabs;
-    const crossTabs: SmarTrackCompileCrossTabs | undefined =
-      storedCrossTabs?.length ? { CrossTabs: storedCrossTabs } : undefined;
+    const editedCrossTabs = this.crosstabSidebarComponent?.isDataReady
+      ? this.crosstabSidebarComponent.getSelectedCrossTabsForAPI()
+      : this.sidebarService.crossTabDetails.getValue()?.crossTabs;
+    const crossTabs: SmarTrackCompileCrossTabs = editedCrossTabs?.length ? { CrossTabs: editedCrossTabs } : undefined;
 
-    this.subSink.sink = indicators$.pipe(
-      switchMap((indicators) =>
-        this.fetchProfileTypeData(profileType, profile, indicators, facilitiesPayload).pipe(
-          map((typeResult) => ({ indicators, facilitiesPayload, ...typeResult }))
+    this.subSink.sink = indicators$
+      .pipe(
+        switchMap((indicators) =>
+          this.fetchProfileTypeData(profileType, profile, indicators, facilitiesPayload).pipe(
+            map((typeResult) => ({ indicators, facilitiesPayload, ...typeResult }))
+          )
         )
       )
-    ).subscribe({
-      next: (result) => {
-        const { indicators, typeItems, providerDefaults, defaultService, defaultSpecialty } = result;
+      .subscribe({
+        next: (result) => {
+          const { indicators, typeItems, providerDefaults, defaultService, defaultSpecialty } = result;
 
-        if (typeItems === null) {
-          const typeLabel = this.profileTypeMap[profileType]?.toLowerCase() || profileType.toLowerCase();
-          this.toastService.genericToast(
-            'No data to display',
-            `There is no ${typeLabel} data to display for the selected criteria.`,
-            'warning'
-          );
-          return;
-        }
+          if (typeItems === null) {
+            const typeLabel = profileType.toLowerCase();
+            this.toastService.genericToast(
+              'No data to display',
+              `There is no ${typeLabel} data to display for the selected criteria.`,
+              'warning'
+            );
+            return;
+          }
 
-        const payload: SmarTrackCompileInput = {
-          StartDate: profile.startMonth,
-          EndDate: profile.endMonth,
-          Trend: profile.trend,
-          ByFiscalYear: profile.referenceByFiscalYear,
-          NoofComparisonPeriods: profile.numberOfComparisonYears || 0,
-          ProfileType: this.profileTypeMap[profileType] || SmarTrackCompileProfileType.Total,
-          Profile: { OID: profileOID, Name: profile.profile?.Name, Code: profile.profile?.Code },
-          Facilities: facilitiesPayload,
-          Indicators: indicators,
-          CrossTabs: crossTabs,
-          CurrentTypeOID: 0,
-          PrintServiceComparison: false,
-          PrintSpecialtyComparison: false,
-        };
+          const payload: SmarTrackCompileInput = {
+            StartDate: profile.startMonth,
+            EndDate: profile.endMonth,
+            Trend: profile.trend,
+            ByFiscalYear: profile.referenceByFiscalYear,
+            NoofComparisonPeriods: profile.numberOfComparisonYears || 0,
+            ProfileType: this.profileTypeMap[profileType] || SmarTrackCompileProfileType.Total,
+            Profile: { OID: profileOID, Name: profile.profile?.Name, Code: profile.profile?.Code },
+            Facilities: facilitiesPayload,
+            Indicators: indicators,
+            CrossTabs: crossTabs,
+            CurrentTypeOID: 0,
+            PrintServiceComparison: false,
+            PrintSpecialtyComparison: false,
+          };
 
-        const dropdownItems = typeItems?.length ? typeItems : this.extractDropdownItemsFromForm(profileType, profile);
-        const dropdownLabelMap: Record<string, string> = {
-          Service: 'Service', Specialty: 'Specialty', Provider: 'Provider', 'Provider Group': 'Provider group',
-        };
+          const dropdownItems = typeItems?.length ? typeItems : this.extractDropdownItemsFromForm(profileType, profile);
+          const dropdownLabelMap: Record<string, string> = {
+            Service: 'Service',
+            Specialty: 'Specialty',
+            Provider: 'Provider',
+            'Provider Group': 'Provider group',
+          };
 
-        const viewContext: ProfileViewContext = {
-          profileType: this.profileTypeMap[profileType] || SmarTrackCompileProfileType.Total,
-          dropdownItems,
-          dropdownLabel: dropdownLabelMap[profileType] || '',
-          providerDefaults,
-          defaultService,
-          defaultSpecialty,
-        };
+          const viewContext: ProfileViewContext = {
+            profileType: this.profileTypeMap[profileType] || SmarTrackCompileProfileType.Total,
+            dropdownItems,
+            dropdownLabel: dropdownLabelMap[profileType] || '',
+            providerDefaults,
+            defaultService,
+            defaultSpecialty,
+          };
 
-        if (viewContext.dropdownItems.length > 0) {
-          payload.CurrentTypeOID = viewContext.dropdownItems[0].OID;
-        }
+          if (viewContext.dropdownItems.length > 0) {
+            payload.CurrentTypeOID = viewContext.dropdownItems[0].OID;
+          }
 
-        const ts = Date.now();
-        const pillParams: PillParameter = {
-          Name: 'Profile',
-          Description: profile.profile?.Name || '',
-          Route: `/reporting/display-profile/${this.functionCode}/${profileOID || 0}/${ts}`,
-          componentKey: `INDICATOR_PROFILE|${profileOID || 0}|${ts}`,
-        };
+          const ts = Date.now();
+          const pillParams: PillParameter = {
+            Name: 'Profile',
+            Description: profile.profile?.Name || '',
+            Route: `/reporting/display-profile/${this.functionCode}/${profileOID || 0}/${ts}`,
+            componentKey: `INDICATOR_PROFILE|${profileOID || 0}|${ts}`,
+          };
 
-        this.saveDataToSessionStorage();
-        this.getOrInitializePill(pillParams);
-        this.router.navigate([pillParams.Route], { state: { navParams: { payload, viewContext } } });
-      },
-      error: () => {
-        this.toastService.genericToast('Error', 'Failed to load profile data.', 'error');
-      },
-    });
+          this.saveDataToSessionStorage();
+          this.getOrInitializePill(pillParams);
+          this.router.navigate([pillParams.Route], { state: { navParams: { payload, viewContext } } });
+        },
+        error: () => {
+          this.toastService.genericToast('Error', 'Failed to load profile data.', 'error');
+        },
+      });
   }
 
   dictionaryRequiredValidator(dictKey: string) {
@@ -1092,9 +1098,14 @@ export class IndicatorLandingComponent
     if (profile.selectAllServicesCheckBox && profileType === 'Service') {
       return this.indicatorService.smarTrackCompileAllServicesGet(dateAndIndicators).pipe(
         map((res) => ({
-          typeItems: res?.AllServices && !res?.Services?.length
-            ? null
-            : res?.Services?.map((s) => ({ OID: Number(s.Service?.OID), Name: String(s.Service?.Name), Code: String(s.ServiceCode || '') })),
+          typeItems:
+            res?.AllServices && !res?.Services?.length
+              ? null
+              : res?.Services?.map((s) => ({
+                  OID: Number(s.Service?.OID),
+                  Name: String(s.Service?.Name),
+                  Code: String(s.ServiceCode || ''),
+                })),
         }))
       );
     }
@@ -1102,9 +1113,14 @@ export class IndicatorLandingComponent
     if (profile.selectAllSpecialitiesCheckBox && profileType === 'Specialty') {
       return this.indicatorService.smarTrackCompileAllSpecialtiesGet(dateAndIndicators).pipe(
         map((res) => ({
-          typeItems: res?.AllSpecialties && !res?.Specialties?.length
-            ? null
-            : res?.Specialties?.map((s) => ({ OID: Number(s.Specialty?.OID), Name: String(s.Specialty?.Name), Code: String(s.SpecialtyCode || '') })),
+          typeItems:
+            res?.AllSpecialties && !res?.Specialties?.length
+              ? null
+              : res?.Specialties?.map((s) => ({
+                  OID: Number(s.Specialty?.OID),
+                  Name: String(s.Specialty?.Name),
+                  Code: String(s.SpecialtyCode || ''),
+                })),
         }))
       );
     }
@@ -1116,51 +1132,68 @@ export class IndicatorLandingComponent
           .filter((r) => !!r?.[key]?.OID)
           .map((r) => ({ OID: Number(r[key].OID), Name: String(r[key].Name), Code: String(r[key].Code) }));
 
-      return this.indicatorService.smarTrackCompileProviderDataGet({
-        StartDate: profile.startMonth as string,
-        EndDate: profile.endMonth as string,
-        objInds: indicators,
-        objFacs: facilitiesPayload,
-        objProvs: {
-          AllProviders: includeAll,
-          Providers: includeAll ? [] : extract(profile.provider as unknown[], 'provider').map((p) => ({ Provider: p })),
-        },
-        objSpecs: {
-          AllSpecialties: includeAll,
-          Specialties: includeAll ? [] : extract(profile.specialty as unknown[], 'specialty').map((s) => ({ Specialty: s })),
-        },
-        objServs: {
-          AllServices: includeAll,
-          Services: includeAll ? [] : extract(profile.services as unknown[], 'service').map((s) => ({ Service: s, ServiceCount: 0 })),
-        },
-      }).pipe(
-        map((res) => {
-          if (!res?.Providers?.length) return { typeItems: null };
-
-          const providerDefaults: Record<number, { defaultService: string; defaultSpecialty: string }> = {};
-          res.Providers.forEach((p) => {
-            providerDefaults[Number(p.Provider?.OID)] = {
-              defaultService: p.ProviderService?.Name || '',
-              defaultSpecialty: p.ProviderSpecialty?.Name || '',
-            };
-          });
-
-          return {
-            typeItems: res.Providers.map((p) => ({ OID: Number(p.Provider?.OID), Name: String(p.Provider?.Name), Code: String(p.ProviderCode || '') })),
-            providerDefaults,
-            defaultService: res.Providers[0]?.ProviderService?.Name || '',
-            defaultSpecialty: res.Providers[0]?.ProviderSpecialty?.Name || '',
-          };
+      return this.indicatorService
+        .smarTrackCompileProviderDataGet({
+          StartDate: profile.startMonth as string,
+          EndDate: profile.endMonth as string,
+          objInds: indicators,
+          objFacs: facilitiesPayload,
+          objProvs: {
+            AllProviders: includeAll,
+            Providers: includeAll
+              ? []
+              : extract(profile.provider as unknown[], 'provider').map((p) => ({ Provider: p })),
+          },
+          objSpecs: {
+            AllSpecialties: includeAll,
+            Specialties: includeAll
+              ? []
+              : extract(profile.specialty as unknown[], 'specialty').map((s) => ({ Specialty: s })),
+          },
+          objServs: {
+            AllServices: includeAll,
+            Services: includeAll
+              ? []
+              : extract(profile.services as unknown[], 'service').map((s) => ({ Service: s, ServiceCount: 0 })),
+          },
         })
-      );
+        .pipe(
+          map((res) => {
+            if (!res?.Providers?.length) return { typeItems: null };
+
+            const providerDefaults: Record<number, { defaultService: string; defaultSpecialty: string }> = {};
+            res.Providers.forEach((p) => {
+              providerDefaults[Number(p.Provider?.OID)] = {
+                defaultService: p.ProviderService?.Name || '',
+                defaultSpecialty: p.ProviderSpecialty?.Name || '',
+              };
+            });
+
+            return {
+              typeItems: res.Providers.map((p) => ({
+                OID: Number(p.Provider?.OID),
+                Name: String(p.Provider?.Name),
+                Code: String(p.ProviderCode || ''),
+              })),
+              providerDefaults,
+              defaultService: res.Providers[0]?.ProviderService?.Name || '',
+              defaultSpecialty: res.Providers[0]?.ProviderSpecialty?.Name || '',
+            };
+          })
+        );
     }
 
     if (profile.selectAllProviderGroupsCheckBox && profileType === 'Provider Group') {
       return this.indicatorService.smarTrackCompileAllProGroupsGet(dateAndIndicators).pipe(
         map((res) => ({
-          typeItems: res?.AllProviderGroups && !res?.ProviderGroups?.length
-            ? null
-            : res?.ProviderGroups?.map((g) => ({ OID: Number(g.ProviderGroup?.OID), Name: String(g.ProviderGroup?.Name), Code: String(g.ProviderGroupCode || '') })),
+          typeItems:
+            res?.AllProviderGroups && !res?.ProviderGroups?.length
+              ? null
+              : res?.ProviderGroups?.map((g) => ({
+                  OID: Number(g.ProviderGroup?.OID),
+                  Name: String(g.ProviderGroup?.Name),
+                  Code: String(g.ProviderGroupCode || ''),
+                })),
         }))
       );
     }

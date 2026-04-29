@@ -8,7 +8,7 @@ import {
   signal,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormsModule, ReactiveFormsModule, UntypedFormBuilder } from '@angular/forms';
+import { UntypedFormBuilder } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -18,6 +18,7 @@ import {
   MidasFunctions,
   SmarTrackCompileCompileResults,
   SmarTrackCompileDrillDownInput,
+  SmarTrackCompileDrillDownResults,
   SmarTrackCompileIndicator,
   SmarTrackCompileInput,
   SmarTrackCompileLabels,
@@ -28,9 +29,8 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { IndicatorEntity, ProfileTableRow } from 'src/cm-model/indicator';
-import { ProfileDetailsStorageEntity } from 'src/cm-model/indicatorStorageEntity';
+import { ProfileDetailsStorageEntity, ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
 import {
   AccessLogService,
   AuthenticationService,
@@ -52,7 +52,7 @@ import { PillParameter } from 'src/cm-core/classes/opencomponent';
 @Component({
   selector: 'cm-app-profile-details',
   standalone: true,
-  imports: [FormsModule, ReactiveFormsModule, CmCoreModule, NgxSpinnerModule, TableModule],
+  imports: [CmCoreModule, NgxSpinnerModule, TableModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './profile-details.component.html',
@@ -83,16 +83,16 @@ export class ProfileDetailsComponent
   profileName = computed(() => this.profileTitle() || this.payload?.Profile?.Name || '');
 
   showFacilityColumn = computed(() => {
-    const type = this.viewContext()?.profileType;
-    const isTypeWithFacility =
-      type === SmarTrackCompileProfileType.Service ||
-      type === SmarTrackCompileProfileType.Specialty ||
-      type === SmarTrackCompileProfileType.Provider ||
-      type === SmarTrackCompileProfileType.ProviderGroup;
+    // Read rows signal so computed re-evaluates when data changes
+    this.rows();
+    const facilities = this.payload?.Facilities;
+    // Legacy logic: show facility column only when multiple specific facilities are selected
+    // bAllFacilities = true (hide) when: AllFacilities with no list, or exactly 1 facility
+    const allFacilities =
+      (facilities?.AllFacilities && !facilities?.Facilities?.length) ||
+      (facilities?.Facilities?.length === 1 && !facilities?.AllFacilities);
 
-    if (!isTypeWithFacility) return false;
-
-    return this.rows().some((r) => !r.isSpacer && !r.isSubHeading && !!r.facility?.trim());
+    return !allFacilities;
   });
 
   showDropdown = computed(() => {
@@ -106,6 +106,10 @@ export class ProfileDetailsComponent
     return this.viewContext()?.profileType === SmarTrackCompileProfileType.Provider;
   });
 
+  totalColSpan = computed(() => {
+    return this.columns().length + 1 + (this.showFacilityColumn() ? 1 : 0) + (this.showBenchMark() ? 1 : 0);
+  });
+
   // Non-template state (regular properties)
   compileResults: SmarTrackCompileCompileResults;
   private payload: SmarTrackCompileInput;
@@ -114,10 +118,10 @@ export class ProfileDetailsComponent
   private indicatorService = inject(IndicatorProfileService);
   private dashboardService = inject(DashboardService);
 
-  indicatorMenuItems = [
-    { text: 'Indicator inquiry', icon: 'si-info-square', key: 'IndicatorDetails' },
-    { text: 'View graph', icon: 'si-bar-chart-3', key: 'ViewGraph' },
-  ];
+  private readonly spinnerOpts = { color: 'var(--alloy-alias-color-graphic-brand)' };
+  private readonly excludedDrillDownColumns = new Set(['PERIOD TOTAL', 'BENCH MARK', 'SERVICE', 'SPECIALTY']);
+
+  indicatorMenuItems: Array<{ text: string; icon: string; key: string }> = [];
 
   constructor(
     authenticationService: AuthenticationService,
@@ -213,7 +217,7 @@ export class ProfileDetailsComponent
 
   private initializeProfile(): void {
     this.patientService.clearPatient();
-    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.spinner.show(undefined, this.spinnerOpts);
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     this.currentProfileOID = this.route?.snapshot?.paramMap?.get('ProfileOID');
     this.currentTs = this.route?.snapshot?.paramMap?.get('ts');
@@ -233,6 +237,12 @@ export class ProfileDetailsComponent
       this.spinner.hide();
     }
 
+    this.indicatorMenuItems = [
+      { text: 'Indicator details', icon: 'si-info-square', key: 'IndicatorDetails' },
+      ...(this.payload?.ProfileType === 'Total'
+        ? [{ text: 'View graph', icon: 'si-bar-chart-3', key: 'ViewGraph' }]
+        : []),
+    ];
     // Update footer after restore so description is available
     this.updateMyFooter({ description: this.payload?.Profile?.Name || '' });
   }
@@ -310,16 +320,18 @@ export class ProfileDetailsComponent
       }));
     }
 
-    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.spinner.show(undefined, this.spinnerOpts);
     this.loadData();
   }
 
   private buildDropdownOptions(): void {
     this.dropdownOptions.set(
-      (this.viewContext()?.dropdownItems || []).map((item) => ({
-        key: String(item.OID),
-        text: item.Name,
-      }))
+      (this.viewContext()?.dropdownItems || [])
+        .sort((a, b) => (a.Name || '').localeCompare(b.Name || ''))
+        .map((item) => ({
+          key: String(item.OID),
+          text: item.Name,
+        }))
     );
   }
 
@@ -346,7 +358,7 @@ export class ProfileDetailsComponent
     const seenIndicatorOIDs = new Set<number>();
 
     indicators.forEach((ind: SmarTrackCompileIndicator) => {
-      const indicatorName = ind.LabelText || ind.Indicator?.Name || '';
+      const indicatorName = ind.Indicator?.Name || '';
 
       // Empty line from API → render as a blank spacer row
       if (!indicatorName.trim() && !ind.SubHeading) {
@@ -357,8 +369,12 @@ export class ProfileDetailsComponent
           hasMenu: false,
           isCrossTabChild: false,
           isFirstInGroup: false,
+          isSpannedByParent: false,
           isLabelTextRow: false,
           groupRowSpan: 0,
+          isFirstFacilityInBlock: false,
+          isFirstCrossTabChild: false,
+          facilityRowSpan: 0,
           values: {},
         });
         return;
@@ -373,8 +389,12 @@ export class ProfileDetailsComponent
           hasMenu: false,
           isCrossTabChild: false,
           isFirstInGroup: false,
+          isSpannedByParent: false,
           isLabelTextRow: false,
           groupRowSpan: 0,
+          isFirstFacilityInBlock: false,
+          isFirstCrossTabChild: false,
+          facilityRowSpan: 0,
           values: {},
         });
       }
@@ -408,9 +428,13 @@ export class ProfileDetailsComponent
         hasMenu: !isCrossTab && !!indicatorOID,
         isCrossTabChild: isCrossTab,
         isFirstInGroup,
+        isSpannedByParent: false,
         isLabelTextRow,
         groupRowSpan: 0,
-        benchMark: hasBenchMark ? (ind.BenchMark || '') : undefined,
+        isFirstFacilityInBlock: false,
+        isFirstCrossTabChild: false,
+        facilityRowSpan: 0,
+        benchMark: hasBenchMark ? ind.BenchMark || '' : undefined,
         values,
         color: ind.Color || undefined,
         fontStyle: ind.FontStyle || undefined,
@@ -420,25 +444,64 @@ export class ProfileDetailsComponent
 
     // Calculate groupRowSpan for indicator grouping when facility column is shown
     this.calculateGroupRowSpans(newRows);
+    this.calculateFacilityRowSpans(newRows);
     this.rows.set(newRows);
   }
 
   private calculateGroupRowSpans(rows: ProfileTableRow[]): void {
-    for (let i = 0; i < rows.length; i++) {
+    let i = 0;
+    while (i < rows.length) {
       const row = rows[i];
-      if (!row.isFirstInGroup) continue;
+      if (row.isSpacer || row.isSubHeading || row.isCrossTabChild || !row.indicator) {
+        i++;
+        continue;
+      }
 
       let span = 1;
       for (let j = i + 1; j < rows.length; j++) {
         const next = rows[j];
-        if (next.isSubHeading || next.isFirstInGroup) break;
-        if (next.isCrossTabChild || (!next.isFirstInGroup && next.indicator === row.indicator)) {
+        if (next.isSpacer || next.isSubHeading || next.isCrossTabChild) break;
+        if (next.indicator === row.indicator && next.indicatorOID === row.indicatorOID) {
           span++;
+          next.isSpannedByParent = true;
         } else {
           break;
         }
       }
       row.groupRowSpan = span;
+      i += span;
+    }
+  }
+
+  private calculateFacilityRowSpans(rows: ProfileTableRow[]): void {
+    let i = 0;
+    while (i < rows.length) {
+      const row = rows[i];
+      if (row.isSpacer || row.isSubHeading || !row.facility) {
+        i++;
+        continue;
+      }
+
+      let span = 1;
+      let firstCrossTabMarked = false;
+      for (let j = i + 1; j < rows.length; j++) {
+        const next = rows[j];
+        if (next.isSpacer || next.isSubHeading || next.isFirstInGroup) break;
+        if (next.isCrossTabChild && next.facility === row.facility) {
+          span++;
+          if (!firstCrossTabMarked) {
+            next.isFirstCrossTabChild = true;
+            firstCrossTabMarked = true;
+          }
+        } else {
+          break;
+        }
+      }
+      row.isFirstFacilityInBlock = true;
+      row.facilityRowSpan = span;
+      const centerOffset = Math.floor((span - 1) / 2);
+      rows[i + centerOffset].showFacilityName = true;
+      i += span;
     }
   }
 
@@ -478,9 +541,7 @@ export class ProfileDetailsComponent
     }
     this.selectedCell.set({ rowIndex, colLabel });
 
-    // Skip drill-down for non-date columns
-    const EXCLUDED_COLUMNS = ['PERIOD TOTAL', 'BENCH MARK', 'SERVICE', 'SPECIALTY'];
-    if (EXCLUDED_COLUMNS.includes(colLabel.toUpperCase())) {
+    if (this.excludedDrillDownColumns.has(colLabel.toUpperCase())) {
       return;
     }
 
@@ -503,9 +564,9 @@ export class ProfileDetailsComponent
       ddi.EncCrossTab = row.crossTabValues;
     }
 
-    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.spinner.show(undefined, this.spinnerOpts);
     this.subSink.sink = this.indicatorService.smarTrackCompileDrillDown(ddi).subscribe({
-      next: (result) => {
+      next: (result: SmarTrackCompileDrillDownResults) => {
         this.spinner.hide();
         if (!result) return;
 
@@ -518,8 +579,11 @@ export class ProfileDetailsComponent
         } else if (!result.Encounters?.length && !result.Module) {
           const label = row.isCrossTabChild ? 'Crosstab' : 'Indicator';
           const facility = row.facility || 'All Facilities';
-          const msg = `No data found for "Drill Down".\n\n${label}: ${row.indicator}\nFacility: ${facility}\nDate: ${colLabel}`;
-          this.toastService.genericToast('No Data', msg, 'warning');
+          const msg = `No data found for "Drill Down".\n\n${label}: ${row.indicator}\n`;
+          const details = `Facility: ${facility}\nDate: ${this.columnLabelToDates(colLabel).startDate}`;
+          this.toastService.genericToast('No data', msg, 'warning', details);
+        } else {
+          this.onPointClick(result);
         }
       },
       error: () => {
@@ -527,6 +591,27 @@ export class ProfileDetailsComponent
         this.toastService.genericToast('Error', 'Failed to retrieve drill down data.', 'error');
       },
     });
+  }
+
+  private portaledMenu = new WeakMap<HTMLElement, HTMLElement>();
+
+  portalMenu(event: Event): void {
+    const host = (event.target as HTMLElement)?.closest('sympl-quick-menu') as HTMLElement;
+    const menu = host?.querySelector('sympl-contextual-menu') as HTMLElement;
+    if (menu && host) {
+      this.portaledMenu.set(host, menu);
+      document.body.appendChild(menu);
+    }
+  }
+
+  unportalMenu(event: Event): void {
+    const host = (event.target as HTMLElement)?.closest('sympl-quick-menu') as HTMLElement;
+    if (!host) return;
+    const menu = this.portaledMenu.get(host);
+    if (menu) {
+      this.portaledMenu.delete(host);
+      host.appendChild(menu);
+    }
   }
 
   onIndicatorMenu(event: { detail: string }, row: ProfileTableRow): void {
@@ -589,8 +674,18 @@ export class ProfileDetailsComponent
    */
   private columnLabelToDates(label: string): { startDate: string; endDate: string } {
     const MONTHS: Record<string, number> = {
-      JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6,
-      JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12,
+      JAN: 1,
+      FEB: 2,
+      MAR: 3,
+      APR: 4,
+      MAY: 5,
+      JUN: 6,
+      JUL: 7,
+      AUG: 8,
+      SEP: 9,
+      OCT: 10,
+      NOV: 11,
+      DEC: 12,
     };
     const toDate = (mon: string, yr: string): string => {
       const m = MONTHS[mon.toUpperCase()];
@@ -628,7 +723,7 @@ export class ProfileDetailsComponent
     if (!rows.length || !columns.length) return;
 
     const exportData = rows
-      .filter((r) => !r.isSubHeading && !r.isSpacer)
+      .filter((r) => !r.isSubHeading && !r.isSpacer && !r.isLabelTextRow)
       .map((row) => {
         const obj: Record<string, string> = { Indicator: row.indicator };
         if (this.showFacilityColumn()) {
@@ -662,7 +757,7 @@ export class ProfileDetailsComponent
     const header = headerParts.join('\t');
 
     const dataRows = rows
-      .filter((r) => !r.isSubHeading && !r.isSpacer)
+      .filter((r) => !r.isSubHeading && !r.isSpacer && !r.isLabelTextRow)
       .map((row) => {
         const parts = [row.indicator];
         if (this.showFacilityColumn()) {
@@ -734,5 +829,11 @@ export class ProfileDetailsComponent
   protected cleanUpForm(): void {}
   protected getTabReferences(): { ByField; ByTab? } {
     return { ByField: {} };
+  }
+
+  onPointClick(result: SmarTrackCompileDrillDownResults): void {
+    this.router.navigate([`/reporting/indicator-drilldown/${this.functionCode}`], {
+      state: { payload: result },
+    });
   }
 }

@@ -30,7 +30,7 @@
           <sympl-tabs has-separator="false" has-extended-separator="false" class="hydrated">
             <sympl-tab name="User reports" formGroupName="ReportCreteria" icon="si-file-bar-chart-2" [selected]="true">
               <div class="row g-3">
-                <div class="col-lg-9 col-md-9" [ngClass]="{ 'shrinkReportList': authenticationService.getSideBarState() }">
+                <div class="col-lg-9 col-md-9">
                   <sympl-dropdown lang="en" [label]="'Choose a report'" required [value]="controls.report.value"
                       [options]="reportList()" (symplvalue)="onOutputChange($event.detail,'report')">
                   </sympl-dropdown>
@@ -38,13 +38,13 @@
                 @if (controls.report.value) {
                   @let reportTypeValue = controls.reportType.value;
                   <div class="col-lg-3 col-md-3 d-flex align-items-end">
-                    <div class="d-flex w-100 align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-2">
                       <div>
                         <span class="text-nowrap"><b>Type: </b>{{ reportTypeValue }}</span>
                       </div>
-                      @if (reportTypeValue) {
-                        <div class="ms-auto">
-                          <sympl-secondary-button type="button" size="xs" icon="si-file-search_v4" text="Report details"
+                      @if (reportTypeValue && reportTypeValue !== 'ReporTrack Group') {
+                        <div>
+                          <sympl-secondary-button type="button" size="xs" icon="si-file-search_v4" text="Details"
                             class="text-nowrap" (click)="openDocumentDetail()">
                           </sympl-secondary-button>
                         </div>
@@ -52,37 +52,87 @@
                     </div>
                   </div>
                   <!-- Selection Criteria Section -->
-                  @if (reportTypeValue === 'ReporTrack Document') {
-                    <!-- ReporTrack Document: episode lookup + checkbox + selection criteria -->
+                  @if (reportTypeValue === 'ReporTrack Document' && hasDocumentSelectionCriteria()) {
                     <aside class="col-12">
                       <hr class="form-separator">
                     </aside>
                     <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
 
                     @if (!controls.recordSelection.value) {
+                      @if (functionList().length) {
+                        <section class="col-12 mb-3">
+                          <sympl-dropdown
+                            label="Choose Function"
+                            [value]="controls.documentFunction.value"
+                            [options]="functionList()"
+                            placeholder="Select a function"
+                            (symplvalue)="onOutputChange($event.detail, 'documentFunction')">
+                          </sympl-dropdown>
+                        </section>
+                      }
+
                       @let episodeLabel = 'Choose observation entries';
                       <section class="col-12 mb-3">
                         <label class="form-label">{{ episodeLabel }} <span class="text-danger" aria-hidden="true">*</span></label>
                         <cm-dictionary
                           [IsDocUtilityScreen]="true"
                           (click)="openEpisodeLookup()"
-                          [valueNamePatient]="selectedEpisodeDisplay()"
-                          formControlName="episodeEntry"
+                          [valueNamePatient]="''"
                           [fieldLabelText]="episodeLabel"
                           dictionary="EpisodeEntry"
                           class="cmDict"
                         ></cm-dictionary>
+                        @if (selectedEpisodes().length) {
+                          <ul class="list-unstyled mb-0 mt-2" role="list" aria-label="Selected episodes">
+                            @for (episode of selectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID; let i = $index) {
+                              <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
+                                <span class="text-truncate" [title]="episode.patientName">{{ episode.patientName }}</span>
+                                <sympl-icon
+                                  name="si-x"
+                                  size="sm"
+                                  role="button"
+                                  tabindex="0"
+                                  class="multi-text-delete-icon ms-2"
+                                  [attr.aria-label]="'Remove ' + episode.patientName"
+                                  (click)="removeEpisode(i)"
+                                  (keydown.enter)="removeEpisode(i)"
+                                ></sympl-icon>
+                              </li>
+                            }
+                          </ul>
+                        }
                       </section>
                     }
 
                     <!-- Dynamic fields (shown when checkbox is checked and fields are loaded) -->
                     @if (controls.recordSelection.value && showSelectionCriteria()) {
                       <section class="col-12 mt-3">
-                        <formly-form
-                          [form]="criteria"
-                          [fields]="selectionCriteriaFields()"
-                          [model]="selectionCriteriaModel">
-                        </formly-form>
+                        @for (field of selectionCriteriaFields(); track field.key) {
+                          <formly-form
+                            [form]="criteria"
+                            [fields]="[field]"
+                            [model]="selectionCriteriaModel">
+                          </formly-form>
+                          @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
+                            <ul class="list-unstyled mb-2 mt-0" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
+                              @for (entry of multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
+                                <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
+                                  <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
+                                  <sympl-icon
+                                    name="si-x"
+                                    size="sm"
+                                    role="button"
+                                    tabindex="0"
+                                    class="multi-text-delete-icon ms-2"
+                                    [attr.aria-label]="'Remove ' + entry.Name"
+                                    (click)="removeDictEntry(field.key.toString(), i)"
+                                    (keydown.enter)="removeDictEntry(field.key.toString(), i)"
+                                  ></sympl-icon>
+                                </li>
+                              }
+                            </ul>
+                          }
+                        }
                       </section>
 
                       <!-- Multi-text add/remove UI for InList/NotInList fields without dictionary -->
@@ -122,7 +172,7 @@
                               </div>
                             </div>
                             @if (multiTextEntries[field.key.toString()]?.length > 0) {
-                              <ul class="list-unstyled mb-0 mt-2" role="list" [attr.aria-label]="'Entries for ' + field.props?.label">
+                              <ul class="list-unstyled mb-0 mt-0" role="list" [attr.aria-label]="'Entries for ' + field.props?.label">
                                 @for (entry of multiTextEntries[field.key.toString()]; track entry; let i = $index) {
                                   <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
                                     <span class="text-truncate" [title]="entry">{{ entry }}</span>
@@ -159,11 +209,32 @@
                     <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
 
                     <section class="col-12 mt-3">
-                      <formly-form
-                        [form]="criteria"
-                        [fields]="selectionCriteriaFields()"
-                        [model]="selectionCriteriaModel">
-                      </formly-form>
+                      @for (field of selectionCriteriaFields(); track field.key) {
+                        <formly-form
+                          [form]="criteria"
+                          [fields]="[field]"
+                          [model]="selectionCriteriaModel">
+                        </formly-form>
+                        @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
+                          <ul class="list-unstyled mb-2 mt-0" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
+                            @for (entry of multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
+                              <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
+                                <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
+                                <sympl-icon
+                                  name="si-x"
+                                  size="sm"
+                                  role="button"
+                                  tabindex="0"
+                                  class="multi-text-delete-icon ms-2"
+                                  [attr.aria-label]="'Remove ' + entry.Name"
+                                  (click)="removeDictEntry(field.key.toString(), i)"
+                                  (keydown.enter)="removeDictEntry(field.key.toString(), i)"
+                                ></sympl-icon>
+                              </li>
+                            }
+                          </ul>
+                        }
+                      }
                     </section>
 
                     <!-- Multi-text add/remove UI for InList/NotInList fields without dictionary -->
@@ -203,7 +274,7 @@
                             </div>
                           </div>
                           @if (multiTextEntries[field.key.toString()]?.length > 0) {
-                            <ul class="list-unstyled mb-0 mt-2" role="list" [attr.aria-label]="'Entries for ' + field.props?.label">
+                            <ul class="list-unstyled mb-0 mt-0" role="list" [attr.aria-label]="'Entries for ' + field.props?.label">
                               @for (entry of multiTextEntries[field.key.toString()]; track entry; let i = $index) {
                                 <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
                                   <span class="text-truncate" [title]="entry">{{ entry }}</span>
