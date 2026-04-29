@@ -528,7 +528,7 @@ export class UserReportProcessComponent
       ...(selectionCriteria.Parameters.length > 0 && { SelectionCriteria: selectionCriteria }),
       sessionID: this.midasUser?.SessionID,
       UserName: this.midasUser?.Name || '',
-      ...(output === 'text' && delimiter ? { delimiter: this.getDelimiterValue(delimiter, customDelimiter) } : {}),
+      ...(output === 'text' && delimiter && (delimiter !== 'other' || customDelimiter) ? { delimiter: this.getDelimiterValue(delimiter, customDelimiter) } : {}),
       ...(documentFunction && { FunctionCode: documentFunction }),
       ...(episodes.length > 0 && { Episodes: episodes }),
     };
