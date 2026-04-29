@@ -514,7 +514,6 @@ export class UserReportProcessComponent
       return;
     }
 
-    const userPrompts = this.buildUserPrompts();
     const selectionCriteria = this.buildSelectionCriteriaPayload();
     const reportName = this.currentReportTypeInfo.ReporTrackName;
 
@@ -523,7 +522,6 @@ export class UserReportProcessComponent
     const compileData = {
       ReportName: reportName,
       OutputDevice: outputDevice,
-      userPrompts: Object.keys(userPrompts).length > 0 ? userPrompts : null,
       ...(selectionCriteria.Parameters.length > 0 && { SelectionCriteria: selectionCriteria }),
       sessionID: this.midasUser?.SessionID,
       UserName: this.midasUser?.Name || '',
@@ -540,43 +538,6 @@ export class UserReportProcessComponent
       sessionID: this.midasUser?.SessionID?.toString() || '',
     });
     window.open(`${baseHref}#/report-compile-viewer?${params.toString()}`, '_blank');
-  }
-
-  // Converts selection criteria model (keyed by OID) to userPrompts (keyed by DisplayName) for the API
-  private buildUserPrompts(): Record<string, string> {
-    const prompts: Record<string, string> = {};
-
-    if (!this.showSelectionCriteria() || !this.selectionCriteriaModel || !this.currentReportDefinition?.Parameters) {
-      return prompts;
-    }
-
-    const displayNameByOid = new Map(
-      this.currentReportDefinition.Parameters.filter((p) => p.OID && p.DisplayName).map((p) => [
-        p.OID.toString(),
-        p.DisplayName,
-      ])
-    );
-
-    for (const [key, value] of Object.entries(this.selectionCriteriaModel)) {
-      if (value == null) continue;
-
-      const stringValue =
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        typeof value === 'object' && value !== null ? (value as any).Name || (value as any).Code || '' : String(value);
-
-      if (!stringValue) continue;
-
-      const rangeMatch = key.match(/^(.+)_(start|end)$/);
-      if (rangeMatch) {
-        const displayName = displayNameByOid.get(rangeMatch[1]) || rangeMatch[1];
-        prompts[`${displayName}_${rangeMatch[2]}`] = stringValue;
-      } else {
-        const displayName = displayNameByOid.get(key) || key;
-        prompts[displayName] = stringValue;
-      }
-    }
-
-    return prompts;
   }
 
   private buildSelectionCriteriaPayload(): { Parameters: ReporTrackReportParameter[] } {
