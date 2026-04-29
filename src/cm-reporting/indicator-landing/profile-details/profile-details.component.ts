@@ -449,15 +449,19 @@ export class ProfileDetailsComponent
   }
 
   private calculateGroupRowSpans(rows: ProfileTableRow[]): void {
-    for (let i = 0; i < rows.length; i++) {
+    let i = 0;
+    while (i < rows.length) {
       const row = rows[i];
-      if (!row.isFirstInGroup) continue;
+      if (row.isSpacer || row.isSubHeading || row.isCrossTabChild || !row.indicator) {
+        i++;
+        continue;
+      }
 
       let span = 1;
       for (let j = i + 1; j < rows.length; j++) {
         const next = rows[j];
-        if (next.isSubHeading || next.isFirstInGroup || next.isCrossTabChild) break;
-        if (next.indicator === row.indicator) {
+        if (next.isSpacer || next.isSubHeading || next.isCrossTabChild) break;
+        if (next.indicator === row.indicator && next.indicatorOID === row.indicatorOID) {
           span++;
           next.isSpannedByParent = true;
         } else {
@@ -465,6 +469,7 @@ export class ProfileDetailsComponent
         }
       }
       row.groupRowSpan = span;
+      i += span;
     }
   }
 
