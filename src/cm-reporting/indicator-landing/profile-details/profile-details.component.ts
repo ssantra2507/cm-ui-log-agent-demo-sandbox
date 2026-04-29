@@ -579,8 +579,9 @@ export class ProfileDetailsComponent
         } else if (!result.Encounters?.length && !result.Module) {
           const label = row.isCrossTabChild ? 'Crosstab' : 'Indicator';
           const facility = row.facility || 'All Facilities';
-          const msg = `No data found for "Drill Down".\n\n${label}: ${row.indicator}\nFacility: ${facility}\nDate: ${colLabel}`;
-          this.toastService.genericToast('No Data', msg, 'warning');
+          const msg = `No data found for "Drill Down".\n\n${label}: ${row.indicator}\n`;
+          const details = `Facility: ${facility}\nDate: ${this.columnLabelToDates(colLabel).startDate}`;
+          this.toastService.genericToast('No data', msg, 'warning', details);
         } else {
           this.onPointClick(result);
         }
