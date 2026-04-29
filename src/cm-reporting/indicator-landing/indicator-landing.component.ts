@@ -668,7 +668,7 @@ export class IndicatorLandingComponent
           const { indicators, typeItems, providerDefaults, defaultService, defaultSpecialty } = result;
 
           if (typeItems === null) {
-            const typeLabel = this.profileTypeMap[profileType]?.toLowerCase() || profileType.toLowerCase();
+            const typeLabel = profileType.toLowerCase();
             this.toastService.genericToast(
               'No data to display',
               `There is no ${typeLabel} data to display for the selected criteria.`,
