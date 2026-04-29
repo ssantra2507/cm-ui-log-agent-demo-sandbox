@@ -134,6 +134,7 @@
                 >
                   <td class="indicator-col" pFrozenColumn>
                     <div class="indicator-cell" [class.indicator-child]="row.isCrossTabChild">
+                      @if (!row.isSpannedByParent) {
                       <span class="indicator-name"
                         >{{ row.indicator }}<sympl-tooltip [text]="row.indicator"></sympl-tooltip
                       ></span>
@@ -145,6 +146,7 @@
                         (menuOpen)="portalMenu($event)"
                         (menuClose)="unportalMenu($event)"
                       ></sympl-quick-menu>
+                      }
                       }
                     </div>
                   </td>
