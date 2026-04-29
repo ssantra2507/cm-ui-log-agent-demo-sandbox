@@ -146,6 +146,9 @@ export class UserReportProcessComponent
   // Multi-text entries for InList/NotInList params without dictionary
   public multiTextEntries: Record<string, string[]> = {};
 
+  // Multi-select dictionary entries for InList/NotInList params with dictionary
+  public multiDictEntries: Record<string, DictTerm[]> = {};
+
   // Track which params resolved as dictionary fields
   private resolvedDictionaryKeys = new Set<string>();
   private cachedSelectionCriteriaFields: FormlyFieldConfig[] | null = null;
@@ -586,6 +589,15 @@ export class UserReportProcessComponent
 
       // Dictionary params: pass OID and Name from selected dict terms
       if (this.resolvedDictionaryKeys.has(paramKey)) {
+        const multiEntries = this.multiDictEntries[paramKey];
+        if (multiEntries?.length) {
+          return {
+            ...rest,
+            PredicateValues: multiEntries.map(v => ({
+              OID: v.OID ?? 0, Name: v.Name ?? '', Code: v.Code ?? '',
+            })),
+          };
+        }
         const dictValue = this.selectionCriteriaModel[paramKey];
         if (!dictValue) return { ...rest };
         const dictValues = Array.isArray(dictValue) ? dictValue : [dictValue];
@@ -626,7 +638,7 @@ export class UserReportProcessComponent
         if (!entries.length) return { ...rest };
         return {
           ...rest,
-          PredicateValues: [{ OID: 0, Name: entries.join(',') }],
+          PredicateValues: entries.map(entry => ({ OID: 0, Name: entry })),
         };
       }
 
@@ -666,6 +678,19 @@ export class UserReportProcessComponent
           this.resolvedDictionaryKeys = new Set(
             fields.filter(f => f.type === 'cm-formly-dictionary').map(f => f.key as string)
           );
+          fields.filter(f => f.type === 'cm-formly-dictionary').forEach(f => {
+            f.hooks = {
+              onInit: (field) => {
+                field.formControl.valueChanges
+                  .pipe(takeUntilDestroyed(this.destroyRef))
+                  .subscribe((val) => {
+                    if (val?.OID || val?.Name) {
+                      this.addDictEntryFromField(field);
+                    }
+                  });
+              },
+            };
+          });
           this.addSelectionCriteriaControls();
         },
         error: (error) => {
@@ -681,6 +706,7 @@ export class UserReportProcessComponent
     this.selectionCriteriaFields.set([]);
     this.selectionCriteriaModel = {};
     this.multiTextEntries = {};
+    this.multiDictEntries = {};
     this.currentParameters = [];
     this.resolvedDictionaryKeys.clear();
     this.cachedSelectionCriteriaFields = null;
@@ -709,6 +735,7 @@ export class UserReportProcessComponent
     };
 
     this.selectionCriteriaFields().forEach((field) => addControl(field));
+
   }
 
   private removeSelectionCriteriaControls(): void {
@@ -755,6 +782,31 @@ export class UserReportProcessComponent
   removeMultiTextEntry(fieldKey: string, index: number): void {
     this.multiTextEntries[fieldKey] = this.multiTextEntries[fieldKey].filter((_, i) => i !== index);
     this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
+  }
+
+  isDictionaryField(field: FormlyFieldConfig): boolean {
+    return field.type === 'cm-formly-dictionary';
+  }
+
+  addDictEntryFromField(field: FormlyFieldConfig): void {
+    const fieldKey = field.key.toString();
+    const value: DictTerm = field.formControl.value;
+    if (!value?.OID && !value?.Name) return;
+
+    if (!this.multiDictEntries[fieldKey]) {
+      this.multiDictEntries[fieldKey] = [];
+    }
+
+    if (this.multiDictEntries[fieldKey].some(e => e.OID === value.OID)) return;
+
+    this.multiDictEntries[fieldKey] = [...this.multiDictEntries[fieldKey], value];
+    field.formControl.setValue({ OID: 0, Name: '', Code: '' }, { emitEvent: false });
+    this.selectionCriteriaModel[fieldKey] = this.multiDictEntries[fieldKey];
+  }
+
+  removeDictEntry(fieldKey: string, index: number): void {
+    this.multiDictEntries[fieldKey] = this.multiDictEntries[fieldKey].filter((_, i) => i !== index);
+    this.selectionCriteriaModel[fieldKey] = this.multiDictEntries[fieldKey];
   }
 
   private filterOutputOptions(reportType: string | undefined): void {
