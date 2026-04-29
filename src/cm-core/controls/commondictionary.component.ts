@@ -330,7 +330,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
                 result = result.map((item) => ({
                   ...item,
                   OriginalName: item.Name,
-                  Name: item.Name?.replace(/\s+(Entry|Inquiry)$/i, '').trim(),
+                  Name: item.Name?.replace(/\s+(Entry|Inquiry)$/i, '')?.trim(),
                 }));
               }
               if (this.setValueAfterSearch) {
