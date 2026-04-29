@@ -988,7 +988,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         // Collect file paths for selected documents
         for (const docNumber of docAdd) {
           const fileNumber = docNumber - 1;
-          filePaths.push(this.files[fileNumber]);
+          if (fileNumber >= 0 && fileNumber < this.files.length) {
+            filePaths.push(this.files[fileNumber]);
+          } else {
+            console.warn(`Invalid document number: ${docNumber}. Skipping.`);
+          }
         }
       } else {
         // Collect all file paths
