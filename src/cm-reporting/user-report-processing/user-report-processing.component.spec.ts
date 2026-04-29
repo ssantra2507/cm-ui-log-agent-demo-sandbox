@@ -2091,4 +2091,83 @@ fdescribe('UserReportProcessComponent', () => {
       expect(component.copyright()).toBe('');
     });
   });
+
+  // ── getDelimiterValue (private) ──────────────────────────────────────────────
+  describe('getDelimiterValue (private)', () => {
+    it('should return comma "," when delimiter is "comma"', () => {
+      expect(component['getDelimiterValue']('comma', '')).toBe(',');
+    });
+
+    it('should return tab "\\t" when delimiter is "tab"', () => {
+      expect(component['getDelimiterValue']('tab', '')).toBe('\t');
+    });
+
+    it('should return space " " when delimiter is "space"', () => {
+      expect(component['getDelimiterValue']('space', '')).toBe(' ');
+    });
+
+    it('should return customDelimiter value when delimiter is "other"', () => {
+      expect(component['getDelimiterValue']('other', '|')).toBe('|');
+    });
+
+    it('should return customDelimiter with semicolon when delimiter is "other"', () => {
+      expect(component['getDelimiterValue']('other', ';')).toBe(';');
+    });
+
+    it('should return customDelimiter with pipe when delimiter is "other"', () => {
+      expect(component['getDelimiterValue']('other', '||')).toBe('||');
+    });
+
+    it('should return tab "\\t" (default) for unknown delimiter', () => {
+      expect(component['getDelimiterValue']('unknown', '')).toBe('\t');
+    });
+
+    it('should return tab "\\t" (default) for empty string delimiter', () => {
+      expect(component['getDelimiterValue']('', '')).toBe('\t');
+    });
+
+    it('should return tab "\\t" (default) for null delimiter', () => {
+      expect(component['getDelimiterValue'](null as any, '')).toBe('\t');
+    });
+
+    it('should return tab "\\t" (default) for undefined delimiter', () => {
+      expect(component['getDelimiterValue'](undefined as any, '')).toBe('\t');
+    });
+
+    it('should ignore customDelimiter when delimiter is "comma"', () => {
+      expect(component['getDelimiterValue']('comma', '|')).toBe(',');
+    });
+
+    it('should ignore customDelimiter when delimiter is "tab"', () => {
+      expect(component['getDelimiterValue']('tab', ';')).toBe('\t');
+    });
+
+    it('should ignore customDelimiter when delimiter is "space"', () => {
+      expect(component['getDelimiterValue']('space', '|')).toBe(' ');
+    });
+
+    it('should handle empty customDelimiter when delimiter is "other"', () => {
+      expect(component['getDelimiterValue']('other', '')).toBe('');
+    });
+
+    it('should handle special characters in customDelimiter', () => {
+      expect(component['getDelimiterValue']('other', '\n')).toBe('\n');
+    });
+
+    it('should be case sensitive for delimiter values', () => {
+      expect(component['getDelimiterValue']('Comma', '')).toBe('\t');
+    });
+
+    it('should be case sensitive for "TAB"', () => {
+      expect(component['getDelimiterValue']('TAB', '')).toBe('\t');
+    });
+
+    it('should be case sensitive for "SPACE"', () => {
+      expect(component['getDelimiterValue']('SPACE', '')).toBe('\t');
+    });
+
+    it('should be case sensitive for "OTHER"', () => {
+      expect(component['getDelimiterValue']('OTHER', '|')).toBe('\t');
+    });
+  });
 });
