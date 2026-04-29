@@ -326,6 +326,13 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
                 result = this.dictionaryService.updateFavoriteList(result, 'Code', 'Name');
               }
               /**End */
+              if (this.dictionary === 'CareManagementDocFunctions') {
+                result = result.map((item) => ({
+                  ...item,
+                  OriginalName: item.Name,
+                  Name: item.Name?.replace(/\s+(Entry|Inquiry)$/i, '').trim(),
+                }));
+              }
               if (this.setValueAfterSearch) {
                 if (result.length === 1) {
                   this.onSelect({ item: result[0] });

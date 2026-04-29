@@ -150,6 +150,10 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
       this.valueName = null;
     }
 
+    if (this.valueName && this.dictionary === 'CareManagementDocFunctions') {
+      this.valueName = this.valueName.replace(/\s+(Entry|Inquiry)$/i, '').trim();
+    }
+
     if (tChanged && this.onChangeFn) {
       this.onChangeFn(val);
     }
@@ -232,8 +236,14 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
    */
   public onSelect(event: { item: DictTerm }): void {
     if (event?.item) {
-      this.valueName = event.item.Name;
-      this.onChange(event.item);
+      const item = event.item as DictTerm & { OriginalName?: string };
+      if (this.dictionary === 'CareManagementDocFunctions' && item.OriginalName) {
+        this.valueName = item.Name;
+        this.onChange({ ...item, Name: item.OriginalName });
+      } else {
+        this.valueName = event.item.Name;
+        this.onChange(event.item);
+      }
     } else {
       this.valueName = null;
       this.onChange({ OID: 0, Name: '', Code: '' });
