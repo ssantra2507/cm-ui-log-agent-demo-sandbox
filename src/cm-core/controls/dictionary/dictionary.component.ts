@@ -18,6 +18,7 @@ import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.com
 import { DictionaryService } from 'src/cm-services/public-api';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { CommonDictionaryComponent, DictTermItem } from '../commondictionary.component';
+import { DictionaryEnum } from '../../classes/dictionaries';
 
 /** component declaration for the cm-dictionary control */
 @Component({
@@ -150,7 +151,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
       this.valueName = null;
     }
 
-    if (this.valueName && this.dictionary === 'CareManagementDocFunctions') {
+    if (this.valueName && this.dictionary === DictionaryEnum.CareManagementDocFunctions) {
       this.valueName = this.valueName.replace(/\s+(Entry|Inquiry)$/i, '').trim();
     }
 
@@ -237,7 +238,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   public onSelect(event: { item: DictTerm }): void {
     if (event?.item) {
       const item = event.item as DictTerm & { OriginalName?: string };
-      if (this.dictionary === 'CareManagementDocFunctions' && item.OriginalName) {
+      if (this.dictionary === DictionaryEnum.CareManagementDocFunctions && item.OriginalName) {
         this.valueName = item.Name;
         this.onChange({ ...item, Name: item.OriginalName });
       } else {
