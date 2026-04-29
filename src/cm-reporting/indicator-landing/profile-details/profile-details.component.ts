@@ -121,10 +121,7 @@ export class ProfileDetailsComponent
   private readonly spinnerOpts = { color: 'var(--alloy-alias-color-graphic-brand)' };
   private readonly excludedDrillDownColumns = new Set(['PERIOD TOTAL', 'BENCH MARK', 'SERVICE', 'SPECIALTY']);
 
-  indicatorMenuItems = [
-    { text: 'Indicator details', icon: 'si-info-square', key: 'IndicatorDetails' },
-    { text: 'View graph', icon: 'si-bar-chart-3', key: 'ViewGraph' },
-  ];
+  indicatorMenuItems: Array<{ text: string; icon: string; key: string }> = [];
 
   constructor(
     authenticationService: AuthenticationService,
@@ -240,6 +237,12 @@ export class ProfileDetailsComponent
       this.spinner.hide();
     }
 
+    this.indicatorMenuItems = [
+      { text: 'Indicator details', icon: 'si-info-square', key: 'IndicatorDetails' },
+      ...(this.payload?.ProfileType === 'Total'
+        ? [{ text: 'View graph', icon: 'si-bar-chart-3', key: 'ViewGraph' }]
+        : []),
+    ];
     // Update footer after restore so description is available
     this.updateMyFooter({ description: this.payload?.Profile?.Name || '' });
   }
