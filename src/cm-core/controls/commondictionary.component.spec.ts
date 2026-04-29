@@ -673,6 +673,121 @@ describe('CommonDictionaryComponent', () => {
       });
     });
 
+    it('should strip Entry suffix from Name when dictionary is CareManagementDocFunctions', (done) => {
+      component.dictionary = 'CareManagementDocFunctions';
+      component.valueName = 'test';
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([
+        { OID: 1, Name: 'Case Management Entry' } as DictTerm,
+      ]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+
+      component.dictData.subscribe((result) => {
+        expect(result[0].Name).toBe('Case Management');
+        expect((result[0] as any).OriginalName).toBe('Case Management Entry');
+        done();
+      });
+    });
+
+    it('should strip Inquiry suffix from Name when dictionary is CareManagementDocFunctions', (done) => {
+      component.dictionary = 'CareManagementDocFunctions';
+      component.valueName = 'test';
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([
+        { OID: 1, Name: 'Case Management Inquiry' } as DictTerm,
+      ]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+
+      component.dictData.subscribe((result) => {
+        expect(result[0].Name).toBe('Case Management');
+        expect((result[0] as any).OriginalName).toBe('Case Management Inquiry');
+        done();
+      });
+    });
+
+    it('should strip suffix case-insensitively for CareManagementDocFunctions', (done) => {
+      component.dictionary = 'CareManagementDocFunctions';
+      component.valueName = 'test';
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([
+        { OID: 1, Name: 'Risk Management ENTRY' } as DictTerm,
+        { OID: 2, Name: 'Quality Management inquiry' } as DictTerm,
+      ]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+
+      component.dictData.subscribe((result) => {
+        expect(result[0].Name).toBe('Risk Management');
+        expect(result[1].Name).toBe('Quality Management');
+        done();
+      });
+    });
+
+    it('should not modify Name without Entry/Inquiry suffix for CareManagementDocFunctions', (done) => {
+      component.dictionary = 'CareManagementDocFunctions';
+      component.valueName = 'test';
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([
+        { OID: 1, Name: 'Dashboard' } as DictTerm,
+      ]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+
+      component.dictData.subscribe((result) => {
+        expect(result[0].Name).toBe('Dashboard');
+        expect((result[0] as any).OriginalName).toBe('Dashboard');
+        done();
+      });
+    });
+
+    it('should handle null Name for CareManagementDocFunctions', (done) => {
+      component.dictionary = 'CareManagementDocFunctions';
+      component.valueName = 'test';
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([
+        { OID: 1, Name: null } as DictTerm,
+      ]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+
+      component.dictData.subscribe((result) => {
+        expect(result[0].Name).toBeUndefined();
+        expect((result[0] as any).OriginalName).toBeNull();
+        done();
+      });
+    });
+
+    it('should not strip Entry/Inquiry for non-CareManagementDocFunctions dictionary', (done) => {
+      component.dictionary = 'Parameters';
+      component.valueName = 'test';
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([
+        { OID: 1, Name: 'Some Entry' } as DictTerm,
+      ]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+
+      component.dictData.subscribe((result) => {
+        expect(result[0].Name).toBe('Some Entry');
+        expect((result[0] as any).OriginalName).toBeUndefined();
+        done();
+      });
+    });
+
     it('should set searching to true while fetching and false after', (done) => {
       component.dictionary = 'Parameters';
       component.valueName = 'test';
