@@ -1,4 +1,11 @@
-import { DictItem, MidasFunctions, SmarTrackCompileCompileResults, SmarTrackCompileInput, SmarTrackCompileProfileType } from 'projects/cm-midas-api';
+import {
+  DictItem,
+  IndicatorProfiles,
+  MidasFunctions,
+  SmarTrackCompileCompileResults,
+  SmarTrackCompileInput,
+  SmarTrackCompileProfileType,
+} from 'projects/cm-midas-api';
 import { EditAxisTabData } from 'src/cm-reporting/indicator-landing/display-graph/edit-axis-modal/edit-axis-modal.component';
 import { PillEntity } from './core';
 import { IndicatorEntity } from './indicator';
@@ -16,6 +23,8 @@ export interface ProfileViewContext {
   defaultService?: string;
   /** For Provider type: currently displayed default specialty name */
   defaultSpecialty?: string;
+  /**For holding indicator profiles properties */
+  IndicatorProfiles?: IndicatorProfiles;
 }
 export interface IndicatorStorageEntity extends PillEntity {
   functionCode: MidasFunctions;

@@ -38,6 +38,8 @@ export * from './communityCaseMgmtRiskFactors';
 export * from './communityCaseMgmtSelfCareBarriers';
 export * from './communityCaseMgmtWellnessPotential';
 export * from './conditionLogicalOperator';
+export * from './confidentialityStatement';
+export * from './confidentialityStatementFacility';
 export * from './crystalReportNames';
 export * from './dRGLengthOfStay';
 export * from './dateOrders';
