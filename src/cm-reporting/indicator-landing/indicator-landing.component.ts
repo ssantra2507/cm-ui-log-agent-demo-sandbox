@@ -1641,6 +1641,9 @@ export class IndicatorLandingComponent
       this.restrictionData = storedData.restrictionData;
       if (this.restrictionData.mbSingleFacility) {
         this.disableAllFacilityCheck = true;
+        const profileTab = this.theForm.get('ProfileTab');
+        profileTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
+        profileTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
       } else {
         this.disableAllFacilityCheck = !this.restrictionData.mbHasSecurityForAllFacilities;
       }
@@ -1857,6 +1860,10 @@ export class IndicatorLandingComponent
         } else {
           this.restrictionData.mbSingleFacility = result.value;
           this.disableAllFacilityCheck = result.value;
+          const profileTab = this.theForm.get('ProfileTab');
+          profileTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
+          profileTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
+          //this.updateFacilityCOntrol(true);
         }
         this.facilityRestrictionsLoaded = true;
       });
