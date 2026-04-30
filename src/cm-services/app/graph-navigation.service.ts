@@ -121,6 +121,7 @@ export class GraphNavigationService {
       endDate: options?.EndDate || '',
       trend: options?.Trend || 'Quarterly',
       facilities: facilities?.map((fac) => fac.Name).join(', ') || 'All facilities',
+      byFiscalYear: options?.ByFiscalYear || false,
     });
     this.sidebarService.setCrossTabSidebarStatus(true);
     cdr.detectChanges();
@@ -210,6 +211,7 @@ export class GraphNavigationService {
       endDate: options?.EndDate || 'N/A',
       trend: options?.Trend || 'N/A',
       facilities: facilities?.map((fac) => fac.Name).join(', ') || 'All Facilities',
+      byFiscalYear: options?.ByFiscalYear || false,
     };
 
     setTimeout(() => {
@@ -243,6 +245,7 @@ export class GraphNavigationService {
           endDate: graphDetails.endDate,
           trend: graphDetails.trend,
           facilities: graphDetails.facilities,
+          byFiscalYear: graphDetails.byFiscalYear,
         };
 
         if (mode === 'crosstab') {

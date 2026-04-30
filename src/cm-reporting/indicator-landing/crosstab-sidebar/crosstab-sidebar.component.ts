@@ -832,7 +832,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     const crossTabDict = this.selectedIndicatorData?.CrossTabDict;
 
     const payload: SmarTrackCompileGINDInput = {
-      ByFiscalYear: false,
+      ByFiscalYear: this.crossTabData?.byFiscalYear || false,
       CrossTab: {
         CrossTabCount: item.Count?.toString() || '0',
         CrossTabDict: {
@@ -878,7 +878,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
         {
           OID: this.selectedIndicatorData?.indicatorOID || 0,
           Name: this.selectedIndicatorData?.indicatorName || '',
-          // Code: '', // Code might need to be extracted from indicator data
           Code: this.selectedIndicatorData?.indicatorCode || '',
         } as DictTerm,
       ],
@@ -1067,7 +1066,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   private buildApiCallForProviderItem(item: { Value: string; Count: number; OID?: number; selected: boolean }) {
     // Build the API payload for provider
     const payload: SmarTrackCompileGINDInput = {
-      ByFiscalYear: false,
+      ByFiscalYear: this.crossTabData?.byFiscalYear || false,
       CurrentTypeOID: item.OID || 0, // Provider OID
       EndDate: this.crossTabData?.endDate || '',
       Facilities: this.selectedIndicatorData?.facilityOID
