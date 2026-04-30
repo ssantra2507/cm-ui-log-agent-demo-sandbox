@@ -203,6 +203,8 @@ export class GraphNavigationService {
     const varData =
       mode === 'crosstab' ? indicatorData.CrossTabValues[0]?.CrossTabVar : indicatorData.Providers[0]?.ProviderVar;
 
+    const dictData = mode === 'crosstab' ? indicatorData.CrossTabValues[0]?.CrossTabDict : undefined;
+
     const graphDetails = {
       startDate: options?.StartDate || 'N/A',
       endDate: options?.EndDate || 'N/A',
@@ -223,7 +225,9 @@ export class GraphNavigationService {
         }
 
         crosstabSidebar.selectedIndicatorData = {
-          ...(mode === 'crosstab' ? { CrossTabVar: varData } : { ProviderVar: varData }),
+          ...(mode === 'crosstab'
+            ? { CrossTabVar: varData, CrossTabDict: dictData }
+            : { ProviderVar: varData }),
           indicatorOID: indicatorData.Indicator?.OID || 0,
           indicatorName: fullIndicatorName,
           indicatorCode: indicatorData.Indicator?.Code || '',

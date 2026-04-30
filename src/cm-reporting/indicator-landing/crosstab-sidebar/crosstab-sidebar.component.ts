@@ -827,16 +827,18 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     const isProviderMode = this.isProviderMode();
     const crossTabVar = isProviderMode
       ? this.selectedIndicatorData?.ProviderVar
-      : this.selectedIndicatorData?.CrossTabDict;
+      : this.selectedIndicatorData?.CrossTabVar;
+
+    const crossTabDict = this.selectedIndicatorData?.CrossTabDict;
 
     const payload: SmarTrackCompileGINDInput = {
       ByFiscalYear: false,
       CrossTab: {
         CrossTabCount: item.Count?.toString() || '0',
         CrossTabDict: {
-          OID: crossTabVar?.OID || 0,
-          Name: crossTabVar?.Name || '',
-          Code: crossTabVar?.Code || '',
+          OID: crossTabDict.OID || 0,
+          Name: crossTabDict.Name || '',
+          Code: crossTabDict.Code || '',
         } as DictTerm,
         CrossTabDictNumber: undefined,
         CrossTabEntries: [
@@ -876,8 +878,8 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
         {
           OID: this.selectedIndicatorData?.indicatorOID || 0,
           Name: this.selectedIndicatorData?.indicatorName || '',
-          Code: '', // Code might need to be extracted from indicator data
-          // Code: this.selectedIndicatorData?.indicatorCode || '',
+          // Code: '', // Code might need to be extracted from indicator data
+          Code: this.selectedIndicatorData?.indicatorCode || '',
         } as DictTerm,
       ],
       NoofComparisonPeriods: 0,
