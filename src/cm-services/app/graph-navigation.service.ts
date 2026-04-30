@@ -66,16 +66,38 @@ export class GraphNavigationService {
         displayName = `${indicatorName} (All Facilities)`;
       }
 
-      const count =
-        mode === 'crosstab'
-          ? (indData.CrossTabValues?.length || 0).toString()
-          : (indData.Providers?.length || 0).toString();
+      // Calculate count by validating CrossTabEntries and CrossTabDictEntry existence
+      let count = '0';
+      if (mode === 'crosstab') {
+        // Only count CrossTabValues that have valid CrossTabEntries with CrossTabDictEntry
+        const validCount = indData.CrossTabValues?.filter((ctv) =>
+          ctv.CrossTabEntries &&
+          ctv.CrossTabEntries.length > 0 &&
+          ctv.CrossTabEntries[0].CrossTabDictEntry &&
+          ctv.CrossTabEntries[0].CrossTabDictEntry.Name
+        ).length || 0;
+        count = validCount.toString();
+      } else {
+        // Only count Providers that have valid Provider data
+        const validCount = indData.Providers?.filter((prov) =>
+          prov.Provider &&
+          prov.Provider.Name
+        ).length || 0;
+        count = validCount.toString();
+      }
+
+      // Create unique OID for each indicator+facility combination
+      // Use index + 1 as the unique identifier (avoid 0 which is falsy)
+      const uniqueOID = index + 1;
 
       return {
         CrossTabVar: {
-          OID: indData.Indicator?.OID || index,
+          OID: uniqueOID,
           Name: displayName,
           Code: indData.Indicator?.Code || '',
+          // Store original indicator OID and facility OID for lookup
+          OriginalIndicatorOID: indData.Indicator?.OID,
+          FacilityOID: indData.Facility?.OID,
         },
         CrossTabDict: null,
         CrossTabDictNumber: null,
@@ -115,7 +137,9 @@ export class GraphNavigationService {
     facilities: DictTerm[],
     crosstabSidebar: CrosstabSidebarComponent
   ): void {
-    const indicatorData = rawIndicatorData?.find((ind) => ind.Indicator?.OID === selectedIndicatorOID);
+    // selectedIndicatorOID is index + 1, convert back to array index
+    const arrayIndex = selectedIndicatorOID - 1;
+    const indicatorData = rawIndicatorData?.[arrayIndex];
 
     if (mode === 'crosstab') {
       if (!indicatorData || !indicatorData.CrossTabValues || indicatorData.CrossTabValues.length === 0) {
@@ -136,10 +160,6 @@ export class GraphNavigationService {
         return;
       }
     }
-
-    const crossTabDetails = this.sidebarService.crossTabDetails.value;
-    const selectedCrossTab = crossTabDetails?.crossTabs?.find((ct) => ct.CrossTabVar?.OID === selectedIndicatorOID);
-    const formattedIndicatorName = selectedCrossTab?.CrossTabVar?.Name || indicatorData.Indicator?.Name || '';
 
     const items: Array<{ Value: string; Count: number; OID?: number }> = [];
 
@@ -168,6 +188,18 @@ export class GraphNavigationService {
       });
     }
 
+    // Check if any valid items were found after filtering
+    if (items.length === 0) {
+      this.toastService.genericToast(
+        'No data available',
+        mode === 'crosstab'
+          ? 'No Crosstab data available for the selected Indicator'
+          : 'No Provider data available for the selected Indicator',
+        'error'
+      );
+      return;
+    }
+
     const varData =
       mode === 'crosstab' ? indicatorData.CrossTabValues[0]?.CrossTabVar : indicatorData.Providers[0]?.ProviderVar;
 
@@ -180,10 +212,25 @@ export class GraphNavigationService {
 
     setTimeout(() => {
       if (crosstabSidebar) {
+        // Build full indicator name with facility part
+        const baseIndicatorName = indicatorData.Indicator?.Name || '';
+        let fullIndicatorName = baseIndicatorName;
+
+        if (indicatorData.Facility?.Name) {
+          fullIndicatorName = `${baseIndicatorName} (${indicatorData.Facility.Name})`;
+        } else if (options?.allFacilitiesSelected || options?.Facilities?.AllFacilities) {
+          fullIndicatorName = `${baseIndicatorName} (All Facilities)`;
+        }
+
         crosstabSidebar.selectedIndicatorData = {
           ...(mode === 'crosstab' ? { CrossTabVar: varData } : { ProviderVar: varData }),
           indicatorOID: indicatorData.Indicator?.OID || 0,
-          indicatorName: formattedIndicatorName,
+          indicatorName: fullIndicatorName,
+          indicatorCode: indicatorData.Indicator?.Code || '',
+          facilitiesStructure: options.Facilities,
+          allFacilitiesSelected: options.allFacilitiesSelected || false,
+          facilityOID: indicatorData.Facility?.OID,
+          facilityName: indicatorData.Facility?.Name,
         };
 
         crosstabSidebar.crossTabData = {
@@ -213,13 +260,15 @@ export class GraphNavigationService {
     data: SidebarSelectionData,
     options: SmarTrackCompile,
     functionCode: string,
-    getDataToStore: () => DisplayGraphStorageEntity,
-    showCrossTabSidebar: { set: (value: boolean) => void }
+    getDataToStore: () => DisplayGraphStorageEntity
   ): void {
     const selectedItems = data.selectedItems;
     const indicatorData = data.indicator;
     const indicatorOID = indicatorData.indicatorOID;
-    const indicatorName = indicatorData.indicatorName;
+    // Keep full indicator name with facility part for API
+    const indicatorName = indicatorData.indicatorName || '';
+    // Strip facility part only for display/pill title
+    const indicatorNameForDisplay = indicatorName.split(' (')[0];
 
     let varName: string;
     let varOID: number;
@@ -258,9 +307,32 @@ export class GraphNavigationService {
       pillTitle = 'Provider Graph';
     }
 
+    const pillDescription = `${indicatorNameForDisplay} - ${varName}`;
+
+    const hasApiResponses = data.apiResponses && Array.isArray(data.apiResponses) && data.apiResponses.length > 0;
+
+    const existingItem = this.openItemsService.getItemByProp('componentKey', componentKey);
+
+    let pillIndex: number;
+    // Always default to 'bar' when opening crosstab/provider graph from sidebar
+    const finalChartType = 'bar';
+
+    if (existingItem && !existingItem.isHidden) {
+      pillIndex = existingItem.id;
+      this.openItemsService.setItemDescription(pillIndex, pillDescription);
+    } else {
+      // New pill - register it
+      pillIndex = this.openItemsService.registerItem(pillTitle, pillDescription, newRoute, componentKey);
+    }
+
+    // Build options with appropriate chart type
+    // Destructure to exclude chartType from parent options
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { chartType, ...optionsWithoutChartType } = options || {};
+
     const newOptions: SmarTrackCompile = {
-      ...options,
-      chartType: options?.chartType || 'bar',
+      ...optionsWithoutChartType,
+      chartType: finalChartType, // Always use finalChartType (bar for new pills, restored for existing)
       Indicators: [{ OID: indicatorOID, Name: indicatorName, Code: options.Indicators[0]?.Code || '' }],
       Facilities: {
         ...options.Facilities,
@@ -285,55 +357,27 @@ export class GraphNavigationService {
       },
     };
 
-    const pillDescription = `${indicatorName} - ${varName}`;
-
-    this.sidebarService.requestCloseCrossTabSidebar();
-    this.sidebarService.setCrossTabSidebarStatus(false);
-    this.sidebarService.setCrossTabDetails(null);
-    this.sidebarService.crossTabCheckedCount.set(0);
-    showCrossTabSidebar.set(false);
-    const hasApiResponses = data.apiResponses && Array.isArray(data.apiResponses) && data.apiResponses.length > 0;
-
-    const existingItem = this.openItemsService.getItemByProp('componentKey', componentKey);
-
-    let pillIndex: number;
-
-    if (existingItem && !existingItem.isHidden) {
-      pillIndex = existingItem.id;
-      this.openItemsService.setItemDescription(pillIndex, pillDescription);
-
-      const storageKey = `OpenItems|${pillIndex}`;
-      const storageData: DisplayGraphStorageEntity = {
-        ...getDataToStore(),
-        options: newOptions,
-        rawIndicatorData: hasApiResponses ? data.apiResponses : undefined, // Use API responses if available
-        indData: undefined,
-        chartData: undefined,
-        shouldAutoOpenSidebar: false,
-      };
-      sessionStorage.setItem(storageKey, JSON.stringify(storageData));
-    } else {
-      pillIndex = this.openItemsService.registerItem(pillTitle, pillDescription, newRoute, componentKey);
-
-      const storageKey = `OpenItems|${pillIndex}`;
-      const storageData: DisplayGraphStorageEntity = {
-        ...getDataToStore(),
-        options: newOptions,
-        rawIndicatorData: hasApiResponses ? data.apiResponses : undefined, // Use API responses if available
-        indData: undefined,
-        chartData: undefined,
-        shouldAutoOpenSidebar: false, // Don't auto-open sidebar for pills created from sidebar view graph action
-      };
-      sessionStorage.setItem(storageKey, JSON.stringify(storageData));
-    }
+    // Save to session storage
+    const storageKey = `OpenItems|${pillIndex}`;
+    const storageData: DisplayGraphStorageEntity = {
+      ...getDataToStore(),
+      chartType: finalChartType, // Override parent's chartType with 'bar'
+      options: newOptions,
+      rawIndicatorData: hasApiResponses ? data.apiResponses : undefined,
+      indData: undefined,
+      chartData: undefined,
+      shouldAutoOpenSidebar: true,
+      sidebarState: {
+        wasSidebarOpen: false,
+        crossTabDetails: null,
+        checkedCount: 0,
+      },
+    };
+    sessionStorage.setItem(storageKey, JSON.stringify(storageData));
 
     this.dashboardService.graphPayload$.next(newOptions);
     this.openItemsService.selectItem(pillIndex);
     this.router.navigate([newRoute]);
-    setTimeout(() => {
-      this.sidebarService.requestCloseCrossTabSidebar();
-      this.sidebarService.setCrossTabSidebarStatus(false);
-    }, 100);
   }
 
   private closeSidebar(cdr: ChangeDetectorRef): void {

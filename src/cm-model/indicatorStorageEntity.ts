@@ -68,6 +68,12 @@ export interface DisplayGraphStorageEntity extends PillEntity {
   shouldAutoOpenSidebar?: boolean;
   // Crosstab sidebar state
   showCrossTabSidebar?: boolean;
+  // Sidebar state for persistence across pill switches
+  sidebarState?: {
+    wasSidebarOpen: boolean;
+    crossTabDetails: unknown;
+    checkedCount: number;
+  };
   // Export note
   exportNote?: string;
 }
