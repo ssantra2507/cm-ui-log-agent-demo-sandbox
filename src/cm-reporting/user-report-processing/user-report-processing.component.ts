@@ -18,7 +18,17 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { switchMap, filter, tap, catchError, EMPTY } from 'rxjs';
-import { DictTerm, DocumentViewerService, GetDocumentRequest, MidasFunctions, ReportChosenPatient, ReporTrackDocumentFunction, ReporTrackReport, ReporTrackReportParameter, UserReportDefn } from 'projects/cm-midas-api';
+import {
+  DictTerm,
+  DocumentViewerService,
+  GetDocumentRequest,
+  MidasFunctions,
+  ReportChosenPatient,
+  ReporTrackDocumentFunction,
+  ReporTrackReport,
+  ReporTrackReportParameter,
+  UserReportDefn,
+} from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -91,7 +101,15 @@ const OUTPUT_OPTIONS_BY_TYPE: Record<string, string[]> = {
 
 @Component({
   selector: 'cm-app-user-report-process',
-  imports: [CommonModule,FormsModule, ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, NgxSpinnerModule, CmCoreModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    FormlyModule,
+    FormlyBootstrapModule,
+    NgxSpinnerModule,
+    CmCoreModule,
+  ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './user-report-processing.component.html',
   styleUrl: './user-report-processing.component.scss',
@@ -336,11 +354,11 @@ export class UserReportProcessComponent
             this.currentDocumentFunctions = functions;
             this.functionList.set(
               functions
-                .filter(f => f.FunctionName)
-                .map(f => ({ key: f.FunctionCode?.toString() || f.FunctionName, text: f.FunctionName }))
+                .filter((f) => f.FunctionName)
+                .map((f) => ({ key: f.FunctionCode?.toString() || f.FunctionName, text: f.FunctionName }))
             );
 
-            const hasParams = !!definition?.Parameters?.some(p => p.PromptForValues);
+            const hasParams = !!definition?.Parameters?.some((p) => p.PromptForValues);
             this.hasDocumentSelectionCriteria.set(hasParams);
             criteria.episodeEntry.setValidators([Validators.required]);
           } else {
@@ -424,16 +442,22 @@ export class UserReportProcessComponent
         episodeOID: details.SelectedEpisodeOID ?? 0,
       };
       const isDuplicate = this.selectedEpisodes().some(
-        e => e.patientOID === entry.patientOID && e.encounterOID === entry.encounterOID && e.episodeOID === entry.episodeOID
+        (e) =>
+          e.patientOID === entry.patientOID &&
+          e.encounterOID === entry.encounterOID &&
+          e.episodeOID === entry.episodeOID
       );
       if (!isDuplicate) {
-        this.selectedEpisodes.update(list => [...list, entry]);
+        this.selectedEpisodes.update((list) => [...list, entry]);
       }
       criteria.episodeEntry.setValue(this.selectedEpisodes());
     });
   }
 
-  public onOutputChange(value: string, formControlName: 'report' | 'output' | 'delimiter' | 'customDelimiter' | 'documentFunction'): void {
+  public onOutputChange(
+    value: string,
+    formControlName: 'report' | 'output' | 'delimiter' | 'customDelimiter' | 'documentFunction'
+  ): void {
     this.userReportForm.controls.ReportCreteria.controls[formControlName].setValue(value);
   }
 
@@ -456,15 +480,12 @@ export class UserReportProcessComponent
         HideOptionOnlyFieldsWithData: true,
       },
     };
-    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(
-      { cmFunction },
-      'patient-lookup-modal'
-    );
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
     this.modalService.show(PatientlookupComponent, modalOptions);
   }
 
   removeEpisode(index: number): void {
-    this.selectedEpisodes.update(list => list.filter((_, i) => i !== index));
+    this.selectedEpisodes.update((list) => list.filter((_, i) => i !== index));
     const criteria = this.userReportForm.controls.ReportCreteria.controls;
     const episodes = this.selectedEpisodes();
     criteria.episodeEntry.setValue(episodes.length ? episodes : null);
@@ -534,13 +555,12 @@ export class UserReportProcessComponent
     const selectionCriteria = this.buildSelectionCriteriaPayload();
     const reportName = this.currentReportTypeInfo.ReporTrackName;
     const episodes = this.selectedEpisodes();
-    this.selectedPatients = episodes.map(ep => ({
+    this.selectedPatients = episodes.map((ep) => ({
       PatientOID: ep.patientOID,
       EncounterOID: ep.encounterOID,
       EpisodeOID: ep.episodeOID,
     }));
-
-    if (this.currentReportTypeInfo.ReportType === 'reportTrack report') {
+    if (this.currentReportTypeInfo.ReportType === 'ReporTrack Report') {
       const compileData = {
         ReportName: reportName,
         OutputDevice: outputDevice,
@@ -626,7 +646,7 @@ export class UserReportProcessComponent
   }
 
   private buildSelectionCriteriaPayload(): { Parameters: ReporTrackReportParameter[] } {
-    const parameters = this.currentParameters.map(param => {
+    const parameters = this.currentParameters.map((param) => {
       const paramKey = param.OID?.toString() || param.DisplayName;
       const { PredicateValues, ...rest } = param;
 
@@ -636,8 +656,10 @@ export class UserReportProcessComponent
         if (multiEntries?.length) {
           return {
             ...rest,
-            PredicateValues: multiEntries.map(v => ({
-              OID: v.OID ?? 0, Name: v.Name ?? '', Code: v.Code ?? '',
+            PredicateValues: multiEntries.map((v) => ({
+              OID: v.OID ?? 0,
+              Name: v.Name ?? '',
+              Code: v.Code ?? '',
             })),
           };
         }
@@ -645,15 +667,17 @@ export class UserReportProcessComponent
         if (!dictValue) return { ...rest };
         const dictValues = Array.isArray(dictValue) ? dictValue : [dictValue];
         const predicateValues: DictTerm[] = dictValues.map((v: DictTerm) => ({
-          OID: v.OID ?? 0, Name: v.Name ?? '', Code: v.Code ?? '',
+          OID: v.OID ?? 0,
+          Name: v.Name ?? '',
+          Code: v.Code ?? '',
         }));
         return { ...rest, PredicateValues: predicateValues };
       }
 
       // Between/NotBetween: two values from _start and _end fields
       if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
-        const startVal = this.selectionCriteriaModel[`${paramKey}_start`] as string || '';
-        const endVal = this.selectionCriteriaModel[`${paramKey}_end`] as string || '';
+        const startVal = (this.selectionCriteriaModel[`${paramKey}_start`] as string) || '';
+        const endVal = (this.selectionCriteriaModel[`${paramKey}_end`] as string) || '';
         return {
           ...rest,
           PredicateValues: [
@@ -668,8 +692,8 @@ export class UserReportProcessComponent
         const selectValue = this.selectionCriteriaModel[paramKey];
         if (!selectValue) return { ...rest };
         const selectedOIDs: number[] = Array.isArray(selectValue) ? selectValue : [selectValue];
-        const predicateValues: DictTerm[] = selectedOIDs.map(oid => {
-          const match = PredicateValues.find(pv => pv.OID === oid);
+        const predicateValues: DictTerm[] = selectedOIDs.map((oid) => {
+          const match = PredicateValues.find((pv) => pv.OID === oid);
           return { OID: match?.OID ?? oid, Name: match?.Name ?? '' };
         });
         return { ...rest, PredicateValues: predicateValues };
@@ -681,7 +705,7 @@ export class UserReportProcessComponent
         if (!entries.length) return { ...rest };
         return {
           ...rest,
-          PredicateValues: entries.map(entry => ({ OID: 0, Name: entry })),
+          PredicateValues: entries.map((entry) => ({ OID: 0, Name: entry })),
         };
       }
 
@@ -719,21 +743,21 @@ export class UserReportProcessComponent
           this.selectionCriteriaFields.set(fields);
           this.selectionCriteriaModel = {};
           this.resolvedDictionaryKeys = new Set(
-            fields.filter(f => f.type === 'cm-formly-dictionary').map(f => f.key as string)
+            fields.filter((f) => f.type === 'cm-formly-dictionary').map((f) => f.key as string)
           );
-          fields.filter(f => f.type === 'cm-formly-dictionary').forEach(f => {
-            f.hooks = {
-              onInit: (field) => {
-                field.formControl.valueChanges
-                  .pipe(takeUntilDestroyed(this.destroyRef))
-                  .subscribe((val) => {
+          fields
+            .filter((f) => f.type === 'cm-formly-dictionary')
+            .forEach((f) => {
+              f.hooks = {
+                onInit: (field) => {
+                  field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
                     if (val?.OID || val?.Name) {
                       this.addDictEntryFromField(field);
                     }
                   });
-              },
-            };
-          });
+                },
+              };
+            });
           this.addSelectionCriteriaControls();
         },
         error: (error) => {
@@ -757,8 +781,12 @@ export class UserReportProcessComponent
     this.currentDocumentFunctions = [];
     this.hasDocumentSelectionCriteria.set(false);
     this.selectedEpisodes.set([]);
-    this.userReportForm.controls.ReportCreteria.controls.documentFunction.setValue('', { emitModelToViewChange: false });
-    this.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false, { emitModelToViewChange: false });
+    this.userReportForm.controls.ReportCreteria.controls.documentFunction.setValue('', {
+      emitModelToViewChange: false,
+    });
+    this.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false, {
+      emitModelToViewChange: false,
+    });
     this.removeSelectionCriteriaControls();
   }
 
@@ -778,7 +806,6 @@ export class UserReportProcessComponent
     };
 
     this.selectionCriteriaFields().forEach((field) => addControl(field));
-
   }
 
   private removeSelectionCriteriaControls(): void {
@@ -840,7 +867,7 @@ export class UserReportProcessComponent
       this.multiDictEntries[fieldKey] = [];
     }
 
-    if (this.multiDictEntries[fieldKey].some(e => e.OID === value.OID)) return;
+    if (this.multiDictEntries[fieldKey].some((e) => e.OID === value.OID)) return;
 
     this.multiDictEntries[fieldKey] = [...this.multiDictEntries[fieldKey], value];
     field.formControl.setValue({ OID: 0, Name: '', Code: '' }, { emitEvent: false });
