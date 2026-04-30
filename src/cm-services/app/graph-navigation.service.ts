@@ -263,8 +263,7 @@ export class GraphNavigationService {
     mode: NavigationMode,
     data: SidebarSelectionData,
     options: SmarTrackCompile,
-    functionCode: string,
-    getDataToStore: () => DisplayGraphStorageEntity
+    functionCode: string
   ): void {
     const selectedItems = data.selectedItems;
     const indicatorData = data.indicator;
@@ -361,11 +360,11 @@ export class GraphNavigationService {
       },
     };
 
-    // Save to session storage
+    // Save to session storage with default values (no inheritance from parent graph)
     const storageKey = `OpenItems|${pillIndex}`;
     const storageData: DisplayGraphStorageEntity = {
-      ...getDataToStore(),
-      chartType: finalChartType, // Override parent's chartType with 'bar'
+      Title: pillTitle, // Use crosstab/provider specific title
+      chartType: finalChartType, // Default to 'bar'
       options: newOptions,
       rawIndicatorData: hasApiResponses ? data.apiResponses : undefined,
       indData: undefined,
@@ -376,6 +375,7 @@ export class GraphNavigationService {
         crossTabDetails: null,
         checkedCount: 0,
       },
+      // All other properties will be undefined/default (not inherited from parent)
     };
     sessionStorage.setItem(storageKey, JSON.stringify(storageData));
 

@@ -433,9 +433,7 @@ export class DisplayGraphComponent
         return;
       }
 
-      this.navigationService.applySelectionFromSidebar('crosstab', data, this.options, this.functionCode, () =>
-        this.getDataToStore()
-      );
+      this.navigationService.applySelectionFromSidebar('crosstab', data, this.options, this.functionCode);
     });
 
     this.subSink.sink = this.sidebarService.providerApplied$.subscribe((data) => {
@@ -444,9 +442,7 @@ export class DisplayGraphComponent
       }
 
       if (data && data.indicator && data.selectedItems) {
-        this.navigationService.applySelectionFromSidebar('provider', data, this.options, this.functionCode, () =>
-          this.getDataToStore()
-        );
+        this.navigationService.applySelectionFromSidebar('provider', data, this.options, this.functionCode);
       }
     });
     this.fetchFiscalYearStartMonth();
