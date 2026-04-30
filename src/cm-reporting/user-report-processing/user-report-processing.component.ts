@@ -18,7 +18,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { switchMap, filter, tap, catchError, EMPTY } from 'rxjs';
-import { DictTerm, DocumentViewerService, GetDocumentRequest, MidasFunctions, ReporTrackDocumentFunction, ReporTrackReport, ReporTrackReportParameter, UserReportDefn } from 'projects/cm-midas-api';
+import { DictTerm, DocumentViewerService, GetDocumentRequest, MidasFunctions, ReportChosenPatient, ReporTrackDocumentFunction, ReporTrackReport, ReporTrackReportParameter, UserReportDefn } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -171,6 +171,7 @@ export class UserReportProcessComponent
   private documentViewerService = inject(DocumentViewerService);
 
   public copyright = toSignal(this.cptCopyright$ ?? EMPTY, { initialValue: '' });
+  public selectedPatients: ReportChosenPatient[] = [];
 
   constructor() {
     super(
@@ -522,38 +523,91 @@ export class UserReportProcessComponent
       return;
     }
 
-    const { output, delimiter, customDelimiter } = this.userReportForm.controls.ReportCreteria.getRawValue();
+    const { output, delimiter, customDelimiter, documentFunction } =
+      this.userReportForm.controls.ReportCreteria.getRawValue();
     const outputDevice = OUTPUT_DEVICE_MAP[output];
-    if (!outputDevice) {
+    if (!outputDevice && this.currentReportTypeInfo.ReportType === 'reportTrack report') {
       this.toastService.ErrorToast('Invalid output option selected');
       return;
     }
 
     const selectionCriteria = this.buildSelectionCriteriaPayload();
     const reportName = this.currentReportTypeInfo.ReporTrackName;
-
-    const { documentFunction } = this.userReportForm.controls.ReportCreteria.getRawValue();
     const episodes = this.selectedEpisodes();
-    const compileData = {
-      ReportName: reportName,
-      OutputDevice: outputDevice,
-      ...(selectionCriteria.Parameters.length > 0 && { SelectionCriteria: selectionCriteria }),
-      sessionID: this.midasUser?.SessionID,
-      UserName: this.midasUser?.Name || '',
-      ...(output === 'text' && delimiter && (delimiter !== 'other' || customDelimiter) ? { delimiter: this.getDelimiterValue(delimiter, customDelimiter) } : {}),
-      ...(documentFunction && { FunctionCode: documentFunction }),
-      ...(episodes.length > 0 && { Episodes: episodes }),
-    };
-    localStorage.setItem('report-compile-data', JSON.stringify(compileData));
+    this.selectedPatients = episodes.map(ep => ({
+      PatientOID: ep.patientOID,
+      EncounterOID: ep.encounterOID,
+      EpisodeOID: ep.episodeOID,
+    }));
 
+    if (this.currentReportTypeInfo.ReportType === 'reportTrack report') {
+      const compileData = {
+        ReportName: reportName,
+        OutputDevice: outputDevice,
+        ...(selectionCriteria.Parameters.length > 0 && { SelectionCriteria: selectionCriteria }),
+        sessionID: this.midasUser?.SessionID,
+        UserName: this.midasUser?.Name || '',
+        ...(output === 'text' && delimiter && (delimiter !== 'other' || customDelimiter)
+          ? { delimiter: this.getDelimiterValue(delimiter, customDelimiter) }
+          : {}),
+        ...(documentFunction && { FunctionCode: documentFunction }),
+        ...(episodes.length > 0 && { Episodes: episodes }),
+      };
+      localStorage.setItem('report-compile-data', JSON.stringify(compileData));
+
+      const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+      const params = new URLSearchParams({
+        name: reportName,
+        output,
+        userId: this.midasUser?.OID?.toString() || '',
+        sessionID: this.midasUser?.SessionID?.toString() || '',
+      });
+      window.open(`${baseHref}#/report-compile-viewer?${params.toString()}`, '_blank');
+    } else {
+      // ReporTrack Document or Group
+      // Build document compile data for state persistence
+      const documentCompileData = {
+        documentName: reportName,
+        functionCode: documentFunction,
+        outputOption: output,
+        selectedPatients: this.selectedPatients,
+        userId: this.midasUser?.OID?.toString() || '',
+        sessionID: this.midasUser?.SessionID?.toString() || '',
+        type: this.currentReportTypeInfo.ReportType,
+        userName: this.midasUser?.Name || '',
+      };
+
+      // Store in localStorage for refresh persistence
+      localStorage.setItem('document-compile-data', JSON.stringify(documentCompileData));
+
+      // Generate the document-viewer URL with output option
+      const documentViewerUrl = this.generateDocumentViewerURL(documentFunction, output);
+
+      // Open in new tab
+      window.open(documentViewerUrl, '_blank');
+    }
+  }
+
+  /**
+   * Generate URL for document-viewer component
+   */
+  private generateDocumentViewerURL(functionCode: string, outputOption: string): string {
     const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    const userId = this.midasUser?.OID?.toString() || '';
+    const sessionID = this.authenticationService.getSessionId()?.toString() || '';
+    const reportName = this.currentReportTypeInfo?.ReporTrackName || '';
+    const reportType = this.currentReportTypeInfo?.ReportType || 'ReportTrack Document';
+
     const params = new URLSearchParams({
       name: reportName,
-      output,
-      userId: this.midasUser?.OID?.toString() || '',
-      sessionID: this.midasUser?.SessionID?.toString() || '',
+      functionCode,
+      userId,
+      sessionID,
+      type: reportType,
+      outputOption,
     });
-    window.open(`${baseHref}#/report-compile-viewer?${params.toString()}`, '_blank');
+
+    return `${baseHref}#/document-viewer?${params.toString()}`;
   }
 
   private getDelimiterValue(delimiter: string, customDelimiter: string): string {

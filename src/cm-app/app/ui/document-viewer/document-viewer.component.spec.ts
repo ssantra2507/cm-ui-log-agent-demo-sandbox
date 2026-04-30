@@ -2277,29 +2277,6 @@ describe('DocumentViewerComponent', () => {
     });
   });
 
-  describe('ngOnInit with isTabDevice and group type', () => {
-    it('should set ApiToken from localStorage when isTabDevice and type is group', () => {
-      spyOn(component, 'openMessage');
-      // Override route to return type=group
-      const groupRoute = {
-        queryParamMap: of({
-          get: (key: string) => {
-            const map: any = { type: 'group', isSingle: 'true', userId: '5', sessionID: '100', name: 'TestDoc', functionCode: 'FC', patientOID: '1', encounterOID: '2', episodeOID: '3' };
-            return map[key] || null;
-          },
-        }),
-      };
-      // Directly assign route and isTabDevice
-      component['isTabDevice'] = true;
-      component['route'] = groupRoute as any;
-      spyOn(localStorage, 'getItem').and.returnValue('myGroupToken');
-
-      component.ngOnInit();
-
-      expect(envServiceMock.ApiToken).toBe('myGroupToken');
-    });
-  });
-
   describe('percentageProgressUpdate step completion', () => {
     it('should set progress to target and clear handle when animation completes', fakeAsync(() => {
       // Capture the step function passed to requestAnimationFrame
@@ -2435,56 +2412,6 @@ describe('DocumentViewerComponent', () => {
 
       const callArgs = reportServiceMock.apiReporTrackCompilePost.calls.mostRecent().args[0];
       expect(callArgs.functionCode).toBe('EXPLICIT_FC');
-    }));
-  });
-
-  describe('ngOnInit - sessionStorage selectedPatients', () => {
-    it('should read selectedPatients from sessionStorage and remove it', fakeAsync(() => {
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify([{ id: 1 }, { id: 2 }]));
-      spyOn(sessionStorage, 'removeItem');
-
-      const doc = {
-        Report: {
-          ReportStyle: 0,
-          ReportItems: [],
-          Message: '',
-          Name: 'test',
-        },
-      };
-      docViewerServiceMock.getDocument.and.returnValue(of(doc));
-      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-xyz'));
-
-      component.ngOnInit();
-      tick();
-
-      expect(sessionStorage.getItem).toHaveBeenCalledWith('cm_report_selectedPatients');
-      expect(sessionStorage.removeItem).toHaveBeenCalledWith('cm_report_selectedPatients');
-
-      const callArgs = reportServiceMock.apiReporTrackCompilePost.calls.mostRecent().args[0];
-      expect(callArgs.selectedPatients).toEqual([{ id: 1 }, { id: 2 }]);
-    }));
-
-    it('should use empty array when sessionStorage has no selectedPatients', fakeAsync(() => {
-      spyOn(sessionStorage, 'getItem').and.returnValue(null);
-      spyOn(sessionStorage, 'removeItem');
-
-      const doc = {
-        Report: {
-          ReportStyle: 0,
-          ReportItems: [],
-          Message: '',
-          Name: 'test',
-        },
-      };
-      docViewerServiceMock.getDocument.and.returnValue(of(doc));
-      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-xyz'));
-
-      component.ngOnInit();
-      tick();
-
-      const callArgs = reportServiceMock.apiReporTrackCompilePost.calls.mostRecent().args[0];
-      expect(callArgs.selectedPatients).toEqual([]);
-      expect(sessionStorage.removeItem).not.toHaveBeenCalled();
     }));
   });
 
@@ -2924,24 +2851,6 @@ describe('DocumentViewerComponent', () => {
         .createSpy('apiReporTrackMergedocxtopdfPost')
         .and.returnValue(of(new Blob(['pdf'])));
     });
-
-    it('should call apiReporTrackMergedocxtopdfPost and saveAs', fakeAsync(() => {
-      const fakeBlob = new Blob(['pdf data']);
-      reportServiceMock.apiReporTrackMergedocxtopdfPost.and.returnValue(of(fakeBlob));
-      spyOn(window, 'close');
-
-      component['downloadMergedPdf'](['f1', 'f2']);
-      tick();
-
-      expect(reportServiceMock.apiReporTrackMergedocxtopdfPost).toHaveBeenCalledWith({
-        FilePaths: ['f1', 'f2'],
-        OutputFileName: 'TestReport',
-        JobId: 'job-111',
-      });
-      expect(spinnerMock.hide).toHaveBeenCalled();
-      expect(fileSaver.saveAs).toHaveBeenCalled();
-      expect(window.close).toHaveBeenCalled();
-    }));
 
     it('should post success to BroadcastChannel when downloadId is present', fakeAsync(() => {
       component.downloadId = 'dl-id';

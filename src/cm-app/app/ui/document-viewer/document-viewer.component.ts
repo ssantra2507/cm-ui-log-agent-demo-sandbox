@@ -198,12 +198,23 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           episodeOID = params.get('episodeOID');
           this.outputOption = params.get('outputOption');
           this.functionCode = functionCode;
-          // Get selectedPatients from sessionStorage using fixed key
-          const storedData = sessionStorage.getItem('cm_report_selectedPatients');
-          if (storedData) {
-            selectedPatients = JSON.parse(storedData);
-            // Clean up sessionStorage after reading
-            sessionStorage.removeItem('cm_report_selectedPatients');
+
+          // Primary: Get selectedPatients from localStorage (persists across refresh)
+          const localStorageData = localStorage.getItem('document-compile-data');
+          if (localStorageData) {
+              const compileData = JSON.parse(localStorageData);
+              // Verify the data matches current document
+              if (compileData.documentName === this.documentName) {
+                selectedPatients = compileData.selectedPatients || [];
+                // Restore other parameters if needed
+                if (!functionCode && compileData.functionCode) {
+                  functionCode = compileData.functionCode;
+                  this.functionCode = functionCode;
+                }
+                if (!this.outputOption && compileData.outputOption) {
+                  this.outputOption = compileData.outputOption;
+                }
+            }
           }
           return this.documentReport
             .getDocument({
@@ -518,6 +529,26 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     if (this.progressAnimationHandle) {
       cancelAnimationFrame(this.progressAnimationHandle);
       this.progressAnimationHandle = null;
+    }
+    // Clean up localStorage on component destroy
+    this.cleanupDocumentCompileData();
+  }
+
+  /**
+   * Clean up document compile data from localStorage
+   */
+  private cleanupDocumentCompileData(): void {
+    const localStorageData = localStorage.getItem('document-compile-data');
+    if (localStorageData) {
+      try {
+        const compileData = JSON.parse(localStorageData);
+        // Only remove if it matches current document
+        if (compileData.documentName === this.documentName) {
+          localStorage.removeItem('document-compile-data');
+        }
+      } catch (error) {
+        console.error('Failed to parse document-compile-data during cleanup:', error);
+      }
     }
   }
 
@@ -1031,12 +1062,12 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
 
       this.reporTrackService.apiReporTrackMergedocxtopdfPost(request).subscribe({
         next: (blob) => {
-          this.spinner.hide();
           saveAs(blob, `${this.buildFileName('pdf')}`);
           if (this.downloadId && typeof BroadcastChannel !== 'undefined') {
             const channel = new BroadcastChannel(this.downloadId);
             channel.postMessage('success');
             channel.close();
+            this.spinner.hide();
           }
           window.close();
           resolve();
