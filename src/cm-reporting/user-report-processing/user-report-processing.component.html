@@ -82,29 +82,29 @@
                           dictionary="EpisodeEntry"
                           class="cmDict"
                         ></cm-dictionary>
-                        @if (selectedEpisodes().length) {
-                          <ul class="list-unstyled mb-0 mt-2" role="list" aria-label="Selected episodes">
-                            @for (episode of selectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID; let i = $index) {
-                              <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
-                                <span class="text-truncate" [title]="episode.patientName">{{ episode.patientName }}</span>
-                                <sympl-icon
-                                  name="si-x"
-                                  size="sm"
-                                  role="button"
-                                  tabindex="0"
-                                  class="multi-text-delete-icon ms-2"
-                                  [attr.aria-label]="'Remove ' + episode.patientName"
-                                  (click)="removeEpisode(i)"
-                                  (keydown.enter)="removeEpisode(i)"
-                                ></sympl-icon>
-                              </li>
-                            }
-                          </ul>
-                        }
                       </section>
                     }
 
-                    <!-- Dynamic fields (shown when checkbox is checked and fields are loaded) -->
+                    @if (selectedEpisodes().length) {
+                      <ul class="list-unstyled mb-0 mt-2" role="list" aria-label="Selected episodes">
+                        @for (episode of selectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID; let i = $index) {
+                          <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
+                            <span class="text-truncate" [title]="episode.patientName">{{ episode.patientName }}</span>
+                            <sympl-icon
+                              name="si-x"
+                              size="sm"
+                              role="button"
+                              tabindex="0"
+                              class="multi-text-delete-icon ms-2"
+                              [attr.aria-label]="'Remove ' + episode.patientName"
+                              (click)="removeEpisode(i)"
+                              (keydown.enter)="removeEpisode(i)"
+                            ></sympl-icon>
+                          </li>
+                        }
+                      </ul>
+                    }
+
                     @if (controls.recordSelection.value && showSelectionCriteria()) {
                       <section class="col-12 mt-3">
                         @for (field of selectionCriteriaFields(); track field.key) {

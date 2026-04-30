@@ -4598,11 +4598,11 @@ describe('PatientlookupComponent', () => {
       expect(component.cmFunction.FunctionCode).toBe('RI' as any);
     });
 
-    it('should set ReadOnly to true when function code ends with I', () => {
+    it('should call openEncounterOrFocus for inquiry function code ending with I', () => {
       component.cmFunction = { FunctionCode: 'RI', LookupOptions: { ReadOnly: false } } as any;
       const openEncounterSpy = spyOn(component, 'openEncounterOrFocus').and.callFake(() => null);
       component.okButtonFunction();
-      expect(component.cmFunction.LookupOptions.ReadOnly).toBeTrue();
+      expect(openEncounterSpy).toHaveBeenCalledWith(false, component.hasEntryAccess, component.hasInquiryAccess);
     });
   });
 
@@ -7357,6 +7357,143 @@ describe('PatientlookupComponent', () => {
       component.openModuleForm(10, 20, 30, '');
       // ReadOnly is true -> FunctionCodeOverride should use inquiryFunctionCode in non-focus path
       expect(component.encounterOID).toBe(10);
+    });
+  });
+
+  // ── reportEncounterLookup ClickAction in okButtonFunction ─────────────────
+  describe('okButtonFunction - reportEncounterLookup ClickAction', () => {
+    it('should call openPatientLookupDocumentUtility when ClickAction is reportEncounterLookup', () => {
+      component.cmFunction = {
+        FunctionCode: 'CMDL',
+        ClickAction: 'reportEncounterLookup',
+        LookupOptions: { ReadOnly: true },
+      } as any;
+      component.opening = false;
+      const docUtilitySpy = spyOn(component, 'openPatientLookupDocumentUtility').and.callFake(() => {});
+      const openEncounterSpy = spyOn(component, 'openEncounterOrFocus').and.callFake(() => null);
+      component.okButtonFunction();
+      expect(docUtilitySpy).toHaveBeenCalled();
+      expect(openEncounterSpy).not.toHaveBeenCalled();
+    });
+
+    it('should fall through to switch when ClickAction is not reportEncounterLookup', () => {
+      component.cmFunction = {
+        FunctionCode: 'CMDL',
+        ClickAction: 'reportEpisodeLookup',
+        LookupOptions: {},
+      } as any;
+      component.opening = false;
+      const docUtilitySpy = spyOn(component, 'openPatientLookupDocumentUtility').and.callFake(() => {});
+      component.okButtonFunction();
+      expect(docUtilitySpy).toHaveBeenCalled();
+    });
+
+    it('should call openEncounterOrFocus for default function codes without ClickAction', () => {
+      component.cmFunction = { FunctionCode: 'RE', LookupOptions: {} } as any;
+      component.opening = false;
+      const openEncounterSpy = spyOn(component, 'openEncounterOrFocus').and.callFake(() => null);
+      component.okButtonFunction();
+      expect(openEncounterSpy).toHaveBeenCalledWith(false, component.hasEntryAccess, component.hasInquiryAccess);
+    });
+  });
+
+  // ── selectCurrentPatient - report ClickAction paths ─────────────────────────
+  describe('selectCurrentPatient - report ClickAction paths', () => {
+    it('should call selectRecentPatient instead of openEncounterOrFocus for reportEncounterLookup', () => {
+      component.cmFunction = {
+        FunctionCode: 'RE',
+        ClickAction: 'reportEncounterLookup',
+        LookupOptions: {},
+      } as any;
+      component.currentPatient = { Info: { PatientOID: 1, EncounterOID: 100 }, PrivacyProfileInfo: {} } as any;
+      component.entryFunctionCode = 'RE' as any;
+      component.inquiryFunctionCode = 'RI' as any;
+      const patientResults = {
+        Patients: [{ OID: 1, Name: 'Test', BirthDate: '', Encounters: [{ OID: 100 }], IDNumber1: '', IDNumber2: '' }],
+      };
+      spyOn(patientservice, 'lookUp').and.returnValue(of(patientResults));
+      const selectRecentSpy = spyOn(component, 'selectRecentPatient').and.callFake(() => {});
+      const openEncounterSpy = spyOn(component, 'openEncounterOrFocus').and.callFake(() => null);
+      component.selectCurrentPatient(true);
+      expect(selectRecentSpy).toHaveBeenCalled();
+      expect(openEncounterSpy).not.toHaveBeenCalled();
+    });
+
+    it('should call selectRecentPatient instead of openEncounterOrFocus for reportEpisodeLookup', () => {
+      component.cmFunction = {
+        FunctionCode: 'RE',
+        ClickAction: 'reportEpisodeLookup',
+        LookupOptions: {},
+      } as any;
+      component.currentPatient = { Info: { PatientOID: 1, EncounterOID: 100 }, PrivacyProfileInfo: {} } as any;
+      component.entryFunctionCode = 'RE' as any;
+      component.inquiryFunctionCode = 'RI' as any;
+      const patientResults = {
+        Patients: [{ OID: 1, Name: 'Test', BirthDate: '', Encounters: [{ OID: 100 }], IDNumber1: '', IDNumber2: '' }],
+      };
+      spyOn(patientservice, 'lookUp').and.returnValue(of(patientResults));
+      const selectRecentSpy = spyOn(component, 'selectRecentPatient').and.callFake(() => {});
+      const openEncounterSpy = spyOn(component, 'openEncounterOrFocus').and.callFake(() => null);
+      component.selectCurrentPatient(true);
+      expect(selectRecentSpy).toHaveBeenCalled();
+      expect(openEncounterSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── getRecentEncounterWithFacilityRestriction - report ClickAction paths ───
+  describe('getRecentEncounterWithFacilityRestriction - report ClickAction paths', () => {
+    it('should call openPatientLookupDocumentUtility for reportEncounterLookup recents', () => {
+      component.cmFunction = {
+        FunctionCode: 'RE',
+        ClickAction: 'reportEncounterLookup',
+        LookupOptions: {},
+      } as any;
+      component.entryFunctionCode = 'RE' as any;
+      component.inquiryFunctionCode = 'RI' as any;
+      component.selectedRecent = { EncOID: 200, PatOID: 1 } as any;
+      const patientResults = {
+        Patients: [{ OID: 1, Name: 'Smith,John', BirthDate: '', Encounters: [{ OID: 200 }], IDNumber1: '', IDNumber2: '' }],
+      };
+      spyOn(patientservice, 'lookUp').and.returnValue(of(patientResults));
+      const docUtilitySpy = spyOn(component, 'openPatientLookupDocumentUtility').and.callFake(() => {});
+      const openEncounterSpy = spyOn(component, 'openEncounterOrFocus').and.callFake(() => null);
+      component.getRecentEncounterWithFacilityRestriction({ FunctionCode: 'RE', MaxToReturn: 50, PatientOID: 1 });
+      expect(docUtilitySpy).toHaveBeenCalled();
+      expect(openEncounterSpy).not.toHaveBeenCalled();
+    });
+
+    it('should call openPatientLookupDocumentUtility for CMDL function code recents', () => {
+      component.cmFunction = { FunctionCode: 'CMDL', LookupOptions: {} } as any;
+      component.functionCode = 'CMDL' as any;
+      component.entryFunctionCode = 'CMDL' as any;
+      component.inquiryFunctionCode = 'CMDL' as any;
+      component.selectedRecent = { EncOID: 200, PatOID: 1 } as any;
+      const patientResults = {
+        Patients: [{ OID: 1, Name: 'Smith,John', BirthDate: '', Encounters: [{ OID: 200 }], IDNumber1: '', IDNumber2: '' }],
+      };
+      spyOn(patientservice, 'lookUp').and.returnValue(of(patientResults));
+      const docUtilitySpy = spyOn(component, 'openPatientLookupDocumentUtility').and.callFake(() => {});
+      const openEncounterSpy = spyOn(component, 'openEncounterOrFocus').and.callFake(() => null);
+      component.getRecentEncounterWithFacilityRestriction({ FunctionCode: 'CMDL', MaxToReturn: 50, PatientOID: 1 });
+      expect(docUtilitySpy).toHaveBeenCalled();
+      expect(openEncounterSpy).not.toHaveBeenCalled();
+    });
+
+    it('should call openEncounterOrFocus for non-report non-CMDL recents', () => {
+      component.cmFunction = { FunctionCode: 'RE', LookupOptions: {} } as any;
+      component.functionCode = 'RE' as any;
+      component.entryFunctionCode = 'RE' as any;
+      component.inquiryFunctionCode = 'RI' as any;
+      component.selectedRecent = { EncOID: 200, PatOID: 1 } as any;
+      const patientResults = {
+        Patients: [{ OID: 1, Name: 'Smith,John', BirthDate: '', Encounters: [{ OID: 200 }], IDNumber1: '', IDNumber2: '' }],
+      };
+      spyOn(patientservice, 'lookUp').and.returnValue(of(patientResults));
+      const docUtilitySpy = spyOn(component, 'openPatientLookupDocumentUtility').and.callFake(() => {});
+      const openEncounterSpy = spyOn(component, 'openEncounterOrFocus').and.callFake(() => null);
+      component.getRecentEncounterWithFacilityRestriction({ FunctionCode: 'RE', MaxToReturn: 50, PatientOID: 1 });
+      expect(openEncounterSpy).toHaveBeenCalledWith(true, component.hasEntryAccess, component.hasInquiryAccess);
+      expect(docUtilitySpy).not.toHaveBeenCalled();
     });
   });
 });

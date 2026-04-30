@@ -288,10 +288,12 @@ export class UserReportProcessComponent
         }),
         filter((reportKey) => !!reportKey),
         tap(() => {
-          criteria.recordSelection.setValue(false);
-          criteria.documentFunction.setValue('');
-          criteria.episodeEntry.setValue(null);
-          this.selectedEpisodes.set([]);
+          this.clearSelectionCriteria();
+          criteria.output.setValue('');
+          criteria.delimiter.setValue('');
+          criteria.customDelimiter.setValue('');
+          this.showDelimiterOptions.set(false);
+          this.showCustomDelimiter.set(false);
           this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
         }),
         switchMap((reportKey) => {
@@ -413,7 +415,6 @@ export class UserReportProcessComponent
       if (!details?.OID && !details?.Name) {
         return;
       }
-      console.log('patientLookupDetails', details);
       const entry: EpisodeEntry = {
         patientName: details.Name,
         patientOID: details.OID,
@@ -543,7 +544,6 @@ export class UserReportProcessComponent
       ...(documentFunction && { FunctionCode: documentFunction }),
       ...(episodes.length > 0 && { Episodes: episodes }),
     };
-    console.log('compileData', compileData);
     localStorage.setItem('report-compile-data', JSON.stringify(compileData));
 
     const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
