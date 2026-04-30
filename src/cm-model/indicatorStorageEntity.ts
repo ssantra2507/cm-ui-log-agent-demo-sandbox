@@ -78,4 +78,6 @@ export interface ProfileDetailsStorageEntity extends PillEntity {
   payload?: SmarTrackCompileInput;
   viewContext?: ProfileViewContext;
   selectedDropdownOID?: number;
+  sortField?: string;
+  sortOrder?: number;
 }

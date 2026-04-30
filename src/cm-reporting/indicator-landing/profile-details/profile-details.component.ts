@@ -260,6 +260,7 @@ export class ProfileDetailsComponent
     this.selectedCell.set(null);
     this.sortField.set('');
     this.sortOrder.set(null);
+    this.lastAppliedSort = null;
     this.dataLoaded.set(false);
     this.showBenchMark.set(false);
   }
@@ -505,32 +506,97 @@ export class ProfileDetailsComponent
     }
   }
 
+  private lastAppliedSort: { field: string; order: number } | null = null;
+
   onSort(event: { field: string; order: number }): void {
+    if (this.lastAppliedSort?.field === event.field && this.lastAppliedSort?.order === event.order) {
+      return;
+    }
+    this.lastAppliedSort = { field: event.field, order: event.order };
+
     this.sortField.set(event.field);
     this.sortOrder.set(event.order);
 
-    this.rows.update((currentRows): ProfileTableRow[] =>
-      [...currentRows].sort((a, b) => {
-        // Keep spacers/subheadings in place — don't sort them
-        if (a.isSubHeading || a.isSpacer || b.isSubHeading || b.isSpacer) return 0;
+    const field = event.field;
+    const order = event.order;
+    const rows = this.rows();
 
-        const valA =
-          event.field === 'indicator'
-            ? a.indicator
-            : (event.field === 'facility' ? a.facility : a.values[event.field]) || '';
-        const valB =
-          event.field === 'indicator'
-            ? b.indicator
-            : (event.field === 'facility' ? b.facility : b.values[event.field]) || '';
+    const groups = this.buildSortGroups(rows);
 
-        const numA = Number(valA);
-        const numB = Number(valB);
-        const isNumeric = !isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '';
+    groups.sort((a, b) => {
+      if (!a.parentRow || !b.parentRow) return 0;
 
-        const result = isNumeric ? numA - numB : valA.localeCompare(valB);
-        return result * event.order;
-      })
-    );
+      const valA = field === 'indicator' ? a.parentRow.indicator
+        : field === 'facility' ? (a.parentRow.facility || '')
+        : (a.parentRow.values[field] || '');
+      const valB = field === 'indicator' ? b.parentRow.indicator
+        : field === 'facility' ? (b.parentRow.facility || '')
+        : (b.parentRow.values[field] || '');
+
+      const numA = Number(valA);
+      const numB = Number(valB);
+      const cmp = (!isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '')
+        ? numA - numB : valA.localeCompare(valB);
+      return cmp * order;
+    });
+
+    const flatRows = groups.flatMap((g) => g.rows).map((r) => ({
+      ...r,
+      groupRowSpan: 0,
+      isSpannedByParent: false,
+      isFirstFacilityInBlock: false,
+      isFirstCrossTabChild: false,
+      facilityRowSpan: 0,
+      showFacilityName: false,
+    }));
+    this.calculateGroupRowSpans(flatRows);
+    this.calculateFacilityRowSpans(flatRows);
+
+    setTimeout(() => {
+      this.rows.set(flatRows);
+      this.saveDataToSessionStorage();
+    });
+  }
+
+  private buildSortGroups(
+    rows: ProfileTableRow[]
+  ): { rows: ProfileTableRow[]; parentRow: ProfileTableRow | null }[] {
+    const groups: { rows: ProfileTableRow[]; parentRow: ProfileTableRow | null }[] = [];
+    let prefixBuffer: ProfileTableRow[] = [];
+    let currentGroup: ProfileTableRow[] = [];
+    let parentRow: ProfileTableRow | null = null;
+
+    for (const row of rows) {
+      if (row.isSubHeading) {
+        if (parentRow) {
+          groups.push({ rows: currentGroup, parentRow });
+          currentGroup = [];
+          parentRow = null;
+        }
+        prefixBuffer.push(row);
+      } else if (!row.isSpacer && !row.isCrossTabChild && !row.isSpannedByParent) {
+        if (parentRow) {
+          groups.push({ rows: currentGroup, parentRow });
+          currentGroup = [];
+        }
+        currentGroup.push(...prefixBuffer);
+        prefixBuffer = [];
+        parentRow = row;
+        currentGroup.push(row);
+      } else if (parentRow) {
+        currentGroup.push(row);
+      } else {
+        prefixBuffer.push(row);
+      }
+    }
+
+    if (parentRow) {
+      groups.push({ rows: currentGroup, parentRow });
+    } else if (prefixBuffer.length || currentGroup.length) {
+      groups.push({ rows: [...prefixBuffer, ...currentGroup], parentRow: null });
+    }
+
+    return groups;
   }
 
   onCellClick(rowIndex: number, colLabel: string): void {
@@ -788,6 +854,8 @@ export class ProfileDetailsComponent
       payload: this.payload,
       viewContext: this.viewContext(),
       selectedDropdownOID: this.selectedDropdownOID(),
+      sortField: this.sortField(),
+      sortOrder: this.sortOrder(),
     };
   }
 
@@ -815,6 +883,10 @@ export class ProfileDetailsComponent
       this.compileResults = storedData.compileResults;
       this.buildTableData(this.compileResults);
       this.dataLoaded.set(true);
+    }
+    if (storedData.sortField && storedData.sortOrder != null) {
+      this.lastAppliedSort = null;
+      this.onSort({ field: storedData.sortField, order: storedData.sortOrder });
     }
   }
 
