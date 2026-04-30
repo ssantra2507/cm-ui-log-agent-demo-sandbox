@@ -14,6 +14,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import {
+  IndicatorProfiles,
   IndicatorProfileService,
   MidasFunctions,
   SmarTrackCompileCompileResults,
@@ -300,7 +301,22 @@ export class ProfileDetailsComponent
         this.spinner.hide();
       },
     });
+
+    this.subSink.sink = this.indicatorService.indicatorProfileDefnGet(this.payload.Profile.OID, false).subscribe({
+      next: (IndProfiles: IndicatorProfiles) => {
+        if (!IndProfiles) return;
+        this.viewContext.update((ctx) => ({
+          ...ctx,
+          IndicatorProfiles: IndProfiles,
+        }));
+        if (IndProfiles.ShowConfidentialityStatement) {
+          this.getConfidentialityStatement();
+        }
+      },
+    });
   }
+
+  getConfidentialityStatement() {}
 
   onDropdownSelect(selectedKey: string): void {
     const oid = Number(selectedKey);
