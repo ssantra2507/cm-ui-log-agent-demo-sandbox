@@ -48,4 +48,5 @@ export interface CrossTabObj {
   endDate?: string;
   trend?: string;
   facilities?: string;
+  byFiscalYear?: boolean;
 }
