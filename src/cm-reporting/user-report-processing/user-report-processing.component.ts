@@ -23,7 +23,7 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
-import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { CareManagementFunctions, CMFunction, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DocumentListStorageEntity, DocumentListUtility } from 'src/cm-model/document-list-storage-entity';
 import { MidasUser } from 'src/cm-model/user';
@@ -58,6 +58,7 @@ interface EpisodeEntry {
   patientOID: number;
   encounterOID?: number;
   encounterStartDate?: string;
+  episodeOID?: number;
 }
 
 interface ReportCriteriaForm {
@@ -166,6 +167,7 @@ export class UserReportProcessComponent
   private currentReportTypeInfo: UserReportDefn | null = null;
   private currentDocumentFunctions: ReporTrackDocumentFunction[] = [];
 
+  private cmFunctions = new CareManagementFunctions();
   private documentViewerService = inject(DocumentViewerService);
 
   public copyright = toSignal(this.cptCopyright$ ?? EMPTY, { initialValue: '' });
@@ -286,7 +288,12 @@ export class UserReportProcessComponent
         }),
         filter((reportKey) => !!reportKey),
         tap(() => {
-          criteria.recordSelection.setValue(false);
+          this.clearSelectionCriteria();
+          criteria.output.setValue('');
+          criteria.delimiter.setValue('');
+          criteria.customDelimiter.setValue('');
+          this.showDelimiterOptions.set(false);
+          this.showCustomDelimiter.set(false);
           this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
         }),
         switchMap((reportKey) => {
@@ -334,12 +341,7 @@ export class UserReportProcessComponent
 
             const hasParams = !!definition?.Parameters?.some(p => p.PromptForValues);
             this.hasDocumentSelectionCriteria.set(hasParams);
-            if (hasParams) {
-              criteria.episodeEntry.setValidators([Validators.required]);
-            } else {
-              criteria.episodeEntry.clearValidators();
-              criteria.episodeEntry.setValue(null, { emitModelToViewChange: false });
-            }
+            criteria.episodeEntry.setValidators([Validators.required]);
           } else {
             criteria.episodeEntry.clearValidators();
             criteria.episodeEntry.setValue(null, { emitModelToViewChange: false });
@@ -388,6 +390,11 @@ export class UserReportProcessComponent
       criteria.customDelimiter.updateValueAndValidity();
     });
 
+    criteria.documentFunction.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.selectedEpisodes.set([]);
+      criteria.episodeEntry.setValue(null);
+    });
+
     criteria.recordSelection.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((checked) => {
       if (checked && this.currentReportDefinition) {
         if (this.cachedSelectionCriteriaFields) {
@@ -413,9 +420,10 @@ export class UserReportProcessComponent
         patientOID: details.OID,
         encounterOID: details.SelectedEncounter?.OID,
         encounterStartDate: details.SelectedEncounter?.StartDate,
+        episodeOID: details.SelectedEpisodeOID ?? 0,
       };
       const isDuplicate = this.selectedEpisodes().some(
-        e => e.patientOID === entry.patientOID && e.encounterOID === entry.encounterOID
+        e => e.patientOID === entry.patientOID && e.encounterOID === entry.encounterOID && e.episodeOID === entry.episodeOID
       );
       if (!isDuplicate) {
         this.selectedEpisodes.update(list => [...list, entry]);
@@ -433,9 +441,13 @@ export class UserReportProcessComponent
   }
 
   public openEpisodeLookup(): void {
+    const selectedFunction = this.userReportForm.controls.ReportCreteria.controls.documentFunction.value;
+    const functionCode = (selectedFunction || 'CMDL') as MidasFunctions;
+    const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
+    const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
     const cmFunction: CMFunction = {
-      FunctionCode: 'CMDL' as MidasFunctions,
-      ClickAction: 'openPatientLookup',
+      FunctionCode: functionCode,
+      ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
       DisplayName: 'Encounter',
       LookupOptions: {
         FormLevel: 'Encounter',

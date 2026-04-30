@@ -459,6 +459,54 @@ fdescribe('UserReportProcessComponent', () => {
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.userReportForm.controls.ReportCreteria.controls.recordSelection.value).toBeFalse();
     });
+
+    it('should reset output to empty when report changes', () => {
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue('excel');
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+      expect(component.userReportForm.controls.ReportCreteria.controls.output.value).toBe('');
+    });
+
+    it('should reset delimiter to empty when report changes', () => {
+      component.userReportForm.controls.ReportCreteria.controls.delimiter.setValue('comma');
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+      expect(component.userReportForm.controls.ReportCreteria.controls.delimiter.value).toBe('');
+    });
+
+    it('should reset customDelimiter to empty when report changes', () => {
+      component.userReportForm.controls.ReportCreteria.controls.customDelimiter.setValue('|');
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+      expect(component.userReportForm.controls.ReportCreteria.controls.customDelimiter.value).toBe('');
+    });
+
+    it('should set showDelimiterOptions to false when report changes', () => {
+      component.showDelimiterOptions.set(true);
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+      expect(component.showDelimiterOptions()).toBeFalse();
+    });
+
+    it('should set showCustomDelimiter to false when report changes', () => {
+      component.showCustomDelimiter.set(true);
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+      expect(component.showCustomDelimiter()).toBeFalse();
+    });
+
+    it('should reset selectedEpisodes when report changes', () => {
+      component.selectedEpisodes.set([{ patientName: 'Test', patientOID: 1 }]);
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+      expect(component.selectedEpisodes()).toEqual([]);
+    });
+
+    it('should reset documentFunction when report changes', () => {
+      component.userReportForm.controls.ReportCreteria.controls.documentFunction.setValue('CMDL', { emitEvent: false });
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+      expect(component.userReportForm.controls.ReportCreteria.controls.documentFunction.value).toBe('');
+    });
+
+    it('should clear cached selection criteria fields when report changes', () => {
+      component['cachedSelectionCriteriaFields'] = [{ key: 'old' }] as any;
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+      expect(component['cachedSelectionCriteriaFields']).toBeNull();
+    });
   });
 
   // ── getDocument flow with Functions ──────────────────────────────────────────
@@ -617,7 +665,7 @@ fdescribe('UserReportProcessComponent', () => {
       expect(ctrl.hasError('required')).toBeTrue();
     });
 
-    it('should clear episodeEntry validators for ReporTrack Document without promptable params', () => {
+    it('should set episodeEntry required for ReporTrack Document even without promptable params', () => {
       mockReportService.getReportTypeDefinition.and.returnValue(of({
         ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
       }));
@@ -628,7 +676,8 @@ fdescribe('UserReportProcessComponent', () => {
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       const ctrl = component.userReportForm.controls.ReportCreteria.controls.episodeEntry;
       ctrl.setValue(null);
-      expect(ctrl.hasError('required')).toBeFalse();
+      ctrl.markAsTouched();
+      expect(ctrl.hasError('required')).toBeTrue();
     });
 
     it('should clear episodeEntry validators when reportType is not ReporTrack Document', () => {
@@ -765,6 +814,7 @@ fdescribe('UserReportProcessComponent', () => {
         OID: 100,
         Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 500,
       });
       expect(component.selectedEpisodes().length).toBe(1);
       expect(component.selectedEpisodes()[0]).toEqual({
@@ -772,6 +822,7 @@ fdescribe('UserReportProcessComponent', () => {
         patientOID: 100,
         encounterOID: 200,
         encounterStartDate: '2026-01-01',
+        episodeOID: 500,
       });
     });
 
@@ -779,34 +830,54 @@ fdescribe('UserReportProcessComponent', () => {
       patientLookupSubject.next({
         OID: 100, Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 500,
       });
       patientLookupSubject.next({
         OID: 101, Name: 'Doe, Jane',
         SelectedEncounter: { OID: 300, StartDate: '2026-02-01' },
+        SelectedEpisodeOID: 600,
       });
       expect(component.selectedEpisodes().length).toBe(2);
     });
 
-    it('should prevent duplicate episodes by patientOID + encounterOID', () => {
+    it('should prevent duplicate episodes by patientOID + encounterOID + episodeOID', () => {
       patientLookupSubject.next({
         OID: 100, Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 500,
       });
       patientLookupSubject.next({
         OID: 100, Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 500,
       });
       expect(component.selectedEpisodes().length).toBe(1);
+    });
+
+    it('should allow same patient and encounter with different episodeOIDs', () => {
+      patientLookupSubject.next({
+        OID: 100, Name: 'Smith, John',
+        SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 500,
+      });
+      patientLookupSubject.next({
+        OID: 100, Name: 'Smith, John',
+        SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 501,
+      });
+      expect(component.selectedEpisodes().length).toBe(2);
     });
 
     it('should allow same patient with different encounters', () => {
       patientLookupSubject.next({
         OID: 100, Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 500,
       });
       patientLookupSubject.next({
         OID: 100, Name: 'Smith, John',
         SelectedEncounter: { OID: 201, StartDate: '2026-03-01' },
+        SelectedEpisodeOID: 600,
       });
       expect(component.selectedEpisodes().length).toBe(2);
     });
@@ -815,6 +886,7 @@ fdescribe('UserReportProcessComponent', () => {
       patientLookupSubject.next({
         OID: 100, Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 500,
       });
       const ctrl = component.userReportForm.controls.ReportCreteria.controls.episodeEntry;
       expect(ctrl.value).toEqual(component.selectedEpisodes());
@@ -830,11 +902,11 @@ fdescribe('UserReportProcessComponent', () => {
       expect(component.selectedEpisodes()).toEqual([]);
     });
 
-    it('should handle details with OID but no SelectedEncounter', () => {
+    it('should handle details with OID but no SelectedEncounter or SelectedEpisodeOID', () => {
       patientLookupSubject.next({ OID: 50, Name: 'Doe, Jane' });
       expect(component.selectedEpisodes().length).toBe(1);
       expect(component.selectedEpisodes()[0]).toEqual(
-        jasmine.objectContaining({ patientOID: 50, encounterOID: undefined })
+        jasmine.objectContaining({ patientOID: 50, encounterOID: undefined, episodeOID: 0 })
       );
     });
   });
@@ -894,10 +966,10 @@ fdescribe('UserReportProcessComponent', () => {
       expect(modalArgs[1].initialState.cmFunction.FunctionCode).toBe('CMDL');
     });
 
-    it('should pass ClickAction as openPatientLookup', () => {
+    it('should pass ClickAction as reportEncounterLookup for encounter-level function (CMDL)', () => {
       component.openEpisodeLookup();
       const modalArgs = mockModalService.show.calls.mostRecent().args;
-      expect(modalArgs[1].initialState.cmFunction.ClickAction).toBe('openPatientLookup');
+      expect(modalArgs[1].initialState.cmFunction.ClickAction).toBe('reportEncounterLookup');
     });
 
     it('should pass LookupOptions with FormLevel Encounter', () => {
@@ -1219,13 +1291,13 @@ fdescribe('UserReportProcessComponent', () => {
       expect(storedData.UserName).toBe('Test User');
     });
 
-    it('should set userPrompts to null when no prompts exist', () => {
+    it('should not include userPrompts when no prompts exist', () => {
       makeFormValid();
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       component.compileReport();
       const storedData = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
-      expect(storedData.userPrompts).toBeNull();
+      expect(storedData.userPrompts).toBeUndefined();
     });
 
     it('should NOT include SelectionCriteria when parameters are empty', () => {
@@ -1272,10 +1344,10 @@ fdescribe('UserReportProcessComponent', () => {
       expect(storedData.FunctionCode).toBeUndefined();
     });
 
-    it('should include Episodes when selectedEpisodes has entries', () => {
+    it('should include Episodes with episodeOID when selectedEpisodes has entries', () => {
       makeFormValid();
       component.selectedEpisodes.set([
-        { patientName: 'Smith', patientOID: 100, encounterOID: 200 },
+        { patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 500 },
       ]);
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
@@ -1283,6 +1355,8 @@ fdescribe('UserReportProcessComponent', () => {
       const storedData = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
       expect(storedData.Episodes.length).toBe(1);
       expect(storedData.Episodes[0].patientOID).toBe(100);
+      expect(storedData.Episodes[0].encounterOID).toBe(200);
+      expect(storedData.Episodes[0].episodeOID).toBe(500);
     });
 
     it('should NOT include Episodes when selectedEpisodes is empty', () => {
@@ -1336,95 +1410,6 @@ fdescribe('UserReportProcessComponent', () => {
       expect(url).toContain('output=standard');
       expect(url).toContain('userId=1');
       expect(url).toContain('sessionID=123');
-    });
-  });
-
-  // ── buildUserPrompts (private) ──────────────────────────────────────────────
-  describe('buildUserPrompts (private)', () => {
-    it('should return empty object when showSelectionCriteria is false', () => {
-      component.showSelectionCriteria.set(false);
-      expect(component['buildUserPrompts']()).toEqual({});
-    });
-
-    it('should return empty object when selectionCriteriaModel is empty', () => {
-      component.showSelectionCriteria.set(true);
-      component.selectionCriteriaModel = {};
-      component['currentReportDefinition'] = { Parameters: [{ OID: 1, DisplayName: 'Field' }] } as any;
-      expect(component['buildUserPrompts']()).toEqual({});
-    });
-
-    it('should return empty object when currentReportDefinition.Parameters is null', () => {
-      component.showSelectionCriteria.set(true);
-      component.selectionCriteriaModel = { '1': 'val' };
-      component['currentReportDefinition'] = { Parameters: null } as any;
-      expect(component['buildUserPrompts']()).toEqual({});
-    });
-
-    it('should map OID keys to DisplayNames', () => {
-      component.showSelectionCriteria.set(true);
-      component['currentReportDefinition'] = {
-        Parameters: [{ OID: 1, DisplayName: 'Facility Name' }],
-      } as any;
-      component.selectionCriteriaModel = { '1': 'Hospital A' };
-      const result = component['buildUserPrompts']();
-      expect(result['Facility Name']).toBe('Hospital A');
-    });
-
-    it('should handle range fields with _start and _end suffixes', () => {
-      component.showSelectionCriteria.set(true);
-      component['currentReportDefinition'] = {
-        Parameters: [{ OID: 3, DisplayName: 'Event Date' }],
-      } as any;
-      component.selectionCriteriaModel = { '3_start': '2026-01-01', '3_end': '2026-12-31' };
-      const result = component['buildUserPrompts']();
-      expect(result['Event Date_start']).toBe('2026-01-01');
-      expect(result['Event Date_end']).toBe('2026-12-31');
-    });
-
-    it('should use key as fallback when OID is not in the parameter map', () => {
-      component.showSelectionCriteria.set(true);
-      component['currentReportDefinition'] = { Parameters: [] } as any;
-      component.selectionCriteriaModel = { 'unmapped': 'value' };
-      const result = component['buildUserPrompts']();
-      expect(result['unmapped']).toBe('value');
-    });
-
-    it('should extract Name from object values', () => {
-      component.showSelectionCriteria.set(true);
-      component['currentReportDefinition'] = {
-        Parameters: [{ OID: 1, DisplayName: 'Facility' }],
-      } as any;
-      component.selectionCriteriaModel = { '1': { Name: 'Hospital A', OID: 99 } };
-      const result = component['buildUserPrompts']();
-      expect(result['Facility']).toBe('Hospital A');
-    });
-
-    it('should extract Code from object values when Name is absent', () => {
-      component.showSelectionCriteria.set(true);
-      component['currentReportDefinition'] = {
-        Parameters: [{ OID: 1, DisplayName: 'Status' }],
-      } as any;
-      component.selectionCriteriaModel = { '1': { Code: 'ACTIVE', OID: 5 } };
-      const result = component['buildUserPrompts']();
-      expect(result['Status']).toBe('ACTIVE');
-    });
-
-    it('should skip null values in the model', () => {
-      component.showSelectionCriteria.set(true);
-      component['currentReportDefinition'] = {
-        Parameters: [{ OID: 1, DisplayName: 'Field' }],
-      } as any;
-      component.selectionCriteriaModel = { '1': null };
-      expect(component['buildUserPrompts']()).toEqual({});
-    });
-
-    it('should skip empty string values after conversion', () => {
-      component.showSelectionCriteria.set(true);
-      component['currentReportDefinition'] = {
-        Parameters: [{ OID: 1, DisplayName: 'Field' }],
-      } as any;
-      component.selectionCriteriaModel = { '1': { Name: '', Code: '' } };
-      expect(component['buildUserPrompts']()).toEqual({});
     });
   });
 
