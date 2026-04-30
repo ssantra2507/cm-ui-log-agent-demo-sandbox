@@ -295,6 +295,10 @@ fdescribe('UserReportProcessComponent', () => {
       expect(component.multiTextEntries).toEqual({});
     });
 
+    it('should initialize multiDictEntries as empty object', () => {
+      expect(component.multiDictEntries).toEqual({});
+    });
+
     it('should initialize functionList signal as empty array', () => {
       expect(component.functionList()).toEqual([]);
     });
@@ -1532,6 +1536,7 @@ fdescribe('UserReportProcessComponent', () => {
       component.selectionCriteriaFields.set([{ key: 'f1' }] as any);
       component.selectionCriteriaModel = { f1: 'val' };
       component.multiTextEntries = { f1: ['a'] };
+      component.multiDictEntries = { d1: [{ OID: 1, Name: 'Term1', Code: 'T1' }] };
       component['currentParameters'] = [{ OID: 1 }] as any;
       component['resolvedDictionaryKeys'] = new Set(['1']);
       component['cachedSelectionCriteriaFields'] = [{ key: 'f1' }] as any;
@@ -1546,6 +1551,7 @@ fdescribe('UserReportProcessComponent', () => {
       expect(component.selectionCriteriaFields()).toEqual([]);
       expect(component.selectionCriteriaModel).toEqual({});
       expect(component.multiTextEntries).toEqual({});
+      expect(component.multiDictEntries).toEqual({});
       expect(component['currentParameters']).toEqual([]);
       expect(component['resolvedDictionaryKeys'].size).toBe(0);
       expect(component['cachedSelectionCriteriaFields']).toBeNull();
@@ -1818,6 +1824,123 @@ fdescribe('UserReportProcessComponent', () => {
     });
   });
 
+  // ── isDictionaryField ──────────────────────────────────────────────────────
+  describe('isDictionaryField', () => {
+    it('should return true when field type is cm-formly-dictionary', () => {
+      const field = { key: 'f1', type: 'cm-formly-dictionary' } as any;
+      expect(component.isDictionaryField(field)).toBeTrue();
+    });
+
+    it('should return false when field type is not cm-formly-dictionary', () => {
+      const field = { key: 'f1', type: 'cm-formly-text' } as any;
+      expect(component.isDictionaryField(field)).toBeFalse();
+    });
+
+    it('should return false when field has no type', () => {
+      const field = { key: 'f1' } as any;
+      expect(component.isDictionaryField(field)).toBeFalse();
+    });
+  });
+
+  // ── addDictEntryFromField ─────────────────────────────────────────────────
+  describe('addDictEntryFromField', () => {
+    it('should add a valid dictionary entry', () => {
+      const mockField = {
+        key: 'dict1',
+        formControl: new FormControl({ OID: 10, Name: 'Term A', Code: 'TA' }),
+      } as any;
+      component.addDictEntryFromField(mockField);
+      expect(component.multiDictEntries['dict1']).toEqual([{ OID: 10, Name: 'Term A', Code: 'TA' }]);
+    });
+
+    it('should not add entry when value has no OID and no Name', () => {
+      const mockField = {
+        key: 'dict1',
+        formControl: new FormControl({ OID: 0, Name: '', Code: '' }),
+      } as any;
+      component.addDictEntryFromField(mockField);
+      expect(component.multiDictEntries['dict1']).toBeUndefined();
+    });
+
+    it('should not add duplicate entry by OID', () => {
+      component.multiDictEntries['dict1'] = [{ OID: 10, Name: 'Term A', Code: 'TA' }];
+      const mockField = {
+        key: 'dict1',
+        formControl: new FormControl({ OID: 10, Name: 'Term A', Code: 'TA' }),
+      } as any;
+      component.addDictEntryFromField(mockField);
+      expect(component.multiDictEntries['dict1'].length).toBe(1);
+    });
+
+    it('should allow entries with different OIDs', () => {
+      component.multiDictEntries['dict1'] = [{ OID: 10, Name: 'Term A', Code: 'TA' }];
+      const mockField = {
+        key: 'dict1',
+        formControl: new FormControl({ OID: 20, Name: 'Term B', Code: 'TB' }),
+      } as any;
+      component.addDictEntryFromField(mockField);
+      expect(component.multiDictEntries['dict1'].length).toBe(2);
+    });
+
+    it('should reset formControl value after adding entry', () => {
+      const ctrl = new FormControl({ OID: 10, Name: 'Term A', Code: 'TA' });
+      const mockField = { key: 'dict1', formControl: ctrl } as any;
+      component.addDictEntryFromField(mockField);
+      expect(ctrl.value).toEqual({ OID: 0, Name: '', Code: '' });
+    });
+
+    it('should update selectionCriteriaModel with entries array', () => {
+      const mockField = {
+        key: 'dict1',
+        formControl: new FormControl({ OID: 10, Name: 'Term A', Code: 'TA' }),
+      } as any;
+      component.addDictEntryFromField(mockField);
+      expect(component.selectionCriteriaModel['dict1']).toEqual([{ OID: 10, Name: 'Term A', Code: 'TA' }]);
+    });
+
+    it('should add entry when OID is 0 but Name is present', () => {
+      const mockField = {
+        key: 'dict1',
+        formControl: new FormControl({ OID: 0, Name: 'Custom Term', Code: '' }),
+      } as any;
+      component.addDictEntryFromField(mockField);
+      expect(component.multiDictEntries['dict1'].length).toBe(1);
+      expect(component.multiDictEntries['dict1'][0].Name).toBe('Custom Term');
+    });
+  });
+
+  // ── removeDictEntry ────────────────────────────────────────────────────────
+  describe('removeDictEntry', () => {
+    it('should remove entry at the given index', () => {
+      component.multiDictEntries['dict1'] = [
+        { OID: 10, Name: 'A' },
+        { OID: 20, Name: 'B' },
+        { OID: 30, Name: 'C' },
+      ];
+      component.removeDictEntry('dict1', 1);
+      expect(component.multiDictEntries['dict1']).toEqual([
+        { OID: 10, Name: 'A' },
+        { OID: 30, Name: 'C' },
+      ]);
+    });
+
+    it('should update selectionCriteriaModel after removal', () => {
+      component.multiDictEntries['dict1'] = [
+        { OID: 10, Name: 'A' },
+        { OID: 20, Name: 'B' },
+      ];
+      component.removeDictEntry('dict1', 0);
+      expect(component.selectionCriteriaModel['dict1']).toEqual([{ OID: 20, Name: 'B' }]);
+    });
+
+    it('should result in empty array when last entry is removed', () => {
+      component.multiDictEntries['dict1'] = [{ OID: 10, Name: 'Only' }];
+      component.removeDictEntry('dict1', 0);
+      expect(component.multiDictEntries['dict1']).toEqual([]);
+      expect(component.selectionCriteriaModel['dict1']).toEqual([]);
+    });
+  });
+
   // ── buildSelectionCriteriaPayload (private) ─────────────────────────────────
   describe('buildSelectionCriteriaPayload (private)', () => {
     it('should return empty Parameters when currentParameters is empty', () => {
@@ -1836,6 +1959,24 @@ fdescribe('UserReportProcessComponent', () => {
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters[0].PredicateValues).toEqual([
         { OID: 133, Name: 'Hospital A', Code: 'HA' },
+      ]);
+    });
+
+    it('should build dictionary PredicateValues from multiDictEntries when available', () => {
+      component['currentParameters'] = [{
+        OID: 1, DisplayName: 'Facility', Operator: 'InList',
+        DataSourceFields: ['A', 'B'], PredicateValues: [],
+      }] as any;
+      component['resolvedDictionaryKeys'] = new Set(['1']);
+      component.multiDictEntries = { '1': [
+        { OID: 10, Name: 'Hospital A', Code: 'HA' },
+        { OID: 20, Name: 'Hospital B', Code: 'HB' },
+      ]};
+      component.selectionCriteriaModel = {};
+      const result = component['buildSelectionCriteriaPayload']();
+      expect(result.Parameters[0].PredicateValues).toEqual([
+        { OID: 10, Name: 'Hospital A', Code: 'HA' },
+        { OID: 20, Name: 'Hospital B', Code: 'HB' },
       ]);
     });
 
@@ -1911,7 +2052,7 @@ fdescribe('UserReportProcessComponent', () => {
       expect(result.Parameters[0].PredicateValues).toBeUndefined();
     });
 
-    it('should build multi-text PredicateValues as comma-separated Name', () => {
+    it('should build multi-text PredicateValues as individual objects per entry', () => {
       mockParameterProcessor.isMultiTextParam.and.returnValue(true);
       component['currentParameters'] = [{
         OID: 4, DisplayName: 'Patient Name', Operator: 'InList',
@@ -1920,7 +2061,8 @@ fdescribe('UserReportProcessComponent', () => {
       component.multiTextEntries = { '4': ['Test,Deepak', 'Test,test'] };
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters[0].PredicateValues).toEqual([
-        { OID: 0, Name: 'Test,Deepak,Test,test' },
+        { OID: 0, Name: 'Test,Deepak' },
+        { OID: 0, Name: 'Test,test' },
       ]);
     });
 
@@ -1973,6 +2115,85 @@ fdescribe('UserReportProcessComponent', () => {
   describe('copyright', () => {
     it('should have initial value of empty string', () => {
       expect(component.copyright()).toBe('');
+    });
+  });
+
+  // ── getDelimiterValue (private) ──────────────────────────────────────────────
+  describe('getDelimiterValue (private)', () => {
+    it('should return comma "," when delimiter is "comma"', () => {
+      expect(component['getDelimiterValue']('comma', '')).toBe(',');
+    });
+
+    it('should return tab "\\t" when delimiter is "tab"', () => {
+      expect(component['getDelimiterValue']('tab', '')).toBe('\t');
+    });
+
+    it('should return space " " when delimiter is "space"', () => {
+      expect(component['getDelimiterValue']('space', '')).toBe(' ');
+    });
+
+    it('should return customDelimiter value when delimiter is "other"', () => {
+      expect(component['getDelimiterValue']('other', '|')).toBe('|');
+    });
+
+    it('should return customDelimiter with semicolon when delimiter is "other"', () => {
+      expect(component['getDelimiterValue']('other', ';')).toBe(';');
+    });
+
+    it('should return customDelimiter with pipe when delimiter is "other"', () => {
+      expect(component['getDelimiterValue']('other', '||')).toBe('||');
+    });
+
+    it('should return tab "\\t" (default) for unknown delimiter', () => {
+      expect(component['getDelimiterValue']('unknown', '')).toBe('\t');
+    });
+
+    it('should return tab "\\t" (default) for empty string delimiter', () => {
+      expect(component['getDelimiterValue']('', '')).toBe('\t');
+    });
+
+    it('should return tab "\\t" (default) for null delimiter', () => {
+      expect(component['getDelimiterValue'](null as any, '')).toBe('\t');
+    });
+
+    it('should return tab "\\t" (default) for undefined delimiter', () => {
+      expect(component['getDelimiterValue'](undefined as any, '')).toBe('\t');
+    });
+
+    it('should ignore customDelimiter when delimiter is "comma"', () => {
+      expect(component['getDelimiterValue']('comma', '|')).toBe(',');
+    });
+
+    it('should ignore customDelimiter when delimiter is "tab"', () => {
+      expect(component['getDelimiterValue']('tab', ';')).toBe('\t');
+    });
+
+    it('should ignore customDelimiter when delimiter is "space"', () => {
+      expect(component['getDelimiterValue']('space', '|')).toBe(' ');
+    });
+
+    it('should handle empty customDelimiter when delimiter is "other"', () => {
+      expect(component['getDelimiterValue']('other', '')).toBe('');
+    });
+
+    it('should handle special characters in customDelimiter', () => {
+      expect(component['getDelimiterValue']('other', '\n')).toBe('\n');
+    });
+
+    it('should be case sensitive for delimiter values', () => {
+      expect(component['getDelimiterValue']('Comma', '')).toBe('\t');
+    });
+
+    it('should be case sensitive for "TAB"', () => {
+      expect(component['getDelimiterValue']('TAB', '')).toBe('\t');
+    });
+
+    it('should be case sensitive for "SPACE"', () => {
+      expect(component['getDelimiterValue']('SPACE', '')).toBe('\t');
+    });
+
+    it('should be case sensitive for "OTHER"', () => {
+      expect(component['getDelimiterValue']('OTHER', '|')).toBe('\t');
     });
   });
 });

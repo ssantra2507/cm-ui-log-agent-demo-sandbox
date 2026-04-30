@@ -147,6 +147,9 @@ export class UserReportProcessComponent
   // Multi-text entries for InList/NotInList params without dictionary
   public multiTextEntries: Record<string, string[]> = {};
 
+  // Multi-select dictionary entries for InList/NotInList params with dictionary
+  public multiDictEntries: Record<string, DictTerm[]> = {};
+
   // Track which params resolved as dictionary fields
   private resolvedDictionaryKeys = new Set<string>();
   private cachedSelectionCriteriaFields: FormlyFieldConfig[] | null = null;
@@ -518,14 +521,13 @@ export class UserReportProcessComponent
       return;
     }
 
-    const { output } = this.userReportForm.controls.ReportCreteria.getRawValue();
+    const { output, delimiter, customDelimiter } = this.userReportForm.controls.ReportCreteria.getRawValue();
     const outputDevice = OUTPUT_DEVICE_MAP[output];
     if (!outputDevice) {
       this.toastService.ErrorToast('Invalid output option selected');
       return;
     }
 
-    const userPrompts = this.buildUserPrompts();
     const selectionCriteria = this.buildSelectionCriteriaPayload();
     const reportName = this.currentReportTypeInfo.ReporTrackName;
 
@@ -534,10 +536,10 @@ export class UserReportProcessComponent
     const compileData = {
       ReportName: reportName,
       OutputDevice: outputDevice,
-      userPrompts: Object.keys(userPrompts).length > 0 ? userPrompts : null,
       ...(selectionCriteria.Parameters.length > 0 && { SelectionCriteria: selectionCriteria }),
       sessionID: this.midasUser?.SessionID,
       UserName: this.midasUser?.Name || '',
+      ...(output === 'text' && delimiter && (delimiter !== 'other' || customDelimiter) ? { delimiter: this.getDelimiterValue(delimiter, customDelimiter) } : {}),
       ...(documentFunction && { FunctionCode: documentFunction }),
       ...(episodes.length > 0 && { Episodes: episodes }),
     };
@@ -554,41 +556,19 @@ export class UserReportProcessComponent
     window.open(`${baseHref}#/report-compile-viewer?${params.toString()}`, '_blank');
   }
 
-  // Converts selection criteria model (keyed by OID) to userPrompts (keyed by DisplayName) for the API
-  private buildUserPrompts(): Record<string, string> {
-    const prompts: Record<string, string> = {};
-
-    if (!this.showSelectionCriteria() || !this.selectionCriteriaModel || !this.currentReportDefinition?.Parameters) {
-      return prompts;
+  private getDelimiterValue(delimiter: string, customDelimiter: string): string {
+    switch (delimiter) {
+      case 'comma':
+        return ',';
+      case 'tab':
+        return '\t';
+      case 'space':
+        return ' ';
+      case 'other':
+        return customDelimiter;
+      default:
+        return '\t';
     }
-
-    const displayNameByOid = new Map(
-      this.currentReportDefinition.Parameters.filter((p) => p.OID && p.DisplayName).map((p) => [
-        p.OID.toString(),
-        p.DisplayName,
-      ])
-    );
-
-    for (const [key, value] of Object.entries(this.selectionCriteriaModel)) {
-      if (value == null) continue;
-
-      const stringValue =
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        typeof value === 'object' && value !== null ? (value as any).Name || (value as any).Code || '' : String(value);
-
-      if (!stringValue) continue;
-
-      const rangeMatch = key.match(/^(.+)_(start|end)$/);
-      if (rangeMatch) {
-        const displayName = displayNameByOid.get(rangeMatch[1]) || rangeMatch[1];
-        prompts[`${displayName}_${rangeMatch[2]}`] = stringValue;
-      } else {
-        const displayName = displayNameByOid.get(key) || key;
-        prompts[displayName] = stringValue;
-      }
-    }
-
-    return prompts;
   }
 
   private buildSelectionCriteriaPayload(): { Parameters: ReporTrackReportParameter[] } {
@@ -598,6 +578,15 @@ export class UserReportProcessComponent
 
       // Dictionary params: pass OID and Name from selected dict terms
       if (this.resolvedDictionaryKeys.has(paramKey)) {
+        const multiEntries = this.multiDictEntries[paramKey];
+        if (multiEntries?.length) {
+          return {
+            ...rest,
+            PredicateValues: multiEntries.map(v => ({
+              OID: v.OID ?? 0, Name: v.Name ?? '', Code: v.Code ?? '',
+            })),
+          };
+        }
         const dictValue = this.selectionCriteriaModel[paramKey];
         if (!dictValue) return { ...rest };
         const dictValues = Array.isArray(dictValue) ? dictValue : [dictValue];
@@ -638,7 +627,7 @@ export class UserReportProcessComponent
         if (!entries.length) return { ...rest };
         return {
           ...rest,
-          PredicateValues: [{ OID: 0, Name: entries.join(',') }],
+          PredicateValues: entries.map(entry => ({ OID: 0, Name: entry })),
         };
       }
 
@@ -678,6 +667,19 @@ export class UserReportProcessComponent
           this.resolvedDictionaryKeys = new Set(
             fields.filter(f => f.type === 'cm-formly-dictionary').map(f => f.key as string)
           );
+          fields.filter(f => f.type === 'cm-formly-dictionary').forEach(f => {
+            f.hooks = {
+              onInit: (field) => {
+                field.formControl.valueChanges
+                  .pipe(takeUntilDestroyed(this.destroyRef))
+                  .subscribe((val) => {
+                    if (val?.OID || val?.Name) {
+                      this.addDictEntryFromField(field);
+                    }
+                  });
+              },
+            };
+          });
           this.addSelectionCriteriaControls();
         },
         error: (error) => {
@@ -693,6 +695,7 @@ export class UserReportProcessComponent
     this.selectionCriteriaFields.set([]);
     this.selectionCriteriaModel = {};
     this.multiTextEntries = {};
+    this.multiDictEntries = {};
     this.currentParameters = [];
     this.resolvedDictionaryKeys.clear();
     this.cachedSelectionCriteriaFields = null;
@@ -721,6 +724,7 @@ export class UserReportProcessComponent
     };
 
     this.selectionCriteriaFields().forEach((field) => addControl(field));
+
   }
 
   private removeSelectionCriteriaControls(): void {
@@ -767,6 +771,31 @@ export class UserReportProcessComponent
   removeMultiTextEntry(fieldKey: string, index: number): void {
     this.multiTextEntries[fieldKey] = this.multiTextEntries[fieldKey].filter((_, i) => i !== index);
     this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
+  }
+
+  isDictionaryField(field: FormlyFieldConfig): boolean {
+    return field.type === 'cm-formly-dictionary';
+  }
+
+  addDictEntryFromField(field: FormlyFieldConfig): void {
+    const fieldKey = field.key.toString();
+    const value: DictTerm = field.formControl.value;
+    if (!value?.OID && !value?.Name) return;
+
+    if (!this.multiDictEntries[fieldKey]) {
+      this.multiDictEntries[fieldKey] = [];
+    }
+
+    if (this.multiDictEntries[fieldKey].some(e => e.OID === value.OID)) return;
+
+    this.multiDictEntries[fieldKey] = [...this.multiDictEntries[fieldKey], value];
+    field.formControl.setValue({ OID: 0, Name: '', Code: '' }, { emitEvent: false });
+    this.selectionCriteriaModel[fieldKey] = this.multiDictEntries[fieldKey];
+  }
+
+  removeDictEntry(fieldKey: string, index: number): void {
+    this.multiDictEntries[fieldKey] = this.multiDictEntries[fieldKey].filter((_, i) => i !== index);
+    this.selectionCriteriaModel[fieldKey] = this.multiDictEntries[fieldKey];
   }
 
   private filterOutputOptions(reportType: string | undefined): void {
