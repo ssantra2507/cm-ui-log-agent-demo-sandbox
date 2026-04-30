@@ -2320,4 +2320,718 @@ describe('DocumentViewerComponent', () => {
       expect(component['progressAnimationHandle']).toBeNull();
     }));
   });
+
+  describe('ngOnInit - effectiveFunctionCode with single Function', () => {
+    it('should use Functions[0].FunctionCode when functionCode is null and Functions has one element', fakeAsync(() => {
+      const customParamMap = {
+        get: (key: string) => {
+          const map: any = {
+            type: 'single',
+            isSingle: 'true',
+            userId: '5',
+            sessionID: '100',
+            name: 'TestDoc',
+            functionCode: null,
+            patientOID: '1',
+            encounterOID: '2',
+            episodeOID: '3',
+          };
+          return map[key] || null;
+        },
+      };
+      component['route'] = { queryParamMap: of(customParamMap) } as any;
+
+      const doc = {
+        Report: {
+          ReportStyle: 0,
+          ReportItems: [],
+          Message: '',
+          Name: 'test',
+        },
+        Functions: [{ FunctionCode: 'AUTO_FC' }],
+      };
+      docViewerServiceMock.getDocument.and.returnValue(of(doc));
+      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-xyz'));
+
+      component.ngOnInit();
+      tick();
+
+      expect(reportServiceMock.apiReporTrackCompilePost).toHaveBeenCalled();
+      const callArgs = reportServiceMock.apiReporTrackCompilePost.calls.mostRecent().args[0];
+      expect(callArgs.functionCode).toBe('AUTO_FC');
+    }));
+
+    it('should keep original functionCode when Functions array is empty', fakeAsync(() => {
+      const customParamMap = {
+        get: (key: string) => {
+          const map: any = {
+            type: 'single',
+            isSingle: 'true',
+            userId: '5',
+            sessionID: '100',
+            name: 'TestDoc',
+            functionCode: 'EXPLICIT_FC',
+            patientOID: '1',
+            encounterOID: '2',
+            episodeOID: '3',
+          };
+          return map[key] || null;
+        },
+      };
+      component['route'] = { queryParamMap: of(customParamMap) } as any;
+
+      const doc = {
+        Report: {
+          ReportStyle: 0,
+          ReportItems: [],
+          Message: '',
+          Name: 'test',
+        },
+        Functions: [],
+      };
+      docViewerServiceMock.getDocument.and.returnValue(of(doc));
+      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-xyz'));
+
+      component.ngOnInit();
+      tick();
+
+      const callArgs = reportServiceMock.apiReporTrackCompilePost.calls.mostRecent().args[0];
+      expect(callArgs.functionCode).toBe('EXPLICIT_FC');
+    }));
+
+    it('should keep original functionCode when Functions has multiple elements', fakeAsync(() => {
+      const customParamMap = {
+        get: (key: string) => {
+          const map: any = {
+            type: 'single',
+            isSingle: 'true',
+            userId: '5',
+            sessionID: '100',
+            name: 'TestDoc',
+            functionCode: 'EXPLICIT_FC',
+            patientOID: '1',
+            encounterOID: '2',
+            episodeOID: '3',
+          };
+          return map[key] || null;
+        },
+      };
+      component['route'] = { queryParamMap: of(customParamMap) } as any;
+
+      const doc = {
+        Report: {
+          ReportStyle: 0,
+          ReportItems: [],
+          Message: '',
+          Name: 'test',
+        },
+        Functions: [{ FunctionCode: 'FC1' }, { FunctionCode: 'FC2' }],
+      };
+      docViewerServiceMock.getDocument.and.returnValue(of(doc));
+      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-xyz'));
+
+      component.ngOnInit();
+      tick();
+
+      const callArgs = reportServiceMock.apiReporTrackCompilePost.calls.mostRecent().args[0];
+      expect(callArgs.functionCode).toBe('EXPLICIT_FC');
+    }));
+  });
+
+  describe('ngOnInit - sessionStorage selectedPatients', () => {
+    it('should read selectedPatients from sessionStorage and remove it', fakeAsync(() => {
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify([{ id: 1 }, { id: 2 }]));
+      spyOn(sessionStorage, 'removeItem');
+
+      const doc = {
+        Report: {
+          ReportStyle: 0,
+          ReportItems: [],
+          Message: '',
+          Name: 'test',
+        },
+      };
+      docViewerServiceMock.getDocument.and.returnValue(of(doc));
+      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-xyz'));
+
+      component.ngOnInit();
+      tick();
+
+      expect(sessionStorage.getItem).toHaveBeenCalledWith('cm_report_selectedPatients');
+      expect(sessionStorage.removeItem).toHaveBeenCalledWith('cm_report_selectedPatients');
+
+      const callArgs = reportServiceMock.apiReporTrackCompilePost.calls.mostRecent().args[0];
+      expect(callArgs.selectedPatients).toEqual([{ id: 1 }, { id: 2 }]);
+    }));
+
+    it('should use empty array when sessionStorage has no selectedPatients', fakeAsync(() => {
+      spyOn(sessionStorage, 'getItem').and.returnValue(null);
+      spyOn(sessionStorage, 'removeItem');
+
+      const doc = {
+        Report: {
+          ReportStyle: 0,
+          ReportItems: [],
+          Message: '',
+          Name: 'test',
+        },
+      };
+      docViewerServiceMock.getDocument.and.returnValue(of(doc));
+      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-xyz'));
+
+      component.ngOnInit();
+      tick();
+
+      const callArgs = reportServiceMock.apiReporTrackCompilePost.calls.mostRecent().args[0];
+      expect(callArgs.selectedPatients).toEqual([]);
+      expect(sessionStorage.removeItem).not.toHaveBeenCalled();
+    }));
+  });
+
+  describe('ngOnInit - outputOption pdf branch', () => {
+    it('should open document selection popup when outputOption is pdf', fakeAsync(() => {
+      const pdfParamMap = {
+        get: (key: string) => {
+          const map: any = {
+            type: 'single',
+            isSingle: 'true',
+            userId: '5',
+            sessionID: '100',
+            name: 'TestDoc',
+            functionCode: 'FC',
+            patientOID: '1',
+            encounterOID: '2',
+            episodeOID: '3',
+            outputOption: 'pdf',
+          };
+          return map[key] || null;
+        },
+      };
+      component['route'] = { queryParamMap: of(pdfParamMap) } as any;
+
+      const doc = {
+        Report: {
+          ReportStyle: 0,
+          ReportItems: [],
+          Message: '',
+          Name: 'test',
+        },
+      };
+      docViewerServiceMock.getDocument.and.returnValue(of(doc));
+      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-abc'));
+      reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet.and.returnValue(of(['f1.docx', 'f2.docx']));
+
+      spyOn(component, 'openDocumentListPopup');
+
+      component.ngOnInit();
+      tick();
+
+      notificationsSubject.next({
+        percent: 100,
+        status: 'Completed',
+        type: 1,
+        message: 'Done',
+      } as any);
+
+      tick(1100);
+
+      expect(component.openDocumentListPopup).toHaveBeenCalledWith(
+        'Select documents to download as PDF',
+        'Download selected documents',
+        'download'
+      );
+      expect(component.loading).toBeFalse();
+    }));
+  });
+
+  describe('ngOnInit - !isDocTypeWordDocument direct download', () => {
+    it('should download docx directly when not word document', fakeAsync(() => {
+      spyOn(window, 'close');
+      const pdfParamMap = {
+        get: (key: string) => {
+          const map: any = {
+            type: 'single',
+            isSingle: 'true',
+            userId: '5',
+            sessionID: '100',
+            name: 'TestDoc',
+            functionCode: 'FC',
+            patientOID: '1',
+            encounterOID: '2',
+            episodeOID: '3',
+            outputOption: 'docx',
+          };
+          return map[key] || null;
+        },
+      };
+      component['route'] = { queryParamMap: of(pdfParamMap) } as any;
+
+      const doc = {
+        Report: {
+          ReportStyle: 0, // NOT 2 → not word document
+          ReportItems: [],
+          Message: '',
+          Name: 'test',
+        },
+      };
+      docViewerServiceMock.getDocument.and.returnValue(of(doc));
+      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-abc'));
+      reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet.and.returnValue(of(['f1.docx']));
+
+      const fakeBlob = new Blob(['data']);
+      docViewerServiceMock.downloadDocumentViewer.and.returnValue(of(fakeBlob));
+
+      component.ngOnInit();
+      tick();
+
+      notificationsSubject.next({
+        percent: 100,
+        status: 'Completed',
+        type: 1,
+        message: 'Done',
+      } as any);
+
+      tick(1100);
+
+      expect(docViewerServiceMock.downloadDocumentViewer).toHaveBeenCalledWith('f1.docx');
+      expect(fileSaver.saveAs).toHaveBeenCalledWith(fakeBlob, 'TestDoc.docx');
+      expect(window.close).toHaveBeenCalled();
+    }));
+  });
+
+  describe('ngOnInit - downloadId BroadcastChannel', () => {
+    it('should post success message to BroadcastChannel when downloadId is present', fakeAsync(() => {
+      const pdfParamMap = {
+        get: (key: string) => {
+          const map: any = {
+            type: 'single',
+            isSingle: 'true',
+            userId: '5',
+            sessionID: '100',
+            name: 'TestDoc',
+            functionCode: 'FC',
+            patientOID: '1',
+            encounterOID: '2',
+            episodeOID: '3',
+            outputOption: 'docx',
+            downloadId: 'download-123',
+          };
+          return map[key] || null;
+        },
+      };
+      component['route'] = { queryParamMap: of(pdfParamMap) } as any;
+
+      const doc = {
+        Report: {
+          ReportStyle: 0,
+          ReportItems: [],
+          Message: '',
+          Name: 'test',
+        },
+      };
+      docViewerServiceMock.getDocument.and.returnValue(of(doc));
+      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-abc'));
+      reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet.and.returnValue(of(['f1.docx']));
+
+      const mockChannel = {
+        postMessage: jasmine.createSpy('postMessage'),
+        close: jasmine.createSpy('close'),
+      };
+
+      // Mock BroadcastChannel constructor
+      spyOn(window as any, 'BroadcastChannel').and.returnValue(mockChannel);
+      spyOn(window, 'close');
+
+      component.ngOnInit();
+      tick();
+
+      notificationsSubject.next({
+        percent: 100,
+        status: 'Completed',
+        type: 1,
+        message: 'Done',
+      } as any);
+
+      tick(1100);
+
+      expect(mockChannel.postMessage).toHaveBeenCalledWith('success');
+      expect(mockChannel.close).toHaveBeenCalled();
+      expect(window.close).toHaveBeenCalled();
+    }));
+
+    it('should skip BroadcastChannel when downloadId is null', fakeAsync(() => {
+      const doc = {
+        Report: {
+          ReportStyle: 0,
+          ReportItems: [],
+          Message: '',
+          Name: 'test',
+        },
+      };
+      docViewerServiceMock.getDocument.and.returnValue(of(doc));
+      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-abc'));
+      reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet.and.returnValue(of(['f1.docx']));
+
+      spyOn(window as any, 'BroadcastChannel');
+      spyOn(window, 'close');
+
+      component.ngOnInit();
+      tick();
+
+      notificationsSubject.next({
+        percent: 100,
+        status: 'Completed',
+        type: 1,
+        message: 'Done',
+      } as any);
+
+      tick(1100);
+
+      expect((window as any).BroadcastChannel).not.toHaveBeenCalled();
+    }));
+
+    it('should skip BroadcastChannel when BroadcastChannel is undefined', fakeAsync(() => {
+      const pdfParamMap = {
+        get: (key: string) => {
+          const map: any = {
+            type: 'single',
+            isSingle: 'true',
+            userId: '5',
+            sessionID: '100',
+            name: 'TestDoc',
+            functionCode: 'FC',
+            patientOID: '1',
+            encounterOID: '2',
+            episodeOID: '3',
+            outputOption: 'docx',
+            downloadId: 'download-123',
+          };
+          return map[key] || null;
+        },
+      };
+      component['route'] = { queryParamMap: of(pdfParamMap) } as any;
+
+      const doc = {
+        Report: {
+          ReportStyle: 0,
+          ReportItems: [],
+          Message: '',
+          Name: 'test',
+        },
+      };
+      docViewerServiceMock.getDocument.and.returnValue(of(doc));
+      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-abc'));
+      reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet.and.returnValue(of(['f1.docx']));
+
+      // Remove BroadcastChannel from window temporarily
+      const originalBC = (window as any).BroadcastChannel;
+      (window as any).BroadcastChannel = undefined;
+
+      spyOn(window, 'close');
+
+      component.ngOnInit();
+      tick();
+
+      notificationsSubject.next({
+        percent: 100,
+        status: 'Completed',
+        type: 1,
+        message: 'Done',
+      } as any);
+
+      tick(1100);
+
+      expect(window.close).toHaveBeenCalled();
+
+      // Restore
+      (window as any).BroadcastChannel = originalBC;
+    }));
+  });
+
+  describe('openDocumentListPopup - onHidden with downloadInitiated guard', () => {
+    it('should NOT close window when download was initiated', fakeAsync(() => {
+      const pdfParamMap = {
+        get: (key: string) => {
+          const map: any = {
+            outputOption: 'pdf',
+            type: 'single',
+            isSingle: 'true',
+            userId: '5',
+            sessionID: '100',
+            name: 'TestDoc',
+            functionCode: 'FC',
+            patientOID: '1',
+            encounterOID: '2',
+            episodeOID: '3',
+          };
+          return map[key] || null;
+        },
+      };
+      component['route'] = { queryParamMap: of(pdfParamMap) } as any;
+      component.outputOption = 'pdf';
+
+      const submitSubject = new Subject<number[]>();
+      const onHiddenSubject = new Subject<void>();
+      const popupModalRef = {
+        content: { submitClicked: submitSubject },
+        onHidden: onHiddenSubject.asObservable(),
+      };
+      docViewerServiceMock.addSelectedDocToDocListTableData.and.returnValue(of([{ name: 'Doc1' }]));
+      modalServiceMock.show.and.returnValue(popupModalRef);
+
+      spyOn(window, 'close');
+      spyOn(component, 'downloadMultipleDocsSequential');
+
+      component['isTabDevice'] = false;
+      component.openDocumentListPopup('Title', 'Btn', 'download');
+
+      // Reset modal mock back to default
+      modalServiceMock.show.and.returnValue(modalRef);
+
+      // User submits → downloadInitiated = true
+      submitSubject.next([1]);
+      tick();
+
+      // Modal hides
+      onHiddenSubject.next(undefined);
+      tick();
+
+      expect(window.close).not.toHaveBeenCalled();
+    }));
+
+    it('should close window when download was NOT initiated (cancel)', fakeAsync(() => {
+      const pdfParamMap = {
+        get: (key: string) => {
+          const map: any = {
+            outputOption: 'pdf',
+            type: 'single',
+            isSingle: 'true',
+            userId: '5',
+            sessionID: '100',
+            name: 'TestDoc',
+          };
+          return map[key] || null;
+        },
+      };
+      component['route'] = { queryParamMap: of(pdfParamMap) } as any;
+      component.outputOption = 'pdf';
+
+      const submitSubject = new Subject<number[]>();
+      const onHiddenSubject = new Subject<void>();
+      const popupModalRef = {
+        content: { submitClicked: submitSubject },
+        onHidden: onHiddenSubject.asObservable(),
+      };
+      docViewerServiceMock.addSelectedDocToDocListTableData.and.returnValue(of([{ name: 'Doc1' }]));
+      modalServiceMock.show.and.returnValue(popupModalRef);
+
+      spyOn(window, 'close');
+
+      component.openDocumentListPopup('Title', 'Btn', 'download');
+
+      // Reset modal mock back
+      modalServiceMock.show.and.returnValue(modalRef);
+
+      // User does NOT submit (cancel) → modal hides immediately
+      onHiddenSubject.next(undefined);
+      tick();
+
+      expect(window.close).toHaveBeenCalled();
+    }));
+
+    it('should NOT close window when outputOption is not pdf', fakeAsync(() => {
+      component.outputOption = 'docx';
+
+      const submitSubject = new Subject<number[]>();
+      const onHiddenSubject = new Subject<void>();
+      const popupModalRef = {
+        content: { submitClicked: submitSubject },
+        onHidden: onHiddenSubject.asObservable(),
+      };
+      docViewerServiceMock.addSelectedDocToDocListTableData.and.returnValue(of([{ name: 'Doc1' }]));
+      modalServiceMock.show.and.returnValue(popupModalRef);
+
+      spyOn(window, 'close');
+
+      component.openDocumentListPopup('Title', 'Btn', 'download');
+
+      // Reset modal mock back
+      modalServiceMock.show.and.returnValue(modalRef);
+
+      // Modal hides without download
+      onHiddenSubject.next(undefined);
+      tick();
+
+      expect(window.close).not.toHaveBeenCalled();
+    }));
+  });
+
+  describe('downloadMultipleDocsSequential - outputOption pdf', () => {
+    beforeEach(() => {
+      component.files = ['f0', 'f1', 'f2'];
+      component.documentName = 'Doc';
+      reportServiceMock.apiReporTrackMergedocxtopdfPost = jasmine
+        .createSpy('apiReporTrackMergedocxtopdfPost')
+        .and.returnValue(of(new Blob(['pdf'])));
+    });
+
+    it('should call downloadMergedPdf when outputOption is pdf in select mode', fakeAsync(() => {
+      component.outputOption = 'pdf';
+      component.jobID = 'job-111';
+      spyOn(window, 'close');
+
+      component.downloadMultipleDocsSequential([1, 2], 'select');
+      tick();
+
+      expect(reportServiceMock.apiReporTrackMergedocxtopdfPost).toHaveBeenCalledWith({
+        FilePaths: ['f0', 'f1'],
+        OutputFileName: 'Doc',
+        JobId: 'job-111',
+      });
+    }));
+
+    it('should call downloadMergedPdf when outputOption is pdf in all mode', fakeAsync(() => {
+      component.outputOption = 'pdf';
+      component.jobID = 'job-111';
+      spyOn(window, 'close');
+
+      component.downloadMultipleDocsSequential(['f0', 'f1', 'f2'], 'all');
+      tick();
+
+      expect(reportServiceMock.apiReporTrackMergedocxtopdfPost).toHaveBeenCalledWith({
+        FilePaths: ['f0', 'f1', 'f2'],
+        OutputFileName: 'Doc',
+        JobId: 'job-111',
+      });
+    }));
+
+    it('should NOT call downloadMergedPdf when outputOption is not pdf', fakeAsync(() => {
+      component.outputOption = 'docx';
+      spyOn(component, 'downloadSelectedDocx').and.returnValue(Promise.resolve());
+
+      component.downloadMultipleDocsSequential(['f0'], 'all');
+      tick();
+
+      expect(reportServiceMock.apiReporTrackMergedocxtopdfPost).not.toHaveBeenCalled();
+    }));
+  });
+
+  describe('downloadMergedPdf (private)', () => {
+    beforeEach(() => {
+      component.documentName = 'TestReport';
+      component.jobID = 'job-111';
+      reportServiceMock.apiReporTrackMergedocxtopdfPost = jasmine
+        .createSpy('apiReporTrackMergedocxtopdfPost')
+        .and.returnValue(of(new Blob(['pdf'])));
+    });
+
+    it('should call apiReporTrackMergedocxtopdfPost and saveAs', fakeAsync(() => {
+      const fakeBlob = new Blob(['pdf data']);
+      reportServiceMock.apiReporTrackMergedocxtopdfPost.and.returnValue(of(fakeBlob));
+      spyOn(window, 'close');
+
+      component['downloadMergedPdf'](['f1', 'f2']);
+      tick();
+
+      expect(reportServiceMock.apiReporTrackMergedocxtopdfPost).toHaveBeenCalledWith({
+        FilePaths: ['f1', 'f2'],
+        OutputFileName: 'TestReport',
+        JobId: 'job-111',
+      });
+      expect(spinnerMock.hide).toHaveBeenCalled();
+      expect(fileSaver.saveAs).toHaveBeenCalled();
+      expect(window.close).toHaveBeenCalled();
+    }));
+
+    it('should post success to BroadcastChannel when downloadId is present', fakeAsync(() => {
+      component.downloadId = 'dl-id';
+      const mockChannel = {
+        postMessage: jasmine.createSpy('postMessage'),
+        close: jasmine.createSpy('close'),
+      };
+      spyOn(window as any, 'BroadcastChannel').and.returnValue(mockChannel);
+      spyOn(window, 'close');
+
+      component['downloadMergedPdf'](['f1']);
+      tick();
+
+      expect(mockChannel.postMessage).toHaveBeenCalledWith('success');
+      expect(mockChannel.close).toHaveBeenCalled();
+      expect(window.close).toHaveBeenCalled();
+    }));
+
+    it('should NOT use BroadcastChannel when downloadId is null', fakeAsync(() => {
+      component.downloadId = null;
+      spyOn(window as any, 'BroadcastChannel');
+      spyOn(window, 'close');
+
+      component['downloadMergedPdf'](['f1']);
+      tick();
+
+      expect((window as any).BroadcastChannel).not.toHaveBeenCalled();
+    }));
+
+    it('should handle error and show toast', fakeAsync(() => {
+      reportServiceMock.apiReporTrackMergedocxtopdfPost.and.returnValue(throwError(() => new Error('pdf fail')));
+
+      let rejected = false;
+      component['downloadMergedPdf'](['f1']).catch(() => (rejected = true));
+      tick();
+
+      expect(spinnerMock.hide).toHaveBeenCalled();
+      expect(toastServiceMock.ErrorToast).toHaveBeenCalledWith('Failed to download PDF documents. Please try again.');
+      expect(rejected).toBeTrue();
+    }));
+  });
+
+  describe('buildFileName (private)', () => {
+    it('should return filename with timestamp and extension', () => {
+      component.documentName = 'MyReport';
+      const result = component['buildFileName']('pdf');
+
+      expect(result).toContain('MyReport_');
+      expect(result).toContain('.pdf');
+      // Should contain ISO timestamp with dashes instead of colons
+      expect(result).toMatch(/MyReport_\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.pdf/);
+    });
+
+    it('should handle different extensions', () => {
+      component.documentName = 'Test';
+      const result = component['buildFileName']('docx');
+
+      expect(result).toContain('Test_');
+      expect(result).toContain('.docx');
+    });
+  });
+
+  describe('onPageChange - resetPaginator on save fail', () => {
+    beforeEach(() => {
+      spyOn(component, 'saveEditedDocument');
+      spyOn(component, 'waitForEditedDocumentSave').and.returnValue(Promise.resolve(false));
+      component.files = ['f1', 'f2', 'f3'];
+      component.paginator = true;
+    });
+
+    it('should call resetPaginator when save fails', fakeAsync(() => {
+      spyOn<any>(component, 'resetPaginator');
+
+      component.onPageChange({ detail: { page: 2, previous: { page: 1 } } });
+      tick();
+
+      expect(component['resetPaginator']).toHaveBeenCalled();
+      expect(component.currentPage).toBe(1);
+    }));
+  });
+
+  describe('EDGE CASES - Comprehensive branch coverage', () => {
+    it('should handle clamping from > 100', () => {
+      component['percentageProgressUpdate'](150, 200);
+      expect(component.progress).toBe(100);
+    });
+
+    it('should handle clamping to < 0', () => {
+      component['percentageProgressUpdate'](-50, -10);
+      expect(component.progress).toBe(0);
+    });
+  });
 });

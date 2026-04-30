@@ -211,6 +211,7 @@ export * from './lockItem';
 export * from './mCGGuidelinesInfo';
 export * from './mCGIntegrationInfo';
 export * from './mCGSummaryInfo';
+export * from './mergeDocxToPdfRequest';
 export * from './midasAppMode';
 export * from './midasAuthType';
 export * from './midasFunctions';
