@@ -321,8 +321,8 @@
                 } @else if (!indicatorIf?.ConditionValues?.length) {
                   <div class="condition-entry">Is Entered</div>
                 } @else {
-                  <div *ngFor="let data of indicatorIf?.ConditionValues; let isFirst = first" class="condition-row">
-                    <div class="condition-label">{{ getConditionLabel(indicatorIf, data, isFirst ? 0 : 1) }}</div>
+                  <div *ngFor="let data of indicatorIf?.ConditionValues; let i = index" class="condition-row">
+                    <div class="condition-label">{{ getConditionLabel(indicatorIf, data, i) }}</div>
                     <div class="condition-value">{{ getConditionDisplayValue(indicatorIf, data) }}</div>
                   </div>
                 }

@@ -362,10 +362,10 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
     if (days > 0) {
       result += `${days} days`;
       if (hours > 0) {
-        result += `, ${val.ElapsedComboHours} hours`;
+        result += `, ${hours} hours`;
       }
     } else if (hours > 0) {
-      result += `${val.ElapsedComboHours} hours`;
+      result += `${hours} hours`;
     }
     return result || '--';
   }
