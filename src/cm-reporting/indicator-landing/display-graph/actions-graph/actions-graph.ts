@@ -341,30 +341,43 @@ export class ActionsGraphComponent implements OnChanges {
     const filename = `Book${ActionsGraphComponent.getNextBookNumber()}.xlsx`;
 
     if (this.exportNote) {
-      const noteRowIndex = csvData.length + 1; // +1 for empty row
       csvData.push({});
-      csvData.push({ col0: `Note:\n${this.exportNote}` });
+      const noteHeaderRowIndex = csvData.length;
+      csvData.push({ col0: 'Notes:' });
+      boldRows.push(noteHeaderRowIndex);
 
-      Utilities.exportToExcelFile(csvData, filename, boldRows, (ws: object) => {
-        const sheet = ws as { getCell: (ref: string) => { alignment: object; value: unknown } };
-        const noteCell = sheet.getCell(`A${noteRowIndex + 1}`);
-        noteCell.alignment = { wrapText: true, vertical: 'top', horizontal: 'left' };
-        noteCell.value = {
-          richText: [
-            { font: { bold: true }, text: 'Note:\n' },
-            { text: this.exportNote },
-          ],
-        };
+      this.wordWrap(this.exportNote, 75).forEach((line: string) => {
+        csvData.push({ col0: line });
       });
-    } else {
-      Utilities.exportToExcelFile(csvData, filename, boldRows);
     }
+
+    Utilities.exportToExcelFile(csvData, filename, boldRows);
 
     this.toastService.genericToast(
       'Download complete',
       `${filename} was downloaded successfully.`,
       'success'
     );
+  }
+
+  private wordWrap(text: string, maxChars: number): string[] {
+    const lines: string[] = [];
+    for (const paragraph of text.split(/\r?\n/)) {
+      const words = paragraph.split(' ');
+      let currentLine = '';
+      for (const word of words) {
+        if (currentLine && (currentLine.length + 1 + word.length) > maxChars) {
+          lines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = currentLine ? `${currentLine} ${word}` : word;
+        }
+      }
+      if (currentLine) {
+        lines.push(currentLine);
+      }
+    }
+    return lines;
   }
 
   private padString(str: string, width: number, alignRight = false): string {
@@ -935,7 +948,10 @@ export class ActionsGraphComponent implements OnChanges {
     }
 
     if (this.exportNote) {
-      textContent += `\nNote:\n${this.exportNote}\n`;
+      textContent += `\nNote:\n`;
+      this.wordWrap(this.exportNote, 75).forEach((line: string) => {
+        textContent += line + '\n';
+      });
     }
 
     // Create and download the text file using Utilities
