@@ -952,11 +952,7 @@ export class IndicatorLandingComponent
      */
 
     this.disableLookupMap[tab][type] = event.enablefacility === true && type === 'facility' ? false : checked;
-    /**
-     * End
-     */
-
-    //    this.disableLookupMap[tab][type] = checked;
+    /** End */
 
     if (!placeholder$) return;
 
@@ -1615,9 +1611,7 @@ export class IndicatorLandingComponent
       this.restrictionData = storedData.restrictionData;
       if (this.restrictionData.mbSingleFacility) {
         this.disableAllFacilityCheck = true;
-        const profileTab = this.theForm.get('ProfileTab');
-        profileTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
-        profileTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
+        this.setAndDisableSelectAllFacilities();
       } else {
         this.disableAllFacilityCheck = !this.restrictionData.mbHasSecurityForAllFacilities;
       }
@@ -1837,12 +1831,15 @@ export class IndicatorLandingComponent
         } else {
           this.restrictionData.mbSingleFacility = result.value;
           this.disableAllFacilityCheck = result.value;
-          const profileTab = this.theForm.get('ProfileTab');
-          profileTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
-          profileTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
-          //this.updateFacilityCOntrol(true);
+          this.setAndDisableSelectAllFacilities();
         }
         this.facilityRestrictionsLoaded = true;
       });
+  }
+
+  setAndDisableSelectAllFacilities(): void {
+    const profileTab = this.theForm.get('ProfileTab');
+    profileTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
+    profileTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
   }
 }
