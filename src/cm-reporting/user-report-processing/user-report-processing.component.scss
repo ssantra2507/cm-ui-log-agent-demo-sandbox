@@ -50,12 +50,23 @@
   max-width: 300px;
 }
 
+.required-marker {
+  color: var(--alloy-alias-color-status-critical-strong);
+}
+
 // Form separator
 .form-separator {
   margin-top: 0.5rem;
   margin-bottom: 0.5rem;
   border-color: var(--alloy-alias-color-border-subtle, #c0c7cf);
   opacity: 1;
+}
+
+.form-separator-light {
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+  border-color: var(--alloy-alias-color-border-subtle, #c0c7cf);
+  opacity: 0.4;
 }
 
 .form-area {
