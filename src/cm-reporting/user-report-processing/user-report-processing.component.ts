@@ -1,6 +1,7 @@
 import {
   ChangeDetectorRef,
   Component,
+  computed,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
   inject,
@@ -182,6 +183,13 @@ export class UserReportProcessComponent
 
   // Group report items
   public groupItems = signal<GroupItemData[]>([]);
+  public visibleGroupItems = computed(() =>
+    this.groupItems().filter(g =>
+      g.isDocumentType
+        ? (g.functionList.length > 0 || g.hasDocumentSelectionCriteria)
+        : g.showSelectionCriteria
+    )
+  );
 
   // Episode selection (multi-select)
   public selectedEpisodes = signal<EpisodeEntry[]>([]);
@@ -643,12 +651,13 @@ export class UserReportProcessComponent
     if (reportType === 'ReporTrack Group') {
       const groupItemsData = this.groupItems().map(gItem => {
         const itemCriteria = this.buildGroupItemSelectionCriteriaPayload(gItem);
+        const includeSelectionCriteria = gItem.isDocumentType ? gItem.recordSelection : true;
         return {
           ReportName: gItem.item.ReportName,
           ReportOID: gItem.item.ReportOID,
-          ...(gItem.recordSelection && itemCriteria.Parameters.length > 0 && { SelectionCriteria: itemCriteria }),
+          ...(includeSelectionCriteria && itemCriteria.Parameters.length > 0 && { SelectionCriteria: itemCriteria }),
           ...(gItem.documentFunction && { FunctionCode: gItem.documentFunction }),
-          ...(!gItem.recordSelection && gItem.selectedEpisodes.length > 0 && { Episodes: gItem.selectedEpisodes }),
+          ...(gItem.isDocumentType && !gItem.recordSelection && gItem.selectedEpisodes.length > 0 && { Episodes: gItem.selectedEpisodes }),
         };
       });
       compileData = {
@@ -663,15 +672,17 @@ export class UserReportProcessComponent
       const selectionCriteria = this.buildSelectionCriteriaPayload();
       const { documentFunction, recordSelection } = this.userReportForm.controls.ReportCreteria.getRawValue();
       const episodes = this.selectedEpisodes();
+      const isDocumentType = reportType === 'ReporTrack Document';
+      const includeSelectionCriteria = isDocumentType ? recordSelection : true;
       compileData = {
         ReportName: reportName,
         OutputDevice: outputDevice,
-        ...(recordSelection && selectionCriteria.Parameters.length > 0 && { SelectionCriteria: selectionCriteria }),
+        ...(includeSelectionCriteria && selectionCriteria.Parameters.length > 0 && { SelectionCriteria: selectionCriteria }),
         sessionID: this.midasUser?.SessionID,
         UserName: this.midasUser?.Name || '',
         ...(delimiterValue && { delimiter: delimiterValue }),
         ...(documentFunction && { FunctionCode: documentFunction }),
-        ...(!recordSelection && episodes.length > 0 && { Episodes: episodes }),
+        ...(isDocumentType && !recordSelection && episodes.length > 0 && { Episodes: episodes }),
       };
     }
 

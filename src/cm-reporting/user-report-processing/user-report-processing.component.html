@@ -52,7 +52,7 @@
                     </div>
                   </div>
                   <!-- Selection Criteria Section -->
-                  @if (reportTypeValue === 'ReporTrack Document') {
+                  @if (reportTypeValue === 'ReporTrack Document' && (functionList().length > 0 || hasDocumentSelectionCriteria())) {
                     <aside class="col-12">
                       <hr class="form-separator">
                     </aside>
@@ -203,15 +203,15 @@
                         </label>
                       </section>
                     }
-                  } @else if (reportTypeValue === 'ReporTrack Group' && groupItems().length) {
+                  } @else if (reportTypeValue === 'ReporTrack Group' && visibleGroupItems().length) {
                     <aside class="col-12">
                       <hr class="form-separator">
                     </aside>
                     <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
 
                     <!-- Group report: show each item's selection criteria stacked -->
-                    @for (gItem of groupItems(); track gItem.item.ReportOID; let gIdx = $index) {
-                      <div class="col-12 pb-1 pt-2"><span class="fs-6 fw-bold">{{ gItem.item.ReportName }}</span></div>
+                    @for (gItem of visibleGroupItems(); track gItem.item.ReportOID; let gIdx = $index; let last = $last) {
+                      <div class="col-12 pb-1 pt-2"><span class="fs-6 fw-bold">Report Name: {{ gItem.item.ReportName }}</span></div>
 
                       @if (gItem.isDocumentType) {
                         <!-- Document-type group item: function dropdown + patient lookup + checkbox -->
@@ -449,6 +449,11 @@
                             }
                           }
                         }
+                      }
+                      @if (!last) {
+                        <aside class="col-12">
+                          <hr class="form-separator-light">
+                        </aside>
                       }
                     }
                   } @else if (showSelectionCriteria()) {
