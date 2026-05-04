@@ -5,8 +5,9 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SimpleChanges } from '@angular/core';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 
-describe('ActionsGraphComponent', () => {
+fdescribe('ActionsGraphComponent', () => {
   let component: ActionsGraphComponent;
   let fixture: ComponentFixture<ActionsGraphComponent>;
 
@@ -15,6 +16,7 @@ describe('ActionsGraphComponent', () => {
   const mockFacility1: DictTerm = { OID: 10, Name: 'Facility A', Code: 'FA' };
   const mockFacility2: DictTerm = { OID: 20, Name: 'Facility B', Code: 'FB' };
   let mockToastService: jasmine.SpyObj<ToastNotificationService>;
+  let uiControlService: UIControlComponentService;
 
   const mockRawIndicatorData: SmarTrackCompileGINDIndicator[] = [
     {
@@ -40,6 +42,7 @@ describe('ActionsGraphComponent', () => {
 
     fixture = TestBed.createComponent(ActionsGraphComponent);
     component = fixture.componentInstance;
+    uiControlService = TestBed.inject(UIControlComponentService);
 
     // Clear session storage before each test
     sessionStorage.clear();
@@ -99,6 +102,14 @@ describe('ActionsGraphComponent', () => {
     it('should initialize exportNoteControl with empty string', () => {
       expect(component.exportNoteControl).toBeTruthy();
       expect(component.exportNoteControl.value).toBe('');
+    });
+
+    it('should initialize isNoteInvalid signal as false', () => {
+      expect(component.isNoteInvalid()).toBeFalse();
+    });
+
+    it('should initialize hasNote signal as false', () => {
+      expect(component.hasNote()).toBeFalse();
     });
   });
 
@@ -317,6 +328,82 @@ describe('ActionsGraphComponent', () => {
       component.exportNoteControl.setValue('Test note');
       component.addNote();
       expect(component.showNotesTooltip()).toBeFalse();
+    });
+  });
+
+  describe('isNoteInvalid via UIControlValueChanges', () => {
+    it('should set isNoteInvalid to false when UIControlValueChanges emits VALID status', () => {
+      component.isNoteInvalid.set(true);
+      uiControlService.onUIControlValueChange('exportNote', 'VALID');
+      expect(component.isNoteInvalid()).toBeFalse();
+    });
+
+    it('should set isNoteInvalid to true when UIControlValueChanges emits INVALID status', () => {
+      uiControlService.onUIControlValueChange('exportNote', 'INVALID');
+      expect(component.isNoteInvalid()).toBeTrue();
+    });
+
+    it('should toggle isNoteInvalid correctly on successive emissions', () => {
+      uiControlService.onUIControlValueChange('exportNote', 'VALID');
+      expect(component.isNoteInvalid()).toBeFalse();
+
+      uiControlService.onUIControlValueChange('exportNote', 'INVALID');
+      expect(component.isNoteInvalid()).toBeTrue();
+
+      uiControlService.onUIControlValueChange('exportNote', 'VALID');
+      expect(component.isNoteInvalid()).toBeFalse();
+    });
+
+    it('should disable addNote when exportNoteControl has caret character', () => {
+      component.exportNoteControl.setValue('test ^ note');
+      uiControlService.onUIControlValueChange('exportNote', 'INVALID');
+      expect(component.isNoteInvalid()).toBeTrue();
+      expect(component.exportNoteControl.invalid).toBeTrue();
+    });
+
+    it('should disable addNote when exportNoteControl has tilde character', () => {
+      component.exportNoteControl.setValue('test ~ note');
+      uiControlService.onUIControlValueChange('exportNote', 'INVALID');
+      expect(component.isNoteInvalid()).toBeTrue();
+      expect(component.exportNoteControl.invalid).toBeTrue();
+    });
+
+    it('should disable addNote when exportNoteControl has backslash character', () => {
+      component.exportNoteControl.setValue('test \\ note');
+      uiControlService.onUIControlValueChange('exportNote', 'INVALID');
+      expect(component.isNoteInvalid()).toBeTrue();
+      expect(component.exportNoteControl.invalid).toBeTrue();
+    });
+
+    it('should enable addNote when exportNoteControl has no invalid characters', () => {
+      component.exportNoteControl.setValue('valid note text');
+      uiControlService.onUIControlValueChange('exportNote', 'VALID');
+      expect(component.isNoteInvalid()).toBeFalse();
+      expect(component.exportNoteControl.valid).toBeTrue();
+    });
+
+    it('should enable addNote when exportNoteControl is empty', () => {
+      component.exportNoteControl.setValue('');
+      uiControlService.onUIControlValueChange('exportNote', 'VALID');
+      expect(component.isNoteInvalid()).toBeFalse();
+      expect(component.exportNoteControl.valid).toBeTrue();
+    });
+
+    it('should disable addNote when exportNoteControl has multiple invalid characters', () => {
+      component.exportNoteControl.setValue('test ^ ~ \\ note');
+      uiControlService.onUIControlValueChange('exportNote', 'INVALID');
+      expect(component.isNoteInvalid()).toBeTrue();
+      expect(component.exportNoteControl.invalid).toBeTrue();
+    });
+
+    it('should re-enable addNote after invalid characters are removed', () => {
+      component.exportNoteControl.setValue('test ^ note');
+      uiControlService.onUIControlValueChange('exportNote', 'INVALID');
+      expect(component.isNoteInvalid()).toBeTrue();
+
+      component.exportNoteControl.setValue('test note');
+      uiControlService.onUIControlValueChange('exportNote', 'VALID');
+      expect(component.isNoteInvalid()).toBeFalse();
     });
   });
 

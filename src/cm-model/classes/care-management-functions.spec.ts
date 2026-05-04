@@ -1,6 +1,7 @@
 import { MidasFunctions } from 'projects/cm-midas-api';
 import {
   CareManagementFunctions,
+  CMFunction,
   CMFunctionsTree,
   FeatureLevel,
 } from './care-management-functions';
@@ -504,6 +505,20 @@ describe('CareManagementFunctions', () => {
           )
         ).toEqual(['/qualitymanagement/qualitymanagement/', MidasFunctions.QAE, 1, 2, 3]);
       });
+    });
+  });
+
+  // ─── CMFunction ClickAction – report lookup values ─────────────────────────────
+
+  describe('CMFunction ClickAction – report lookup values', () => {
+    it('should accept reportEpisodeLookup as a valid ClickAction', () => {
+      const fn: CMFunction = { FunctionCode: MidasFunctions.RE, ClickAction: 'reportEpisodeLookup' } as CMFunction;
+      expect(fn.ClickAction).toBe('reportEpisodeLookup');
+    });
+
+    it('should accept reportEncounterLookup as a valid ClickAction', () => {
+      const fn: CMFunction = { FunctionCode: MidasFunctions.RE, ClickAction: 'reportEncounterLookup' } as CMFunction;
+      expect(fn.ClickAction).toBe('reportEncounterLookup');
     });
   });
 

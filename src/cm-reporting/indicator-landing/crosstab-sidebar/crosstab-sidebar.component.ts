@@ -46,8 +46,17 @@ interface CrossTabStorageData extends CrossTabFormData {
 interface SelectedIndicatorData {
   ProviderVar?: DictItem;
   CrossTabVar?: DictItem;
+  CrossTabDict?: DictItem;
   indicatorOID: number;
   indicatorName: string;
+  indicatorCode?: string;
+  facilitiesStructure?: {
+    Facilities?: DictTerm[];
+    AllFacilities?: boolean;
+  };
+  allFacilitiesSelected?: boolean;
+  facilityOID?: number;
+  facilityName?: string;
 }
 
 @Component({
@@ -135,6 +144,8 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
         // Only populate fresh form if we didn't restore any saved state and we have crosstabs
         if (!hasRestoredState && this.crossTabs.length > 0) {
           this.populateForm();
+          // Reset view state for fresh sidebar (no restored state)
+          this.resetViewState();
         }
 
         // Only set isDataReady if we actually have form controls (either restored or populated)
@@ -155,6 +166,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
    * Get current state as serializable object for session storage.
    * Draft input values and expansion state are folded into each CrossTabFormData
    * so that formData is the single source of truth.
+   * Also includes view state for crosstab/provider graph selection.
    */
   public getStateForStorage(): Record<string, unknown> {
     const formData: Record<string, CrossTabStorageData> = {};
@@ -175,13 +187,40 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       formData[key] = data;
     });
 
-    return { formData };
+    // Calculate checked count for form-based crosstabs (profile view)
+    let checkedCount = 0;
+    Object.keys(this.crossTabForm.controls).forEach((key) => {
+      const ctrlData = this.crossTabForm.get(key)?.value as CrossTabFormData;
+      if (ctrlData?.isSelected) {
+        checkedCount++;
+      }
+    });
+
+    return {
+      formData,
+      // Sidebar visibility state
+      wasSidebarOpen: this.showSidebar,
+      // Checked count for profile view
+      checkedCount,
+      // View state for crosstab/provider graph
+      showCrosstabItemsView: this.showCrosstabItemsView,
+      showProviderItemsView: this.showProviderItemsView,
+      selectedIndicatorIndex: this.selectedIndicatorIndex,
+      selectedIndicatorData: this.selectedIndicatorData,
+      // Selected items with their selection state
+      crosstabItems: this.crosstabItems,
+      providerItems: this.providerItems,
+      // Search text
+      searchText: this.searchText,
+      providerSearchText: this.providerSearchText,
+    };
   }
 
   /**
    * Restore state from session storage.
    * Extracts draft input values and expansion state from each CrossTabFormData,
    * then recomputes descriptions and checked count.
+   * Also restores view state for crosstab/provider graph selection.
    */
   public restoreStateFromStorage(state: Record<string, unknown>): void {
     if (!state) {
@@ -218,6 +257,59 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
         this.crossTabForm.addControl(key, this.fb.control(data));
         this.crossTabDescriptions[index] = this.computeDescription(data);
       });
+    }
+
+    // Restore view state for crosstab/provider graph
+    if (state.showCrosstabItemsView !== undefined) {
+      this.showCrosstabItemsView = state.showCrosstabItemsView as boolean;
+    }
+    if (state.showProviderItemsView !== undefined) {
+      this.showProviderItemsView = state.showProviderItemsView as boolean;
+    }
+    if (state.selectedIndicatorIndex !== undefined) {
+      this.selectedIndicatorIndex = state.selectedIndicatorIndex as number | null;
+    }
+    if (state.selectedIndicatorData) {
+      this.selectedIndicatorData = state.selectedIndicatorData as SelectedIndicatorData;
+    }
+
+    // Restore selected items with their selection state
+    if (state.crosstabItems) {
+      this.crosstabItems = state.crosstabItems as Array<{
+        Value: string;
+        Count: number;
+        OID?: number;
+        selected: boolean;
+      }>;
+      // Update filtered items based on search text
+      const searchText = (state.searchText as string) || '';
+      this.searchText = searchText;
+      if (searchText) {
+        this.filteredCrosstabItems = this.crosstabItems.filter((item) =>
+          item.Value.toLowerCase().includes(searchText.toLowerCase())
+        );
+      } else {
+        this.filteredCrosstabItems = [...this.crosstabItems];
+      }
+    }
+
+    if (state.providerItems) {
+      this.providerItems = state.providerItems as Array<{
+        Value: string;
+        Count: number;
+        OID?: number;
+        selected: boolean;
+      }>;
+      // Update filtered items based on search text
+      const providerSearchText = (state.providerSearchText as string) || '';
+      this.providerSearchText = providerSearchText;
+      if (providerSearchText) {
+        this.filteredProviderItems = this.providerItems.filter((item) =>
+          item.Value.toLowerCase().includes(providerSearchText.toLowerCase())
+        );
+      } else {
+        this.filteredProviderItems = [...this.providerItems];
+      }
     }
 
     this.updateCheckedCount();
@@ -334,18 +426,10 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       this.focusOnFirstError();
       return;
     }
-    // Reset all state when closing sidebar
-    this.showCrosstabItemsView = false;
-    this.showProviderItemsView = false;
-    this.crosstabItems = [];
-    this.filteredCrosstabItems = [];
-    this.providerItems = [];
-    this.filteredProviderItems = [];
-    this.searchText = '';
-    this.providerSearchText = '';
-    this.selectedIndicatorData = null;
-    this.selectedIndicatorIndex = null;
 
+    // Just close the sidebar - don't reset the state
+    // The state will be preserved so if the user reopens or switches pills,
+    // they'll see their previous selections
     this.sidebarService.setCrossTabSidebarStatus(false);
   }
 
@@ -636,9 +720,9 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Go back to indicators list
+   * Reset all view state (used when opening a fresh sidebar without restored state)
    */
-  public goBackToIndicators(): void {
+  private resetViewState(): void {
     this.showCrosstabItemsView = false;
     this.showProviderItemsView = false;
     this.crosstabItems = [];
@@ -649,6 +733,24 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     this.providerSearchText = '';
     this.selectedIndicatorData = null;
     this.selectedIndicatorIndex = null;
+  }
+
+  /**
+   * Go back to indicators list
+   */
+  public goBackToIndicators(): void {
+    // Switch back to indicator list view and clear the item selections
+    // The selected indicator index is kept so the user can see which one they had selected
+    this.showCrosstabItemsView = false;
+    this.showProviderItemsView = false;
+    this.crosstabItems = [];
+    this.filteredCrosstabItems = [];
+    this.providerItems = [];
+    this.filteredProviderItems = [];
+    this.searchText = '';
+    this.providerSearchText = '';
+    this.selectedIndicatorData = null;
+    // Keep selectedIndicatorIndex so the indicator remains highlighted
     this.cdRef.detectChanges();
   }
 
@@ -656,7 +758,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
    * Cancel crosstab items selection
    */
   public cancelCrosstabSelection(): void {
-    this.goBackToIndicators();
+    this.closeSidebar();
   }
 
   /**
@@ -727,15 +829,16 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       ? this.selectedIndicatorData?.ProviderVar
       : this.selectedIndicatorData?.CrossTabVar;
 
-    // Build the API payload
+    const crossTabDict = this.selectedIndicatorData?.CrossTabDict;
+
     const payload: SmarTrackCompileGINDInput = {
-      ByFiscalYear: false,
+      ByFiscalYear: this.crossTabData?.byFiscalYear || false,
       CrossTab: {
         CrossTabCount: item.Count?.toString() || '0',
         CrossTabDict: {
-          OID: crossTabVar?.OID || 0,
-          Name: crossTabVar?.Name || '',
-          Code: crossTabVar?.Code || '',
+          OID: crossTabDict.OID || 0,
+          Name: crossTabDict.Name || '',
+          Code: crossTabDict.Code || '',
         } as DictTerm,
         CrossTabDictNumber: undefined,
         CrossTabEntries: [
@@ -757,14 +860,25 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       },
       CurrentTypeOID: 0,
       EndDate: this.crossTabData?.endDate || '',
-      Facilities: {
-        AllFacilities: true,
-      },
+      Facilities: this.selectedIndicatorData?.facilityOID
+        ? {
+            Facilities: [
+              {
+                OID: this.selectedIndicatorData.facilityOID,
+                Name: this.selectedIndicatorData.facilityName || '',
+                Code: this.selectedIndicatorData.facilityName || '',
+              } as DictTerm,
+            ],
+            AllFacilities: false,
+          }
+        : {
+            AllFacilities: true,
+          },
       Indicators: [
         {
           OID: this.selectedIndicatorData?.indicatorOID || 0,
           Name: this.selectedIndicatorData?.indicatorName || '',
-          Code: '', // Code might need to be extracted from indicator data
+          Code: this.selectedIndicatorData?.indicatorCode || '',
         } as DictTerm,
       ],
       NoofComparisonPeriods: 0,
@@ -773,7 +887,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       Trend: (this.crossTabData?.trend || 'Quarterly') as SmarTrackCompileTrend,
     };
 
-    // Call the API
     return this.indicatorProfileApi.smarTrackCompileGINDSummaryGet(payload);
   }
 
@@ -882,10 +995,10 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Cancel provider selection and go back
+   * Cancel provider selection and close sidebar
    */
   public cancelProviderSelection(): void {
-    this.goBackToIndicators();
+    this.closeSidebar();
   }
 
   /**
@@ -953,17 +1066,28 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   private buildApiCallForProviderItem(item: { Value: string; Count: number; OID?: number; selected: boolean }) {
     // Build the API payload for provider
     const payload: SmarTrackCompileGINDInput = {
-      ByFiscalYear: false,
+      ByFiscalYear: this.crossTabData?.byFiscalYear || false,
       CurrentTypeOID: item.OID || 0, // Provider OID
       EndDate: this.crossTabData?.endDate || '',
-      Facilities: {
-        AllFacilities: true,
-      },
+      Facilities: this.selectedIndicatorData?.facilityOID
+        ? {
+            Facilities: [
+              {
+                OID: this.selectedIndicatorData.facilityOID,
+                Name: this.selectedIndicatorData.facilityName || '',
+                Code: this.selectedIndicatorData.facilityName || '',
+              } as DictTerm,
+            ],
+            AllFacilities: false,
+          }
+        : {
+            AllFacilities: true,
+          },
       Indicators: [
         {
           OID: this.selectedIndicatorData?.indicatorOID || 0,
           Name: this.selectedIndicatorData?.indicatorName || '',
-          Code: '', // Code might need to be extracted from indicator data
+          Code: this.selectedIndicatorData?.indicatorCode || '',
         } as DictTerm,
       ],
       NoofComparisonPeriods: 0,

@@ -155,6 +155,24 @@ describe('DictionaryComponent', () => {
       component.value = { OID: 1, Name: 'A', Code: '1' };
       expect(component['cdr'].detectChanges).toHaveBeenCalled();
     });
+
+    it('should strip Entry suffix from valueName when dictionary is CareManagementDocFunctions', () => {
+      component.dictionary = 'CareManagementDocFunctions';
+      component.value = { OID: 1, Name: 'Case Management Entry', Code: 'CM' };
+      expect(component.valueName).toBe('Case Management');
+    });
+
+    it('should strip Inquiry suffix from valueName when dictionary is CareManagementDocFunctions', () => {
+      component.dictionary = 'CareManagementDocFunctions';
+      component.value = { OID: 1, Name: 'Risk Management Inquiry', Code: 'RM' };
+      expect(component.valueName).toBe('Risk Management');
+    });
+
+    it('should not strip suffix from valueName when dictionary is not CareManagementDocFunctions', () => {
+      component.dictionary = 'Parameters';
+      component.value = { OID: 1, Name: 'Some Entry', Code: 'SE' };
+      expect(component.valueName).toBe('Some Entry');
+    });
   });
 
   describe('onChange', () => {
@@ -191,6 +209,43 @@ describe('DictionaryComponent', () => {
       const ev = { item: { OID: 23, Name: 'Test', Code: '12' } };
       component.onSelect(ev);
       expect(component['cdr'].detectChanges).toHaveBeenCalled();
+    });
+
+    it('should use stripped Name for valueName and restore OriginalName for onChange when CareManagementDocFunctions', () => {
+      component.dictionary = 'CareManagementDocFunctions';
+      const onChangeSpy = spyOn(component, 'onChange').and.callThrough();
+      const ev = {
+        item: { OID: 10, Name: 'Case Management', Code: 'CM', OriginalName: 'Case Management Entry' }
+      };
+      component.onSelect(ev as any);
+      expect(onChangeSpy).toHaveBeenCalledWith(
+        jasmine.objectContaining({ Name: 'Case Management Entry', OriginalName: 'Case Management Entry' })
+      );
+    });
+
+    it('should set valueName to stripped Name when CareManagementDocFunctions with OriginalName', () => {
+      component.dictionary = 'CareManagementDocFunctions';
+      const ev = {
+        item: { OID: 10, Name: 'Risk Management', Code: 'RM', OriginalName: 'Risk Management Inquiry' }
+      };
+      component.onSelect(ev as any);
+      expect(component.valueName).toBe('Risk Management');
+    });
+
+    it('should fall through to default behavior when CareManagementDocFunctions but no OriginalName', () => {
+      component.dictionary = 'CareManagementDocFunctions';
+      const ev = { item: { OID: 10, Name: 'Dashboard', Code: 'DB' } };
+      component.onSelect(ev);
+      expect(component.valueName).toBe('Dashboard');
+    });
+
+    it('should fall through to default behavior when not CareManagementDocFunctions even with OriginalName', () => {
+      component.dictionary = 'Parameters';
+      const ev = {
+        item: { OID: 10, Name: 'Some Name', Code: 'SN', OriginalName: 'Some Name Entry' }
+      };
+      component.onSelect(ev as any);
+      expect(component.valueName).toBe('Some Name');
     });
   });
 
