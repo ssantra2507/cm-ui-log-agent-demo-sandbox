@@ -537,26 +537,32 @@ export class ProfileDetailsComponent
     const order = event.order;
     const rows = this.rows();
 
-    const groups = this.buildSortGroups(rows);
+    let sorted: ProfileTableRow[];
 
-    groups.sort((a, b) => {
-      if (!a.parentRow || !b.parentRow) return 0;
+    if (field === 'facility') {
+      sorted = this.sortFacilitiesWithinIndicators(rows, order);
+    } else {
+      const groups = this.buildSortGroups(rows);
 
-      const valA = field === 'indicator' ? a.parentRow.indicator
-        : field === 'facility' ? (a.parentRow.facility || '')
-        : (a.parentRow.values[field] || '');
-      const valB = field === 'indicator' ? b.parentRow.indicator
-        : field === 'facility' ? (b.parentRow.facility || '')
-        : (b.parentRow.values[field] || '');
+      groups.sort((a, b) => {
+        if (!a.parentRow || !b.parentRow) return 0;
 
-      const numA = Number(valA);
-      const numB = Number(valB);
-      const cmp = (!isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '')
-        ? numA - numB : valA.localeCompare(valB);
-      return cmp * order;
-    });
+        const valA = field === 'indicator' ? a.parentRow.indicator
+          : (a.parentRow.values[field] || '');
+        const valB = field === 'indicator' ? b.parentRow.indicator
+          : (b.parentRow.values[field] || '');
 
-    const flatRows = groups.flatMap((g) => g.rows).map((r) => ({
+        const numA = Number(valA);
+        const numB = Number(valB);
+        const cmp = (!isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '')
+          ? numA - numB : valA.localeCompare(valB);
+        return cmp * order;
+      });
+
+      sorted = groups.flatMap((g) => g.rows);
+    }
+
+    const flatRows = sorted.map((r) => ({
       ...r,
       groupRowSpan: 0,
       isSpannedByParent: false,
@@ -572,6 +578,59 @@ export class ProfileDetailsComponent
       this.rows.set(flatRows);
       this.saveDataToSessionStorage();
     });
+  }
+
+  private sortFacilitiesWithinIndicators(rows: ProfileTableRow[], order: number): ProfileTableRow[] {
+    const result: ProfileTableRow[] = [];
+    let i = 0;
+
+    while (i < rows.length) {
+      const row = rows[i];
+
+      if (row.isSpacer || row.isSubHeading) {
+        result.push(row);
+        i++;
+        continue;
+      }
+
+      const parentOID = row.indicatorOID;
+      const indicatorRows: ProfileTableRow[] = [row];
+      for (let j = i + 1; j < rows.length; j++) {
+        const next = rows[j];
+        if (next.isSpacer || next.isSubHeading) break;
+        if (parentOID && next.indicatorOID === parentOID) {
+          indicatorRows.push(next);
+        } else {
+          break;
+        }
+      }
+
+      const facilityGroups: { facility: string; rows: ProfileTableRow[] }[] = [];
+      let currentFG: { facility: string; rows: ProfileTableRow[] } | null = null;
+
+      for (const r of indicatorRows) {
+        if (!r.isCrossTabChild) {
+          currentFG = { facility: r.facility || '', rows: [r] };
+          facilityGroups.push(currentFG);
+        } else if (currentFG) {
+          currentFG.rows.push(r);
+        } else {
+          result.push(r);
+        }
+      }
+
+      if (facilityGroups.length > 1) {
+        facilityGroups.sort((a, b) => a.facility.localeCompare(b.facility) * order);
+      }
+
+      for (const fg of facilityGroups) {
+        result.push(...fg.rows);
+      }
+
+      i += indicatorRows.length;
+    }
+
+    return result;
   }
 
   private buildSortGroups(
