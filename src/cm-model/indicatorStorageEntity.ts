@@ -25,6 +25,8 @@ export interface ProfileViewContext {
   defaultSpecialty?: string;
   /**For holding indicator profiles properties */
   IndicatorProfiles?: IndicatorProfiles;
+  confidentialityStatement?: string;
+  profileComment?: string;
 }
 export interface IndicatorStorageEntity extends PillEntity {
   functionCode: MidasFunctions;

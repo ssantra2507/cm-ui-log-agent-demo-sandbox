@@ -14,6 +14,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import {
+  ConfidentialityStatement,
   IndicatorProfiles,
   IndicatorProfileService,
   MidasFunctions,
@@ -83,6 +84,9 @@ export class ProfileDetailsComponent
   // Computed values
   profileName = computed(() => this.profileTitle() || this.payload?.Profile?.Name || '');
 
+  confidentialityStatement = computed(() => this.viewContext()?.confidentialityStatement || '');
+  profileComment = computed(() => this.viewContext()?.profileComment || '');
+
   showFacilityColumn = computed(() => {
     // Read rows signal so computed re-evaluates when data changes
     this.rows();
@@ -94,6 +98,10 @@ export class ProfileDetailsComponent
       (facilities?.Facilities?.length === 1 && !facilities?.AllFacilities);
 
     return !allFacilities;
+  });
+
+  showConfidentialityStatement = computed(() => {
+    return !!this.viewContext()?.IndicatorProfiles?.ShowConfidentialityStatement && !!this.confidentialityStatement();
   });
 
   showDropdown = computed(() => {
@@ -308,6 +316,7 @@ export class ProfileDetailsComponent
         this.viewContext.update((ctx) => ({
           ...ctx,
           IndicatorProfiles: IndProfiles,
+          profileComment: IndProfiles.Comments || ctx?.profileComment || '',
         }));
         if (IndProfiles.ShowConfidentialityStatement) {
           this.getConfidentialityStatement();
@@ -316,7 +325,19 @@ export class ProfileDetailsComponent
     });
   }
 
-  getConfidentialityStatement() {}
+  onCommentChange(event: Event): void {
+    const value = (event.target as HTMLTextAreaElement).value;
+    this.viewContext.update((ctx) => ({ ...ctx, profileComment: value }));
+  }
+
+  private getConfidentialityStatement(): void {
+    this.subSink.sink = this.indicatorService.confidentialityStatementGet().subscribe({
+      next: (result: ConfidentialityStatement) => {
+        const statement = result?.Facilities?.[0]?.ConfidentialityStatement || '';
+        this.viewContext.update((ctx) => ({ ...ctx, confidentialityStatement: statement }));
+      },
+    });
+  }
 
   onDropdownSelect(selectedKey: string): void {
     const oid = Number(selectedKey);

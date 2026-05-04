@@ -55,7 +55,7 @@
               [value]="rows()"
               styleClass="p-datatable-sm profile-table"
               [scrollable]="true"
-              [scrollHeight]="showDropdown() ? 'calc(100dvh - 275px)' : 'calc(100dvh - 240px)'"
+              [scrollHeight]="'flex'"
               [columnResizeMode]="'expand'"
               [customSort]="true"
               (onSort)="onSort($event)"
@@ -190,6 +190,31 @@
               </ng-template>
             </p-table>
         </div>
+        @if (profileComment() || showConfidentialityStatement()) {
+        <div class="profile-footer-section">
+          <hr class="profile-footer-divider" />
+          <div class="profile-note-block">
+            <label class="ControlLabel profile-note-header">Note:</label>
+            <div class="profile-note-content profile-note-editable">
+              <textarea
+                class="profile-note-textarea"
+                [value]="profileComment()"
+                (input)="onCommentChange($event)"
+                rows="3"
+                placeholder="No comments entered"
+              ></textarea>
+            </div>
+          </div>
+          @if (showConfidentialityStatement()) {
+          <div class="profile-note-block">
+            <label class="ControlLabel profile-note-header">Confidentiality Statement:</label>
+            <div class="profile-note-content profile-note-disabled">
+              <p class="profile-note-text">{{ confidentialityStatement() }}</p>
+            </div>
+          </div>
+          }
+        </div>
+        }
       </div>
     </div>
   </div>
