@@ -18,7 +18,7 @@ import { FormlyBootstrapModule } from '@ngx-formly/bootstrap';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { switchMap, filter, tap, catchError, EMPTY, forkJoin, skip } from 'rxjs';
+import { switchMap, filter, tap, catchError, EMPTY, forkJoin, of, map, skip } from 'rxjs';
 import {
   DictTerm,
   DocumentGroupGetRequest,
@@ -658,8 +658,8 @@ export class UserReportProcessComponent
       return;
     }
 
-    const reportType = this.currentReportTypeInfo?.ReportType?.trim().toLowerCase();
-    if (reportType === 'reportrack group') {
+    let ReportType = this.currentReportTypeInfo?.ReportType?.trim().toLowerCase();
+    if (ReportType === 'reportrack group') {
       this.compileGroupReport();
       return;
     }
@@ -760,19 +760,44 @@ export class UserReportProcessComponent
     const { output } = this.userReportForm.controls.ReportCreteria.getRawValue();
 
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+
     this.documentViewerService
       .documentGroupGet({ GroupName: groupName, ReturnFriendly: true, BWordDocumentsOnly: false })
-      .subscribe({
-        next: (groupItemList) => {
-          this.spinner.hide();
+      .pipe(
+        switchMap((groupItemList) => {
           const items = groupItemList?.Items?.filter((item) => item?.ReportName) || [];
           if (items.length === 0) {
+            this.spinner.hide();
             this.toastService.ErrorToast('No reports found in this group');
-            return;
+            return EMPTY;
           }
 
-          for (const item of items) {
-            this.compileReportInNewTab(item.ReportName, output, {});
+          const lookups = items.map((item) =>
+            this.documentViewerService
+              .getDocument({ Name: item.ReportName, InquiryMode: false, IncludeReport: true, ReportDisplayed: false })
+              .pipe(
+                map((doc) => ({ item, reportStyle: doc?.Report?.ReportStyle })),
+                catchError(() => of({ item, reportStyle: undefined as number | undefined }))
+              )
+          );
+          return forkJoin(lookups);
+        })
+      )
+      .subscribe({
+        next: (results) => {
+          this.spinner.hide();
+          for (const { item, reportStyle } of results) {
+            const isDocument =
+              reportStyle === ReportType.WordDocument ||
+              reportStyle === ReportType.WordEnvelope ||
+              reportStyle === ReportType.WordLabels ||
+              reportStyle === ReportType.WordListing;
+
+            if (isDocument) {
+              this.compileDocumentInNewTab(item.ReportName, item.FunctionCode?.toString() || '', output);
+            } else {
+              this.compileReportInNewTab(item.ReportName, output, {});
+            }
           }
         },
         error: () => {
@@ -805,6 +830,33 @@ export class UserReportProcessComponent
       storageKey,
     });
     window.open(`${baseHref}#/report-compile-viewer?${params.toString()}`, '_blank');
+  }
+
+  private compileDocumentInNewTab(reportName: string, functionCode: string, output: string): void {
+    const storageKey = `document-compile-data-${reportName}-${Date.now()}`;
+    const documentCompileData = {
+      documentName: reportName,
+      functionCode,
+      outputOption: output,
+      selectedPatients: this.selectedPatients,
+      userId: this.midasUser?.OID?.toString() || '',
+      sessionID: this.midasUser?.SessionID?.toString() || '',
+      type: 'ReporTrack Document',
+      userName: this.midasUser?.Name || '',
+    };
+    localStorage.setItem(storageKey, JSON.stringify(documentCompileData));
+
+    const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    const params = new URLSearchParams({
+      name: reportName,
+      functionCode,
+      userId: this.midasUser?.OID?.toString() || '',
+      sessionID: this.midasUser?.SessionID?.toString() || '',
+      type: 'ReporTrack Document',
+      outputOption: output,
+      storageKey,
+    });
+    window.open(`${baseHref}#/document-viewer?${params.toString()}`, '_blank');
   }
 
   /**
