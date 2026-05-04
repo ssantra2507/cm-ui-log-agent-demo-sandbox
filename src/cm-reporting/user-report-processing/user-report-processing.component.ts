@@ -658,6 +658,7 @@ export class UserReportProcessComponent
       return;
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-shadow
     let ReportType = this.currentReportTypeInfo?.ReportType?.trim().toLowerCase();
     if (ReportType === 'reportrack group') {
       this.compileGroupReport();
