@@ -362,10 +362,6 @@ export class IndicatorLandingComponent
     this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
     this.setActiveTab();
 
-    // Close sidebar initially when loading this pill
-    this.sidebarService.setCrossTabSidebarStatus(false);
-    this.showCrossTabSidebar = false;
-
     // Subscribe to crosstab sidebar visibility
     this.subSink.sink = this.sidebarService.getCrossTabSidebarStatus().subscribe((status) => {
       this.showCrossTabSidebar = status;
@@ -488,9 +484,8 @@ export class IndicatorLandingComponent
       }
     });
 
-    // Close sidebar when switching pills - do this for ALL pills
+    // Close sidebar when switching pills
     this.subSink.sink = this.openItemsService.notifyPillEvent.subscribe(() => {
-      // Always close sidebar immediately when any pill switch happens
       this.sidebarService.requestCloseCrossTabSidebar();
       this.sidebarService.setCrossTabSidebarStatus(false);
       this.sidebarService.setCrossTabDetails(null);
@@ -1508,23 +1503,6 @@ export class IndicatorLandingComponent
     // Get current crosstab data from the service
     const crossTabDetails = this.sidebarService.crossTabDetails.getValue();
 
-    // Get crosstab component state if available
-    let crossTabComponentState: Record<string, unknown> | undefined;
-
-    // First, check if we already have saved componentState in theData (from previous navigation)
-    if (this.theData?.crossTabData?.componentState) {
-      crossTabComponentState = this.theData.crossTabData.componentState;
-    }
-
-    // If component is ready, get fresh state from it (this takes precedence)
-    if (this.crosstabSidebarComponent && this.crosstabSidebarComponent.isDataReady) {
-      crossTabComponentState = this.crosstabSidebarComponent.getStateForStorage();
-    }
-    // Otherwise, try to preserve from service if not already from theData
-    else if (!crossTabComponentState && crossTabDetails?.componentState) {
-      crossTabComponentState = crossTabDetails.componentState;
-    }
-
     this.theData = {
       graphData: {
         startMonth: graph?.startMonth,
@@ -1573,12 +1551,8 @@ export class IndicatorLandingComponent
               crossTabs: crossTabDetails?.crossTabs || this.theData?.crossTabData?.crossTabs || [],
               profileOID: Number(crossTabDetails?.profileOID || this.theData?.crossTabData?.profileOID),
               profileName: crossTabDetails?.profileName || this.theData?.crossTabData?.profileName,
-              checkedCount:
-                (crossTabComponentState?.checkedCount as number) ??
-                crossTabDetails?.checkedCount ??
-                this.theData?.crossTabData?.checkedCount,
+              checkedCount: crossTabDetails?.checkedCount ?? this.theData?.crossTabData?.checkedCount,
               formValues: crossTabDetails?.formValues || this.theData?.crossTabData?.formValues,
-              componentState: crossTabComponentState, // Add component state to storage
             }
           : undefined,
       profileTypeStorage: {
@@ -1765,6 +1739,9 @@ export class IndicatorLandingComponent
       if (typeof checkedCountToRestore === 'number') {
         this.sidebarService.crossTabCheckedCount.set(checkedCountToRestore);
       }
+
+      // Note: Sidebar open state will be restored in ngAfterViewInit to ensure
+      // the crosstab-sidebar component is fully initialized
     }
 
     // Restore profile type storage if available
