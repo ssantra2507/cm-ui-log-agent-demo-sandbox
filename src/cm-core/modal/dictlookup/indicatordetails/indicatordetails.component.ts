@@ -1,6 +1,10 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { DashboardService as DashboardServiceAPI } from 'projects/cm-midas-api';
+import {
+  DashboardService as DashboardServiceAPI,
+  SmarTrackRulesQualifyingConditions,
+  SmarTrackRulesQualifyingConditionsCondition,
+} from 'projects/cm-midas-api';
 import {
   RateTabData,
   RateTab,
@@ -306,6 +310,64 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
       restrictions: isNumerator ? this.numeratorRestrictionsArr : this.denominatorRestrictionsArr,
       qualifyingDetails: isNumerator ? this.numeratorQualifyingDetails : this.denominatorQualifyingDetails,
     };
+  }
+
+  getConditionLabel(cond: SmarTrackRulesQualifyingConditions, val: SmarTrackRulesQualifyingConditionsCondition, index: number): string {
+    const isFirst = index === 0;
+
+    if (cond.ConditionType === 'FreeText' && val.Value?.Name?.startsWith('[')) {
+      if (cond.UnlessCondition) {
+        return isFirst ? 'Does Not Contain:' : 'Nor Contains:';
+      }
+      return isFirst ? 'Contains:' : 'Or Contains:';
+    }
+
+    if (cond.UnlessCondition || cond.NotCondition) {
+      return isFirst ? 'Does Not Have Value:' : 'Nor:';
+    }
+    return isFirst ? 'Has Value:' : 'Or:';
+  }
+
+  getConditionDisplayValue(cond: SmarTrackRulesQualifyingConditions, val: SmarTrackRulesQualifyingConditionsCondition): string {
+    if (cond.ElapsedCombo) {
+      return this.formatElapsedCombo(val);
+    }
+
+    if (cond.IsLike || cond.ConditionType === 'IsLike') {
+      return val.IsLikeValue || '--';
+    }
+
+    if (cond.ConditionType === 'SetOfCodes' && cond.SetItems?.length) {
+      const internalVal = (val.Value?.Name || '').replace(/^=/, '');
+      const match = cond.SetItems.find((s) => s.InternalValue === internalVal);
+      return match?.ExternalValue || internalVal || '--';
+    }
+
+    const raw = val.Value?.Name || '';
+    const cleaned = raw.replace(/^=/, '').replace(/^\[/, '').replace(/\]$/, '');
+    return cleaned || '--';
+  }
+
+  getLogicalOperator(cond: SmarTrackRulesQualifyingConditions): string {
+    if (cond.LogicalOperator === 'None') return '';
+    return cond.LogicalOperator === 'Or' ? 'Or' : 'And';
+  }
+
+  private formatElapsedCombo(val: SmarTrackRulesQualifyingConditionsCondition): string {
+    let result = (val.ElapsedComboAttribute || '').trim();
+    if (result) result += ' ';
+    const days = val.ElapsedComboDays;
+    const hours = parseFloat(val.ElapsedComboHours || '0');
+
+    if (days > 0) {
+      result += `${days} days`;
+      if (hours > 0) {
+        result += `, ${hours} hours`;
+      }
+    } else if (hours > 0) {
+      result += `${hours} hours`;
+    }
+    return result || '--';
   }
 
   ngOnDestroy(): void {
