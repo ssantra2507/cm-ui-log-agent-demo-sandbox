@@ -92,23 +92,21 @@ export class GraphRenderingService {
 
   isChartTypeDisabled(
     key: string,
-    isCrosstabGraph: boolean,
-    isProviderGraph: boolean,
     hasComparisonYear: boolean,
-    indicatorCount: number
+    indicatorCount: number,
+    facilityCount: number = 0
   ): boolean {
-    if (isCrosstabGraph || isProviderGraph) {
-      return key === 'pie' || key === 'doughnut' || key === 'Polar_Area' || key === 'Polar_Scatter';
-    }
-
+    // Non-special chart types are never disabled
     if (key !== 'pie' && key !== 'doughnut' && key !== 'Polar_Area' && key !== 'Polar_Scatter') {
       return false;
     }
 
+    // Pie and doughnut charts: disabled when multiple indicators, multiple facilities (crosstab/provider), or comparison year
     if (key === 'pie' || key === 'doughnut') {
-      return hasComparisonYear || indicatorCount > 1;
+      return hasComparisonYear || indicatorCount > 1 || facilityCount > 1;
     }
 
+    // Polar charts: disabled when comparison year
     return hasComparisonYear;
   }
 }

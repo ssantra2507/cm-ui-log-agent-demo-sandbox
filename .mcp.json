@@ -5,7 +5,7 @@
       "args": [".mcp-servers/azure-devops/index.js"],
       "env": {
         "ADO_ORG_URL": "https://dev.azure.com/symplr",
-        "ADO_PROJECT": "GRC",
+        "ADO_PROJECT": "Clinical",
         "ADO_TOKEN": "${ADO_TOKEN}"
       }
     }
