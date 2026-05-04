@@ -65,7 +65,6 @@
                             label="Choose Function"
                             [value]="controls.documentFunction.value"
                             [options]="functionList()"
-                            placeholder=""
                             (symplvalue)="onOutputChange($event.detail, 'documentFunction')">
                           </sympl-dropdown>
                         </section>
@@ -73,7 +72,7 @@
 
                       @let episodeLabel = 'Choose observation entries';
                       <section class="col-12 mb-3">
-                        <label class="form-label">{{ episodeLabel }} <span class="text-danger" aria-hidden="true">*</span></label>
+                        <label class="form-label">{{ episodeLabel }} <span class="required-marker" aria-hidden="true">*</span></label>
                         <cm-dictionary
                           [IsDocUtilityScreen]="true"
                           (click)="openEpisodeLookup()"
@@ -142,14 +141,13 @@
                             <legend class="form-label">
                               {{ field.props?.label }}
                               @if (field.props?.required) {
-                                <span class="text-danger" aria-hidden="true">*</span>
+                                <span class="required-marker" aria-hidden="true">*</span>
                               }
                             </legend>
                             <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add entries for ' + field.props?.label">
                               <div class="col px-0 pe-2">
                                 <cm-text
                                   [formControl]="criteria.get(field.key.toString())"
-                                  placeholder=""
                                   [attr.aria-label]="'Enter value for ' + field.props?.label"
                                   autocomplete="off"
                                   autocorrect="off"
@@ -211,7 +209,7 @@
 
                     <!-- Group report: show each item's selection criteria stacked -->
                     @for (gItem of visibleGroupItems(); track gItem.item.ReportOID; let gIdx = $index; let last = $last) {
-                      <div class="col-12 pb-1 pt-2"><span class="fs-6 fw-bold">Report Name: {{ gItem.item.ReportName }}</span></div>
+                      <h4 class="col-12 pb-1 pt-2 fs-6 fw-bold mb-0">Report Name: {{ gItem.item.ReportName }}</h4>
 
                       @if (gItem.isDocumentType) {
                         <!-- Document-type group item: function dropdown + patient lookup + checkbox -->
@@ -222,14 +220,13 @@
                                 label="Choose Function"
                                 [value]="gItem.documentFunction"
                                 [options]="gItem.functionList"
-                                placeholder=""
                                 (symplvalue)="onGroupItemFunctionChange(gItem, $event.detail)">
                               </sympl-dropdown>
                             </section>
                           }
 
                           <section class="col-12 mb-3">
-                            <label class="form-label">Choose observation entries <span class="text-danger" aria-hidden="true">*</span></label>
+                            <label class="form-label">Choose observation entries <span class="required-marker" aria-hidden="true">*</span></label>
                             <cm-dictionary
                               [IsDocUtilityScreen]="true"
                               (click)="openGroupItemEpisodeLookup(gItem)"
@@ -297,14 +294,13 @@
                                 <legend class="form-label">
                                   {{ field.props?.label }}
                                   @if (field.props?.required) {
-                                    <span class="text-danger" aria-hidden="true">*</span>
+                                    <span class="required-marker" aria-hidden="true">*</span>
                                   }
                                 </legend>
                                 <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add entries for ' + field.props?.label">
                                   <div class="col px-0 pe-2">
                                     <cm-text
                                       [formControl]="criteria.get('group_' + gItem.item.ReportOID + '_' + field.key.toString())"
-                                      placeholder=""
                                       [attr.aria-label]="'Enter value for ' + field.props?.label"
                                       autocomplete="off"
                                       autocorrect="off"
@@ -397,14 +393,13 @@
                                 <legend class="form-label">
                                   {{ field.props?.label }}
                                   @if (field.props?.required) {
-                                    <span class="text-danger" aria-hidden="true">*</span>
+                                    <span class="required-marker" aria-hidden="true">*</span>
                                   }
                                 </legend>
                                 <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add entries for ' + field.props?.label">
                                   <div class="col px-0 pe-2">
                                     <cm-text
                                       [formControl]="criteria.get('group_' + gItem.item.ReportOID + '_' + field.key.toString())"
-                                      placeholder=""
                                       [attr.aria-label]="'Enter value for ' + field.props?.label"
                                       autocomplete="off"
                                       autocorrect="off"
@@ -451,9 +446,9 @@
                         }
                       }
                       @if (!last) {
-                        <aside class="col-12">
+                        <div class="col-12">
                           <hr class="form-separator-light">
-                        </aside>
+                        </div>
                       }
                     }
                   } @else if (showSelectionCriteria()) {
@@ -499,14 +494,13 @@
                           <legend class="form-label">
                             {{ field.props?.label }}
                             @if (field.props?.required) {
-                              <span class="text-danger" aria-hidden="true">*</span>
+                              <span class="required-marker" aria-hidden="true">*</span>
                             }
                           </legend>
                           <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add entries for ' + field.props?.label">
                             <div class="col px-0 pe-2">
                               <cm-text
                                 [formControl]="criteria.get(field.key.toString())"
-                                placeholder=""
                                 [attr.aria-label]="'Enter value for ' + field.props?.label"
                                 autocomplete="off"
                                 autocorrect="off"

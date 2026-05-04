@@ -50,6 +50,10 @@
   max-width: 300px;
 }
 
+.required-marker {
+  color: var(--alloy-alias-color-status-critical-strong);
+}
+
 // Form separator
 .form-separator {
   margin-top: 0.5rem;
