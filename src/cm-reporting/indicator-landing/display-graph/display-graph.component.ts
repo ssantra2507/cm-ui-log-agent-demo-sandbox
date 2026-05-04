@@ -502,43 +502,19 @@ export class DisplayGraphComponent
    */
   private restoreSidebarState(): void {
     const stored = this.getStoredData();
-    if (!stored) {
-      console.log('⏭️ Display-graph: No stored data');
+    const sidebarState = stored?.sidebarState;
+
+    // Early exit if no valid state to restore
+    if (
+      !sidebarState?.wasSidebarOpen ||
+      !sidebarState.crossTabDetails ||
+      this.isCrosstabGraph ||
+      this.isProviderGraph
+    ) {
       return;
     }
 
-    // Check if we have crosstab sidebar state to restore
-    const sidebarState = stored.sidebarState;
-    if (!sidebarState) {
-      console.log('⏭️ Display-graph: No sidebar state to restore');
-      return;
-    }
-
-    // Only restore if sidebar was actually open when we switched away
-    if (!sidebarState.wasSidebarOpen) {
-      console.log('⏭️ Display-graph: Sidebar was closed, not restoring');
-      return;
-    }
-
-    // Don't restore for crosstab/provider graph pages
-    if (this.isCrosstabGraph || this.isProviderGraph) {
-      console.log('⏭️ Display-graph: Crosstab/Provider graph, not restoring sidebar');
-      return;
-    }
-
-    // Validate that we have actual crossTab data to restore
-    if (!sidebarState.crossTabDetails) {
-      console.log('⏭️ Display-graph: No crossTab details to restore');
-      return;
-    }
-
-    console.log('🔄 Display-graph restoring sidebar state:', {
-      wasSidebarOpen: sidebarState.wasSidebarOpen,
-      hasCrossTabDetails: !!sidebarState.crossTabDetails,
-    });
-
-    // Restore crosstab details to service
-    // Create new object references to force observable emission
+    // Restore crosstab details and checked count
     const details = sidebarState.crossTabDetails as Record<string, unknown>;
     this.sidebarService.setCrossTabDetails({
       crossTabs: Array.isArray(details.crossTabs) ? [...details.crossTabs] : [],
@@ -552,13 +528,11 @@ export class DisplayGraphComponent
       trend: details.trend as string,
     });
 
-    // Restore checked count
     if (typeof sidebarState.checkedCount === 'number') {
       this.sidebarService.crossTabCheckedCount.set(sidebarState.checkedCount);
     }
 
     // Open the sidebar
-    console.log('✅ Display-graph: Opening sidebar');
     setTimeout(() => {
       this.sidebarService.setCrossTabSidebarStatus(true);
       this.showCrossTabSidebar.set(true);
@@ -590,13 +564,6 @@ export class DisplayGraphComponent
       crossTabDetails: crossTabDetailsWithState,
       checkedCount: this.sidebarService.crossTabCheckedCount(),
     };
-
-    console.log('💾 Display-graph saving state:', {
-      wasSidebarOpen: sidebarState.wasSidebarOpen,
-      hasCrossTabDetails: !!sidebarState.crossTabDetails,
-      hasComponentState: !!componentState,
-      checkedCount: sidebarState.checkedCount,
-    });
 
     return {
       Title: this.title,
@@ -764,53 +731,41 @@ export class DisplayGraphComponent
     // Handle pill switching - save/restore sidebar state
     this.subSink.sink = this.openItemsService.notifyPillEvent.subscribe((event) => {
       if (event?.id === this.footerItemIndex) {
-        // Switching TO this pill - restore sidebar state
-        console.log('🔄 Display-graph: Pill switched TO this component');
         setTimeout(() => {
           this.restoreSidebarState();
         }, 150);
       } else if (event?.id && event.id !== this.footerItemIndex) {
-        // Switching AWAY from this pill - save current state and clear sidebar service
-        console.log('💾 Display-graph: Pill switching AWAY - saving state');
         this.saveDataToSessionStorage();
-        // Clear sidebar service state so it doesn't affect other components
         this.sidebarService.setCrossTabSidebarStatus(false);
         this.sidebarService.setCrossTabDetails(null);
         this.sidebarService.crossTabCheckedCount.set(0);
       }
     });
 
-    // For crosstab/provider graphs, sidebar is only shown in indicator-landing, not here
-    if (this.isCrosstabGraph || this.isProviderGraph) {
-      this.sidebarService.setCrossTabSidebarStatus(false);
-      this.showCrossTabSidebar.set(false);
-    }
+    this.sidebarService.setCrossTabSidebarStatus(false);
+    this.showCrossTabSidebar.set(false);
 
     if (!this.graphPrimaryTitle) {
       // Build titles for crosstab/provider graphs with separate lines
       if (this.isCrosstabGraph || this.isProviderGraph) {
-        // Primary title = Indicator name only (without facility part in parentheses)
         let indicatorName = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
-        // Remove "(All Facilities)" or any other facility info in parentheses from indicator name
         indicatorName = indicatorName.split(' (')[0];
         this.graphPrimaryTitle = indicatorName;
 
-        // Secondary title = Facility name (extracted from indicator name or determined from options)
         let facilityName = 'All Facilities';
         const fullIndicatorName = this.graphPayload.Indicators[0]?.Name || '';
         const match = fullIndicatorName.match(/\(([^)]+)\)$/); // Extract text in last parentheses
         if (match) {
-          facilityName = match[1]; // This will be either facility name or "All Facilities"
+          facilityName = match[1];
         } else if (this.graphPayload.allFacilitiesSelected) {
           facilityName = 'All Facilities';
         }
         this.graphSecondaryTitle = facilityName;
 
-        // Tertiary title = Crosstab variable name (for crosstab) or Provider ref value (for provider)
         const varName = this.graphPayload.CrossTab?.CrossTabVar?.Name || '';
         this.graphTertiaryTitle = varName;
 
-        this.graphTitle = indicatorName; // For footer
+        this.graphTitle = indicatorName;
       } else {
         this.graphTitle = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
         this.graphPrimaryTitle = this.graphTitle;
@@ -928,7 +883,6 @@ export class DisplayGraphComponent
   }
 
   onSeriesClick(e: SeriesClickEvent): void {
-    // Skip if onPointClick already handled this click (bar, line, scatter, etc.)
     if (this.pointClickHandled) {
       this.pointClickHandled = false;
       return;
@@ -1161,13 +1115,6 @@ export class DisplayGraphComponent
         transformedData = transformed.data;
 
         this.indData = transformedData;
-        if ((this.isCrosstabGraph || this.isProviderGraph) && this.indData.length > 0) {
-          console.log('📊 Transformed data sample:', {
-            recordCount: this.indData.length,
-            firstRecord: this.indData[0],
-            dataKeys: Object.keys(this.indData[0] || {}),
-          });
-        }
         this.cachedDataSource = new DataSource({
           store: this.indData,
           paginate: false,
@@ -1242,14 +1189,7 @@ export class DisplayGraphComponent
   }
 
   public get facilities(): DictTerm[] {
-    const facs = this.options?.Facilities?.Facilities || [];
-    if ((this.isCrosstabGraph || this.isProviderGraph) && facs.length > 0) {
-      console.log(
-        '📊 Facilities for series:',
-        facs.map((f) => ({ OID: f.OID, Name: f.Name }))
-      );
-    }
-    return facs;
+    return this.options?.Facilities?.Facilities || [];
   }
 
   public get chartType(): string {
@@ -1293,16 +1233,7 @@ export class DisplayGraphComponent
   }
 
   public getSeriesOid(indicator: DictTerm, facility: DictTerm): string {
-    const oid = this.dataTransformService.getSeriesOid(indicator, facility);
-    if ((this.isCrosstabGraph || this.isProviderGraph) && facility) {
-      console.log('📊 Generating series:', {
-        oid,
-        indicatorOID: indicator?.OID,
-        facilityOID: facility?.OID,
-        facilityName: facility?.Name,
-      });
-    }
-    return oid;
+    return this.dataTransformService.getSeriesOid(indicator, facility);
   }
 
   public getSeriesOidAggregated(indicator: DictTerm, year: string): string {
@@ -1517,7 +1448,6 @@ export class DisplayGraphComponent
     }
 
     this.saveDataToSessionStorage();
-    // Note: CD will be triggered by createAndLoadDataSource() at line 1250
   }
 
   private loadChartDataSource(): void {
