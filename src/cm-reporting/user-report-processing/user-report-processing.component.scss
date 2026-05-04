@@ -146,6 +146,11 @@
   }
 }
 
+.scrollable-entry-list {
+  max-height: 8.75rem;
+  overflow-y: auto;
+}
+
 // Multi-text entry items
 .multi-text-entry {
   border-bottom: 1px solid #e9ecef;

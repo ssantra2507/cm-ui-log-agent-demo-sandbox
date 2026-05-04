@@ -84,7 +84,7 @@
                       </section>
 
                       @if (selectedEpisodes().length) {
-                        <ul class="list-unstyled mb-0 mt-2" role="list" aria-label="Selected episodes">
+                        <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" aria-label="Selected episodes">
                           @for (episode of selectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID; let i = $index) {
                             <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
                               <span class="text-truncate" [title]="episode.patientName">{{ episode.patientName }}</span>
@@ -113,7 +113,7 @@
                             [model]="selectionCriteriaModel">
                           </formly-form>
                           @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
-                            <ul class="list-unstyled mb-2 mt-0" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
+                            <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
                               @for (entry of multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
                                 <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
                                   <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
@@ -170,7 +170,7 @@
                               </div>
                             </div>
                             @if (multiTextEntries[field.key.toString()]?.length > 0) {
-                              <ul class="list-unstyled mb-0 mt-0" role="list" [attr.aria-label]="'Entries for ' + field.props?.label">
+                              <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Entries for ' + field.props?.label">
                                 @for (entry of multiTextEntries[field.key.toString()]; track entry; let i = $index) {
                                   <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
                                     <span class="text-truncate" [title]="entry">{{ entry }}</span>
@@ -238,7 +238,7 @@
                           </section>
 
                           @if (gItem.selectedEpisodes.length) {
-                          <ul class="list-unstyled mb-0 mt-2" role="list" [attr.aria-label]="'Selected episodes for ' + gItem.item.ReportName">
+                          <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Selected episodes for ' + gItem.item.ReportName">
                             @for (episode of gItem.selectedEpisodes; track episode.patientOID + '-' + episode.encounterOID; let i = $index) {
                               <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
                                 <span class="text-truncate" [title]="episode.patientName">{{ episode.patientName }}</span>
@@ -267,7 +267,7 @@
                                 [model]="gItem.selectionCriteriaModel">
                               </formly-form>
                               @if (isDictionaryField(field) && gItem.multiDictEntries[field.key.toString()]?.length > 0) {
-                                <ul class="list-unstyled mb-2 mt-0" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
+                                <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
                                   @for (entry of gItem.multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
                                     <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
                                       <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
@@ -323,7 +323,7 @@
                                   </div>
                                 </div>
                                 @if (gItem.multiTextEntries[field.key.toString()]?.length > 0) {
-                                  <ul class="list-unstyled mb-0 mt-0" role="list" [attr.aria-label]="'Entries for ' + field.props?.label">
+                                  <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Entries for ' + field.props?.label">
                                     @for (entry of gItem.multiTextEntries[field.key.toString()]; track entry; let i = $index) {
                                       <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
                                         <span class="text-truncate" [title]="entry">{{ entry }}</span>
@@ -366,7 +366,7 @@
                                 [model]="gItem.selectionCriteriaModel">
                               </formly-form>
                               @if (isDictionaryField(field) && gItem.multiDictEntries[field.key.toString()]?.length > 0) {
-                                <ul class="list-unstyled mb-2 mt-0" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
+                                <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
                                   @for (entry of gItem.multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
                                     <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
                                       <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
@@ -422,7 +422,7 @@
                                   </div>
                                 </div>
                                 @if (gItem.multiTextEntries[field.key.toString()]?.length > 0) {
-                                  <ul class="list-unstyled mb-0 mt-0" role="list" [attr.aria-label]="'Entries for ' + field.props?.label">
+                                  <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Entries for ' + field.props?.label">
                                     @for (entry of gItem.multiTextEntries[field.key.toString()]; track entry; let i = $index) {
                                       <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
                                         <span class="text-truncate" [title]="entry">{{ entry }}</span>
@@ -466,7 +466,7 @@
                           [model]="selectionCriteriaModel">
                         </formly-form>
                         @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
-                          <ul class="list-unstyled mb-2 mt-0" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
+                          <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
                             @for (entry of multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
                               <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
                                 <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
@@ -523,7 +523,7 @@
                             </div>
                           </div>
                           @if (multiTextEntries[field.key.toString()]?.length > 0) {
-                            <ul class="list-unstyled mb-0 mt-0" role="list" [attr.aria-label]="'Entries for ' + field.props?.label">
+                            <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Entries for ' + field.props?.label">
                               @for (entry of multiTextEntries[field.key.toString()]; track entry; let i = $index) {
                                 <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
                                   <span class="text-truncate" [title]="entry">{{ entry }}</span>

@@ -371,6 +371,9 @@ export class UserReportProcessComponent
             return this.documentViewerService.documentGroupGet(groupRequest).pipe(
               switchMap((groupResult) => {
                 const items = groupResult?.Items || [];
+                criteria.episodeEntry.clearValidators();
+                criteria.episodeEntry.setValue(null, { emitModelToViewChange: false });
+                criteria.episodeEntry.updateValueAndValidity();
                 if (!items.length) {
                   criteria.reportType.setValue(typeInfo.ReportType);
                   this.filterOutputOptions(typeInfo.ReportType);
