@@ -1,6 +1,7 @@
 import {
   ChangeDetectorRef,
   Component,
+  computed,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
   inject,
@@ -17,8 +18,21 @@ import { FormlyBootstrapModule } from '@ngx-formly/bootstrap';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { switchMap, filter, tap, catchError, EMPTY } from 'rxjs';
-import { DictTerm, DocumentViewerService, GetDocumentRequest, MidasFunctions, ReportChosenPatient, ReporTrackDocumentFunction, ReporTrackReport, ReporTrackReportParameter, UserReportDefn } from 'projects/cm-midas-api';
+import { switchMap, filter, tap, catchError, EMPTY, forkJoin, skip } from 'rxjs';
+import {
+  DictTerm,
+  DocumentGroupGetRequest,
+  DocumentViewerService,
+  GetDocumentRequest,
+  MidasFunctions,
+  ReportChosenPatient,
+  ReporTrackDocument,
+  ReporTrackDocumentFunction,
+  ReporTrackGroupItem,
+  ReporTrackReport,
+  ReporTrackReportParameter,
+  UserReportDefn,
+} from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -61,6 +75,27 @@ interface EpisodeEntry {
   episodeOID?: number;
 }
 
+interface GroupItemData {
+  item: ReporTrackGroupItem;
+  document: ReporTrackDocument;
+  report: ReporTrackReport | null;
+  functions: ReporTrackDocumentFunction[];
+  selectionCriteriaFields: FormlyFieldConfig[];
+  selectionCriteriaModel: Record<string, unknown>;
+  multiTextEntries: Record<string, string[]>;
+  multiDictEntries: Record<string, DictTerm[]>;
+  resolvedDictionaryKeys: Set<string>;
+  cachedSelectionCriteriaFields: FormlyFieldConfig[] | null;
+  currentParameters: ReporTrackReportParameter[];
+  functionList: ISymplDropdownOption[];
+  hasDocumentSelectionCriteria: boolean;
+  selectedEpisodes: EpisodeEntry[];
+  showSelectionCriteria: boolean;
+  documentFunction: string;
+  recordSelection: boolean;
+  isDocumentType: boolean;
+}
+
 interface ReportCriteriaForm {
   report: FormControl<string>;
   reportType: FormControl<string>;
@@ -91,7 +126,15 @@ const OUTPUT_OPTIONS_BY_TYPE: Record<string, string[]> = {
 
 @Component({
   selector: 'cm-app-user-report-process',
-  imports: [CommonModule,FormsModule, ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, NgxSpinnerModule, CmCoreModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    FormlyModule,
+    FormlyBootstrapModule,
+    NgxSpinnerModule,
+    CmCoreModule,
+  ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './user-report-processing.component.html',
   styleUrl: './user-report-processing.component.scss',
@@ -157,6 +200,16 @@ export class UserReportProcessComponent
   // Document functions for ReporTrack Document reports
   public functionList = signal<ISymplDropdownOption[]>([]);
   public hasDocumentSelectionCriteria = signal(false);
+
+  // Group report items
+  public groupItems = signal<GroupItemData[]>([]);
+  public visibleGroupItems = computed(() =>
+    this.groupItems().filter(g =>
+      g.isDocumentType
+        ? (g.functionList.length > 0 || g.hasDocumentSelectionCriteria)
+        : g.showSelectionCriteria
+    )
+  );
 
   // Episode selection (multi-select)
   public selectedEpisodes = signal<EpisodeEntry[]>([]);
@@ -308,6 +361,81 @@ export class UserReportProcessComponent
             criteria.reportType.setValue(typeInfo?.ReportType || '');
             return EMPTY;
           }
+
+          if (typeInfo.ReportType === 'ReporTrack Group') {
+            const groupRequest: DocumentGroupGetRequest = {
+              GroupName: typeInfo.ReporTrackName,
+              ReturnFriendly: false,
+              BWordDocumentsOnly: false,
+            };
+            return this.documentViewerService.documentGroupGet(groupRequest).pipe(
+              switchMap((groupResult) => {
+                const items = groupResult?.Items || [];
+                if (!items.length) {
+                  criteria.reportType.setValue(typeInfo.ReportType);
+                  this.filterOutputOptions(typeInfo.ReportType);
+                  this.spinner.hide();
+                  return EMPTY;
+                }
+                const docRequests = items.map(item =>
+                  this.documentViewerService.getDocument({
+                    Name: item.ReportName,
+                    InquiryMode: false,
+                    IncludeReport: true,
+                    ReportDisplayed: false,
+                  })
+                );
+                return forkJoin(docRequests).pipe(
+                  tap((documents) => {
+                    const groupItemData: GroupItemData[] = items.map((item, i) => {
+                      const doc = documents[i];
+                      const report = doc?.Report || null;
+                      const functions = doc?.Functions || [];
+                      const functionList = functions
+                        .filter(f => f.FunctionName)
+                        .map(f => ({ key: f.FunctionCode?.toString() || f.FunctionName, text: f.FunctionName }));
+                      const hasParams = !!report?.Parameters?.some(p => p.PromptForValues);
+                      const reportStyle = report?.ReportStyle ?? -1;
+                      const isDocumentType = reportStyle >= ReportType.WordDocument;
+                      return {
+                        item,
+                        document: doc,
+                        report,
+                        functions,
+                        selectionCriteriaFields: [],
+                        selectionCriteriaModel: {},
+                        multiTextEntries: {},
+                        multiDictEntries: {},
+                        resolvedDictionaryKeys: new Set<string>(),
+                        cachedSelectionCriteriaFields: null,
+                        currentParameters: report?.Parameters?.filter(p => p.PromptForValues) || [],
+                        functionList,
+                        hasDocumentSelectionCriteria: hasParams,
+                        selectedEpisodes: [],
+                        showSelectionCriteria: false,
+                        documentFunction: functionList.length === 1 ? functionList[0].key as string : '',
+                        recordSelection: false,
+                        isDocumentType,
+                      };
+                    });
+                    this.groupItems.set(groupItemData);
+                    criteria.reportType.setValue(typeInfo.ReportType);
+                    this.filterOutputOptions(typeInfo.ReportType);
+
+                    groupItemData.forEach(gItem => {
+                      if (gItem.report) {
+                        this.loadGroupItemSelectionCriteria(gItem);
+                      }
+                    });
+
+                    this.spinner.hide();
+                  }),
+                  switchMap(() => EMPTY),
+                );
+              }),
+            );
+          }
+
           const request: GetDocumentRequest = {
             Name: typeInfo.ReporTrackName,
             InquiryMode: false,
@@ -334,13 +462,16 @@ export class UserReportProcessComponent
           if (reportTypeName === 'ReporTrack Document') {
             const functions = document?.Functions || [];
             this.currentDocumentFunctions = functions;
-            this.functionList.set(
-              functions
-                .filter(f => f.FunctionName)
-                .map(f => ({ key: f.FunctionCode?.toString() || f.FunctionName, text: f.FunctionName }))
-            );
+            const fnOptions = functions
+              .filter((f) => f.FunctionName)
+              .map((f) => ({ key: f.FunctionCode?.toString() || f.FunctionName, text: f.FunctionName }));
+            this.functionList.set(fnOptions);
 
-            const hasParams = !!definition?.Parameters?.some(p => p.PromptForValues);
+            if (fnOptions.length === 1) {
+              criteria.documentFunction.setValue(fnOptions[0].key as string);
+            }
+
+            const hasParams = !!definition?.Parameters?.some((p) => p.PromptForValues);
             this.hasDocumentSelectionCriteria.set(hasParams);
             criteria.episodeEntry.setValidators([Validators.required]);
           } else {
@@ -424,16 +555,22 @@ export class UserReportProcessComponent
         episodeOID: details.SelectedEpisodeOID ?? 0,
       };
       const isDuplicate = this.selectedEpisodes().some(
-        e => e.patientOID === entry.patientOID && e.encounterOID === entry.encounterOID && e.episodeOID === entry.episodeOID
+        (e) =>
+          e.patientOID === entry.patientOID &&
+          e.encounterOID === entry.encounterOID &&
+          e.episodeOID === entry.episodeOID
       );
       if (!isDuplicate) {
-        this.selectedEpisodes.update(list => [...list, entry]);
+        this.selectedEpisodes.update((list) => [...list, entry]);
       }
       criteria.episodeEntry.setValue(this.selectedEpisodes());
     });
   }
 
-  public onOutputChange(value: string, formControlName: 'report' | 'output' | 'delimiter' | 'customDelimiter' | 'documentFunction'): void {
+  public onOutputChange(
+    value: string,
+    formControlName: 'report' | 'output' | 'delimiter' | 'customDelimiter' | 'documentFunction'
+  ): void {
     this.userReportForm.controls.ReportCreteria.controls[formControlName].setValue(value);
   }
 
@@ -456,15 +593,12 @@ export class UserReportProcessComponent
         HideOptionOnlyFieldsWithData: true,
       },
     };
-    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(
-      { cmFunction },
-      'patient-lookup-modal'
-    );
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
     this.modalService.show(PatientlookupComponent, modalOptions);
   }
 
   removeEpisode(index: number): void {
-    this.selectedEpisodes.update(list => list.filter((_, i) => i !== index));
+    this.selectedEpisodes.update((list) => list.filter((_, i) => i !== index));
     const criteria = this.userReportForm.controls.ReportCreteria.controls;
     const episodes = this.selectedEpisodes();
     criteria.episodeEntry.setValue(episodes.length ? episodes : null);
@@ -531,16 +665,17 @@ export class UserReportProcessComponent
       return;
     }
 
-    const selectionCriteria = this.buildSelectionCriteriaPayload();
     const reportName = this.currentReportTypeInfo.ReporTrackName;
+    const reportType = this.currentReportTypeInfo.ReportType;
+    const selectionCriteria = this.buildSelectionCriteriaPayload();
     const episodes = this.selectedEpisodes();
-    this.selectedPatients = episodes.map(ep => ({
+    this.selectedPatients = episodes.map((ep) => ({
       PatientOID: ep.patientOID,
       EncounterOID: ep.encounterOID,
       EpisodeOID: ep.episodeOID,
     }));
 
-    if (this.currentReportTypeInfo.ReportType === 'reportTrack report') {
+    if (reportType === 'ReporTrack Report') {
       const compileData = {
         ReportName: reportName,
         OutputDevice: outputDevice,
@@ -565,25 +700,45 @@ export class UserReportProcessComponent
       window.open(`${baseHref}#/report-compile-viewer?${params.toString()}`, '_blank');
     } else {
       // ReporTrack Document or Group
-      // Build document compile data for state persistence
-      const documentCompileData = {
+      const documentCompileData: Record<string, unknown> = {
         documentName: reportName,
         functionCode: documentFunction,
         outputOption: output,
         selectedPatients: this.selectedPatients,
         userId: this.midasUser?.OID?.toString() || '',
         sessionID: this.midasUser?.SessionID?.toString() || '',
-        type: this.currentReportTypeInfo.ReportType,
+        type: reportType,
         userName: this.midasUser?.Name || '',
       };
 
-      // Store in localStorage for refresh persistence
+      if (reportType === 'ReporTrack Group') {
+        const groupItemsData = this.groupItems().map(gItem => {
+          const itemCriteria = this.buildGroupItemSelectionCriteriaPayload(gItem);
+          const includeSelectionCriteria = gItem.isDocumentType ? gItem.recordSelection : true;
+          return {
+            ReportName: gItem.item.ReportName,
+            ReportOID: gItem.item.ReportOID,
+            ...(includeSelectionCriteria && itemCriteria.Parameters.length > 0 && { SelectionCriteria: itemCriteria }),
+            ...(gItem.documentFunction && { FunctionCode: gItem.documentFunction }),
+            ...(gItem.isDocumentType && !gItem.recordSelection && gItem.selectedEpisodes.length > 0 && {
+              Episodes: gItem.selectedEpisodes,
+            }),
+          };
+        });
+        documentCompileData.GroupItems = groupItemsData;
+      } else {
+        const { recordSelection } = this.userReportForm.controls.ReportCreteria.getRawValue();
+        if (recordSelection && selectionCriteria.Parameters.length > 0) {
+          documentCompileData.SelectionCriteria = selectionCriteria;
+        }
+        if (!recordSelection && episodes.length > 0) {
+          documentCompileData.Episodes = episodes;
+        }
+      }
+
       localStorage.setItem('document-compile-data', JSON.stringify(documentCompileData));
 
-      // Generate the document-viewer URL with output option
       const documentViewerUrl = this.generateDocumentViewerURL(documentFunction, output);
-
-      // Open in new tab
       window.open(documentViewerUrl, '_blank');
     }
   }
@@ -626,7 +781,7 @@ export class UserReportProcessComponent
   }
 
   private buildSelectionCriteriaPayload(): { Parameters: ReporTrackReportParameter[] } {
-    const parameters = this.currentParameters.map(param => {
+    const parameters = this.currentParameters.map((param) => {
       const paramKey = param.OID?.toString() || param.DisplayName;
       const { PredicateValues, ...rest } = param;
 
@@ -636,8 +791,10 @@ export class UserReportProcessComponent
         if (multiEntries?.length) {
           return {
             ...rest,
-            PredicateValues: multiEntries.map(v => ({
-              OID: v.OID ?? 0, Name: v.Name ?? '', Code: v.Code ?? '',
+            PredicateValues: multiEntries.map((v) => ({
+              OID: v.OID ?? 0,
+              Name: v.Name ?? '',
+              Code: v.Code ?? '',
             })),
           };
         }
@@ -645,15 +802,17 @@ export class UserReportProcessComponent
         if (!dictValue) return { ...rest };
         const dictValues = Array.isArray(dictValue) ? dictValue : [dictValue];
         const predicateValues: DictTerm[] = dictValues.map((v: DictTerm) => ({
-          OID: v.OID ?? 0, Name: v.Name ?? '', Code: v.Code ?? '',
+          OID: v.OID ?? 0,
+          Name: v.Name ?? '',
+          Code: v.Code ?? '',
         }));
         return { ...rest, PredicateValues: predicateValues };
       }
 
       // Between/NotBetween: two values from _start and _end fields
       if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
-        const startVal = this.selectionCriteriaModel[`${paramKey}_start`] as string || '';
-        const endVal = this.selectionCriteriaModel[`${paramKey}_end`] as string || '';
+        const startVal = (this.selectionCriteriaModel[`${paramKey}_start`] as string) || '';
+        const endVal = (this.selectionCriteriaModel[`${paramKey}_end`] as string) || '';
         return {
           ...rest,
           PredicateValues: [
@@ -668,8 +827,8 @@ export class UserReportProcessComponent
         const selectValue = this.selectionCriteriaModel[paramKey];
         if (!selectValue) return { ...rest };
         const selectedOIDs: number[] = Array.isArray(selectValue) ? selectValue : [selectValue];
-        const predicateValues: DictTerm[] = selectedOIDs.map(oid => {
-          const match = PredicateValues.find(pv => pv.OID === oid);
+        const predicateValues: DictTerm[] = selectedOIDs.map((oid) => {
+          const match = PredicateValues.find((pv) => pv.OID === oid);
           return { OID: match?.OID ?? oid, Name: match?.Name ?? '' };
         });
         return { ...rest, PredicateValues: predicateValues };
@@ -681,12 +840,79 @@ export class UserReportProcessComponent
         if (!entries.length) return { ...rest };
         return {
           ...rest,
-          PredicateValues: entries.map(entry => ({ OID: 0, Name: entry })),
+          PredicateValues: entries.map((entry) => ({ OID: 0, Name: entry })),
         };
       }
 
       // Single text fields (EqualTo, IsLike, etc.)
       const modelValue = this.selectionCriteriaModel[paramKey];
+      if (!modelValue) return { ...rest };
+      return {
+        ...rest,
+        PredicateValues: [{ OID: 0, Name: String(modelValue) }],
+      };
+    });
+
+    return { Parameters: parameters };
+  }
+
+  private buildGroupItemSelectionCriteriaPayload(gItem: GroupItemData): { Parameters: ReporTrackReportParameter[] } {
+    const parameters = gItem.currentParameters.map(param => {
+      const paramKey = param.OID?.toString() || param.DisplayName;
+      const { PredicateValues, ...rest } = param;
+
+      if (gItem.resolvedDictionaryKeys.has(paramKey)) {
+        const multiEntries = gItem.multiDictEntries[paramKey];
+        if (multiEntries?.length) {
+          return {
+            ...rest,
+            PredicateValues: multiEntries.map(v => ({
+              OID: v.OID ?? 0, Name: v.Name ?? '', Code: v.Code ?? '',
+            })),
+          };
+        }
+        const dictValue = gItem.selectionCriteriaModel[paramKey];
+        if (!dictValue) return { ...rest };
+        const dictValues = Array.isArray(dictValue) ? dictValue : [dictValue];
+        const predicateValues: DictTerm[] = dictValues.map((v: DictTerm) => ({
+          OID: v.OID ?? 0, Name: v.Name ?? '', Code: v.Code ?? '',
+        }));
+        return { ...rest, PredicateValues: predicateValues };
+      }
+
+      if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
+        const startVal = gItem.selectionCriteriaModel[`${paramKey}_start`] as string || '';
+        const endVal = gItem.selectionCriteriaModel[`${paramKey}_end`] as string || '';
+        return {
+          ...rest,
+          PredicateValues: [
+            { OID: 0, Name: startVal },
+            { OID: 0, Name: endVal },
+          ],
+        };
+      }
+
+      if ((param.Operator === 'InList' || param.Operator === 'NotInList') && PredicateValues?.length) {
+        const selectValue = gItem.selectionCriteriaModel[paramKey];
+        if (!selectValue) return { ...rest };
+        const selectedOIDs: number[] = Array.isArray(selectValue) ? selectValue : [selectValue];
+        const predicateValues: DictTerm[] = selectedOIDs.map(oid => {
+          const match = PredicateValues.find(pv => pv.OID === oid);
+          return { OID: match?.OID ?? oid, Name: match?.Name ?? '' };
+        });
+        return { ...rest, PredicateValues: predicateValues };
+      }
+
+      if (this.parameterProcessor.isMultiTextParam(param)) {
+        const entries = gItem.multiTextEntries[paramKey] || [];
+        if (!entries.length) return { ...rest };
+        return {
+          ...rest,
+          PredicateValues: entries.map(entry => ({ OID: 0, Name: entry })),
+        };
+      }
+
+      const modelValue = gItem.selectionCriteriaModel[paramKey];
       if (!modelValue) return { ...rest };
       return {
         ...rest,
@@ -719,21 +945,21 @@ export class UserReportProcessComponent
           this.selectionCriteriaFields.set(fields);
           this.selectionCriteriaModel = {};
           this.resolvedDictionaryKeys = new Set(
-            fields.filter(f => f.type === 'cm-formly-dictionary').map(f => f.key as string)
+            fields.filter((f) => f.type === 'cm-formly-dictionary').map((f) => f.key as string)
           );
-          fields.filter(f => f.type === 'cm-formly-dictionary').forEach(f => {
-            f.hooks = {
-              onInit: (field) => {
-                field.formControl.valueChanges
-                  .pipe(takeUntilDestroyed(this.destroyRef))
-                  .subscribe((val) => {
+          fields
+            .filter((f) => f.type === 'cm-formly-dictionary')
+            .forEach((f) => {
+              f.hooks = {
+                onInit: (field) => {
+                  field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
                     if (val?.OID || val?.Name) {
                       this.addDictEntryFromField(field);
                     }
                   });
-              },
-            };
-          });
+                },
+              };
+            });
           this.addSelectionCriteriaControls();
         },
         error: (error) => {
@@ -757,8 +983,13 @@ export class UserReportProcessComponent
     this.currentDocumentFunctions = [];
     this.hasDocumentSelectionCriteria.set(false);
     this.selectedEpisodes.set([]);
-    this.userReportForm.controls.ReportCreteria.controls.documentFunction.setValue('', { emitModelToViewChange: false });
-    this.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false, { emitModelToViewChange: false });
+    this.userReportForm.controls.ReportCreteria.controls.documentFunction.setValue('', {
+      emitModelToViewChange: false,
+    });
+    this.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false, {
+      emitModelToViewChange: false,
+    });
+    this.groupItems.set([]);
     this.removeSelectionCriteriaControls();
   }
 
@@ -778,7 +1009,6 @@ export class UserReportProcessComponent
     };
 
     this.selectionCriteriaFields().forEach((field) => addControl(field));
-
   }
 
   private removeSelectionCriteriaControls(): void {
@@ -840,7 +1070,7 @@ export class UserReportProcessComponent
       this.multiDictEntries[fieldKey] = [];
     }
 
-    if (this.multiDictEntries[fieldKey].some(e => e.OID === value.OID)) return;
+    if (this.multiDictEntries[fieldKey].some((e) => e.OID === value.OID)) return;
 
     this.multiDictEntries[fieldKey] = [...this.multiDictEntries[fieldKey], value];
     field.formControl.setValue({ OID: 0, Name: '', Code: '' }, { emitEvent: false });
@@ -881,6 +1111,206 @@ export class UserReportProcessComponent
     if (currentOutput && !this.outputList().some((opt) => opt.key === currentOutput)) {
       this.userReportForm.controls.ReportCreteria.controls.output.setValue('');
     }
+  }
+
+  private loadGroupItemSelectionCriteria(gItem: GroupItemData): void {
+    const parameters = gItem.currentParameters;
+    if (!parameters.length) return;
+
+    this.parameterProcessor
+      .processParameters(parameters)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (fields) => {
+          const resolvedDictionaryKeys = new Set(
+            fields.filter(f => f.type === 'cm-formly-dictionary').map(f => f.key as string)
+          );
+          fields.filter(f => f.type === 'cm-formly-dictionary').forEach(f => {
+            f.hooks = {
+              onInit: (field) => {
+                field.formControl.valueChanges
+                  .pipe(takeUntilDestroyed(this.destroyRef))
+                  .subscribe((val) => {
+                    if (val?.OID || val?.Name) {
+                      this.addGroupItemDictEntry(gItem, field);
+                    }
+                  });
+              },
+            };
+          });
+          this.groupItems.update(items => items.map(item =>
+            item === gItem ? {
+              ...item,
+              cachedSelectionCriteriaFields: fields,
+              showSelectionCriteria: true,
+              selectionCriteriaFields: fields,
+              selectionCriteriaModel: {},
+              resolvedDictionaryKeys,
+            } : item
+          ));
+          const updated = this.groupItems().find(g => g.item === gItem.item);
+          if (updated) this.addGroupItemSelectionCriteriaControls(updated);
+        },
+        error: (error) => {
+          console.error('Failed to process group item selection criteria:', error);
+        },
+      });
+  }
+
+  private addGroupItemSelectionCriteriaControls(gItem: GroupItemData): void {
+    const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
+    const prefix = `group_${gItem.item.ReportOID}_`;
+
+    gItem.selectionCriteriaFields.forEach(field => {
+      if (field.key) {
+        const controlKey = prefix + field.key.toString();
+        const isRequired = field.props?.required || field.templateOptions?.required;
+        if (!criteriaGroup.contains(controlKey)) {
+          criteriaGroup.addControl(controlKey, new FormControl(null, isRequired ? [Validators.required] : []));
+        }
+      }
+    });
+  }
+
+  openGroupItemEpisodeLookup(gItem: GroupItemData): void {
+    const functionCode = (gItem.documentFunction || gItem.item.FunctionCode?.toString() || 'CMDL') as MidasFunctions;
+    const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
+    const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
+    const cmFunction: CMFunction = {
+      FunctionCode: functionCode,
+      ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
+      DisplayName: 'Encounter',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
+    };
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(
+      { cmFunction },
+      'patient-lookup-modal'
+    );
+
+    this.modalService.show(PatientlookupComponent, modalOptions);
+
+    let sub: { unsubscribe(): void } | null = null;
+    sub = this.patientService.patientLookupDetails.pipe(skip(1), takeUntilDestroyed(this.destroyRef)).subscribe((details) => {
+      if (!details?.OID && !details?.Name) return;
+      sub?.unsubscribe();
+      const entry: EpisodeEntry = {
+        patientName: details.Name,
+        patientOID: details.OID,
+        encounterOID: details.SelectedEncounter?.OID,
+        encounterStartDate: details.SelectedEncounter?.StartDate,
+        episodeOID: details.SelectedEpisodeOID ?? 0,
+      };
+      const isDuplicate = gItem.selectedEpisodes.some(
+        e => e.patientOID === entry.patientOID && e.encounterOID === entry.encounterOID && e.episodeOID === entry.episodeOID
+      );
+      if (!isDuplicate) {
+        gItem.selectedEpisodes = [...gItem.selectedEpisodes, entry];
+        this.groupItems.update(items => items.map(item => item === gItem ? { ...item } : item));
+      }
+    });
+  }
+
+  removeGroupItemEpisode(gItem: GroupItemData, index: number): void {
+    this.groupItems.update(items => items.map(item =>
+      item === gItem ? { ...item, selectedEpisodes: item.selectedEpisodes.filter((_, i) => i !== index) } : item
+    ));
+  }
+
+  onGroupItemFunctionChange(gItem: GroupItemData, value: string): void {
+    this.groupItems.update(items => items.map(item =>
+      item === gItem ? { ...item, documentFunction: value, selectedEpisodes: [] } : item
+    ));
+  }
+
+  onGroupItemRecordSelectionChange(gItem: GroupItemData, checked: boolean): void {
+    let updatedProps: Partial<GroupItemData> = { recordSelection: checked };
+    if (checked && gItem.report) {
+      if (gItem.cachedSelectionCriteriaFields) {
+        updatedProps = {
+          ...updatedProps,
+          showSelectionCriteria: true,
+          selectionCriteriaFields: gItem.cachedSelectionCriteriaFields,
+        };
+      } else if (gItem.currentParameters.length) {
+        this.loadGroupItemSelectionCriteria(gItem);
+      }
+    }
+    if (!checked) {
+      updatedProps.showSelectionCriteria = false;
+    }
+    this.groupItems.update(items => items.map(item =>
+      item === gItem ? { ...item, ...updatedProps } : item
+    ));
+    if (checked && gItem.cachedSelectionCriteriaFields) {
+      const updated = this.groupItems().find(g => g.item === gItem.item);
+      if (updated) this.addGroupItemSelectionCriteriaControls(updated);
+    }
+  }
+
+  addGroupItemMultiTextEntry(gItem: GroupItemData, fieldKey: string): void {
+    const prefix = `group_${gItem.item.ReportOID}_`;
+    const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
+    const control = criteriaGroup.get(prefix + fieldKey);
+    const value = control?.value?.trim();
+    if (!value) return;
+
+    const existing = gItem.multiTextEntries[fieldKey] || [];
+    if (existing.includes(value)) return;
+
+    const updatedEntries = [...existing, value];
+    control.setValue('');
+    this.groupItems.update(items => items.map(item =>
+      item === gItem ? {
+        ...item,
+        multiTextEntries: { ...item.multiTextEntries, [fieldKey]: updatedEntries },
+        selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updatedEntries },
+      } : item
+    ));
+  }
+
+  removeGroupItemMultiTextEntry(gItem: GroupItemData, fieldKey: string, index: number): void {
+    const updatedEntries = gItem.multiTextEntries[fieldKey].filter((_, i) => i !== index);
+    this.groupItems.update(items => items.map(item =>
+      item === gItem ? {
+        ...item,
+        multiTextEntries: { ...item.multiTextEntries, [fieldKey]: updatedEntries },
+        selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updatedEntries },
+      } : item
+    ));
+  }
+
+  private addGroupItemDictEntry(gItem: GroupItemData, field: FormlyFieldConfig): void {
+    const fieldKey = field.key.toString();
+    const value: DictTerm = field.formControl.value;
+    if (!value?.OID && !value?.Name) return;
+
+    const existing = gItem.multiDictEntries[fieldKey] || [];
+    if (existing.some(e => e.OID === value.OID)) return;
+
+    const updatedEntries = [...existing, value];
+    field.formControl.setValue({ OID: 0, Name: '', Code: '' }, { emitEvent: false });
+    this.groupItems.update(items => items.map(item =>
+      item === gItem ? {
+        ...item,
+        multiDictEntries: { ...item.multiDictEntries, [fieldKey]: updatedEntries },
+        selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updatedEntries },
+      } : item
+    ));
+  }
+
+  removeGroupItemDictEntry(gItem: GroupItemData, fieldKey: string, index: number): void {
+    const updatedEntries = gItem.multiDictEntries[fieldKey].filter((_, i) => i !== index);
+    this.groupItems.update(items => items.map(item =>
+      item === gItem ? {
+        ...item,
+        multiDictEntries: { ...item.multiDictEntries, [fieldKey]: updatedEntries },
+        selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updatedEntries },
+      } : item
+    ));
   }
 
   private getReportTypeName(reportType: number): string {
