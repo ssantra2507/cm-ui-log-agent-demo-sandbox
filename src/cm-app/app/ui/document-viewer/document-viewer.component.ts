@@ -115,7 +115,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   functionCode: string | null;
   downloadId: string | null;
   outputOption: string | null;
-  selectionCriteria: Array<ReporTrackReportParameter>;
+  selectionCriteria?: Array<ReporTrackReportParameter>;
 
   constructor(
     private cd: ChangeDetectorRef,
