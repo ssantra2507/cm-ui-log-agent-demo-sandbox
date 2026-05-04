@@ -2356,14 +2356,14 @@ fdescribe('UserReportProcessComponent', () => {
       const gItem = { documentFunction: '', selectedEpisodes: [{ patientOID: 1 }] } as any;
       component.groupItems.set([gItem]);
       component.onGroupItemFunctionChange(gItem, 'QAE');
-      expect(gItem.documentFunction).toBe('QAE');
+      expect(component.groupItems()[0].documentFunction).toBe('QAE');
     });
 
     it('should clear selectedEpisodes on function change', () => {
       const gItem = { documentFunction: 'CMDL', selectedEpisodes: [{ patientOID: 1 }] } as any;
       component.groupItems.set([gItem]);
       component.onGroupItemFunctionChange(gItem, 'QAE');
-      expect(gItem.selectedEpisodes).toEqual([]);
+      expect(component.groupItems()[0].selectedEpisodes).toEqual([]);
     });
   });
 
@@ -2381,8 +2381,9 @@ fdescribe('UserReportProcessComponent', () => {
       } as any;
       component.groupItems.set([gItem]);
       component.onGroupItemRecordSelectionChange(gItem, true);
-      expect(gItem.recordSelection).toBeTrue();
-      expect(gItem.showSelectionCriteria).toBeTrue();
+      const updated = component.groupItems()[0];
+      expect(updated.recordSelection).toBeTrue();
+      expect(updated.showSelectionCriteria).toBeTrue();
     });
 
     it('should hide selection criteria when unchecked', () => {
@@ -2394,7 +2395,7 @@ fdescribe('UserReportProcessComponent', () => {
       } as any;
       component.groupItems.set([gItem]);
       component.onGroupItemRecordSelectionChange(gItem, false);
-      expect(gItem.showSelectionCriteria).toBeFalse();
+      expect(component.groupItems()[0].showSelectionCriteria).toBeFalse();
     });
   });
 
@@ -2409,8 +2410,9 @@ fdescribe('UserReportProcessComponent', () => {
       } as any;
       component.groupItems.set([gItem]);
       component.removeGroupItemEpisode(gItem, 0);
-      expect(gItem.selectedEpisodes.length).toBe(1);
-      expect(gItem.selectedEpisodes[0].patientOID).toBe(2);
+      const updated = component.groupItems()[0];
+      expect(updated.selectedEpisodes.length).toBe(1);
+      expect(updated.selectedEpisodes[0].patientOID).toBe(2);
     });
   });
 
@@ -2422,10 +2424,11 @@ fdescribe('UserReportProcessComponent', () => {
         multiTextEntries: {},
         selectionCriteriaModel: {},
       } as any;
+      component.groupItems.set([gItem]);
       const criteriaGroup = component.userReportForm.controls.ReportCreteria as any;
       criteriaGroup.addControl('group_99_param1', new FormControl('TestVal'));
       component.addGroupItemMultiTextEntry(gItem, 'param1');
-      expect(gItem.multiTextEntries['param1']).toEqual(['TestVal']);
+      expect(component.groupItems()[0].multiTextEntries['param1']).toEqual(['TestVal']);
     });
 
     it('should not add duplicate entry', () => {
@@ -2434,6 +2437,7 @@ fdescribe('UserReportProcessComponent', () => {
         multiTextEntries: { param1: ['Existing'] },
         selectionCriteriaModel: {},
       } as any;
+      component.groupItems.set([gItem]);
       const criteriaGroup = component.userReportForm.controls.ReportCreteria as any;
       if (!criteriaGroup.contains('group_99_param1')) {
         criteriaGroup.addControl('group_99_param1', new FormControl('Existing'));
@@ -2441,7 +2445,7 @@ fdescribe('UserReportProcessComponent', () => {
         criteriaGroup.get('group_99_param1').setValue('Existing');
       }
       component.addGroupItemMultiTextEntry(gItem, 'param1');
-      expect(gItem.multiTextEntries['param1']).toEqual(['Existing']);
+      expect(component.groupItems()[0].multiTextEntries['param1']).toEqual(['Existing']);
     });
 
     it('should clear control value after adding', () => {
@@ -2450,6 +2454,7 @@ fdescribe('UserReportProcessComponent', () => {
         multiTextEntries: {},
         selectionCriteriaModel: {},
       } as any;
+      component.groupItems.set([gItem]);
       const criteriaGroup = component.userReportForm.controls.ReportCreteria as any;
       if (!criteriaGroup.contains('group_99_p2')) {
         criteriaGroup.addControl('group_99_p2', new FormControl('NewVal'));
@@ -2466,6 +2471,7 @@ fdescribe('UserReportProcessComponent', () => {
         multiTextEntries: {},
         selectionCriteriaModel: {},
       } as any;
+      component.groupItems.set([gItem]);
       const criteriaGroup = component.userReportForm.controls.ReportCreteria as any;
       if (!criteriaGroup.contains('group_99_empty')) {
         criteriaGroup.addControl('group_99_empty', new FormControl(''));
@@ -2473,7 +2479,7 @@ fdescribe('UserReportProcessComponent', () => {
         criteriaGroup.get('group_99_empty').setValue('');
       }
       component.addGroupItemMultiTextEntry(gItem, 'empty');
-      expect(gItem.multiTextEntries['empty']).toBeUndefined();
+      expect(component.groupItems()[0].multiTextEntries['empty']).toBeUndefined();
     });
   });
 
@@ -2484,8 +2490,9 @@ fdescribe('UserReportProcessComponent', () => {
         multiTextEntries: { param1: ['A', 'B', 'C'] },
         selectionCriteriaModel: {},
       } as any;
+      component.groupItems.set([gItem]);
       component.removeGroupItemMultiTextEntry(gItem, 'param1', 1);
-      expect(gItem.multiTextEntries['param1']).toEqual(['A', 'C']);
+      expect(component.groupItems()[0].multiTextEntries['param1']).toEqual(['A', 'C']);
     });
 
     it('should update selectionCriteriaModel after removal', () => {
@@ -2493,8 +2500,9 @@ fdescribe('UserReportProcessComponent', () => {
         multiTextEntries: { param1: ['A', 'B'] },
         selectionCriteriaModel: {},
       } as any;
+      component.groupItems.set([gItem]);
       component.removeGroupItemMultiTextEntry(gItem, 'param1', 0);
-      expect(gItem.selectionCriteriaModel['param1']).toEqual(['B']);
+      expect(component.groupItems()[0].selectionCriteriaModel['param1']).toEqual(['B']);
     });
   });
 
@@ -2505,8 +2513,9 @@ fdescribe('UserReportProcessComponent', () => {
         multiDictEntries: { dict1: [{ OID: 10, Name: 'A' }, { OID: 20, Name: 'B' }] },
         selectionCriteriaModel: {},
       } as any;
+      component.groupItems.set([gItem]);
       component.removeGroupItemDictEntry(gItem, 'dict1', 0);
-      expect(gItem.multiDictEntries['dict1']).toEqual([{ OID: 20, Name: 'B' }]);
+      expect(component.groupItems()[0].multiDictEntries['dict1']).toEqual([{ OID: 20, Name: 'B' }]);
     });
 
     it('should update selectionCriteriaModel after removal', () => {
@@ -2514,8 +2523,9 @@ fdescribe('UserReportProcessComponent', () => {
         multiDictEntries: { dict1: [{ OID: 10, Name: 'A' }] },
         selectionCriteriaModel: {},
       } as any;
+      component.groupItems.set([gItem]);
       component.removeGroupItemDictEntry(gItem, 'dict1', 0);
-      expect(gItem.selectionCriteriaModel['dict1']).toEqual([]);
+      expect(component.groupItems()[0].selectionCriteriaModel['dict1']).toEqual([]);
     });
   });
 
@@ -2911,17 +2921,20 @@ fdescribe('UserReportProcessComponent', () => {
         multiDictEntries: {},
         selectionCriteriaModel: {},
       } as any;
+      component.groupItems.set([gItem]);
       component['addGroupItemDictEntry'](gItem, field);
-      expect(gItem.multiDictEntries['dictField']).toEqual([{ OID: 10, Name: 'Test', Code: 'T' }]);
-      expect(gItem.selectionCriteriaModel['dictField']).toEqual([{ OID: 10, Name: 'Test', Code: 'T' }]);
+      const updated = component.groupItems()[0];
+      expect(updated.multiDictEntries['dictField']).toEqual([{ OID: 10, Name: 'Test', Code: 'T' }]);
+      expect(updated.selectionCriteriaModel['dictField']).toEqual([{ OID: 10, Name: 'Test', Code: 'T' }]);
       expect(mockFormControl.setValue).toHaveBeenCalledWith({ OID: 0, Name: '', Code: '' }, { emitEvent: false });
     });
 
     it('should initialize array when multiDictEntries[key] is undefined', () => {
       const field = { key: 'newKey', formControl: { value: { OID: 1, Name: 'A' }, setValue: jasmine.createSpy() } } as any;
       const gItem = { multiDictEntries: {}, selectionCriteriaModel: {} } as any;
+      component.groupItems.set([gItem]);
       component['addGroupItemDictEntry'](gItem, field);
-      expect(gItem.multiDictEntries['newKey'].length).toBe(1);
+      expect(component.groupItems()[0].multiDictEntries['newKey'].length).toBe(1);
     });
 
     it('should skip duplicate entries by OID', () => {
@@ -2930,15 +2943,17 @@ fdescribe('UserReportProcessComponent', () => {
         multiDictEntries: { dict1: [{ OID: 10, Name: 'Existing' }] },
         selectionCriteriaModel: {},
       } as any;
+      component.groupItems.set([gItem]);
       component['addGroupItemDictEntry'](gItem, field);
-      expect(gItem.multiDictEntries['dict1'].length).toBe(1);
+      expect(component.groupItems()[0].multiDictEntries['dict1'].length).toBe(1);
     });
 
     it('should return early when value has no OID and no Name', () => {
       const field = { key: 'dict1', formControl: { value: { OID: 0, Name: '' }, setValue: jasmine.createSpy() } } as any;
       const gItem = { multiDictEntries: {}, selectionCriteriaModel: {} } as any;
+      component.groupItems.set([gItem]);
       component['addGroupItemDictEntry'](gItem, field);
-      expect(gItem.multiDictEntries['dict1']).toBeUndefined();
+      expect(component.groupItems()[0].multiDictEntries['dict1']).toBeUndefined();
     });
   });
 
@@ -2965,11 +2980,13 @@ fdescribe('UserReportProcessComponent', () => {
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
       } as any;
+      component.groupItems.set([gItem]);
       component['loadGroupItemSelectionCriteria'](gItem);
-      expect(gItem.showSelectionCriteria).toBeTrue();
-      expect(gItem.cachedSelectionCriteriaFields).toEqual(mockFields as any);
-      expect(gItem.selectionCriteriaFields).toEqual(mockFields as any);
-      expect(gItem.selectionCriteriaModel).toEqual({});
+      const updated = component.groupItems()[0];
+      expect(updated.showSelectionCriteria).toBeTrue();
+      expect(updated.cachedSelectionCriteriaFields).toEqual(mockFields as any);
+      expect(updated.selectionCriteriaFields).toEqual(mockFields as any);
+      expect(updated.selectionCriteriaModel).toEqual({});
     });
 
     it('should set resolvedDictionaryKeys for cm-formly-dictionary fields', () => {
@@ -2988,9 +3005,11 @@ fdescribe('UserReportProcessComponent', () => {
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
       } as any;
+      component.groupItems.set([gItem]);
       component['loadGroupItemSelectionCriteria'](gItem);
-      expect(gItem.resolvedDictionaryKeys.has('dictKey')).toBeTrue();
-      expect(gItem.resolvedDictionaryKeys.has('textKey')).toBeFalse();
+      const updated = component.groupItems()[0];
+      expect(updated.resolvedDictionaryKeys.has('dictKey')).toBeTrue();
+      expect(updated.resolvedDictionaryKeys.has('textKey')).toBeFalse();
     });
 
     it('should set hooks on dictionary fields for auto-add', () => {
@@ -3008,6 +3027,7 @@ fdescribe('UserReportProcessComponent', () => {
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
       } as any;
+      component.groupItems.set([gItem]);
       component['loadGroupItemSelectionCriteria'](gItem);
       expect((mockFields[0] as any).hooks).toBeDefined();
       expect((mockFields[0] as any).hooks.onInit).toBeDefined();
@@ -3026,6 +3046,7 @@ fdescribe('UserReportProcessComponent', () => {
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
       } as any;
+      component.groupItems.set([gItem]);
       component['loadGroupItemSelectionCriteria'](gItem);
       expect(consoleSpy).toHaveBeenCalledWith('Failed to process group item selection criteria:', 'Test error');
       mockParameterProcessor.processParameters.and.returnValue(of([]));
@@ -3114,8 +3135,10 @@ fdescribe('UserReportProcessComponent', () => {
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
       } as any;
+      component.groupItems.set([gItem]);
       component.onGroupItemRecordSelectionChange(gItem, true);
-      expect(gItem.showSelectionCriteria).toBeTrue();
+      const updated = component.groupItems()[0];
+      expect(updated.showSelectionCriteria).toBeTrue();
       expect(mockParameterProcessor.processParameters).toHaveBeenCalled();
     });
   });

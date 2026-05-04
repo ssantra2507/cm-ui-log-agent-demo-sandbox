@@ -1122,11 +1122,7 @@ export class UserReportProcessComponent
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (fields) => {
-          gItem.cachedSelectionCriteriaFields = fields;
-          gItem.showSelectionCriteria = true;
-          gItem.selectionCriteriaFields = fields;
-          gItem.selectionCriteriaModel = {};
-          gItem.resolvedDictionaryKeys = new Set(
+          const resolvedDictionaryKeys = new Set(
             fields.filter(f => f.type === 'cm-formly-dictionary').map(f => f.key as string)
           );
           fields.filter(f => f.type === 'cm-formly-dictionary').forEach(f => {
@@ -1142,8 +1138,18 @@ export class UserReportProcessComponent
               },
             };
           });
-          this.addGroupItemSelectionCriteriaControls(gItem);
-          this.groupItems.update(items => [...items]);
+          this.groupItems.update(items => items.map(item =>
+            item === gItem ? {
+              ...item,
+              cachedSelectionCriteriaFields: fields,
+              showSelectionCriteria: true,
+              selectionCriteriaFields: fields,
+              selectionCriteriaModel: {},
+              resolvedDictionaryKeys,
+            } : item
+          ));
+          const updated = this.groupItems().find(g => g.item === gItem.item);
+          if (updated) this.addGroupItemSelectionCriteriaControls(updated);
         },
         error: (error) => {
           console.error('Failed to process group item selection criteria:', error);
@@ -1209,31 +1215,40 @@ export class UserReportProcessComponent
   }
 
   removeGroupItemEpisode(gItem: GroupItemData, index: number): void {
-    gItem.selectedEpisodes = gItem.selectedEpisodes.filter((_, i) => i !== index);
-    this.groupItems.update(items => [...items]);
+    this.groupItems.update(items => items.map(item =>
+      item === gItem ? { ...item, selectedEpisodes: item.selectedEpisodes.filter((_, i) => i !== index) } : item
+    ));
   }
 
   onGroupItemFunctionChange(gItem: GroupItemData, value: string): void {
-    gItem.documentFunction = value;
-    gItem.selectedEpisodes = [];
-    this.groupItems.update(items => [...items]);
+    this.groupItems.update(items => items.map(item =>
+      item === gItem ? { ...item, documentFunction: value, selectedEpisodes: [] } : item
+    ));
   }
 
   onGroupItemRecordSelectionChange(gItem: GroupItemData, checked: boolean): void {
-    gItem.recordSelection = checked;
+    let updatedProps: Partial<GroupItemData> = { recordSelection: checked };
     if (checked && gItem.report) {
       if (gItem.cachedSelectionCriteriaFields) {
-        gItem.showSelectionCriteria = true;
-        gItem.selectionCriteriaFields = gItem.cachedSelectionCriteriaFields;
-        this.addGroupItemSelectionCriteriaControls(gItem);
+        updatedProps = {
+          ...updatedProps,
+          showSelectionCriteria: true,
+          selectionCriteriaFields: gItem.cachedSelectionCriteriaFields,
+        };
       } else if (gItem.currentParameters.length) {
         this.loadGroupItemSelectionCriteria(gItem);
       }
     }
     if (!checked) {
-      gItem.showSelectionCriteria = false;
+      updatedProps.showSelectionCriteria = false;
     }
-    this.groupItems.update(items => items.map(item => item === gItem ? { ...item } : item));
+    this.groupItems.update(items => items.map(item =>
+      item === gItem ? { ...item, ...updatedProps } : item
+    ));
+    if (checked && gItem.cachedSelectionCriteriaFields) {
+      const updated = this.groupItems().find(g => g.item === gItem.item);
+      if (updated) this.addGroupItemSelectionCriteriaControls(updated);
+    }
   }
 
   addGroupItemMultiTextEntry(gItem: GroupItemData, fieldKey: string): void {
@@ -1243,19 +1258,29 @@ export class UserReportProcessComponent
     const value = control?.value?.trim();
     if (!value) return;
 
-    if (!gItem.multiTextEntries[fieldKey]) {
-      gItem.multiTextEntries[fieldKey] = [];
-    }
-    if (gItem.multiTextEntries[fieldKey].includes(value)) return;
+    const existing = gItem.multiTextEntries[fieldKey] || [];
+    if (existing.includes(value)) return;
 
-    gItem.multiTextEntries[fieldKey] = [...gItem.multiTextEntries[fieldKey], value];
+    const updatedEntries = [...existing, value];
     control.setValue('');
-    gItem.selectionCriteriaModel[fieldKey] = gItem.multiTextEntries[fieldKey];
+    this.groupItems.update(items => items.map(item =>
+      item === gItem ? {
+        ...item,
+        multiTextEntries: { ...item.multiTextEntries, [fieldKey]: updatedEntries },
+        selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updatedEntries },
+      } : item
+    ));
   }
 
   removeGroupItemMultiTextEntry(gItem: GroupItemData, fieldKey: string, index: number): void {
-    gItem.multiTextEntries[fieldKey] = gItem.multiTextEntries[fieldKey].filter((_, i) => i !== index);
-    gItem.selectionCriteriaModel[fieldKey] = gItem.multiTextEntries[fieldKey];
+    const updatedEntries = gItem.multiTextEntries[fieldKey].filter((_, i) => i !== index);
+    this.groupItems.update(items => items.map(item =>
+      item === gItem ? {
+        ...item,
+        multiTextEntries: { ...item.multiTextEntries, [fieldKey]: updatedEntries },
+        selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updatedEntries },
+      } : item
+    ));
   }
 
   private addGroupItemDictEntry(gItem: GroupItemData, field: FormlyFieldConfig): void {
@@ -1263,19 +1288,29 @@ export class UserReportProcessComponent
     const value: DictTerm = field.formControl.value;
     if (!value?.OID && !value?.Name) return;
 
-    if (!gItem.multiDictEntries[fieldKey]) {
-      gItem.multiDictEntries[fieldKey] = [];
-    }
-    if (gItem.multiDictEntries[fieldKey].some(e => e.OID === value.OID)) return;
+    const existing = gItem.multiDictEntries[fieldKey] || [];
+    if (existing.some(e => e.OID === value.OID)) return;
 
-    gItem.multiDictEntries[fieldKey] = [...gItem.multiDictEntries[fieldKey], value];
+    const updatedEntries = [...existing, value];
     field.formControl.setValue({ OID: 0, Name: '', Code: '' }, { emitEvent: false });
-    gItem.selectionCriteriaModel[fieldKey] = gItem.multiDictEntries[fieldKey];
+    this.groupItems.update(items => items.map(item =>
+      item === gItem ? {
+        ...item,
+        multiDictEntries: { ...item.multiDictEntries, [fieldKey]: updatedEntries },
+        selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updatedEntries },
+      } : item
+    ));
   }
 
   removeGroupItemDictEntry(gItem: GroupItemData, fieldKey: string, index: number): void {
-    gItem.multiDictEntries[fieldKey] = gItem.multiDictEntries[fieldKey].filter((_, i) => i !== index);
-    gItem.selectionCriteriaModel[fieldKey] = gItem.multiDictEntries[fieldKey];
+    const updatedEntries = gItem.multiDictEntries[fieldKey].filter((_, i) => i !== index);
+    this.groupItems.update(items => items.map(item =>
+      item === gItem ? {
+        ...item,
+        multiDictEntries: { ...item.multiDictEntries, [fieldKey]: updatedEntries },
+        selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updatedEntries },
+      } : item
+    ));
   }
 
   private getReportTypeName(reportType: number): string {
