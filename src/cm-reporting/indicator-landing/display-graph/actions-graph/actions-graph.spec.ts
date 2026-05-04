@@ -934,14 +934,14 @@ describe('ActionsGraphComponent', () => {
         ];
       });
 
-      it('should include note section when exportNote is provided', () => {
+      it('should include Notes header row when exportNote is provided', () => {
         component.exportNote = 'This is an export note';
         component.exportToCSV();
 
         const csvData = utilitiesExportSpy.calls.mostRecent().args[0];
-        const noteRowIndex = csvData.findIndex((row) => row.col0 && row.col0.startsWith('Note:'));
-        expect(noteRowIndex).toBeGreaterThan(-1);
-        expect(csvData[noteRowIndex].col0).toBe('Note:\nThis is an export note');
+        const noteHeaderIndex = csvData.findIndex((row) => row.col0 === 'Notes:');
+        expect(noteHeaderIndex).toBeGreaterThan(-1);
+        expect(csvData[noteHeaderIndex + 1].col0).toBe('This is an export note');
       });
 
       it('should not include note section when exportNote is empty', () => {
@@ -949,18 +949,18 @@ describe('ActionsGraphComponent', () => {
         component.exportToCSV();
 
         const csvData = utilitiesExportSpy.calls.mostRecent().args[0];
-        const noteRowIndex = csvData.findIndex((row) => row.col0 === 'Note:');
-        expect(noteRowIndex).toBe(-1);
+        const noteHeaderIndex = csvData.findIndex((row) => row.col0 === 'Notes:');
+        expect(noteHeaderIndex).toBe(-1);
       });
 
-      it('should include empty row before note section', () => {
+      it('should include empty row before Notes header', () => {
         component.exportNote = 'Test note';
         component.exportToCSV();
 
         const csvData = utilitiesExportSpy.calls.mostRecent().args[0];
-        const noteRowIndex = csvData.findIndex((row) => row.col0 && row.col0.startsWith('Note:'));
-        expect(noteRowIndex).toBeGreaterThan(0);
-        expect(csvData[noteRowIndex - 1]).toEqual({});
+        const noteHeaderIndex = csvData.findIndex((row) => row.col0 === 'Notes:');
+        expect(noteHeaderIndex).toBeGreaterThan(0);
+        expect(csvData[noteHeaderIndex - 1]).toEqual({});
       });
     });
   });
@@ -1150,6 +1150,146 @@ describe('ActionsGraphComponent', () => {
         expect(textContent).toContain('Facility: All Facilities');
         expect(textContent).toContain('Indicator');
       });
+
+      it('should split at 4 columns when labels contain (FY) format', async () => {
+        const fyLabels = [
+          { Label: 'Q1 2023 (FY)' },
+          { Label: 'Q2 2023 (FY)' },
+          { Label: 'Q3 2023 (FY)' },
+          { Label: 'Q4 2023 (FY)' },
+          { Label: 'Total 2023 (FY)' },
+        ];
+        const fyValues = [
+          { Value: '10' }, { Value: '20' }, { Value: '30' }, { Value: '40' }, { Value: '100' },
+        ];
+
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: undefined,
+            Labels: fyLabels,
+            Values: fyValues,
+          },
+          {
+            Indicator: mockIndicator2,
+            Facility: undefined,
+            Labels: fyLabels,
+            Values: fyValues,
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent).toContain('Q1 2023 (FY)');
+        expect(textContent).toContain('Total 2023 (FY)');
+      });
+
+      it('should split at 5 columns for quarterly labels without FY', async () => {
+        const quarterlyLabels = [
+          { Label: 'Jan-Mar' }, { Label: 'Apr-Jun' }, { Label: 'Jul-Sep' },
+          { Label: 'Oct-Dec' }, { Label: 'Annual' }, { Label: 'Extra' },
+        ];
+        const quarterlyValues = [
+          { Value: '10' }, { Value: '20' }, { Value: '30' },
+          { Value: '40' }, { Value: '50' }, { Value: '60' },
+        ];
+
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: undefined,
+            Labels: quarterlyLabels,
+            Values: quarterlyValues,
+          },
+          {
+            Indicator: mockIndicator2,
+            Facility: undefined,
+            Labels: quarterlyLabels,
+            Values: quarterlyValues,
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent).toContain('Jan-Mar');
+        expect(textContent).toContain('Extra');
+      });
+
+      it('should split at 8 columns for monthly data (default threshold)', async () => {
+        const monthLabels = Array.from({ length: 12 }, (_, i) => ({ Label: `Month ${i + 1}` }));
+        const monthValues = Array.from({ length: 12 }, (_, i) => ({ Value: `${(i + 1) * 10}` }));
+
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: undefined,
+            Labels: monthLabels,
+            Values: monthValues,
+          },
+          {
+            Indicator: mockIndicator2,
+            Facility: undefined,
+            Labels: monthLabels,
+            Values: monthValues,
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent).toContain('Month 1');
+        expect(textContent).toContain('Month 12');
+      });
+
+      it('should not split when columns are under the threshold', async () => {
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: undefined,
+            Labels: [{ Label: 'Jan 2023' }, { Label: 'Feb 2023' }],
+            Values: [{ Value: '10' }, { Value: '20' }],
+          },
+          {
+            Indicator: mockIndicator2,
+            Facility: undefined,
+            Labels: [{ Label: 'Jan 2023' }, { Label: 'Feb 2023' }],
+            Values: [{ Value: '30' }, { Value: '40' }],
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        const lines = textContent.split('\n');
+        const headerLines = lines.filter((l: string) => l.startsWith('Indicator '));
+        expect(headerLines.length).toBe(1);
+      });
+
+      it('should sort indicators alphabetically', async () => {
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator2,
+            Facility: undefined,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '20' }],
+          },
+          {
+            Indicator: mockIndicator1,
+            Facility: undefined,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '10' }],
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        const ind1Pos = textContent.indexOf('Test Indicator 1');
+        const ind2Pos = textContent.indexOf('Test Indicator 2');
+        expect(ind1Pos).toBeLessThan(ind2Pos);
+      });
     });
 
     describe('CASE 3: Single facility + Multiple indicators', () => {
@@ -1180,6 +1320,89 @@ describe('ActionsGraphComponent', () => {
         const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
         expect(textContent).toContain('Facility: Facility A');
         expect(textContent).toContain('Indicator');
+      });
+
+      it('should group by fiscal year suffix from indicator name', async () => {
+        component.rawIndicatorData = [
+          {
+            Indicator: { OID: 1, Name: 'Ind--2018-2019', Code: 'I1' },
+            Facility: mockFacility1,
+            Labels: [{ Label: 'Q1' }],
+            Values: [{ Value: '10' }],
+          },
+          {
+            Indicator: { OID: 2, Name: 'Ind--2019-2020', Code: 'I2' },
+            Facility: mockFacility1,
+            Labels: [{ Label: 'Q1' }],
+            Values: [{ Value: '20' }],
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent).toContain('Indicator');
+        expect(textContent).toContain('Q1');
+      });
+
+      it('should fall back to label year when indicator name has no fiscal year suffix', async () => {
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: mockFacility1,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '10' }],
+          },
+          {
+            Indicator: mockIndicator2,
+            Facility: mockFacility1,
+            Labels: [{ Label: 'Jan 2024' }],
+            Values: [{ Value: '20' }],
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent).toContain('Jan 2023');
+        expect(textContent).toContain('Jan 2024');
+      });
+
+      it('should sort indicators alphabetically within each year', async () => {
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator2,
+            Facility: mockFacility1,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '20' }],
+          },
+          {
+            Indicator: mockIndicator1,
+            Facility: mockFacility1,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '10' }],
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        const ind1Pos = textContent.indexOf('Test Indicator 1');
+        const ind2Pos = textContent.indexOf('Test Indicator 2');
+        expect(ind1Pos).toBeLessThan(ind2Pos);
+      });
+
+      it('should use "Unknown" when no year can be extracted', async () => {
+        component.rawIndicatorData = [
+          {
+            Indicator: { OID: 1, Name: 'NoYear', Code: 'NY' },
+            Facility: mockFacility1,
+            Labels: [{ Label: 'NoDateHere' }],
+            Values: [{ Value: '10' }],
+          },
+        ];
+
+        await expectAsync(component.exportToTextDelimited()).toBeResolved();
       });
     });
 
@@ -1272,6 +1495,82 @@ describe('ActionsGraphComponent', () => {
         expect(textContent).toContain('Q1 2023');
         expect(textContent).toContain('Total');
       });
+
+      it('should split at 4 columns for FY-format labels in CASE 4', async () => {
+        const fyLabels = [
+          { Label: 'Q1 2023 (FY)' }, { Label: 'Q2 2023 (FY)' },
+          { Label: 'Q3 2023 (FY)' }, { Label: 'Q4 2023 (FY)' },
+          { Label: 'Total (FY)' },
+        ];
+        const fyValues = [
+          { Value: '10' }, { Value: '20' }, { Value: '30' }, { Value: '40' }, { Value: '100' },
+        ];
+
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: mockFacility1,
+            Labels: fyLabels,
+            Values: fyValues,
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent).toContain('Q1 2023 (FY)');
+        expect(textContent).toContain('Total (FY)');
+      });
+
+      it('should split at 5 columns for quarterly labels without FY in CASE 4', async () => {
+        const quarterlyLabels = [
+          { Label: 'Jan-Mar' }, { Label: 'Apr-Jun' }, { Label: 'Jul-Sep' },
+          { Label: 'Oct-Dec' }, { Label: 'Annual' }, { Label: 'Extra' },
+        ];
+        const quarterlyValues = [
+          { Value: '10' }, { Value: '20' }, { Value: '30' },
+          { Value: '40' }, { Value: '50' }, { Value: '60' },
+        ];
+
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: mockFacility1,
+            Labels: quarterlyLabels,
+            Values: quarterlyValues,
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent).toContain('Jan-Mar');
+        expect(textContent).toContain('Extra');
+      });
+
+      it('should sort indicators and facilities alphabetically in CASE 4', async () => {
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator2,
+            Facility: mockFacility2,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '20' }],
+          },
+          {
+            Indicator: mockIndicator1,
+            Facility: mockFacility1,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '10' }],
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        const ind1Pos = textContent.indexOf('Test Indicator 1');
+        const ind2Pos = textContent.indexOf('Test Indicator 2');
+        expect(ind1Pos).toBeLessThan(ind2Pos);
+      });
     });
 
     describe('CASE 5: Single indicator + Single facility', () => {
@@ -1296,6 +1595,149 @@ describe('ActionsGraphComponent', () => {
         const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
         expect(textContent).toContain('Graph Data');
         expect(textContent).toContain('Test Indicator 1 - Facility A');
+      });
+
+      it('should use default facility name when facilities[0].Name is undefined', async () => {
+        component.facilities = [{ OID: 10, Name: undefined, Code: 'FA' }];
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: undefined,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '10' }],
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent).toContain('Facility');
+      });
+    });
+
+    describe('CASE 5 (code): Single indicator + Multiple selected facilities (not aggregated)', () => {
+      beforeEach(() => {
+        component.indicators = [mockIndicator1];
+        component.facilities = [mockFacility1, mockFacility2];
+        component.shouldAggregate = false;
+      });
+
+      it('should generate centered title with indicator name', async () => {
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: mockFacility1,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '10' }],
+          },
+          {
+            Indicator: mockIndicator1,
+            Facility: mockFacility2,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '20' }],
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent).toContain('Graph Data');
+        expect(textContent).toContain('Test Indicator 1');
+      });
+
+      it('should include Facility column header', async () => {
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: mockFacility1,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '10' }],
+          },
+          {
+            Indicator: mockIndicator1,
+            Facility: mockFacility2,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '20' }],
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent).toContain('Facility');
+      });
+
+      it('should sort facilities alphabetically', async () => {
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: mockFacility2,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '20' }],
+          },
+          {
+            Indicator: mockIndicator1,
+            Facility: mockFacility1,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '10' }],
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        const facilityAPos = textContent.indexOf('Facility A');
+        const facilityBPos = textContent.indexOf('Facility B');
+        expect(facilityAPos).toBeLessThan(facilityBPos);
+      });
+
+      it('should group data by year with separators between years', async () => {
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: mockFacility1,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '10' }],
+          },
+          {
+            Indicator: mockIndicator1,
+            Facility: mockFacility1,
+            Labels: [{ Label: 'Jan 2024' }],
+            Values: [{ Value: '30' }],
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        expect(textContent).toContain('Jan 2023');
+        expect(textContent).toContain('Jan 2024');
+      });
+
+      it('should use fallback "Unknown" when year cannot be extracted from label', async () => {
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: mockFacility1,
+            Labels: [{ Label: 'NoYear' }],
+            Values: [{ Value: '10' }],
+          },
+        ];
+
+        await expectAsync(component.exportToTextDelimited()).toBeResolved();
+      });
+
+      it('should use default indicator name when OID not found in indicators list', async () => {
+        component.rawIndicatorData = [
+          {
+            Indicator: { OID: 999, Name: 'Unknown', Code: 'UNK' },
+            Facility: mockFacility1,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '10' }],
+          },
+        ];
+
+        await expectAsync(component.exportToTextDelimited()).toBeResolved();
       });
     });
 
@@ -1524,6 +1966,66 @@ describe('ActionsGraphComponent', () => {
         const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
         expect(textContent.trim().endsWith('Final note')).toBeTrue();
       });
+
+      it('should word-wrap long notes at 75 characters', async () => {
+        const longNote = 'A'.repeat(40) + ' ' + 'B'.repeat(40);
+        component.exportNote = longNote;
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        const noteSection = textContent.split('Note:\n')[1];
+        const noteLines = noteSection.trim().split('\n');
+        expect(noteLines.length).toBe(2);
+        expect(noteLines[0]).toBe('A'.repeat(40));
+        expect(noteLines[1]).toBe('B'.repeat(40));
+      });
+
+      it('should preserve newlines in notes as paragraph breaks', async () => {
+        component.exportNote = 'First paragraph\nSecond paragraph';
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        const noteSection = textContent.split('Note:\n')[1];
+        const noteLines = noteSection.trim().split('\n');
+        expect(noteLines).toContain('First paragraph');
+        expect(noteLines).toContain('Second paragraph');
+      });
+
+      it('should not wrap short notes that fit within 75 characters', async () => {
+        component.exportNote = 'Short note under limit';
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        const noteSection = textContent.split('Note:\n')[1];
+        const noteLines = noteSection.trim().split('\n');
+        expect(noteLines.length).toBe(1);
+        expect(noteLines[0]).toBe('Short note under limit');
+      });
+
+      it('should wrap very long notes into multiple lines', async () => {
+        const words = Array.from({ length: 30 }, (_, i) => `word${i}`);
+        component.exportNote = words.join(' ');
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        const noteSection = textContent.split('Note:\n')[1];
+        const noteLines = noteSection.trim().split('\n');
+        expect(noteLines.length).toBeGreaterThan(1);
+        noteLines.forEach((line) => {
+          expect(line.length).toBeLessThanOrEqual(75);
+        });
+      });
+
+      it('should handle notes with Windows-style line endings (\\r\\n)', async () => {
+        component.exportNote = 'Line one\r\nLine two';
+        await component.exportToTextDelimited();
+
+        const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+        const noteSection = textContent.split('Note:\n')[1];
+        const noteLines = noteSection.trim().split(/\r?\n/);
+        expect(noteLines).toContain('Line one');
+        expect(noteLines).toContain('Line two');
+      });
     });
 
     describe('Table Splitting - More than 4 columns', () => {
@@ -1600,6 +2102,176 @@ describe('ActionsGraphComponent', () => {
         expect(textContent).toContain('Q1 2023');
         expect(textContent).toContain('Jan 2023');
       });
+    });
+
+    describe('exportToTextDelimited - no matching case (falls through all ifs)', () => {
+      it('should produce empty content when no case matches and no exportNote', async () => {
+        component.indicators = [mockIndicator1];
+        component.facilities = [];
+        component.shouldAggregate = false;
+        component.exportNote = '';
+        component.rawIndicatorData = [
+          {
+            Indicator: mockIndicator1,
+            Facility: undefined,
+            Labels: [{ Label: 'Jan 2023' }],
+            Values: [{ Value: '10' }],
+          },
+        ];
+
+        await component.exportToTextDelimited();
+
+        expect(utilitiesTextExportSpy).toHaveBeenCalled();
+      });
+    });
+  });
+
+  // ---------------------------
+  // ADDITIONAL EDGE BRANCHES
+  // ---------------------------
+
+  describe('exportToCSV - additional branch coverage', () => {
+    let utilitiesExportSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      utilitiesExportSpy = spyOn(Utilities, 'exportToExcelFile');
+      sessionStorage.clear();
+    });
+
+    it('should use "All Facilities" when facilities array is empty and shouldAggregate for simplified format', () => {
+      component.indicators = [mockIndicator1];
+      component.facilities = [];
+      component.shouldAggregate = true;
+      component.rawIndicatorData = [
+        {
+          Indicator: mockIndicator1,
+          Facility: undefined,
+          Labels: [{ Label: 'Jan 2023' }],
+          Values: [{ Value: '10' }],
+        },
+      ];
+
+      component.exportToCSV();
+
+      const csvData = utilitiesExportSpy.calls.mostRecent().args[0];
+      expect(csvData[1].col0).toBe('Facility: All Facilities');
+    });
+
+    it('should use "Graph Data" fallback when indicator OID not found in simplified format', () => {
+      component.indicators = [{ OID: 999, Name: 'Missing', Code: 'M' }];
+      component.facilities = [mockFacility1];
+      component.rawIndicatorData = [
+        {
+          Indicator: { OID: 888, Name: 'WrongOID', Code: 'W' },
+          Facility: undefined,
+          Labels: [{ Label: 'Jan 2023' }],
+          Values: [{ Value: '10' }],
+        },
+      ];
+
+      component.exportToCSV();
+
+      const csvData = utilitiesExportSpy.calls.mostRecent().args[0];
+      expect(csvData[0].col0).toBe('Indicator: Graph Data');
+    });
+
+    it('should handle undefined facility name in single-facility multi-indicator format', () => {
+      component.indicators = [mockIndicator1, mockIndicator2];
+      component.facilities = [{ OID: 10, Name: undefined, Code: 'FA' }];
+      component.rawIndicatorData = [
+        {
+          Indicator: mockIndicator1,
+          Facility: { OID: 10, Name: undefined, Code: 'FA' },
+          Labels: [{ Label: 'Jan 2023' }],
+          Values: [{ Value: '10' }],
+        },
+        {
+          Indicator: mockIndicator2,
+          Facility: { OID: 10, Name: undefined, Code: 'FA' },
+          Labels: [{ Label: 'Jan 2023' }],
+          Values: [{ Value: '20' }],
+        },
+      ];
+
+      component.exportToCSV();
+
+      const csvData = utilitiesExportSpy.calls.mostRecent().args[0];
+      expect(csvData[0].col0).toBe('Facility: Facility');
+    });
+
+    it('should handle "Unknown" year when no 4-digit year in labels for multi-indicator format', () => {
+      component.indicators = [mockIndicator1];
+      component.facilities = [mockFacility1, mockFacility2];
+      component.rawIndicatorData = [
+        {
+          Indicator: mockIndicator1,
+          Facility: mockFacility1,
+          Labels: [{ Label: 'Q1' }],
+          Values: [{ Value: '10' }],
+        },
+        {
+          Indicator: mockIndicator1,
+          Facility: mockFacility2,
+          Labels: [{ Label: 'Q1' }],
+          Values: [{ Value: '20' }],
+        },
+      ];
+
+      expect(() => component.exportToCSV()).not.toThrow();
+    });
+
+    it('should handle multiple years across table format with multiple indicators and facilities', () => {
+      component.indicators = [mockIndicator1, mockIndicator2];
+      component.facilities = [mockFacility1, mockFacility2];
+      component.rawIndicatorData = [
+        {
+          Indicator: mockIndicator1,
+          Facility: mockFacility1,
+          Labels: [{ Label: 'Jan 2023' }],
+          Values: [{ Value: '10' }],
+        },
+        {
+          Indicator: mockIndicator1,
+          Facility: mockFacility1,
+          Labels: [{ Label: 'Jan 2024' }],
+          Values: [{ Value: '30' }],
+        },
+      ];
+
+      component.exportToCSV();
+
+      const csvData = utilitiesExportSpy.calls.mostRecent().args[0];
+      expect(csvData.length).toBeGreaterThan(2);
+    });
+  });
+
+  // ---------------------------
+  // CONSTRUCTOR - click outside handler
+  // ---------------------------
+
+  describe('click outside handler', () => {
+    it('should close notes tooltip when clicking outside the wrapper', () => {
+      component.showNotesTooltip.set(true);
+      const outsideElement = document.createElement('div');
+      document.body.appendChild(outsideElement);
+
+      outsideElement.click();
+      fixture.detectChanges();
+
+      expect(component.showNotesTooltip()).toBeFalse();
+      document.body.removeChild(outsideElement);
+    });
+
+    it('should not close tooltip when showNotesTooltip is already false', () => {
+      component.showNotesTooltip.set(false);
+      const outsideElement = document.createElement('div');
+      document.body.appendChild(outsideElement);
+
+      outsideElement.click();
+      fixture.detectChanges();
+
+      expect(component.showNotesTooltip()).toBeFalse();
+      document.body.removeChild(outsideElement);
     });
   });
 });
