@@ -95,6 +95,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     checked: boolean;
     tab: 'ProfileTab';
     type: 'provider' | 'specialty' | 'service' | 'providerGroup' | 'facility';
+    enablefacility?: boolean;
   }>();
   @Output() profileTypeChange = new EventEmitter<{
     previousType: string;
@@ -167,6 +168,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
       checked: !!target?.checked,
       tab: 'ProfileTab',
       type: Type,
+      enablefacility: true,
     });
   }
 
@@ -461,6 +463,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
       checked: status,
       tab: 'ProfileTab',
       type: 'facility',
+      enablefacility: false,
     });
   }
 }
