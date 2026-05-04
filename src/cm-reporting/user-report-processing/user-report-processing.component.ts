@@ -116,7 +116,6 @@ const OUTPUT_DEVICE_MAP: Record<string, string> = {
   excel: 'Excel',
   pdf: 'Printer',
   text: 'File',
-  gen: 'Generate Document',
 };
 
 const OUTPUT_OPTIONS_BY_TYPE: Record<string, string[]> = {
