@@ -162,7 +162,7 @@ export class GraphNavigationService {
       }
     }
 
-    const items: Array<{ Value: string; Count: number; OID?: number }> = [];
+    const items: Array<{ Value: string; Count: number; OID?: number; Code?: string }> = [];
 
     if (mode === 'crosstab') {
       indicatorData.CrossTabValues.forEach((crossTabValue) => {
@@ -173,6 +173,7 @@ export class GraphNavigationService {
               Value: entry.CrossTabDictEntry.Name,
               Count: parseInt(crossTabValue.CrossTabCount || '0', 10),
               OID: entry.CrossTabDictEntry.OID,
+              Code: entry.CrossTabDictEntry.Code,
             });
           }
         }
@@ -184,6 +185,7 @@ export class GraphNavigationService {
             Value: provider.Provider.Name,
             Count: parseInt(provider.ProviderCount || '0', 10),
             OID: provider.Provider.OID,
+            Code: provider.Provider.Code,
           });
         }
       });
@@ -237,6 +239,7 @@ export class GraphNavigationService {
           allFacilitiesSelected: options.allFacilitiesSelected || false,
           facilityOID: indicatorData.Facility?.OID,
           facilityName: indicatorData.Facility?.Name,
+          facilityCode: indicatorData.Facility?.Code,
         };
 
         crosstabSidebar.crossTabData = {
