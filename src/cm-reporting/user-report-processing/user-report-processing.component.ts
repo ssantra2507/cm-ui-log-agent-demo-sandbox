@@ -18,7 +18,7 @@ import { FormlyBootstrapModule } from '@ngx-formly/bootstrap';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { switchMap, filter, tap, catchError, EMPTY, forkJoin, of, map, skip } from 'rxjs';
+import { switchMap, filter, tap, catchError, EMPTY, forkJoin, skip } from 'rxjs';
 import {
   DictTerm,
   DocumentGroupGetRequest,
@@ -721,31 +721,12 @@ export class UserReportProcessComponent
         userName: this.midasUser?.Name || '',
       };
 
-      if (reportType === 'ReporTrack Group') {
-        const groupItemsData = this.groupItems().map((gItem) => {
-          const itemCriteria = this.buildGroupItemSelectionCriteriaPayload(gItem);
-          const includeSelectionCriteria = gItem.isDocumentType ? gItem.recordSelection : true;
-          return {
-            ReportName: gItem.item.ReportName,
-            ReportOID: gItem.item.ReportOID,
-            ...(includeSelectionCriteria && itemCriteria.Parameters.length > 0 && { SelectionCriteria: itemCriteria }),
-            ...(gItem.documentFunction && { FunctionCode: gItem.documentFunction }),
-            ...(gItem.isDocumentType &&
-              !gItem.recordSelection &&
-              gItem.selectedEpisodes.length > 0 && {
-                Episodes: gItem.selectedEpisodes,
-              }),
-          };
-        });
-        documentCompileData.GroupItems = groupItemsData;
-      } else {
-        const { recordSelection } = this.userReportForm.controls.ReportCreteria.getRawValue();
-        if (recordSelection && selectionCriteria.Parameters.length > 0) {
-          documentCompileData.SelectionCriteria = selectionCriteria;
-        }
-        if (!recordSelection && episodes.length > 0) {
-          documentCompileData.Episodes = episodes;
-        }
+      const { recordSelection } = this.userReportForm.controls.ReportCreteria.getRawValue();
+      if (recordSelection && selectionCriteria.Parameters.length > 0) {
+        documentCompileData.SelectionCriteria = selectionCriteria;
+      }
+      if (!recordSelection && episodes.length > 0) {
+        documentCompileData.Episodes = episodes;
       }
 
       localStorage.setItem('document-compile-data', JSON.stringify(documentCompileData));
@@ -756,64 +737,49 @@ export class UserReportProcessComponent
   }
 
   private compileGroupReport(): void {
-    const groupName = this.currentReportTypeInfo.ReporTrackName;
     const { output } = this.userReportForm.controls.ReportCreteria.getRawValue();
+    const episodes = this.selectedEpisodes();
+    this.selectedPatients = episodes.map((ep) => ({
+      PatientOID: ep.patientOID,
+      EncounterOID: ep.encounterOID,
+      EpisodeOID: ep.episodeOID,
+    }));
 
-    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    for (const gItem of this.groupItems()) {
+      const itemCriteria = this.buildGroupItemSelectionCriteriaPayload(gItem);
+      const includeSelectionCriteria = gItem.isDocumentType ? gItem.recordSelection : true;
+      const itemSelectionCriteria =
+        includeSelectionCriteria && itemCriteria.Parameters.length > 0 ? itemCriteria : null;
+      const itemEpisodes =
+        gItem.isDocumentType && !gItem.recordSelection && gItem.selectedEpisodes.length > 0
+          ? gItem.selectedEpisodes
+          : [];
 
-    this.documentViewerService
-      .documentGroupGet({ GroupName: groupName, ReturnFriendly: true, BWordDocumentsOnly: false })
-      .pipe(
-        switchMap((groupItemList) => {
-          const items = groupItemList?.Items?.filter((item) => item?.ReportName) || [];
-          if (items.length === 0) {
-            this.spinner.hide();
-            this.toastService.ErrorToast('No reports found in this group');
-            return EMPTY;
-          }
-
-          const lookups = items.map((item) =>
-            this.documentViewerService
-              .getDocument({ Name: item.ReportName, InquiryMode: false, IncludeReport: true, ReportDisplayed: false })
-              .pipe(
-                map((doc) => ({ item, reportStyle: doc?.Report?.ReportStyle })),
-                catchError(() => of({ item, reportStyle: undefined as number | undefined }))
-              )
-          );
-          return forkJoin(lookups);
-        })
-      )
-      .subscribe({
-        next: (results) => {
-          this.spinner.hide();
-          for (const { item, reportStyle } of results) {
-            const isDocument =
-              reportStyle === ReportType.WordDocument ||
-              reportStyle === ReportType.WordEnvelope ||
-              reportStyle === ReportType.WordLabels ||
-              reportStyle === ReportType.WordListing;
-
-            if (isDocument) {
-              this.compileDocumentInNewTab(item.ReportName, item.FunctionCode?.toString() || '', output);
-            } else {
-              this.compileReportInNewTab(item.ReportName, output, {});
-            }
-          }
-        },
-        error: () => {
-          this.spinner.hide();
-          this.toastService.ErrorToast('Failed to load group reports');
-        },
-      });
+      if (gItem.isDocumentType) {
+        this.compileDocumentInNewTab(
+          gItem.item.ReportName,
+          gItem.documentFunction || gItem.item.FunctionCode?.toString() || '',
+          output,
+          itemEpisodes,
+          itemSelectionCriteria
+        );
+      } else {
+        this.compileReportInNewTab(gItem.item.ReportName, output, itemSelectionCriteria);
+      }
+    }
   }
 
-  private compileReportInNewTab(reportName: string, output: string, userPrompts: Record<string, string>): void {
+  private compileReportInNewTab(
+    reportName: string,
+    output: string,
+    selectionCriteria: { Parameters: ReporTrackReportParameter[] } | null
+  ): void {
     const outputDevice = OUTPUT_DEVICE_MAP[output] || 'Standard Window';
 
     const compileData = {
       ReportName: reportName,
       OutputDevice: outputDevice,
-      userPrompts: Object.keys(userPrompts).length > 0 ? userPrompts : null,
+      ...(selectionCriteria && selectionCriteria.Parameters.length > 0 && { SelectionCriteria: selectionCriteria }),
       sessionID: this.midasUser?.SessionID,
       UserName: this.midasUser?.Name || '',
     };
@@ -832,9 +798,15 @@ export class UserReportProcessComponent
     window.open(`${baseHref}#/report-compile-viewer?${params.toString()}`, '_blank');
   }
 
-  private compileDocumentInNewTab(reportName: string, functionCode: string, output: string): void {
+  private compileDocumentInNewTab(
+    reportName: string,
+    functionCode: string,
+    output: string,
+    episodes: EpisodeEntry[] = [],
+    selectionCriteria: { Parameters: ReporTrackReportParameter[] } | null = null
+  ): void {
     const storageKey = `document-compile-data-${reportName}-${Date.now()}`;
-    const documentCompileData = {
+    const documentCompileData: Record<string, unknown> = {
       documentName: reportName,
       functionCode,
       outputOption: output,
@@ -844,6 +816,12 @@ export class UserReportProcessComponent
       type: 'ReporTrack Document',
       userName: this.midasUser?.Name || '',
     };
+    if (selectionCriteria && selectionCriteria.Parameters.length > 0) {
+      documentCompileData.SelectionCriteria = selectionCriteria;
+    }
+    if (episodes.length > 0) {
+      documentCompileData.Episodes = episodes;
+    }
     localStorage.setItem(storageKey, JSON.stringify(documentCompileData));
 
     const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
