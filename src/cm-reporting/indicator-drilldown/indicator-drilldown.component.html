@@ -14,24 +14,30 @@
   <div class="summary-banner drilldown-section drilldown-section--banner">
     <div class="summary-banner__item">
       <span class="summary-banner__label">Indicator</span>
-      <span class="summary-banner__value">{{ summary.indicatorName }}</span>
+      <span class="summary-banner__value">{{ summary().indicatorName }}</span>
     </div>
+    @for (item of summary().profileDetails; track item.label) {
+    <div class="summary-banner__item">
+      <span class="summary-banner__label">{{ item.label }}</span>
+      <span class="summary-banner__value">{{ item.value }}</span>
+    </div>
+    }
     <div class="summary-banner__item">
       <span class="summary-banner__label">Start month</span>
-      <span class="summary-banner__value">{{ summary.startMonth }}</span>
+      <span class="summary-banner__value">{{ summary().startMonth }}</span>
     </div>
     <div class="summary-banner__item">
       <span class="summary-banner__label">End month</span>
-      <span class="summary-banner__value">{{ summary.endMonth }}</span>
+      <span class="summary-banner__value">{{ summary().endMonth }}</span>
     </div>
     <div class="summary-banner__item">
       <span class="summary-banner__label">Trend</span>
-      <span class="summary-banner__value">{{ summary.trend }}</span>
+      <span class="summary-banner__value">{{ summary().trend }}</span>
     </div>
     <div class="summary-banner__item summary-banner__item--facilities">
-      <span class="summary-banner__label">Facilities</span>
-      <span class="summary-banner__value text-truncate">{{ facilitiesDisplay }}<sympl-tooltip
-          [text]="facilitiesDisplay"></sympl-tooltip></span>
+      <span class="summary-banner__label">Facility</span>
+      <span class="summary-banner__value text-truncate">{{ facilitiesDisplay() }}<sympl-tooltip
+          [text]="facilitiesDisplay()"></sympl-tooltip></span>
     </div>
   </div>
 
@@ -48,31 +54,35 @@
   <!-- Tabs & Grid Content -->
   <div class="drilldown-content drilldown-section">
     <div class="drilldown-tabs">
-      <button class="drilldown-tab pt-3" [class.drilldown-tab--active]="activeTab === 'encounters'"
+      @if (hasEncounters()) {
+      <button class="drilldown-tab pt-3" [class.drilldown-tab--active]="activeTab() === 'encounters'"
         (click)="selectTab('encounters')">
         Encounters
       </button>
-      <button class="drilldown-tab  pt-3" [class.drilldown-tab--active]="activeTab === 'nonPatient'"
+      }
+      @if (hasNonPatients()) {
+      <button class="drilldown-tab pt-3" [class.drilldown-tab--active]="activeTab() === 'nonPatient'"
         (click)="selectTab('nonPatient')">
         Non-Patient
       </button>
+      }
     </div>
 
     <!-- Encounters Grid -->
-    @if (activeTab === 'encounters') {
+    @if (activeTab() === 'encounters') {
     <div class="drilldown-grid-wrapper">
-      <p-table [value]="pagedEncounters" (onSort)="onSortChange($event)" responsiveLayout="scroll"
+      <p-table [value]="encounterItems()" [customSort]="true" (sortFunction)="onCustomSort($event)" responsiveLayout="scroll"
         class="color-table drilldown-grid" [columnResizeMode]="'fit'" [resizableColumns]="true">
         <ng-template pTemplate="header">
           <tr>
-            @for (col of encounterColumns; track col.field) {
-            <th [pSortableColumn]="col.field">
+            @for (col of encounterColumns(); track col.field) {
+            <th [pSortableColumn]="col.field" [style.width.px]="col.width">
               {{ col.header }}
               <i class="si-sm float-end"
                 [ngClass]="{
-                  'si-arrow-up-down': sortField !== col.field,
-                  'si-arrow-up': sortField === col.field && sortOrder === 1,
-                  'si-arrow-down': sortField === col.field && sortOrder === -1
+                  'si-arrow-up-down': sortField() !== col.field,
+                  'si-arrow-up': sortField() === col.field && sortOrder() === 1,
+                  'si-arrow-down': sortField() === col.field && sortOrder() === -1
                 }"></i>
             </th>
             }
@@ -81,8 +91,8 @@
         </ng-template>
         <ng-template pTemplate="body" let-encounter>
           <tr>
-            @for (col of encounterColumns; track col.field) {
-            <td>{{ encounter[col.field] }}</td>
+            @for (col of encounterColumns(); track col.field) {
+            <td>{{ encounter.DisplayData?.[col.field]?.DisplayText || '—' }}</td>
             }
             <td>
               <a class="open-link" (click)="onOpenEncounter(encounter)">
@@ -93,54 +103,65 @@
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td [attr.colspan]="encounterColumns.length + 1" class="text-center">No encounters found.</td>
+            <td [attr.colspan]="encounterColumns().length + 1" class="text-center">No encounters found.</td>
           </tr>
         </ng-template>
       </p-table>
+      @if (encounterItems().length) {
       <div class="drilldown-paginator">
-        <sympl-paginator [current]="currentPage" [pageSize]="pageSize" [total]="encounters.length" compact=""
+        <sympl-paginator [current]="currentPage()" [pageSize]="pageSize()" [total]="activeTotal()" compact=""
           (paginate)="onPageChange($event)"></sympl-paginator>
       </div>
+      }
     </div>
     }
 
     <!-- Non-Patient Grid -->
-    @if (activeTab === 'nonPatient') {
+    @if (activeTab() === 'nonPatient') {
     <div class="drilldown-grid-wrapper">
-      <p-table [value]="pagedNonPatients" (onSort)="onSortChange($event)" responsiveLayout="scroll"
+      <p-table [value]="pagedNonPatientRows()" [customSort]="true" (sortFunction)="onCustomSort($event)"
+        [resizableColumns]="true" [columnResizeMode]="'expand'" responsiveLayout="scroll"
         class="color-table drilldown-grid">
         <ng-template pTemplate="header">
           <tr>
-            @for (col of nonPatientColumns; track col.field) {
-            <th [pSortableColumn]="col.field">
+            @for (col of nonPatientColumns(); track col.field) {
+            <th [pSortableColumn]="col.field" [style.width.px]="col.width">
               {{ col.header }}
               <i class="si-sm float-end"
                 [ngClass]="{
-                  'si-arrow-up-down': sortField !== col.field,
-                  'si-arrow-up': sortField === col.field && sortOrder === 1,
-                  'si-arrow-down': sortField === col.field && sortOrder === -1
+                  'si-arrow-up-down': sortField() !== col.field,
+                  'si-arrow-up': sortField() === col.field && sortOrder() === 1,
+                  'si-arrow-down': sortField() === col.field && sortOrder() === -1
                 }"></i>
             </th>
             }
+            <th>Actions</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-nonPatient>
           <tr>
-            @for (col of nonPatientColumns; track col.field) {
-            <td>{{ nonPatient[col.field] || '—' }}</td>
+            @for (col of nonPatientColumns(); track col.field) {
+            <td>{{ nonPatient.DisplayData?.[col.field]?.DisplayText || '—' }}</td>
             }
+            <td>
+              <a class="open-link" (click)="onOpenNonPatient(nonPatient)">
+                Open <sympl-icon name="si-chevron-right" color="info" size="sm"></sympl-icon>
+              </a>
+            </td>
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td [attr.colspan]="nonPatientColumns.length" class="text-center">No non-patient records found.</td>
+            <td [attr.colspan]="nonPatientColumns().length + 1" class="text-center">No non-patient records found.</td>
           </tr>
         </ng-template>
       </p-table>
+      @if (pagedNonPatientRows().length) {
       <div class="drilldown-paginator">
-        <sympl-paginator [current]="currentPage" [pageSize]="pageSize" [total]="nonPatients.length" compact=""
+        <sympl-paginator [current]="currentPage()" [pageSize]="pageSize()" [total]="activeTotal()" compact=""
           (paginate)="onPageChange($event)"></sympl-paginator>
       </div>
+      }
     </div>
     }
   </div>

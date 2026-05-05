@@ -1,29 +1,36 @@
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
+  computed,
   CUSTOM_ELEMENTS_SCHEMA,
+  inject,
   OnDestroy,
   OnInit,
+  signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { NgxSpinnerModule } from 'ngx-spinner';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { TableModule } from 'primeng/table';
 import { SortEvent } from 'primeng/api';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
-import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import {
-  DrilldownEncounter,
-  DrilldownNonPatient,
-  DrilldownSummary,
-  IndicatorDrilldownStorageEntity,
-} from 'src/cm-model/indicator-drilldown';
+  SmarTrackCompileDrillDownInput,
+  SmarTrackCompileDrillDownResults,
+  SmarTrackCompileEncounterItem,
+  SmarTrackCompileDrillDownEncounterItems,
+  SmarTrackCompileLabels,
+  SmarTrackCompileNonPatient,
+  SmarTrackCompileProfileType,
+} from 'projects/cm-midas-api';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { PatientService } from 'src/cm-services/public-api';
-import { SmarTrackCompileDrillDownResults } from 'projects/cm-midas-api';
+import { DrilldownContext, DrilldownSummary, DrilldownSummaryItem, IndicatorDrilldownStorageEntity } from 'src/cm-model/indicator-drilldown';
+import { IndicatorDrilldownService } from 'src/cm-services/reporting/indicator-drilldown.service';
 
 @Component({
   selector: 'cm-app-indicator-drilldown',
@@ -38,215 +45,98 @@ export class IndicatorDrilldownComponent
   extends OpenComponent<IndicatorDrilldownStorageEntity>
   implements OnInit, OnDestroy
 {
-  activeTab: 'encounters' | 'nonPatient' = 'encounters';
+  activeTab = signal<'encounters' | 'nonPatient'>('encounters');
 
-  // Pagination
-  pageSize = 7;
-  currentPage = 1;
-  sortField: string = '';
-  sortOrder: number = 1;
+  // Pagination & sort
+  pageSize = signal(7);
+  currentPage = signal(1);
+  sortField = signal('');
+  sortOrder = signal(1);
 
-  encounterColumns = [
-    { field: 'acctNumber', header: 'Acct number' },
-    { field: 'mrn', header: 'MRN' },
-    { field: 'name', header: 'Name' },
-    { field: 'encounterStart', header: 'Encounter start' },
-    { field: 'encounterEnd', header: 'Encounter end' },
-    { field: 'type', header: 'Type' },
-    { field: 'facility', header: 'Facility' },
+  encounterLabels = signal<SmarTrackCompileLabels[]>([]);
+  encounterColumns = computed(() =>
+    this.encounterLabels().map((label, index) => ({
+      field: String(index),
+      header: label.Label || '',
+      width: label.Width,
+    }))
+  );
+
+  nonPatientLabelsSignal = signal<SmarTrackCompileLabels[]>([
+    { Label: 'Non-Patient ID' }, { Label: 'Name' }, { Label: 'Event date' },
+    { Label: 'Date of birth' }, { Label: 'Age' }, { Label: 'Sex' }, { Label: 'Home phone' },
+  ]);
+  nonPatientColumns = computed(() =>
+    this.nonPatientLabelsSignal().map((label, index) => ({
+      field: String(index),
+      header: label.Label || '',
+      width: label.Width,
+    }))
+  );
+
+  summary = signal<DrilldownSummary>({
+    indicatorName: '',
+    startMonth: '',
+    endMonth: '',
+    trend: '',
+    facilities: [],
+    profileDetails: [],
+  });
+
+  drillDownResults = signal<SmarTrackCompileDrillDownResults>({});
+  encounterItems = signal<SmarTrackCompileEncounterItem[]>([]);
+
+  nonPatients = signal<SmarTrackCompileNonPatient[]>([]);
+
+  pagedNonPatientRows = computed(() =>
+    this.nonPatients().map((np) => ({
+      DisplayData: this.nonPatientFieldKeys.map((key) => ({ DisplayText: String(np[key] || '') })),
+    }))
+  );
+
+  private readonly nonPatientFieldKeys: (keyof SmarTrackCompileNonPatient)[] = [
+    'NonPatientID', 'Name', 'EventDate', 'DateOfBirth', 'Age', 'Sex', 'HomePhone',
   ];
 
-  nonPatientColumns = [
-    { field: 'nonPatientId', header: 'Non-Patient ID' },
-    { field: 'name', header: 'Name' },
-    { field: 'eventDate', header: 'Event date' },
-    { field: 'dateOfBirth', header: 'Date of birth' },
-    { field: 'age', header: 'Age' },
-    { field: 'sex', header: 'Sex' },
-    { field: 'homePhone', header: 'Home phone' },
-  ];
+  private drilldownService = inject(IndicatorDrilldownService);
+  private spinner = inject(NgxSpinnerService);
 
-  summary: DrilldownSummary = {
-    indicatorName: 'Midas General Hospital - C- CDI - IP Reviews completed',
-    startMonth: '01/18/2024',
-    endMonth: '01/18/2025',
-    trend: 'Quarterly',
-    facilities: [
-      'Facility 1',
-      'Facility 2',
-      'Facility 3',
-      'Facility 4',
-      'Facility 5',
-      'Facility 6',
-      'Facility 7',
-      'Facility 8',
-      'Facility 10',
-      'Facility 11',
-      'Facility 12',
-      'Facility 13',
-      'Facility 14',
-      'Facility 15',
-    ],
-  };
-
-  encounters: DrilldownEncounter[] = [
-    {
-      acctNumber: '110012031',
-      mrn: '11172023',
-      name: 'Aaron, Macy',
-      encounterStart: '10/1/2025',
-      encounterEnd: '11/28/2023',
-      type: 'Impatient',
-      facility: 'Midas Health System',
-    },
-    {
-      acctNumber: '200489321',
-      mrn: '98765432',
-      name: 'John, Smith',
-      encounterStart: '03/04/2024',
-      encounterEnd: '03/05/2024',
-      type: 'Outpatient',
-      facility: 'Acme Medical Center',
-    },
-    {
-      acctNumber: '300596432',
-      mrn: '87654321',
-      name: 'Jane, Doe',
-      encounterStart: '04/02/2024',
-      encounterEnd: '04/02/2024',
-      type: 'Inpatient',
-      facility: 'Zenith Hospital',
-    },
-    {
-      acctNumber: '400675843',
-      mrn: '76543210',
-      name: 'Robert, Jones',
-      encounterStart: '05/03/2024',
-      encounterEnd: '05/04/2024',
-      type: 'Emergency',
-      facility: 'Global Health Clinic',
-    },
-    {
-      acctNumber: '500786954',
-      mrn: '65432109',
-      name: 'Emily, White',
-      encounterStart: '06/04/2024',
-      encounterEnd: '06/05/2024',
-      type: 'Observation',
-      facility: 'Apex Medical Group',
-    },
-    {
-      acctNumber: '600897165',
-      mrn: '54321098',
-      name: 'Michael, Brown',
-      encounterStart: '07/05/2024',
-      encounterEnd: '07/06/2024',
-      type: 'Rehab',
-      facility: 'United Family Hospital',
-    },
-    {
-      acctNumber: '700918276',
-      mrn: '43210987',
-      name: 'Ashley, Green',
-      encounterStart: '08/06/2024',
-      encounterEnd: '08/07/2024',
-      type: 'Surgery',
-      facility: 'Prime Care Network',
-    },
-    {
-      acctNumber: '800129387',
-      mrn: '32109876',
-      name: 'Christopher, Lee',
-      encounterStart: '09/07/2024',
-      encounterEnd: '09/08/2024',
-      type: 'Consult',
-      facility: 'Community Health Center',
-    },
-    {
-      acctNumber: '900230498',
-      mrn: '21098765',
-      name: 'Brittany, Hall',
-      encounterStart: '10/08/2024',
-      encounterEnd: '10/09/2024',
-      type: 'Follow-up',
-      facility: 'Elite Medical Institute',
-    },
-    {
-      acctNumber: '123456789',
-      mrn: '98765432',
-      name: 'David, King',
-      encounterStart: '11/09/2024',
-      encounterEnd: '11/10/2024',
-      type: 'Wellness',
-      facility: 'Pinnacle Healthcare',
-    },
-  ];
-
-  nonPatients: DrilldownNonPatient[] = [
-    {
-      nonPatientId: 'NP-001',
-      name: 'Anonymous Report 1',
-      eventDate: '01/15/2024',
-      dateOfBirth: '',
-      age: '',
-      sex: '',
-      homePhone: '',
-    },
-    {
-      nonPatientId: 'NP-002',
-      name: 'Anonymous Report 2',
-      eventDate: '02/20/2024',
-      dateOfBirth: '',
-      age: '',
-      sex: '',
-      homePhone: '',
-    },
-    {
-      nonPatientId: 'NP-003',
-      name: 'Anonymous Report 3',
-      eventDate: '03/10/2024',
-      dateOfBirth: '',
-      age: '',
-      sex: 'F',
-      homePhone: '555-0123',
-    },
-  ];
-
-  // Paged data for display - simulates server-side pagination
-  // TODO: Replace with actual API calls per page
-  pagedEncounters: DrilldownEncounter[] = [];
-  pagedNonPatients: DrilldownNonPatient[] = [];
-
-  facilitiesDisplay: string = '';
-  totalEncounterPages: number = 0;
-  totalNonPatientPages: number = 0;
-  activeTotal: number = 0;
+  facilitiesDisplay = computed(() => this.summary().facilities.join(', '));
+  hasEncounters = computed(() => !!(this.drillDownResults()?.Encounters?.length));
+  hasNonPatients = computed(() => !!(this.drillDownResults()?.NonPatients?.length));
+  totalEncounterPages = computed(() => this.drillDownResults()?.PageCountEncounters || 0);
+  totalNonPatientPages = computed(() => this.drillDownResults()?.PageCountNonPatients || 0);
+  activeTotal = computed(() => {
+    const pageCount = this.activeTab() === 'encounters'
+      ? this.totalEncounterPages()
+      : this.totalNonPatientPages();
+    return pageCount * this.pageSize();
+  });
   payload: SmarTrackCompileDrillDownResults | null = null;
+  ddi: SmarTrackCompileDrillDownInput | null = null;
+  private drilldownContext: DrilldownContext | null = null;
 
   constructor(
     openItemsService: OpenitemsService,
     modalService: BsModalService,
     router: Router,
     private route: ActivatedRoute,
-    private cdr: ChangeDetectorRef,
-    public patientService: PatientService
+    public patientService: PatientService,
+    protected helpService: HelpService = null,
   ) {
     super(openItemsService, modalService, router);
 
-    /**
-     * This is base object from profile page drilldown, this object contains the necessary information to fetch the encounter/episode list for the drilldown page.
-     * We need to update the model with "SmarTrackCompileEncountersGet" and also add new method to fetch the data accordingly.
-     * "SmarTrackCompileEncountersGet" - this is the actual model required to fetch the encounter/episode list
-     */
     this.payload = history.state?.payload ?? null;
+    this.ddi = history.state?.ddi ?? null;
+    this.drilldownContext = history.state?.drilldownContext ?? null;
   }
 
   ngOnInit(): void {
     this.patientService.clearPatient();
-    this.facilitiesDisplay = this.summary.facilities.join(', ');
-    this.initializePageTracking();
-    this.updateMyFooter({ description: this.summary.indicatorName });
-    this.loadPageData();
+    const restoredFromStorage = this.initializePageTracking();
+    if (!restoredFromStorage) {
+      this.loadDrillDownData();
+    }
   }
 
   override ngOnDestroy(): void {
@@ -254,7 +144,7 @@ export class IndicatorDrilldownComponent
     super.ngOnDestroy();
   }
 
-  protected initializePageTracking(): void {
+  protected initializePageTracking(): boolean {
     const functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') || 'CMID';
     const componentKey = functionCode;
     const route = `/reporting/indicator-drilldown/${functionCode}`;
@@ -266,13 +156,29 @@ export class IndicatorDrilldownComponent
       componentKey,
     };
     const fromStorage = this.getOrInitializePill(pillParams);
+    let restored = false;
 
     if (fromStorage) {
       const storedData = this.getStoredData();
       if (storedData) {
-        this.activeTab = storedData.activeTab || 'encounters';
-        this.currentPage = storedData.currentPage || 1;
-        this.pageSize = storedData.pageSize || 7;
+        this.activeTab.set(storedData.activeTab || 'encounters');
+        this.currentPage.set(storedData.currentPage || 1);
+        this.pageSize.set(storedData.pageSize || 7);
+
+        if (storedData.payload) {
+          this.payload = storedData.payload;
+          this.ddi = storedData.ddi || null;
+          this.drilldownContext = storedData.drilldownContext || null;
+          this.drillDownResults.set(storedData.payload);
+          this.nonPatients.set(storedData.nonPatients || []);
+          this.encounterItems.set(storedData.encounterItems || []);
+          this.encounterLabels.set(storedData.encounterLabels || []);
+          if (storedData.summary) {
+            this.summary.set(storedData.summary);
+          }
+          this.updateMyFooter({ description: this.summary().indicatorName });
+          restored = true;
+        }
       }
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
     }
@@ -283,69 +189,186 @@ export class IndicatorDrilldownComponent
         this.router.navigate([this.getReturnRoute()]);
       }
     });
+
+    return restored;
   }
 
   protected getDataToStore(): IndicatorDrilldownStorageEntity {
     return {
-      activeTab: this.activeTab,
-      currentPage: this.currentPage,
-      pageSize: this.pageSize,
+      activeTab: this.activeTab(),
+      currentPage: this.currentPage(),
+      pageSize: this.pageSize(),
+      payload: this.payload,
+      ddi: this.ddi,
+      drilldownContext: this.drilldownContext,
+      summary: this.summary(),
+      encounterItems: this.encounterItems(),
+      encounterLabels: this.encounterLabels(),
+      nonPatients: this.nonPatients(),
     };
   }
 
   selectTab(tab: 'encounters' | 'nonPatient'): void {
-    this.activeTab = tab;
-    this.currentPage = 1;
-    this.sortField = '';
-    this.sortOrder = 1;
-    this.loadPageData();
+    this.activeTab.set(tab);
+    this.currentPage.set(1);
+    this.sortField.set('');
+    this.sortOrder.set(1);
   }
 
-  onOpenEncounter(encounter: DrilldownEncounter): void {
+  private autoSelectTab(): void {
+    if (this.hasEncounters()) {
+      this.activeTab.set('encounters');
+    } else if (this.hasNonPatients()) {
+      this.activeTab.set('nonPatient');
+    }
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onOpenEncounter(_encounter: SmarTrackCompileEncounterItem): void {
     // TODO: Navigate to encounter detail
-    console.log('Open encounter:', encounter);
+  }
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onOpenNonPatient(_nonPatient: { DisplayData: { DisplayText: string }[] }): void {
+    // TODO: Navigate to non-patient detail
   }
 
   exportToExcel(): void {
     // TODO: Implement export to excel
-    console.log('Export to excel');
   }
 
   copyAsText(): void {
     // TODO: Implement copy as text
-    console.log('Copy as text');
   }
 
   chooseIdTypes(): void {
     // TODO: Implement choose ID types modal
-    console.log('Choose ID types');
   }
 
   loadHelpDocument(): void {
-    // TODO: Implement help document loading
-    console.log('Load help document');
+     this.helpService.loadHelpDocument('Drilling_Down_to_Encounter_or_Non-patient_Data_profiles');
   }
 
   onPageChange(event: CustomEvent<SymplPaginationEvent>): void {
-    this.currentPage = event.detail.page;
-    this.pageSize = event.detail.pageSize;
+    this.currentPage.set(event.detail.page);
+    this.pageSize.set(event.detail.pageSize);
     this.loadPageData();
   }
 
-  onSortChange(event: SortEvent): void {
-    this.sortField = event.field;
-    this.sortOrder = event.order;
+  onCustomSort(event: SortEvent): void {
+    this.sortField.set(event.field);
+    this.sortOrder.set(event.order);
+    const colIndex = Number(event.field);
+    event.data.sort((a, b) => {
+      const valA = (a.DisplayData?.[colIndex]?.DisplayText || '').toLowerCase();
+      const valB = (b.DisplayData?.[colIndex]?.DisplayText || '').toLowerCase();
+      return event.order * valA.localeCompare(valB);
+    });
   }
 
-  // Simulates server-side pagination by slicing mock data
-  // TODO: Replace with actual API call that fetches data per page
+  private readonly profileTypeDisplayNames: Record<string, string> = {
+    [SmarTrackCompileProfileType.Provider]: 'Provider',
+    [SmarTrackCompileProfileType.ProviderGroup]: 'Provider group',
+    [SmarTrackCompileProfileType.Specialty]: 'Specialty',
+    [SmarTrackCompileProfileType.Service]: 'Service',
+    [SmarTrackCompileProfileType.Crosstab]: 'Crosstab',
+  };
+
+  private buildSummaryFromDdi(): void {
+    if (!this.ddi) return;
+
+    const indicatorName = this.ddi.EncIndicator?.Name || '';
+    const facilityName = this.ddi.EncFacility?.Name || '';
+    const profileType = this.ddi.ProfileType;
+    const profileDetails: DrilldownSummaryItem[] = [];
+
+    if (profileType && profileType !== SmarTrackCompileProfileType.Total) {
+      const label = this.profileTypeDisplayNames[profileType] || profileType;
+
+      if (profileType === SmarTrackCompileProfileType.Crosstab) {
+        const crosstabName = this.ddi.EncCrossTab?.CrossTabVar?.Name || this.ddi.EncCrossTab?.CrossTabDict?.Name || '';
+        profileDetails.push({ label, value: crosstabName });
+      } else {
+        profileDetails.push({ label, value: this.drilldownContext?.selectedDropdownLabel || '' });
+      }
+
+      if (this.drilldownContext?.defaultService) {
+        profileDetails.push({ label: 'Default service', value: this.drilldownContext.defaultService });
+      }
+      if (this.drilldownContext?.defaultSpecialty) {
+        profileDetails.push({ label: 'Default specialty', value: this.drilldownContext.defaultSpecialty });
+      }
+    }
+
+    this.summary.set({
+      indicatorName,
+      startMonth: this.ddi.StartDate || '',
+      endMonth: this.ddi.EndDate || '',
+      trend: this.ddi.ProfileType || '',
+      facilities: facilityName ? [facilityName] : [],
+      profileDetails,
+    });
+  }
+
+  private loadDrillDownData(): void {
+    if (!this.payload) {
+      return;
+    }
+
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.buildSummaryFromDdi();
+    this.drillDownResults.set(this.payload);
+    this.nonPatients.set(this.payload?.NonPatients || []);
+    this.updateMyFooter({ description: this.summary().indicatorName });
+    this.autoSelectTab();
+
+    if (this.payload?.Encounters?.length) {
+      this.loadEncounters(this.payload);
+    } else {
+      this.spinner.hide();
+    }
+  }
+
   private loadPageData(): void {
-    const start = (this.currentPage - 1) * this.pageSize;
-    const end = start + this.pageSize;
-    this.pagedEncounters = this.encounters.slice(start, end);
-    this.pagedNonPatients = this.nonPatients.slice(start, end);
-    this.totalEncounterPages = Math.ceil(this.encounters.length / this.pageSize);
-    this.totalNonPatientPages = Math.ceil(this.nonPatients.length / this.pageSize);
-    this.activeTotal = this.activeTab === 'encounters' ? this.encounters.length : this.nonPatients.length;
+    if (!this.ddi) {
+      return;
+    }
+
+   this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    const ddiWithPage: SmarTrackCompileDrillDownInput = {
+      ...this.ddi,
+      CurPage: this.currentPage(),
+      PageSize: this.pageSize(),
+    };
+
+    this.subSink.sink = this.drilldownService.getDrillDownResults(ddiWithPage).subscribe({
+      next: (result: SmarTrackCompileDrillDownResults) => {
+        this.payload = result;
+        this.drillDownResults.set(result);
+        this.nonPatients.set(result?.NonPatients || []);
+        if (result?.Encounters?.length) {
+          this.loadEncounters(result);
+        } else {
+          this.spinner.hide();
+        }
+      },
+      error: () => {
+        this.spinner.hide();
+      },
+    });
+  }
+
+  private loadEncounters(payload: SmarTrackCompileDrillDownResults): void {
+    this.subSink.sink = this.drilldownService.getEncounters({
+      objDD: payload,
+    }).subscribe({
+      next: (encounterResults: SmarTrackCompileDrillDownEncounterItems) => {
+        this.encounterItems.set(encounterResults?.EncounterItems || []);
+        this.encounterLabels.set(encounterResults?.Labels || []);
+        this.spinner.hide();
+      },
+      error: () => {
+        this.spinner.hide();
+      },
+    });
   }
 }

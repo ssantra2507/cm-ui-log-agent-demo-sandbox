@@ -1,3 +1,10 @@
+import {
+  SmarTrackCompileDrillDownInput,
+  SmarTrackCompileDrillDownResults,
+  SmarTrackCompileEncounterItem,
+  SmarTrackCompileLabels,
+  SmarTrackCompileNonPatient,
+} from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 
 export interface DrilldownEncounter {
@@ -20,16 +27,35 @@ export interface DrilldownNonPatient {
   homePhone: string;
 }
 
+export interface DrilldownSummaryItem {
+  label: string;
+  value: string;
+}
+
 export interface DrilldownSummary {
   indicatorName: string;
   startMonth: string;
   endMonth: string;
   trend: string;
   facilities: string[];
+  profileDetails: DrilldownSummaryItem[];
+}
+
+export interface DrilldownContext {
+  selectedDropdownLabel: string;
+  defaultService: string;
+  defaultSpecialty: string;
 }
 
 export interface IndicatorDrilldownStorageEntity extends PillEntity {
   activeTab: 'encounters' | 'nonPatient';
   currentPage: number;
   pageSize: number;
+  payload?: SmarTrackCompileDrillDownResults;
+  ddi?: SmarTrackCompileDrillDownInput;
+  drilldownContext?: DrilldownContext;
+  summary?: DrilldownSummary;
+  encounterItems?: SmarTrackCompileEncounterItem[];
+  encounterLabels?: SmarTrackCompileLabels[];
+  nonPatients?: SmarTrackCompileNonPatient[];
 }
