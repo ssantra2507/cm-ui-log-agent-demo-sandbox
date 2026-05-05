@@ -1,14 +1,14 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 
-<div class="d-flex flex-column fill-available">
-  <div class="flex-grow-1 d-flex flex-column">
+<div class="d-flex flex-column">
+  <div class="d-flex flex-column">
     <div class="container-fluid alloybody form-background ps-5">
       <div class="d-flex flex-column pt-4 pb-1 ps-2">
         <div class="page-title">{{ profileName() }}</div>
       </div>
     </div>
 
-    <div class="container-fluid fill-available alloybody form-background px-5">
+    <div class="container-fluid alloybody form-background px-5">
       <div class="page-wrapper">
         <div class="profile-header-bar pb-3 toolbar-with-help">
           <div class="action-buttons">
@@ -55,7 +55,7 @@
               [value]="rows()"
               styleClass="p-datatable-sm profile-table"
               [scrollable]="true"
-              [scrollHeight]="showDropdown() ? 'calc(100dvh - 275px)' : 'calc(100dvh - 240px)'"
+              [scrollHeight]="'flex'"
               [columnResizeMode]="'expand'"
               [customSort]="true"
               (onSort)="onSort($event)"
@@ -190,6 +190,32 @@
               </ng-template>
             </p-table>
         </div>
+        @if (profileComment() || showConfidentialityStatement()) {
+        <div class="profile-footer-section">
+          <hr class="profile-footer-divider" />
+          <div class="profile-note-block">
+            <label class="ControlLabel profile-note-header">Note:</label>
+            <div class="profile-note-content profile-note-editable">
+              <textarea
+                class="profile-note-textarea"
+                [value]="profileComment()"
+                (input)="onCommentChange($event)"
+                (blur)="onCommentBlur()"
+                rows="3"
+                placeholder="No comments entered"
+              ></textarea>
+            </div>
+          </div>
+          @if (showConfidentialityStatement()) {
+          <div class="profile-note-block">
+            <label class="ControlLabel profile-note-header">Confidentiality Statement:</label>
+            <div class="profile-note-content profile-note-disabled">
+              <p class="profile-note-text">{{ confidentialityStatement() }}</p>
+            </div>
+          </div>
+          }
+        </div>
+        }
       </div>
     </div>
   </div>
