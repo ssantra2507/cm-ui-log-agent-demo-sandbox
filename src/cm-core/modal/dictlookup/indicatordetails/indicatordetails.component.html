@@ -265,7 +265,7 @@
                           <div class="value">{{ indicatorIf?.Variable?.Name || '--' }}</div>
                           @if (indicatorIf?.CheckIfDataMissing || (indicatorIf?.UnlessCondition && !indicatorIf?.ConditionValues?.length)) {
                             <div class="condition-entry">Is Not Entered</div>
-                          } @else if (indicatorIf?.IsLike && !indicatorIf?.ConditionValues?.length) {
+                          } @else if ((indicatorIf?.IsLike || indicatorIf?.ConditionType === 'IsLike') && !indicatorIf?.ConditionValues?.length) {
                             <div class="condition-entry">Is Like</div>
                           } @else if (!indicatorIf?.ConditionValues?.length) {
                             <div class="condition-entry">Is Entered</div>
@@ -320,7 +320,7 @@
                 <div class="value">{{ indicatorIf?.Variable?.Name || '--' }}</div>
                 @if (indicatorIf?.CheckIfDataMissing || (indicatorIf?.UnlessCondition && !indicatorIf?.ConditionValues?.length)) {
                   <div class="condition-entry">Is Not Entered</div>
-                } @else if (indicatorIf?.IsLike && !indicatorIf?.ConditionValues?.length) {
+                } @else if ((indicatorIf?.IsLike || indicatorIf?.ConditionType === 'IsLike') && !indicatorIf?.ConditionValues?.length) {
                   <div class="condition-entry">Is Like</div>
                 } @else if (!indicatorIf?.ConditionValues?.length) {
                   <div class="condition-entry">Is Entered</div>
