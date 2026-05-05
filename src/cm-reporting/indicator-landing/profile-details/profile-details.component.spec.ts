@@ -201,17 +201,23 @@ describe('ProfileDetailsComponent', () => {
 
   describe('onPointClick', () => {
     const mockResult = { EncounterOIDs: [1, 2, 3], TotalCount: 3 } as any;
-    const mockDdi = { IndicatorOID: 100, PeriodIndex: 1 } as any;
+    const mockDdi = {
+      EncIndicator: { OID: 100, Name: 'Test Indicator', Code: 'TI' },
+      EncFacility: { OID: 200, Name: 'Test Facility', Code: '' },
+      StartDate: '2/2026',
+      EndDate: '2/2026',
+      ProfileType: 'Total',
+    } as any;
 
     beforeEach(() => {
       routerMock.navigate.calls.reset();
       component.functionCode = 'GIND' as any;
     });
 
-    it('should navigate to indicator-drilldown route with correct function code', () => {
+    it('should navigate to indicator-drilldown route with unique params from ddi', () => {
       component.onPointClick(mockResult, mockDdi);
       expect(routerMock.navigate).toHaveBeenCalledWith(
-        ['/reporting/indicator-drilldown/GIND'],
+        ['/reporting/indicator-drilldown/GIND/100/Total/22026-22026/0'],
         jasmine.objectContaining({ state: jasmine.any(Object) })
       );
     });
@@ -263,6 +269,31 @@ describe('ProfileDetailsComponent', () => {
       const navExtras = routerMock.navigate.calls.mostRecent().args[1];
       expect(navExtras.state.drilldownContext.defaultService).toBe('');
       expect(navExtras.state.drilldownContext.defaultSpecialty).toBe('');
+    });
+
+    it('should navigate to different routes for different indicators', () => {
+      const ddi1 = { ...mockDdi, EncIndicator: { OID: 100, Name: 'Ind1', Code: '' } };
+      const ddi2 = { ...mockDdi, EncIndicator: { OID: 200, Name: 'Ind2', Code: '' } };
+
+      component.onPointClick(mockResult, ddi1);
+      const route1 = routerMock.navigate.calls.mostRecent().args[0][0];
+
+      routerMock.navigate.calls.reset();
+      component.onPointClick(mockResult, ddi2);
+      const route2 = routerMock.navigate.calls.mostRecent().args[0][0];
+
+      expect(route1).not.toEqual(route2);
+    });
+
+    it('should navigate to same route for same drilldown params', () => {
+      component.onPointClick(mockResult, mockDdi);
+      const route1 = routerMock.navigate.calls.mostRecent().args[0][0];
+
+      routerMock.navigate.calls.reset();
+      component.onPointClick(mockResult, mockDdi);
+      const route2 = routerMock.navigate.calls.mostRecent().args[0][0];
+
+      expect(route1).toEqual(route2);
     });
   });
 });
