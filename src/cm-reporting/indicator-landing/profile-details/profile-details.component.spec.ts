@@ -198,4 +198,71 @@ describe('ProfileDetailsComponent', () => {
       expect(() => component.loadHelpDocument()).not.toThrow();
     });
   });
+
+  describe('onPointClick', () => {
+    const mockResult = { EncounterOIDs: [1, 2, 3], TotalCount: 3 } as any;
+    const mockDdi = { IndicatorOID: 100, PeriodIndex: 1 } as any;
+
+    beforeEach(() => {
+      routerMock.navigate.calls.reset();
+      component.functionCode = 'GIND' as any;
+    });
+
+    it('should navigate to indicator-drilldown route with correct function code', () => {
+      component.onPointClick(mockResult, mockDdi);
+      expect(routerMock.navigate).toHaveBeenCalledWith(
+        ['/reporting/indicator-drilldown/GIND'],
+        jasmine.objectContaining({ state: jasmine.any(Object) })
+      );
+    });
+
+    it('should pass payload and ddi in navigation state', () => {
+      component.onPointClick(mockResult, mockDdi);
+      const navExtras = routerMock.navigate.calls.mostRecent().args[1];
+      expect(navExtras.state.payload).toBe(mockResult);
+      expect(navExtras.state.ddi).toBe(mockDdi);
+    });
+
+    it('should include drilldownContext with selectedDropdownLabel from matching option', () => {
+      component.dropdownOptions.set([
+        { key: 'svc1', text: 'Service A' },
+        { key: 'svc2', text: 'Service B' },
+      ]);
+      component.selectedDropdownKey.set('svc2');
+
+      component.onPointClick(mockResult, mockDdi);
+      const navExtras = routerMock.navigate.calls.mostRecent().args[1];
+      expect(navExtras.state.drilldownContext.selectedDropdownLabel).toBe('Service B');
+    });
+
+    it('should set selectedDropdownLabel to empty string when no matching option', () => {
+      component.dropdownOptions.set([{ key: 'svc1', text: 'Service A' }]);
+      component.selectedDropdownKey.set('nonexistent');
+
+      component.onPointClick(mockResult, mockDdi);
+      const navExtras = routerMock.navigate.calls.mostRecent().args[1];
+      expect(navExtras.state.drilldownContext.selectedDropdownLabel).toBe('');
+    });
+
+    it('should include defaultService and defaultSpecialty from viewContext', () => {
+      component.viewContext.set({
+        defaultService: 'Cardiology',
+        defaultSpecialty: 'Heart Surgery',
+      } as any);
+
+      component.onPointClick(mockResult, mockDdi);
+      const navExtras = routerMock.navigate.calls.mostRecent().args[1];
+      expect(navExtras.state.drilldownContext.defaultService).toBe('Cardiology');
+      expect(navExtras.state.drilldownContext.defaultSpecialty).toBe('Heart Surgery');
+    });
+
+    it('should default defaultService and defaultSpecialty to empty string when viewContext is null', () => {
+      component.viewContext.set(null);
+
+      component.onPointClick(mockResult, mockDdi);
+      const navExtras = routerMock.navigate.calls.mostRecent().args[1];
+      expect(navExtras.state.drilldownContext.defaultService).toBe('');
+      expect(navExtras.state.drilldownContext.defaultSpecialty).toBe('');
+    });
+  });
 });
