@@ -41,9 +41,11 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { GetAddDocToListRequest } from 'projects/cm-midas-api/model/getAddDocToListRequest';
+import { MergeDocxToPdfRequest } from 'projects/cm-midas-api/model/mergeDocxToPdfRequest';
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import JSZip from 'jszip';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { ReporTrackReportParameter } from 'projects/cm-midas-api';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { LoaderComponent } from '../spinner/loader.component';
 import { UserpromptsComponent } from '../../userprompts/userprompts.component';
@@ -112,7 +114,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   @ViewChild('devExpressIframe') iFrame!: ElementRef<HTMLIFrameElement>;
   functionCode: string | null;
   downloadId: string | null;
-
+  outputOption: string | null;
+  private compileDataStorageKey: string | null;
+  selectionCriteria?: Array<ReporTrackReportParameter>;
   constructor(
     private cd: ChangeDetectorRef,
     public sanitizer: DomSanitizer,
@@ -184,7 +188,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     let patientOID;
     let encounterOID;
     let episodeOID;
-
+    let selectedPatients = [];
     this.route.queryParamMap
       .pipe(
         takeUntil(this.destroy$),
@@ -194,7 +198,30 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           patientOID = params.get('patientOID');
           encounterOID = params.get('encounterOID');
           episodeOID = params.get('episodeOID');
+          this.outputOption = params.get('outputOption');
           this.functionCode = functionCode;
+
+          // Support unique storageKey (from group compilation) or default key
+          this.compileDataStorageKey = params.get('storageKey') || 'document-compile-data';
+          const localStorageData = localStorage.getItem(this.compileDataStorageKey);
+          if (localStorageData) {
+              const compileData = JSON.parse(localStorageData);
+              // Verify the data matches current document
+              if (compileData.documentName === this.documentName) {
+                selectedPatients = compileData.selectedPatients || [];
+                // Restore other parameters if needed
+                if (!functionCode && compileData.functionCode) {
+                  functionCode = compileData.functionCode;
+                  this.functionCode = functionCode;
+                }
+                if (!this.outputOption && compileData.outputOption) {
+                  this.outputOption = compileData.outputOption;
+                }
+                if (!this.selectionCriteria && compileData.selectionCriteria) {
+                  this.selectionCriteria = compileData.selectionCriteria;
+                }
+            }
+          }
           return this.documentReport
             .getDocument({
               Name: this.documentName,
@@ -291,17 +318,26 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           if (val.Report.Message === '') {
             let userPrompts = promptItems;
             this.statusMessage = 'Report generation started...';
+
+            // If Functions array contains only one element, use its FunctionCode
+            let effectiveFunctionCode = this.functionCode;
+            if (val.Functions && val.Functions.length === 1 && !this.functionCode) {
+              effectiveFunctionCode = val.Functions[0].FunctionCode;
+            }
+
             return this.reporTrackService
               .apiReporTrackCompilePost({
                 FileName: this.documentName,
                 Report: val,
-                functionCode,
+                functionCode: effectiveFunctionCode,
                 patientOID,
                 encounterOID,
                 episodeOID,
                 sessionID,
                 userPrompts,
                 UserName: this.authenticationService.getUser()?.Name || '',
+                selectedPatients,
+                selectionCriteria: this.selectionCriteria
               })
               .pipe(
                 catchError(() => {
@@ -401,7 +437,16 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                       this.filePath = this.files[0];
                       this.numOfDocuments = response?.length;
                       if (response && response.length > 0) {
-                        if (!this.isDocTypeWordDocument) {
+                        // If output option is 'pdf', show document selection popup
+                        if (this.outputOption === 'pdf') {
+                          this.loading = false;
+                          this.spinner.hide();
+                          this.openDocumentListPopup(
+                            'Select documents to download as PDF',
+                            'Download selected documents',
+                            'download'
+                          );
+                        } else if (!this.isDocTypeWordDocument) {
                           this.loading = false;
                           this.spinner.hide();
                           this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
@@ -491,6 +536,26 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     if (this.progressAnimationHandle) {
       cancelAnimationFrame(this.progressAnimationHandle);
       this.progressAnimationHandle = null;
+    }
+    // Clean up localStorage on component destroy
+    this.cleanupDocumentCompileData();
+  }
+
+  /**
+   * Clean up document compile data from localStorage
+   */
+  private cleanupDocumentCompileData(): void {
+    const key = this.compileDataStorageKey || 'document-compile-data';
+    const localStorageData = localStorage.getItem(key);
+    if (localStorageData) {
+      try {
+        const compileData = JSON.parse(localStorageData);
+        if (compileData.documentName === this.documentName) {
+          localStorage.removeItem(key);
+        }
+      } catch (error) {
+        console.error('Failed to parse document compile data during cleanup:', error);
+      }
     }
   }
 
@@ -795,9 +860,13 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         },
       });
 
+      // Track if download was initiated
+      let downloadInitiated = false;
+
       // EVENT WHEN USER SUBMITS SELECTED DOCUMENTS
       this.popupRef.content.submitClicked.subscribe((selectedRows: number[]) => {
         this.DocsToAdd = selectedRows;
+        downloadInitiated = true;
 
         if (action === 'add') {
           this.addSelectedDocumentToList();
@@ -809,6 +878,15 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           }
         }
       });
+
+      // If output option is pdf, close window only when modal is hidden WITHOUT download (cancel button clicked)
+      if (this.outputOption === 'pdf') {
+        this.popupRef.onHidden.subscribe(() => {
+          if (!downloadInitiated) {
+            window.close();
+          }
+        });
+      }
     });
   }
   saveEditedDocument() {
@@ -920,6 +998,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     return this.documentViewerService.downloadDocumentViewer(filePath);
   }
 
+  private buildFileName(extension: string): string {
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    return `${this.documentName}_${timestamp}.${extension}`;
+  }
+
   // single document download
   downloadSelectedDocx(filePath: string, fileName: string): Promise<void> {
     return new Promise((resolve, reject) => {
@@ -935,20 +1018,74 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
 
   // sequential multiple downloads
   async downloadMultipleDocsSequential(docAdd, mode) {
-    if (mode === 'select') {
-      for (let index = 0; index < docAdd.length; index++) {
-        const docNumber = docAdd[index];
-        const fileNumber = docNumber - 1;
-        const filePath = this.files[fileNumber];
-        const fileName = `${this.documentName}_${index + 1}.docx`;
-        await this.downloadSelectedDocx(filePath, fileName); // ✅ waits before next
+    // For PDF output option, collect all file paths and merge into a single PDF
+    if (this.outputOption === 'pdf') {
+      const filePaths: string[] = [];
+
+      if (mode === 'select') {
+        // Collect file paths for selected documents
+        for (const docNumber of docAdd) {
+          const fileNumber = docNumber - 1;
+          if (fileNumber >= 0 && fileNumber < this.files.length) {
+            filePaths.push(this.files[fileNumber]);
+          }
+        }
+      } else {
+        // Collect all file paths
+        filePaths.push(...docAdd);
       }
+
+      // Download merged PDF with all selected documents
+      await this.downloadMergedPdf(filePaths);
     } else {
-      for (let index = 0; index < docAdd.length; index++) {
-        const fileName = `${this.documentName}_${index + 1}.docx`;
-        await this.downloadSelectedDocx(docAdd[index], fileName); // ✅ waits before next
+      // Original DOCX download logic
+      if (mode === 'select') {
+        for (let index = 0; index < docAdd.length; index++) {
+          const docNumber = docAdd[index];
+          const fileNumber = docNumber - 1;
+          const filePath = this.files[fileNumber];
+          const fileName = `${this.documentName}_${index + 1}.docx`;
+          await this.downloadSelectedDocx(filePath, fileName); // ✅ waits before next
+        }
+      } else {
+        for (let index = 0; index < docAdd.length; index++) {
+          const fileName = `${this.documentName}_${index + 1}.docx`;
+          await this.downloadSelectedDocx(docAdd[index], fileName); // ✅ waits before next
+        }
       }
     }
+  }
+
+  // Download merged PDF from multiple file paths
+  private downloadMergedPdf(filePaths: string[]): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+
+      const request: MergeDocxToPdfRequest = {
+        FilePaths: filePaths,
+        OutputFileName: this.documentName,
+        JobId: this.jobID,
+      };
+
+      this.reporTrackService.apiReporTrackMergedocxtopdfPost(request).subscribe({
+        next: (blob) => {
+          saveAs(blob, `${this.buildFileName('pdf')}`);
+          this.spinner.hide();
+          if (this.downloadId && typeof BroadcastChannel !== 'undefined') {
+            const channel = new BroadcastChannel(this.downloadId);
+            channel.postMessage('success');
+            channel.close();
+          }
+          window.close();
+          resolve();
+        },
+        error: (err) => {
+          this.spinner.hide();
+          this.toastService.ErrorToast('Failed to download PDF documents. Please try again.');
+          reject(err);
+        },
+      });
+    });
   }
 
   addSelectedDocumentToList() {

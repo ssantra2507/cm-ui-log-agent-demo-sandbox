@@ -289,7 +289,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     setTimeout(() => {
       const scrollBar = document.querySelector('.userfields-tab-overflow');
       scrollBar?.setAttribute('style', 'overflow: auto');
-    }, 500);
+    }, 0);
   }
 
   ngOnChanges(changes: SimpleChanges) {
@@ -681,7 +681,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           this.finishLoading();
         }
         this.userFieldsTabSelected();
-      }, 500);
+      }, 0);
     });
   }
   /**

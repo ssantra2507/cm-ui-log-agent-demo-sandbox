@@ -46,7 +46,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { HelpService } from 'src/cm-help/service/help.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DisplayGraphStorageEntity } from 'src/cm-model/indicatorStorageEntity';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { SidebarCommentsService, SelectedSidebarItem } from 'src/cm-services/app/sidebar-comments.service';
 import { GraphDataTransformationService } from 'src/cm-services/app/graph-data-transformation.service';
 import { GraphAxisConfigurationService } from 'src/cm-services/app/graph-axis-configuration.service';
 import { GraphNavigationService } from 'src/cm-services/app/graph-navigation.service';
@@ -307,6 +307,20 @@ export class DisplayGraphComponent
     this.subSink.sink = this.dashboardService.graphPayload$.subscribe((payload) => {
       this.graphPayload = payload;
       this.updateDetailProperties(payload);
+
+      // Set default chart type to 'bar' for new crosstab/provider graphs
+      if (payload && !payload.chartType) {
+        const currentRoute = this.router.url;
+        const isCrosstabRoute = currentRoute.includes('display-graph-crosstab');
+        const isProviderRoute = currentRoute.includes('display-graph-provider');
+
+        if (isCrosstabRoute || isProviderRoute) {
+          this.graphPayload = {
+            ...payload,
+            chartType: 'bar',
+          };
+        }
+      }
     });
   }
 
@@ -342,9 +356,7 @@ export class DisplayGraphComponent
     this.initializePageTracking();
     this.initializeAxisConfiguration();
 
-    this.sidebarService.setCrossTabSidebarStatus(false);
-    this.showCrossTabSidebar.set(false);
-
+    // Don't force close sidebar on init - let restoration handle it
     this.subSink.sink = this.sidebarService.getCrossTabSidebarStatus().subscribe((status) => {
       this.showCrossTabSidebar.set(status);
     });
@@ -365,20 +377,63 @@ export class DisplayGraphComponent
     });
 
     this.subSink.sink = this.sidebarService.crosstabApplied$.subscribe((data) => {
-      if (this.isCrosstabGraph || this.isProviderGraph) {
+      if (!data || !data.indicator || !data.selectedItems) {
         return;
       }
 
-      if (data && data.indicator && data.selectedItems) {
-        this.navigationService.applySelectionFromSidebar(
-          'crosstab',
-          data,
-          this.options,
-          this.functionCode,
-          () => this.getDataToStore(),
-          this.showCrossTabSidebar
-        );
+      if (this.isCrosstabGraph || this.isProviderGraph) {
+        // Update current page with new data
+        const hasApiResponses = data.apiResponses && Array.isArray(data.apiResponses) && data.apiResponses.length > 0;
+        if (hasApiResponses) {
+          this.rawIndicatorData = data.apiResponses as SmarTrackCompileGINDIndicator[];
+          this.indData = undefined;
+          this.chartData = undefined;
+          this.cachedDataSource = undefined;
+
+          // Update options with new selection
+          const selectedItems = data.selectedItems;
+          const varData = data.indicator.CrossTabVar;
+
+          // Update BOTH graphPayload and options to ensure getData() doesn't overwrite our changes
+          const newOptions = {
+            ...this.options,
+            CrossTab: {
+              CrossTabVar: {
+                OID: varData?.OID || 0,
+                Name: varData?.Name || '',
+                Code: varData?.Code || '',
+              },
+              CrossTabType: 'DICT',
+              CrossTabEntries: selectedItems.map((item: SelectedSidebarItem) => ({
+                CrossTabDictEntry: {
+                  OID: item.OID || 0,
+                  Name: item.Value,
+                  Code: item.Value,
+                },
+              })),
+              CrossTabCount: selectedItems.length.toString(),
+            },
+            Facilities: {
+              Facilities: selectedItems.map((item: SelectedSidebarItem) => ({
+                OID: item.OID || 0,
+                Name: `${item.Value} (${item.Count})`,
+                Code: item.Value,
+              })),
+              AllFacilities: false,
+            },
+            allFacilitiesSelected: false,
+          };
+
+          this.options = newOptions;
+          this.graphPayload = newOptions;
+
+          this.saveDataToSessionStorage();
+          this.getData();
+        }
+        return;
       }
+
+      this.navigationService.applySelectionFromSidebar('crosstab', data, this.options, this.functionCode);
     });
 
     this.subSink.sink = this.sidebarService.providerApplied$.subscribe((data) => {
@@ -387,14 +442,7 @@ export class DisplayGraphComponent
       }
 
       if (data && data.indicator && data.selectedItems) {
-        this.navigationService.applySelectionFromSidebar(
-          'provider',
-          data,
-          this.options,
-          this.functionCode,
-          () => this.getDataToStore(),
-          this.showCrossTabSidebar
-        );
+        this.navigationService.applySelectionFromSidebar('provider', data, this.options, this.functionCode);
       }
     });
     this.fetchFiscalYearStartMonth();
@@ -449,12 +497,80 @@ export class DisplayGraphComponent
     chartInstance.render();
   }
 
+  /**
+   * Restore sidebar state when switching back to this pill
+   */
+  private restoreSidebarState(): void {
+    const stored = this.getStoredData();
+    const sidebarState = stored?.sidebarState;
+
+    // Early exit if no valid state to restore
+    if (
+      !sidebarState?.wasSidebarOpen ||
+      !sidebarState.crossTabDetails ||
+      this.isCrosstabGraph ||
+      this.isProviderGraph
+    ) {
+      return;
+    }
+
+    // Restore crosstab details and checked count
+    const details = sidebarState.crossTabDetails as Record<string, unknown>;
+    this.sidebarService.setCrossTabDetails({
+      crossTabs: Array.isArray(details.crossTabs) ? [...details.crossTabs] : [],
+      profileOID: details.profileOID as number,
+      profileName: details.profileName as string,
+      checkedCount: details.checkedCount as number,
+      formValues: details.formValues ? { ...(details.formValues as Record<string, unknown>) } : undefined,
+      componentState: details.componentState ? { ...(details.componentState as Record<string, unknown>) } : undefined,
+      startDate: details.startDate as string,
+      endDate: details.endDate as string,
+      trend: details.trend as string,
+    });
+
+    if (typeof sidebarState.checkedCount === 'number') {
+      this.sidebarService.crossTabCheckedCount.set(sidebarState.checkedCount);
+    }
+
+    // Open the sidebar
+    setTimeout(() => {
+      this.sidebarService.setCrossTabSidebarStatus(true);
+      this.showCrossTabSidebar.set(true);
+      this.cd.detectChanges();
+    }, 200);
+  }
+
   protected getDataToStore(): DisplayGraphStorageEntity {
+    // Get fresh component state from the crosstab-sidebar if it exists
+    let componentState: Record<string, unknown> | undefined;
+    if (this.crosstabSidebar) {
+      componentState = this.crosstabSidebar.getStateForStorage();
+    }
+
+    // Get current crossTab details from service
+    const currentCrossTabDetails = this.sidebarService.crossTabDetails.getValue();
+
+    // Merge component state into crossTabDetails for storage
+    const crossTabDetailsWithState = currentCrossTabDetails
+      ? {
+          ...currentCrossTabDetails,
+          componentState: componentState || currentCrossTabDetails.componentState,
+        }
+      : null;
+
+    // Capture current sidebar state
+    const sidebarState = {
+      wasSidebarOpen: this.showCrossTabSidebar(),
+      crossTabDetails: crossTabDetailsWithState,
+      checkedCount: this.sidebarService.crossTabCheckedCount(),
+    };
+
     return {
       Title: this.title,
       graphPrimaryTitle: this.graphPrimaryTitle,
       graphPrimaryTitleColor: this.graphPrimaryTitleColor,
       graphPrimaryTitleFont: this.graphPrimaryTitleFont,
+      sidebarState, // Add sidebar state to storage
       graphSecondaryTitle: this.graphSecondaryTitle,
       graphSecondaryTitleColor: this.graphSecondaryTitleColor,
       graphSecondaryTitleFont: this.graphSecondaryTitleFont,
@@ -588,8 +704,19 @@ export class DisplayGraphComponent
       const stored = this.getStoredData();
       if (stored) {
         this.assignDataFromStorage(stored);
+        // Restore sidebar state after data is loaded
+        setTimeout(() => {
+          this.restoreSidebarState();
+        }, 100);
       }
     } else {
+      // First time opening this pill - set default chart type to 'bar' for crosstab/provider graphs
+      if ((isCrosstabRoute || isProviderRoute) && this.graphPayload) {
+        this.graphPayload = {
+          ...this.graphPayload,
+          chartType: 'bar',
+        };
+      }
       if (this.graphPayload?.includeLegend !== undefined) {
         this.includeLegendToggle = this.graphPayload.includeLegend;
       }
@@ -601,26 +728,61 @@ export class DisplayGraphComponent
       }
     });
 
-    this.subSink.sink = this.openItemsService.notifyPillEvent.subscribe(() => {
-      this.sidebarService.requestCloseCrossTabSidebar();
-      this.sidebarService.setCrossTabSidebarStatus(false);
-      this.sidebarService.setCrossTabDetails(null);
-      this.sidebarService.crossTabCheckedCount.set(0);
-      this.showCrossTabSidebar.set(false);
+    // Handle pill switching - save/restore sidebar state
+    this.subSink.sink = this.openItemsService.notifyPillEvent.subscribe((event) => {
+      if (event?.id === this.footerItemIndex) {
+        setTimeout(() => {
+          this.restoreSidebarState();
+        }, 150);
+      } else if (event?.id && event.id !== this.footerItemIndex) {
+        this.saveDataToSessionStorage();
+        this.sidebarService.setCrossTabSidebarStatus(false);
+        this.sidebarService.setCrossTabDetails(null);
+        this.sidebarService.crossTabCheckedCount.set(0);
+      }
     });
-    if (this.isCrosstabGraph || this.isProviderGraph) {
-      this.sidebarService.requestCloseCrossTabSidebar();
-      this.sidebarService.setCrossTabSidebarStatus(false);
-      this.showCrossTabSidebar.set(false);
-    }
+
+    this.sidebarService.setCrossTabSidebarStatus(false);
+    this.showCrossTabSidebar.set(false);
 
     if (!this.graphPrimaryTitle) {
-      this.graphTitle = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
-      this.graphPrimaryTitle = this.graphTitle;
+      // Build titles for crosstab/provider graphs with separate lines
+      if (this.isCrosstabGraph || this.isProviderGraph) {
+        let indicatorName = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
+        indicatorName = indicatorName.split(' (')[0];
+        this.graphPrimaryTitle = indicatorName;
+
+        let facilityName = 'All Facilities';
+        const fullIndicatorName = this.graphPayload.Indicators[0]?.Name || '';
+        const match = fullIndicatorName.match(/\(([^)]+)\)$/); // Extract text in last parentheses
+        if (match) {
+          facilityName = match[1];
+        } else if (this.graphPayload.allFacilitiesSelected) {
+          facilityName = 'All Facilities';
+        }
+        this.graphSecondaryTitle = facilityName;
+
+        const varName = this.graphPayload.CrossTab?.CrossTabVar?.Name || '';
+        this.graphTertiaryTitle = varName;
+
+        this.graphTitle = indicatorName;
+      } else {
+        this.graphTitle = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
+        this.graphPrimaryTitle = this.graphTitle;
+      }
+    }
+
+    // Update footer with pill name format: "indicator name - crosstab/provider value"
+    let footerDescription = this.graphPrimaryTitle || this.graphTitle || 'Graph';
+    if (this.isCrosstabGraph || this.isProviderGraph) {
+      const varName = this.graphPayload.CrossTab?.CrossTabVar?.Name || '';
+      if (varName) {
+        footerDescription = `${this.graphPrimaryTitle} - ${varName}`;
+      }
     }
 
     this.updateMyFooter({
-      description: this.graphPrimaryTitle || this.graphTitle || 'Graph',
+      description: footerDescription,
     });
   }
 
@@ -721,7 +883,6 @@ export class DisplayGraphComponent
   }
 
   onSeriesClick(e: SeriesClickEvent): void {
-    // Skip if onPointClick already handled this click (bar, line, scatter, etc.)
     if (this.pointClickHandled) {
       this.pointClickHandled = false;
       return;
@@ -759,16 +920,29 @@ export class DisplayGraphComponent
     const stored = this.getStoredData();
     if (stored?.shouldAutoOpenSidebar) {
       const storageKey = `OpenItems|${this.footerItemIndex}`;
-      const updatedStorage: DisplayGraphStorageEntity = {
-        ...stored,
-        shouldAutoOpenSidebar: false,
-      };
-      sessionStorage.setItem(storageKey, JSON.stringify(updatedStorage));
 
       const graphType = this.isCrosstabGraph ? 'crosstab' : this.isProviderGraph ? 'provider' : null;
 
       if (graphType) {
+        // Open sidebar for crosstab/provider graphs
         this.navigationService.openGraphView(graphType, this.rawIndicatorData, this.options, this.facilities, this.cdr);
+
+        // Save state with sidebar open after auto-opening
+        setTimeout(() => {
+          const currentState = this.getDataToStore();
+          const updatedStorage: DisplayGraphStorageEntity = {
+            ...currentState,
+            shouldAutoOpenSidebar: false,
+          };
+          sessionStorage.setItem(storageKey, JSON.stringify(updatedStorage));
+        }, 300);
+      } else {
+        // For regular graphs, just clear the flag without opening sidebar
+        const updatedStorage: DisplayGraphStorageEntity = {
+          ...stored,
+          shouldAutoOpenSidebar: false,
+        };
+        sessionStorage.setItem(storageKey, JSON.stringify(updatedStorage));
       }
     }
   }
@@ -929,23 +1103,16 @@ export class DisplayGraphComponent
         this.pendingSpinnerHide = true;
       } else if (this.rawIndicatorData?.length) {
         let transformedData: unknown[];
-        if (this.isPieChart) {
-          transformedData = this.dataTransformService.buildPieChartData(
-            this.rawIndicatorData,
-            this.options,
-            this.shouldAggregate
-          );
-        } else {
-          const transformed = this.dataTransformService.buildCommonChartData(
-            this.rawIndicatorData,
-            this.options,
-            this.fiscalYearStartMonth,
-            this.shouldAggregate,
-            this.hasComparisonYear
-          );
-          this.graphYears = transformed.graphYears;
-          transformedData = transformed.data;
-        }
+        // All charts (including pie) use common chart data format (template expects label + val{OID} fields)
+        const transformed = this.dataTransformService.buildCommonChartData(
+          this.rawIndicatorData,
+          this.options,
+          this.fiscalYearStartMonth,
+          this.shouldAggregate,
+          this.hasComparisonYear
+        );
+        this.graphYears = transformed.graphYears;
+        transformedData = transformed.data;
 
         this.indData = transformedData;
         this.cachedDataSource = new DataSource({
@@ -962,19 +1129,16 @@ export class DisplayGraphComponent
                 this.dashboardServiceApi.getIndicatorGraphData(this.options, this.options?.predefinedPeriod).pipe(
                   map((results) => {
                     this.rawIndicatorData = results;
-                    if (this.isPieChart) {
-                      return this.dataTransformService.buildPieChartData(results, this.options, this.shouldAggregate);
-                    } else {
-                      const transformed = this.dataTransformService.buildCommonChartData(
-                        results,
-                        this.options,
-                        this.fiscalYearStartMonth,
-                        this.shouldAggregate,
-                        this.hasComparisonYear
-                      );
-                      this.graphYears = transformed.graphYears;
-                      return transformed.data;
-                    }
+                    // All charts (including pie) use common chart data format (template expects label + val{OID} fields)
+                    const transformed = this.dataTransformService.buildCommonChartData(
+                      results,
+                      this.options,
+                      this.fiscalYearStartMonth,
+                      this.shouldAggregate,
+                      this.hasComparisonYear
+                    );
+                    this.graphYears = transformed.graphYears;
+                    return transformed.data;
                   }),
                   tap((results) => {
                     this.indData = results;
@@ -1025,7 +1189,7 @@ export class DisplayGraphComponent
   }
 
   public get facilities(): DictTerm[] {
-    return this.options?.Facilities.Facilities;
+    return this.options?.Facilities?.Facilities || [];
   }
 
   public get chartType(): string {
@@ -1229,12 +1393,12 @@ export class DisplayGraphComponent
   }
 
   isChartTypeDisabled(key: string): boolean {
+    const facilityCount = this.facilities?.length || 0;
     return this.graphRenderingService.isChartTypeDisabled(
       key,
-      this.isCrosstabGraph,
-      this.isProviderGraph,
       this.hasComparisonYear,
-      this.indicators?.length || 0
+      this.indicators?.length || 0,
+      facilityCount
     );
   }
 
@@ -1284,13 +1448,21 @@ export class DisplayGraphComponent
     }
 
     this.saveDataToSessionStorage();
-    // Note: CD will be triggered by createAndLoadDataSource() at line 1250
   }
 
   private loadChartDataSource(): void {
     let data: unknown[];
     if (this.isPieChart) {
-      data = this.dataTransformService.buildPieChartData(this.rawIndicatorData, this.options, this.shouldAggregate);
+      // Pie charts use common chart data format (template expects label + val{OID} fields)
+      const transformed = this.dataTransformService.buildCommonChartData(
+        this.rawIndicatorData,
+        this.options,
+        this.fiscalYearStartMonth,
+        this.shouldAggregate,
+        this.hasComparisonYear
+      );
+      this.graphYears = transformed.graphYears;
+      data = transformed.data;
       this.chartData = data;
     } else {
       const transformed = this.dataTransformService.buildCommonChartData(

@@ -58,10 +58,18 @@ label {
 }
 
 .condition-label {
-  width: 72px;
+  min-width: 140px;
   text-align: right;
   padding-right: 0.5rem;
-  flex-shrink: 0; /* prevents label from shrinking */
+  flex-shrink: 0;
+}
+
+.condition-entry {
+  padding-left: 30px;
+}
+
+.condition-operator {
+  color: var(--alloy-alias-color-status-success-strong, green);
 }
 
 /* Rate Tabs Styling - using sympl-tabs component */

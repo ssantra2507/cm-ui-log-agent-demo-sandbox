@@ -22,6 +22,7 @@ import { LoaderComponent } from '../spinner/loader.component';
 const STORAGE_KEY = 'report-compile-data';
 
 const OUTPUT_EXTENSION_MAP: Record<string, string> = {
+  gen: 'pdf',
   excel: 'xlsx',
   text: 'txt',
   pdf: 'pdf',
@@ -72,12 +73,14 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
       this.userId = params.get('userId') || '';
       this.reportName = params.get('name') || 'Report';
 
-      const stored = localStorage.getItem(STORAGE_KEY);
+      const dynamicKey = params.get('storageKey');
+      const key = dynamicKey || STORAGE_KEY;
+      const stored = localStorage.getItem(key);
       if (!stored) {
         this.showError('Missing compilation data. Please try again.');
         return;
       }
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(key);
 
       const compileData = JSON.parse(stored);
       this.startCompilation(compileData);
@@ -189,7 +192,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
 
         const filePath = filePaths[0];
 
-        if (this.output === 'standard') {
+        if (this.output === 'standard' || this.output === 'gen') {
           this.openPdfViewer(filePath);
         } else {
           const extension = OUTPUT_EXTENSION_MAP[this.output] || 'pdf';

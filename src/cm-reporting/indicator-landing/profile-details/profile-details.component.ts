@@ -14,6 +14,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import {
+  IndicatorProfiles,
   IndicatorProfileService,
   MidasFunctions,
   SmarTrackCompileCompileResults,
@@ -121,10 +122,7 @@ export class ProfileDetailsComponent
   private readonly spinnerOpts = { color: 'var(--alloy-alias-color-graphic-brand)' };
   private readonly excludedDrillDownColumns = new Set(['PERIOD TOTAL', 'BENCH MARK', 'SERVICE', 'SPECIALTY']);
 
-  indicatorMenuItems = [
-    { text: 'Indicator details', icon: 'si-info-square', key: 'IndicatorDetails' },
-    { text: 'View graph', icon: 'si-bar-chart-3', key: 'ViewGraph' },
-  ];
+  indicatorMenuItems: Array<{ text: string; icon: string; key: string }> = [];
 
   constructor(
     authenticationService: AuthenticationService,
@@ -240,6 +238,12 @@ export class ProfileDetailsComponent
       this.spinner.hide();
     }
 
+    this.indicatorMenuItems = [
+      { text: 'Indicator details', icon: 'si-info-square', key: 'IndicatorDetails' },
+      ...(this.payload?.ProfileType === 'Total'
+        ? [{ text: 'View graph', icon: 'si-bar-chart-3', key: 'ViewGraph' }]
+        : []),
+    ];
     // Update footer after restore so description is available
     this.updateMyFooter({ description: this.payload?.Profile?.Name || '' });
   }
@@ -257,6 +261,7 @@ export class ProfileDetailsComponent
     this.selectedCell.set(null);
     this.sortField.set('');
     this.sortOrder.set(null);
+    this.lastAppliedSort = null;
     this.dataLoaded.set(false);
     this.showBenchMark.set(false);
   }
@@ -297,7 +302,22 @@ export class ProfileDetailsComponent
         this.spinner.hide();
       },
     });
+
+    this.subSink.sink = this.indicatorService.indicatorProfileDefnGet(this.payload.Profile.OID, false).subscribe({
+      next: (IndProfiles: IndicatorProfiles) => {
+        if (!IndProfiles) return;
+        this.viewContext.update((ctx) => ({
+          ...ctx,
+          IndicatorProfiles: IndProfiles,
+        }));
+        if (IndProfiles.ShowConfidentialityStatement) {
+          this.getConfidentialityStatement();
+        }
+      },
+    });
   }
+
+  getConfidentialityStatement() {}
 
   onDropdownSelect(selectedKey: string): void {
     const oid = Number(selectedKey);
@@ -446,15 +466,19 @@ export class ProfileDetailsComponent
   }
 
   private calculateGroupRowSpans(rows: ProfileTableRow[]): void {
-    for (let i = 0; i < rows.length; i++) {
+    let i = 0;
+    while (i < rows.length) {
       const row = rows[i];
-      if (!row.isFirstInGroup) continue;
+      if (row.isSpacer || row.isSubHeading || row.isCrossTabChild || !row.indicator) {
+        i++;
+        continue;
+      }
 
       let span = 1;
       for (let j = i + 1; j < rows.length; j++) {
         const next = rows[j];
-        if (next.isSubHeading || next.isFirstInGroup || next.isCrossTabChild) break;
-        if (next.indicator === row.indicator) {
+        if (next.isSpacer || next.isSubHeading || next.isCrossTabChild) break;
+        if (next.indicator === row.indicator && next.indicatorOID === row.indicatorOID) {
           span++;
           next.isSpannedByParent = true;
         } else {
@@ -462,6 +486,7 @@ export class ProfileDetailsComponent
         }
       }
       row.groupRowSpan = span;
+      i += span;
     }
   }
 
@@ -497,32 +522,156 @@ export class ProfileDetailsComponent
     }
   }
 
+  private lastAppliedSort: { field: string; order: number } | null = null;
+
   onSort(event: { field: string; order: number }): void {
+    if (this.lastAppliedSort?.field === event.field && this.lastAppliedSort?.order === event.order) {
+      return;
+    }
+    this.lastAppliedSort = { field: event.field, order: event.order };
+
     this.sortField.set(event.field);
     this.sortOrder.set(event.order);
 
-    this.rows.update((currentRows): ProfileTableRow[] =>
-      [...currentRows].sort((a, b) => {
-        // Keep spacers/subheadings in place — don't sort them
-        if (a.isSubHeading || a.isSpacer || b.isSubHeading || b.isSpacer) return 0;
+    const field = event.field;
+    const order = event.order;
+    const rows = this.rows();
 
-        const valA =
-          event.field === 'indicator'
-            ? a.indicator
-            : (event.field === 'facility' ? a.facility : a.values[event.field]) || '';
-        const valB =
-          event.field === 'indicator'
-            ? b.indicator
-            : (event.field === 'facility' ? b.facility : b.values[event.field]) || '';
+    let sorted: ProfileTableRow[];
+
+    if (field === 'facility') {
+      sorted = this.sortFacilitiesWithinIndicators(rows, order);
+    } else {
+      const groups = this.buildSortGroups(rows);
+
+      groups.sort((a, b) => {
+        if (!a.parentRow || !b.parentRow) return 0;
+
+        const valA = field === 'indicator' ? a.parentRow.indicator
+          : (a.parentRow.values[field] || '');
+        const valB = field === 'indicator' ? b.parentRow.indicator
+          : (b.parentRow.values[field] || '');
 
         const numA = Number(valA);
         const numB = Number(valB);
-        const isNumeric = !isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '';
+        const cmp = (!isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '')
+          ? numA - numB : valA.localeCompare(valB);
+        return cmp * order;
+      });
 
-        const result = isNumeric ? numA - numB : valA.localeCompare(valB);
-        return result * event.order;
-      })
-    );
+      sorted = groups.flatMap((g) => g.rows);
+    }
+
+    const flatRows = sorted.map((r) => ({
+      ...r,
+      groupRowSpan: 0,
+      isSpannedByParent: false,
+      isFirstFacilityInBlock: false,
+      isFirstCrossTabChild: false,
+      facilityRowSpan: 0,
+      showFacilityName: false,
+    }));
+    this.calculateGroupRowSpans(flatRows);
+    this.calculateFacilityRowSpans(flatRows);
+
+    setTimeout(() => {
+      this.rows.set(flatRows);
+      this.saveDataToSessionStorage();
+    });
+  }
+
+  private sortFacilitiesWithinIndicators(rows: ProfileTableRow[], order: number): ProfileTableRow[] {
+    const result: ProfileTableRow[] = [];
+    let i = 0;
+
+    while (i < rows.length) {
+      const row = rows[i];
+
+      if (row.isSpacer || row.isSubHeading) {
+        result.push(row);
+        i++;
+        continue;
+      }
+
+      const parentOID = row.indicatorOID;
+      const indicatorRows: ProfileTableRow[] = [row];
+      for (let j = i + 1; j < rows.length; j++) {
+        const next = rows[j];
+        if (next.isSpacer || next.isSubHeading) break;
+        if (parentOID && next.indicatorOID === parentOID) {
+          indicatorRows.push(next);
+        } else {
+          break;
+        }
+      }
+
+      const facilityGroups: { facility: string; rows: ProfileTableRow[] }[] = [];
+      let currentFG: { facility: string; rows: ProfileTableRow[] } | null = null;
+
+      for (const r of indicatorRows) {
+        if (!r.isCrossTabChild) {
+          currentFG = { facility: r.facility || '', rows: [r] };
+          facilityGroups.push(currentFG);
+        } else if (currentFG) {
+          currentFG.rows.push(r);
+        } else {
+          result.push(r);
+        }
+      }
+
+      if (facilityGroups.length > 1) {
+        facilityGroups.sort((a, b) => a.facility.localeCompare(b.facility) * order);
+      }
+
+      for (const fg of facilityGroups) {
+        result.push(...fg.rows);
+      }
+
+      i += indicatorRows.length;
+    }
+
+    return result;
+  }
+
+  private buildSortGroups(
+    rows: ProfileTableRow[]
+  ): { rows: ProfileTableRow[]; parentRow: ProfileTableRow | null }[] {
+    const groups: { rows: ProfileTableRow[]; parentRow: ProfileTableRow | null }[] = [];
+    let prefixBuffer: ProfileTableRow[] = [];
+    let currentGroup: ProfileTableRow[] = [];
+    let parentRow: ProfileTableRow | null = null;
+
+    for (const row of rows) {
+      if (row.isSubHeading) {
+        if (parentRow) {
+          groups.push({ rows: currentGroup, parentRow });
+          currentGroup = [];
+          parentRow = null;
+        }
+        prefixBuffer.push(row);
+      } else if (!row.isSpacer && !row.isCrossTabChild && !row.isSpannedByParent) {
+        if (parentRow) {
+          groups.push({ rows: currentGroup, parentRow });
+          currentGroup = [];
+        }
+        currentGroup.push(...prefixBuffer);
+        prefixBuffer = [];
+        parentRow = row;
+        currentGroup.push(row);
+      } else if (parentRow) {
+        currentGroup.push(row);
+      } else {
+        prefixBuffer.push(row);
+      }
+    }
+
+    if (parentRow) {
+      groups.push({ rows: currentGroup, parentRow });
+    } else if (prefixBuffer.length || currentGroup.length) {
+      groups.push({ rows: [...prefixBuffer, ...currentGroup], parentRow: null });
+    }
+
+    return groups;
   }
 
   onCellClick(rowIndex: number, colLabel: string): void {
@@ -574,8 +723,9 @@ export class ProfileDetailsComponent
         } else if (!result.Encounters?.length && !result.Module) {
           const label = row.isCrossTabChild ? 'Crosstab' : 'Indicator';
           const facility = row.facility || 'All Facilities';
-          const msg = `No data found for "Drill Down".\n\n${label}: ${row.indicator}\nFacility: ${facility}\nDate: ${colLabel}`;
-          this.toastService.genericToast('No Data', msg, 'warning');
+          const msg = `No data found for "Drill Down".\n\n${label}: ${row.indicator}\n`;
+          const details = `Facility: ${facility}\nDate: ${this.columnLabelToDates(colLabel).startDate}`;
+          this.toastService.genericToast('No data', msg, 'warning', details);
         } else {
           this.onPointClick(result, ddi);
         }
@@ -782,6 +932,8 @@ export class ProfileDetailsComponent
       payload: this.payload,
       viewContext: this.viewContext(),
       selectedDropdownOID: this.selectedDropdownOID(),
+      sortField: this.sortField(),
+      sortOrder: this.sortOrder(),
     };
   }
 
@@ -809,6 +961,10 @@ export class ProfileDetailsComponent
       this.compileResults = storedData.compileResults;
       this.buildTableData(this.compileResults);
       this.dataLoaded.set(true);
+    }
+    if (storedData.sortField && storedData.sortOrder != null) {
+      this.lastAppliedSort = null;
+      this.onSort({ field: storedData.sortField, order: storedData.sortOrder });
     }
   }
 

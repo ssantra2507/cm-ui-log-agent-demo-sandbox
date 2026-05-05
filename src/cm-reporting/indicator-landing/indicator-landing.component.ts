@@ -362,10 +362,6 @@ export class IndicatorLandingComponent
     this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
     this.setActiveTab();
 
-    // Close sidebar initially when loading this pill
-    this.sidebarService.setCrossTabSidebarStatus(false);
-    this.showCrossTabSidebar = false;
-
     // Subscribe to crosstab sidebar visibility
     this.subSink.sink = this.sidebarService.getCrossTabSidebarStatus().subscribe((status) => {
       this.showCrossTabSidebar = status;
@@ -488,9 +484,8 @@ export class IndicatorLandingComponent
       }
     });
 
-    // Close sidebar when switching pills - do this for ALL pills
+    // Close sidebar when switching pills
     this.subSink.sink = this.openItemsService.notifyPillEvent.subscribe(() => {
-      // Always close sidebar immediately when any pill switch happens
       this.sidebarService.requestCloseCrossTabSidebar();
       this.sidebarService.setCrossTabSidebarStatus(false);
       this.sidebarService.setCrossTabDetails(null);
@@ -643,7 +638,7 @@ export class IndicatorLandingComponent
 
     const facilitiesPayload = {
       AllFacilities: selectAllFacilitiesChecked,
-      Facilities: selectAllFacilitiesChecked ? [] : this.extractFacilities(profile.facilities),
+      Facilities: this.extractFacilities(profile.facilities),
     };
 
     const indicators$ = profileOID
@@ -934,7 +929,7 @@ export class IndicatorLandingComponent
    * Resets the corresponding FormArray, updates disable state, and manages placeholder text.
    * Fetches and caches total item count when selecting all.
    */
-  onSelectAllToggle = (event: { checked: boolean; tab: TabKey; type?: DictItemType }) => {
+  onSelectAllToggle = (event: { checked: boolean; tab: TabKey; type?: DictItemType; enablefacility?: boolean }) => {
     const { tab, checked, type = 'facility' } = event;
 
     const config: Record<DictItemType, { formArray: string; label: string }> = {
@@ -950,7 +945,14 @@ export class IndicatorLandingComponent
     const fa = this.theForm.get(`${tab}.${formArray}`) as FormArray;
     const placeholder$ = this.placeholderSubjectMap[tab]?.[type];
 
-    this.disableLookupMap[tab][type] = checked;
+    /**
+     * If user forcefully select all acility checkbbox then no need to disable the dropdown,
+     * user can select the facility from dropdown if they want to, so we are not disabling the dropdown in this case.
+     * If disabling based on profile type and select all facility checkbox is checked then  we should  disable the dropdown because user can't select the facility from dropdown if they want to.
+     */
+
+    this.disableLookupMap[tab][type] = event.enablefacility === true && type === 'facility' ? false : checked;
+    /** End */
 
     if (!placeholder$) return;
 
@@ -1497,23 +1499,6 @@ export class IndicatorLandingComponent
     // Get current crosstab data from the service
     const crossTabDetails = this.sidebarService.crossTabDetails.getValue();
 
-    // Get crosstab component state if available
-    let crossTabComponentState: Record<string, unknown> | undefined;
-
-    // First, check if we already have saved componentState in theData (from previous navigation)
-    if (this.theData?.crossTabData?.componentState) {
-      crossTabComponentState = this.theData.crossTabData.componentState;
-    }
-
-    // If component is ready, get fresh state from it (this takes precedence)
-    if (this.crosstabSidebarComponent && this.crosstabSidebarComponent.isDataReady) {
-      crossTabComponentState = this.crosstabSidebarComponent.getStateForStorage();
-    }
-    // Otherwise, try to preserve from service if not already from theData
-    else if (!crossTabComponentState && crossTabDetails?.componentState) {
-      crossTabComponentState = crossTabDetails.componentState;
-    }
-
     this.theData = {
       graphData: {
         startMonth: graph?.startMonth,
@@ -1562,12 +1547,8 @@ export class IndicatorLandingComponent
               crossTabs: crossTabDetails?.crossTabs || this.theData?.crossTabData?.crossTabs || [],
               profileOID: Number(crossTabDetails?.profileOID || this.theData?.crossTabData?.profileOID),
               profileName: crossTabDetails?.profileName || this.theData?.crossTabData?.profileName,
-              checkedCount:
-                (crossTabComponentState?.checkedCount as number) ??
-                crossTabDetails?.checkedCount ??
-                this.theData?.crossTabData?.checkedCount,
+              checkedCount: crossTabDetails?.checkedCount ?? this.theData?.crossTabData?.checkedCount,
               formValues: crossTabDetails?.formValues || this.theData?.crossTabData?.formValues,
-              componentState: crossTabComponentState, // Add component state to storage
             }
           : undefined,
       profileTypeStorage: {
@@ -1630,6 +1611,7 @@ export class IndicatorLandingComponent
       this.restrictionData = storedData.restrictionData;
       if (this.restrictionData.mbSingleFacility) {
         this.disableAllFacilityCheck = true;
+        this.setAndDisableSelectAllFacilities();
       } else {
         this.disableAllFacilityCheck = !this.restrictionData.mbHasSecurityForAllFacilities;
       }
@@ -1751,6 +1733,9 @@ export class IndicatorLandingComponent
       if (typeof checkedCountToRestore === 'number') {
         this.sidebarService.crossTabCheckedCount.set(checkedCountToRestore);
       }
+
+      // Note: Sidebar open state will be restored in ngAfterViewInit to ensure
+      // the crosstab-sidebar component is fully initialized
     }
 
     // Restore profile type storage if available
@@ -1815,6 +1800,7 @@ export class IndicatorLandingComponent
               checked: true,
               tab: 'ProfileTab',
               type: 'facility',
+              enablefacility: true,
             });
 
             return of({
@@ -1845,8 +1831,15 @@ export class IndicatorLandingComponent
         } else {
           this.restrictionData.mbSingleFacility = result.value;
           this.disableAllFacilityCheck = result.value;
+          this.setAndDisableSelectAllFacilities();
         }
         this.facilityRestrictionsLoaded = true;
       });
+  }
+
+  setAndDisableSelectAllFacilities(): void {
+    const profileTab = this.theForm.get('ProfileTab');
+    profileTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
+    profileTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
   }
 }
