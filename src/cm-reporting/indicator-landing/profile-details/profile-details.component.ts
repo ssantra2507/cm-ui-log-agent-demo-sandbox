@@ -14,6 +14,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import {
+  ConfidentialityStatement,
   IndicatorProfiles,
   IndicatorProfileService,
   MidasFunctions,
@@ -70,18 +71,21 @@ export class ProfileDetailsComponent
   profileTitle = signal('');
   columns = signal<SmarTrackCompileLabels[]>([]);
   rows = signal<ProfileTableRow[]>([]);
-  viewContext = signal<ProfileViewContext>(null);
-  selectedDropdownOID = signal<number>(null);
+  viewContext = signal<ProfileViewContext | null>(null);
+  selectedDropdownOID = signal<number | null>(null);
   selectedDropdownKey = signal('');
   dropdownOptions = signal<{ key: string; text: string }[]>([]);
   sortField = signal('');
-  sortOrder = signal<number>(null);
+  sortOrder = signal<number | null>(null);
   selectedCell = signal<{ rowIndex: number; colLabel: string } | null>(null);
   dataLoaded = signal(false);
   showBenchMark = signal(false);
 
   // Computed values
   profileName = computed(() => this.profileTitle() || this.payload?.Profile?.Name || '');
+
+  confidentialityStatement = computed((): string => String(this.viewContext()?.confidentialityStatement || ''));
+  profileComment = signal('');
 
   showFacilityColumn = computed(() => {
     // Read rows signal so computed re-evaluates when data changes
@@ -94,6 +98,10 @@ export class ProfileDetailsComponent
       (facilities?.Facilities?.length === 1 && !facilities?.AllFacilities);
 
     return !allFacilities;
+  });
+
+  showConfidentialityStatement = computed(() => {
+    return !!this.viewContext()?.IndicatorProfiles?.ShowConfidentialityStatement && !!this.confidentialityStatement();
   });
 
   showDropdown = computed(() => {
@@ -261,6 +269,7 @@ export class ProfileDetailsComponent
     this.selectedCell.set(null);
     this.sortField.set('');
     this.sortOrder.set(null);
+    this.lastAppliedSort = null;
     this.dataLoaded.set(false);
     this.showBenchMark.set(false);
   }
@@ -305,9 +314,12 @@ export class ProfileDetailsComponent
     this.subSink.sink = this.indicatorService.indicatorProfileDefnGet(this.payload.Profile.OID, false).subscribe({
       next: (IndProfiles: IndicatorProfiles) => {
         if (!IndProfiles) return;
+        const comment = IndProfiles.Comments || this.profileComment() || '';
+        this.profileComment.set(comment);
         this.viewContext.update((ctx) => ({
           ...ctx,
           IndicatorProfiles: IndProfiles,
+          profileComment: comment,
         }));
         if (IndProfiles.ShowConfidentialityStatement) {
           this.getConfidentialityStatement();
@@ -316,7 +328,23 @@ export class ProfileDetailsComponent
     });
   }
 
-  getConfidentialityStatement() {}
+  onCommentChange(event: Event): void {
+    const value = (event.target as HTMLTextAreaElement).value;
+    this.profileComment.set(value);
+  }
+
+  onCommentBlur(): void {
+    this.viewContext.update((ctx) => ({ ...ctx, profileComment: this.profileComment() }));
+  }
+
+  private getConfidentialityStatement(): void {
+    this.subSink.sink = this.indicatorService.confidentialityStatementGet().subscribe({
+      next: (result: ConfidentialityStatement) => {
+        const statement = result?.Facilities?.[0]?.ConfidentialityStatement || '';
+        this.viewContext.update((ctx) => ({ ...ctx, confidentialityStatement: statement }));
+      },
+    });
+  }
 
   onDropdownSelect(selectedKey: string): void {
     const oid = Number(selectedKey);
@@ -521,32 +549,151 @@ export class ProfileDetailsComponent
     }
   }
 
+  private lastAppliedSort: { field: string; order: number } | null = null;
+
   onSort(event: { field: string; order: number }): void {
+    if (this.lastAppliedSort?.field === event.field && this.lastAppliedSort?.order === event.order) {
+      return;
+    }
+    this.lastAppliedSort = { field: event.field, order: event.order };
+
     this.sortField.set(event.field);
     this.sortOrder.set(event.order);
 
-    this.rows.update((currentRows): ProfileTableRow[] =>
-      [...currentRows].sort((a, b) => {
-        // Keep spacers/subheadings in place — don't sort them
-        if (a.isSubHeading || a.isSpacer || b.isSubHeading || b.isSpacer) return 0;
+    const field = event.field;
+    const order = event.order;
+    const rows = this.rows();
 
-        const valA =
-          event.field === 'indicator'
-            ? a.indicator
-            : (event.field === 'facility' ? a.facility : a.values[event.field]) || '';
-        const valB =
-          event.field === 'indicator'
-            ? b.indicator
-            : (event.field === 'facility' ? b.facility : b.values[event.field]) || '';
+    let sorted: ProfileTableRow[];
+
+    if (field === 'facility') {
+      sorted = this.sortFacilitiesWithinIndicators(rows, order);
+    } else {
+      const groups = this.buildSortGroups(rows);
+
+      groups.sort((a, b) => {
+        if (!a.parentRow || !b.parentRow) return 0;
+
+        const valA = field === 'indicator' ? a.parentRow.indicator : a.parentRow.values[field] || '';
+        const valB = field === 'indicator' ? b.parentRow.indicator : b.parentRow.values[field] || '';
 
         const numA = Number(valA);
         const numB = Number(valB);
-        const isNumeric = !isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '';
+        const cmp = !isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '' ? numA - numB : valA.localeCompare(valB);
+        return cmp * order;
+      });
 
-        const result = isNumeric ? numA - numB : valA.localeCompare(valB);
-        return result * event.order;
-      })
-    );
+      sorted = groups.flatMap((g) => g.rows);
+    }
+
+    const flatRows = sorted.map((r) => ({
+      ...r,
+      groupRowSpan: 0,
+      isSpannedByParent: false,
+      isFirstFacilityInBlock: false,
+      isFirstCrossTabChild: false,
+      facilityRowSpan: 0,
+      showFacilityName: false,
+    }));
+    this.calculateGroupRowSpans(flatRows);
+    this.calculateFacilityRowSpans(flatRows);
+
+    setTimeout(() => {
+      this.rows.set(flatRows);
+      this.saveDataToSessionStorage();
+    });
+  }
+
+  private sortFacilitiesWithinIndicators(rows: ProfileTableRow[], order: number): ProfileTableRow[] {
+    const result: ProfileTableRow[] = [];
+    let i = 0;
+
+    while (i < rows.length) {
+      const row = rows[i];
+
+      if (row.isSpacer || row.isSubHeading) {
+        result.push(row);
+        i++;
+        continue;
+      }
+
+      const parentOID = row.indicatorOID;
+      const indicatorRows: ProfileTableRow[] = [row];
+      for (let j = i + 1; j < rows.length; j++) {
+        const next = rows[j];
+        if (next.isSpacer || next.isSubHeading) break;
+        if (parentOID && next.indicatorOID === parentOID) {
+          indicatorRows.push(next);
+        } else {
+          break;
+        }
+      }
+
+      const facilityGroups: { facility: string; rows: ProfileTableRow[] }[] = [];
+      let currentFG: { facility: string; rows: ProfileTableRow[] } | null = null;
+
+      for (const r of indicatorRows) {
+        if (!r.isCrossTabChild) {
+          currentFG = { facility: r.facility || '', rows: [r] };
+          facilityGroups.push(currentFG);
+        } else if (currentFG) {
+          currentFG.rows.push(r);
+        } else {
+          result.push(r);
+        }
+      }
+
+      if (facilityGroups.length > 1) {
+        facilityGroups.sort((a, b) => a.facility.localeCompare(b.facility) * order);
+      }
+
+      for (const fg of facilityGroups) {
+        result.push(...fg.rows);
+      }
+
+      i += indicatorRows.length;
+    }
+
+    return result;
+  }
+
+  private buildSortGroups(rows: ProfileTableRow[]): { rows: ProfileTableRow[]; parentRow: ProfileTableRow | null }[] {
+    const groups: { rows: ProfileTableRow[]; parentRow: ProfileTableRow | null }[] = [];
+    let prefixBuffer: ProfileTableRow[] = [];
+    let currentGroup: ProfileTableRow[] = [];
+    let parentRow: ProfileTableRow | null = null;
+
+    for (const row of rows) {
+      if (row.isSubHeading) {
+        if (parentRow) {
+          groups.push({ rows: currentGroup, parentRow });
+          currentGroup = [];
+          parentRow = null;
+        }
+        prefixBuffer.push(row);
+      } else if (!row.isSpacer && !row.isCrossTabChild && !row.isSpannedByParent) {
+        if (parentRow) {
+          groups.push({ rows: currentGroup, parentRow });
+          currentGroup = [];
+        }
+        currentGroup.push(...prefixBuffer);
+        prefixBuffer = [];
+        parentRow = row;
+        currentGroup.push(row);
+      } else if (parentRow) {
+        currentGroup.push(row);
+      } else {
+        prefixBuffer.push(row);
+      }
+    }
+
+    if (parentRow) {
+      groups.push({ rows: currentGroup, parentRow });
+    } else if (prefixBuffer.length || currentGroup.length) {
+      groups.push({ rows: [...prefixBuffer, ...currentGroup], parentRow: null });
+    }
+
+    return groups;
   }
 
   onCellClick(rowIndex: number, colLabel: string): void {
@@ -575,6 +722,9 @@ export class ProfileDetailsComponent
         ? SmarTrackCompileProfileType.Crosstab
         : this.viewContext()?.profileType || SmarTrackCompileProfileType.Total,
       CurrentTypeOID: this.selectedDropdownOID() || 0,
+      CurPage: 1,
+      PageSize: 7,
+      Product: 'Angular',
     };
     if (row.crossTabValues) {
       ddi.EncCrossTab = row.crossTabValues;
@@ -599,7 +749,7 @@ export class ProfileDetailsComponent
           const details = `Facility: ${facility}\nDate: ${this.columnLabelToDates(colLabel).startDate}`;
           this.toastService.genericToast('No data', msg, 'warning', details);
         } else {
-          this.onPointClick(result);
+          this.onPointClick(result, ddi);
         }
       },
       error: () => {
@@ -802,8 +952,10 @@ export class ProfileDetailsComponent
       profileTitle: this.profileTitle(),
       compileResults: this.compileResults,
       payload: this.payload,
-      viewContext: this.viewContext(),
+      viewContext: this.viewContext() ? { ...this.viewContext(), profileComment: this.profileComment() } : undefined,
       selectedDropdownOID: this.selectedDropdownOID(),
+      sortField: this.sortField(),
+      sortOrder: this.sortOrder(),
     };
   }
 
@@ -818,6 +970,7 @@ export class ProfileDetailsComponent
     if (!storedData) return;
     if (storedData.viewContext) {
       this.viewContext.set(storedData.viewContext);
+      this.profileComment.set(storedData.viewContext.profileComment || '');
     }
     if (storedData.selectedDropdownOID) {
       this.selectedDropdownOID.set(storedData.selectedDropdownOID);
@@ -831,6 +984,10 @@ export class ProfileDetailsComponent
       this.compileResults = storedData.compileResults;
       this.buildTableData(this.compileResults);
       this.dataLoaded.set(true);
+    }
+    if (storedData.sortField && storedData.sortOrder != null) {
+      this.lastAppliedSort = null;
+      this.onSort({ field: storedData.sortField, order: storedData.sortOrder });
     }
   }
 
@@ -847,9 +1004,15 @@ export class ProfileDetailsComponent
     return { ByField: {} };
   }
 
-  onPointClick(result: SmarTrackCompileDrillDownResults): void {
+  onPointClick(result: SmarTrackCompileDrillDownResults, ddi: SmarTrackCompileDrillDownInput): void {
+    const selectedOption = this.dropdownOptions().find((o) => o.key === this.selectedDropdownKey());
+    const drilldownContext = {
+      selectedDropdownLabel: selectedOption?.text || '',
+      defaultService: this.viewContext()?.defaultService || '',
+      defaultSpecialty: this.viewContext()?.defaultSpecialty || '',
+    };
     this.router.navigate([`/reporting/indicator-drilldown/${this.functionCode}`], {
-      state: { payload: result },
+      state: { payload: result, ddi, drilldownContext },
     });
   }
 }

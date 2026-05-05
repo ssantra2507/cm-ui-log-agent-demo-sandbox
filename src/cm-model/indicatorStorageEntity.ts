@@ -8,7 +8,7 @@ import {
 } from 'projects/cm-midas-api';
 import { EditAxisTabData } from 'src/cm-reporting/indicator-landing/display-graph/edit-axis-modal/edit-axis-modal.component';
 import { PillEntity } from './core';
-import { IndicatorEntity } from './indicator';
+import { IndicatorEntity, TabBooleanMap } from './indicator';
 import { SmarTrackCompile } from './smarTrackCompile';
 
 export interface ProfileViewContext {
@@ -25,6 +25,8 @@ export interface ProfileViewContext {
   defaultSpecialty?: string;
   /**For holding indicator profiles properties */
   IndicatorProfiles?: IndicatorProfiles;
+  confidentialityStatement?: string;
+  profileComment?: string;
 }
 export interface IndicatorStorageEntity extends PillEntity {
   functionCode: MidasFunctions;
@@ -38,6 +40,11 @@ export interface IndicatorStorageEntity extends PillEntity {
   spHasValue?: boolean;
   siteParametersLoaded?: boolean;
   facilityRestrictionsLoaded?: boolean;
+  disableLookupMap?: TabBooleanMap;
+  facilityCheckStatus?: {
+    value: boolean;
+    disabled: boolean;
+  };
 }
 export interface DisplayGraphStorageEntity extends PillEntity {
   Title: string;
@@ -93,4 +100,6 @@ export interface ProfileDetailsStorageEntity extends PillEntity {
   payload?: SmarTrackCompileInput;
   viewContext?: ProfileViewContext;
   selectedDropdownOID?: number;
+  sortField?: string;
+  sortOrder?: number;
 }

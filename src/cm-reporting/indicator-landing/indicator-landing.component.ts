@@ -638,7 +638,7 @@ export class IndicatorLandingComponent
 
     const facilitiesPayload = {
       AllFacilities: selectAllFacilitiesChecked,
-      Facilities: selectAllFacilitiesChecked ? [] : this.extractFacilities(profile.facilities),
+      Facilities: this.extractFacilities(profile.facilities),
     };
 
     const indicators$ = profileOID
@@ -929,7 +929,7 @@ export class IndicatorLandingComponent
    * Resets the corresponding FormArray, updates disable state, and manages placeholder text.
    * Fetches and caches total item count when selecting all.
    */
-  onSelectAllToggle = (event: { checked: boolean; tab: TabKey; type?: DictItemType }) => {
+  onSelectAllToggle = (event: { checked: boolean; tab: TabKey; type?: DictItemType; enablefacility?: boolean }) => {
     const { tab, checked, type = 'facility' } = event;
 
     const config: Record<DictItemType, { formArray: string; label: string }> = {
@@ -945,7 +945,14 @@ export class IndicatorLandingComponent
     const fa = this.theForm.get(`${tab}.${formArray}`) as FormArray;
     const placeholder$ = this.placeholderSubjectMap[tab]?.[type];
 
-    this.disableLookupMap[tab][type] = checked;
+    /**
+     * If user forcefully select all acility checkbbox then no need to disable the dropdown,
+     * user can select the facility from dropdown if they want to, so we are not disabling the dropdown in this case.
+     * If disabling based on profile type and select all facility checkbox is checked then  we should  disable the dropdown because user can't select the facility from dropdown if they want to.
+     */
+
+    this.disableLookupMap[tab][type] = event.enablefacility === true && type === 'facility' ? false : checked;
+    /** End */
 
     if (!placeholder$) return;
 
@@ -954,19 +961,30 @@ export class IndicatorLandingComponent
       return;
     }
 
-    this.resetFormArray(fa, type);
+    if (type !== 'facility' && tab !== 'ProfileTab') this.resetFormArray(fa, type);
+
     placeholder$.next(`Selecting all ${label}...`);
 
     const cached = this.allCountCacheMap[tab][type];
     if (cached !== undefined) {
-      placeholder$.next(`All ${label} selected (${cached})`);
+      if (type === 'facility' && tab === 'ProfileTab') {
+        placeholder$.next('');
+      } else {
+        placeholder$.next(`All ${label} selected (${cached})`);
+      }
+
       return;
     }
 
     this.fetchItemCount(tab, type)
       .then((count) => {
         this.allCountCacheMap[tab][type] = count;
-        placeholder$.next(`All ${label} selected (${count})`);
+        if (type === 'facility' && tab === 'ProfileTab') {
+          placeholder$.next('');
+        } else {
+          placeholder$.next(`All ${label} selected (${count})`);
+        }
+
         this.saveDataToSessionStorage();
       })
       .catch(() => {
@@ -1461,7 +1479,9 @@ export class IndicatorLandingComponent
 
     // Clear placeholders
     Object.values(this.placeholderSubjectMap[this.activeTab]).forEach((subj) => subj?.next(''));
-
+    if (this.activeTab === 'ProfileTab') {
+      this.updateFacilityControlls();
+    }
     const tab = this.theForm.get(this.activeTab);
     tab?.markAsPristine();
     tab?.markAsUntouched();
@@ -1470,6 +1490,16 @@ export class IndicatorLandingComponent
     this.cd.markForCheck();
   }
 
+  updateFacilityControlls() {
+    if (this.restrictionData) {
+      if (this.restrictionData.mbSingleFacility) {
+        this.disableAllFacilityCheck = true;
+        this.setAndDisableSelectAllFacilities();
+      } else {
+        this.disableAllFacilityCheck = !this.restrictionData.mbHasSecurityForAllFacilities;
+      }
+    }
+  }
   /**
    * Resets a FormArray to contain a single empty entry
    */
@@ -1567,9 +1597,17 @@ export class IndicatorLandingComponent
       spHasValue: this.spHasValue,
       siteParametersLoaded: this.siteParametersLoaded,
       facilityRestrictionsLoaded: this.facilityRestrictionsLoaded,
+      disableLookupMap: this.disableLookupMap,
+      facilityCheckStatus: this.saveSelectAllFacilityStatusToStore(),
     };
   }
-
+  saveSelectAllFacilityStatusToStore() {
+    const control = this.theForm.get('ProfileTab.selectAllFacilitiesCheckBox');
+    return {
+      value: control.value,
+      disabled: control.disabled,
+    };
+  }
   // Bypass ModuleComponent.getTheDataToStore() which appends fields irrelevant to this search form
   protected getTheDataToStore(): IndicatorStorageEntity {
     return this.getDataToStore();
@@ -1604,6 +1642,7 @@ export class IndicatorLandingComponent
       this.restrictionData = storedData.restrictionData;
       if (this.restrictionData.mbSingleFacility) {
         this.disableAllFacilityCheck = true;
+        this.setAndDisableSelectAllFacilities();
       } else {
         this.disableAllFacilityCheck = !this.restrictionData.mbHasSecurityForAllFacilities;
       }
@@ -1701,7 +1740,27 @@ export class IndicatorLandingComponent
           this.disableLookupMap.ProfileTab[config.type] = false;
         }
       });
-
+      /**
+       * Note: when restoring from storage, we want to set the disableLookupMap based on the stored value to ensure the correct enable/disable state of dropdowns, especially for facilities which can be disabled either by user selection or by profile type restrictions. This ensures that if a user had "select all facilities" checked or if the profile type dictates that facilities should be disabled, the form will reflect that state accurately upon restoration.
+       */
+      if (storedData.disableLookupMap) {
+        this.disableLookupMap = storedData.disableLookupMap;
+      }
+      /**
+       * Additionally, we need to restore the enabled/disabled state of the "select all facilities" checkbox itself based on the stored facilityCheckStatus. This is important because the checkbox can be disabled due to profile type restrictions or user selection, and we want to ensure that when restoring, the checkbox reflects the correct state (checked/unchecked and enabled/disabled) as it was when the data was stored.
+       */
+      if (storedData.facilityCheckStatus) {
+        const facilityStatus = storedData.facilityCheckStatus;
+        const facilityControl = this.theForm.get('ProfileTab.selectAllFacilitiesCheckBox');
+        if (facilityControl) {
+          facilityControl.enable({ emitEvent: false });
+          facilityControl.setValue(facilityStatus.value);
+          if (facilityStatus.disabled) {
+            facilityControl.disable({ emitEvent: false });
+          }
+          facilityControl.updateValueAndValidity({ emitEvent: false });
+        }
+      }
       this.submittedIPForm = profileData.submittedIPForm ?? false;
     }
 
@@ -1792,6 +1851,7 @@ export class IndicatorLandingComponent
               checked: true,
               tab: 'ProfileTab',
               type: 'facility',
+              enablefacility: true,
             });
 
             return of({
@@ -1822,8 +1882,15 @@ export class IndicatorLandingComponent
         } else {
           this.restrictionData.mbSingleFacility = result.value;
           this.disableAllFacilityCheck = result.value;
+          this.setAndDisableSelectAllFacilities();
         }
         this.facilityRestrictionsLoaded = true;
       });
+  }
+
+  setAndDisableSelectAllFacilities(): void {
+    const profileTab = this.theForm.get('ProfileTab');
+    profileTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
+    profileTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
   }
 }

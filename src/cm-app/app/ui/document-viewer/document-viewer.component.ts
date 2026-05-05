@@ -45,6 +45,7 @@ import { MergeDocxToPdfRequest } from 'projects/cm-midas-api/model/mergeDocxToPd
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import JSZip from 'jszip';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { ReporTrackReportParameter } from 'projects/cm-midas-api';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { LoaderComponent } from '../spinner/loader.component';
 import { UserpromptsComponent } from '../../userprompts/userprompts.component';
@@ -114,7 +115,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   functionCode: string | null;
   downloadId: string | null;
   outputOption: string | null;
-
+  private compileDataStorageKey: string | null;
+  selectionCriteria?: Array<ReporTrackReportParameter>;
   constructor(
     private cd: ChangeDetectorRef,
     public sanitizer: DomSanitizer,
@@ -199,8 +201,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           this.outputOption = params.get('outputOption');
           this.functionCode = functionCode;
 
-          // Primary: Get selectedPatients from localStorage (persists across refresh)
-          const localStorageData = localStorage.getItem('document-compile-data');
+          // Support unique storageKey (from group compilation) or default key
+          this.compileDataStorageKey = params.get('storageKey') || 'document-compile-data';
+          const localStorageData = localStorage.getItem(this.compileDataStorageKey);
           if (localStorageData) {
               const compileData = JSON.parse(localStorageData);
               // Verify the data matches current document
@@ -213,6 +216,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                 }
                 if (!this.outputOption && compileData.outputOption) {
                   this.outputOption = compileData.outputOption;
+                }
+                if (!this.selectionCriteria && compileData.selectionCriteria) {
+                  this.selectionCriteria = compileData.selectionCriteria;
                 }
             }
           }
@@ -331,6 +337,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                 userPrompts,
                 UserName: this.authenticationService.getUser()?.Name || '',
                 selectedPatients,
+                selectionCriteria: this.selectionCriteria
               })
               .pipe(
                 catchError(() => {
@@ -538,16 +545,16 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
    * Clean up document compile data from localStorage
    */
   private cleanupDocumentCompileData(): void {
-    const localStorageData = localStorage.getItem('document-compile-data');
+    const key = this.compileDataStorageKey || 'document-compile-data';
+    const localStorageData = localStorage.getItem(key);
     if (localStorageData) {
       try {
         const compileData = JSON.parse(localStorageData);
-        // Only remove if it matches current document
         if (compileData.documentName === this.documentName) {
-          localStorage.removeItem('document-compile-data');
+          localStorage.removeItem(key);
         }
       } catch (error) {
-        console.error('Failed to parse document-compile-data during cleanup:', error);
+        console.error('Failed to parse document compile data during cleanup:', error);
       }
     }
   }
@@ -1063,11 +1070,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       this.reporTrackService.apiReporTrackMergedocxtopdfPost(request).subscribe({
         next: (blob) => {
           saveAs(blob, `${this.buildFileName('pdf')}`);
+          this.spinner.hide();
           if (this.downloadId && typeof BroadcastChannel !== 'undefined') {
             const channel = new BroadcastChannel(this.downloadId);
             channel.postMessage('success');
             channel.close();
-            this.spinner.hide();
           }
           window.close();
           resolve();

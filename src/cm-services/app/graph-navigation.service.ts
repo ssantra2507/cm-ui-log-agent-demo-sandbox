@@ -69,13 +69,22 @@ export class GraphNavigationService {
       // Calculate count by validating CrossTabEntries and CrossTabDictEntry existence
       let count = '0';
       if (mode === 'crosstab') {
-        // Only count CrossTabValues that have valid CrossTabEntries with CrossTabDictEntry
-        const validCount = indData.CrossTabValues?.filter((ctv) =>
-          ctv.CrossTabEntries &&
-          ctv.CrossTabEntries.length > 0 &&
-          ctv.CrossTabEntries[0].CrossTabDictEntry &&
-          ctv.CrossTabEntries[0].CrossTabDictEntry.Name
-        ).length || 0;
+        // Only count CrossTabValues that have valid data in CrossTabEntries
+        const validCount =
+          indData.CrossTabValues?.filter((ctv) => {
+            if (ctv.CrossTabEntries && ctv.CrossTabEntries.length > 0) {
+              const entry = ctv.CrossTabEntries[0];
+              // Check CrossTabDictEntry.Name first
+              if (entry.CrossTabDictEntry && entry.CrossTabDictEntry.Name) {
+                return true;
+              }
+              // Check CrossTabEntry as fallback
+              if (entry.CrossTabEntry) {
+                return true;
+              }
+            }
+            return false;
+          }).length || 0;
         count = validCount.toString();
       } else {
         // Only count Providers that have valid Provider data
@@ -162,19 +171,39 @@ export class GraphNavigationService {
       }
     }
 
-    const items: Array<{ Value: string; Count: number; OID?: number }> = [];
+    const items: Array<{ Value: string; Count: number; OID?: number; Code?: string }> = [];
 
     if (mode === 'crosstab') {
       indicatorData.CrossTabValues.forEach((crossTabValue) => {
-        if (crossTabValue.CrossTabEntries && crossTabValue.CrossTabEntries.length > 0) {
-          const entry = crossTabValue.CrossTabEntries[0];
-          if (entry.CrossTabDictEntry && entry.CrossTabDictEntry.Name) {
-            items.push({
-              Value: entry.CrossTabDictEntry.Name,
-              Count: parseInt(crossTabValue.CrossTabCount || '0', 10),
-              OID: entry.CrossTabDictEntry.OID,
-            });
-          }
+        if (!crossTabValue.CrossTabEntries || crossTabValue.CrossTabEntries.length === 0) {
+          return;
+        }
+
+        const entry = crossTabValue.CrossTabEntries[0];
+        let itemValue = '';
+        let itemOID: number | undefined;
+        let itemCode: string | undefined;
+
+        // Priority 1: Use CrossTabDictEntry.Name if available
+        if (entry.CrossTabDictEntry && entry.CrossTabDictEntry.Name) {
+          itemValue = entry.CrossTabDictEntry.Name;
+          itemOID = entry.CrossTabDictEntry.OID;
+          itemCode = entry.CrossTabDictEntry.Code;
+        }
+        // Priority 2: Fall back to CrossTabEntry if CrossTabDictEntry is not available
+        else if (entry.CrossTabEntry) {
+          itemValue = entry.CrossTabEntry;
+          itemOID = undefined;
+          itemCode = entry.CrossTabEntry;
+        }
+
+        if (itemValue) {
+          items.push({
+            Value: itemValue,
+            Count: parseInt(crossTabValue.CrossTabCount || '0', 10),
+            OID: itemOID,
+            Code: itemCode,
+          });
         }
       });
     } else {
@@ -184,6 +213,7 @@ export class GraphNavigationService {
             Value: provider.Provider.Name,
             Count: parseInt(provider.ProviderCount || '0', 10),
             OID: provider.Provider.OID,
+            Code: provider.Provider.Code,
           });
         }
       });
@@ -237,6 +267,7 @@ export class GraphNavigationService {
           allFacilitiesSelected: options.allFacilitiesSelected || false,
           facilityOID: indicatorData.Facility?.OID,
           facilityName: indicatorData.Facility?.Name,
+          facilityCode: indicatorData.Facility?.Code,
         };
 
         crosstabSidebar.crossTabData = {
