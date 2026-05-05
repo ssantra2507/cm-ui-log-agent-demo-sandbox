@@ -372,6 +372,9 @@ export class UserReportProcessComponent
             return this.documentViewerService.documentGroupGet(groupRequest).pipe(
               switchMap((groupResult) => {
                 const items = groupResult?.Items || [];
+                criteria.episodeEntry.clearValidators();
+                criteria.episodeEntry.setValue(null, { emitModelToViewChange: false });
+                criteria.episodeEntry.updateValueAndValidity();
                 if (!items.length) {
                   criteria.reportType.setValue(typeInfo.ReportType);
                   this.filterOutputOptions(typeInfo.ReportType);
@@ -720,6 +723,7 @@ export class UserReportProcessComponent
         sessionID: this.midasUser?.SessionID?.toString() || '',
         type: reportType,
         userName: this.midasUser?.Name || '',
+         ...(selectionCriteria.Parameters.length > 0 && { selectionCriteria: selectionCriteria?.Parameters }),
       };
 
       const { recordSelection } = this.userReportForm.controls.ReportCreteria.getRawValue();

@@ -45,6 +45,7 @@ import { MergeDocxToPdfRequest } from 'projects/cm-midas-api/model/mergeDocxToPd
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import JSZip from 'jszip';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { ReporTrackReportParameter } from 'projects/cm-midas-api';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { LoaderComponent } from '../spinner/loader.component';
 import { UserpromptsComponent } from '../../userprompts/userprompts.component';
@@ -115,7 +116,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   downloadId: string | null;
   outputOption: string | null;
   private compileDataStorageKey: string | null;
-
+  selectionCriteria?: Array<ReporTrackReportParameter>;
   constructor(
     private cd: ChangeDetectorRef,
     public sanitizer: DomSanitizer,
@@ -215,6 +216,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                 }
                 if (!this.outputOption && compileData.outputOption) {
                   this.outputOption = compileData.outputOption;
+                }
+                if (!this.selectionCriteria && compileData.selectionCriteria) {
+                  this.selectionCriteria = compileData.selectionCriteria;
                 }
             }
           }
@@ -333,6 +337,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                 userPrompts,
                 UserName: this.authenticationService.getUser()?.Name || '',
                 selectedPatients,
+                selectionCriteria: this.selectionCriteria
               })
               .pipe(
                 catchError(() => {
@@ -1065,11 +1070,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       this.reporTrackService.apiReporTrackMergedocxtopdfPost(request).subscribe({
         next: (blob) => {
           saveAs(blob, `${this.buildFileName('pdf')}`);
+          this.spinner.hide();
           if (this.downloadId && typeof BroadcastChannel !== 'undefined') {
             const channel = new BroadcastChannel(this.downloadId);
             channel.postMessage('success');
             channel.close();
-            this.spinner.hide();
           }
           window.close();
           resolve();

@@ -262,17 +262,20 @@
                     <div class="content">
                       <ng-container *ngIf="tabData.qualifyingDetails?.length > 0; else noQualifyingData">
                         <div *ngFor="let indicatorIf of tabData.qualifyingDetails; let isLast = last">
-                          <div class="value">
-                            {{ indicatorIf?.Variable?.Name ? indicatorIf?.Variable?.Name : '--' }}
+                          <div class="value">{{ indicatorIf?.Variable?.Name || '--' }}</div>
+                          @if (indicatorIf?.CheckIfDataMissing) {
+                            <div class="condition-entry">Is Not Entered</div>
+                          } @else if (!indicatorIf?.ConditionValues?.length) {
+                            <div class="condition-entry">Is Entered</div>
+                          } @else {
+                            <div *ngFor="let data of indicatorIf?.ConditionValues; let i = index" class="condition-row">
+                              <div class="condition-label">{{ getConditionLabel(indicatorIf, data, i) }}</div>
+                              <div class="condition-value">{{ getConditionDisplayValue(indicatorIf, data) }}</div>
+                            </div>
+                          }
+                          <div *ngIf="!isLast && indicatorIf?.Variable?.Name && getLogicalOperator(indicatorIf)" class="condition-operator">
+                            {{ getLogicalOperator(indicatorIf) }}
                           </div>
-                          <div
-                            *ngFor="let data of indicatorIf?.ConditionValues; let isFirst = first"
-                            class="condition-row"
-                          >
-                            <div class="condition-label">{{ isFirst ? 'Has Value:' : 'OR:' }}</div>
-                            <div class="condition-value">{{ data?.Value?.Name ? data?.Value?.Name : '--' }}</div>
-                          </div>
-                          <div *ngIf="!isLast && indicatorIf?.Variable?.Name" style="color: green">AND</div>
                         </div>
                       </ng-container>
                       <ng-template #noQualifyingData> -- </ng-template>
@@ -312,16 +315,20 @@
           <div class="content">
             <ng-container *ngIf="indicatorQualifyingDetails?.length > 0; else noData">
               <div *ngFor="let indicatorIf of indicatorQualifyingDetails; let isLast = last">
-                <div class="value">{{ indicatorIf?.Variable?.Name ? indicatorIf?.Variable?.Name : '--' }}</div>
-                <div *ngFor="let data of indicatorIf?.ConditionValues; let isFirst = first" class="condition-row">
-                  <div class="condition-label">
-                    {{ isFirst ? 'Has Value:' : 'OR:' }}
+                <div class="value">{{ indicatorIf?.Variable?.Name || '--' }}</div>
+                @if (indicatorIf?.CheckIfDataMissing) {
+                  <div class="condition-entry">Is Not Entered</div>
+                } @else if (!indicatorIf?.ConditionValues?.length) {
+                  <div class="condition-entry">Is Entered</div>
+                } @else {
+                  <div *ngFor="let data of indicatorIf?.ConditionValues; let i = index" class="condition-row">
+                    <div class="condition-label">{{ getConditionLabel(indicatorIf, data, i) }}</div>
+                    <div class="condition-value">{{ getConditionDisplayValue(indicatorIf, data) }}</div>
                   </div>
-                  <div class="condition-value">
-                    {{ data?.Value?.Name ? data?.Value?.Name : '--' }}
-                  </div>
+                }
+                <div *ngIf="!isLast && indicatorIf?.Variable?.Name" class="condition-operator">
+                  {{ getLogicalOperator(indicatorIf) }}
                 </div>
-                <div *ngIf="!isLast && indicatorIf?.Variable?.Name" style="color: green">AND</div>
               </div>
             </ng-container>
             <ng-template #noData> -- </ng-template>
