@@ -991,7 +991,7 @@ export class ProfileDetailsComponent
 
     const indicatorOID = ddi.EncIndicator?.OID || 0;
 
-    const dates = `${(ddi.StartDate || '').replace(/\//g, '')}${(ddi.EndDate || '').replace(/\//g, '')}`;
+    const dates = `${(ddi.StartDate || '').replace(/\//g, '')}-${(ddi.EndDate || '').replace(/\//g, '')}`;
     const crossTabOID = ddi.EncCrossTab?.CrossTabVar?.OID || ddi.EncCrossTab?.CrossTabDict?.OID || 0;
 
     this.router.navigate(
