@@ -961,19 +961,30 @@ export class IndicatorLandingComponent
       return;
     }
 
-    this.resetFormArray(fa, type);
+    if (type !== 'facility' && tab !== 'ProfileTab') this.resetFormArray(fa, type);
+
     placeholder$.next(`Selecting all ${label}...`);
 
     const cached = this.allCountCacheMap[tab][type];
     if (cached !== undefined) {
-      placeholder$.next(`All ${label} selected (${cached})`);
+      if (type === 'facility' && tab === 'ProfileTab') {
+        placeholder$.next('');
+      } else {
+        placeholder$.next(`All ${label} selected (${cached})`);
+      }
+
       return;
     }
 
     this.fetchItemCount(tab, type)
       .then((count) => {
         this.allCountCacheMap[tab][type] = count;
-        placeholder$.next(`All ${label} selected (${count})`);
+        if (type === 'facility' && tab === 'ProfileTab') {
+          placeholder$.next('');
+        } else {
+          placeholder$.next(`All ${label} selected (${count})`);
+        }
+
         this.saveDataToSessionStorage();
       })
       .catch(() => {
@@ -1468,7 +1479,9 @@ export class IndicatorLandingComponent
 
     // Clear placeholders
     Object.values(this.placeholderSubjectMap[this.activeTab]).forEach((subj) => subj?.next(''));
-
+    if (this.activeTab === 'ProfileTab') {
+      this.updateFacilityControlls();
+    }
     const tab = this.theForm.get(this.activeTab);
     tab?.markAsPristine();
     tab?.markAsUntouched();
@@ -1477,6 +1490,16 @@ export class IndicatorLandingComponent
     this.cd.markForCheck();
   }
 
+  updateFacilityControlls() {
+    if (this.restrictionData) {
+      if (this.restrictionData.mbSingleFacility) {
+        this.disableAllFacilityCheck = true;
+        this.setAndDisableSelectAllFacilities();
+      } else {
+        this.disableAllFacilityCheck = !this.restrictionData.mbHasSecurityForAllFacilities;
+      }
+    }
+  }
   /**
    * Resets a FormArray to contain a single empty entry
    */
