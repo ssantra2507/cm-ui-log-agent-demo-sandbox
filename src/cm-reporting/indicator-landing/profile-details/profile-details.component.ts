@@ -952,7 +952,7 @@ export class ProfileDetailsComponent
       profileTitle: this.profileTitle(),
       compileResults: this.compileResults,
       payload: this.payload,
-      viewContext: { ...this.viewContext(), profileComment: this.profileComment() },
+      viewContext: this.viewContext() ? { ...this.viewContext(), profileComment: this.profileComment() } : undefined,
       selectedDropdownOID: this.selectedDropdownOID(),
       sortField: this.sortField(),
       sortOrder: this.sortOrder(),
