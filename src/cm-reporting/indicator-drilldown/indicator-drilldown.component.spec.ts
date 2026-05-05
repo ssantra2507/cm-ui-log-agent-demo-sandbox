@@ -48,7 +48,8 @@ describe('IndicatorDrilldownComponent', () => {
           const params = {
             FunctionCode: 'GIND',
             IndicatorOID: '100',
-            Dates: '2202622026',
+            ProfileType: 'Total',
+            Dates: '22026-22026',
             CrossTabOID: '0',
           };
           return params[key] || null;

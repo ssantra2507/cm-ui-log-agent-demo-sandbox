@@ -206,6 +206,7 @@ describe('ProfileDetailsComponent', () => {
       EncFacility: { OID: 200, Name: 'Test Facility', Code: '' },
       StartDate: '2/2026',
       EndDate: '2/2026',
+      ProfileType: 'Total',
     } as any;
 
     beforeEach(() => {
@@ -216,7 +217,7 @@ describe('ProfileDetailsComponent', () => {
     it('should navigate to indicator-drilldown route with unique params from ddi', () => {
       component.onPointClick(mockResult, mockDdi);
       expect(routerMock.navigate).toHaveBeenCalledWith(
-        ['/reporting/indicator-drilldown/GIND/100/2202622026/0'],
+        ['/reporting/indicator-drilldown/GIND/100/Total/22026-22026/0'],
         jasmine.objectContaining({ state: jasmine.any(Object) })
       );
     });
