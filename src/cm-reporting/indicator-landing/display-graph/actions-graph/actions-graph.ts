@@ -362,8 +362,17 @@ export class ActionsGraphComponent implements OnChanges {
 
   private wordWrap(text: string, maxChars: number): string[] {
     const lines: string[] = [];
-    for (const paragraph of text.split(/\r?\n/)) {
-      const words = paragraph.split(' ');
+    const paragraphs = text.split(/\r?\n/);
+
+    for (const paragraph of paragraphs) {
+      const words = paragraph.split(' ').filter(w => w); // Filter out empty strings from multiple spaces
+
+      if (words.length === 0) {
+        // Handle empty paragraph (including whitespace-only text)
+        lines.push('');
+        continue;
+      }
+
       let currentLine = '';
       for (const word of words) {
         if (currentLine && (currentLine.length + 1 + word.length) > maxChars) {
@@ -809,87 +818,109 @@ export class ActionsGraphComponent implements OnChanges {
       textContent += this.centerString('Graph Data', 120) + '\n';
       textContent += this.centerString(indicatorName, 120) + '\n\n\n';
 
-      // Get all labels from first item
-      const firstItem = this.rawIndicatorData[0];
-      const allLabels: string[] = [];
-      if (firstItem && firstItem.Labels) {
-        firstItem.Labels.forEach(l => allLabels.push(l.Label));
-      }
+      // Group data by year (extract from labels)
+      const dataByYear = new Map<string, SmarTrackCompileGINDIndicator[]>();
+      this.rawIndicatorData.forEach((item) => {
+        const firstLabel = item.Labels[0]?.Label || '';
+        const yearMatch = firstLabel.match(/\d{4}/);
+        const year = yearMatch ? yearMatch[0] : 'Unknown';
 
-      // Calculate column widths dynamically for each label
-      // Calculate maxFacilityWidth based on longest facility name in data (min 25, max 50)
-      const maxFacilityNameLength = Math.max(...this.rawIndicatorData.map(item =>
-        (item.Facility?.Name || '').length
-      ));
-      const maxFacilityWidth = Math.max(25, Math.min(50, maxFacilityNameLength + 2));
-      const maxLineWidth = 160;
-      const availableWidth = maxLineWidth - maxFacilityWidth;
+        if (!dataByYear.has(year)) {
+          dataByYear.set(year, []);
+        }
+        dataByYear.get(year).push(item);
+      });
 
-      // Split labels into chunks based on actual cumulative width
-      const labelChunks: Array<{ labels: string[]; startIndex: number }> = [];
-      let currentChunk: string[] = [];
-      let currentWidth = 0;
-      let startIndex = 0;
+      const sortedYears = Array.from(dataByYear.keys()).sort();
 
-      allLabels.forEach((label, index) => {
-        const labelWidth = Math.max(9, label.length + 1);
+      sortedYears.forEach((year, yearIndex) => {
+        const yearData = dataByYear.get(year);
 
-        if (currentWidth + labelWidth > availableWidth && currentChunk.length > 0) {
-          // Save current chunk and start new one
+        // Get all labels from first item of this year
+        const firstItem = yearData[0];
+        const allLabels: string[] = [];
+        if (firstItem && firstItem.Labels) {
+          firstItem.Labels.forEach(l => allLabels.push(l.Label));
+        }
+
+        // Add year separator if not first year
+        if (yearIndex > 0) textContent += '\n';
+
+        // Calculate column widths dynamically for each label
+        // Calculate maxFacilityWidth based on longest facility name in data (min 25, max 50)
+        const maxFacilityNameLength = Math.max(...yearData.map(item =>
+          (item.Facility?.Name || '').length
+        ));
+        const maxFacilityWidth = Math.max(25, Math.min(50, maxFacilityNameLength + 2));
+        const maxLineWidth = 160;
+        const availableWidth = maxLineWidth - maxFacilityWidth;
+
+        // Split labels into chunks based on actual cumulative width
+        const labelChunks: Array<{ labels: string[]; startIndex: number }> = [];
+        let currentChunk: string[] = [];
+        let currentWidth = 0;
+        let startIndex = 0;
+
+        allLabels.forEach((label, index) => {
+          const labelWidth = Math.max(9, label.length + 1);
+
+          if (currentWidth + labelWidth > availableWidth && currentChunk.length > 0) {
+            // Save current chunk and start new one
+            labelChunks.push({
+              labels: currentChunk,
+              startIndex
+            });
+            currentChunk = [label];
+            currentWidth = labelWidth;
+            startIndex = index;
+          } else {
+            currentChunk.push(label);
+            currentWidth += labelWidth;
+          }
+        });
+
+        // Add the last chunk
+        if (currentChunk.length > 0) {
           labelChunks.push({
             labels: currentChunk,
             startIndex
           });
-          currentChunk = [label];
-          currentWidth = labelWidth;
-          startIndex = index;
-        } else {
-          currentChunk.push(label);
-          currentWidth += labelWidth;
         }
-      });
 
-      // Add the last chunk
-      if (currentChunk.length > 0) {
-        labelChunks.push({
-          labels: currentChunk,
-          startIndex
-        });
-      }
+        // Sort facilities
+        const sortedData = yearData
+          .map((item) => ({
+            name: item.Facility?.Name || '',
+            item,
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name));
 
-      // Sort facilities
-      const sortedData = this.rawIndicatorData
-        .map((item) => ({
-          name: item.Facility?.Name || '',
-          item,
-        }))
-        .sort((a, b) => a.name.localeCompare(b.name));
+        // Output each table chunk
+        labelChunks.forEach((chunk, chunkIndex) => {
+          if (chunkIndex > 0) textContent += '\n';
 
-      // Output each table chunk
-      labelChunks.forEach((chunk, chunkIndex) => {
-        if (chunkIndex > 0) textContent += '\n';
+          // Header row with Facility column
+          let headerRow = this.padString('Facility', maxFacilityWidth);
+          chunk.labels.forEach(label => {
+            const labelWidth = Math.max(9, label.length + 1);
+            headerRow += this.centerString(label, labelWidth);
+          });
+          textContent += headerRow + '\n';
 
-        // Header row with Facility column
-        let headerRow = this.padString('Facility', maxFacilityWidth);
-        chunk.labels.forEach(label => {
-          const labelWidth = Math.max(9, label.length + 1);
-          headerRow += this.centerString(label, labelWidth);
-        });
-        textContent += headerRow + '\n';
+          // Data rows
+          sortedData.forEach(({ name, item }) => {
+            // Facility name
+            let dataRow = this.padString(name, maxFacilityWidth);
 
-        // Data rows
-        sortedData.forEach(({ name, item }) => {
-          // Facility name
-          let dataRow = this.padString(name, maxFacilityWidth);
-
-          // Output values for this chunk (center-aligned)
-          for (let i = 0; i < chunk.labels.length; i++) {
-            const valueIndex = chunk.startIndex + i;
-            const value = item.Values[valueIndex]?.Value || '0';
-            const labelWidth = Math.max(9, chunk.labels[i].length + 1);
-            dataRow += this.centerString(value, labelWidth);
-          }
-          textContent += dataRow + '\n';
+            // Output values for this chunk (center-aligned)
+            for (let i = 0; i < chunk.labels.length; i++) {
+              const valueIndex = chunk.startIndex + i;
+              const value = item.Values[valueIndex]?.Value || '0';
+              const labelWidth = Math.max(9, chunk.labels[i].length + 1);
+              dataRow += this.centerString(value, labelWidth);
+            }
+            textContent += dataRow + '\n';
+          });
         });
       });
     }
