@@ -2361,4 +2361,160 @@ fdescribe('ActionsGraphComponent', () => {
       document.body.removeChild(outsideElement);
     });
   });
+
+  // ---------------------------
+  // PRIVATE METHOD - wordWrap
+  // ---------------------------
+
+  describe('wordWrap (private)', () => {
+    it('should wrap text at maxChars boundary', () => {
+      const text = 'This is a long sentence that should be wrapped at the maximum character limit specified';
+      const result = component['wordWrap'](text, 30);
+
+      expect(result.length).toBeGreaterThan(1);
+      result.forEach(line => {
+        expect(line.length).toBeLessThanOrEqual(30);
+      });
+    });
+
+    it('should return single line when text is shorter than maxChars', () => {
+      const text = 'Short text';
+      const result = component['wordWrap'](text, 50);
+
+      expect(result.length).toBe(1);
+      expect(result[0]).toBe('Short text');
+    });
+
+    it('should split paragraphs on newline characters', () => {
+      const text = 'First paragraph\nSecond paragraph';
+      const result = component['wordWrap'](text, 100);
+
+      expect(result.length).toBe(2);
+      expect(result[0]).toBe('First paragraph');
+      expect(result[1]).toBe('Second paragraph');
+    });
+
+    it('should split paragraphs on Windows-style line endings (\\r\\n)', () => {
+      const text = 'First paragraph\r\nSecond paragraph';
+      const result = component['wordWrap'](text, 100);
+
+      expect(result.length).toBe(2);
+      expect(result[0]).toBe('First paragraph');
+      expect(result[1]).toBe('Second paragraph');
+    });
+
+    it('should handle empty paragraphs between newlines', () => {
+      const text = 'First\n\nThird';
+      const result = component['wordWrap'](text, 100);
+
+      expect(result.length).toBe(3);
+      expect(result[0]).toBe('First');
+      expect(result[1]).toBe('');
+      expect(result[2]).toBe('Third');
+    });
+
+    it('should wrap when current line plus new word exceeds maxChars', () => {
+      const text = 'word1 word2 word3 word4 word5';
+      const result = component['wordWrap'](text, 15);
+
+      expect(result.length).toBeGreaterThan(1);
+      expect(result[0]).toBe('word1 word2');
+      expect(result[1]).toBe('word3 word4');
+    });
+
+    it('should handle single word longer than maxChars', () => {
+      const longWord = 'a'.repeat(100);
+      const result = component['wordWrap'](longWord, 50);
+
+      expect(result.length).toBe(1);
+      expect(result[0]).toBe(longWord);
+    });
+
+    it('should handle text with multiple spaces between words', () => {
+      const text = 'word1    word2';
+      const result = component['wordWrap'](text, 50);
+
+      expect(result.length).toBe(1);
+      expect(result[0]).toBe('word1 word2');
+    });
+
+    it('should start new line when current line is empty and word fits', () => {
+      const text = 'a b c d e f g h i j k';
+      const result = component['wordWrap'](text, 5);
+
+      expect(result.length).toBeGreaterThan(1);
+      expect(result[0]).toBe('a b c');
+    });
+
+    it('should handle empty string input', () => {
+      const result = component['wordWrap']('', 50);
+
+      expect(result.length).toBe(1);
+      expect(result[0]).toBe('');
+    });
+
+    it('should handle text with only whitespace', () => {
+      const text = '     ';
+      const result = component['wordWrap'](text, 50);
+
+      expect(result.length).toBe(1);
+      expect(result[0]).toBe('');
+    });
+
+    it('should push current line when word would exceed limit', () => {
+      const text = 'short verylongwordthatexceedslimit next';
+      const result = component['wordWrap'](text, 20);
+
+      expect(result[0]).toBe('short');
+      expect(result[1]).toContain('verylongwordthatexceedslimit');
+    });
+
+    it('should handle multiple consecutive newlines', () => {
+      const text = 'Line1\n\n\nLine2';
+      const result = component['wordWrap'](text, 50);
+
+      expect(result.length).toBe(4);
+      expect(result[0]).toBe('Line1');
+      expect(result[1]).toBe('');
+      expect(result[2]).toBe('');
+      expect(result[3]).toBe('Line2');
+    });
+
+    it('should preserve paragraph structure with mixed line endings', () => {
+      const text = 'Para1\nPara2\r\nPara3';
+      const result = component['wordWrap'](text, 100);
+
+      expect(result.length).toBe(3);
+      expect(result[0]).toBe('Para1');
+      expect(result[1]).toBe('Para2');
+      expect(result[2]).toBe('Para3');
+    });
+
+    it('should wrap complex multi-paragraph text', () => {
+      const text = 'This is a very long first paragraph that needs wrapping.\nThis is the second paragraph also quite long.';
+      const result = component['wordWrap'](text, 30);
+
+      expect(result.length).toBeGreaterThan(2);
+      result.forEach(line => {
+        expect(line.length).toBeLessThanOrEqual(30);
+      });
+    });
+
+    it('should handle text exactly at maxChars boundary', () => {
+      const text = 'exactly twenty chars';
+      const result = component['wordWrap'](text, 20);
+
+      expect(result.length).toBe(1);
+      expect(result[0]).toBe(text);
+    });
+
+    it('should handle first word that exactly fills maxChars', () => {
+      const word = 'a'.repeat(20);
+      const text = `${word} next`;
+      const result = component['wordWrap'](text, 20);
+
+      expect(result[0]).toBe(word);
+      expect(result[1]).toBe('next');
+    });
+  });
 });

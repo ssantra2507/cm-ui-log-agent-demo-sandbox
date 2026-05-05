@@ -365,15 +365,17 @@ export class ActionsGraphComponent implements OnChanges {
     const paragraphs = text.split(/\r?\n/);
 
     for (const paragraph of paragraphs) {
-      const words = paragraph.split(' ').filter(w => w); // Filter out empty strings from multiple spaces
+      const trimmedParagraph = paragraph.trim();
 
-      if (words.length === 0) {
-        // Handle empty paragraph (including whitespace-only text)
+      // Handle empty paragraph (including whitespace-only text)
+      if (trimmedParagraph === '') {
         lines.push('');
         continue;
       }
 
+      const words = trimmedParagraph.split(/\s+/); // Split on any whitespace and collapse multiple spaces
       let currentLine = '';
+
       for (const word of words) {
         if (currentLine && (currentLine.length + 1 + word.length) > maxChars) {
           lines.push(currentLine);
@@ -382,10 +384,12 @@ export class ActionsGraphComponent implements OnChanges {
           currentLine = currentLine ? `${currentLine} ${word}` : word;
         }
       }
+
       if (currentLine) {
         lines.push(currentLine);
       }
     }
+
     return lines;
   }
 
