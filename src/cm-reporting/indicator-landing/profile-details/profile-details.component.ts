@@ -722,6 +722,9 @@ export class ProfileDetailsComponent
         ? SmarTrackCompileProfileType.Crosstab
         : this.viewContext()?.profileType || SmarTrackCompileProfileType.Total,
       CurrentTypeOID: this.selectedDropdownOID() || 0,
+      CurPage: 1,
+      PageSize: 7,
+      Product: 'Angular',
     };
     if (row.crossTabValues) {
       ddi.EncCrossTab = row.crossTabValues;
@@ -746,7 +749,7 @@ export class ProfileDetailsComponent
           const details = `Facility: ${facility}\nDate: ${this.columnLabelToDates(colLabel).startDate}`;
           this.toastService.genericToast('No data', msg, 'warning', details);
         } else {
-          this.onPointClick(result);
+          this.onPointClick(result, ddi);
         }
       },
       error: () => {
@@ -1001,9 +1004,15 @@ export class ProfileDetailsComponent
     return { ByField: {} };
   }
 
-  onPointClick(result: SmarTrackCompileDrillDownResults): void {
+  onPointClick(result: SmarTrackCompileDrillDownResults, ddi: SmarTrackCompileDrillDownInput): void {
+    const selectedOption = this.dropdownOptions().find((o) => o.key === this.selectedDropdownKey());
+    const drilldownContext = {
+      selectedDropdownLabel: selectedOption?.text || '',
+      defaultService: this.viewContext()?.defaultService || '',
+      defaultSpecialty: this.viewContext()?.defaultSpecialty || '',
+    };
     this.router.navigate([`/reporting/indicator-drilldown/${this.functionCode}`], {
-      state: { payload: result },
+      state: { payload: result, ddi, drilldownContext },
     });
   }
 }
