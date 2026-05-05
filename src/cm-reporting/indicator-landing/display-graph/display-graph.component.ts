@@ -762,8 +762,41 @@ export class DisplayGraphComponent
         }
         this.graphSecondaryTitle = facilityName;
 
-        const varName = this.graphPayload.CrossTab?.CrossTabVar?.Name || '';
-        this.graphTertiaryTitle = varName;
+        // Set graphTertiaryTitle based on graph type and number of selected items
+        if (this.isCrosstabGraph) {
+          const crossTabDictName = this.graphPayload.CrossTab?.CrossTabDict?.Name || '';
+          const entriesCount = this.graphPayload.CrossTab?.CrossTabEntries?.length || 0;
+
+          if (entriesCount === 1) {
+            // Single crosstab value: show "CrossTabDict.Name - EntryName (Count)"
+            const firstEntry = this.graphPayload.CrossTab.CrossTabEntries[0];
+            const entryName = firstEntry?.CrossTabDictEntry?.Name || firstEntry?.CrossTabEntry || '';
+            const count = this.graphPayload.CrossTab?.CrossTabCount || '0';
+            this.graphTertiaryTitle = entryName ? `${crossTabDictName} - ${entryName} (${count})` : crossTabDictName;
+          } else {
+            // Multiple crosstab values: show only CrossTabDict name
+            this.graphTertiaryTitle = crossTabDictName;
+          }
+        } else if (this.isProviderGraph) {
+          // Provider graph: similar logic to crosstab
+          const varName = this.graphPayload.CrossTab?.CrossTabVar?.Name || '';
+          const entriesCount = this.graphPayload.CrossTab?.CrossTabEntries?.length || 0;
+
+          if (entriesCount === 1) {
+            // Single provider: show "CrossTabVar.Name - ProviderName (Count)"
+            const firstEntry = this.graphPayload.CrossTab.CrossTabEntries[0];
+            const providerName = firstEntry?.CrossTabDictEntry?.Name || '';
+            const count = this.graphPayload.CrossTab?.CrossTabCount || '0';
+            this.graphTertiaryTitle = providerName ? `${varName} - ${providerName} (${count})` : varName;
+          } else {
+            // Multiple providers: show only CrossTabVar name
+            this.graphTertiaryTitle = varName;
+          }
+        } else {
+          // Fallback for other graph types
+          const varName = this.graphPayload.CrossTab?.CrossTabVar?.Name || '';
+          this.graphTertiaryTitle = varName;
+        }
 
         this.graphTitle = indicatorName;
       } else {
@@ -775,7 +808,10 @@ export class DisplayGraphComponent
     // Update footer with pill name format: "indicator name - crosstab/provider value"
     let footerDescription = this.graphPrimaryTitle || this.graphTitle || 'Graph';
     if (this.isCrosstabGraph || this.isProviderGraph) {
-      const varName = this.graphPayload.CrossTab?.CrossTabVar?.Name || '';
+      // For crosstab: use CrossTabDict.Name, for provider: use CrossTabVar.Name
+      const varName = this.isCrosstabGraph
+        ? this.graphPayload.CrossTab?.CrossTabDict?.Name || ''
+        : this.graphPayload.CrossTab?.CrossTabVar?.Name || '';
       if (varName) {
         footerDescription = `${this.graphPrimaryTitle} - ${varName}`;
       }

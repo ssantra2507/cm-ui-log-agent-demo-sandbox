@@ -88,10 +88,7 @@ export class GraphNavigationService {
         count = validCount.toString();
       } else {
         // Only count Providers that have valid Provider data
-        const validCount = indData.Providers?.filter((prov) =>
-          prov.Provider &&
-          prov.Provider.Name
-        ).length || 0;
+        const validCount = indData.Providers?.filter((prov) => prov.Provider && prov.Provider.Name).length || 0;
         count = validCount.toString();
       }
 
@@ -257,9 +254,7 @@ export class GraphNavigationService {
         }
 
         crosstabSidebar.selectedIndicatorData = {
-          ...(mode === 'crosstab'
-            ? { CrossTabVar: varData, CrossTabDict: dictData }
-            : { ProviderVar: varData }),
+          ...(mode === 'crosstab' ? { CrossTabVar: varData, CrossTabDict: dictData } : { ProviderVar: varData }),
           indicatorOID: indicatorData.Indicator?.OID || 0,
           indicatorName: fullIndicatorName,
           indicatorCode: indicatorData.Indicator?.Code || '',
@@ -302,14 +297,15 @@ export class GraphNavigationService {
     const selectedItems = data.selectedItems;
     const indicatorData = data.indicator;
     const indicatorOID = indicatorData.indicatorOID;
-    // Keep full indicator name with facility part for API
+    // Keep full indicator name with facility part for title extraction
     const indicatorName = indicatorData.indicatorName || '';
-    // Strip facility part only for display/pill title
+    // Strip facility part only for pill title display
     const indicatorNameForDisplay = indicatorName.split(' (')[0];
 
     let varName: string;
     let varOID: number;
     let varCode: string;
+    let crossTabDict: DictTerm | undefined;
     let facilitiesMapping: DictTerm[];
     let crossTabType: string;
     let componentKey: string;
@@ -320,6 +316,7 @@ export class GraphNavigationService {
       varName = indicatorData.CrossTabVar?.Name || '';
       varOID = indicatorData.CrossTabVar?.OID || 0;
       varCode = indicatorData.CrossTabVar?.Code || '';
+      crossTabDict = indicatorData.CrossTabDict;
       facilitiesMapping = selectedItems.map((item: SelectedSidebarItem) => ({
         OID: item.OID || 0,
         Name: `${item.Value} (${item.Count})`,
@@ -375,22 +372,29 @@ export class GraphNavigationService {
         ...options.Facilities,
         Facilities: facilitiesMapping,
       },
-      allFacilitiesSelected: false,
+      allFacilitiesSelected: false, // Always false for crosstab/provider graphs (drilling into specific items)
       CrossTab: {
         CrossTabVar: {
           OID: varOID,
           Name: varName,
           Code: varCode,
         },
+        CrossTabDict: crossTabDict,
         CrossTabType: crossTabType,
-        CrossTabEntries: selectedItems.map((item: SelectedSidebarItem) => ({
-          CrossTabDictEntry: {
-            OID: item.OID || 0,
-            Name: item.Value,
-            Code: item.Value,
-          },
-        })),
-        CrossTabCount: selectedItems.length.toString(),
+        CrossTabEntries: selectedItems.map((item: SelectedSidebarItem) => {
+          const isFromCrossTabEntry = !item.OID;
+          return {
+            CrossTabDictEntry: isFromCrossTabEntry
+              ? undefined
+              : {
+                  OID: item.OID,
+                  Name: item.Value,
+                  Code: item.Code || item.Value,
+                },
+            CrossTabEntry: isFromCrossTabEntry ? item.Value : undefined,
+          };
+        }),
+        CrossTabCount: selectedItems.reduce((sum, item) => sum + item.Count, 0).toString(),
       },
     };
 
