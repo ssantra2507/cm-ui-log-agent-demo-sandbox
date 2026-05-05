@@ -1479,7 +1479,9 @@ export class IndicatorLandingComponent
 
     // Clear placeholders
     Object.values(this.placeholderSubjectMap[this.activeTab]).forEach((subj) => subj?.next(''));
-
+    if (this.activeTab === 'ProfileTab') {
+      this.updateFacilityControlls();
+    }
     const tab = this.theForm.get(this.activeTab);
     tab?.markAsPristine();
     tab?.markAsUntouched();
@@ -1488,6 +1490,16 @@ export class IndicatorLandingComponent
     this.cd.markForCheck();
   }
 
+  updateFacilityControlls() {
+    if (this.restrictionData) {
+      if (this.restrictionData.mbSingleFacility) {
+        this.disableAllFacilityCheck = true;
+        this.setAndDisableSelectAllFacilities();
+      } else {
+        this.disableAllFacilityCheck = !this.restrictionData.mbHasSecurityForAllFacilities;
+      }
+    }
+  }
   /**
    * Resets a FormArray to contain a single empty entry
    */
