@@ -961,19 +961,30 @@ export class IndicatorLandingComponent
       return;
     }
 
-    this.resetFormArray(fa, type);
+    if (type !== 'facility' && tab !== 'ProfileTab') this.resetFormArray(fa, type);
+
     placeholder$.next(`Selecting all ${label}...`);
 
     const cached = this.allCountCacheMap[tab][type];
     if (cached !== undefined) {
-      placeholder$.next(`All ${label} selected (${cached})`);
+      if (type === 'facility' && tab === 'ProfileTab') {
+        placeholder$.next('');
+      } else {
+        placeholder$.next(`All ${label} selected (${cached})`);
+      }
+
       return;
     }
 
     this.fetchItemCount(tab, type)
       .then((count) => {
         this.allCountCacheMap[tab][type] = count;
-        placeholder$.next(`All ${label} selected (${count})`);
+        if (type === 'facility' && tab === 'ProfileTab') {
+          placeholder$.next('');
+        } else {
+          placeholder$.next(`All ${label} selected (${count})`);
+        }
+
         this.saveDataToSessionStorage();
       })
       .catch(() => {
