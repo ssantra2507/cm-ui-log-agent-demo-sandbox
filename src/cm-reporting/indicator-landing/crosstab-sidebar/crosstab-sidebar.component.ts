@@ -845,6 +845,9 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
     const crossTabDict = this.selectedIndicatorData?.CrossTabDict;
 
+    // If item has no OID, it means it came from CrossTabEntry (not CrossTabDictEntry)
+    const isFromCrossTabEntry = !item.OID;
+
     const payload: SmarTrackCompileGINDInput = {
       ByFiscalYear: this.crossTabData?.byFiscalYear || false,
       CrossTab: {
@@ -857,12 +860,14 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
         CrossTabDictNumber: undefined,
         CrossTabEntries: [
           {
-            CrossTabDictEntry: {
-              OID: item?.OID || 0,
-              Name: item?.Value,
-              Code: item?.Code,
-            } as DictTerm,
-            CrossTabEntry: undefined,
+            CrossTabDictEntry: isFromCrossTabEntry
+              ? undefined
+              : ({
+                  OID: item.OID,
+                  Name: item.Value,
+                  Code: item.Code,
+                } as DictTerm),
+            CrossTabEntry: isFromCrossTabEntry ? item.Value : undefined,
           },
         ],
         CrossTabType: undefined,
