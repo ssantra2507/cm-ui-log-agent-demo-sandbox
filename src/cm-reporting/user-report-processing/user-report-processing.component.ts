@@ -709,6 +709,7 @@ export class UserReportProcessComponent
         sessionID: this.midasUser?.SessionID?.toString() || '',
         type: reportType,
         userName: this.midasUser?.Name || '',
+         ...(selectionCriteria.Parameters.length > 0 && { selectionCriteria: selectionCriteria?.Parameters }),
       };
 
       if (reportType === 'ReporTrack Group') {
