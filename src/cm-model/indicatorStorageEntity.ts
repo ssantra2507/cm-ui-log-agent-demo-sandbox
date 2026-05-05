@@ -8,7 +8,7 @@ import {
 } from 'projects/cm-midas-api';
 import { EditAxisTabData } from 'src/cm-reporting/indicator-landing/display-graph/edit-axis-modal/edit-axis-modal.component';
 import { PillEntity } from './core';
-import { IndicatorEntity } from './indicator';
+import { IndicatorEntity, TabBooleanMap } from './indicator';
 import { SmarTrackCompile } from './smarTrackCompile';
 
 export interface ProfileViewContext {
@@ -40,6 +40,11 @@ export interface IndicatorStorageEntity extends PillEntity {
   spHasValue?: boolean;
   siteParametersLoaded?: boolean;
   facilityRestrictionsLoaded?: boolean;
+  disableLookupMap?: TabBooleanMap;
+  facilityCheckStatus?: {
+    value: boolean;
+    disabled: boolean;
+  };
 }
 export interface DisplayGraphStorageEntity extends PillEntity {
   Title: string;
