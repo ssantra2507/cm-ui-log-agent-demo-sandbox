@@ -587,12 +587,13 @@ export class UserReportProcessComponent
     const functionCode = (selectedFunction || 'CMDL') as MidasFunctions;
     const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
     const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
+    const isPatientLevel = featureLevel === FeatureLevel.Patient;
     const cmFunction: CMFunction = {
       FunctionCode: functionCode,
       ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
-      DisplayName: 'Encounter',
+      DisplayName: isPatientLevel ? 'Patient' : 'Encounter',
       LookupOptions: {
-        FormLevel: 'Encounter',
+        FormLevel: isPatientLevel ? 'Patient' : 'Encounter',
         ReadOnly: true,
         HideOptionOnlyFieldsWithData: true,
       },
@@ -1283,12 +1284,13 @@ export class UserReportProcessComponent
     const functionCode = (gItem.documentFunction || gItem.item.FunctionCode?.toString() || 'CMDL') as MidasFunctions;
     const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
     const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
+    const isPatientLevel = featureLevel === FeatureLevel.Patient;
     const cmFunction: CMFunction = {
       FunctionCode: functionCode,
       ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
-      DisplayName: 'Encounter',
+      DisplayName: isPatientLevel ? 'Patient' : 'Encounter',
       LookupOptions: {
-        FormLevel: 'Encounter',
+        FormLevel: isPatientLevel ? 'Patient' : 'Encounter',
         ReadOnly: true,
         HideOptionOnlyFieldsWithData: true,
       },

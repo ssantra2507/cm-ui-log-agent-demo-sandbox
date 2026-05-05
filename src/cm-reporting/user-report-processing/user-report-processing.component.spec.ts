@@ -26,7 +26,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { FormBuilder, FormControl } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 
 // ── Shared subjects ──────────────────────────────────────────────────────────
 const pillCloseSubject = new Subject<any>();
@@ -171,7 +171,7 @@ const mockSidebarCommentsService = {
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-fdescribe('UserReportProcessComponent', () => {
+describe('UserReportProcessComponent', () => {
   let component: UserReportProcessComponent;
   let fixture: ComponentFixture<UserReportProcessComponent>;
   let routerNavigateSpy: jasmine.Spy;
@@ -1000,6 +1000,36 @@ fdescribe('UserReportProcessComponent', () => {
     it('should pass LookupOptions with FormLevel Encounter', () => {
       component.openEpisodeLookup();
       const modalArgs = mockModalService.show.calls.mostRecent().args;
+      expect(modalArgs[1].initialState.cmFunction.LookupOptions.FormLevel).toBe('Encounter');
+    });
+
+    it('should pass FormLevel Patient and DisplayName Patient when featureLevel is PAT', () => {
+      spyOn(component['cmFunctions'], 'getFunctionFromFunctionCode').and.returnValue({ FeatureLevel: 'PAT' } as any);
+      component.openEpisodeLookup();
+      const modalArgs = mockModalService.show.calls.mostRecent().args;
+      expect(modalArgs[1].initialState.cmFunction.LookupOptions.FormLevel).toBe('Patient');
+      expect(modalArgs[1].initialState.cmFunction.DisplayName).toBe('Patient');
+    });
+
+    it('should pass ClickAction reportEncounterLookup when featureLevel is PAT', () => {
+      spyOn(component['cmFunctions'], 'getFunctionFromFunctionCode').and.returnValue({ FeatureLevel: 'PAT' } as any);
+      component.openEpisodeLookup();
+      const modalArgs = mockModalService.show.calls.mostRecent().args;
+      expect(modalArgs[1].initialState.cmFunction.ClickAction).toBe('reportEncounterLookup');
+    });
+
+    it('should pass ClickAction reportEpisodeLookup when featureLevel is EPI', () => {
+      spyOn(component['cmFunctions'], 'getFunctionFromFunctionCode').and.returnValue({ FeatureLevel: 'EPI' } as any);
+      component.openEpisodeLookup();
+      const modalArgs = mockModalService.show.calls.mostRecent().args;
+      expect(modalArgs[1].initialState.cmFunction.ClickAction).toBe('reportEpisodeLookup');
+    });
+
+    it('should pass DisplayName Encounter when featureLevel is ENC', () => {
+      spyOn(component['cmFunctions'], 'getFunctionFromFunctionCode').and.returnValue({ FeatureLevel: 'ENC' } as any);
+      component.openEpisodeLookup();
+      const modalArgs = mockModalService.show.calls.mostRecent().args;
+      expect(modalArgs[1].initialState.cmFunction.DisplayName).toBe('Encounter');
       expect(modalArgs[1].initialState.cmFunction.LookupOptions.FormLevel).toBe('Encounter');
     });
   });
@@ -3213,6 +3243,48 @@ fdescribe('UserReportProcessComponent', () => {
       component.openGroupItemEpisodeLookup(gItem);
       expect(spy).toHaveBeenCalledWith('CMDL');
     });
+
+    it('should pass FormLevel Patient and DisplayName Patient when featureLevel is PAT', () => {
+      const gItem = {
+        item: { FunctionCode: 'NAV' },
+        documentFunction: '',
+        selectedEpisodes: [],
+      } as any;
+      spyOn(component['cmFunctions'], 'getFunctionFromFunctionCode').and.returnValue({ FeatureLevel: 'PAT' } as any);
+      component.openGroupItemEpisodeLookup(gItem);
+      const modalArgs = mockModalService.show.calls.mostRecent().args;
+      expect(modalArgs[1].initialState.cmFunction.LookupOptions.FormLevel).toBe('Patient');
+      expect(modalArgs[1].initialState.cmFunction.DisplayName).toBe('Patient');
+    });
+
+    it('should pass ClickAction reportEncounterLookup when featureLevel is PAT', () => {
+      const gItem = {
+        item: { FunctionCode: 'NAV' },
+        documentFunction: '',
+        selectedEpisodes: [],
+      } as any;
+      spyOn(component['cmFunctions'], 'getFunctionFromFunctionCode').and.returnValue({ FeatureLevel: 'PAT' } as any);
+      component.openGroupItemEpisodeLookup(gItem);
+      const modalArgs = mockModalService.show.calls.mostRecent().args;
+      expect(modalArgs[1].initialState.cmFunction.ClickAction).toBe('reportEncounterLookup');
+    });
+
+    it('should add patient-level entry without encounter data when featureLevel is PAT', () => {
+      const gItem = {
+        item: { FunctionCode: 'NAV' },
+        documentFunction: '',
+        selectedEpisodes: [],
+      } as any;
+      spyOn(component['cmFunctions'], 'getFunctionFromFunctionCode').and.returnValue({ FeatureLevel: 'PAT' } as any);
+      component.openGroupItemEpisodeLookup(gItem);
+      patientLookupSubject.next({
+        OID: 100, Name: 'Smith', SelectedEncounter: undefined, SelectedEpisodeOID: undefined,
+      });
+      expect(gItem.selectedEpisodes.length).toBe(1);
+      expect(gItem.selectedEpisodes[0].patientOID).toBe(100);
+      expect(gItem.selectedEpisodes[0].encounterOID).toBeUndefined();
+      expect(gItem.selectedEpisodes[0].episodeOID).toBe(0);
+    });
   });
 
   // ── onGroupItemRecordSelectionChange - else-if branch ──────────────────────
@@ -3806,6 +3878,595 @@ fdescribe('UserReportProcessComponent', () => {
       component.selectionCriteriaModel = { MyField: 'value' };
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters[0].PredicateValues).toEqual([{ OID: 0, Name: 'value' }]);
+    });
+  });
+
+  // ── compileReportInNewTab - midasUser null branches ────────────────────────
+  describe('compileReportInNewTab - null midasUser branches', () => {
+    it('should handle null midasUser gracefully', () => {
+      component['midasUser'] = null as any;
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component['compileReportInNewTab']('Rpt', 'standard', null);
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.sessionID).toBeUndefined();
+      expect(data.UserName).toBe('');
+      const url = (window.open as jasmine.Spy).calls.mostRecent().args[0] as string;
+      expect(url).toContain('userId=');
+      expect(url).toContain('sessionID=');
+    });
+
+    it('should handle midasUser with null OID and Name', () => {
+      component['midasUser'] = { SessionID: '456', OID: null, Name: null } as any;
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component['compileReportInNewTab']('Rpt', 'standard', null);
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.UserName).toBe('');
+      const url = (window.open as jasmine.Spy).calls.mostRecent().args[0] as string;
+      expect(url).toContain('userId=');
+    });
+  });
+
+  // ── compileDocumentInNewTab - midasUser null branches ──────────────────────
+  describe('compileDocumentInNewTab - null midasUser branches', () => {
+    it('should handle null midasUser gracefully', () => {
+      component['midasUser'] = null as any;
+      component.selectedPatients = [];
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component['compileDocumentInNewTab']('Doc', 'CMDL', 'gen', [], null);
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.userId).toBe('');
+      expect(data.sessionID).toBe('');
+      expect(data.userName).toBe('');
+      const url = (window.open as jasmine.Spy).calls.mostRecent().args[0] as string;
+      expect(url).toContain('userId=');
+      expect(url).toContain('sessionID=');
+    });
+
+    it('should handle midasUser with null OID, SessionID, and Name', () => {
+      component['midasUser'] = { SessionID: null, OID: null, Name: null } as any;
+      component.selectedPatients = [];
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component['compileDocumentInNewTab']('Doc', 'CMDL', 'gen', [], null);
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.userId).toBe('');
+      expect(data.sessionID).toBe('');
+      expect(data.userName).toBe('');
+    });
+  });
+
+  // ── compileGroupReport - groupItems.update item !== gItem branch ───────────
+  describe('openGroupItemEpisodeLookup - non-matching item preserved in update', () => {
+    it('should preserve non-matching items unchanged when adding episode', () => {
+      const gItemA = {
+        item: { FunctionCode: 'CMDL' },
+        documentFunction: '',
+        selectedEpisodes: [],
+      } as any;
+      const gItemB = {
+        item: { FunctionCode: 'QAE' },
+        documentFunction: '',
+        selectedEpisodes: [{ patientOID: 50 }],
+      } as any;
+      component.groupItems.set([gItemA, gItemB]);
+      spyOn(component['cmFunctions'], 'getFunctionFromFunctionCode').and.returnValue({ FeatureLevel: 'ENC' } as any);
+      component.openGroupItemEpisodeLookup(gItemA);
+      patientLookupSubject.next({
+        OID: 100, Name: 'Smith', SelectedEncounter: { OID: 200 }, SelectedEpisodeOID: 300,
+      });
+      const items = component.groupItems();
+      expect(items[1].selectedEpisodes.length).toBe(1);
+      expect(items[1].selectedEpisodes[0].patientOID).toBe(50);
+    });
+  });
+
+  // ── removeGroupItemEpisode - non-matching items unchanged ─────────────────
+  describe('removeGroupItemEpisode - non-matching items preserved', () => {
+    it('should not modify other group items when removing episode', () => {
+      const gItemA = {
+        item: { FunctionCode: 'CMDL', ReportOID: 1 },
+        selectedEpisodes: [{ patientOID: 1, encounterOID: 2, episodeOID: 3, patientName: 'A' }],
+      } as any;
+      const gItemB = {
+        item: { FunctionCode: 'QAE', ReportOID: 2 },
+        selectedEpisodes: [{ patientOID: 10, encounterOID: 20, episodeOID: 30, patientName: 'B' }],
+      } as any;
+      component.groupItems.set([gItemA, gItemB]);
+      component.removeGroupItemEpisode(gItemA, 0);
+      const items = component.groupItems();
+      expect(items[0].selectedEpisodes.length).toBe(0);
+      expect(items[1].selectedEpisodes.length).toBe(1);
+    });
+  });
+
+  // ── onGroupItemFunctionChange - non-matching items preserved ───────────────
+  describe('onGroupItemFunctionChange - non-matching items preserved', () => {
+    it('should not modify other group items when changing function', () => {
+      const gItemA = { item: { FunctionCode: 'CMDL' }, documentFunction: '', selectedEpisodes: [] } as any;
+      const gItemB = { item: { FunctionCode: 'QAE' }, documentFunction: 'QAE', selectedEpisodes: [{ patientOID: 1 }] } as any;
+      component.groupItems.set([gItemA, gItemB]);
+      component.onGroupItemFunctionChange(gItemA, 'NAV');
+      const items = component.groupItems();
+      expect(items[0].documentFunction).toBe('NAV');
+      expect(items[1].documentFunction).toBe('QAE');
+      expect(items[1].selectedEpisodes.length).toBe(1);
+    });
+  });
+
+  // ── addGroupItemMultiTextEntry - non-matching items preserved ──────────────
+  describe('addGroupItemMultiTextEntry - non-matching items preserved', () => {
+    it('should not modify other group items when adding text entry', () => {
+      const gItemA = {
+        item: { ReportOID: 1 }, multiTextEntries: {}, selectionCriteriaModel: {},
+      } as any;
+      const gItemB = {
+        item: { ReportOID: 2 }, multiTextEntries: { f1: ['old'] }, selectionCriteriaModel: {},
+      } as any;
+      component.groupItems.set([gItemA, gItemB]);
+      const criteriaGroup = component['userReportForm'].controls.ReportCreteria as FormGroup;
+      criteriaGroup.addControl('group_1_param1', new FormControl('newVal'));
+      component.addGroupItemMultiTextEntry(gItemA, 'param1');
+      const items = component.groupItems();
+      expect(items[1].multiTextEntries['f1']).toEqual(['old']);
+    });
+  });
+
+  // ── removeGroupItemMultiTextEntry - non-matching items preserved ───────────
+  describe('removeGroupItemMultiTextEntry - non-matching items preserved', () => {
+    it('should not modify other group items when removing text entry', () => {
+      const gItemA = {
+        item: { ReportOID: 1 }, multiTextEntries: { p1: ['a', 'b'] }, selectionCriteriaModel: {},
+      } as any;
+      const gItemB = {
+        item: { ReportOID: 2 }, multiTextEntries: { p1: ['x'] }, selectionCriteriaModel: {},
+      } as any;
+      component.groupItems.set([gItemA, gItemB]);
+      component.removeGroupItemMultiTextEntry(gItemA, 'p1', 0);
+      const items = component.groupItems();
+      expect(items[0].multiTextEntries['p1']).toEqual(['b']);
+      expect(items[1].multiTextEntries['p1']).toEqual(['x']);
+    });
+  });
+
+  // ── removeGroupItemDictEntry - non-matching items preserved ────────────────
+  describe('removeGroupItemDictEntry - non-matching items preserved', () => {
+    it('should not modify other group items when removing dict entry', () => {
+      const gItemA = {
+        item: { ReportOID: 1 }, multiDictEntries: { d1: [{ OID: 1, Name: 'A' }, { OID: 2, Name: 'B' }] }, selectionCriteriaModel: {},
+      } as any;
+      const gItemB = {
+        item: { ReportOID: 2 }, multiDictEntries: { d1: [{ OID: 10, Name: 'X' }] }, selectionCriteriaModel: {},
+      } as any;
+      component.groupItems.set([gItemA, gItemB]);
+      component.removeGroupItemDictEntry(gItemA, 'd1', 0);
+      const items = component.groupItems();
+      expect(items[0].multiDictEntries['d1']).toEqual([{ OID: 2, Name: 'B' }]);
+      expect(items[1].multiDictEntries['d1']).toEqual([{ OID: 10, Name: 'X' }]);
+    });
+  });
+
+  // ── addGroupItemDictEntry - non-matching items preserved ───────────────────
+  describe('addGroupItemDictEntry - non-matching items preserved', () => {
+    it('should not modify other group items when adding dict entry', () => {
+      const gItemA = {
+        item: { ReportOID: 1 }, multiDictEntries: {}, selectionCriteriaModel: {},
+      } as any;
+      const gItemB = {
+        item: { ReportOID: 2 }, multiDictEntries: { d1: [{ OID: 99, Name: 'Z' }] }, selectionCriteriaModel: {},
+      } as any;
+      component.groupItems.set([gItemA, gItemB]);
+      const field = { key: 'd1', formControl: { value: { OID: 5, Name: 'New' }, setValue: jasmine.createSpy() } } as any;
+      component['addGroupItemDictEntry'](gItemA, field);
+      const items = component.groupItems();
+      expect(items[0].multiDictEntries['d1']).toEqual([{ OID: 5, Name: 'New' }]);
+      expect(items[1].multiDictEntries['d1']).toEqual([{ OID: 99, Name: 'Z' }]);
+    });
+  });
+
+  // ── buildSelectionCriteriaPayload - dictionary null coalescing branches ────
+  describe('buildSelectionCriteriaPayload - dictionary null-coalescing', () => {
+    it('should default OID to 0 and Name/Code to empty string when null in multiDictEntries', () => {
+      component['resolvedDictionaryKeys'] = new Set(['5']);
+      component['multiDictEntries'] = { '5': [{ OID: null, Name: null, Code: null }] } as any;
+      component['currentParameters'] = [{ OID: 5, DisplayName: 'D', Operator: 'EqualTo', PredicateValues: [] }] as any;
+      mockParameterProcessor.isMultiTextParam.and.returnValue(false);
+      const result = component['buildSelectionCriteriaPayload']();
+      expect(result.Parameters[0].PredicateValues).toEqual([{ OID: 0, Name: '', Code: '' }]);
+    });
+
+    it('should default OID to 0 and Name/Code to empty in single dictValue path', () => {
+      component['resolvedDictionaryKeys'] = new Set(['5']);
+      component['multiDictEntries'] = { '5': [] };
+      component.selectionCriteriaModel = { '5': { OID: null, Name: null, Code: null } };
+      component['currentParameters'] = [{ OID: 5, DisplayName: 'D', Operator: 'EqualTo', PredicateValues: [] }] as any;
+      mockParameterProcessor.isMultiTextParam.and.returnValue(false);
+      const result = component['buildSelectionCriteriaPayload']();
+      expect(result.Parameters[0].PredicateValues).toEqual([{ OID: 0, Name: '', Code: '' }]);
+    });
+
+    it('should handle array dictValue with null properties', () => {
+      component['resolvedDictionaryKeys'] = new Set(['5']);
+      component['multiDictEntries'] = { '5': [] };
+      component.selectionCriteriaModel = { '5': [{ OID: null, Name: null, Code: null }] };
+      component['currentParameters'] = [{ OID: 5, DisplayName: 'D', Operator: 'EqualTo', PredicateValues: [] }] as any;
+      mockParameterProcessor.isMultiTextParam.and.returnValue(false);
+      const result = component['buildSelectionCriteriaPayload']();
+      expect(result.Parameters[0].PredicateValues).toEqual([{ OID: 0, Name: '', Code: '' }]);
+    });
+  });
+
+  // ── buildGroupItemSelectionCriteriaPayload - dictionary null coalescing ────
+  describe('buildGroupItemSelectionCriteriaPayload - dictionary null-coalescing', () => {
+    it('should default OID/Name/Code to 0/empty in multiDictEntries', () => {
+      const gItem = {
+        currentParameters: [{ OID: 5, DisplayName: 'D', Operator: 'EqualTo', PredicateValues: [] }],
+        resolvedDictionaryKeys: new Set(['5']),
+        multiDictEntries: { '5': [{ OID: null, Name: null, Code: null }] },
+        multiTextEntries: {},
+        selectionCriteriaModel: {},
+      } as any;
+      mockParameterProcessor.isMultiTextParam.and.returnValue(false);
+      const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
+      expect(result.Parameters[0].PredicateValues).toEqual([{ OID: 0, Name: '', Code: '' }]);
+    });
+
+    it('should default OID/Name/Code in single dictValue path', () => {
+      const gItem = {
+        currentParameters: [{ OID: 5, DisplayName: 'D', Operator: 'EqualTo', PredicateValues: [] }],
+        resolvedDictionaryKeys: new Set(['5']),
+        multiDictEntries: { '5': [] },
+        multiTextEntries: {},
+        selectionCriteriaModel: { '5': { OID: null, Name: null, Code: null } },
+      } as any;
+      mockParameterProcessor.isMultiTextParam.and.returnValue(false);
+      const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
+      expect(result.Parameters[0].PredicateValues).toEqual([{ OID: 0, Name: '', Code: '' }]);
+    });
+
+    it('should handle array dictValue with null properties', () => {
+      const gItem = {
+        currentParameters: [{ OID: 5, DisplayName: 'D', Operator: 'EqualTo', PredicateValues: [] }],
+        resolvedDictionaryKeys: new Set(['5']),
+        multiDictEntries: { '5': [] },
+        multiTextEntries: {},
+        selectionCriteriaModel: { '5': [{ OID: null, Name: null, Code: null }] },
+      } as any;
+      mockParameterProcessor.isMultiTextParam.and.returnValue(false);
+      const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
+      expect(result.Parameters[0].PredicateValues).toEqual([{ OID: 0, Name: '', Code: '' }]);
+    });
+
+    it('should handle InList with unmatched OID fallback for null properties', () => {
+      const gItem = {
+        currentParameters: [{ OID: 5, DisplayName: 'D', Operator: 'InList', PredicateValues: [{ OID: 10, Name: 'A' }] }],
+        resolvedDictionaryKeys: new Set(),
+        multiDictEntries: {},
+        multiTextEntries: {},
+        selectionCriteriaModel: { '5': [999] },
+      } as any;
+      mockParameterProcessor.isMultiTextParam.and.returnValue(false);
+      const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
+      expect(result.Parameters[0].PredicateValues).toEqual([{ OID: 999, Name: '' }]);
+    });
+  });
+
+  // ── compileReport - null midasUser branches ────────────────────────────────
+  describe('compileReport - null midasUser in ReporTrack Report branch', () => {
+    beforeEach(() => {
+      const criteria = component['userReportForm'].controls.ReportCreteria.controls;
+      criteria['report'].setValue('Rpt', { emitEvent: false });
+      criteria['reportType'].setValue('ReporTrack Report');
+      criteria['output'].setValue('standard');
+      criteria['delimiter'].clearValidators();
+      criteria['delimiter'].setValue('', { emitEvent: false });
+      criteria['delimiter'].updateValueAndValidity();
+      criteria['customDelimiter'].clearValidators();
+      criteria['customDelimiter'].setValue('', { emitEvent: false });
+      criteria['customDelimiter'].updateValueAndValidity();
+      criteria['documentFunction'].setValue('');
+      criteria['recordSelection'].setValue(false);
+      criteria['episodeEntry'].clearValidators();
+      criteria['episodeEntry'].setValue(null);
+      criteria['episodeEntry'].updateValueAndValidity();
+      component['currentReportTypeInfo'] = { ReportType: 'ReporTrack Report', ReporTrackName: 'Rpt' } as any;
+      component['currentReportDefinition'] = { ReportStyle: 0 } as any;
+      component['currentParameters'] = [];
+      component['resolvedDictionaryKeys'] = new Set();
+      component['multiDictEntries'] = {};
+      component['multiTextEntries'] = {};
+    });
+
+    it('should handle null midasUser in ReporTrack Report path', () => {
+      component['midasUser'] = null as any;
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.ReportName).toBe('Rpt');
+      expect(data.UserName).toBe('');
+    });
+
+    it('should include SelectionCriteria when Parameters is non-empty', () => {
+      component['midasUser'] = { SessionID: '1', Name: 'U', OID: 1 } as any;
+      component['currentParameters'] = [{ OID: 1, DisplayName: 'P', Operator: 'EqualTo', PredicateValues: [] }] as any;
+      component.selectionCriteriaModel = { '1': 'val' };
+      mockParameterProcessor.isMultiTextParam.and.returnValue(false);
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.SelectionCriteria).toBeDefined();
+      expect(data.SelectionCriteria.Parameters.length).toBe(1);
+    });
+
+    it('should include delimiter when output is text and delimiter is comma', () => {
+      component['midasUser'] = { SessionID: '1', Name: 'U', OID: 1 } as any;
+      component['userReportForm'].controls.ReportCreteria.controls['output'].setValue('text');
+      component['userReportForm'].controls.ReportCreteria.controls['delimiter'].setValue('comma');
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.delimiter).toBe(',');
+    });
+
+    it('should NOT include delimiter when output is not text', () => {
+      component['midasUser'] = { SessionID: '1', Name: 'U', OID: 1 } as any;
+      component['userReportForm'].controls.ReportCreteria.controls['output'].setValue('standard');
+      component['userReportForm'].controls.ReportCreteria.controls['delimiter'].setValue('comma');
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.delimiter).toBeUndefined();
+    });
+
+    it('should include FunctionCode when documentFunction is set', () => {
+      component['midasUser'] = { SessionID: '1', Name: 'U', OID: 1 } as any;
+      component['userReportForm'].controls.ReportCreteria.controls['documentFunction'].setValue('CMDL');
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.FunctionCode).toBe('CMDL');
+    });
+
+    it('should NOT include FunctionCode when documentFunction is empty', () => {
+      component['midasUser'] = { SessionID: '1', Name: 'U', OID: 1 } as any;
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.FunctionCode).toBeUndefined();
+    });
+
+    it('should include Episodes when selectedEpisodes is non-empty', () => {
+      component['midasUser'] = { SessionID: '1', Name: 'U', OID: 1 } as any;
+      component.selectedEpisodes.set([{ patientOID: 1, encounterOID: 2, episodeOID: 3, patientName: 'A' }] as any);
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.Episodes).toBeDefined();
+      expect(data.Episodes.length).toBe(1);
+    });
+  });
+
+  // ── compileReport - ReporTrack Document branch null coalescing ─────────────
+  describe('compileReport - ReporTrack Document branch', () => {
+    beforeEach(() => {
+      const criteria = component['userReportForm'].controls.ReportCreteria.controls;
+      criteria['report'].setValue('Doc', { emitEvent: false });
+      criteria['reportType'].setValue('ReporTrack Document');
+      criteria['output'].setValue('gen');
+      criteria['delimiter'].clearValidators();
+      criteria['delimiter'].setValue('', { emitEvent: false });
+      criteria['delimiter'].updateValueAndValidity();
+      criteria['customDelimiter'].clearValidators();
+      criteria['customDelimiter'].setValue('', { emitEvent: false });
+      criteria['customDelimiter'].updateValueAndValidity();
+      criteria['documentFunction'].setValue('CMDL');
+      criteria['recordSelection'].setValue(false);
+      criteria['episodeEntry'].clearValidators();
+      criteria['episodeEntry'].setValue(null);
+      criteria['episodeEntry'].updateValueAndValidity();
+      component['currentReportTypeInfo'] = { ReportType: 'ReporTrack Document', ReporTrackName: 'Doc' } as any;
+      component['currentReportDefinition'] = { ReportStyle: 6 } as any;
+      component['currentParameters'] = [];
+      component['resolvedDictionaryKeys'] = new Set();
+      component['multiDictEntries'] = {};
+      component['multiTextEntries'] = {};
+      component['midasUser'] = { SessionID: '123', Name: 'User', OID: 5 } as any;
+    });
+
+    it('should handle null midasUser in document path', () => {
+      component['midasUser'] = null as any;
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.userId).toBe('');
+      expect(data.sessionID).toBe('');
+      expect(data.userName).toBe('');
+    });
+
+    it('should include SelectionCriteria when recordSelection is true and params exist', () => {
+      component['currentParameters'] = [{ OID: 1, DisplayName: 'P', Operator: 'EqualTo', PredicateValues: [] }] as any;
+      component.selectionCriteriaModel = { '1': 'val' };
+      component['userReportForm'].controls.ReportCreteria.controls['recordSelection'].setValue(true, { emitEvent: false });
+      mockParameterProcessor.isMultiTextParam.and.returnValue(false);
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.SelectionCriteria).toBeDefined();
+    });
+
+    it('should include Episodes when recordSelection is false and episodes exist', () => {
+      component['userReportForm'].controls.ReportCreteria.controls['recordSelection'].setValue(false);
+      component.selectedEpisodes.set([{ patientOID: 1, encounterOID: 2, episodeOID: 3, patientName: 'A' }] as any);
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.Episodes).toBeDefined();
+    });
+
+    it('should NOT include Episodes when recordSelection is true', () => {
+      component.selectedEpisodes.set([{ patientOID: 1, encounterOID: 2, episodeOID: 3, patientName: 'A' }] as any);
+      component['userReportForm'].controls.ReportCreteria.controls['recordSelection'].setValue(true, { emitEvent: false });
+      component['currentParameters'] = [];
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.Episodes).toBeUndefined();
+    });
+  });
+
+  // ── onGroupItemRecordSelectionChange - additional branches ─────────────────
+  describe('onGroupItemRecordSelectionChange - additional branches', () => {
+    it('should restore cached fields and call addGroupItemSelectionCriteriaControls when cached and checked', () => {
+      const cachedFields = [{ key: 'f1', type: 'input', props: {} }];
+      const gItem = {
+        item: { ReportOID: 10, FunctionCode: 'CMDL' },
+        report: { Parameters: [] },
+        recordSelection: false,
+        cachedSelectionCriteriaFields: cachedFields,
+        currentParameters: [],
+        showSelectionCriteria: false,
+        selectionCriteriaFields: [],
+        selectionCriteriaModel: {},
+        resolvedDictionaryKeys: new Set<string>(),
+        multiTextEntries: {},
+        multiDictEntries: {},
+        selectedEpisodes: [],
+        isDocumentType: true,
+        documentFunction: '',
+        functions: [],
+        functionList: [],
+        hasDocumentSelectionCriteria: false,
+        document: null,
+      } as any;
+      component.groupItems.set([gItem]);
+      component.onGroupItemRecordSelectionChange(gItem, true);
+      const items = component.groupItems();
+      expect(items[0].showSelectionCriteria).toBeTrue();
+      expect(items[0].selectionCriteriaFields).toEqual(cachedFields);
+    });
+
+    it('should set showSelectionCriteria false and preserve other props when unchecked', () => {
+      const gItem = {
+        item: { ReportOID: 10, FunctionCode: 'CMDL' },
+        report: { Parameters: [] },
+        recordSelection: true,
+        cachedSelectionCriteriaFields: [{ key: 'f1' }],
+        currentParameters: [],
+        showSelectionCriteria: true,
+        selectionCriteriaFields: [{ key: 'f1' }],
+        selectionCriteriaModel: {},
+        resolvedDictionaryKeys: new Set<string>(),
+        multiTextEntries: {},
+        multiDictEntries: {},
+        selectedEpisodes: [],
+        isDocumentType: true,
+        documentFunction: '',
+        functions: [],
+        functionList: [],
+        hasDocumentSelectionCriteria: false,
+        document: null,
+      } as any;
+      component.groupItems.set([gItem]);
+      component.onGroupItemRecordSelectionChange(gItem, false);
+      const items = component.groupItems();
+      expect(items[0].showSelectionCriteria).toBeFalse();
+      expect(items[0].recordSelection).toBeFalse();
+    });
+  });
+
+  // ── compileGroupReport - additional branch coverage ────────────────────────
+  describe('compileGroupReport - includeSelectionCriteria branches', () => {
+    beforeEach(() => {
+      component['midasUser'] = { SessionID: '1', Name: 'U', OID: 1 } as any;
+      component['userReportForm'].controls.ReportCreteria.controls['output'].setValue('gen');
+      component.selectedEpisodes.set([]);
+    });
+
+    it('should pass null selectionCriteria when isDocumentType and params empty', () => {
+      const spy = spyOn<any>(component, 'compileDocumentInNewTab');
+      component.groupItems.set([{
+        item: { ReportName: 'Doc1', FunctionCode: 'CMDL' },
+        isDocumentType: true,
+        recordSelection: true,
+        selectedEpisodes: [],
+        documentFunction: 'CMDL',
+        currentParameters: [],
+        selectionCriteriaModel: {},
+        resolvedDictionaryKeys: new Set(),
+        multiDictEntries: {},
+        multiTextEntries: {},
+      }] as any);
+      component['compileGroupReport']();
+      expect(spy.calls.mostRecent().args[4]).toBeNull();
+    });
+
+    it('should pass itemEpisodes when isDocumentType, no recordSelection, and episodes exist', () => {
+      const spy = spyOn<any>(component, 'compileDocumentInNewTab');
+      component.groupItems.set([{
+        item: { ReportName: 'Doc1', FunctionCode: 'CMDL' },
+        isDocumentType: true,
+        recordSelection: false,
+        selectedEpisodes: [{ patientOID: 1, encounterOID: 2, episodeOID: 3, patientName: 'A' }],
+        documentFunction: 'CMDL',
+        currentParameters: [],
+        selectionCriteriaModel: {},
+        resolvedDictionaryKeys: new Set(),
+        multiDictEntries: {},
+        multiTextEntries: {},
+      }] as any);
+      component['compileGroupReport']();
+      expect((spy.calls.mostRecent().args[3] as any[]).length).toBe(1);
+    });
+
+    it('should pass empty episodes when isDocumentType with recordSelection true', () => {
+      const spy = spyOn<any>(component, 'compileDocumentInNewTab');
+      component.groupItems.set([{
+        item: { ReportName: 'Doc1', FunctionCode: 'CMDL' },
+        isDocumentType: true,
+        recordSelection: true,
+        selectedEpisodes: [{ patientOID: 1, encounterOID: 2, episodeOID: 3, patientName: 'A' }],
+        documentFunction: 'CMDL',
+        currentParameters: [],
+        selectionCriteriaModel: {},
+        resolvedDictionaryKeys: new Set(),
+        multiDictEntries: {},
+        multiTextEntries: {},
+      }] as any);
+      component['compileGroupReport']();
+      expect(spy.calls.mostRecent().args[3]).toEqual([]);
+    });
+
+    it('should always include selectionCriteria for non-document (report) items when params exist', () => {
+      const spy = spyOn<any>(component, 'compileReportInNewTab');
+      mockParameterProcessor.isMultiTextParam.and.returnValue(false);
+      component.groupItems.set([{
+        item: { ReportName: 'Rpt1', FunctionCode: 'CMDL' },
+        isDocumentType: false,
+        recordSelection: false,
+        selectedEpisodes: [],
+        documentFunction: '',
+        currentParameters: [{ OID: 1, DisplayName: 'P', Operator: 'EqualTo', PredicateValues: [] }],
+        selectionCriteriaModel: { '1': 'val' },
+        resolvedDictionaryKeys: new Set(),
+        multiDictEntries: {},
+        multiTextEntries: {},
+      }] as any);
+      component['compileGroupReport']();
+      expect(spy.calls.mostRecent().args[2]).not.toBeNull();
+      expect((spy.calls.mostRecent().args[2] as any).Parameters.length).toBe(1);
     });
   });
 });
