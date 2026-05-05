@@ -1,14 +1,14 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 
-<div class="d-flex flex-column fill-available">
-  <div class="flex-grow-1 d-flex flex-column">
+<div class="d-flex flex-column">
+  <div class="d-flex flex-column">
     <div class="container-fluid alloybody form-background ps-5">
       <div class="d-flex flex-column pt-4 pb-1 ps-2">
         <div class="page-title">{{ profileName() }}</div>
       </div>
     </div>
 
-    <div class="container-fluid fill-available alloybody form-background px-5">
+    <div class="container-fluid alloybody form-background px-5">
       <div class="page-wrapper">
         <div class="profile-header-bar pb-3 toolbar-with-help">
           <div class="action-buttons">
@@ -200,6 +200,7 @@
                 class="profile-note-textarea"
                 [value]="profileComment()"
                 (input)="onCommentChange($event)"
+                (blur)="onCommentBlur()"
                 rows="3"
                 placeholder="No comments entered"
               ></textarea>

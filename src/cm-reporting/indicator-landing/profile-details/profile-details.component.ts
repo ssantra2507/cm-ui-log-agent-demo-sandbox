@@ -71,12 +71,12 @@ export class ProfileDetailsComponent
   profileTitle = signal('');
   columns = signal<SmarTrackCompileLabels[]>([]);
   rows = signal<ProfileTableRow[]>([]);
-  viewContext = signal<ProfileViewContext>(null);
-  selectedDropdownOID = signal<number>(null);
+  viewContext = signal<ProfileViewContext | null>(null);
+  selectedDropdownOID = signal<number | null>(null);
   selectedDropdownKey = signal('');
   dropdownOptions = signal<{ key: string; text: string }[]>([]);
   sortField = signal('');
-  sortOrder = signal<number>(null);
+  sortOrder = signal<number | null>(null);
   selectedCell = signal<{ rowIndex: number; colLabel: string } | null>(null);
   dataLoaded = signal(false);
   showBenchMark = signal(false);
@@ -84,8 +84,8 @@ export class ProfileDetailsComponent
   // Computed values
   profileName = computed(() => this.profileTitle() || this.payload?.Profile?.Name || '');
 
-  confidentialityStatement = computed(() => this.viewContext()?.confidentialityStatement || '');
-  profileComment = computed(() => this.viewContext()?.profileComment || '');
+  confidentialityStatement = computed((): string => String(this.viewContext()?.confidentialityStatement || ''));
+  profileComment = signal('');
 
   showFacilityColumn = computed(() => {
     // Read rows signal so computed re-evaluates when data changes
@@ -314,10 +314,12 @@ export class ProfileDetailsComponent
     this.subSink.sink = this.indicatorService.indicatorProfileDefnGet(this.payload.Profile.OID, false).subscribe({
       next: (IndProfiles: IndicatorProfiles) => {
         if (!IndProfiles) return;
+        const comment = IndProfiles.Comments || this.profileComment() || '';
+        this.profileComment.set(comment);
         this.viewContext.update((ctx) => ({
           ...ctx,
           IndicatorProfiles: IndProfiles,
-          profileComment: IndProfiles.Comments || ctx?.profileComment || '',
+          profileComment: comment,
         }));
         if (IndProfiles.ShowConfidentialityStatement) {
           this.getConfidentialityStatement();
@@ -328,7 +330,11 @@ export class ProfileDetailsComponent
 
   onCommentChange(event: Event): void {
     const value = (event.target as HTMLTextAreaElement).value;
-    this.viewContext.update((ctx) => ({ ...ctx, profileComment: value }));
+    this.profileComment.set(value);
+  }
+
+  onCommentBlur(): void {
+    this.viewContext.update((ctx) => ({ ...ctx, profileComment: this.profileComment() }));
   }
 
   private getConfidentialityStatement(): void {
@@ -568,15 +574,12 @@ export class ProfileDetailsComponent
       groups.sort((a, b) => {
         if (!a.parentRow || !b.parentRow) return 0;
 
-        const valA = field === 'indicator' ? a.parentRow.indicator
-          : (a.parentRow.values[field] || '');
-        const valB = field === 'indicator' ? b.parentRow.indicator
-          : (b.parentRow.values[field] || '');
+        const valA = field === 'indicator' ? a.parentRow.indicator : a.parentRow.values[field] || '';
+        const valB = field === 'indicator' ? b.parentRow.indicator : b.parentRow.values[field] || '';
 
         const numA = Number(valA);
         const numB = Number(valB);
-        const cmp = (!isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '')
-          ? numA - numB : valA.localeCompare(valB);
+        const cmp = !isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '' ? numA - numB : valA.localeCompare(valB);
         return cmp * order;
       });
 
@@ -654,9 +657,7 @@ export class ProfileDetailsComponent
     return result;
   }
 
-  private buildSortGroups(
-    rows: ProfileTableRow[]
-  ): { rows: ProfileTableRow[]; parentRow: ProfileTableRow | null }[] {
+  private buildSortGroups(rows: ProfileTableRow[]): { rows: ProfileTableRow[]; parentRow: ProfileTableRow | null }[] {
     const groups: { rows: ProfileTableRow[]; parentRow: ProfileTableRow | null }[] = [];
     let prefixBuffer: ProfileTableRow[] = [];
     let currentGroup: ProfileTableRow[] = [];
@@ -948,7 +949,7 @@ export class ProfileDetailsComponent
       profileTitle: this.profileTitle(),
       compileResults: this.compileResults,
       payload: this.payload,
-      viewContext: this.viewContext(),
+      viewContext: { ...this.viewContext(), profileComment: this.profileComment() },
       selectedDropdownOID: this.selectedDropdownOID(),
       sortField: this.sortField(),
       sortOrder: this.sortOrder(),
@@ -966,6 +967,7 @@ export class ProfileDetailsComponent
     if (!storedData) return;
     if (storedData.viewContext) {
       this.viewContext.set(storedData.viewContext);
+      this.profileComment.set(storedData.viewContext.profileComment || '');
     }
     if (storedData.selectedDropdownOID) {
       this.selectedDropdownOID.set(storedData.selectedDropdownOID);

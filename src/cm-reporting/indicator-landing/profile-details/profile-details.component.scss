@@ -9,8 +9,13 @@
 .form-indicator {
   flex: 1 1 0;
   min-height: 0;
+  overflow: hidden;
   border-top: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
-  border-left: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
+
+  .p-datatable-flex-scrollable {
+    max-height: 100% !important;
+    height: auto !important;
+  }
 }
 
 /* ── Header bar: dropdown + toolbar ───────────────────────────────────────── */
@@ -20,6 +25,7 @@
   gap: 16px;
   flex-wrap: wrap;
   position: relative;
+  flex-shrink: 0;
 }
 
 .action-buttons {
@@ -251,7 +257,7 @@
   flex: 0 0 auto;
   padding: 0 0 16px;
   overflow-y: auto;
-  max-height: 35%;
+  max-height: 38%;
 }
 
 .profile-footer-divider {
