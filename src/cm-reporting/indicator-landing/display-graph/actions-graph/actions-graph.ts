@@ -502,7 +502,11 @@ export class ActionsGraphComponent implements OnChanges {
       }
 
       // Calculate column widths dynamically for each label
-      const maxIndicatorWidth = 70;
+      // Calculate maxIndicatorWidth based on longest indicator name in data (min 50, max 70)
+      const maxIndicatorNameLength = Math.max(...this.rawIndicatorData.map(item =>
+        (this.getIndicatorNameByOID(item.Indicator?.OID) || '').length
+      ));
+      const maxIndicatorWidth = Math.max(50, Math.min(70, maxIndicatorNameLength + 2));
       const maxLineWidth = 160;
       const availableWidth = maxLineWidth - maxIndicatorWidth;
 
@@ -614,7 +618,11 @@ export class ActionsGraphComponent implements OnChanges {
           .sort((a, b) => a.name.localeCompare(b.name));
 
         // Calculate column widths dynamically for each label
-        const maxIndicatorWidth = 70;
+        // Calculate maxIndicatorWidth based on longest indicator name in data (min 50, max 70)
+        const maxIndicatorNameLength = Math.max(...yearData.map(item =>
+          (this.getIndicatorNameByOID(item.Indicator?.OID) || '').length
+        ));
+        const maxIndicatorWidth = Math.max(50, Math.min(70, maxIndicatorNameLength + 2));
         const maxLineWidth = 160;
         const availableWidth = maxLineWidth - maxIndicatorWidth;
 
@@ -690,8 +698,16 @@ export class ActionsGraphComponent implements OnChanges {
       }
 
       // Calculate column widths dynamically for each label
-      const maxIndicatorWidth = 70;
-      const maxFacilityWidth = 25;
+      // Calculate maxIndicatorWidth based on longest indicator name in data (min 50, max 70)
+      const maxIndicatorNameLength = Math.max(...this.rawIndicatorData.map(item =>
+        (this.getIndicatorNameByOID(item.Indicator?.OID) || '').length
+      ));
+      const maxIndicatorWidth = Math.max(50, Math.min(70, maxIndicatorNameLength + 2));
+      // Calculate maxFacilityWidth based on longest facility name in data (min 25, max 50)
+      const maxFacilityNameLength = Math.max(...this.rawIndicatorData.map(item =>
+        (item.Facility?.Name || '').length
+      ));
+      const maxFacilityWidth = Math.max(25, Math.min(50, maxFacilityNameLength + 2));
       const maxLineWidth = 160;
       const baseWidth = maxIndicatorWidth + maxFacilityWidth;
       const availableWidth = maxLineWidth - baseWidth;
@@ -801,7 +817,11 @@ export class ActionsGraphComponent implements OnChanges {
       }
 
       // Calculate column widths dynamically for each label
-      const maxFacilityWidth = 25;
+      // Calculate maxFacilityWidth based on longest facility name in data (min 25, max 50)
+      const maxFacilityNameLength = Math.max(...this.rawIndicatorData.map(item =>
+        (item.Facility?.Name || '').length
+      ));
+      const maxFacilityWidth = Math.max(25, Math.min(50, maxFacilityNameLength + 2));
       const maxLineWidth = 160;
       const availableWidth = maxLineWidth - maxFacilityWidth;
 
