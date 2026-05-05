@@ -14,7 +14,7 @@ import {
   SimpleChanges,
   computed,
 } from '@angular/core';
-import { AbstractControl } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { UntypedFormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
@@ -48,6 +48,8 @@ export interface FacilityDto {
   styleUrl: './profile-tab.component.scss',
 })
 export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
+  constructor(private fb: FormBuilder) {}
+
   private toastService = inject(ToastNotificationService);
   public subSink = new SubSink();
   @Input({ required: true }) theForm!: UntypedFormGroup;
@@ -342,6 +344,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
             facilityControl.enable({ emitEvent: false });
             facilityControl.setValue(true, { emitEvent: false });
             facilityControl.disable({ emitEvent: false });
+            this.removeExistingFacilities();
           } else {
             facilityControl.enable({ emitEvent: false });
             if (this.restrictionData?.mbSingleFacility) {
@@ -351,6 +354,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
               facilityControl.setValue(true, { emitEvent: false });
               facilityControl.disable({ emitEvent: false });
               this.updateFacilityCOntrol(true);
+              this.removeExistingFacilities();
             } else if (!this.restrictionData?.mbHasSecurityForAllFacilities) {
               /**
                *  If user doesn't have inquiry security for all facilities,facilities checkbox is
@@ -465,5 +469,12 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
       type: 'facility',
       enablefacility: false,
     });
+  }
+
+  removeExistingFacilities(): void {
+    const facilitiesArray = this.theForm.get('facilities') as FormArray;
+    facilitiesArray.clear();
+    // Add back the default empty entry (since your default form starts with [this.emptyDictEntry])
+    facilitiesArray.push(this.fb.control([{ OID: 0, Code: '', Name: '' }]));
   }
 }
