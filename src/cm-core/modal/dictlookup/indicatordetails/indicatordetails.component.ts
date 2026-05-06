@@ -325,6 +325,9 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
     if (cond.UnlessCondition || cond.NotCondition) {
       return isFirst ? 'Does Not Have Value:' : 'Nor:';
     }
+    if (cond.IsLike || cond.ConditionType === 'IsLike') {
+      return isFirst ? 'Is Like:' : 'Or:';
+    }
     return isFirst ? 'Has Value:' : 'Or:';
   }
 

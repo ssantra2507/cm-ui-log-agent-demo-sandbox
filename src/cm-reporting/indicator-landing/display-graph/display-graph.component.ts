@@ -1410,6 +1410,10 @@ export class DisplayGraphComponent
     this.chartMargin = { left: 10, right: 10, top: 10, bottom: 10 };
   }
 
+  public loadHelpDocument(): void {
+    this.helpService?.loadHelpDocument('Working_with_Indicator_Graphs');
+  }
+
   public saveForm(): void {}
 
   protected cleanUpForm(): void {}

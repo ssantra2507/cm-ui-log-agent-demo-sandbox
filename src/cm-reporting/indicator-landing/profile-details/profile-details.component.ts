@@ -465,7 +465,7 @@ export class ProfileDetailsComponent
         indicatorOID: indicatorOID || undefined,
         indicatorCode: ind.Indicator?.Code || undefined,
         indicator: isCrossTab ? indicatorName.trim() : indicatorName,
-        facility: ind.Facility?.Name || '',
+        facility: ind.Facility?.OID === 0 && !ind.LabelText ? 'All Facilities' : (ind.Facility?.Name || ''),
         facilityOID: ind.Facility?.OID || undefined,
         crossTabValues: isCrossTab ? ind.CrossTabValues?.CrossTabs?.[0] : undefined,
         isSubHeading: false,
