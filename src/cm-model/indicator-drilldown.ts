@@ -42,9 +42,10 @@ export interface DrilldownSummary {
 }
 
 export interface DrilldownContext {
-  selectedDropdownLabel: string;
-  defaultService: string;
-  defaultSpecialty: string;
+  selectedDropdownLabel?: string;
+  defaultService?: string;
+  defaultSpecialty?: string;
+  facilityName?: string;
 }
 
 export interface IndicatorDrilldownStorageEntity extends PillEntity {
@@ -58,4 +59,6 @@ export interface IndicatorDrilldownStorageEntity extends PillEntity {
   encounterItems?: SmarTrackCompileEncounterItem[];
   encounterLabels?: SmarTrackCompileLabels[];
   nonPatients?: SmarTrackCompileNonPatient[];
+  showEncountersTab?: boolean;
+  showNonPatientTab?: boolean;
 }

@@ -30,10 +30,12 @@
       <span class="summary-banner__label">End month</span>
       <span class="summary-banner__value">{{ summary().endMonth }}</span>
     </div>
+    @if (summary().trend) {
     <div class="summary-banner__item">
       <span class="summary-banner__label">Trend</span>
       <span class="summary-banner__value">{{ summary().trend }}</span>
     </div>
+    }
     <div class="summary-banner__item summary-banner__item--facilities">
       <span class="summary-banner__label">Facility</span>
       <span class="summary-banner__value text-truncate">{{ facilitiesDisplay() }}<sympl-tooltip
