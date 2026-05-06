@@ -101,21 +101,15 @@ jobs:
             Write-Host "=== CMAngular item count ==="
             (Get-ChildItem $target -Recurse).Count
 
-        # Step 12: PowerShell Script - distribution.production.js
+        # Step 12: PowerShell Script - distribution.production.js                                                     
         - name: PowerShell Script - distribution.production.js
-          shell: pwsh
-          run: |
+          shell: pwsh                                                                                                 
+          run: |       
             $target = "artifact\CMAngular"
             $source = "src\cm-app"
 
-            Write-Host "$source\distribution.production.js.angular.template =>
-            $target\distribution.production.js.angular.template"
-                      Copy-Item -Path "$source\distribution.production.js.angular.template" -Destination
-            "$target\distribution.production.js.angular.template" -Recurse -Force
-          
-                      Write-Host "$target\distribution.production.js.angular.template => $target\distribution.production.js"
-                      Copy-Item -Path "$target\distribution.production.js.angular.template" -Destination
-            "$target\distribution.production.js" -Recurse -Force
+            Write-Host "$source\distribution.production.js.angular.template => $target\distribution.production.js.angular.template" Copy-Item -Path "$source\distribution.production.js.angular.template" -Destination "$target\distribution.production.js.angular.template" -Recurse -Force
+            Write-Host "$target\distribution.production.js.angular.template => $target\distribution.production.js" Copy-Item -Path "$target\distribution.production.js.angular.template" -Destination "$target\distribution.production.js" -Recurse -Force
 
         # Step 13: PowerShell: Publish Az Artifacts
         - name: Generate Version
