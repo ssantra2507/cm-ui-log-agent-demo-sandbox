@@ -1,7 +1,7 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="d-flex flex-row fill-available position-relative">
   <div class="flex-grow-1 d-flex flex-column graph-content-area" [class.with-sidebar]="showCrossTabSidebar()">
-    <div class="container-fluid no-padding alloybody form-background pe-custom header-with-help">
+    <div class="container-fluid no-padding alloybody form-background pe-custom">
       <div class="d-flex flex-column pt-4 pb-1">
         <div class="d-flex align-items-center gap-2">
           <div class="form-header page-title">Graph</div>
@@ -42,15 +42,17 @@
             </div>
             }
           </div>
+          <div class="help-button-row">
+            <sympl-tertiary-button
+            icon="si-help-circle"
+            text="Help"
+            class="mirror-sympl-tools-menu help-action"
+            aria-label="Open Help Document"
+            (click)="loadHelpDocument()"
+            ></sympl-tertiary-button>
+          </div>
         </div>
       </div>
-      <sympl-tertiary-button
-        icon="si-help-circle"
-        text="Help"
-        class="mirror-sympl-tools-menu help-action"
-        aria-label="Open Help Document"
-        (click)="loadHelpDocument()"
-      ></sympl-tertiary-button>
     </div>
 
     <cm-app-actions-graph
