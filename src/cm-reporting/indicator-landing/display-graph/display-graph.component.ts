@@ -915,7 +915,10 @@ export class DisplayGraphComponent
       return;
     }
 
-    this.router.navigate([`/reporting/indicator-drilldown/${this.functionCode}`]);
+    this.router.navigate(
+      [`/reporting/indicator-drilldown/${this.functionCode}`],
+      { state: { drilldownContext: { source: 'graph' } } }
+    );
   }
 
   onSeriesClick(e: SeriesClickEvent): void {
@@ -934,7 +937,10 @@ export class DisplayGraphComponent
       return;
     }
 
-    this.router.navigate([`/reporting/indicator-drilldown/${this.functionCode}`]);
+    this.router.navigate(
+      [`/reporting/indicator-drilldown/${this.functionCode}`],
+      { state: { drilldownContext: { source: 'graph' } } }
+    );
   }
 
   /**
