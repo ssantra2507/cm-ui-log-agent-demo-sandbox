@@ -533,6 +533,8 @@ export class UserReportProcessComponent
 
     criteria.recordSelection.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((checked) => {
       if (checked && this.currentReportDefinition) {
+        criteria.episodeEntry.clearValidators();
+        criteria.episodeEntry.updateValueAndValidity();
         if (this.cachedSelectionCriteriaFields) {
           this.showSelectionCriteria.set(true);
           this.selectionCriteriaFields.set(this.cachedSelectionCriteriaFields);
@@ -543,6 +545,8 @@ export class UserReportProcessComponent
         }
       }
       if (!checked) {
+        criteria.episodeEntry.setValidators([Validators.required]);
+        criteria.episodeEntry.updateValueAndValidity();
         this.showSelectionCriteria.set(false);
       }
     });
