@@ -37,7 +37,7 @@
             [class.selected]="selectedIndicatorIndex === $index"
           >
             <div class="indicator-info">
-              <span class="indicator-name">{{ crossTab.CrossTabVar?.Name }}</span>
+              <span class="indicator-name">{{ getIndicatorDisplayName(crossTab) }}</span>
             </div>
             <sympl-icon name="si-chevron-right" size="sm"></sympl-icon>
           </div>

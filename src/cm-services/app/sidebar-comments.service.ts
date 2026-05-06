@@ -18,6 +18,7 @@ export interface SidebarSelectionData {
   indicator: {
     indicatorOID: number;
     indicatorName: string;
+    indicatorNameFromAPI?: string; // API indicator name without facility for payload
     CrossTabVar?: DictTerm;
     CrossTabDict?: DictTerm;
     ProviderVar?: DictTerm;
