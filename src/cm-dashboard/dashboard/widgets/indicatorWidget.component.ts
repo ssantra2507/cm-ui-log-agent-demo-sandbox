@@ -83,9 +83,8 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
     return this.options?.Indicators;
   }
 
-  public get facilities(): DictTerm[] {
-    return this.options?.Facilities.Facilities;
-  }
+  // facilities array is not returned from base options getter since it may need to be manipulated for charting purposes
+  public facilities: DictTerm[];
 
   public get isCommonChart(): boolean {
     return this.dashboardService.isCommonChart(this.options?.chartType);
@@ -117,6 +116,8 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
   }
 
   public getData(): void {
+    this.facilities = this.options?.Facilities?.Facilities;
+
     this.dataSource = new DataSource({
       store: new CustomStore({
         load: () => {
@@ -133,6 +134,8 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
               }),
               tap((results) => {
                 this.indData = results;
+                // Trigger change detection after data is loaded to re-render series if facilities were modified
+                this.changeDetector.markForCheck();
               })
             )
           );
@@ -142,7 +145,6 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
       }),
       paginate: false,
     });
-    //console.log('dataSource: ', this.dataSource);
     // Trigger change detection for OnPush strategy
     this.changeDetector.markForCheck();
   }
@@ -154,6 +156,7 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
    */
   private buildDataForCommonChart(results: SmarTrackCompileGINDIndicator[]): unknown[] {
     let data = new Map<string, unknown>();
+    let facilitiesModified = false;
 
     for (let indicatorData of results) {
       indicatorData.Values.map((v, ind) => {
@@ -165,6 +168,16 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
             record = { label: indicatorData.Labels[ind].Label };
             data.set(indicatorData.Labels[ind].Label, record);
           }
+          // If Facility object is not available, insert default 'all facilities' into facilities array if it doesn't already exist to ensure series is captured in charting, and use default for series OID and name generation
+          if (!indicatorData.Facility) {
+            if (!this.facilities) {
+              this.facilities = [];
+            }
+            if (!this.facilities.some((f) => f.OID === 0)) {
+              this.facilities.push({ OID: 0, Name: 'All Facilities' });
+              facilitiesModified = true;
+            }
+          }
           // Build unique key given indicator and facility OIDs
           const seriesOid = this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
           // Set key:value pairing used for plotting series data sets
@@ -175,6 +188,12 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
         }
       });
     }
+
+    // If facilities were modified during data processing, trigger change detection
+    if (facilitiesModified) {
+      this.changeDetector.markForCheck();
+    }
+
     return Array.from(data.values());
   }
 
@@ -228,11 +247,11 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
     }
   }
 
-  public getSeriesOid(indicator: DictTerm, facility: DictTerm): string {
+  public getSeriesOid(indicator: DictTerm, facility: DictTerm = { OID: 0, Name: 'All Facilities' }): string {
     return 'val' + indicator.OID + '-' + facility.OID;
   }
 
-  public getSeriesName(indicator: DictTerm, facility: DictTerm): string {
+  public getSeriesName(indicator: DictTerm, facility: DictTerm = { OID: 0, Name: 'All Facilities' }): string {
     return indicator.Name + ' (' + facility.Name + ')';
   }
 

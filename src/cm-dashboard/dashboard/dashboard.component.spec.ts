@@ -494,9 +494,35 @@ describe('DashboardComponent', () => {
       expect(component.formWidgetDefinition.controls.indicators.valid).toBe(false);
     });
 
-    it('should invalidate widget form when facilities are empty', () => {
+    it('should invalidate widget form when both facilities and allFacilitiesSelected are empty', () => {
       component.formWidgetDefinition.controls.facilities.setValue('');
-      expect(component.formWidgetDefinition.controls.facilities.valid).toBe(false);
+      component.formWidgetDefinition.controls.allFacilitiesSelected.setValue(false);
+      expect(component.formWidgetDefinition.hasError('atLeastOneFacilityRequired')).toBe(true);
+      expect(component.formWidgetDefinition.valid).toBe(false);
+    });
+
+    it('should validate widget form when facilities are provided but allFacilitiesSelected is false', () => {
+      component.formWidgetDefinition.controls.title.setValue('Test');
+      component.formWidgetDefinition.controls.indicators.setValue(['1']);
+      component.formWidgetDefinition.controls.facilities.setValue(['10']);
+      component.formWidgetDefinition.controls.allFacilitiesSelected.setValue(false);
+      component.formWidgetDefinition.controls.chartType.setValue('bar');
+      component.formWidgetDefinition.controls.chartTheme.setValue('Material');
+      component.formWidgetDefinition.controls.trend.setValue('Monthly');
+      component.formWidgetDefinition.controls.period.setValue('ThisMonth');
+      expect(component.formWidgetDefinition.hasError('atLeastOneFacilityRequired')).toBe(false);
+    });
+
+    it('should validate widget form when allFacilitiesSelected is true but facilities are empty', () => {
+      component.formWidgetDefinition.controls.title.setValue('Test');
+      component.formWidgetDefinition.controls.indicators.setValue(['1']);
+      component.formWidgetDefinition.controls.facilities.setValue('');
+      component.formWidgetDefinition.controls.allFacilitiesSelected.setValue(true);
+      component.formWidgetDefinition.controls.chartType.setValue('bar');
+      component.formWidgetDefinition.controls.chartTheme.setValue('Material');
+      component.formWidgetDefinition.controls.trend.setValue('Monthly');
+      component.formWidgetDefinition.controls.period.setValue('ThisMonth');
+      expect(component.formWidgetDefinition.hasError('atLeastOneFacilityRequired')).toBe(false);
     });
   });
 
@@ -669,10 +695,11 @@ describe('DashboardComponent', () => {
 
     describe('modalConfirmWidgetDefinition', () => {
       beforeEach(() => {
-        component.formWidgetDefinition.setValue({
+        component.formWidgetDefinition.patchValue({
           title: 'New Widget',
           indicators: ['1', '2'],
           facilities: ['10', '20'],
+          allFacilitiesSelected: false,
           chartType: 'line',
           chartTheme: 'Material',
           trend: 'Monthly',
