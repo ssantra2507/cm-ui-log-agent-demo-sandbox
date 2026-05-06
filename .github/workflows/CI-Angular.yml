@@ -1,0 +1,130 @@
+name: CI-Angular
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ci-migration
+
+jobs:
+  build:
+    runs-on: win-2022-net48
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20.10.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.10.0'
+
+      - name: Clean npm cache
+        shell: cmd
+        run: npm cache clean --force
+
+      - name: Remove package-lock.json
+        shell: pwsh
+        run: |
+          $packageLockPath = "package-lock.json"
+          if (Test-Path $packageLockPath) {
+            Remove-Item -Force $packageLockPath
+            Write-Host "Removed package-lock.json."
+          } else {
+            Write-Host "package-lock.json does not exist."
+          }
+
+      - name: npm qa-build
+        shell: cmd
+        run: npm run qa-build
+
+      - name: Remove read-only attributes from json files
+        shell: cmd
+        run: attrib -R /S *.json
+
+      - name: npm lint
+        shell: cmd
+        run: npm run lint
+
+      - name: Set heap size
+        shell: pwsh
+        run: |
+          echo "NODE_OPTIONS=--max-old-space-size=4096" >> $env:GITHUB_ENV
+
+      - name: npm test
+        shell: cmd
+        run: npm run test
+
+      - name: Publish Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: coverage/**/TESTS*.xml
+
+      - name: Publish Code Coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: code-coverage
+          path: coverage/**/*cobertura.xml
+
+      - name: Generate Version
+        id: version
+        shell: pwsh
+        run: |
+          $date = Get-Date
+          $year = $date.ToString("yy")
+          $day = $date.DayOfYear
+          $rev = "${{ github.run_number }}"
+          $version = "$year.$day.$rev"
+          Write-Host "Generated Version: $version"
+          echo "VERSION=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Prepare CMAngular artifact
+        shell: pwsh
+        run: |
+          $source = (Resolve-Path "dist\caremanagement").Path
+          $target = "artifact\CMAngular"
+          New-Item -ItemType Directory -Path $target -Force | Out-Null
+
+          Get-ChildItem $source -Recurse | Where-Object {
+            -not $_.PSIsContainer -and
+            $_.Name -ne "distribution.development.js"
+          } | ForEach-Object {
+            $relative = $_.FullName.Substring($source.Length).TrimStart('\')
+            $dest = Join-Path $target $relative
+            New-Item -ItemType Directory -Path (Split-Path $dest) -Force | Out-Null
+            Copy-Item $_.FullName $dest -Force
+          }
+
+          Write-Host "=== CMAngular item count ==="
+          (Get-ChildItem $target -Recurse).Count
+
+      - name: Apply distribution.production.js template
+        shell: pwsh
+        run: |
+          $source = "src\cm-app"
+          $target = "artifact\CMAngular"
+
+          Write-Host "$source\distribution.production.js.angular.template => $target\distribution.production.js.angular.template"
+          Copy-Item "$source\distribution.production.js.angular.template" "$target\distribution.production.js.angular.template" -Force
+
+          Write-Host "$target\distribution.production.js.angular.template => $target\distribution.production.js"
+          Copy-Item "$target\distribution.production.js.angular.template" "$target\distribution.production.js" -Force
+
+          Write-Host "✅ distribution.production.js applied"
+
+      - name: Publish to Azure Artifacts
+        shell: pwsh
+        env:
+          AZURE_DEVOPS_EXT_PAT: ${{ secrets.AZURE_DEVOPS_PAT }}
+        run: |
+          az artifacts universal publish `
+            --organization "https://dev.azure.com/symplr" `
+            --project="Clinical" `
+            --scope project `
+            --feed "midas-cm-ci-test" `
+            --name "cmangular" `
+            --version "${{ steps.version.outputs.VERSION }}" `
+            --path "artifact"
