@@ -545,8 +545,10 @@ export class UserReportProcessComponent
         }
       }
       if (!checked) {
-        criteria.episodeEntry.setValidators([Validators.required]);
-        criteria.episodeEntry.updateValueAndValidity();
+        if (this.currentReportTypeInfo?.ReportType === 'ReporTrack Document') {
+          criteria.episodeEntry.setValidators([Validators.required]);
+          criteria.episodeEntry.updateValueAndValidity();
+        }
         this.showSelectionCriteria.set(false);
       }
     });
