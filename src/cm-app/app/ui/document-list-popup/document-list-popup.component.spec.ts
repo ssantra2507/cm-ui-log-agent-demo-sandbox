@@ -73,10 +73,6 @@ describe('DocumentListPopupComponent', () => {
       expect(component.cols).toEqual([]);
     });
 
-    it('should initialize private selectedDocumentsSet as empty', () => {
-      expect(component['selectedDocumentsSet'].size).toBe(0);
-    });
-
     it('should initialize private selectedRowsSet as empty', () => {
       expect(component['selectedRowsSet'].size).toBe(0);
     });
@@ -247,17 +243,16 @@ describe('DocumentListPopupComponent', () => {
       component.modalData.documents = [...sampleDocs];
       component.pageSize = 10;
       component.currentPage = 0;
-      component['selectedDocumentsSet'].clear();
       component['selectedRowsSet'].clear();
     });
 
-    it('should return true when all paged docs are in selectedDocumentsSet', () => {
-      sampleDocs.forEach((doc) => component['selectedDocumentsSet'].add(doc));
+    it('should return true when all paged doc IDs are in selectedRowsSet', () => {
+      sampleDocs.forEach((doc) => component['selectedRowsSet'].add(doc.id));
       expect(component.isAllSelected()).toBeTrue();
     });
 
     it('should return false when not all paged docs are selected', () => {
-      component['selectedDocumentsSet'].add(sampleDocs[0]);
+      component['selectedRowsSet'].add(sampleDocs[0].id);
       expect(component.isAllSelected()).toBeFalse();
     });
 
@@ -266,15 +261,15 @@ describe('DocumentListPopupComponent', () => {
       expect(component.isAllSelected()).toBeFalse();
     });
 
-    it('should return false when selectedDocumentsSet is empty', () => {
+    it('should return false when selectedRowsSet is empty', () => {
       expect(component.isAllSelected()).toBeFalse();
     });
 
-    it('should return true only when every paged document is in the set', () => {
-      component['selectedDocumentsSet'].add(sampleDocs[0]);
-      component['selectedDocumentsSet'].add(sampleDocs[1]);
+    it('should return true only when every paged document ID is in the set', () => {
+      component['selectedRowsSet'].add(sampleDocs[0].id);
+      component['selectedRowsSet'].add(sampleDocs[1].id);
       expect(component.isAllSelected()).toBeFalse();
-      component['selectedDocumentsSet'].add(sampleDocs[2]);
+      component['selectedRowsSet'].add(sampleDocs[2].id);
       expect(component.isAllSelected()).toBeTrue();
     });
   });
@@ -284,22 +279,22 @@ describe('DocumentListPopupComponent', () => {
       component.modalData.documents = [...sampleDocs];
       component.pageSize = 10;
       component.currentPage = 0;
-      component['selectedDocumentsSet'].clear();
+      component['selectedRowsSet'].clear();
     });
 
     it('should return true when some but not all are selected', () => {
-      component['selectedDocumentsSet'].add(sampleDocs[0]);
+      component['selectedRowsSet'].add(sampleDocs[0].id);
       expect(component.isIndeterminate()).toBeTrue();
     });
 
     it('should return true when two out of three are selected', () => {
-      component['selectedDocumentsSet'].add(sampleDocs[0]);
-      component['selectedDocumentsSet'].add(sampleDocs[1]);
+      component['selectedRowsSet'].add(sampleDocs[0].id);
+      component['selectedRowsSet'].add(sampleDocs[1].id);
       expect(component.isIndeterminate()).toBeTrue();
     });
 
     it('should return false when all are selected', () => {
-      sampleDocs.forEach((doc) => component['selectedDocumentsSet'].add(doc));
+      sampleDocs.forEach((doc) => component['selectedRowsSet'].add(doc.id));
       expect(component.isIndeterminate()).toBeFalse();
     });
 
@@ -308,12 +303,12 @@ describe('DocumentListPopupComponent', () => {
     });
 
     it('should return false when selectedCount is 0', () => {
-      component['selectedDocumentsSet'].clear();
+      component['selectedRowsSet'].clear();
       expect(component.isIndeterminate()).toBeFalse();
     });
 
     it('should return false when selectedCount equals page length', () => {
-      sampleDocs.forEach((doc) => component['selectedDocumentsSet'].add(doc));
+      sampleDocs.forEach((doc) => component['selectedRowsSet'].add(doc.id));
       expect(component.isIndeterminate()).toBeFalse();
     });
   });
@@ -325,7 +320,6 @@ describe('DocumentListPopupComponent', () => {
       component.currentPage = 0;
       component.selectedDocuments = [];
       component.selectedRows = [];
-      component['selectedDocumentsSet'].clear();
       component['selectedRowsSet'].clear();
       cdMock.markForCheck.calls.reset();
     });
@@ -335,43 +329,35 @@ describe('DocumentListPopupComponent', () => {
       component.toggleSelectAll(event);
       expect(component.selectedDocuments.length).toBe(3);
       expect(component.selectedRows).toEqual([1, 2, 3]);
-      expect(component['selectedDocumentsSet'].size).toBe(3);
       expect(component['selectedRowsSet'].size).toBe(3);
     });
 
     it('should not duplicate already selected documents', () => {
-      component['selectedDocumentsSet'].add(sampleDocs[0]);
       component['selectedRowsSet'].add(1);
       const event = { target: { checked: true } } as any;
       component.toggleSelectAll(event);
       expect(component.selectedDocuments.length).toBe(3);
       expect(component.selectedRows.length).toBe(3);
-      expect(component['selectedDocumentsSet'].size).toBe(3);
+      expect(component['selectedRowsSet'].size).toBe(3);
     });
 
     it('should deselect all paged documents when unchecked', () => {
       sampleDocs.forEach((doc) => {
-        component['selectedDocumentsSet'].add(doc);
         component['selectedRowsSet'].add(doc.id);
       });
       const event = { target: { checked: false } } as any;
       component.toggleSelectAll(event);
       expect(component.selectedDocuments.length).toBe(0);
       expect(component.selectedRows.length).toBe(0);
-      expect(component['selectedDocumentsSet'].size).toBe(0);
       expect(component['selectedRowsSet'].size).toBe(0);
     });
 
     it('should not remove docs not on current page when unchecking', () => {
-      const extraDoc = { id: 99, name: 'Extra' };
-      component['selectedDocumentsSet'].add(sampleDocs[0]);
-      component['selectedDocumentsSet'].add(extraDoc);
       component['selectedRowsSet'].add(1);
       component['selectedRowsSet'].add(99);
       const event = { target: { checked: false } } as any;
       component.toggleSelectAll(event);
-      // extraDoc is not in pagedDocuments, so it stays
-      expect(component['selectedDocumentsSet'].has(extraDoc)).toBeTrue();
+      // ID 99 is not in pagedDocuments, so it stays
       expect(component['selectedRowsSet'].has(99)).toBeTrue();
       expect(component.selectedRows).toContain(99);
     });
@@ -388,149 +374,141 @@ describe('DocumentListPopupComponent', () => {
       expect(cdMock.markForCheck).toHaveBeenCalledTimes(1);
     });
 
-    it('should sync arrays with sets when checking', () => {
+    it('should sync arrays with set when checking', () => {
       const event = { target: { checked: true } } as any;
       component.toggleSelectAll(event);
-      expect(component.selectedDocuments.length).toBe(component['selectedDocumentsSet'].size);
       expect(component.selectedRows.length).toBe(component['selectedRowsSet'].size);
+      expect(component.selectedDocuments.length).toBe(3);
     });
 
-    it('should sync arrays with sets when unchecking', () => {
+    it('should sync arrays with set when unchecking', () => {
       sampleDocs.forEach((doc) => {
-        component['selectedDocumentsSet'].add(doc);
         component['selectedRowsSet'].add(doc.id);
       });
       const event = { target: { checked: false } } as any;
       component.toggleSelectAll(event);
-      expect(component.selectedDocuments.length).toBe(component['selectedDocumentsSet'].size);
       expect(component.selectedRows.length).toBe(component['selectedRowsSet'].size);
+      expect(component.selectedDocuments.length).toBe(0);
     });
 
     it('should handle checking when all docs already selected', () => {
       sampleDocs.forEach((doc) => {
-        component['selectedDocumentsSet'].add(doc);
         component['selectedRowsSet'].add(doc.id);
       });
       const event = { target: { checked: true } } as any;
       component.toggleSelectAll(event);
-      expect(component['selectedDocumentsSet'].size).toBe(3);
       expect(component['selectedRowsSet'].size).toBe(3);
     });
 
     it('should handle unchecking when no docs selected', () => {
+      component.modalData.documents = [...sampleDocs];
       const event = { target: { checked: false } } as any;
       component.toggleSelectAll(event);
       expect(component.selectedDocuments.length).toBe(0);
-      expect(component['selectedDocumentsSet'].size).toBe(0);
+      expect(component['selectedRowsSet'].size).toBe(0);
     });
 
-    it('should add doc to Set when not already present (isChecked branch)', () => {
+    it('should add doc IDs to Set when not already present (isChecked branch)', () => {
       const event = { target: { checked: true } } as any;
       component.toggleSelectAll(event);
       sampleDocs.forEach((doc) => {
-        expect(component['selectedDocumentsSet'].has(doc)).toBeTrue();
+        expect(component['selectedRowsSet'].has(doc.id)).toBeTrue();
       });
     });
 
-    it('should delete doc from Set when unchecking', () => {
-      sampleDocs.forEach((doc) => component['selectedDocumentsSet'].add(doc));
+    it('should delete doc IDs from Set when unchecking', () => {
+      sampleDocs.forEach((doc) => component['selectedRowsSet'].add(doc.id));
       const event = { target: { checked: false } } as any;
       component.toggleSelectAll(event);
       sampleDocs.forEach((doc) => {
-        expect(component['selectedDocumentsSet'].has(doc)).toBeFalse();
+        expect(component['selectedRowsSet'].has(doc.id)).toBeFalse();
       });
     });
   });
 
   describe('toggleSelection', () => {
     beforeEach(() => {
+      component.modalData.documents = [...sampleDocs];
       component.selectedDocuments = [];
       component.selectedRows = [];
-      component['selectedDocumentsSet'].clear();
       component['selectedRowsSet'].clear();
       cdMock.markForCheck.calls.reset();
     });
 
-    it('should add document when not in Set', () => {
-      const doc = { id: 10, name: 'New' };
+    it('should add document ID when not in Set', () => {
+      const doc = sampleDocs[0];
       component.toggleSelection(doc);
-      expect(component['selectedDocumentsSet'].has(doc)).toBeTrue();
-      expect(component['selectedRowsSet'].has(10)).toBeTrue();
-      expect(component.selectedDocuments).toContain(doc);
-      expect(component.selectedRows).toContain(10);
+      expect(component['selectedRowsSet'].has(doc.id)).toBeTrue();
+      expect(component.selectedRows).toContain(doc.id);
+      expect(component.selectedDocuments.length).toBe(1);
     });
 
-    it('should remove document when already in Set', () => {
-      const doc = { id: 10, name: 'Existing' };
-      component['selectedDocumentsSet'].add(doc);
-      component['selectedRowsSet'].add(10);
+    it('should remove document ID when already in Set', () => {
+      const doc = sampleDocs[0];
+      component['selectedRowsSet'].add(doc.id);
       component.toggleSelection(doc);
-      expect(component['selectedDocumentsSet'].has(doc)).toBeFalse();
-      expect(component['selectedRowsSet'].has(10)).toBeFalse();
+      expect(component['selectedRowsSet'].has(doc.id)).toBeFalse();
       expect(component.selectedDocuments.length).toBe(0);
       expect(component.selectedRows.length).toBe(0);
     });
 
     it('should call markForCheck after adding', () => {
-      const doc = { id: 10, name: 'New' };
+      const doc = sampleDocs[0];
       component.toggleSelection(doc);
       expect(cdMock.markForCheck).toHaveBeenCalledTimes(1);
     });
 
     it('should call markForCheck after removing', () => {
-      const doc = { id: 10, name: 'Existing' };
-      component['selectedDocumentsSet'].add(doc);
-      component['selectedRowsSet'].add(10);
+      const doc = sampleDocs[0];
+      component['selectedRowsSet'].add(doc.id);
       component.toggleSelection(doc);
       expect(cdMock.markForCheck).toHaveBeenCalledTimes(1);
     });
 
-    it('should sync arrays with sets after adding', () => {
-      const doc = { id: 5, name: 'Test' };
+    it('should sync arrays with set after adding', () => {
+      const doc = sampleDocs[0];
       component.toggleSelection(doc);
-      expect(component.selectedDocuments.length).toBe(1);
       expect(component.selectedRows.length).toBe(1);
-      expect(component.selectedDocuments[0]).toBe(doc);
-      expect(component.selectedRows[0]).toBe(5);
+      expect(component.selectedRows[0]).toBe(doc.id);
+      expect(component.selectedDocuments.length).toBe(1);
     });
 
-    it('should sync arrays with sets after removing', () => {
-      const doc = { id: 5, name: 'Test' };
-      component['selectedDocumentsSet'].add(doc);
-      component['selectedRowsSet'].add(5);
+    it('should sync arrays with set after removing', () => {
+      const doc = sampleDocs[0];
+      component['selectedRowsSet'].add(doc.id);
       component.toggleSelection(doc);
       expect(component.selectedDocuments.length).toBe(0);
       expect(component.selectedRows.length).toBe(0);
     });
 
     it('should handle multiple toggles correctly', () => {
-      const doc = { id: 7, name: 'Toggle' };
+      const doc = sampleDocs[0];
       component.toggleSelection(doc);
-      expect(component['selectedDocumentsSet'].has(doc)).toBeTrue();
+      expect(component['selectedRowsSet'].has(doc.id)).toBeTrue();
       component.toggleSelection(doc);
-      expect(component['selectedDocumentsSet'].has(doc)).toBeFalse();
+      expect(component['selectedRowsSet'].has(doc.id)).toBeFalse();
       component.toggleSelection(doc);
-      expect(component['selectedDocumentsSet'].has(doc)).toBeTrue();
+      expect(component['selectedRowsSet'].has(doc.id)).toBeTrue();
     });
 
     it('should maintain consistency between Set and arrays', () => {
-      const doc1 = { id: 1, name: 'Doc1' };
-      const doc2 = { id: 2, name: 'Doc2' };
+      const doc1 = sampleDocs[0];
+      const doc2 = sampleDocs[1];
       component.toggleSelection(doc1);
       component.toggleSelection(doc2);
-      expect(component.selectedDocuments.length).toBe(component['selectedDocumentsSet'].size);
       expect(component.selectedRows.length).toBe(component['selectedRowsSet'].size);
+      expect(component.selectedDocuments.length).toBe(2);
     });
   });
 
   describe('isDocumentSelected', () => {
     beforeEach(() => {
-      component['selectedDocumentsSet'].clear();
+      component['selectedRowsSet'].clear();
     });
 
     it('should return true when document is in Set', () => {
       const doc = { id: 1, name: 'Test' };
-      component['selectedDocumentsSet'].add(doc);
+      component['selectedRowsSet'].add(doc.id);
       expect(component.isDocumentSelected(doc)).toBeTrue();
     });
 
@@ -544,10 +522,10 @@ describe('DocumentListPopupComponent', () => {
       expect(component.isDocumentSelected(doc)).toBeFalse();
     });
 
-    it('should identify documents by ID, not object reference', () => {
+    it('should work correctly for documents with same ID regardless of object reference', () => {
       const doc1 = { id: 1, name: 'Test' };
-      const doc2 = { id: 1, name: 'Test' };
-      component['selectedDocumentsSet'].add(doc1);
+      const doc2 = { id: 1, name: 'Test Updated' };
+      component['selectedRowsSet'].add(doc1.id);
       expect(component.isDocumentSelected(doc1)).toBeTrue();
       expect(component.isDocumentSelected(doc2)).toBeTrue();
     });
