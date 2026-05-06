@@ -95,9 +95,14 @@
             <td>{{ encounter.DisplayData?.[col.field]?.DisplayText || '—' }}</td>
             }
             <td>
-              <a class="open-link" (click)="onOpenEncounter(encounter)">
-                Open <sympl-icon name="si-chevron-right" color="info" size="sm"></sympl-icon>
-              </a>
+              <sympl-tertiary-button
+                [disabled]="!hasAvailableModules(encounter)"
+                text="Open"
+                size="xs"
+                icon="si-chevron-right"
+                icon-position="right"
+                (click)="hasAvailableModules(encounter) && onOpenEncounter(encounter)"
+              ></sympl-tertiary-button>
             </td>
           </tr>
         </ng-template>

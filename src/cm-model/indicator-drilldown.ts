@@ -59,4 +59,5 @@ export interface IndicatorDrilldownStorageEntity extends PillEntity {
   encounterItems?: SmarTrackCompileEncounterItem[];
   encounterLabels?: SmarTrackCompileLabels[];
   nonPatients?: SmarTrackCompileNonPatient[];
+  allowedModules?: string; // AllowFunction from indicator definition
 }
