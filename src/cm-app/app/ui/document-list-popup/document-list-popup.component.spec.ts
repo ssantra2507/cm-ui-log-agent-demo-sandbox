@@ -544,12 +544,12 @@ describe('DocumentListPopupComponent', () => {
       expect(component.isDocumentSelected(doc)).toBeFalse();
     });
 
-    it('should distinguish between different document objects', () => {
+    it('should identify documents by ID, not object reference', () => {
       const doc1 = { id: 1, name: 'Test' };
       const doc2 = { id: 1, name: 'Test' };
       component['selectedDocumentsSet'].add(doc1);
       expect(component.isDocumentSelected(doc1)).toBeTrue();
-      expect(component.isDocumentSelected(doc2)).toBeFalse();
+      expect(component.isDocumentSelected(doc2)).toBeTrue();
     });
   });
 
