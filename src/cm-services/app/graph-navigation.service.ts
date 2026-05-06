@@ -128,6 +128,12 @@ export class GraphNavigationService {
       trend: options?.Trend || 'Quarterly',
       facilities: facilities?.map((fac) => fac.Name).join(', ') || 'All facilities',
       byFiscalYear: options?.ByFiscalYear || false,
+      indicators:
+        options?.Indicators?.filter((ind) => ind.OID && ind.Name).map((ind) => ({
+          OID: ind.OID as number,
+          Name: ind.Name as string,
+          Code: ind.Code,
+        })) || [], // Pass payload indicators for OID lookup
     });
     this.sidebarService.setCrossTabSidebarStatus(true);
     cdr.detectChanges();
@@ -243,20 +249,19 @@ export class GraphNavigationService {
 
     setTimeout(() => {
       if (crosstabSidebar) {
-        // Build full indicator name with facility part
-        const baseIndicatorName = indicatorData.Indicator?.Name || '';
-        let fullIndicatorName = baseIndicatorName;
+        // Look up indicator name from payload by OID (for display)
+        const indicatorOID = indicatorData.Indicator?.OID || 0;
+        const payloadIndicator = options?.Indicators?.find((ind) => ind.OID === indicatorOID);
+        const baseIndicatorName = payloadIndicator?.Name || indicatorData.Indicator?.Name || '';
 
-        if (indicatorData.Facility?.Name) {
-          fullIndicatorName = `${baseIndicatorName} (${indicatorData.Facility.Name})`;
-        } else if (options?.allFacilitiesSelected || options?.Facilities?.AllFacilities) {
-          fullIndicatorName = `${baseIndicatorName} (All Facilities)`;
-        }
+        // Get API indicator name (without facility) for payload
+        const apiIndicatorName = indicatorData.Indicator?.Name?.split(' (')[0] || '';
 
         crosstabSidebar.selectedIndicatorData = {
           ...(mode === 'crosstab' ? { CrossTabVar: varData, CrossTabDict: dictData } : { ProviderVar: varData }),
-          indicatorOID: indicatorData.Indicator?.OID || 0,
-          indicatorName: fullIndicatorName,
+          indicatorOID,
+          indicatorName: baseIndicatorName,
+          indicatorNameFromAPI: apiIndicatorName, // Store API name for payload
           indicatorCode: indicatorData.Indicator?.Code || '',
           facilitiesStructure: options.Facilities,
           allFacilitiesSelected: options.allFacilitiesSelected || false,
@@ -297,10 +302,8 @@ export class GraphNavigationService {
     const selectedItems = data.selectedItems;
     const indicatorData = data.indicator;
     const indicatorOID = indicatorData.indicatorOID;
-    // Keep full indicator name with facility part for title extraction
-    const indicatorName = indicatorData.indicatorName || '';
-    // Strip facility part only for pill title display
-    const indicatorNameForDisplay = indicatorName.split(' (')[0];
+    // Use API indicator name (without facility) from sidebar
+    const indicatorNameFromAPI = indicatorData.indicatorNameFromAPI || indicatorData.indicatorName || '';
 
     let varName: string;
     let varOID: number;
@@ -341,7 +344,7 @@ export class GraphNavigationService {
       pillTitle = 'Provider Graph';
     }
 
-    const pillDescription = `${indicatorNameForDisplay} - ${varName}`;
+    const pillDescription = `${indicatorNameFromAPI} - ${varName}`;
 
     const hasApiResponses = data.apiResponses && Array.isArray(data.apiResponses) && data.apiResponses.length > 0;
 
@@ -367,7 +370,7 @@ export class GraphNavigationService {
     const newOptions: SmarTrackCompile = {
       ...optionsWithoutChartType,
       chartType: finalChartType, // Always use finalChartType (bar for new pills, restored for existing)
-      Indicators: [{ OID: indicatorOID, Name: indicatorName, Code: options.Indicators[0]?.Code || '' }],
+      Indicators: [{ OID: indicatorOID, Name: indicatorNameFromAPI, Code: options.Indicators[0]?.Code || '' }],
       Facilities: {
         ...options.Facilities,
         Facilities: facilitiesMapping,

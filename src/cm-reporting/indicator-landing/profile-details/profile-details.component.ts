@@ -6,6 +6,7 @@ import {
   inject,
   OnInit,
   signal,
+  viewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { UntypedFormBuilder } from '@angular/forms';
@@ -26,7 +27,7 @@ import {
   SmarTrackCompileLabels,
   SmarTrackCompileProfileType,
 } from 'projects/cm-midas-api';
-import { TableModule } from 'primeng/table';
+import { Table, TableModule } from 'primeng/table';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -130,6 +131,8 @@ export class ProfileDetailsComponent
 
   private readonly spinnerOpts = { color: 'var(--alloy-alias-color-graphic-brand)' };
   private readonly excludedDrillDownColumns = new Set(['PERIOD TOTAL', 'BENCH MARK', 'SERVICE', 'SPECIALTY']);
+
+  private profileTable = viewChild<Table>('profileTable');
 
   indicatorMenuItems: Array<{ text: string; icon: string; key: string }> = [];
 
@@ -363,6 +366,16 @@ export class ProfileDetailsComponent
         defaultService: defaults.defaultService,
         defaultSpecialty: defaults.defaultSpecialty,
       }));
+    }
+
+    this.sortField.set('');
+    this.sortOrder.set(null);
+    this.lastAppliedSort = null;
+    const table = this.profileTable();
+    if (table) {
+      table.sortField = null;
+      table.sortOrder = 1;
+      table.multiSortMeta = null;
     }
 
     this.spinner.show(undefined, this.spinnerOpts);
