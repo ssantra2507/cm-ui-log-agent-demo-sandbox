@@ -70,7 +70,9 @@ export class ParameterProcessorService {
   }
 
   private buildFieldConfig(param: ReporTrackReportParameter, resolvedDictionary?: string): ExtendedFormlyFieldConfig {
-    const label = param.DisplayName?.replace('...', ' ').replace(/\s+/g, ' ').trim();
+    const displayName = param.DisplayName?.replace('...', ' ').replace(/\s+/g, ' ').trim();
+    const isBetween = param.Operator === 'Between' || param.Operator === 'NotBetween';
+    const label = displayName && param.Operator && !isBetween ? `${displayName} is ${param.Operator}` : displayName;
 
     const baseConfig: ExtendedFormlyFieldConfig = {
       key: param.OID?.toString() || param.DisplayName,
