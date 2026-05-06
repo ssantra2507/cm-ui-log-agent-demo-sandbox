@@ -61,7 +61,16 @@ jobs:
       - name: Set heap size
         shell: pwsh
         run: |
-          echo "NODE_OPTIONS=--max-old-space-size=4096" >> $env:GITHUB_ENV
+          "NODE_OPTIONS=--max-old-space-size=4096" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Install Chrome for testing
+        shell: pwsh
+        run: |
+          $chromeUrl = "https://dl.google.com/chrome/install/latest/chrome_installer.exe"
+          $installer = "$env:TEMP\chrome_installer.exe"
+          Invoke-WebRequest -Uri $chromeUrl -OutFile $installer
+          Start-Process -FilePath $installer -Args "/silent /install" -Wait
+          Write-Host "✅ Chrome installed"
 
       - name: npm test
         shell: cmd
