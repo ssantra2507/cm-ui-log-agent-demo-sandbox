@@ -14,6 +14,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import {
+  ConfidentialityStatement,
   IndicatorProfiles,
   IndicatorProfileService,
   MidasFunctions,
@@ -48,6 +49,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { IndicatordetailsComponent } from 'src/cm-core/modal/dictlookup/indicatordetails/indicatordetails.component';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
+import { DrilldownContext } from 'src/cm-model/indicator-drilldown';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 
 @Component({
@@ -70,18 +72,21 @@ export class ProfileDetailsComponent
   profileTitle = signal('');
   columns = signal<SmarTrackCompileLabels[]>([]);
   rows = signal<ProfileTableRow[]>([]);
-  viewContext = signal<ProfileViewContext>(null);
-  selectedDropdownOID = signal<number>(null);
+  viewContext = signal<ProfileViewContext | null>(null);
+  selectedDropdownOID = signal<number | null>(null);
   selectedDropdownKey = signal('');
   dropdownOptions = signal<{ key: string; text: string }[]>([]);
   sortField = signal('');
-  sortOrder = signal<number>(null);
+  sortOrder = signal<number | null>(null);
   selectedCell = signal<{ rowIndex: number; colLabel: string } | null>(null);
   dataLoaded = signal(false);
   showBenchMark = signal(false);
 
   // Computed values
   profileName = computed(() => this.profileTitle() || this.payload?.Profile?.Name || '');
+
+  confidentialityStatement = computed((): string => String(this.viewContext()?.confidentialityStatement || ''));
+  profileComment = signal('');
 
   showFacilityColumn = computed(() => {
     // Read rows signal so computed re-evaluates when data changes
@@ -94,6 +99,10 @@ export class ProfileDetailsComponent
       (facilities?.Facilities?.length === 1 && !facilities?.AllFacilities);
 
     return !allFacilities;
+  });
+
+  showConfidentialityStatement = computed(() => {
+    return !!this.viewContext()?.IndicatorProfiles?.ShowConfidentialityStatement && !!this.confidentialityStatement();
   });
 
   showDropdown = computed(() => {
@@ -306,9 +315,12 @@ export class ProfileDetailsComponent
     this.subSink.sink = this.indicatorService.indicatorProfileDefnGet(this.payload.Profile.OID, false).subscribe({
       next: (IndProfiles: IndicatorProfiles) => {
         if (!IndProfiles) return;
+        const comment = IndProfiles.Comments || this.profileComment() || '';
+        this.profileComment.set(comment);
         this.viewContext.update((ctx) => ({
           ...ctx,
           IndicatorProfiles: IndProfiles,
+          profileComment: comment,
         }));
         if (IndProfiles.ShowConfidentialityStatement) {
           this.getConfidentialityStatement();
@@ -317,7 +329,23 @@ export class ProfileDetailsComponent
     });
   }
 
-  getConfidentialityStatement() {}
+  onCommentChange(event: Event): void {
+    const value = (event.target as HTMLTextAreaElement).value;
+    this.profileComment.set(value);
+  }
+
+  onCommentBlur(): void {
+    this.viewContext.update((ctx) => ({ ...ctx, profileComment: this.profileComment() }));
+  }
+
+  private getConfidentialityStatement(): void {
+    this.subSink.sink = this.indicatorService.confidentialityStatementGet().subscribe({
+      next: (result: ConfidentialityStatement) => {
+        const statement = result?.Facilities?.[0]?.ConfidentialityStatement || '';
+        this.viewContext.update((ctx) => ({ ...ctx, confidentialityStatement: statement }));
+      },
+    });
+  }
 
   onDropdownSelect(selectedKey: string): void {
     const oid = Number(selectedKey);
@@ -437,7 +465,7 @@ export class ProfileDetailsComponent
         indicatorOID: indicatorOID || undefined,
         indicatorCode: ind.Indicator?.Code || undefined,
         indicator: isCrossTab ? indicatorName.trim() : indicatorName,
-        facility: ind.Facility?.Name || '',
+        facility: ind.Facility?.OID === 0 && !ind.LabelText ? 'All Facilities' : (ind.Facility?.Name || ''),
         facilityOID: ind.Facility?.OID || undefined,
         crossTabValues: isCrossTab ? ind.CrossTabValues?.CrossTabs?.[0] : undefined,
         isSubHeading: false,
@@ -547,15 +575,12 @@ export class ProfileDetailsComponent
       groups.sort((a, b) => {
         if (!a.parentRow || !b.parentRow) return 0;
 
-        const valA = field === 'indicator' ? a.parentRow.indicator
-          : (a.parentRow.values[field] || '');
-        const valB = field === 'indicator' ? b.parentRow.indicator
-          : (b.parentRow.values[field] || '');
+        const valA = field === 'indicator' ? a.parentRow.indicator : a.parentRow.values[field] || '';
+        const valB = field === 'indicator' ? b.parentRow.indicator : b.parentRow.values[field] || '';
 
         const numA = Number(valA);
         const numB = Number(valB);
-        const cmp = (!isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '')
-          ? numA - numB : valA.localeCompare(valB);
+        const cmp = !isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '' ? numA - numB : valA.localeCompare(valB);
         return cmp * order;
       });
 
@@ -633,9 +658,7 @@ export class ProfileDetailsComponent
     return result;
   }
 
-  private buildSortGroups(
-    rows: ProfileTableRow[]
-  ): { rows: ProfileTableRow[]; parentRow: ProfileTableRow | null }[] {
+  private buildSortGroups(rows: ProfileTableRow[]): { rows: ProfileTableRow[]; parentRow: ProfileTableRow | null }[] {
     const groups: { rows: ProfileTableRow[]; parentRow: ProfileTableRow | null }[] = [];
     let prefixBuffer: ProfileTableRow[] = [];
     let currentGroup: ProfileTableRow[] = [];
@@ -930,7 +953,7 @@ export class ProfileDetailsComponent
       profileTitle: this.profileTitle(),
       compileResults: this.compileResults,
       payload: this.payload,
-      viewContext: this.viewContext(),
+      viewContext: this.viewContext() ? { ...this.viewContext(), profileComment: this.profileComment() } : undefined,
       selectedDropdownOID: this.selectedDropdownOID(),
       sortField: this.sortField(),
       sortOrder: this.sortOrder(),
@@ -948,6 +971,7 @@ export class ProfileDetailsComponent
     if (!storedData) return;
     if (storedData.viewContext) {
       this.viewContext.set(storedData.viewContext);
+      this.profileComment.set(storedData.viewContext.profileComment || '');
     }
     if (storedData.selectedDropdownOID) {
       this.selectedDropdownOID.set(storedData.selectedDropdownOID);
@@ -983,10 +1007,11 @@ export class ProfileDetailsComponent
 
   onPointClick(result: SmarTrackCompileDrillDownResults, ddi: SmarTrackCompileDrillDownInput): void {
     const selectedOption = this.dropdownOptions().find((o) => o.key === this.selectedDropdownKey());
-    const drilldownContext = {
+    const drilldownContext: DrilldownContext = {
       selectedDropdownLabel: selectedOption?.text || '',
       defaultService: this.viewContext()?.defaultService || '',
       defaultSpecialty: this.viewContext()?.defaultSpecialty || '',
+      source: 'profile',
     };
 
     const indicatorOID = ddi.EncIndicator?.OID || 0;

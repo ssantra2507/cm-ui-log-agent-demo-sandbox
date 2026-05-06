@@ -1597,9 +1597,17 @@ export class IndicatorLandingComponent
       spHasValue: this.spHasValue,
       siteParametersLoaded: this.siteParametersLoaded,
       facilityRestrictionsLoaded: this.facilityRestrictionsLoaded,
+      disableLookupMap: this.disableLookupMap,
+      facilityCheckStatus: this.saveSelectAllFacilityStatusToStore(),
     };
   }
-
+  saveSelectAllFacilityStatusToStore() {
+    const control = this.theForm.get('ProfileTab.selectAllFacilitiesCheckBox');
+    return {
+      value: control.value,
+      disabled: control.disabled,
+    };
+  }
   // Bypass ModuleComponent.getTheDataToStore() which appends fields irrelevant to this search form
   protected getTheDataToStore(): IndicatorStorageEntity {
     return this.getDataToStore();
@@ -1732,7 +1740,29 @@ export class IndicatorLandingComponent
           this.disableLookupMap.ProfileTab[config.type] = false;
         }
       });
-
+      /**
+       * Note: when restoring from storage, we want to set the disableLookupMap based on the stored value to ensure the correct enable/disable state of dropdowns, especially for facilities which can be disabled either by user selection or by profile type restrictions. This ensures that if a user had "select all facilities" checked or if the profile type dictates that facilities should be disabled, the form will reflect that state accurately upon restoration.
+       */
+      if (storedData.disableLookupMap) {
+        this.disableLookupMap = storedData.disableLookupMap;
+      }
+      /**
+       * Additionally, we need to restore the enabled/disabled state of the "select all facilities" checkbox itself based on the stored facilityCheckStatus. This is important because the checkbox can be disabled due to profile type restrictions or user selection, and we want to ensure that when restoring, the checkbox reflects the correct state (checked/unchecked and enabled/disabled) as it was when the data was stored.
+       */
+      if (storedData.facilityCheckStatus) {
+        const facilityStatus = storedData.facilityCheckStatus;
+        const facilityControl = this.theForm.get('ProfileTab.selectAllFacilitiesCheckBox');
+        if (facilityControl) {
+          facilityControl.enable({ emitEvent: false });
+          facilityControl.setValue(facilityStatus.value);
+          setTimeout(() => {
+            if (facilityStatus.disabled) {
+              facilityControl.disable({ emitEvent: false });
+            }
+          }, 10);
+          facilityControl.updateValueAndValidity({ emitEvent: false });
+        }
+      }
       this.submittedIPForm = profileData.submittedIPForm ?? false;
     }
 

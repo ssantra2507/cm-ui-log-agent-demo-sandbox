@@ -88,10 +88,7 @@ export class GraphNavigationService {
         count = validCount.toString();
       } else {
         // Only count Providers that have valid Provider data
-        const validCount = indData.Providers?.filter((prov) =>
-          prov.Provider &&
-          prov.Provider.Name
-        ).length || 0;
+        const validCount = indData.Providers?.filter((prov) => prov.Provider && prov.Provider.Name).length || 0;
         count = validCount.toString();
       }
 
@@ -131,6 +128,12 @@ export class GraphNavigationService {
       trend: options?.Trend || 'Quarterly',
       facilities: facilities?.map((fac) => fac.Name).join(', ') || 'All facilities',
       byFiscalYear: options?.ByFiscalYear || false,
+      indicators:
+        options?.Indicators?.filter((ind) => ind.OID && ind.Name).map((ind) => ({
+          OID: ind.OID as number,
+          Name: ind.Name as string,
+          Code: ind.Code,
+        })) || [], // Pass payload indicators for OID lookup
     });
     this.sidebarService.setCrossTabSidebarStatus(true);
     cdr.detectChanges();
@@ -246,22 +249,19 @@ export class GraphNavigationService {
 
     setTimeout(() => {
       if (crosstabSidebar) {
-        // Build full indicator name with facility part
-        const baseIndicatorName = indicatorData.Indicator?.Name || '';
-        let fullIndicatorName = baseIndicatorName;
+        // Look up indicator name from payload by OID (for display)
+        const indicatorOID = indicatorData.Indicator?.OID || 0;
+        const payloadIndicator = options?.Indicators?.find((ind) => ind.OID === indicatorOID);
+        const baseIndicatorName = payloadIndicator?.Name || indicatorData.Indicator?.Name || '';
 
-        if (indicatorData.Facility?.Name) {
-          fullIndicatorName = `${baseIndicatorName} (${indicatorData.Facility.Name})`;
-        } else if (options?.allFacilitiesSelected || options?.Facilities?.AllFacilities) {
-          fullIndicatorName = `${baseIndicatorName} (All Facilities)`;
-        }
+        // Get API indicator name (without facility) for payload
+        const apiIndicatorName = indicatorData.Indicator?.Name?.split(' (')[0] || '';
 
         crosstabSidebar.selectedIndicatorData = {
-          ...(mode === 'crosstab'
-            ? { CrossTabVar: varData, CrossTabDict: dictData }
-            : { ProviderVar: varData }),
-          indicatorOID: indicatorData.Indicator?.OID || 0,
-          indicatorName: fullIndicatorName,
+          ...(mode === 'crosstab' ? { CrossTabVar: varData, CrossTabDict: dictData } : { ProviderVar: varData }),
+          indicatorOID,
+          indicatorName: baseIndicatorName,
+          indicatorNameFromAPI: apiIndicatorName, // Store API name for payload
           indicatorCode: indicatorData.Indicator?.Code || '',
           facilitiesStructure: options.Facilities,
           allFacilitiesSelected: options.allFacilitiesSelected || false,
@@ -302,14 +302,13 @@ export class GraphNavigationService {
     const selectedItems = data.selectedItems;
     const indicatorData = data.indicator;
     const indicatorOID = indicatorData.indicatorOID;
-    // Keep full indicator name with facility part for API
-    const indicatorName = indicatorData.indicatorName || '';
-    // Strip facility part only for display/pill title
-    const indicatorNameForDisplay = indicatorName.split(' (')[0];
+    // Use API indicator name (without facility) from sidebar
+    const indicatorNameFromAPI = indicatorData.indicatorNameFromAPI || indicatorData.indicatorName || '';
 
     let varName: string;
     let varOID: number;
     let varCode: string;
+    let crossTabDict: DictTerm | undefined;
     let facilitiesMapping: DictTerm[];
     let crossTabType: string;
     let componentKey: string;
@@ -320,6 +319,7 @@ export class GraphNavigationService {
       varName = indicatorData.CrossTabVar?.Name || '';
       varOID = indicatorData.CrossTabVar?.OID || 0;
       varCode = indicatorData.CrossTabVar?.Code || '';
+      crossTabDict = indicatorData.CrossTabDict;
       facilitiesMapping = selectedItems.map((item: SelectedSidebarItem) => ({
         OID: item.OID || 0,
         Name: `${item.Value} (${item.Count})`,
@@ -344,7 +344,7 @@ export class GraphNavigationService {
       pillTitle = 'Provider Graph';
     }
 
-    const pillDescription = `${indicatorNameForDisplay} - ${varName}`;
+    const pillDescription = `${indicatorNameFromAPI} - ${varName}`;
 
     const hasApiResponses = data.apiResponses && Array.isArray(data.apiResponses) && data.apiResponses.length > 0;
 
@@ -370,27 +370,34 @@ export class GraphNavigationService {
     const newOptions: SmarTrackCompile = {
       ...optionsWithoutChartType,
       chartType: finalChartType, // Always use finalChartType (bar for new pills, restored for existing)
-      Indicators: [{ OID: indicatorOID, Name: indicatorName, Code: options.Indicators[0]?.Code || '' }],
+      Indicators: [{ OID: indicatorOID, Name: indicatorNameFromAPI, Code: options.Indicators[0]?.Code || '' }],
       Facilities: {
         ...options.Facilities,
         Facilities: facilitiesMapping,
       },
-      allFacilitiesSelected: false,
+      allFacilitiesSelected: false, // Always false for crosstab/provider graphs (drilling into specific items)
       CrossTab: {
         CrossTabVar: {
           OID: varOID,
           Name: varName,
           Code: varCode,
         },
+        CrossTabDict: crossTabDict,
         CrossTabType: crossTabType,
-        CrossTabEntries: selectedItems.map((item: SelectedSidebarItem) => ({
-          CrossTabDictEntry: {
-            OID: item.OID || 0,
-            Name: item.Value,
-            Code: item.Value,
-          },
-        })),
-        CrossTabCount: selectedItems.length.toString(),
+        CrossTabEntries: selectedItems.map((item: SelectedSidebarItem) => {
+          const isFromCrossTabEntry = !item.OID;
+          return {
+            CrossTabDictEntry: isFromCrossTabEntry
+              ? undefined
+              : {
+                  OID: item.OID,
+                  Name: item.Value,
+                  Code: item.Code || item.Value,
+                },
+            CrossTabEntry: isFromCrossTabEntry ? item.Value : undefined,
+          };
+        }),
+        CrossTabCount: selectedItems.reduce((sum, item) => sum + item.Count, 0).toString(),
       },
     };
 

@@ -531,6 +531,9 @@ export class DisplayGraphComponent
       startDate: details.startDate as string,
       endDate: details.endDate as string,
       trend: details.trend as string,
+      facilities: details.facilities as string,
+      byFiscalYear: details.byFiscalYear as boolean,
+      indicators: Array.isArray(details.indicators) ? [...details.indicators] : [],
     });
 
     if (typeof sidebarState.checkedCount === 'number') {
@@ -753,22 +756,63 @@ export class DisplayGraphComponent
     if (!this.graphPrimaryTitle) {
       // Build titles for crosstab/provider graphs with separate lines
       if (this.isCrosstabGraph || this.isProviderGraph) {
-        let indicatorName = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
-        indicatorName = indicatorName.split(' (')[0];
+        // Payload already has indicator name from API (without facility part)
+        const indicatorName = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
         this.graphPrimaryTitle = indicatorName;
 
+        // Get indicator OID from payload to look up full name (with facility) from API
+        const indicatorOID = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].OID : null;
+
         let facilityName = 'All Facilities';
-        const fullIndicatorName = this.graphPayload.Indicators[0]?.Name || '';
-        const match = fullIndicatorName.match(/\(([^)]+)\)$/); // Extract text in last parentheses
-        if (match) {
-          facilityName = match[1];
+        if (indicatorOID && this.rawIndicatorData && this.rawIndicatorData.length > 0) {
+          const apiIndicator = this.rawIndicatorData.find(data => data.Indicator?.OID === indicatorOID);
+          const fullIndicatorName = apiIndicator?.Indicator?.Name || '';
+          const match = fullIndicatorName.match(/\(([^)]+)\)$/); // Extract text in last parentheses
+          if (match) {
+            facilityName = match[1];
+          } else if (this.graphPayload.allFacilitiesSelected) {
+            facilityName = 'All Facilities';
+          }
         } else if (this.graphPayload.allFacilitiesSelected) {
           facilityName = 'All Facilities';
         }
         this.graphSecondaryTitle = facilityName;
 
-        const varName = this.graphPayload.CrossTab?.CrossTabVar?.Name || '';
-        this.graphTertiaryTitle = varName;
+        // Set graphTertiaryTitle based on graph type and number of selected items
+        if (this.isCrosstabGraph) {
+          const crossTabDictName = this.graphPayload.CrossTab?.CrossTabDict?.Name || '';
+          const entriesCount = this.graphPayload.CrossTab?.CrossTabEntries?.length || 0;
+
+          if (entriesCount === 1) {
+            // Single crosstab value: show "CrossTabDict.Name - EntryName (Count)"
+            const firstEntry = this.graphPayload.CrossTab.CrossTabEntries[0];
+            const entryName = firstEntry?.CrossTabDictEntry?.Name || firstEntry?.CrossTabEntry || '';
+            const count = this.graphPayload.CrossTab?.CrossTabCount || '0';
+            this.graphTertiaryTitle = entryName ? `${crossTabDictName} - ${entryName} (${count})` : crossTabDictName;
+          } else {
+            // Multiple crosstab values: show only CrossTabDict name
+            this.graphTertiaryTitle = crossTabDictName;
+          }
+        } else if (this.isProviderGraph) {
+          // Provider graph: similar logic to crosstab
+          const varName = this.graphPayload.CrossTab?.CrossTabVar?.Name || '';
+          const entriesCount = this.graphPayload.CrossTab?.CrossTabEntries?.length || 0;
+
+          if (entriesCount === 1) {
+            // Single provider: show "CrossTabVar.Name - ProviderName (Count)"
+            const firstEntry = this.graphPayload.CrossTab.CrossTabEntries[0];
+            const providerName = firstEntry?.CrossTabDictEntry?.Name || '';
+            const count = this.graphPayload.CrossTab?.CrossTabCount || '0';
+            this.graphTertiaryTitle = providerName ? `${varName} - ${providerName} (${count})` : varName;
+          } else {
+            // Multiple providers: show only CrossTabVar name
+            this.graphTertiaryTitle = varName;
+          }
+        } else {
+          // Fallback for other graph types
+          const varName = this.graphPayload.CrossTab?.CrossTabVar?.Name || '';
+          this.graphTertiaryTitle = varName;
+        }
 
         this.graphTitle = indicatorName;
       } else {
@@ -780,7 +824,10 @@ export class DisplayGraphComponent
     // Update footer with pill name format: "indicator name - crosstab/provider value"
     let footerDescription = this.graphPrimaryTitle || this.graphTitle || 'Graph';
     if (this.isCrosstabGraph || this.isProviderGraph) {
-      const varName = this.graphPayload.CrossTab?.CrossTabVar?.Name || '';
+      // For crosstab: use CrossTabDict.Name, for provider: use CrossTabVar.Name
+      const varName = this.isCrosstabGraph
+        ? this.graphPayload.CrossTab?.CrossTabDict?.Name || ''
+        : this.graphPayload.CrossTab?.CrossTabVar?.Name || '';
       if (varName) {
         footerDescription = `${this.graphPrimaryTitle} - ${varName}`;
       }
@@ -1342,7 +1389,19 @@ export class DisplayGraphComponent
   }
 
   public get indicators(): DictTerm[] {
-    return this.options?.Indicators;
+    // Use indicator names from API response (rawIndicatorData) instead of payload
+    // to ensure we get the full names (e.g., "Juhi_Count_T" instead of "Juhi_Count")
+    if (this.rawIndicatorData && this.rawIndicatorData.length > 0) {
+      // Deduplicate indicators by OID (multiple rawIndicatorData items may have same indicator)
+      const uniqueIndicators = new Map<number, DictTerm>();
+      this.rawIndicatorData.forEach((data) => {
+        if (data.Indicator && data.Indicator.OID) {
+          uniqueIndicators.set(data.Indicator.OID, data.Indicator);
+        }
+      });
+      return Array.from(uniqueIndicators.values());
+    }
+    return this.options?.Indicators || [];
   }
 
   public get includeLegend(): boolean {
@@ -1527,6 +1586,10 @@ export class DisplayGraphComponent
   @HostListener('window:resize')
   onResize() {
     this.chartMargin = { left: 10, right: 10, top: 10, bottom: 10 };
+  }
+
+  public loadHelpDocument(): void {
+    this.helpService?.loadHelpDocument('Working_with_Indicator_Graphs');
   }
 
   public saveForm(): void {}

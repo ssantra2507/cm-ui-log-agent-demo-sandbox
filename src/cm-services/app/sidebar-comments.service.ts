@@ -9,6 +9,7 @@ export interface SelectedSidebarItem {
   Value: string;
   Count: number;
   OID?: number;
+  Code?: string;
 }
 
 /** Data structure for crosstab/provider selection from sidebar */
@@ -17,8 +18,11 @@ export interface SidebarSelectionData {
   indicator: {
     indicatorOID: number;
     indicatorName: string;
+    indicatorNameFromAPI?: string; // API indicator name without facility for payload
     CrossTabVar?: DictTerm;
+    CrossTabDict?: DictTerm;
     ProviderVar?: DictTerm;
+    allFacilitiesSelected?: boolean;
   };
   apiResponses?: unknown[];
 }

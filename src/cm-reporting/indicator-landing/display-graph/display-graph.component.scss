@@ -343,6 +343,16 @@
   padding-left: 2.2rem;
 }
 
+.header-with-help {
+  position: relative;
+}
+
+.help-action {
+  position: absolute;
+  top: 0px;
+  right: 0.5rem;
+}
+
 /* DETAILS BUTTON & POPUP */
 .details-btn-wrapper {
   position: relative;

@@ -46,6 +46,7 @@ export interface DrilldownContext {
   defaultService?: string;
   defaultSpecialty?: string;
   facilityName?: string;
+  source?: 'profile' | 'graph';
 }
 
 export interface IndicatorDrilldownStorageEntity extends PillEntity {
