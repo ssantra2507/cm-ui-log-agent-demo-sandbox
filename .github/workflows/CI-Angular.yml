@@ -34,6 +34,18 @@ jobs:
             Write-Host "package-lock.json does not exist."
           }
 
+      - name: Authenticate npm for @symplr-ux packages
+        shell: pwsh
+        run: |
+          $npmrcContent = @"
+          @symplr-ux:registry=https://symplr.pkgs.visualstudio.com/_packaging/symplr/npm/registry/
+          always-auth=true
+          //symplr.pkgs.visualstudio.com/_packaging/symplr/npm/registry/:_authToken=${{ secrets.AZURE_DEVOPS_PAT }}
+          //symplr.pkgs.visualstudio.com/_packaging/symplr/npm/:_authToken=${{ secrets.AZURE_DEVOPS_PAT }}
+          "@
+          Set-Content -Path ".npmrc" -Value $npmrcContent -Encoding UTF8
+          Write-Host "✅ .npmrc configured with auth token"
+
       - name: npm qa-build
         shell: cmd
         run: npm run qa-build
