@@ -5,6 +5,7 @@ on:
     push:
       branches:
         - ci-migration
+
 jobs:
     build:
       runs-on: win-2022-net48
