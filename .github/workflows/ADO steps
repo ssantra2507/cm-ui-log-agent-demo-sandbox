@@ -1,0 +1,192 @@
+step 1
+
+steps:
+- task: NodeTool@0
+  displayName: 'Use Node 20.10.0'
+  inputs:
+    versionSpec: 20.10.0
+
+step 2
+
+steps:
+- script: |
+   npm cache clean --force
+   
+  displayName: 'Clean npm cache'
+
+step 3
+
+steps:
+- powershell: |
+   $packageLockPath = "$(System.DefaultWorkingDirectory)\package-lock.json"
+   
+         # Check and remove package-lock.json if it exists
+         if (Test-Path $packageLockPath) {
+             Remove-Item -Force $packageLockPath
+             Write-Host "Removed package-lock.json."
+         } else {
+             Write-Host "package-lock.json does not exist."
+         }
+   
+   
+   
+  displayName: 'Remove package-lock.json'
+
+step 4
+
+steps:
+- task: Npm@1
+  displayName: 'npm qa-build'
+  inputs:
+    command: custom
+    verbose: false
+    customCommand: 'run qa-build'
+    customEndpoint: 'NPM for Angular'
+
+step 5
+
+steps:
+- script: |
+   attrib  -R /S *.json
+   
+  displayName: 'Command Line Script'
+
+step 6
+
+steps:
+- task: Npm@1
+  displayName: 'npm lint'
+  inputs:
+    command: custom
+    verbose: false
+    customCommand: 'run lint'
+    customEndpoint: 'NPM for Angular'
+	
+step 7
+
+steps:
+- script: 'set NODE_OPTIONS=--max-old-space-size=4096'
+  displayName: 'heap increase'
+  
+step 8 
+
+steps:
+- task: Npm@1
+  displayName: 'npm test'
+  inputs:
+    command: custom
+    verbose: false
+    customCommand: 'run test'
+	
+step 9
+
+steps:
+- task: PublishTestResults@2
+  displayName: 'Publish Test Results **/TESTS*.xml'
+  inputs:
+    testResultsFiles: '**/TESTS*.xml'
+    searchFolder: '$(System.DefaultWorkingDirectory)/coverage'
+	
+step 10
+
+steps:
+- task: PublishCodeCoverageResults@1
+  displayName: 'Publish code coverage from $(Build.SourcesDirectory)/coverage/**/*cobertura.xml'
+  inputs:
+    codeCoverageTool: Cobertura
+    summaryFileLocation: '$(Build.SourcesDirectory)/coverage/**/*cobertura.xml'
+	
+step 11
+
+steps:
+- task: CopyFiles@2
+  displayName: 'Copy Files: CMAngular to Artifacts Directory'
+  inputs:
+    SourceFolder: '$(build.sourcesdirectory)\dist\caremanagement'
+    Contents: |
+     **\*
+     **\distribution.production.js
+     !**\distribution.development.js
+    TargetFolder: '$(build.artifactstagingdirectory)\CMAngular'
+	
+step 12
+
+steps:
+- powershell: |
+   $target="$(Build.ArtifactStagingDirectory)\CMAngular"
+   $source="$(build.sourcesdirectory)\src\cm-app"
+   
+   # force template into CMAngular
+   "$source\distribution.production.js.angular.template => $target\distribution.production.js.angular.template"
+   
+   Copy-Item -Path "$source\distribution.production.js.angular.template" -Destination "$target\distribution.production.js.angular.template" -Recurse -Force
+   
+   # write template into distribution.production.js
+   "$target\distribution.production.js.angular.template => $target\distribution.production.js"
+   
+   Copy-Item -Path "$target\distribution.production.js.angular.template" -Destination "$target\distribution.production.js" -Recurse -Force
+   
+   
+   
+  displayName: 'PowerShell Script - distribution.production.js'
+  
+step 13
+
+#Your build pipeline references an undefined variable named ‘PAT’. Create or edit the build pipeline for this YAML file, define the variable on the Variables tab. See https://go.microsoft.com/fwlink/?linkid=865972
+
+steps:
+- powershell: |
+    $env:AZURE_DEVOPS_EXT_PAT = "$(PAT)"
+   
+   "Upload to Az Artifacts Start"
+   
+   az version
+   
+   
+   $build="$(Build.BuildNumber)"
+   
+   # example CI_20251008.10
+   $parts=$build.split(".")
+   
+   $dt=$parts[0]
+   $rev=$parts[1]
+   
+   # remove "CI_" to obtain date
+   $dt=$dt.Substring(3,8)
+   
+   # format Build Number into PowerShell Date
+   $a=$dt.Substring(0, 4)
+   $b=$dt.Substring(4, 2)
+   $c=$dt.Substring(6, 2)
+   $date="$a-$b-$c"
+   
+   $date=Get-Date -Date $date
+   
+   # extract year and dayofyear from Build Number
+   $year = $date.ToString("yy")
+   $day=$date.DayOfYear
+   
+   # Create variables for Artifact handling
+   $version="$year.$day.$rev"
+   $name="cmangular"
+   $path="$(build.artifactstagingdirectory)"
+   
+   # artifact components
+   $name
+   $version
+   $path
+   
+   
+   az artifacts universal publish `
+       --organization "https://dev.azure.com/symplr" `
+       --project="Clinical" `
+       --scope 'project' `
+       --feed "midas-cm-ci" `
+       --name "$name" `
+       --version "$version" `
+       --path "$path"
+   
+   
+   "Upload to Az Artifacts Complete"
+   
+  displayName: 'PowerShell: Publish Az Artifacts'
