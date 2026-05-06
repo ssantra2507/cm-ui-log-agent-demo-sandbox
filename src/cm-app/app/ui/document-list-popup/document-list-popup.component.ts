@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import {
   Component,
   ChangeDetectorRef,
+  ChangeDetectionStrategy,
   ViewChild,
   CUSTOM_ELEMENTS_SCHEMA,
   Input,
@@ -13,12 +14,17 @@ import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Table, TableModule } from 'primeng/table';
 import { ViewEncapsulation } from '@angular/core';
 
+interface DocumentRow {
+  id: number;
+  [key: string]: string | number;
+}
+
 export interface modalData {
   popupTitle: string;
   actionBtnText: string;
-  documents;
-  docAddedList;
-  action;
+  documents: DocumentRow[];
+  docAddedList: number[];
+  action: string;
 }
 
 @Component({
@@ -29,6 +35,7 @@ export interface modalData {
   imports: [CommonModule, TableModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DocumentListPopupComponent implements OnInit {
   @ViewChild('documentsTable') documentsTable: Table;
@@ -41,8 +48,10 @@ export class DocumentListPopupComponent implements OnInit {
     action: '',
   };
 
-  public selectedDocuments = [];
+  public selectedDocuments: DocumentRow[] = [];
   public selectedRows: number[] = []; // store IDs only
+  private selectedDocumentsSet = new Set<DocumentRow>();
+  private selectedRowsSet = new Set<number>();
   public pageSize = 10;
   public currentPage = 0;
   public cols = [];
@@ -74,21 +83,19 @@ export class DocumentListPopupComponent implements OnInit {
     this.cols = Array.from(keySet).map((k) => ({ field: k, header: k }));
   }
 
-  get pagedDocuments(): [] {
+  get pagedDocuments(): DocumentRow[] {
     const start = this.currentPage * this.pageSize;
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.modalData.documents.slice(start, start + this.pageSize);
   }
   formatHeader(header: string): string {
     return header.replace(/_/g, ' ');
   }
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-return
   isAllSelected(): boolean {
-    return this.pagedDocuments.length > 0 && this.pagedDocuments.every((doc) => this.selectedDocuments.includes(doc));
+    return this.pagedDocuments.length > 0 && this.pagedDocuments.every((doc) => this.selectedDocumentsSet.has(doc));
   }
 
   isIndeterminate(): boolean {
-    const selectedCount = this.pagedDocuments.filter((doc) => this.selectedDocuments.includes(doc)).length;
+    const selectedCount = this.pagedDocuments.filter((doc) => this.selectedDocumentsSet.has(doc)).length;
     return selectedCount > 0 && selectedCount < this.pagedDocuments.length;
   }
 
@@ -97,39 +104,47 @@ export class DocumentListPopupComponent implements OnInit {
 
     if (isChecked) {
       this.pagedDocuments.forEach((doc) => {
-        if (!this.selectedDocuments.includes(doc)) {
-          this.selectedDocuments.push(doc);
+        if (!this.selectedDocumentsSet.has(doc)) {
+          this.selectedDocumentsSet.add(doc);
           //eslint-disable-next-line @typescript-eslint/dot-notation
-          this.selectedRows.push(doc['id']);
+          this.selectedRowsSet.add(doc['id']);
         }
       });
     } else {
       this.pagedDocuments.forEach((doc) => {
-        const idx = this.selectedDocuments.indexOf(doc);
-        if (idx > -1) {
-          this.selectedDocuments.splice(idx, 1);
-        }
+        this.selectedDocumentsSet.delete(doc);
         //eslint-disable-next-line @typescript-eslint/dot-notation
-        const idIdx = this.selectedRows.indexOf(doc['id']);
-        if (idIdx > -1) this.selectedRows.splice(idIdx, 1);
+        this.selectedRowsSet.delete(doc['id']);
       });
     }
+
+    // Sync arrays with sets
+    this.selectedDocuments = Array.from(this.selectedDocumentsSet);
+    this.selectedRows = Array.from(this.selectedRowsSet);
+
+    // Trigger change detection
+    this.cd.markForCheck();
   }
 
-  toggleSelection(document): void {
-    const docIndex = this.selectedDocuments.indexOf(document);
-
-    if (docIndex === -1) {
-      this.selectedDocuments.push(document);
-      this.selectedRows.push(document.id);
+  toggleSelection(document: DocumentRow): void {
+    if (this.selectedDocumentsSet.has(document)) {
+      this.selectedDocumentsSet.delete(document);
+      this.selectedRowsSet.delete(document.id);
     } else {
-      this.selectedDocuments.splice(docIndex, 1);
-
-      const idPos = this.selectedRows.indexOf(document.id);
-      if (idPos > -1) {
-        this.selectedRows.splice(idPos, 1);
-      }
+      this.selectedDocumentsSet.add(document);
+      this.selectedRowsSet.add(document.id);
     }
+
+    // Sync arrays with sets
+    this.selectedDocuments = Array.from(this.selectedDocumentsSet);
+    this.selectedRows = Array.from(this.selectedRowsSet);
+
+    // Trigger change detection
+    this.cd.markForCheck();
+  }
+
+  isDocumentSelected(document: DocumentRow): boolean {
+    return this.selectedDocumentsSet.has(document);
   }
 
   onPageChange(event: { detail?: { page?: number } }): void {
