@@ -44,7 +44,16 @@ describe('IndicatorDrilldownComponent', () => {
   const activatedRouteMock = {
     snapshot: {
       paramMap: {
-        get: () => 'GIND',
+        get: (key: string) => {
+          const params = {
+            FunctionCode: 'GIND',
+            IndicatorOID: '100',
+            ProfileType: 'Total',
+            Dates: '22026-22026',
+            CrossTabOID: '0',
+          };
+          return params[key] || null;
+        },
       },
     },
   };

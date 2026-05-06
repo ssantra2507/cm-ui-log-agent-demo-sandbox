@@ -1755,9 +1755,11 @@ export class IndicatorLandingComponent
         if (facilityControl) {
           facilityControl.enable({ emitEvent: false });
           facilityControl.setValue(facilityStatus.value);
-          if (facilityStatus.disabled) {
-            facilityControl.disable({ emitEvent: false });
-          }
+          setTimeout(() => {
+            if (facilityStatus.disabled) {
+              facilityControl.disable({ emitEvent: false });
+            }
+          }, 10);
           facilityControl.updateValueAndValidity({ emitEvent: false });
         }
       }

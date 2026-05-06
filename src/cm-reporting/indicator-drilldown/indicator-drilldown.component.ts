@@ -146,8 +146,13 @@ export class IndicatorDrilldownComponent
 
   protected initializePageTracking(): boolean {
     const functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') || 'CMID';
-    const componentKey = functionCode;
-    const route = `/reporting/indicator-drilldown/${functionCode}`;
+    const indicatorOID = this.route?.snapshot?.paramMap?.get('IndicatorOID') || '0';
+    const profileType = this.route?.snapshot?.paramMap?.get('ProfileType') || 'Total';
+    const dates = this.route?.snapshot?.paramMap?.get('Dates') || '';
+    const crossTabOID = this.route?.snapshot?.paramMap?.get('CrossTabOID') || '0';
+
+    const componentKey = `${functionCode}|${indicatorOID}|${profileType}|${dates}|${crossTabOID}`;
+    const route = `/reporting/indicator-drilldown/${functionCode}/${indicatorOID}/${profileType}/${dates}/${crossTabOID}`;
 
     const pillParams = {
       Name: 'Indicator Drilldown',

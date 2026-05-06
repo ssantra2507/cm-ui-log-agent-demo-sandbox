@@ -1011,8 +1011,15 @@ export class ProfileDetailsComponent
       defaultService: this.viewContext()?.defaultService || '',
       defaultSpecialty: this.viewContext()?.defaultSpecialty || '',
     };
-    this.router.navigate([`/reporting/indicator-drilldown/${this.functionCode}`], {
-      state: { payload: result, ddi, drilldownContext },
-    });
+
+    const indicatorOID = ddi.EncIndicator?.OID || 0;
+    const profileType = ddi.ProfileType || 'Total';
+    const dates = `${(ddi.StartDate || '').replace(/\//g, '')}-${(ddi.EndDate || '').replace(/\//g, '')}`;
+    const crossTabOID = ddi.EncCrossTab?.CrossTabVar?.OID || ddi.EncCrossTab?.CrossTabDict?.OID || 0;
+
+    this.router.navigate(
+      [`/reporting/indicator-drilldown/${this.functionCode}/${indicatorOID}/${profileType}/${dates}/${crossTabOID}`],
+      { state: { payload: result, ddi, drilldownContext } }
+    );
   }
 }

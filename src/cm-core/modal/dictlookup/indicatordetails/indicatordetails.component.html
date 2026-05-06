@@ -263,8 +263,10 @@
                       <ng-container *ngIf="tabData.qualifyingDetails?.length > 0; else noQualifyingData">
                         <div *ngFor="let indicatorIf of tabData.qualifyingDetails; let isLast = last">
                           <div class="value">{{ indicatorIf?.Variable?.Name || '--' }}</div>
-                          @if (indicatorIf?.CheckIfDataMissing) {
+                          @if (indicatorIf?.CheckIfDataMissing || (indicatorIf?.UnlessCondition && !indicatorIf?.ConditionValues?.length)) {
                             <div class="condition-entry">Is Not Entered</div>
+                          } @else if ((indicatorIf?.IsLike || indicatorIf?.ConditionType === 'IsLike') && !indicatorIf?.ConditionValues?.length) {
+                            <div class="condition-entry">Is Like</div>
                           } @else if (!indicatorIf?.ConditionValues?.length) {
                             <div class="condition-entry">Is Entered</div>
                           } @else {
@@ -316,8 +318,10 @@
             <ng-container *ngIf="indicatorQualifyingDetails?.length > 0; else noData">
               <div *ngFor="let indicatorIf of indicatorQualifyingDetails; let isLast = last">
                 <div class="value">{{ indicatorIf?.Variable?.Name || '--' }}</div>
-                @if (indicatorIf?.CheckIfDataMissing) {
+                @if (indicatorIf?.CheckIfDataMissing || (indicatorIf?.UnlessCondition && !indicatorIf?.ConditionValues?.length)) {
                   <div class="condition-entry">Is Not Entered</div>
+                } @else if ((indicatorIf?.IsLike || indicatorIf?.ConditionType === 'IsLike') && !indicatorIf?.ConditionValues?.length) {
+                  <div class="condition-entry">Is Like</div>
                 } @else if (!indicatorIf?.ConditionValues?.length) {
                   <div class="condition-entry">Is Entered</div>
                 } @else {
@@ -326,7 +330,7 @@
                     <div class="condition-value">{{ getConditionDisplayValue(indicatorIf, data) }}</div>
                   </div>
                 }
-                <div *ngIf="!isLast && indicatorIf?.Variable?.Name" class="condition-operator">
+                <div *ngIf="!isLast && indicatorIf?.Variable?.Name && getLogicalOperator(indicatorIf)" class="condition-operator">
                   {{ getLogicalOperator(indicatorIf) }}
                 </div>
               </div>

@@ -32,7 +32,7 @@ export const REPORTS_ROUTES: Routes = [
       import('./indicator-landing/display-graph/display-graph.component').then((m) => m.DisplayGraphComponent),
   },
   {
-    path: 'indicator-drilldown/:FunctionCode',
+    path: 'indicator-drilldown/:FunctionCode/:IndicatorOID/:ProfileType/:Dates/:CrossTabOID',
     loadComponent: () =>
       import('./indicator-drilldown/indicator-drilldown.component').then((c) => c.IndicatorDrilldownComponent),
   },
