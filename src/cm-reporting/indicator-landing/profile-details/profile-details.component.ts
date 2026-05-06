@@ -49,6 +49,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { IndicatordetailsComponent } from 'src/cm-core/modal/dictlookup/indicatordetails/indicatordetails.component';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
+import { DrilldownContext } from 'src/cm-model/indicator-drilldown';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 
 @Component({
@@ -1006,10 +1007,11 @@ export class ProfileDetailsComponent
 
   onPointClick(result: SmarTrackCompileDrillDownResults, ddi: SmarTrackCompileDrillDownInput): void {
     const selectedOption = this.dropdownOptions().find((o) => o.key === this.selectedDropdownKey());
-    const drilldownContext = {
+    const drilldownContext: DrilldownContext = {
       selectedDropdownLabel: selectedOption?.text || '',
       defaultService: this.viewContext()?.defaultService || '',
       defaultSpecialty: this.viewContext()?.defaultSpecialty || '',
+      source: 'profile',
     };
 
     const indicatorOID = ddi.EncIndicator?.OID || 0;

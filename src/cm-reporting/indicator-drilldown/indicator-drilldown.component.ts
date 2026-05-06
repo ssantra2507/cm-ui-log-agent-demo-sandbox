@@ -250,7 +250,10 @@ export class IndicatorDrilldownComponent
   }
 
   loadHelpDocument(): void {
-     this.helpService.loadHelpDocument('Drilling_Down_to_Encounter_or_Non-patient_Data_profiles');
+    const helpTopic = this.drilldownContext?.source === 'graph'
+      ? 'Drilling_Down_to_Encounter_or_Non-patient_Data_graphs'
+      : 'Drilling_Down_to_Encounter_or_Non-patient_Data_profiles';
+    this.helpService.loadHelpDocument(helpTopic);
   }
 
   onPageChange(event: CustomEvent<SymplPaginationEvent>): void {

@@ -45,6 +45,7 @@ export interface DrilldownContext {
   selectedDropdownLabel: string;
   defaultService: string;
   defaultSpecialty: string;
+  source?: 'profile' | 'graph';
 }
 
 export interface IndicatorDrilldownStorageEntity extends PillEntity {

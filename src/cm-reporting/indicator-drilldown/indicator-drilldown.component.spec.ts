@@ -5,6 +5,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { IndicatorDrilldownService } from 'src/cm-services/reporting/indicator-drilldown.service';
 import { PatientService } from 'src/cm-services/public-api';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { Subject, BehaviorSubject, of } from 'rxjs';
 import {
@@ -87,6 +88,10 @@ describe('IndicatorDrilldownComponent', () => {
     clearPatient: jasmine.createSpy('clearPatient'),
   };
 
+  const helpServiceMock = {
+    loadHelpDocument: jasmine.createSpy('loadHelpDocument'),
+  };
+
   beforeEach(() => {
     spyOn(sessionStorage, 'getItem').and.callFake((key: string) => {
       if (key === 'MidasUser') return JSON.stringify({ SessionID: '123' });
@@ -104,6 +109,7 @@ describe('IndicatorDrilldownComponent', () => {
         { provide: BsModalService, useValue: {} },
         { provide: IndicatorDrilldownService, useValue: drilldownServiceMock },
         { provide: PatientService, useValue: patientServiceMock },
+        { provide: HelpService, useValue: helpServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -367,6 +373,44 @@ describe('IndicatorDrilldownComponent', () => {
       spyOn(component, 'saveDataToSessionStorage');
       component.ngOnDestroy();
       expect(component.saveDataToSessionStorage).toHaveBeenCalled();
+    });
+  });
+
+  describe('loadHelpDocument', () => {
+    beforeEach(() => {
+      helpServiceMock.loadHelpDocument.calls.reset();
+    });
+
+    it('should call helpService with graph topic when source is graph', () => {
+      (component as any).drilldownContext = { source: 'graph' };
+      component.loadHelpDocument();
+      expect(helpServiceMock.loadHelpDocument).toHaveBeenCalledWith(
+        'Drilling_Down_to_Encounter_or_Non-patient_Data_graphs'
+      );
+    });
+
+    it('should call helpService with profiles topic when source is profile', () => {
+      (component as any).drilldownContext = { source: 'profile' };
+      component.loadHelpDocument();
+      expect(helpServiceMock.loadHelpDocument).toHaveBeenCalledWith(
+        'Drilling_Down_to_Encounter_or_Non-patient_Data_profiles'
+      );
+    });
+
+    it('should call helpService with profiles topic when drilldownContext is null', () => {
+      (component as any).drilldownContext = null;
+      component.loadHelpDocument();
+      expect(helpServiceMock.loadHelpDocument).toHaveBeenCalledWith(
+        'Drilling_Down_to_Encounter_or_Non-patient_Data_profiles'
+      );
+    });
+
+    it('should call helpService with profiles topic when source is undefined', () => {
+      (component as any).drilldownContext = {};
+      component.loadHelpDocument();
+      expect(helpServiceMock.loadHelpDocument).toHaveBeenCalledWith(
+        'Drilling_Down_to_Encounter_or_Non-patient_Data_profiles'
+      );
     });
   });
 });
