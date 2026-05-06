@@ -51,150 +51,138 @@
           </sympl-tertiary-button>
         </div>
         <div class="form-indicator">
-            <p-table
-              [value]="rows()"
-              styleClass="p-datatable-sm profile-table"
-              [scrollable]="true"
-              [scrollHeight]="'flex'"
-              [columnResizeMode]="'expand'"
-              [customSort]="true"
-              (onSort)="onSort($event)"
-            >
-              <!-- Header -->
-              <ng-template pTemplate="header">
-                <tr>
-                  <th class="indicator-col" pFrozenColumn pSortableColumn="indicator">
-                    Indicator
-                    <i
-                      class="si-sm float-end"
-                      [class.si-arrow-up-down]="sortField() !== 'indicator' || sortOrder() === null"
-                      [class.si-arrow-up]="sortField() === 'indicator' && sortOrder() === 1"
-                      [class.si-arrow-down]="sortField() === 'indicator' && sortOrder() === -1"
-                    ></i>
-                  </th>
-                  @if (showFacilityColumn()) {
-                  <th class="facility-col" pSortableColumn="facility">
-                    Facility
-                    <i
-                      class="si-sm float-end"
-                      [class.si-arrow-up-down]="sortField() !== 'facility' || sortOrder() === null"
-                      [class.si-arrow-up]="sortField() === 'facility' && sortOrder() === 1"
-                      [class.si-arrow-down]="sortField() === 'facility' && sortOrder() === -1"
-                    ></i>
-                  </th>
-                  } @if (showBenchMark()) {
-                  <th class="benchmark-col">Bench Mark</th>
-                  } @for (col of columns(); track col.Label) {
-                  <th
-                    class="value-col"
-                    [pSortableColumn]="col.Label === 'Period Total' ? undefined : col.Label"
-                  >
-                    {{ col.Label }}
-                    @if (col.Label !== 'Period Total') {
-                    <i
-                      class="si-sm float-end"
-                      [class.si-arrow-up-down]="sortField() !== col.Label || sortOrder() === null"
-                      [class.si-arrow-up]="sortField() === col.Label && sortOrder() === 1"
-                      [class.si-arrow-down]="sortField() === col.Label && sortOrder() === -1"
-                    ></i>
-                    }
-                  </th>
+          <p-table
+            [value]="rows()"
+            styleClass="p-datatable-sm profile-table"
+            [scrollable]="true"
+            [scrollHeight]="'flex'"
+            [columnResizeMode]="'expand'"
+            [customSort]="true"
+            (onSort)="onSort($event)"
+          >
+            <!-- Header -->
+            <ng-template pTemplate="header">
+              <tr>
+                <th class="indicator-col" pFrozenColumn pSortableColumn="indicator">
+                  Indicator
+                  <i
+                    class="si-sm float-end"
+                    [class.si-arrow-up-down]="sortField() !== 'indicator' || sortOrder() === null"
+                    [class.si-arrow-up]="sortField() === 'indicator' && sortOrder() === 1"
+                    [class.si-arrow-down]="sortField() === 'indicator' && sortOrder() === -1"
+                  ></i>
+                </th>
+                @if (showFacilityColumn()) {
+                <th class="facility-col" pSortableColumn="facility">
+                  Facility
+                  <i
+                    class="si-sm float-end"
+                    [class.si-arrow-up-down]="sortField() !== 'facility' || sortOrder() === null"
+                    [class.si-arrow-up]="sortField() === 'facility' && sortOrder() === 1"
+                    [class.si-arrow-down]="sortField() === 'facility' && sortOrder() === -1"
+                  ></i>
+                </th>
+                } @if (showBenchMark()) {
+                <th class="benchmark-col">Bench Mark</th>
+                } @for (col of columns(); track col.Label) {
+                <th class="value-col" [pSortableColumn]="col.Label === 'Period Total' ? undefined : col.Label">
+                  {{ col.Label }}
+                  @if (col.Label !== 'Period Total') {
+                  <i
+                    class="si-sm float-end"
+                    [class.si-arrow-up-down]="sortField() !== col.Label || sortOrder() === null"
+                    [class.si-arrow-up]="sortField() === col.Label && sortOrder() === 1"
+                    [class.si-arrow-down]="sortField() === col.Label && sortOrder() === -1"
+                  ></i>
                   }
-                </tr>
-              </ng-template>
-
-              <!-- Body -->
-              <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
-                @if (row.isSpacer) {
-                <tr class="spacer-row">
-                  <td
-                    [attr.colspan]="totalColSpan()"
-                  >
-                    &nbsp;
-                  </td>
-                </tr>
-                } @else if (row.isSubHeading) {
-                <tr class="subheading-row">
-                  <td
-                    [attr.colspan]="totalColSpan()"
-                    class="subheading-cell"
-                  >
-                    <strong>{{ row.indicator }}</strong>
-                  </td>
-                </tr>
-                } @else {
-                <tr
-                  [class.child-row]="row.isCrossTabChild"
-                  [class.child-row-first]="row.isFirstCrossTabChild"
-                  [class.group-first]="row.isFirstInGroup"
-                  [style.color]="row.color || null"
-                  [style.font-style]="row.fontStyle === 'Italic' ? 'italic' : null"
-                  [style.font-weight]="row.fontStyle === 'Bold' ? 'bold' : null"
-                  [style.font-size]="row.fontSize ? row.fontSize + 'pt' : null"
-                >
-                  <td class="indicator-col" pFrozenColumn>
-                    <div class="indicator-cell" [class.indicator-child]="row.isCrossTabChild">
-                      @if (!row.isSpannedByParent) {
-                      <span class="indicator-name"
-                        >{{ row.indicator }}<sympl-tooltip [text]="row.indicator"></sympl-tooltip
-                      ></span>
-                      @if (row.hasMenu) {
-                      <sympl-quick-menu
-                        [items]="indicatorMenuItems"
-                        directional-hint="bottom-end"
-                        (selected)="onIndicatorMenu($event, row)"
-                        (menuOpen)="portalMenu($event)"
-                        (menuClose)="unportalMenu($event)"
-                      ></sympl-quick-menu>
-                      }
-                      }
-                    </div>
-                  </td>
-                  @if (showFacilityColumn()) {
-                  <td
-                    class="facility-col"
-                    [class.facility-group-first]="row.isFirstFacilityInBlock && row.facilityRowSpan > 1"
-                    [class.facility-group-middle]="row.isCrossTabChild && !row.isFirstFacilityInBlock"
-                  >
-                    @if (row.showFacilityName) {
-                      <span class="facility-name">{{ row.facility }}<sympl-tooltip [text]="row.facility"></sympl-tooltip></span>
-                    }
-                  </td>
-                  } @if (showBenchMark()) {
-                  <td class="benchmark-col">{{ row.benchMark }}</td>
-                  } @for (col of columns(); track col.Label) {
-                  <td
-                    class="value-col"
-                    [class.cell-selected]="
-                      selectedCell()?.rowIndex === rowIndex && selectedCell()?.colLabel === col.Label
-                    "
-                    (click)="onCellClick(rowIndex, col.Label)"
-                  >
-                    {{ row.values[col.Label] }}
-                  </td>
-                  }
-                </tr>
+                </th>
                 }
-              </ng-template>
+              </tr>
+            </ng-template>
 
-              <!-- Empty message -->
-              <ng-template pTemplate="emptymessage">
-                <tr>
-                  <td
-                    [attr.colspan]="totalColSpan()"
-                    class="text-center py-4"
-                  >
-                    {{ dataLoaded() ? 'No profile data available.' : 'Loading data...' }}
-                  </td>
-                </tr>
-              </ng-template>
-            </p-table>
+            <!-- Body -->
+            <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+              @if (row.isSpacer) {
+              <tr class="spacer-row">
+                <td [attr.colspan]="totalColSpan()">&nbsp;</td>
+              </tr>
+              } @else if (row.isSubHeading) {
+              <tr class="subheading-row">
+                <td [attr.colspan]="totalColSpan()" class="subheading-cell">
+                  <strong>{{ row.indicator }}</strong>
+                </td>
+              </tr>
+              } @else {
+              <tr
+                [class.child-row]="row.isCrossTabChild"
+                [class.child-row-first]="row.isFirstCrossTabChild"
+                [class.group-first]="row.isFirstInGroup"
+                [style.color]="row.color || null"
+                [style.font-style]="row.fontStyle === 'Italic' ? 'italic' : null"
+                [style.font-weight]="row.fontStyle === 'Bold' ? 'bold' : null"
+                [style.font-size]="row.fontSize ? row.fontSize + 'pt' : null"
+              >
+                <td class="indicator-col" pFrozenColumn>
+                  <div class="indicator-cell" [class.indicator-child]="row.isCrossTabChild">
+                    @if (!row.isSpannedByParent) {
+                    <span class="indicator-name"
+                      >{{ row.indicator }}<sympl-tooltip [text]="row.indicator"></sympl-tooltip
+                    ></span>
+                    @if (row.hasMenu) {
+                    <sympl-quick-menu
+                      [items]="indicatorMenuItems"
+                      directional-hint="bottom-end"
+                      (selected)="onIndicatorMenu($event, row)"
+                      (menuOpen)="portalMenu($event)"
+                      (menuClose)="unportalMenu($event)"
+                    ></sympl-quick-menu>
+                    } }
+                  </div>
+                </td>
+                @if (showFacilityColumn()) {
+                <td
+                  class="facility-col"
+                  [class.facility-group-first]="row.isFirstFacilityInBlock && row.facilityRowSpan > 1"
+                  [class.facility-group-middle]="row.isCrossTabChild && !row.isFirstFacilityInBlock"
+                >
+                  @if (row.showFacilityName) {
+                  <span class="facility-name"
+                    >{{ row.facility }}<sympl-tooltip [text]="row.facility"></sympl-tooltip
+                  ></span>
+                  }
+                </td>
+                } @if (showBenchMark()) {
+                <td class="benchmark-col">{{ row.benchMark }}</td>
+                } @for (col of columns(); track col.Label) {
+                <td
+                  class="value-col"
+                  [class.cell-selected]="
+                    selectedCell()?.rowIndex === rowIndex && selectedCell()?.colLabel === col.Label
+                  "
+                  (click)="onCellClick(rowIndex, col.Label)"
+                >
+                  {{ row.values[col.Label] }}
+                </td>
+                }
+              </tr>
+              }
+            </ng-template>
+
+            <!-- Empty message -->
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td [attr.colspan]="totalColSpan()" class="text-center py-4">
+                  {{ dataLoaded() ? 'No profile data available.' : 'Loading data...' }}
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
         </div>
         @if (profileComment() || showConfidentialityStatement()) {
         <div class="profile-footer-section">
           <hr class="profile-footer-divider" />
           <div class="profile-note-block">
-            <label class="ControlLabel profile-note-header">Note:</label>
+            <label class="ControlLabel profile-note-header">Notes:</label>
             <div class="profile-note-content profile-note-editable">
               <textarea
                 class="profile-note-textarea"
@@ -202,13 +190,12 @@
                 (input)="onCommentChange($event)"
                 (blur)="onCommentBlur()"
                 rows="3"
-                placeholder="No comments entered"
               ></textarea>
             </div>
           </div>
           @if (showConfidentialityStatement()) {
           <div class="profile-note-block">
-            <label class="ControlLabel profile-note-header">Confidentiality Statement:</label>
+            <label class="ControlLabel profile-note-header">Confidentiality statement:</label>
             <div class="profile-note-content profile-note-disabled">
               <p class="profile-note-text">{{ confidentialityStatement() }}</p>
             </div>
