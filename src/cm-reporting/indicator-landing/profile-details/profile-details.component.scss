@@ -100,6 +100,10 @@
     border: none;
     border-right: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
     border-bottom: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
+
+    &:first-child {
+      border-left: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
+    }
   }
 
   /* Hide PrimeNG default sort icon — using custom Symplr icons */
@@ -118,13 +122,16 @@
     z-index: 2;
   }
 
-  /* ── Body cells — right + bottom border only; top + left provided by table outer border / adjacent cells ── */
   .p-datatable-tbody > tr > td {
     padding: 8px 12px;
     font-size: 0.8125rem;
     border: none;
     border-right: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
     border-bottom: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
+
+    &:first-child {
+      border-left: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
+    }
   }
 }
 
