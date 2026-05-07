@@ -134,7 +134,8 @@ export class ParameterProcessorService {
   ): ExtendedFormlyFieldConfig {
     // Use unique keys for each text field at the top level
     const paramKey = param.OID?.toString() || param.DisplayName;
-    const label = config.props.label;
+    const displayName = config.props.label;
+    const groupLabel = `${displayName} is ${param.Operator}`;
 
     const startTextField: ExtendedFormlyFieldConfig = {
       key: `${paramKey}_start`,
@@ -150,13 +151,13 @@ export class ParameterProcessorService {
         model: null,
       },
       props: {
-        label: `${label} - Start`,
+        label: 'Start',
         type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
       templateOptions: {
-        label: `${label} - Start`,
+        label: 'Start',
         type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
@@ -177,23 +178,27 @@ export class ParameterProcessorService {
         model: null,
       },
       props: {
-        label: `${label} - End`,
+        label: 'End',
         type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
       templateOptions: {
-        label: `${label} - End`,
+        label: 'End',
         type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
     };
 
-    // Field group without a key - children are at top level of form model
+    const groupLabelField: ExtendedFormlyFieldConfig = {
+      template: `<label class="form-label col-12 mb-0">${groupLabel}</label>`,
+      className: 'col-12',
+    };
+
     return {
       className: 'col-12 d-block',
-      fieldGroup: [startTextField, endTextField],
+      fieldGroup: [groupLabelField, startTextField, endTextField],
       fieldGroupClassName: 'row',
     };
   }
