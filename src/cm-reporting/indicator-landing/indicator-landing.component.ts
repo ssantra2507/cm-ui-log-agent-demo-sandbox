@@ -961,13 +961,13 @@ export class IndicatorLandingComponent
       return;
     }
 
-    if (type !== 'facility' && tab !== 'ProfileTab') this.resetFormArray(fa, type);
+    if (type !== 'facility') this.resetFormArray(fa, type);
 
     placeholder$.next(`Selecting all ${label}...`);
 
     const cached = this.allCountCacheMap[tab][type];
     if (cached !== undefined) {
-      if (type === 'facility' && tab === 'ProfileTab') {
+      if (type === 'facility' && (tab === 'ProfileTab' || tab === 'GraphTab')) {
         placeholder$.next('');
       } else {
         placeholder$.next(`All ${label} selected (${cached})`);
@@ -979,7 +979,7 @@ export class IndicatorLandingComponent
     this.fetchItemCount(tab, type)
       .then((count) => {
         this.allCountCacheMap[tab][type] = count;
-        if (type === 'facility' && tab === 'ProfileTab') {
+        if (type === 'facility' && (tab === 'ProfileTab' || tab === 'GraphTab')) {
           placeholder$.next('');
         } else {
           placeholder$.next(`All ${label} selected (${count})`);
@@ -1479,7 +1479,7 @@ export class IndicatorLandingComponent
 
     // Clear placeholders
     Object.values(this.placeholderSubjectMap[this.activeTab]).forEach((subj) => subj?.next(''));
-    if (this.activeTab === 'ProfileTab') {
+    if (this.activeTab === 'ProfileTab' || this.activeTab === 'GraphTab') {
       this.updateFacilityControlls();
     }
     const tab = this.theForm.get(this.activeTab);

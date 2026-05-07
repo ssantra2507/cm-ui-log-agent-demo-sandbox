@@ -22,8 +22,19 @@
     @if (isShowingIndicators() && !showProviderItemsView && !showCrosstabItemsView) {
     <div class="indicator-selection-view">
       <!-- Select an indicator header -->
-      <div class="selection-section-header">
-        <span class="section-title">Select an indicator</span>
+      <div class="d-flex align-items-center justify-content-between">
+        <div class="selection-section-header">
+          <span class="section-title">Select an indicator</span>
+        </div>
+        <div class="Cross-tab-help-icon">
+          <sympl-tertiary-button
+            icon="si-help-circle"
+            text="Help"
+            class="mirror-sympl-tools-menu help-action"
+            aria-label="Open Help Document"
+            (click)="loadHelpDocument()"
+          ></sympl-tertiary-button>
+        </div>
       </div>
 
       <!-- Scrollable Wrapper -->
