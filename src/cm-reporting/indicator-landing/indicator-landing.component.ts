@@ -961,7 +961,7 @@ export class IndicatorLandingComponent
       return;
     }
 
-    if (type !== 'facility' && tab !== 'ProfileTab') this.resetFormArray(fa, type);
+    if (type !== 'facility') this.resetFormArray(fa, type);
 
     placeholder$.next(`Selecting all ${label}...`);
 
