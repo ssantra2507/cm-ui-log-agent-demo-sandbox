@@ -58,53 +58,55 @@
                     </aside>
                     <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
 
-                    <div [style.display]="controls.recordSelection.value ? 'none' : 'block'">
-                      @if (functionList().length > 1) {
+                    @if (functionList().length > 0) {
+                      <div [style.display]="controls.recordSelection.value ? 'none' : 'block'">
+                        @if (functionList().length > 1) {
+                          <section class="col-12 mb-3">
+                            <sympl-dropdown
+                              label="Choose Function"
+                              [value]="controls.documentFunction.value"
+                              [options]="functionList()"
+                              (symplvalue)="onOutputChange($event.detail, 'documentFunction')">
+                            </sympl-dropdown>
+                          </section>
+                        }
+
+                        @let episodeLabel = 'Choose observation entries';
                         <section class="col-12 mb-3">
-                          <sympl-dropdown
-                            label="Choose Function"
-                            [value]="controls.documentFunction.value"
-                            [options]="functionList()"
-                            (symplvalue)="onOutputChange($event.detail, 'documentFunction')">
-                          </sympl-dropdown>
+                          <label class="form-label">{{ episodeLabel }} <span class="required-marker" aria-hidden="true">*</span></label>
+                          <cm-dictionary
+                            [IsDocUtilityScreen]="true"
+                            (click)="openEpisodeLookup()"
+                            [valueNamePatient]="''"
+                            [fieldLabelText]="episodeLabel"
+                            dictionary="EpisodeEntry"
+                            class="cmDict"
+                          ></cm-dictionary>
                         </section>
-                      }
 
-                      @let episodeLabel = 'Choose observation entries';
-                      <section class="col-12 mb-3">
-                        <label class="form-label">{{ episodeLabel }} <span class="required-marker" aria-hidden="true">*</span></label>
-                        <cm-dictionary
-                          [IsDocUtilityScreen]="true"
-                          (click)="openEpisodeLookup()"
-                          [valueNamePatient]="''"
-                          [fieldLabelText]="episodeLabel"
-                          dictionary="EpisodeEntry"
-                          class="cmDict"
-                        ></cm-dictionary>
-                      </section>
+                        @if (selectedEpisodes().length) {
+                          <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" aria-label="Selected episodes">
+                            @for (episode of selectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID; let i = $index) {
+                              <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
+                                <span class="text-truncate" [title]="episode.patientName">{{ episode.patientName }}</span>
+                                <sympl-icon
+                                  name="si-x"
+                                  size="sm"
+                                  role="button"
+                                  tabindex="0"
+                                  class="multi-text-delete-icon ms-2"
+                                  [attr.aria-label]="'Remove ' + episode.patientName"
+                                  (click)="removeEpisode(i)"
+                                  (keydown.enter)="removeEpisode(i)"
+                                ></sympl-icon>
+                              </li>
+                            }
+                          </ul>
+                        }
+                      </div>
+                    }
 
-                      @if (selectedEpisodes().length) {
-                        <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" aria-label="Selected episodes">
-                          @for (episode of selectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID; let i = $index) {
-                            <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
-                              <span class="text-truncate" [title]="episode.patientName">{{ episode.patientName }}</span>
-                              <sympl-icon
-                                name="si-x"
-                                size="sm"
-                                role="button"
-                                tabindex="0"
-                                class="multi-text-delete-icon ms-2"
-                                [attr.aria-label]="'Remove ' + episode.patientName"
-                                (click)="removeEpisode(i)"
-                                (keydown.enter)="removeEpisode(i)"
-                              ></sympl-icon>
-                            </li>
-                          }
-                        </ul>
-                      }
-                    </div>
-
-                    @if (controls.recordSelection.value && showSelectionCriteria()) {
+                    @if ((functionList().length === 0 && showSelectionCriteria()) || (controls.recordSelection.value && showSelectionCriteria())) {
                       <section class="col-12 mt-3">
                         @for (field of selectionCriteriaFields(); track field.key) {
                           <formly-form
@@ -193,7 +195,7 @@
                       }
                     }
 
-                    @if (hasDocumentSelectionCriteria()) {
+                    @if (hasDocumentSelectionCriteria() && functionList().length > 0) {
                       <section class="col-12 mt-2">
                         <label class="form-check d-inline-flex align-items-center mb-0">
                           <input type="checkbox" class="form-check-input mt-0" formControlName="recordSelection">

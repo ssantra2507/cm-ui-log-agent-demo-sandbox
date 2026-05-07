@@ -974,7 +974,7 @@ export class DisplayGraphComponent
         const profileType = ddi.ProfileType || 'Total';
         const dates = `${(ddi.StartDate || '').replace(/\//g, '')}-${(ddi.EndDate || '').replace(/\//g, '')}`;
         const crossTabOID = ddi.EncCrossTab?.CrossTabVar?.OID || ddi.EncCrossTab?.CrossTabDict?.OID || 0;
-        const drilldownContext = { facilityName, source: 'graph' };
+        const drilldownContext = { facilityName, trend: this.options?.Trend || '', source: 'graph' };
 
         this.router.navigate(
           [`/reporting/indicator-drilldown/${this.functionCode}/${indicatorOID}/${profileType}/${dates}/${crossTabOID}`],
