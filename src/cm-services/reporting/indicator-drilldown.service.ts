@@ -31,7 +31,7 @@ export class IndicatorDrilldownService {
   getIndicatorDefinition(indicatorOID: number): Observable<SmarTrackRules> {
     return  this.dashboardServiceApi.getIndicatorGraph(indicatorOID) as unknown as Observable<SmarTrackRules>;
   }
-  
+
   getIdTypes(facilityOid: number): Observable<SmarTrackCompileIDTypes> {
     return this.indicatorProfileService.smarTrackCompileIDTypesGet(facilityOid) as Observable<SmarTrackCompileIDTypes>;
   }
