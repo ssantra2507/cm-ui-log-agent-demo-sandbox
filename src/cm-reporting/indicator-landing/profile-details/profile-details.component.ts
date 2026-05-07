@@ -130,6 +130,7 @@ export class ProfileDetailsComponent
   private indicatorService = inject(IndicatorProfileService);
   private dashboardService = inject(DashboardService);
 
+  private menuOpen = false;
   private readonly spinnerOpts = { color: 'var(--alloy-alias-color-graphic-brand)' };
   private readonly excludedDrillDownColumns = new Set(['PERIOD TOTAL', 'BENCH MARK', 'SERVICE', 'SPECIALTY']);
 
@@ -241,6 +242,7 @@ export class ProfileDetailsComponent
   };
 
   private closePortaledMenus(): void {
+    if (!this.menuOpen) return;
     document.body.click();
   }
 
@@ -796,6 +798,7 @@ export class ProfileDetailsComponent
     const menu = host?.querySelector('sympl-contextual-menu') as HTMLElement;
     if (menu && host) {
       this.portaledMenu.set(host, menu);
+      this.menuOpen = true;
       document.body.appendChild(menu);
     }
   }
@@ -808,6 +811,7 @@ export class ProfileDetailsComponent
       this.portaledMenu.delete(host);
       host.appendChild(menu);
     }
+    this.menuOpen = false;
   }
 
   onIndicatorMenu(event: { detail: string }, row: ProfileTableRow): void {
