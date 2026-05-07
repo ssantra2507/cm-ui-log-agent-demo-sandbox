@@ -298,6 +298,15 @@
         required
         [errorMessage]="validationError(formWidgetDefinition.get('title'))"
       ></sympl-text-field>
+      <div class="row check-box-row">
+        <div class="col"></div>
+        <div class="col">
+          <sympl-check-box
+            label="Include totals for all facilities"
+            formControlName="allFacilitiesSelected"
+          ></sympl-check-box>
+        </div>
+      </div>
       <div class="row">
         <div class="col">
           <sympl-dropdown
@@ -317,7 +326,6 @@
             placeholder="Select facilities"
             formControlName="facilities"
             multiselect=""
-            required
             [options]="this.facilityList"
           ></sympl-dropdown>
         </div>

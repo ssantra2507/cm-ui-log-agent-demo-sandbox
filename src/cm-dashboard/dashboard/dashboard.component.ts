@@ -21,7 +21,14 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { DashboardService, MidasGridsterItem } from 'src/cm-services/app/dashboard.service';
 import { map, Subscription } from 'rxjs';
 import { GridsterConfig, Gridster, GridsterItem, GridsterItemConfig } from 'angular-gridster2';
-import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormControl,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
@@ -123,16 +130,20 @@ export class DashboardComponent
   });
 
   // Initialize Add Widget Form
-  formWidgetDefinition = this.fb.group({
-    title: ['', [Validators.required, Validators.maxLength(100), this.customValidators.noInvalidCacheCharacters()]],
-    indicators: new FormControl<string | string[]>('', [Validators.required]),
-    facilities: new FormControl<string | string[]>('', [Validators.required]),
-    chartType: ['', [Validators.required]],
-    chartTheme: ['', [Validators.required]],
-    trend: ['', [Validators.required]],
-    period: ['', [Validators.required]],
-    includeLegend: new FormControl({ value: false, disabled: true }, { nonNullable: true }),
-  });
+  formWidgetDefinition = this.fb.group(
+    {
+      title: ['', [Validators.required, Validators.maxLength(100), this.customValidators.noInvalidCacheCharacters()]],
+      indicators: new FormControl<string | string[]>('', [Validators.required]),
+      facilities: new FormControl<string | string[]>(''),
+      allFacilitiesSelected: new FormControl({ value: false, disabled: false }, { nonNullable: true }),
+      chartType: ['', [Validators.required]],
+      chartTheme: ['', [Validators.required]],
+      trend: ['', [Validators.required]],
+      period: ['', [Validators.required]],
+      includeLegend: new FormControl({ value: false, disabled: true }, { nonNullable: true }),
+    },
+    { validators: this.atLeastOneFacilityValidator }
+  );
 
   // Active Widget being edited, if applicable
   activeWidgetIndex: number = null;
@@ -556,17 +567,29 @@ export class DashboardComponent
   /** WIDGET DEFINITION MODAL Methods */
   /** opens Widget Definition modal */
   modalOpenWidgetDefinition(widget: SmarTrackCompile = null) {
+    // if IND-SINGLE FACILITY site parameter is true, disable 'All facilities' option and set value to false, since only single facility can be selected
+    if (this.dashboardService.siteParameters.INDSingleFacility) {
+      this.formWidgetDefinition.controls.allFacilitiesSelected.disable();
+      this.formWidgetDefinition.controls.allFacilitiesSelected.setValue(false);
+    }
     this.activeWidget = widget;
     if (widget) {
       //set active widget index for use in adding/editing
       this.activeWidgetIndex = this.dashboardService.selectedDashboard?.Widgets?.findIndex(
         (w) => w.options === JSON.stringify(widget)
       );
+      // Previously saved widgets prior to all facility checkbox being implemented must be initiated as false.
+      if (!widget.allFacilitiesSelected) {
+        widget.allFacilitiesSelected = false;
+      }
       //set form values
       this.formWidgetDefinition.setValue({
         title: widget.chartTitle,
         indicators: this.getDropdownValues(widget.Indicators),
         facilities: this.getDropdownValues(widget.Facilities?.Facilities),
+        allFacilitiesSelected: this.dashboardService.siteParameters.INDSingleFacility
+          ? false
+          : widget.allFacilitiesSelected,
         chartType: widget.chartType,
         chartTheme: widget.chartTheme,
         trend: widget.Trend,
@@ -582,6 +605,16 @@ export class DashboardComponent
     if (this.dashboardService.isLocked) {
       this.formWidgetDefinition.disable();
     }
+
+    // Set up validators to trigger when either facilities or allFacilitiesSelected changes
+    this.subSink.sink = this.formWidgetDefinition.get('facilities').valueChanges.subscribe(() => {
+      this.formWidgetDefinition.updateValueAndValidity({ emitEvent: false });
+    });
+
+    this.subSink.sink = this.formWidgetDefinition.get('allFacilitiesSelected').valueChanges.subscribe(() => {
+      this.formWidgetDefinition.updateValueAndValidity({ emitEvent: false });
+    });
+
     //show() method allows for drop down selects to go outside bounds of modal
     this.modalRefWidgetDefinition.nativeElement.show();
   }
@@ -615,7 +648,8 @@ export class DashboardComponent
       indicatorWidget.Facilities.Facilities.push(fac);
     }
 
-    indicatorWidget.Facilities.AllFacilities = indicatorWidget.Facilities.Facilities.length === 0;
+    indicatorWidget.allFacilitiesSelected = this.formWidgetDefinition.value.allFacilitiesSelected;
+    indicatorWidget.Facilities.AllFacilities = this.formWidgetDefinition.value.allFacilitiesSelected;
 
     indicatorWidget.chartTitle = this.formWidgetDefinition.value.title;
     indicatorWidget.chartType = this.formWidgetDefinition.value.chartType;
@@ -709,13 +743,22 @@ export class DashboardComponent
    * @param key is the key value of the chart type model
    */
   changeChartType(key: string = null) {
-    // If changed, determine if legend is allowed and set as necessary
+    // If changed, update dependent form options
     if (key) {
       if (this.dashboardService.isCommonChart(key)) {
+        // Enable and reset includeLegend option for common charts
         this.formWidgetDefinition.controls.includeLegend.enable();
+        // If IND-SINGLE FACILITY site parameter is false, enable allFacilitiesSelected option since multiple facilities can be selected
+        if (!this.dashboardService.siteParameters.INDSingleFacility) {
+          this.formWidgetDefinition.controls.allFacilitiesSelected.enable();
+        }
       } else {
+        // Disable and reset includeLegend option for non-common charts since legend is only supported for common charts
         this.formWidgetDefinition.controls.includeLegend.disable();
         this.formWidgetDefinition.controls.includeLegend.setValue(false);
+        // Disable and reset allFacilitiesSelected option for non-common charts
+        this.formWidgetDefinition.controls.allFacilitiesSelected.disable();
+        this.formWidgetDefinition.controls.allFacilitiesSelected.setValue(false);
       }
     }
   }
@@ -765,5 +808,25 @@ export class DashboardComponent
       values.push(i.OID?.toString());
     }
     return values;
+  }
+
+  /**
+   * Custom validator to ensure at least one of facilities or allFacilitiesSelected has a value
+   * @param control FormGroup control
+   * @returns ValidationErrors or null
+   */
+  private atLeastOneFacilityValidator(control: AbstractControl): ValidationErrors | null {
+    const facilities = control.get('facilities')?.value;
+    const allFacilitiesSelected = control.get('allFacilitiesSelected')?.value;
+
+    // Check if facilities array has values or allFacilitiesSelected is true
+    const hasFacilities = Array.isArray(facilities) && facilities.length > 0;
+    const hasAllFacilities = allFacilitiesSelected === true;
+
+    if (!hasFacilities && !hasAllFacilities) {
+      return { atLeastOneFacilityRequired: true };
+    }
+
+    return null;
   }
 }

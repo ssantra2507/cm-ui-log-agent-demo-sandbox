@@ -6,6 +6,7 @@ import {
   inject,
   OnInit,
   signal,
+  viewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { UntypedFormBuilder } from '@angular/forms';
@@ -26,7 +27,7 @@ import {
   SmarTrackCompileLabels,
   SmarTrackCompileProfileType,
 } from 'projects/cm-midas-api';
-import { TableModule } from 'primeng/table';
+import { Table, TableModule } from 'primeng/table';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -49,6 +50,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { IndicatordetailsComponent } from 'src/cm-core/modal/dictlookup/indicatordetails/indicatordetails.component';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
+import { DrilldownContext } from 'src/cm-model/indicator-drilldown';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 
 @Component({
@@ -129,6 +131,8 @@ export class ProfileDetailsComponent
 
   private readonly spinnerOpts = { color: 'var(--alloy-alias-color-graphic-brand)' };
   private readonly excludedDrillDownColumns = new Set(['PERIOD TOTAL', 'BENCH MARK', 'SERVICE', 'SPECIALTY']);
+
+  private profileTable = viewChild<Table>('profileTable');
 
   indicatorMenuItems: Array<{ text: string; icon: string; key: string }> = [];
 
@@ -364,6 +368,16 @@ export class ProfileDetailsComponent
       }));
     }
 
+    this.sortField.set('');
+    this.sortOrder.set(null);
+    this.lastAppliedSort = null;
+    const table = this.profileTable();
+    if (table) {
+      table.sortField = null;
+      table.sortOrder = 1;
+      table.multiSortMeta = null;
+    }
+
     this.spinner.show(undefined, this.spinnerOpts);
     this.loadData();
   }
@@ -464,7 +478,7 @@ export class ProfileDetailsComponent
         indicatorOID: indicatorOID || undefined,
         indicatorCode: ind.Indicator?.Code || undefined,
         indicator: isCrossTab ? indicatorName.trim() : indicatorName,
-        facility: ind.Facility?.Name || '',
+        facility: ind.Facility?.OID === 0 && !ind.LabelText ? 'All Facilities' : (ind.Facility?.Name || ''),
         facilityOID: ind.Facility?.OID || undefined,
         crossTabValues: isCrossTab ? ind.CrossTabValues?.CrossTabs?.[0] : undefined,
         isSubHeading: false,
@@ -1006,10 +1020,11 @@ export class ProfileDetailsComponent
 
   onPointClick(result: SmarTrackCompileDrillDownResults, ddi: SmarTrackCompileDrillDownInput): void {
     const selectedOption = this.dropdownOptions().find((o) => o.key === this.selectedDropdownKey());
-    const drilldownContext = {
+    const drilldownContext: DrilldownContext = {
       selectedDropdownLabel: selectedOption?.text || '',
       defaultService: this.viewContext()?.defaultService || '',
       defaultSpecialty: this.viewContext()?.defaultSpecialty || '',
+      source: 'profile',
     };
 
     const indicatorOID = ddi.EncIndicator?.OID || 0;

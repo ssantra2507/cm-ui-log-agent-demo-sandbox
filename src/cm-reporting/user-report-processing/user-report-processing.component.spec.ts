@@ -26,7 +26,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 
 // ── Shared subjects ──────────────────────────────────────────────────────────
 const pillCloseSubject = new Subject<any>();
@@ -829,6 +829,64 @@ describe('UserReportProcessComponent', () => {
       component.showSelectionCriteria.set(true);
       component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false);
       expect(component.showSelectionCriteria()).toBeFalse();
+    });
+
+    it('should clear episodeEntry validators when recordSelection is checked', () => {
+      const ctrl = component.userReportForm.controls.ReportCreteria.controls.episodeEntry;
+      ctrl.setValidators([Validators.required]);
+      ctrl.setValue(null);
+      ctrl.updateValueAndValidity();
+      expect(ctrl.hasError('required')).toBeTrue();
+
+      component['currentReportDefinition'] = { Parameters: [] } as any;
+      component['cachedSelectionCriteriaFields'] = [{ key: 'f1', props: {} }] as any;
+      component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(true);
+
+      expect(ctrl.hasError('required')).toBeFalse();
+      expect(ctrl.valid).toBeTrue();
+    });
+
+    it('should restore episodeEntry required validator when recordSelection is unchecked for document type', () => {
+      const ctrl = component.userReportForm.controls.ReportCreteria.controls.episodeEntry;
+      ctrl.clearValidators();
+      ctrl.setValue(null);
+      ctrl.updateValueAndValidity();
+      expect(ctrl.valid).toBeTrue();
+
+      component['currentReportTypeInfo'] = { ReportType: 'ReporTrack Document' } as any;
+      component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false);
+
+      expect(ctrl.hasError('required')).toBeTrue();
+    });
+
+    it('should NOT restore episodeEntry required validator when unchecked for non-document type', () => {
+      const ctrl = component.userReportForm.controls.ReportCreteria.controls.episodeEntry;
+      ctrl.clearValidators();
+      ctrl.setValue(null);
+      ctrl.updateValueAndValidity();
+      expect(ctrl.valid).toBeTrue();
+
+      component['currentReportTypeInfo'] = { ReportType: 'ReporTrack Report' } as any;
+      component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false);
+
+      expect(ctrl.valid).toBeTrue();
+      expect(ctrl.hasError('required')).toBeFalse();
+    });
+
+    it('should toggle episodeEntry validators on check then uncheck for document type', () => {
+      const ctrl = component.userReportForm.controls.ReportCreteria.controls.episodeEntry;
+      ctrl.setValidators([Validators.required]);
+      ctrl.setValue(null);
+      ctrl.updateValueAndValidity();
+
+      component['currentReportTypeInfo'] = { ReportType: 'ReporTrack Document' } as any;
+      component['currentReportDefinition'] = { Parameters: [] } as any;
+      component['cachedSelectionCriteriaFields'] = [{ key: 'f1', props: {} }] as any;
+      component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(true);
+      expect(ctrl.valid).toBeTrue();
+
+      component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false);
+      expect(ctrl.hasError('required')).toBeTrue();
     });
   });
 

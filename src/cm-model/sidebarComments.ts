@@ -49,4 +49,5 @@ export interface CrossTabObj {
   trend?: string;
   facilities?: string;
   byFiscalYear?: boolean;
+  indicators?: Array<{ OID: number; Name: string; Code?: string }>; // Payload indicators for OID lookup
 }
