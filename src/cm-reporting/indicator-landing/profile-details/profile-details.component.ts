@@ -4,6 +4,7 @@ import {
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
   inject,
+  OnDestroy,
   OnInit,
   signal,
   viewChild,
@@ -64,7 +65,7 @@ import { PillParameter } from 'src/cm-core/classes/opencomponent';
 })
 export class ProfileDetailsComponent
   extends ModuleComponent<IndicatorEntity, ProfileDetailsStorageEntity>
-  implements OnInit
+  implements OnInit, OnDestroy
 {
   protected title: string = 'Profile';
   functionCode: MidasFunctions;
@@ -189,6 +190,7 @@ export class ProfileDetailsComponent
   }
 
   ngOnInit(): void {
+    window.addEventListener('scroll', this.onTableScroll, true);
     this.initializeProfile();
 
     // Close pill handler — subscribed once
@@ -226,6 +228,20 @@ export class ProfileDetailsComponent
         this.initializeProfile();
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    window.removeEventListener('scroll', this.onTableScroll, true);
+  }
+
+  private onTableScroll = (event: Event): void => {
+    if ((event.target as HTMLElement)?.classList?.contains('p-datatable-wrapper')) {
+      this.closePortaledMenus();
+    }
+  };
+
+  private closePortaledMenus(): void {
+    document.body.click();
   }
 
   private initializeProfile(): void {
