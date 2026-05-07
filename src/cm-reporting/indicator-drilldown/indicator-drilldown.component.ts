@@ -25,6 +25,9 @@ import {
   SmarTrackCompileNonPatient,
   SmarTrackCompileProfileType,
   MidasFunctions,
+  SmarTrackCompileIDTypes,
+  DictTerm,
+  DictLookupResults,
 } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
@@ -54,6 +57,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 
 @Component({
   selector: 'cm-app-indicator-drilldown',
@@ -115,6 +119,8 @@ export class IndicatorDrilldownComponent
   encounterItems = signal<SmarTrackCompileEncounterItem[]>([]);
 
   nonPatients = signal<SmarTrackCompileNonPatient[]>([]);
+  selectedIdTypes = signal<DictTerm[]>([]);
+  isLoadingIdTypes = signal(false);
 
   pagedNonPatientRows = computed(() =>
     this.nonPatients().map((np) => ({
@@ -182,6 +188,7 @@ export class IndicatorDrilldownComponent
   private messageRef: BsModalRef;
   private readonly spinnerColor = 'var(--alloy-alias-color-graphic-brand)';
   private navigation: Navigation;
+  private modalRef: BsModalRef;
 
   constructor(
     openItemsService: OpenitemsService,
@@ -262,6 +269,9 @@ export class IndicatorDrilldownComponent
           this.encounterLabels.set(storedData.encounterLabels || []);
           this.showEncountersTab.set(storedData.showEncountersTab ?? !!(storedData.payload?.Encounters?.length));
           this.showNonPatientTab.set(storedData.showNonPatientTab ?? !!(storedData.payload?.NonPatients?.length));
+          if (storedData.selectedIdTypes) {
+            this.selectedIdTypes.set(storedData.selectedIdTypes);
+          }
           if (storedData.summary) {
             this.summary.set(storedData.summary);
           }
@@ -297,6 +307,7 @@ export class IndicatorDrilldownComponent
       showEncountersTab: this.showEncountersTab(),
       showNonPatientTab: this.showNonPatientTab(),
       allowedModules: this.allowedModules(),
+      selectedIdTypes: this.selectedIdTypes(),
     };
   }
 
@@ -415,15 +426,280 @@ export class IndicatorDrilldownComponent
   }
 
   exportToExcel(): void {
-    // TODO: Implement export to excel
+    if (this.activeTab() === 'encounters') {
+      this.exportEncountersToExcel();
+    } else {
+      this.exportNonPatientsToExcel();
+    }
+  }
+
+  private exportEncountersToExcel(): void {
+    const encounters = this.encounterItems();
+    if (!encounters.length) return;
+
+    // Build CSV with headers
+    const headers = this.encounterColumns().map((col) => col.header);
+    const csvRows: string[] = [headers.join(',')];
+
+    // Add data rows
+    encounters.forEach((encounter) => {
+      const displayData = encounter.DisplayData || [];
+      const values = displayData.map((data) => {
+        const value = data.DisplayText || '';
+        return this.escapeCsvValue(value);
+      });
+      csvRows.push(values.join(','));
+    });
+
+    const csv = csvRows.join('\r\n');
+    const fileName = `${this.summary().indicatorName}_Encounters` || 'Indicator_Drilldown_Encounters';
+    this.downloadCsv(csv, fileName);
+  }
+
+  private exportNonPatientsToExcel(): void {
+    const nonPatients = this.nonPatients();
+    if (!nonPatients.length) return;
+
+    // Build CSV with headers
+    const headers = this.nonPatientColumns().map((col) => col.header);
+    const csvRows: string[] = [headers.join(',')];
+
+    // Add data rows
+    nonPatients.forEach((nonPatient) => {
+      const values = this.nonPatientFieldKeys.map((key) => {
+        const value = String(nonPatient[key] || '');
+        return this.escapeCsvValue(value);
+      });
+      csvRows.push(values.join(','));
+    });
+
+    const csv = csvRows.join('\r\n');
+    const fileName = `${this.summary().indicatorName}_Non_Patients` || 'Indicator_Drilldown_Non_Patients';
+    this.downloadCsv(csv, fileName);
+  }
+
+  private escapeCsvValue(value: string): string {
+    // Escape values containing commas, quotes, or newlines
+    if (value.includes(',') || value.includes('"') || value.includes('\n')) {
+      return '"' + value.replace(/"/g, '""') + '"';
+    }
+    return value;
+  }
+
+  private downloadCsv(csv: string, fileName: string): void {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    if (link.download !== undefined) {
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      link.setAttribute('download', fileName + '.csv');
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
   }
 
   copyAsText(): void {
-    // TODO: Implement copy as text
+    if (this.activeTab() === 'encounters') {
+      this.copyEncountersAsText();
+    } else {
+      this.copyNonPatientsAsText();
+    }
+  }
+
+  private copyEncountersAsText(): void {
+    const encounters = this.encounterItems();
+    if (!encounters.length) return;
+
+    const summaryData = this.summary();
+
+    // Build summary section
+    const summaryLines = [
+      `Indicator: ${summaryData.indicatorName}`,
+      `Start Month: ${summaryData.startMonth}`,
+      `End Month: ${summaryData.endMonth}`,
+      `Trend: ${summaryData.trend}`,
+      `Facilities: ${this.facilitiesDisplay()}`,
+      `Total Records: ${encounters.length}`,
+      '', // Empty line separator
+    ];
+
+    // Build table header
+    const headerParts = this.encounterColumns().map((col) => col.header);
+    const header = headerParts.join('\t');
+
+    // Build table data rows dynamically using column definitions
+    const dataRows = encounters.map((encounter) => {
+      const displayData = encounter.DisplayData || [];
+      const parts = displayData.map((data) => data.DisplayText || '');
+      return parts.join('\t');
+    });
+
+    // Combine summary and table
+    const text = [...summaryLines, header, ...dataRows].join('\n');
+    navigator.clipboard.writeText(text).then(
+      () => console.log('Encounters copied to clipboard'),
+      (err) => console.error('Failed to copy encounters:', err)
+    );
+  }
+
+  private copyNonPatientsAsText(): void {
+    const nonPatients = this.nonPatients();
+    if (!nonPatients.length) return;
+
+    const summaryData = this.summary();
+
+    // Build summary section
+    const summaryLines = [
+      `Indicator: ${summaryData.indicatorName}`,
+      `Start Month: ${summaryData.startMonth}`,
+      `End Month: ${summaryData.endMonth}`,
+      `Trend: ${summaryData.trend}`,
+      `Facilities: ${this.facilitiesDisplay()}`,
+      `Total Records: ${nonPatients.length}`,
+      '', // Empty line separator
+    ];
+
+    // Build table header
+    const headerParts = this.nonPatientColumns().map((col) => col.header);
+    const header = headerParts.join('\t');
+
+    // Build table data rows dynamically using column definitions
+    const dataRows = nonPatients.map((nonPatient) => {
+      const parts = this.nonPatientFieldKeys.map((key) => String(nonPatient[key] || ''));
+      return parts.join('\t');
+    });
+
+    // Combine summary and table
+    const text = [...summaryLines, header, ...dataRows].join('\n');
+    navigator.clipboard.writeText(text).then(
+      () => console.log('Non-patients copied to clipboard'),
+      (err) => console.error('Failed to copy non-patients:', err)
+    );
   }
 
   chooseIdTypes(): void {
-    // TODO: Implement choose ID types modal
+    const facilityOid = this.ddi?.EncFacility?.OID;
+
+    if (facilityOid === null || facilityOid === undefined) {
+      console.error('Facility OID not available');
+      return;
+    }
+
+    this.isLoadingIdTypes.set(true);
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+
+    this.subSink.sink = this.drilldownService.getIdTypes(facilityOid).subscribe({
+      next: (response: SmarTrackCompileIDTypes) => {
+        this.isLoadingIdTypes.set(false);
+        this.spinner.hide();
+
+        if (response?.Types && response.Types.length > 0) {
+          this.openIdTypesModal(response.Types);
+        } else {
+          console.warn('No ID types available');
+        }
+      },
+      error: (error) => {
+        this.isLoadingIdTypes.set(false);
+        this.spinner.hide();
+        console.error('Error fetching ID types:', error);
+      }
+    });
+  }
+
+  private openIdTypesModal(idTypes: DictTerm[]): void {
+    const lookupData: DictLookupResults = {
+      Title: 'ID Types',
+      ColumnHeaders: ['Description'],
+      ColumnWidths: [450],
+      Results: idTypes,
+      PageCount: 1,
+      NumResults: idTypes.length,
+      CurrentPage: 1,
+      WorkID: null
+    };
+
+    const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
+      {
+        title: 'Select ID Types',
+        fieldLabelText: 'Choose ID Types to Display',
+        selectionMode: 'multiple',
+        searchSelectors: [],
+        localDataSearch: true,
+        data: lookupData,
+        ignoreList: []  // Don't use ignoreList - it makes items unchangeable
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+
+    this.modalRef = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
+
+    // Pre-select currently selected ID types AFTER modal opens
+    setTimeout(() => {
+      if (this.modalRef?.content) {
+        const modalContent = this.modalRef.content;
+        const currentSelections = this.selectedIdTypes();
+
+        // Populate the modal's allPageSelections Map with current selections
+        currentSelections.forEach(idType => {
+          const matchingItem = idTypes.find(t => t.OID === idType.OID);
+          if (matchingItem) {
+            modalContent.allPageSelections.set(matchingItem.OID, { ...matchingItem, selected: true });
+          }
+        });
+
+        // Restore selections to update checkbox states
+        if (modalContent.restorePageSelections) {
+          modalContent.restorePageSelections();
+        }
+      }
+    }, 0);
+
+    this.subSink.sink = this.modalService.onHidden.subscribe(() => {
+      if (this.modalRef?.content?.selectedData && !this.modalRef.content.isClosedByXButton) {
+        const newSelections = this.modalRef.content.selectedData as DictTerm[];
+        this.applyIdTypeSelection(newSelections);
+      }
+    });
+  }
+
+  private applyIdTypeSelection(selectedTypes: DictTerm[]): void {
+    if (!this.payload) {
+      console.error('Payload not available');
+      return;
+    }
+
+    this.selectedIdTypes.set(selectedTypes);
+
+    const objIDs: SmarTrackCompileIDTypes = {
+      Types: selectedTypes
+    };
+
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+
+    this.subSink.sink = this.drilldownService.getEncounters({
+      objDD: this.payload,
+      objIDs
+    }).subscribe({
+      next: (encounterResults: SmarTrackCompileDrillDownEncounterItems) => {
+        this.encounterItems.set(encounterResults?.EncounterItems || []);
+        this.encounterLabels.set(encounterResults?.Labels || []);
+        // Update stored ID types from API response
+        if (encounterResults?.IDTypes?.Types) {
+          this.selectedIdTypes.set(encounterResults.IDTypes.Types);
+        }
+        this.spinner.hide();
+        this.currentPage.set(1); // Reset to first page
+      },
+      error: (error) => {
+        this.spinner.hide();
+        console.error('Error loading encounters with ID types:', error);
+      }
+    });
   }
 
   loadHelpDocument(): void {
@@ -567,19 +843,21 @@ export class IndicatorDrilldownComponent
   }
 
   private loadEncounters(payload: SmarTrackCompileDrillDownResults): void {
-    this.subSink.sink = this.drilldownService
-      .getEncounters({
-        objDD: payload,
-      })
-      .subscribe({
-        next: (encounterResults: SmarTrackCompileDrillDownEncounterItems) => {
-          this.encounterItems.set(encounterResults?.EncounterItems || []);
-          this.encounterLabels.set(encounterResults?.Labels || []);
-          this.spinner.hide();
-        },
-        error: () => {
-          this.spinner.hide();
-        },
-      });
+    this.subSink.sink = this.drilldownService.getEncounters({
+      objDD: payload,
+    }).subscribe({
+      next: (encounterResults: SmarTrackCompileDrillDownEncounterItems) => {
+        this.encounterItems.set(encounterResults?.EncounterItems || []);
+        this.encounterLabels.set(encounterResults?.Labels || []);
+        // Store currently loaded ID types
+        if (encounterResults?.IDTypes?.Types) {
+          this.selectedIdTypes.set(encounterResults.IDTypes.Types);
+        }
+        this.spinner.hide();
+      },
+      error: () => {
+        this.spinner.hide();
+      },
+    });
   }
 }
