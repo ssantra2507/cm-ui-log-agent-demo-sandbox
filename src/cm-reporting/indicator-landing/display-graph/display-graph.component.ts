@@ -968,18 +968,16 @@ export class DisplayGraphComponent
         this.spinner.hide();
         if (!result) return;
 
-        if (result) {
-          const indicatorOID = ddi.EncIndicator?.OID || 0;
-          const profileType = ddi.ProfileType || 'Total';
-          const dates = `${(ddi.StartDate || '').replace(/\//g, '')}-${(ddi.EndDate || '').replace(/\//g, '')}`;
-          const crossTabOID = ddi.EncCrossTab?.CrossTabVar?.OID || ddi.EncCrossTab?.CrossTabDict?.OID || 0;
-          const drilldownContext = { facilityName, source : 'graph' };
+        const indicatorOID = ddi.EncIndicator?.OID || 0;
+        const profileType = ddi.ProfileType || 'Total';
+        const dates = `${(ddi.StartDate || '').replace(/\//g, '')}-${(ddi.EndDate || '').replace(/\//g, '')}`;
+        const crossTabOID = ddi.EncCrossTab?.CrossTabVar?.OID || ddi.EncCrossTab?.CrossTabDict?.OID || 0;
+        const drilldownContext = { facilityName, source: 'graph' };
 
-          this.router.navigate(
-            [`/reporting/indicator-drilldown/${this.functionCode}/${indicatorOID}/${profileType}/${dates}/${crossTabOID}`],
-            { state: { payload: result, ddi, drilldownContext } }
-          );
-        }
+        this.router.navigate(
+          [`/reporting/indicator-drilldown/${this.functionCode}/${indicatorOID}/${profileType}/${dates}/${crossTabOID}`],
+          { state: { payload: result, ddi, drilldownContext } }
+        );
       },
       error: () => {
         this.spinner.hide();
