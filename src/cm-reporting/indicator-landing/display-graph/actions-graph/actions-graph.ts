@@ -48,7 +48,7 @@ export class ActionsGraphComponent implements OnChanges {
   @Input() graphHeaderTitle: string = '';
   @Input() graphSecondaryTitle: string = '';
   @Input() graphTertiaryTitle: string = '';
-  @Input() graphPayload: any;
+  @Input() graphPayload;
   @Output() copyAsImage = new EventEmitter<void>();
   @Input() isCrosstabGraph: boolean = false;
   @Input() isProviderGraph: boolean = false;
@@ -132,6 +132,7 @@ export class ActionsGraphComponent implements OnChanges {
       // Row 1: Indicator description (from getIndicatorGraph API)
       const firstIndicator = this.rawIndicatorData[0];
       const indicatorOID = firstIndicator?.Indicator?.OID;
+      console.log(this.rawIndicatorData)
 
       let indicatorDescription = 'Graph Data';
       if (indicatorOID) {
@@ -156,7 +157,7 @@ export class ActionsGraphComponent implements OnChanges {
 
       // Row 3: Crosstab/Provider info (from graphTertiaryTitle)
       if (this.graphTertiaryTitle) {
-        const label = this.isCrosstabGraph ? 'Crosstab:' : 'Provider:';
+        const label = this.isCrosstabGraph ? 'Crosstab:' : 'Provider Reference:';
         // Trim everything after " - " (e.g., "RISK-EVENT TYPES - Ancillary..." -> "RISK-EVENT TYPES")
         const trimmedTitle = this.graphTertiaryTitle.split(' - ')[0];
         csvData.push({ col0: `${label} ${trimmedTitle}` });
@@ -165,28 +166,80 @@ export class ActionsGraphComponent implements OnChanges {
       // Empty row
       csvData.push({ col0: '' });
 
-      // Group data by year
-      this.rawIndicatorData.forEach((indicatorData) => {
-        // Label row - create columns for each label
-        const labelRow = {};
-        const valueRow = {};
+      // For Provider graphs, show provider names in rows with their data
+      if (this.isProviderGraph) {
+        // Get all labels from first item
+        const firstItem = this.rawIndicatorData[0];
+        const labels = firstItem?.Labels?.map(l => l.Label) || [];
 
-        let colIndex = 0;
-        indicatorData.Labels.forEach((label, index) => {
-          // Add label - prepend with single quote to force Excel to treat as text
-          labelRow[`col${colIndex}`] = `'${label.Label}`;
+        // Header row: Provider | Jan 2020 | Feb 2020 | ...
+        const headerRow = { col0: 'Provider' };
+        labels.forEach((label, idx) => {
+          headerRow[`col${idx + 1}`] = `'${label}`;
+        });
+        csvData.push(headerRow);
+        boldRows.push(csvData.length - 1); // Mark header row as bold
 
-          // Add corresponding value
-          const value = indicatorData.Values[index]?.Value || '0';
-          valueRow[`col${colIndex}`] = value === '' ? '0' : value;
-
-          colIndex++;
+        // Sort providers alphabetically by Facility.Name
+        const sortedData = [...this.rawIndicatorData].sort((a, b) => {
+          const nameA = a.Facility?.Name || '';
+          const nameB = b.Facility?.Name || '';
+          return nameA.localeCompare(nameB);
         });
 
-        csvData.push(labelRow);
-        boldRows.push(csvData.length - 1); // Mark label row as bold
-        csvData.push(valueRow);
-      });
+        // Data rows: Provider Name | value1 | value2 | ...
+        sortedData.forEach((indicatorData) => {
+          let providerName = indicatorData.Facility?.Name || '';
+          // Remove suffix like (1), (2), etc. from provider name
+          providerName = providerName.replace(/\s*\(\d+\)$/, '');
+          const dataRow = { col0: providerName };
+
+          indicatorData.Values.forEach((val, idx) => {
+            const value = val.Value || '0';
+            dataRow[`col${idx + 1}`] = value === '' ? '0' : value;
+          });
+
+          csvData.push(dataRow);
+        });
+      } else {
+        // Crosstab graphs - table format with crosstab values in rows
+        // Get all labels from first item
+        const firstItem = this.rawIndicatorData[0];
+        const labels = firstItem?.Labels?.map(l => l.Label) || [];
+
+        // Get crosstab name from graphTertiaryTitle (already trimmed)
+        const crosstabName = this.graphTertiaryTitle ? this.graphTertiaryTitle.split(' - ')[0] : 'Crosstab';
+
+        // Header row: RISK-EVENT TYPES | Jan 2020 | Feb 2020 | ...
+        const headerRow = { col0: crosstabName };
+        labels.forEach((label, idx) => {
+          headerRow[`col${idx + 1}`] = `'${label}`;
+        });
+        csvData.push(headerRow);
+        boldRows.push(csvData.length - 1); // Mark header row as bold
+
+        // Sort crosstab values alphabetically by Facility.Name
+        const sortedData = [...this.rawIndicatorData].sort((a, b) => {
+          const nameA = a.Facility?.Name || '';
+          const nameB = b.Facility?.Name || '';
+          return nameA.localeCompare(nameB);
+        });
+
+        // Data rows: Crosstab Value Name | value1 | value2 | ...
+        sortedData.forEach((indicatorData) => {
+          let crosstabValue = indicatorData.Facility?.Name || '';
+          // Remove suffix like (1), (2), etc. from crosstab value
+          crosstabValue = crosstabValue.replace(/\s*\(\d+\)$/, '');
+          const dataRow = { col0: crosstabValue };
+
+          indicatorData.Values.forEach((val, idx) => {
+            const value = val.Value || '0';
+            dataRow[`col${idx + 1}`] = value === '' ? '0' : value;
+          });
+
+          csvData.push(dataRow);
+        });
+      }
 
       // Add notes if present
       if (this.exportNote) {
@@ -201,12 +254,12 @@ export class ActionsGraphComponent implements OnChanges {
       }
 
       // Use Utilities.exportToExcelFile for Excel export with bold headers
-      const filename = `Book${ActionsGraphComponent.getNextBookNumber()}.xlsx`;
-      Utilities.exportToExcelFile(csvData, filename, boldRows);
+      const fileName = `Book${ActionsGraphComponent.getNextBookNumber()}.xlsx`;
+      Utilities.exportToExcelFile(csvData, fileName, boldRows);
 
       this.toastService.genericToast(
         'Download complete',
-        `${filename} was downloaded successfully.`,
+        `${fileName} was downloaded successfully.`,
         'success'
       );
       return;
@@ -543,34 +596,37 @@ export class ActionsGraphComponent implements OnChanges {
 
       // Line 3: Crosstab/Provider info
       if (this.graphTertiaryTitle) {
-        const label = this.isCrosstabGraph ? 'Crosstab:' : 'Provider:';
+        const label = this.isCrosstabGraph ? 'Crosstab:' : 'Provider Reference:';
         // Trim everything after " - " (e.g., "RISK-EVENT TYPES - Ancillary..." -> "RISK-EVENT TYPES")
         const trimmedTitle = this.graphTertiaryTitle.split(' - ')[0];
         textContent += this.centerString(`${label} ${trimmedTitle}`, 120) + '\n\n\n';
       }
 
-      // Process each year's data separately with proper column width and splitting
-      this.rawIndicatorData.forEach((indicatorData) => {
-        // Get all labels
+      // For Provider graphs, show provider names with their data in table format
+      if (this.isProviderGraph) {
+        // Get all labels from first item
+        const firstItem = this.rawIndicatorData[0];
         const allLabels: string[] = [];
-        indicatorData.Labels.forEach(l => allLabels.push(l.Label));
+        if (firstItem && firstItem.Labels) {
+          firstItem.Labels.forEach(l => allLabels.push(l.Label));
+        }
 
-        // Split labels into chunks based on actual cumulative width
+        // Set fixed provider column width to ensure consistent alignment (max 40 characters)
+        const maxProviderWidth = 40;
         const maxLineWidth = 160;
+        const availableWidth = maxLineWidth - maxProviderWidth;
+
+        // Split labels into chunks
         const labelChunks: Array<{ labels: string[]; startIndex: number }> = [];
         let currentChunk: string[] = [];
         let currentWidth = 0;
         let startIndex = 0;
 
         allLabels.forEach((label, index) => {
-          const labelWidth = Math.max(10, label.length + 1);
+          const labelWidth = Math.max(9, label.length + 1);
 
-          if (currentWidth + labelWidth > maxLineWidth && currentChunk.length > 0) {
-            // Save current chunk and start new one
-            labelChunks.push({
-              labels: currentChunk,
-              startIndex
-            });
+          if (currentWidth + labelWidth > availableWidth && currentChunk.length > 0) {
+            labelChunks.push({ labels: currentChunk, startIndex });
             currentChunk = [label];
             currentWidth = labelWidth;
             startIndex = index;
@@ -580,37 +636,130 @@ export class ActionsGraphComponent implements OnChanges {
           }
         });
 
-        // Add the last chunk
         if (currentChunk.length > 0) {
-          labelChunks.push({
-            labels: currentChunk,
-            startIndex
-          });
+          labelChunks.push({ labels: currentChunk, startIndex });
         }
+
+        // Sort providers alphabetically
+        const sortedData = [...this.rawIndicatorData].sort((a, b) => {
+          const nameA = a.Facility?.Name || '';
+          const nameB = b.Facility?.Name || '';
+          return nameA.localeCompare(nameB);
+        });
 
         // Output each table chunk
         labelChunks.forEach((chunk, chunkIndex) => {
           if (chunkIndex > 0) textContent += '\n';
 
-          // Header row with center-aligned labels
-          let headerRow = '';
-          chunk.labels.forEach((label) => {
-            const columnWidth = Math.max(10, label.length + 1);
-            headerRow += this.centerString(label, columnWidth);
+          // Header row: Provider | Jan 2020 | Feb 2020 | ...
+          let headerRow = this.padString('Provider', maxProviderWidth);
+          chunk.labels.forEach(label => {
+            const labelWidth = Math.max(9, label.length + 1);
+            headerRow += this.centerString(label, labelWidth);
           });
           textContent += headerRow + '\n';
 
-          // Value row with center-aligned values
-          let valueRow = '';
-          for (let i = 0; i < chunk.labels.length; i++) {
-            const valueIndex = chunk.startIndex + i;
-            const value = indicatorData.Values[valueIndex]?.Value || '0';
-            const columnWidth = Math.max(10, chunk.labels[i].length + 1);
-            valueRow += this.centerString(value, columnWidth);
-          }
-          textContent += valueRow + '\n';
+          // Data rows: Provider Name | value1 | value2 | ...
+          sortedData.forEach((item) => {
+            let providerName = item.Facility?.Name || '';
+            // Remove suffix like (1), (2), etc. from provider name
+            providerName = providerName.replace(/\s*\(\d+\)$/, '');
+            // Truncate long names to fit column width (max 38 chars to leave room for padding)
+            if (providerName.length > 38) {
+              providerName = providerName.substring(0, 35) + '...';
+            }
+            let dataRow = this.padString(providerName, maxProviderWidth);
+
+            for (let i = 0; i < chunk.labels.length; i++) {
+              const valueIndex = chunk.startIndex + i;
+              const value = item.Values[valueIndex]?.Value || '0';
+              const labelWidth = Math.max(9, chunk.labels[i].length + 1);
+              dataRow += this.centerString(value, labelWidth);
+            }
+            textContent += dataRow + '\n';
+          });
         });
-      });
+      } else {
+        // Crosstab graphs - table format with crosstab values in rows
+        // Get all labels from first item
+        const firstItem = this.rawIndicatorData[0];
+        const allLabels: string[] = [];
+        if (firstItem && firstItem.Labels) {
+          firstItem.Labels.forEach(l => allLabels.push(l.Label));
+        }
+
+        // Get crosstab name from graphTertiaryTitle (already trimmed)
+        const crosstabName = this.graphTertiaryTitle ? this.graphTertiaryTitle.split(' - ')[0] : 'Crosstab';
+
+        // Set fixed crosstab column width to ensure consistent alignment (max 40 characters)
+        const maxCrosstabWidth = 40;
+        const maxLineWidth = 160;
+        const availableWidth = maxLineWidth - maxCrosstabWidth;
+
+        // Split labels into chunks
+        const labelChunks: Array<{ labels: string[]; startIndex: number }> = [];
+        let currentChunk: string[] = [];
+        let currentWidth = 0;
+        let startIndex = 0;
+
+        allLabels.forEach((label, index) => {
+          const labelWidth = Math.max(9, label.length + 1);
+
+          if (currentWidth + labelWidth > availableWidth && currentChunk.length > 0) {
+            labelChunks.push({ labels: currentChunk, startIndex });
+            currentChunk = [label];
+            currentWidth = labelWidth;
+            startIndex = index;
+          } else {
+            currentChunk.push(label);
+            currentWidth += labelWidth;
+          }
+        });
+
+        if (currentChunk.length > 0) {
+          labelChunks.push({ labels: currentChunk, startIndex });
+        }
+
+        // Sort crosstab values alphabetically
+        const sortedData = [...this.rawIndicatorData].sort((a, b) => {
+          const nameA = a.Facility?.Name || '';
+          const nameB = b.Facility?.Name || '';
+          return nameA.localeCompare(nameB);
+        });
+
+        // Output each table chunk
+        labelChunks.forEach((chunk, chunkIndex) => {
+          if (chunkIndex > 0) textContent += '\n';
+
+          // Header row: RISK-EVENT TYPES | Jan 2020 | Feb 2020 | ...
+          let headerRow = this.padString(crosstabName, maxCrosstabWidth);
+          chunk.labels.forEach(label => {
+            const labelWidth = Math.max(9, label.length + 1);
+            headerRow += this.centerString(label, labelWidth);
+          });
+          textContent += headerRow + '\n';
+
+          // Data rows: Crosstab Value Name | value1 | value2 | ...
+          sortedData.forEach((item) => {
+            let crosstabValue = item.Facility?.Name || '';
+            // Remove suffix like (1), (2), etc. from crosstab value
+            crosstabValue = crosstabValue.replace(/\s*\(\d+\)$/, '');
+            // Truncate long names to fit column width (max 38 chars to leave room for padding)
+            if (crosstabValue.length > 38) {
+              crosstabValue = crosstabValue.substring(0, 35) + '...';
+            }
+            let dataRow = this.padString(crosstabValue, maxCrosstabWidth);
+
+            for (let i = 0; i < chunk.labels.length; i++) {
+              const valueIndex = chunk.startIndex + i;
+              const value = item.Values[valueIndex]?.Value || '0';
+              const labelWidth = Math.max(9, chunk.labels[i].length + 1);
+              dataRow += this.centerString(value, labelWidth);
+            }
+            textContent += dataRow + '\n';
+          });
+        });
+      }
 
       // Add notes if present
       if (this.exportNote) {
@@ -621,7 +770,9 @@ export class ActionsGraphComponent implements OnChanges {
       }
 
       // Create and download the text file using Utilities
+      // eslint-disable-next-line @typescript-eslint/no-shadow
       const filename = `Book${ActionsGraphComponent.getNextBookNumber()}.txt`;
+      // eslint-disable-next-line @typescript-eslint/no-shadow
       const result = await Utilities.exportTextDelimitedFile(textContent, filename);
 
       // Only show success message if file was actually saved (not cancelled)
