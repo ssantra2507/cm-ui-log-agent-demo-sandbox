@@ -233,6 +233,10 @@ export class ProfileDetailsComponent
 
   ngOnDestroy(): void {
     window.removeEventListener('scroll', this.onTableScroll, true);
+    if (this.activePortal) {
+      this.activePortal.menu.remove();
+      this.activePortal = null;
+    }
   }
 
   private onTableScroll = (event: Event): void => {
@@ -791,13 +795,13 @@ export class ProfileDetailsComponent
     });
   }
 
-  private portaledMenu = new WeakMap<HTMLElement, HTMLElement>();
+  private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
 
   portalMenu(event: Event): void {
     const host = (event.target as HTMLElement)?.closest('sympl-quick-menu') as HTMLElement;
     const menu = host?.querySelector('sympl-contextual-menu') as HTMLElement;
     if (menu && host) {
-      this.portaledMenu.set(host, menu);
+      this.activePortal = { host, menu };
       this.menuOpen = true;
       document.body.appendChild(menu);
     }
@@ -805,12 +809,9 @@ export class ProfileDetailsComponent
 
   unportalMenu(event: Event): void {
     const host = (event.target as HTMLElement)?.closest('sympl-quick-menu') as HTMLElement;
-    if (!host) return;
-    const menu = this.portaledMenu.get(host);
-    if (menu) {
-      this.portaledMenu.delete(host);
-      host.appendChild(menu);
-    }
+    if (!host || !this.activePortal) return;
+    host.appendChild(this.activePortal.menu);
+    this.activePortal = null;
     this.menuOpen = false;
   }
 
