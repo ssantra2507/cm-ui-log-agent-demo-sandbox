@@ -3196,9 +3196,9 @@ describe('UserReportProcessComponent', () => {
       expect(updated.resolvedDictionaryKeys.has('textKey')).toBeFalse();
     });
 
-    it('should set hooks on dictionary fields for auto-add', () => {
+    it('should set hooks on dictionary fields for auto-add when multiple is true', () => {
       const mockFields = [
-        { key: 'dictKey', type: 'cm-formly-dictionary' },
+        { key: 'dictKey', type: 'cm-formly-dictionary', props: { multiple: true } },
       ];
       mockParameterProcessor.processParameters.and.returnValue(of(mockFields));
       const gItem = {
@@ -4364,8 +4364,10 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should include Episodes when recordSelection is false and episodes exist', () => {
-      component['userReportForm'].controls.ReportCreteria.controls['recordSelection'].setValue(false);
       component.selectedEpisodes.set([{ patientOID: 1, encounterOID: 2, episodeOID: 3, patientName: 'A' }] as any);
+      const ctrl = component['userReportForm'].controls.ReportCreteria.controls['episodeEntry'];
+      ctrl.setValue([{ patientOID: 1 }]);
+      component['userReportForm'].controls.ReportCreteria.controls['recordSelection'].setValue(false, { emitEvent: false });
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       component.compileReport();
