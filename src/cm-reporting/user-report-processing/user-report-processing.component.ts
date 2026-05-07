@@ -88,6 +88,7 @@ interface GroupItemData {
   resolvedDictionaryKeys: Set<string>;
   cachedSelectionCriteriaFields: FormlyFieldConfig[] | null;
   currentParameters: ReporTrackReportParameter[];
+  predefinedSelectionCriteria: ReporTrackReportParameter[];
   functionList: ISymplDropdownOption[];
   hasDocumentSelectionCriteria: boolean;
   selectedEpisodes: EpisodeEntry[];
@@ -218,6 +219,7 @@ export class UserReportProcessComponent
 
   // Report definition
   private currentParameters: ReporTrackReportParameter[] = [];
+  private predefinedSelectionCriteria: ReporTrackReportParameter[] = [];
   private currentReportDefinition: ReporTrackReport | null = null;
   private currentReportTypeInfo: UserReportDefn | null = null;
   private currentDocumentFunctions: ReporTrackDocumentFunction[] = [];
@@ -413,6 +415,9 @@ export class UserReportProcessComponent
                         resolvedDictionaryKeys: new Set<string>(),
                         cachedSelectionCriteriaFields: null,
                         currentParameters: report?.Parameters?.filter((p) => p.PromptForValues) || [],
+                        predefinedSelectionCriteria: (report?.Parameters || []).filter(
+                          (p) => !p.PromptForValues && p.PredicateValues?.length > 0
+                        ),
                         functionList,
                         hasDocumentSelectionCriteria: hasParams,
                         selectedEpisodes: [],
@@ -491,6 +496,9 @@ export class UserReportProcessComponent
 
           if (definition) {
             this.currentReportDefinition = definition;
+            this.predefinedSelectionCriteria = (definition.Parameters || []).filter(
+              (param) => !param.PromptForValues && param.PredicateValues?.length > 0
+            );
             if (reportTypeName !== 'ReporTrack Document') {
               this.loadSelectionCriteria(definition);
             } else if (this.functionList().length === 0 && this.hasDocumentSelectionCriteria()) {
@@ -701,10 +709,14 @@ export class UserReportProcessComponent
     }));
 
     if (reportType === 'ReporTrack Report') {
+      const allReportParameters = [
+        ...selectionCriteria.Parameters,
+        ...this.predefinedSelectionCriteria,
+      ];
       const compileData = {
         ReportName: reportName,
         OutputDevice: outputDevice,
-        ...(selectionCriteria.Parameters.length > 0 && { SelectionCriteria: selectionCriteria }),
+        ...(allReportParameters.length > 0 && { SelectionCriteria: { Parameters: allReportParameters } }),
         sessionID: this.midasUser?.SessionID,
         UserName: this.midasUser?.Name || '',
         ...(output === 'text' && delimiter && (delimiter !== 'other' || customDelimiter)
@@ -715,6 +727,7 @@ export class UserReportProcessComponent
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
 
+      console.log('compileReport - ReporTrack Report', compileData);
       const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
       localStorage.setItem(storageKey, JSON.stringify(compileData));
 
@@ -729,27 +742,25 @@ export class UserReportProcessComponent
       window.open(`${baseHref}#/report-compile-viewer?${params.toString()}`, '_blank');
     } else {
       // ReporTrack Document or Group
+      const { recordSelection } = this.userReportForm.controls.ReportCreteria.getRawValue();
+      const allParameters = [
+        ...(recordSelection ? selectionCriteria.Parameters : []),
+        ...this.predefinedSelectionCriteria,
+      ];
       const documentCompileData: Record<string, unknown> = {
         documentName: reportName,
         functionCode: documentFunction,
         outputOption: output,
-        selectedPatients: this.selectedPatients,
+        ...(!recordSelection && { selectedPatients: this.selectedPatients }),
         userId: this.midasUser?.OID?.toString() || '',
         sessionID: this.midasUser?.SessionID?.toString() || '',
         type: reportType,
         userName: this.midasUser?.Name || '',
-        ...(selectionCriteria.Parameters.length > 0 && { selectionCriteria: selectionCriteria?.Parameters }),
+        ...(allParameters.length > 0 && { selectionCriteria: allParameters }),
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
 
-      const { recordSelection } = this.userReportForm.controls.ReportCreteria.getRawValue();
-      if (recordSelection && selectionCriteria.Parameters.length > 0) {
-        documentCompileData.SelectionCriteria = selectionCriteria;
-      }
-      if (!recordSelection && episodes.length > 0) {
-        documentCompileData.Episodes = episodes;
-      }
-
+      console.log('compileReport - ReporTrack Document', documentCompileData);
       localStorage.setItem('document-compile-data', JSON.stringify(documentCompileData));
 
       const documentViewerUrl = this.generateDocumentViewerURL(documentFunction, output);
@@ -759,33 +770,34 @@ export class UserReportProcessComponent
 
   private compileGroupReport(): void {
     const { output } = this.userReportForm.controls.ReportCreteria.getRawValue();
-    const episodes = this.selectedEpisodes();
-    this.selectedPatients = episodes.map((ep) => ({
-      PatientOID: ep.patientOID,
-      EncounterOID: ep.encounterOID,
-      EpisodeOID: ep.episodeOID,
-    }));
 
     for (const gItem of this.groupItems()) {
+      this.selectedPatients = gItem.selectedEpisodes.map((ep) => ({
+        PatientOID: ep.patientOID,
+        EncounterOID: ep.encounterOID,
+        EpisodeOID: ep.episodeOID,
+      }));
       const itemCriteria = this.buildGroupItemSelectionCriteriaPayload(gItem);
       const includeSelectionCriteria = gItem.isDocumentType ? gItem.recordSelection : true;
       const itemSelectionCriteria =
         includeSelectionCriteria && itemCriteria.Parameters.length > 0 ? itemCriteria : null;
-      const itemEpisodes =
-        gItem.isDocumentType && !gItem.recordSelection && gItem.selectedEpisodes.length > 0
-          ? gItem.selectedEpisodes
-          : [];
 
       if (gItem.isDocumentType) {
+        const mergedCriteria = {
+          Parameters: [
+            ...(itemSelectionCriteria?.Parameters || []),
+            ...gItem.predefinedSelectionCriteria,
+          ],
+        };
         this.compileDocumentInNewTab(
           gItem.item.ReportName,
           gItem.documentFunction || gItem.item.FunctionCode?.toString() || '',
           output,
-          itemEpisodes,
-          itemSelectionCriteria
+          gItem.recordSelection,
+          mergedCriteria.Parameters.length > 0 ? mergedCriteria : null
         );
       } else {
-        this.compileReportInNewTab(gItem.item.ReportName, output, itemSelectionCriteria);
+        this.compileReportInNewTab(gItem.item.ReportName, output, itemSelectionCriteria, gItem.predefinedSelectionCriteria);
       }
     }
   }
@@ -793,19 +805,25 @@ export class UserReportProcessComponent
   private compileReportInNewTab(
     reportName: string,
     output: string,
-    selectionCriteria: { Parameters: ReporTrackReportParameter[] } | null
+    selectionCriteria: { Parameters: ReporTrackReportParameter[] } | null,
+    hiddenPredicateParams: ReporTrackReportParameter[] = []
   ): void {
     const outputDevice = OUTPUT_DEVICE_MAP[output] || 'Standard Window';
+    const allParams = [
+      ...(selectionCriteria?.Parameters || []),
+      ...hiddenPredicateParams,
+    ];
 
     const compileData = {
       ReportName: reportName,
       OutputDevice: outputDevice,
-      ...(selectionCriteria && selectionCriteria.Parameters.length > 0 && { SelectionCriteria: selectionCriteria }),
+      ...(allParams.length > 0 && { SelectionCriteria: { Parameters: allParams } }),
       sessionID: this.midasUser?.SessionID,
       UserName: this.midasUser?.Name || '',
       UserReportName: this.currentReportTypeInfo?.Name || reportName,
     };
 
+    console.log('compileReport - ReporTrack Report (group)', compileData);
     const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
     localStorage.setItem(storageKey, JSON.stringify(compileData));
 
@@ -824,7 +842,7 @@ export class UserReportProcessComponent
     reportName: string,
     functionCode: string,
     output: string,
-    episodes: EpisodeEntry[] = [],
+    recordSelection: boolean,
     selectionCriteria: { Parameters: ReporTrackReportParameter[] } | null = null
   ): void {
     const storageKey = `document-compile-data-${reportName}-${Date.now()}`;
@@ -832,19 +850,15 @@ export class UserReportProcessComponent
       documentName: reportName,
       functionCode,
       outputOption: output,
-      selectedPatients: this.selectedPatients,
+      ...(!recordSelection && { selectedPatients: this.selectedPatients }),
       userId: this.midasUser?.OID?.toString() || '',
       sessionID: this.midasUser?.SessionID?.toString() || '',
       type: 'ReporTrack Document',
       userName: this.midasUser?.Name || '',
       UserReportName: this.currentReportTypeInfo?.Name || reportName,
+      ...(selectionCriteria && selectionCriteria.Parameters.length > 0 && { selectionCriteria: selectionCriteria.Parameters }),
     };
-    if (selectionCriteria && selectionCriteria.Parameters.length > 0) {
-      documentCompileData.SelectionCriteria = selectionCriteria;
-    }
-    if (episodes.length > 0) {
-      documentCompileData.Episodes = episodes;
-    }
+    console.log('compileReport - ReporTrack Document (group)', documentCompileData);
     localStorage.setItem(storageKey, JSON.stringify(documentCompileData));
 
     const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
@@ -1047,6 +1061,10 @@ export class UserReportProcessComponent
   private loadSelectionCriteria(reportDef: ReporTrackReport): void {
     const parameters = reportDef.Parameters?.filter((param) => !!param.PromptForValues) || [];
 
+    this.predefinedSelectionCriteria = (reportDef.Parameters || []).filter(
+      (param) => !param.PromptForValues && param.PredicateValues?.length > 0
+    );
+
     if (!parameters.length) {
       this.spinner.hide();
       this.clearSelectionCriteria();
@@ -1100,6 +1118,7 @@ export class UserReportProcessComponent
     this.multiTextEntries = {};
     this.multiDictEntries = {};
     this.currentParameters = [];
+    this.predefinedSelectionCriteria = [];
     this.resolvedDictionaryKeys.clear();
     this.cachedSelectionCriteriaFields = null;
     this.functionList.set([]);
