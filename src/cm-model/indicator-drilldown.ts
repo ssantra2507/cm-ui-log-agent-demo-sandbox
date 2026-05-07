@@ -46,6 +46,7 @@ export interface DrilldownContext {
   defaultService?: string;
   defaultSpecialty?: string;
   facilityName?: string;
+  trend?: string;
   source?: 'profile' | 'graph';
 }
 

@@ -318,7 +318,7 @@ export class IndicatorDrilldownComponent
       indicatorName,
       startMonth: this.ddi.StartDate || '',
       endMonth: this.ddi.EndDate || '',
-      trend: this.drilldownContext?.selectedDropdownLabel != null ? (this.ddi.ProfileType || '') : '',
+      trend: this.drilldownContext?.trend || '',
       facilities: facilityName ? [facilityName] : [],
       profileDetails,
     });

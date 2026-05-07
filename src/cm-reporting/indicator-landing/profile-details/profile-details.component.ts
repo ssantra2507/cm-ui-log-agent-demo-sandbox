@@ -1024,6 +1024,7 @@ export class ProfileDetailsComponent
       selectedDropdownLabel: selectedOption?.text || '',
       defaultService: this.viewContext()?.defaultService || '',
       defaultSpecialty: this.viewContext()?.defaultSpecialty || '',
+      trend: this.payload?.Trend || '',
       source: 'profile',
     };
 
