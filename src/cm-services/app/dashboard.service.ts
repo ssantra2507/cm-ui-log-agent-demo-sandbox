@@ -13,6 +13,7 @@ import {
   PredefinedPeriods,
   SmarTrackCompileGINDIndicator,
   UserDashboardReferenceItem,
+  CoreService as ApiCoreService,
 } from 'projects/cm-midas-api';
 import { SubSink } from 'subsink';
 import { chartTypes, chartThemes, chartTrends, chartTimePeriods } from 'src/cm-dashboard/cm-dashboard';
@@ -144,20 +145,38 @@ export class DashboardService {
 
   protected subSink = new SubSink();
 
+  /** siteParameters - A JSON object containing all of the site parameters, all instantiated to false */
+  public siteParameters = {
+    INDSingleFacility: false,
+  };
+
   /** Constructor for current instance
    * @param authenticationService is the service that manages authentication
    * @param lockingService is the locking service
    * @param openItemService is the open item service
    * @param apiDashboardService is the API dashboard service
+   * @param apiCoreService - Core Service, used to access Cache backend through API.
    */
   constructor(
     private authenticationService: AuthenticationService,
     private lockingService: LockingService,
     private openItemsService: OpenitemsService,
     private apiDashboardService: ApiDashboardService,
+    private apiCoreService: ApiCoreService,
     protected router: Router,
     private route: ActivatedRoute
-  ) {}
+  ) {
+    this.loadParameters();
+  }
+
+  /** get IND-SINGLE FACILITY? site parameter to determine if single facility mode is enabled. This controls the 'Select all facilities' checkbox for widget definitions. */
+  private loadParameters(): void {
+    this.apiCoreService.getSiteParameter('IND-SINGLE FACILITY?').subscribe((parameter) => {
+      if (parameter === 'Y') {
+        this.siteParameters.INDSingleFacility = true;
+      }
+    });
+  }
 
   // Event Emitter for when Selected Dashboard changes
   public selectedDashboardChanged = new EventEmitter<Dashboard>();

@@ -142,8 +142,10 @@ export class IndicatorDrilldownComponent
   private toastService = inject(ToastNotificationService);
 
   facilitiesDisplay = computed(() => this.summary().facilities.join(', '));
-  hasEncounters = computed(() => !!this.drillDownResults()?.Encounters?.length);
-  hasNonPatients = computed(() => !!this.drillDownResults()?.NonPatients?.length);
+  showEncountersTab = signal(false);
+  showNonPatientTab = signal(false);
+  hasEncounters = computed(() => this.showEncountersTab());
+  hasNonPatients = computed(() => this.showNonPatientTab());
   totalEncounterPages = computed(() => this.drillDownResults()?.PageCountEncounters || 0);
   totalNonPatientPages = computed(() => this.drillDownResults()?.PageCountNonPatients || 0);
   activeTotal = computed(() => {
@@ -257,6 +259,8 @@ export class IndicatorDrilldownComponent
           this.nonPatients.set(storedData.nonPatients || []);
           this.encounterItems.set(storedData.encounterItems || []);
           this.encounterLabels.set(storedData.encounterLabels || []);
+          this.showEncountersTab.set(storedData.showEncountersTab ?? !!(storedData.payload?.Encounters?.length));
+          this.showNonPatientTab.set(storedData.showNonPatientTab ?? !!(storedData.payload?.NonPatients?.length));
           if (storedData.summary) {
             this.summary.set(storedData.summary);
           }
@@ -289,6 +293,8 @@ export class IndicatorDrilldownComponent
       encounterItems: this.encounterItems(),
       encounterLabels: this.encounterLabels(),
       nonPatients: this.nonPatients(),
+      showEncountersTab: this.showEncountersTab(),
+      showNonPatientTab: this.showNonPatientTab(),
       allowedModules: this.allowedModules(),
     };
   }
@@ -298,6 +304,7 @@ export class IndicatorDrilldownComponent
     this.currentPage.set(1);
     this.sortField.set('');
     this.sortOrder.set(1);
+    this.loadPageData();
   }
 
   private autoSelectTab(): void {
@@ -460,7 +467,7 @@ export class IndicatorDrilldownComponent
     if (!this.ddi) return;
 
     const indicatorName = this.ddi.EncIndicator?.Name || '';
-    const facilityName = this.ddi.EncFacility?.Name || '';
+    const facilityName = this.ddi.EncFacility?.Name || this.drilldownContext?.facilityName || '';
     const profileType = this.ddi.ProfileType;
     const profileDetails: DrilldownSummaryItem[] = [];
 
@@ -486,7 +493,7 @@ export class IndicatorDrilldownComponent
       indicatorName,
       startMonth: this.ddi.StartDate || '',
       endMonth: this.ddi.EndDate || '',
-      trend: this.ddi.ProfileType || '',
+      trend: this.drilldownContext?.selectedDropdownLabel != null ? (this.ddi.ProfileType || '') : '',
       facilities: facilityName ? [facilityName] : [],
       profileDetails,
     });
@@ -501,6 +508,8 @@ export class IndicatorDrilldownComponent
     this.buildSummaryFromDdi();
     this.drillDownResults.set(this.payload);
     this.nonPatients.set(this.payload?.NonPatients || []);
+    this.showEncountersTab.set(!!(this.payload?.Encounters?.length));
+    this.showNonPatientTab.set(!!(this.payload?.NonPatients?.length));
     this.updateMyFooter({ description: this.summary().indicatorName });
     this.autoSelectTab();
 
