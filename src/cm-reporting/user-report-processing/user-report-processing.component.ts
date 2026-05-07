@@ -477,7 +477,12 @@ export class UserReportProcessComponent
 
             const hasParams = !!definition?.Parameters?.some((p) => p.PromptForValues);
             this.hasDocumentSelectionCriteria.set(hasParams);
-            criteria.episodeEntry.setValidators([Validators.required]);
+
+            if (fnOptions.length > 0) {
+              criteria.episodeEntry.setValidators([Validators.required]);
+            } else {
+              criteria.episodeEntry.clearValidators();
+            }
           } else {
             criteria.episodeEntry.clearValidators();
             criteria.episodeEntry.setValue(null, { emitModelToViewChange: false });
@@ -487,6 +492,8 @@ export class UserReportProcessComponent
           if (definition) {
             this.currentReportDefinition = definition;
             if (reportTypeName !== 'ReporTrack Document') {
+              this.loadSelectionCriteria(definition);
+            } else if (this.functionList().length === 0 && this.hasDocumentSelectionCriteria()) {
               this.loadSelectionCriteria(definition);
             } else {
               this.spinner.hide();
