@@ -1060,15 +1060,17 @@ export class UserReportProcessComponent
           fields
             .filter((f) => f.type === 'cm-formly-dictionary')
             .forEach((f) => {
-              f.hooks = {
-                onInit: (field) => {
-                  field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
-                    if (val?.OID || val?.Name) {
-                      this.addDictEntryFromField(field);
-                    }
-                  });
-                },
-              };
+              if (f.props?.multiple || f.templateOptions?.multiple) {
+                f.hooks = {
+                  onInit: (field) => {
+                    field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+                      if (val?.OID || val?.Name) {
+                        this.addDictEntryFromField(field);
+                      }
+                    });
+                  },
+                };
+              }
             });
           this.addSelectionCriteriaControls();
         },
@@ -1238,15 +1240,17 @@ export class UserReportProcessComponent
           fields
             .filter((f) => f.type === 'cm-formly-dictionary')
             .forEach((f) => {
-              f.hooks = {
-                onInit: (field) => {
-                  field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
-                    if (val?.OID || val?.Name) {
-                      this.addGroupItemDictEntry(gItem, field);
-                    }
-                  });
-                },
-              };
+              if (f.props?.multiple || f.templateOptions?.multiple) {
+                f.hooks = {
+                  onInit: (field) => {
+                    field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+                      if (val?.OID || val?.Name) {
+                        this.addGroupItemDictEntry(gItem, field);
+                      }
+                    });
+                  },
+                };
+              }
             });
           this.groupItems.update((items) =>
             items.map((item) =>
