@@ -13,7 +13,7 @@ import {
   DestroyRef,
   afterNextRender,
 } from '@angular/core';
-import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
+import { SmarTrackCompileGINDIndicator, DictTerm, DashboardService as DashboardServiceAPI } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FormControl } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -21,6 +21,8 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { IndicatorGraphResponse } from 'src/cm-model/indicator';
+import { lastValueFrom } from 'rxjs';
 
 @Component({
   selector: 'cm-app-actions-graph',
@@ -44,6 +46,9 @@ export class ActionsGraphComponent implements OnChanges {
   @Input() facilities: DictTerm[] = [];
   @Input() shouldAggregate: boolean = false;
   @Input() graphHeaderTitle: string = '';
+  @Input() graphSecondaryTitle: string = '';
+  @Input() graphTertiaryTitle: string = '';
+  @Input() graphPayload: any;
   @Output() copyAsImage = new EventEmitter<void>();
   @Input() isCrosstabGraph: boolean = false;
   @Input() isProviderGraph: boolean = false;
@@ -63,6 +68,7 @@ export class ActionsGraphComponent implements OnChanges {
   private uiControlComponent = inject(UIControlComponentService);
   private customValidators = inject(CMValidators);
   private destroyRef = inject(DestroyRef);
+  private dashboardServiceApi = inject(DashboardServiceAPI);
 
   constructor() {
     this.exportNoteControl = new FormControl('', [this.customValidators.noInvalidCacheCharacters()]);
@@ -96,9 +102,16 @@ export class ActionsGraphComponent implements OnChanges {
     this.openCrosstabsGraphEvent.emit();
   }
 
-  // Helper method to get correct indicator name from payload by OID
-  private getIndicatorNameByOID(oid: number): string {
-    const indicator = this.indicators.find(ind => ind.OID === oid);
+  // Helper method to get indicator description from indicators lookup dictionary
+  // Takes OID from SmarTrackCompileGINDIndicator response and looks up the Name (description) in indicators array
+  private getIndicatorDescriptionFromResponse(indicatorData: SmarTrackCompileGINDIndicator): string {
+    const oid = indicatorData?.Indicator?.OID;
+    if (!oid) return '';
+
+    // Look up indicator in the indicators dictionary by OID
+    const indicator = this.indicators?.find(ind => ind.OID === oid);
+
+    // Return the Name field from the lookup (which contains the full description)
     return indicator?.Name || '';
   }
 
@@ -109,11 +122,97 @@ export class ActionsGraphComponent implements OnChanges {
     this.showNotesTooltip.set(false);
   }
 
-  exportToCSV(): void {
+  async exportToCSV(): Promise<void> {
     if (!this.rawIndicatorData || this.rawIndicatorData.length === 0) return;
     const csvData = [];
     const boldRows: number[] = []; // Track row indices that should be bold
 
+    // CROSSTAB/PROVIDER GRAPH FORMAT
+    if (this.isCrosstabGraph || this.isProviderGraph) {
+      // Row 1: Indicator description (from getIndicatorGraph API)
+      const firstIndicator = this.rawIndicatorData[0];
+      const indicatorOID = firstIndicator?.Indicator?.OID;
+
+      let indicatorDescription = 'Graph Data';
+      if (indicatorOID) {
+        try {
+          const response = await lastValueFrom(
+            this.dashboardServiceApi.getIndicatorGraph(indicatorOID, 'body', true)
+          ) as unknown as IndicatorGraphResponse;
+          indicatorDescription = response?.Name || 'Graph Data';
+        } catch (error) {
+          console.error('Error fetching indicator details:', error);
+          // Fallback to lookup method
+          indicatorDescription = this.getIndicatorDescriptionFromResponse(firstIndicator) || 'Graph Data';
+        }
+      }
+
+      csvData.push({ col0: `Indicator: ${indicatorDescription}` });
+
+      // Row 2: Facility name (from graphSecondaryTitle)
+      if (this.graphSecondaryTitle) {
+        csvData.push({ col0: `Facility: ${this.graphSecondaryTitle}` });
+      }
+
+      // Row 3: Crosstab/Provider info (from graphTertiaryTitle)
+      if (this.graphTertiaryTitle) {
+        const label = this.isCrosstabGraph ? 'Crosstab:' : 'Provider:';
+        // Trim everything after " - " (e.g., "RISK-EVENT TYPES - Ancillary..." -> "RISK-EVENT TYPES")
+        const trimmedTitle = this.graphTertiaryTitle.split(' - ')[0];
+        csvData.push({ col0: `${label} ${trimmedTitle}` });
+      }
+
+      // Empty row
+      csvData.push({ col0: '' });
+
+      // Group data by year
+      this.rawIndicatorData.forEach((indicatorData) => {
+        // Label row - create columns for each label
+        const labelRow = {};
+        const valueRow = {};
+
+        let colIndex = 0;
+        indicatorData.Labels.forEach((label, index) => {
+          // Add label - prepend with single quote to force Excel to treat as text
+          labelRow[`col${colIndex}`] = `'${label.Label}`;
+
+          // Add corresponding value
+          const value = indicatorData.Values[index]?.Value || '0';
+          valueRow[`col${colIndex}`] = value === '' ? '0' : value;
+
+          colIndex++;
+        });
+
+        csvData.push(labelRow);
+        boldRows.push(csvData.length - 1); // Mark label row as bold
+        csvData.push(valueRow);
+      });
+
+      // Add notes if present
+      if (this.exportNote) {
+        csvData.push({});
+        const noteHeaderRowIndex = csvData.length;
+        csvData.push({ col0: 'Notes:' });
+        boldRows.push(noteHeaderRowIndex);
+
+        this.wordWrap(this.exportNote, 75).forEach((line: string) => {
+          csvData.push({ col0: line });
+        });
+      }
+
+      // Use Utilities.exportToExcelFile for Excel export with bold headers
+      const filename = `Book${ActionsGraphComponent.getNextBookNumber()}.xlsx`;
+      Utilities.exportToExcelFile(csvData, filename, boldRows);
+
+      this.toastService.genericToast(
+        'Download complete',
+        `${filename} was downloaded successfully.`,
+        'success'
+      );
+      return;
+    }
+
+    // STANDARD GRAPH FORMAT (existing logic)
     // Detect format based on data structure:
     // - If data has Facility property: Multiple individual facilities selected → use Indicator+Facility columns
     // - If data has NO Facility property: All facilities aggregated → use Facility header + Indicator column only
@@ -123,9 +222,9 @@ export class ActionsGraphComponent implements OnChanges {
 
     if (useSimplifiedFormat) {
       // SIMPLIFIED FORMAT - Single indicator with single/all facilities
-      // Get indicator name from payload by OID (not from backend response - it may be truncated)
+      // Get indicator description directly from SmarTrackCompileGINDSummaryGet response
       const firstIndicator = this.rawIndicatorData[0];
-      const indicatorName = this.getIndicatorNameByOID(firstIndicator?.Indicator?.OID) || 'Graph Data';
+      const indicatorName = this.getIndicatorDescriptionFromResponse(firstIndicator) || 'Graph Data';
 
       // Header row: Indicator name (NOT bold)
       csvData.push({ col0: `Indicator: ${indicatorName}` });
@@ -167,7 +266,7 @@ export class ActionsGraphComponent implements OnChanges {
       if (isSingleIndicator) {
         // Single indicator, multiple facilities (NOT bold)
         const firstIndicator = this.rawIndicatorData[0];
-        const indicatorName = this.getIndicatorNameByOID(firstIndicator?.Indicator?.OID) || 'Graph Data';
+        const indicatorName = this.getIndicatorDescriptionFromResponse(firstIndicator) || 'Graph Data';
         csvData.push({ col0: `Indicator: ${indicatorName}` });
       } else {
         // Single facility, multiple indicators (NOT bold)
@@ -209,7 +308,7 @@ export class ActionsGraphComponent implements OnChanges {
         const sortedData = yearData.map(item => ({
           name: isSingleIndicator
             ? (item.Facility?.Name || '')
-            : (this.getIndicatorNameByOID(item.Indicator?.OID) || ''),
+            : (this.getIndicatorDescriptionFromResponse(item) || ''),
           item
         })).sort((a, b) => a.name.localeCompare(b.name));
 
@@ -265,7 +364,7 @@ export class ActionsGraphComponent implements OnChanges {
           const groupedData = new Map<string, Map<string, SmarTrackCompileGINDIndicator>>();
 
           yearData.forEach((item) => {
-            const indicatorName = this.getIndicatorNameByOID(item.Indicator?.OID) || '';
+            const indicatorName = this.getIndicatorDescriptionFromResponse(item) || '';
             const facilityName = item.Facility?.Name || '';
 
             if (!groupedData.has(indicatorName)) {
@@ -318,7 +417,7 @@ export class ActionsGraphComponent implements OnChanges {
           // Sort indicators and create rows
           const sortedIndicators = yearData
             .map((item) => ({
-              name: this.getIndicatorNameByOID(item.Indicator?.OID) || '',
+              name: this.getIndicatorDescriptionFromResponse(item) || '',
               item,
             }))
             .sort((a, b) => a.name.localeCompare(b.name));
@@ -413,18 +512,140 @@ export class ActionsGraphComponent implements OnChanges {
   async exportToTextDelimited(): Promise<void> {
     if (!this.rawIndicatorData || this.rawIndicatorData.length === 0) return;
 
+    let textContent = '';
+
+    // CROSSTAB/PROVIDER GRAPH FORMAT
+    if (this.isCrosstabGraph || this.isProviderGraph) {
+      // Line 1: Indicator description (from getIndicatorGraph API)
+      const firstIndicator = this.rawIndicatorData[0];
+      const indicatorOID = firstIndicator?.Indicator?.OID;
+
+      let indicatorDescription = 'Graph Data';
+      if (indicatorOID) {
+        try {
+          const response = await lastValueFrom(
+            this.dashboardServiceApi.getIndicatorGraph(indicatorOID, 'body', true)
+          ) as unknown as IndicatorGraphResponse;
+          indicatorDescription = response?.Name || 'Graph Data';
+        } catch (error) {
+          console.error('Error fetching indicator details:', error);
+          // Fallback to lookup method
+          indicatorDescription = this.getIndicatorDescriptionFromResponse(firstIndicator) || 'Graph Data';
+        }
+      }
+
+      textContent += this.centerString(`Indicator: ${indicatorDescription}`, 120) + '\n';
+
+      // Line 2: Facility name
+      if (this.graphSecondaryTitle) {
+        textContent += this.centerString(`Facility: ${this.graphSecondaryTitle}`, 120) + '\n';
+      }
+
+      // Line 3: Crosstab/Provider info
+      if (this.graphTertiaryTitle) {
+        const label = this.isCrosstabGraph ? 'Crosstab:' : 'Provider:';
+        // Trim everything after " - " (e.g., "RISK-EVENT TYPES - Ancillary..." -> "RISK-EVENT TYPES")
+        const trimmedTitle = this.graphTertiaryTitle.split(' - ')[0];
+        textContent += this.centerString(`${label} ${trimmedTitle}`, 120) + '\n\n\n';
+      }
+
+      // Process each year's data separately with proper column width and splitting
+      this.rawIndicatorData.forEach((indicatorData) => {
+        // Get all labels
+        const allLabels: string[] = [];
+        indicatorData.Labels.forEach(l => allLabels.push(l.Label));
+
+        // Split labels into chunks based on actual cumulative width
+        const maxLineWidth = 160;
+        const labelChunks: Array<{ labels: string[]; startIndex: number }> = [];
+        let currentChunk: string[] = [];
+        let currentWidth = 0;
+        let startIndex = 0;
+
+        allLabels.forEach((label, index) => {
+          const labelWidth = Math.max(10, label.length + 1);
+
+          if (currentWidth + labelWidth > maxLineWidth && currentChunk.length > 0) {
+            // Save current chunk and start new one
+            labelChunks.push({
+              labels: currentChunk,
+              startIndex
+            });
+            currentChunk = [label];
+            currentWidth = labelWidth;
+            startIndex = index;
+          } else {
+            currentChunk.push(label);
+            currentWidth += labelWidth;
+          }
+        });
+
+        // Add the last chunk
+        if (currentChunk.length > 0) {
+          labelChunks.push({
+            labels: currentChunk,
+            startIndex
+          });
+        }
+
+        // Output each table chunk
+        labelChunks.forEach((chunk, chunkIndex) => {
+          if (chunkIndex > 0) textContent += '\n';
+
+          // Header row with center-aligned labels
+          let headerRow = '';
+          chunk.labels.forEach((label) => {
+            const columnWidth = Math.max(10, label.length + 1);
+            headerRow += this.centerString(label, columnWidth);
+          });
+          textContent += headerRow + '\n';
+
+          // Value row with center-aligned values
+          let valueRow = '';
+          for (let i = 0; i < chunk.labels.length; i++) {
+            const valueIndex = chunk.startIndex + i;
+            const value = indicatorData.Values[valueIndex]?.Value || '0';
+            const columnWidth = Math.max(10, chunk.labels[i].length + 1);
+            valueRow += this.centerString(value, columnWidth);
+          }
+          textContent += valueRow + '\n';
+        });
+      });
+
+      // Add notes if present
+      if (this.exportNote) {
+        textContent += `\nNote:\n`;
+        this.wordWrap(this.exportNote, 75).forEach((line: string) => {
+          textContent += line + '\n';
+        });
+      }
+
+      // Create and download the text file using Utilities
+      const filename = `Book${ActionsGraphComponent.getNextBookNumber()}.txt`;
+      const result = await Utilities.exportTextDelimitedFile(textContent, filename);
+
+      // Only show success message if file was actually saved (not cancelled)
+      if (result.success && result.filename) {
+        this.toastService.genericToast(
+          'Download complete',
+          `${result.filename} was downloaded successfully.`,
+          'success'
+        );
+      }
+      return;
+    }
+
+    // STANDARD GRAPH FORMAT (existing logic)
     // Detect format based on data structure
     const hasMultipleFacilities = this.rawIndicatorData[0]?.Facility !== undefined;
     const isSingleIndicator = this.indicators?.length === 1;
     const isSingleFacility = this.facilities?.length === 1 && !this.shouldAggregate;
     const isAllFacilities = this.shouldAggregate || this.facilities?.length === 0;
 
-    let textContent = '';
-
     // CASE 1: Single indicator + All facilities
     if (isSingleIndicator && isAllFacilities) {
       const firstIndicator = this.rawIndicatorData[0];
-      const indicatorName = this.getIndicatorNameByOID(firstIndicator?.Indicator?.OID) || 'Graph Data';
+      const indicatorName = this.getIndicatorDescriptionFromResponse(firstIndicator) || 'Graph Data';
 
       // Center the title and subtitle
       textContent += this.centerString('Graph Data', 120) + '\n';
@@ -501,7 +722,7 @@ export class ActionsGraphComponent implements OnChanges {
       // Collect all data across all years into a flat structure
       const allIndicatorData = new Map<string, SmarTrackCompileGINDIndicator>();
       this.rawIndicatorData.forEach((item) => {
-        const indicatorName = this.getIndicatorNameByOID(item.Indicator?.OID) || '';
+        const indicatorName = this.getIndicatorDescriptionFromResponse(item) || '';
         if (!allIndicatorData.has(indicatorName)) {
           allIndicatorData.set(indicatorName, item);
         }
@@ -517,7 +738,7 @@ export class ActionsGraphComponent implements OnChanges {
       // Calculate column widths dynamically for each label
       // Calculate maxIndicatorWidth based on longest indicator name in data (min 50, max 70)
       const maxIndicatorNameLength = Math.max(...this.rawIndicatorData.map(item =>
-        (this.getIndicatorNameByOID(item.Indicator?.OID) || '').length
+        (this.getIndicatorDescriptionFromResponse(item) || '').length
       ));
       const maxIndicatorWidth = Math.max(50, Math.min(70, maxIndicatorNameLength + 2));
       const maxLineWidth = 160;
@@ -625,7 +846,7 @@ export class ActionsGraphComponent implements OnChanges {
         // Sort data
         const sortedData = yearData
           .map((item) => ({
-            name: this.getIndicatorNameByOID(item.Indicator?.OID) || '',
+            name: this.getIndicatorDescriptionFromResponse(item) || '',
             item,
           }))
           .sort((a, b) => a.name.localeCompare(b.name));
@@ -633,7 +854,7 @@ export class ActionsGraphComponent implements OnChanges {
         // Calculate column widths dynamically for each label
         // Calculate maxIndicatorWidth based on longest indicator name in data (min 50, max 70)
         const maxIndicatorNameLength = Math.max(...yearData.map(item =>
-          (this.getIndicatorNameByOID(item.Indicator?.OID) || '').length
+          (this.getIndicatorDescriptionFromResponse(item) || '').length
         ));
         const maxIndicatorWidth = Math.max(50, Math.min(70, maxIndicatorNameLength + 2));
         const maxLineWidth = 160;
@@ -713,7 +934,7 @@ export class ActionsGraphComponent implements OnChanges {
       // Calculate column widths dynamically for each label
       // Calculate maxIndicatorWidth based on longest indicator name in data (min 50, max 70)
       const maxIndicatorNameLength = Math.max(...this.rawIndicatorData.map(item =>
-        (this.getIndicatorNameByOID(item.Indicator?.OID) || '').length
+        (this.getIndicatorDescriptionFromResponse(item) || '').length
       ));
       const maxIndicatorWidth = Math.max(50, Math.min(70, maxIndicatorNameLength + 2));
       // Calculate maxFacilityWidth based on longest facility name in data (min 25, max 50)
@@ -760,7 +981,7 @@ export class ActionsGraphComponent implements OnChanges {
       // Group all data by indicator and facility
       const groupedData = new Map<string, Map<string, SmarTrackCompileGINDIndicator[]>>();
       this.rawIndicatorData.forEach((item) => {
-        const indicatorName = this.getIndicatorNameByOID(item.Indicator?.OID) || '';
+        const indicatorName = this.getIndicatorDescriptionFromResponse(item) || '';
         const facilityName = item.Facility?.Name || '';
 
         if (!groupedData.has(indicatorName)) {
@@ -816,7 +1037,7 @@ export class ActionsGraphComponent implements OnChanges {
     // CASE 5: Single indicator + Multiple selected facilities (not aggregated)
     else if (isSingleIndicator && hasMultipleFacilities && this.facilities?.length > 1) {
       const firstIndicator = this.rawIndicatorData[0];
-      const indicatorName = this.getIndicatorNameByOID(firstIndicator?.Indicator?.OID) || 'Graph Data';
+      const indicatorName = this.getIndicatorDescriptionFromResponse(firstIndicator) || 'Graph Data';
 
       // Center title and indicator name
       textContent += this.centerString('Graph Data', 120) + '\n';
@@ -931,7 +1152,7 @@ export class ActionsGraphComponent implements OnChanges {
     // CASE 6: Single indicator + Single facility
     else if (isSingleIndicator && isSingleFacility) {
       const firstIndicator = this.rawIndicatorData[0];
-      const indicatorName = this.getIndicatorNameByOID(firstIndicator?.Indicator?.OID) || 'Graph Data';
+      const indicatorName = this.getIndicatorDescriptionFromResponse(firstIndicator) || 'Graph Data';
       const facilityName = this.facilities?.[0]?.Name || 'Facility';
 
       // Center the title and subtitle
