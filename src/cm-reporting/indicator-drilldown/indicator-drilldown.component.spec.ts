@@ -505,69 +505,6 @@ describe('IndicatorDrilldownComponent', () => {
     });
   });
 
-  describe('isValidEncounter', () => {
-    it('should return true when encounter has both EncounterLFN and PatientLFN', () => {
-      const encounter: SmarTrackCompileEncounterItem = {
-        EncounterLFN: 123,
-        PatientLFN: 456,
-        DisplayData: [],
-      };
-      expect((component as any).isValidEncounter(encounter)).toBe(true);
-    });
-
-    it('should return false when encounter missing EncounterLFN', () => {
-      const encounter: SmarTrackCompileEncounterItem = {
-        PatientLFN: 456,
-        DisplayData: [],
-      } as any;
-      expect((component as any).isValidEncounter(encounter)).toBe(false);
-    });
-
-    it('should return false when encounter missing PatientLFN', () => {
-      const encounter: SmarTrackCompileEncounterItem = {
-        EncounterLFN: 123,
-        DisplayData: [],
-      } as any;
-      expect((component as any).isValidEncounter(encounter)).toBe(false);
-    });
-
-    it('should return false when encounter is null', () => {
-      expect((component as any).isValidEncounter(null)).toBe(false);
-    });
-  });
-
-  describe('hasAvailableModules', () => {
-    beforeEach(() => {
-      component.allowedModules.set('CI,CM');
-    });
-
-    it('should return true when encounter is valid and modules are available', () => {
-      const encounter: SmarTrackCompileEncounterItem = {
-        EncounterLFN: 123,
-        PatientLFN: 456,
-        DisplayData: [],
-      };
-      expect(component.hasAvailableModules(encounter)).toBe(true);
-    });
-
-    it('should return false when encounter is invalid', () => {
-      const encounter: SmarTrackCompileEncounterItem = {
-        EncounterLFN: 123,
-        DisplayData: [],
-      } as any;
-      expect(component.hasAvailableModules(encounter)).toBe(false);
-    });
-
-    it('should return false when no modules are available', () => {
-      component.allowedModules.set('');
-      const encounter: SmarTrackCompileEncounterItem = {
-        EncounterLFN: 123,
-        PatientLFN: 456,
-        DisplayData: [],
-      };
-      expect(component.hasAvailableModules(encounter)).toBe(false);
-    });
-  });
 
 
 
@@ -779,13 +716,6 @@ describe('IndicatorDrilldownComponent', () => {
       component.payload = {};
       (component as any).loadEncountersIfAvailable();
       expect(spinnerServiceMock.hide).toHaveBeenCalled();
-    });
-  });
-
-  describe('onOpenNonPatient', () => {
-    it('should show not implemented toast', () => {
-      component.onOpenNonPatient();
-      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Non-patient navigation not yet implemented', '', 'warning');
     });
   });
 

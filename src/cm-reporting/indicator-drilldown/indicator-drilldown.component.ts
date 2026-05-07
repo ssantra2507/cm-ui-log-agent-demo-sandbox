@@ -312,18 +312,6 @@ export class IndicatorDrilldownComponent
     this.openModule(this.availableModulesCache()[0], encounter);
   }
 
-  onOpenNonPatient(): void {
-    this.toastService.genericToast('Non-patient navigation not yet implemented', '', 'warning');
-  }
-
-  hasAvailableModules(encounter: SmarTrackCompileEncounterItem): boolean {
-    return this.isValidEncounter(encounter) && this.availableModulesCache().length > 0;
-  }
-
-  private isValidEncounter(encounter: SmarTrackCompileEncounterItem): boolean {
-    return !!(encounter?.EncounterLFN && encounter?.PatientLFN);
-  }
-
   private openModule(cmFunction: CMFunction, encounter: SmarTrackCompileEncounterItem): void {
     const encounterOID = encounter.EncounterLFN;
     const patientOID = encounter.PatientLFN;

@@ -96,12 +96,12 @@
             }
             <td>
               <sympl-tertiary-button
-                [disabled]="!hasAvailableModules(encounter)"
+                [disabled]="!(encounter?.EncounterLFN && encounter?.PatientLFN && availableModulesCache().length > 0)"
                 text="Open"
                 size="xs"
                 icon="si-chevron-right"
                 icon-position="right"
-                (click)="hasAvailableModules(encounter) && onOpenEncounter(encounter)"
+                (click)="onOpenEncounter(encounter)"
               ></sympl-tertiary-button>
             </td>
           </tr>
