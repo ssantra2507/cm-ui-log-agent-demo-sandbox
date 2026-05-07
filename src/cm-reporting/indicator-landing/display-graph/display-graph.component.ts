@@ -973,7 +973,7 @@ export class DisplayGraphComponent
           const profileType = ddi.ProfileType || 'Total';
           const dates = `${(ddi.StartDate || '').replace(/\//g, '')}-${(ddi.EndDate || '').replace(/\//g, '')}`;
           const crossTabOID = ddi.EncCrossTab?.CrossTabVar?.OID || ddi.EncCrossTab?.CrossTabDict?.OID || 0;
-          const drilldownContext = { facilityName };
+          const drilldownContext = { facilityName, source : 'graph' };
 
           this.router.navigate(
             [`/reporting/indicator-drilldown/${this.functionCode}/${indicatorOID}/${profileType}/${dates}/${crossTabOID}`],
@@ -997,18 +997,16 @@ export class DisplayGraphComponent
     const valueField: string = point.series?.getValueFields?.()?.[0] || '';
     const { indicatorOID } = this.parseValueField(valueField);
 
-    // Look up indicator name from rawIndicatorData or options
-    const indicatorMatch = this.rawIndicatorData?.find((d) => d.Indicator?.OID === indicatorOID);
-    const indicatorName = indicatorMatch?.Indicator?.Name || this.options?.Indicators?.[0]?.Name || '';
-    const indicatorCode = indicatorMatch?.Indicator?.Code || this.options?.Indicators?.[0]?.Code || '';
+    // Look up clean indicator name from options (graphPayload.Indicators has un-appended names)
+    const optionsMatch = this.options?.Indicators?.find((ind) => ind.OID === indicatorOID);
+    const indicatorName = optionsMatch?.Name || this.options?.Indicators?.[0]?.Name || '';
+    const indicatorCode = optionsMatch?.Code || this.options?.Indicators?.[0]?.Code || '';
 
-    // Parse series name: "TAT - SD # 1427371 - C-ENC PROCEDURES SPECIALTY GROUP (All Facilities) -- 2019"
-    // Extract: indicator display name (before parentheses), facility (inside parentheses), year (after --)
+    // Parse series name to extract facility and year
     const seriesName: string = point.series?.name || '';
-    const seriesIndicatorName = seriesName.replace(/\s*\(.*?\)\s*/, '').replace(/\s*--\s*\d{4}$/, '').trim() || indicatorName;
     const facilityMatch = seriesName.match(/\(([^)]+)\)/);
-    const facilityName = facilityMatch ? facilityMatch[1] : 'All Facilities';
-    const yearMatch = seriesName.match(/--\s*(\d{4})/);
+    const facilityName = facilityMatch ? facilityMatch[1] : '';
+    const yearMatch = seriesName.match(/(\d{4})\s*$/);
     const seriesYear = yearMatch ? parseInt(yearMatch[1], 10) : 0;
 
     // Derive start/end dates from the point argument (x-axis label) and graph payload dates
@@ -1017,7 +1015,7 @@ export class DisplayGraphComponent
 
     return {
       ddi: {
-        EncIndicator: { OID: indicatorOID, Name: seriesIndicatorName, Code: indicatorCode },
+        EncIndicator: { OID: indicatorOID, Name: indicatorName, Code: indicatorCode },
         StartDate: startDate,
         EndDate: endDate,
         ProfileType: SmarTrackCompileProfileType.Total,

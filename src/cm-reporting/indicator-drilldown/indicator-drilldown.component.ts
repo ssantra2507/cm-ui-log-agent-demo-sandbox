@@ -224,6 +224,7 @@ export class IndicatorDrilldownComponent
     this.currentPage.set(1);
     this.sortField.set('');
     this.sortOrder.set(1);
+    this.loadPageData();
   }
 
   private autoSelectTab(): void {
