@@ -212,13 +212,8 @@
                 text="Edit Title"
                 (click)="openEditTitleModel()"
               ></sympl-icon-button>
-              <sympl-icon-button
-                class="side-btn-graph"
-                icon="si-text"
-                text="Edit Legends"
-                [disabled]="isPieChart || isPolarChart"
-                (click)="openEditLegendsModal()"
-              ></sympl-icon-button>
+              <!-- Edit Legends button hidden - legends popup accessible via "Show more" link below chart -->
+
             </div>
 
             <!-- CONTENT -->
@@ -323,6 +318,7 @@
                     [visible]="includeLegendToggle"
                     [customizeItems]="customizeLegendItems"
                     [columnCount]="4"
+                    [rowCount]="2"
                   >
                   </dxo-legend>
                   <dxo-export [enabled]="false"></dxo-export>
@@ -396,6 +392,15 @@
                   <dxo-legend [visible]="false"></dxo-legend>
                   <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
                 </dx-polar-chart>
+                }
+                @if (hasOverflowLegends && includeLegendToggle) {
+                <div class="show-more-legends">
+                  <sympl-tertiary-button
+                    text="Show more ({{ hiddenLegendCount }})"
+                    (click)="openEditLegendsModal()"
+                    class="action-btn"
+                  ></sympl-tertiary-button>
+                </div>
                 }
               </div>
               @if (exportNote) {
