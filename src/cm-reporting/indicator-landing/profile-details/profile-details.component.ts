@@ -370,7 +370,7 @@ export class ProfileDetailsComponent
 
         // Merge all batch results
         let totalIndicatorsAdded = 0;
-        batchResults.forEach((batchData, index) => {
+        batchResults.forEach((batchData) => {
           if (batchData?.Indicators?.length) {
             initialResults.IndicatorResults.Indicators.push(...batchData.Indicators);
             totalIndicatorsAdded += batchData.Indicators.length;
