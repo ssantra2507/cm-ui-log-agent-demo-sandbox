@@ -597,6 +597,10 @@ export class ProfileDetailsComponent
         return cmp * order;
       });
 
+      for (const group of groups) {
+        this.sortCrossTabChildren(group.rows, field, order);
+      }
+
       sorted = groups.flatMap((g) => g.rows);
     }
 
@@ -662,6 +666,7 @@ export class ProfileDetailsComponent
       }
 
       for (const fg of facilityGroups) {
+        this.sortCrossTabChildren(fg.rows, 'indicator', order);
         result.push(...fg.rows);
       }
 
@@ -708,6 +713,37 @@ export class ProfileDetailsComponent
     }
 
     return groups;
+  }
+
+  private sortCrossTabChildren(rows: ProfileTableRow[], field: string, order: number): void {
+    let i = 0;
+    while (i < rows.length) {
+      if (rows[i].isCrossTabChild || rows[i].isSpacer || rows[i].isSubHeading) {
+        i++;
+        continue;
+      }
+      const childStart = i + 1;
+      let childEnd = childStart;
+      while (childEnd < rows.length && rows[childEnd].isCrossTabChild) {
+        childEnd++;
+      }
+      const count = childEnd - childStart;
+      if (count > 1) {
+        const children = rows.slice(childStart, childEnd);
+        children.sort((a, b) => {
+          const valA = field === 'indicator' ? a.indicator : a.values[field] || '';
+          const valB = field === 'indicator' ? b.indicator : b.values[field] || '';
+          const numA = Number(valA);
+          const numB = Number(valB);
+          const cmp = !isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '' ? numA - numB : valA.localeCompare(valB);
+          return cmp * order;
+        });
+        for (let j = 0; j < count; j++) {
+          rows[childStart + j] = children[j];
+        }
+      }
+      i = childEnd;
+    }
   }
 
   onCellClick(rowIndex: number, colLabel: string): void {
