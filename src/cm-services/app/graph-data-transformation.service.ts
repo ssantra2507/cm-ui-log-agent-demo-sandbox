@@ -134,17 +134,24 @@ export class GraphDataTransformationService {
               data.set(xAxisKey, record);
             }
 
-            const seriesOid =
-              shouldAggregate || !indicatorData.Facility
-                ? this.getSeriesOidAggregated(indicatorData.Indicator, fiscalYearStart)
-                : this.getSeriesOidWithYear(indicatorData.Indicator, indicatorData.Facility, fiscalYearStart);
+            // When both "All Facilities" and specific facilities are selected:
+            // - Items WITH Facility → use facility-specific series
+            // - Items WITHOUT Facility → use aggregated series (for "All Facilities")
+            // Never aggregate when we have mixed data (items with and without Facility)
+            const hasSpecificFacility = !!indicatorData.Facility;
+            const seriesOid = hasSpecificFacility
+              ? this.getSeriesOidWithYear(indicatorData.Indicator, indicatorData.Facility, fiscalYearStart)
+              : this.getSeriesOidAggregated(indicatorData.Indicator, fiscalYearStart);
 
             const numericValue = parseFloat(v.Value) || 0;
 
-            if (shouldAggregate) {
+            // Only aggregate if shouldAggregate is true AND item doesn't have specific facility
+            // This handles the case where ONLY "All Facilities" is selected with no individual facilities
+            if (shouldAggregate && !hasSpecificFacility) {
               const previousValue = record[seriesOid] || 0;
               record[seriesOid] = previousValue + numericValue;
             } else {
+              // For items with specific facility OR when not aggregating, just set the value
               record[seriesOid] = numericValue;
             }
           } else {
@@ -154,17 +161,24 @@ export class GraphDataTransformationService {
               data.set(fullLabel, record);
             }
 
-            const seriesOid =
-              shouldAggregate || !indicatorData.Facility
-                ? this.getSeriesOidAggregated(indicatorData.Indicator, '')
-                : this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
+            // When both "All Facilities" and specific facilities are selected:
+            // - Items WITH Facility → use facility-specific series
+            // - Items WITHOUT Facility → use aggregated series (for "All Facilities")
+            // Never aggregate when we have mixed data (items with and without Facility)
+            const hasSpecificFacility = !!indicatorData.Facility;
+            const seriesOid = hasSpecificFacility
+              ? this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility)
+              : this.getSeriesOidAggregated(indicatorData.Indicator, '');
 
             const numericValue = parseFloat(v.Value) || 0;
 
-            if (shouldAggregate) {
+            // Only aggregate if shouldAggregate is true AND item doesn't have specific facility
+            // This handles the case where ONLY "All Facilities" is selected with no individual facilities
+            if (shouldAggregate && !hasSpecificFacility) {
               const previousValue = record[seriesOid] || 0;
               record[seriesOid] = previousValue + numericValue;
             } else {
+              // For items with specific facility OR when not aggregating, just set the value
               record[seriesOid] = numericValue;
             }
           }

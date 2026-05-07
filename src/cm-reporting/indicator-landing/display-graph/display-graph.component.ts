@@ -121,6 +121,7 @@ export class DisplayGraphComponent
   protected readonly MAX_LEGENDS_DISPLAY = 8;
   protected isCrosstabGraph: boolean = false;
   protected isProviderGraph: boolean = false;
+  protected showMoreLegendsButton = signal(false);
 
   /** Graph metadata displayed in the details popup modal */
   protected graphStartMonth: string = '';
@@ -765,7 +766,7 @@ export class DisplayGraphComponent
 
         let facilityName = 'All Facilities';
         if (indicatorOID && this.rawIndicatorData && this.rawIndicatorData.length > 0) {
-          const apiIndicator = this.rawIndicatorData.find(data => data.Indicator?.OID === indicatorOID);
+          const apiIndicator = this.rawIndicatorData.find((data) => data.Indicator?.OID === indicatorOID);
           const fullIndicatorName = apiIndicator?.Indicator?.Name || '';
           const match = fullIndicatorName.match(/\(([^)]+)\)$/); // Extract text in last parentheses
           if (match) {
@@ -1117,6 +1118,9 @@ export class DisplayGraphComponent
     this.extractColorsFromChart();
     this.axisConfigService.applyAxisTextDecoration(this.elementRef, this.valueAxisData, this.timeLineAxisData);
 
+    // Check if we need to show the "Show More" button for legends
+    this.updateShowMoreLegendsButton();
+
     if (this.isCrosstabGraph || this.isProviderGraph) {
       return;
     }
@@ -1405,6 +1409,26 @@ export class DisplayGraphComponent
   }
 
   public get facilities(): DictTerm[] {
+    // When both "All Facilities" and specific facilities are selected,
+    // extract only the specific facilities from the API response (not the aggregated ones)
+    if (this.rawIndicatorData && this.rawIndicatorData.length > 0) {
+      const facilitiesFromApi: DictTerm[] = [];
+      const seenOIDs = new Set<number>();
+
+      this.rawIndicatorData.forEach((data) => {
+        if (data.Facility && data.Facility.OID && !seenOIDs.has(data.Facility.OID)) {
+          seenOIDs.add(data.Facility.OID);
+          facilitiesFromApi.push(data.Facility);
+        }
+      });
+
+      // If we found facilities with specific OIDs, use those
+      if (facilitiesFromApi.length > 0) {
+        return facilitiesFromApi;
+      }
+    }
+
+    // Fallback to payload facilities
     return this.options?.Facilities?.Facilities || [];
   }
 
@@ -1428,10 +1452,20 @@ export class DisplayGraphComponent
 
   /**
    * Check if we should aggregate facility data (when ALL facilities checkbox is explicitly selected)
+   * When both allFacilitiesSelected AND specific facilities are selected, we still pass true
+   * so that items WITHOUT Facility get aggregated, while items WITH Facility remain separate
    */
   public get shouldAggregate(): boolean {
     const hasFacilities = this.facilities && this.facilities.length > 0;
     return this.options?.allFacilitiesSelected === true || !hasFacilities;
+  }
+
+  /**
+   * Check if we have mixed data (both "All Facilities" aggregated AND specific facilities)
+   * This happens when allFacilitiesSelected=true AND we have specific facilities selected
+   */
+  public get hasMixedFacilityData(): boolean {
+    return this.options?.allFacilitiesSelected === true && this.facilities && this.facilities.length > 0;
   }
 
   public getSeriesOidWithYear(indicator: DictTerm, facility: DictTerm, year: string): string {
@@ -1582,6 +1616,42 @@ export class DisplayGraphComponent
   @HostListener('window:resize')
   onResize() {
     this.chartMargin = { left: 10, right: 10, top: 10, bottom: 10 };
+    this.updateShowMoreLegendsButton();
+  }
+
+  /**
+   * Check if we should show the "Show More" button for legends
+   * Button shows when there are more than MAX_LEGENDS_DISPLAY series
+   */
+  private updateShowMoreLegendsButton(): void {
+    if (!this.includeLegendToggle || this.isPieChart || this.isPolarChart) {
+      this.showMoreLegendsButton.set(false);
+      return;
+    }
+
+    // Count total number of series (indicators * facilities * years)
+    let totalSeries = 0;
+
+    if (this.hasMixedFacilityData) {
+      // Mixed mode: aggregated + individual facilities
+      const yearCount = this.graphYears?.length || 1;
+      const indicatorCount = this.indicators?.length || 0;
+      const facilityCount = this.facilities?.length || 0;
+      totalSeries = indicatorCount * yearCount * (1 + facilityCount); // +1 for aggregated "All Facilities"
+    } else if (this.shouldAggregate) {
+      // Aggregated mode: one series per indicator/year
+      const yearCount = this.graphYears?.length || 1;
+      const indicatorCount = this.indicators?.length || 0;
+      totalSeries = indicatorCount * yearCount;
+    } else {
+      // Non-aggregated mode: one series per indicator/facility/year
+      const yearCount = this.graphYears?.length || 1;
+      const indicatorCount = this.indicators?.length || 0;
+      const facilityCount = this.facilities?.length || 0;
+      totalSeries = indicatorCount * facilityCount * yearCount;
+    }
+
+    this.showMoreLegendsButton.set(totalSeries > this.MAX_LEGENDS_DISPLAY);
   }
 
   public loadHelpDocument(): void {

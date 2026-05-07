@@ -536,7 +536,10 @@ export class IndicatorLandingComponent
         ),
         facilities: this.fb.array(
           [this.emptyDictEntry],
-          [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]
+          [
+            this.conditionalFacilityValidator('facility'),
+            this.customValidators?.noDuplicateValidator('facility'),
+          ]
         ),
       },
       {
@@ -725,6 +728,34 @@ export class IndicatorLandingComponent
           this.toastService.genericToast('Error', 'Failed to load profile data.', 'error');
         },
       });
+  }
+
+  /**
+   * Conditional validator for GraphTab facilities that allows empty array when "All Facilities" is checked
+   */
+  conditionalFacilityValidator(dictKey: string) {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const parentForm = control.parent;
+
+      // Check if "All Facilities" checkbox is checked
+      const selectAllChecked = parentForm?.get('selectAllFacilitiesCheckBox')?.value === true;
+
+      // If "All Facilities" is checked, validation passes regardless of facilities array
+      if (selectAllChecked) {
+        return null;
+      }
+
+      // Otherwise, require at least one facility
+      const value = control.value;
+
+      if (!Array.isArray(value)) {
+        return { required: true };
+      }
+
+      const hasValidEntry = value.some((item) => item?.[dictKey]?.OID);
+
+      return hasValidEntry ? null : { required: true };
+    };
   }
 
   dictionaryRequiredValidator(dictKey: string) {
@@ -949,9 +980,11 @@ export class IndicatorLandingComponent
      * If user forcefully select all acility checkbbox then no need to disable the dropdown,
      * user can select the facility from dropdown if they want to, so we are not disabling the dropdown in this case.
      * If disabling based on profile type and select all facility checkbox is checked then  we should  disable the dropdown because user can't select the facility from dropdown if they want to.
+     * For GraphTab facility: Never disable when "Select all" is checked - allow both allFacilities AND specific selections
      */
 
-    this.disableLookupMap[tab][type] = event.enablefacility === true && type === 'facility' ? false : checked;
+    this.disableLookupMap[tab][type] =
+      (event.enablefacility === true || tab === 'GraphTab') && type === 'facility' ? false : checked;
     /** End */
 
     if (!placeholder$) return;
@@ -1278,7 +1311,8 @@ export class IndicatorLandingComponent
     this.submittedIGForm = true;
     graphTab?.markAllAsTouched();
 
-    // When selectAll is checked, temporarily disable facilities so validation skips it
+    // When "All Facilities" is checked, temporarily disable facilities validation
+    // to allow form submission even with empty facilities array
     const selectAllChecked = graphTab?.get('selectAllFacilitiesCheckBox')?.value === true;
     const facilitiesCtrl = graphTab?.get('facilities');
     if (selectAllChecked) {
@@ -1288,12 +1322,14 @@ export class IndicatorLandingComponent
     graphTab?.updateValueAndValidity({ emitEvent: false });
 
     if (graphTab?.invalid) {
+      // Re-enable facilities if validation fails
       if (selectAllChecked) {
         facilitiesCtrl?.enable({ emitEvent: false });
       }
       return;
     }
 
+    // Re-enable facilities after successful validation
     if (selectAllChecked) {
       facilitiesCtrl?.enable({ emitEvent: false });
     }
@@ -1308,29 +1344,13 @@ export class IndicatorLandingComponent
       .filter((r): r is { facility: DictItem } => !!r?.facility?.OID)
       .map((r) => this.mapToDictItem(r.facility));
     /* eslint-disable @typescript-eslint/no-unsafe-return */
-    const facilities$ = graph.selectAllFacilitiesCheckBox
-      ? this.dictionaryService.getDictionary(DictionaryEnum.Facilities, { ...this.addlParams }, false).pipe(
-          map((response) => {
-            if (response.Results?.Dict.length === 0) {
-              this.openMessage(
-                '',
-                'No facilities are assigned to you. Please contact your system administrator',
-                MessageIcon.warning,
-                [{ text: 'Ok', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close }]
-              );
-              return [];
-            }
-            return response.Results.Dict.map((item) => ({
-              OID: item.OID,
-              Code: item.Code,
-              Name: item.Description,
-            }));
-          })
-        )
-      : of(facilitiesSelected);
+    // Always use user-selected facilities, even when "Select all facilities" is checked
+    // The AllFacilities flag will be set in the payload separately
+    const facilities$ = of(facilitiesSelected);
 
     facilities$.subscribe((facilities) => {
-      if (!facilities || facilities.length === 0) {
+      // Allow proceeding if either "All Facilities" is checked OR individual facilities are selected
+      if ((!facilities || facilities.length === 0) && !graph.selectAllFacilitiesCheckBox) {
         return;
       }
 
@@ -1347,14 +1367,10 @@ export class IndicatorLandingComponent
 
       const buildPayload = {
         Indicators: indicators,
-        Facilities: graph.selectAllFacilitiesCheckBox
-          ? {
-              AllFacilities: true,
-            }
-          : {
-              AllFacilities: false,
-              Facilities: facilities,
-            },
+        Facilities: {
+          AllFacilities: graph.selectAllFacilitiesCheckBox || false,
+          Facilities: facilities,
+        },
         Trend: graph.trend,
         ByFiscalYear: graph.referenceByFiscalYear,
         CurrentTypeOID: 0,
