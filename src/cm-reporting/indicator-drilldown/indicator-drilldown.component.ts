@@ -157,7 +157,18 @@ export class IndicatorDrilldownComponent
     if (!allowedFunctions?.trim()) {
       return [];
     }
-    const modules = this.getAvailableModulesForEncounter(allowedFunctions);
+
+    const modules: CMFunction[] = [];
+    const functionCodes = allowedFunctions.split(',').map((f) => f.trim());
+
+    for (const code of functionCodes) {
+      const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(code as MidasFunctions);
+      if (func && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(code as MidasFunctions, true, true)) {
+        modules.push(func);
+      }
+      this.addRelatedModules(code as MidasFunctions, modules);
+    }
+
     return this.deduplicateEntryInquiry(modules);
   });
 
@@ -299,18 +310,11 @@ export class IndicatorDrilldownComponent
   }
 
   onOpenEncounter(encounter: SmarTrackCompileEncounterItem): void {
-    if (!this.isValidEncounter(encounter)) {
-      this.toastService.genericToast('Invalid encounter data', '', 'warning');
-      return;
-    }
+    this.openModule(this.availableModulesCache()[0], encounter);
+  }
 
-    const modules = this.availableModulesCache();
-    if (modules.length === 0) {
-      this.toastService.genericToast('No modules available', '', 'warning');
-      return;
-    }
-
-    this.openModule(modules[0], encounter);
+  onOpenNonPatient(): void {
+    this.toastService.genericToast('Non-patient navigation not yet implemented', '', 'warning');
   }
 
   hasAvailableModules(encounter: SmarTrackCompileEncounterItem): boolean {
@@ -319,34 +323,6 @@ export class IndicatorDrilldownComponent
 
   private isValidEncounter(encounter: SmarTrackCompileEncounterItem): boolean {
     return !!(encounter?.EncounterLFN && encounter?.PatientLFN);
-  }
-
-  onOpenNonPatient(): void {
-    // TODO: Navigate to non-patient detail
-    this.toastService.genericToast('Non-patient navigation not yet implemented', '', 'warning');
-  }
-
-  private getAvailableModulesForEncounter(allowedFunctions: string): CMFunction[] {
-    if (!allowedFunctions?.trim()) {
-      return [];
-    }
-
-    const modules: CMFunction[] = [];
-    const functionCodes = allowedFunctions.split(',').map((f) => f.trim());
-
-    for (const code of functionCodes) {
-      this.addModuleIfAuthorized(code as MidasFunctions, modules);
-      this.addRelatedModules(code as MidasFunctions, modules);
-    }
-
-    return modules;
-  }
-
-  private addModuleIfAuthorized(code: MidasFunctions, modules: CMFunction[]): void {
-    const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(code);
-    if (func && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(code, true, true)) {
-      modules.push(func);
-    }
   }
 
   private addRelatedModules(code: MidasFunctions, modules: CMFunction[]): void {
@@ -360,7 +336,10 @@ export class IndicatorDrilldownComponent
   private addInquiryModule(entryCode: MidasFunctions, modules: CMFunction[]): void {
     const inquiryCode = this.authenticationService.cmFunctions.getViewFromEdit(entryCode);
     if (inquiryCode) {
-      this.addModuleIfAuthorized(inquiryCode, modules);
+      const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(inquiryCode);
+      if (func && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode, true, true)) {
+        modules.push(func);
+      }
     }
   }
 
@@ -368,7 +347,12 @@ export class IndicatorDrilldownComponent
     const entryCode = this.authenticationService.cmFunctions.getEditFromView(inquiryCode);
     if (entryCode) {
       const entryCodes = entryCode.split(',');
-      entryCodes.forEach((eCode) => this.addModuleIfAuthorized(eCode as MidasFunctions, modules));
+      entryCodes.forEach((eCode) => {
+        const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(eCode as MidasFunctions);
+        if (func && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(eCode as MidasFunctions, true, true)) {
+          modules.push(func);
+        }
+      });
     }
   }
 
