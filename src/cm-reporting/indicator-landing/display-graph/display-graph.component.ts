@@ -118,7 +118,9 @@ export class DisplayGraphComponent
   protected includeLegendToggle: boolean = false;
   protected showAxesDropdown = signal(false);
   protected showCrossTabSidebar = signal(false);
-  protected readonly MAX_LEGENDS_DISPLAY = 8;
+  protected hiddenLegendCount = 0;
+  private readonly LEGEND_COLUMNS = 4;
+  private readonly LEGEND_ROWS = 2;
   protected isCrosstabGraph: boolean = false;
   protected isProviderGraph: boolean = false;
 
@@ -972,7 +974,7 @@ export class DisplayGraphComponent
         const profileType = ddi.ProfileType || 'Total';
         const dates = `${(ddi.StartDate || '').replace(/\//g, '')}-${(ddi.EndDate || '').replace(/\//g, '')}`;
         const crossTabOID = ddi.EncCrossTab?.CrossTabVar?.OID || ddi.EncCrossTab?.CrossTabDict?.OID || 0;
-        const drilldownContext = { facilityName, source: 'graph' };
+        const drilldownContext = { facilityName, trend: this.options?.Trend || '', source: 'graph' };
 
         this.router.navigate(
           [`/reporting/indicator-drilldown/${this.functionCode}/${indicatorOID}/${profileType}/${dates}/${crossTabOID}`],
@@ -1115,6 +1117,7 @@ export class DisplayGraphComponent
       this.spinner.hide();
     }
     this.extractColorsFromChart();
+    this.cdr.detectChanges();
     this.axisConfigService.applyAxisTextDecoration(this.elementRef, this.valueAxisData, this.timeLineAxisData);
 
     if (this.isCrosstabGraph || this.isProviderGraph) {
@@ -1572,10 +1575,22 @@ export class DisplayGraphComponent
     this.saveDataToSessionStorage();
   }
 
+  protected hasOverflowLegends = false;
+
   customizeLegendItems = (items: { text: string; visible: boolean }[]) => {
     if (!this.includeLegendToggle) {
+      this.hasOverflowLegends = false;
+      this.hiddenLegendCount = 0;
       return [];
     }
+    const maxVisible = this.LEGEND_COLUMNS * this.LEGEND_ROWS;
+    if (items.length > maxVisible) {
+      this.hasOverflowLegends = true;
+      this.hiddenLegendCount = items.length - maxVisible;
+      return items.slice(0, maxVisible);
+    }
+    this.hasOverflowLegends = false;
+    this.hiddenLegendCount = 0;
     return items;
   };
 

@@ -372,7 +372,6 @@ export class ReporTrackService {
             }
         );
     }
-
     /**
      * 
      * 

@@ -49,8 +49,13 @@
       (click)="exportToExcel()"></sympl-tertiary-button>
     <sympl-tertiary-button icon="si-align-left" text="Copy as text" class="mirror-sympl-tools-menu action-bar-divider"
       (click)="copyAsText()"></sympl-tertiary-button>
-    <sympl-tertiary-button icon="si-columns" text="Choose ID Types" class="mirror-sympl-tools-menu"
-      (click)="chooseIdTypes()"></sympl-tertiary-button>
+    <sympl-tertiary-button
+      icon="si-columns"
+      text="Choose ID Types"
+      class="mirror-sympl-tools-menu"
+      [disabled]="isLoadingIdTypes()"
+      (click)="chooseIdTypes()">
+    </sympl-tertiary-button>
   </div>
 
   <!-- Tabs & Grid Content -->
@@ -97,9 +102,14 @@
             <td>{{ encounter.DisplayData?.[col.field]?.DisplayText || '—' }}</td>
             }
             <td>
-              <a class="open-link" (click)="onOpenEncounter(encounter)">
-                Open <sympl-icon name="si-chevron-right" color="info" size="sm"></sympl-icon>
-              </a>
+              <sympl-tertiary-button
+                [disabled]="!(encounter?.EncounterLFN && encounter?.PatientLFN && availableModulesCache().length > 0)"
+                text="Open"
+                size="xs"
+                icon="si-chevron-right"
+                icon-position="right"
+                (click)="onOpenEncounter(encounter)"
+              ></sympl-tertiary-button>
             </td>
           </tr>
         </ng-template>
