@@ -486,6 +486,15 @@
   }
 }
 
+.show-more-legends {
+  display: flex;
+  align-items: center;
+}
+
+.action-btn {
+  flex-shrink: 0;
+}
+
 .export-note-section {
   padding: 0 16px 16px;
 }

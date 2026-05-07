@@ -4,6 +4,7 @@ import {
   SmarTrackCompileEncounterItem,
   SmarTrackCompileLabels,
   SmarTrackCompileNonPatient,
+  DictTerm,
 } from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 
@@ -42,9 +43,11 @@ export interface DrilldownSummary {
 }
 
 export interface DrilldownContext {
-  selectedDropdownLabel: string;
-  defaultService: string;
-  defaultSpecialty: string;
+  selectedDropdownLabel?: string;
+  defaultService?: string;
+  defaultSpecialty?: string;
+  facilityName?: string;
+  trend?: string;
   source?: 'profile' | 'graph';
 }
 
@@ -59,4 +62,8 @@ export interface IndicatorDrilldownStorageEntity extends PillEntity {
   encounterItems?: SmarTrackCompileEncounterItem[];
   encounterLabels?: SmarTrackCompileLabels[];
   nonPatients?: SmarTrackCompileNonPatient[];
+  allowedModules?: string; // AllowFunction from indicator definition
+  showEncountersTab?: boolean;
+  showNonPatientTab?: boolean;
+  selectedIdTypes?: DictTerm[];
 }

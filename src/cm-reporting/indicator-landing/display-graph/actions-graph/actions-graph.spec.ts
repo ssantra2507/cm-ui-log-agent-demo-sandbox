@@ -1,13 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActionsGraphComponent } from './actions-graph';
-import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
+import { SmarTrackCompileGINDIndicator, DictTerm, DashboardService as DashboardServiceAPI } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SimpleChanges } from '@angular/core';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { of, throwError } from 'rxjs';
 
-fdescribe('ActionsGraphComponent', () => {
+describe('ActionsGraphComponent', () => {
   let component: ActionsGraphComponent;
   let fixture: ComponentFixture<ActionsGraphComponent>;
 
@@ -16,6 +17,7 @@ fdescribe('ActionsGraphComponent', () => {
   const mockFacility1: DictTerm = { OID: 10, Name: 'Facility A', Code: 'FA' };
   const mockFacility2: DictTerm = { OID: 20, Name: 'Facility B', Code: 'FB' };
   let mockToastService: jasmine.SpyObj<ToastNotificationService>;
+  let mockDashboardServiceAPI: jasmine.SpyObj<DashboardServiceAPI>;
   let uiControlService: UIControlComponentService;
 
   const mockRawIndicatorData: SmarTrackCompileGINDIndicator[] = [
@@ -35,9 +37,16 @@ fdescribe('ActionsGraphComponent', () => {
 
   beforeEach(async () => {
     mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+    mockDashboardServiceAPI = jasmine.createSpyObj('DashboardServiceAPI', ['getIndicatorGraph']);
+    mockDashboardServiceAPI.getIndicatorGraph.and.returnValue(of({ Name: 'Test Indicator', OID: 1 } as any));
+
     await TestBed.configureTestingModule({
       imports: [ActionsGraphComponent],
-      providers: [{ provide: ToastNotificationService, useValue: mockToastService }, CMValidators],
+      providers: [
+        { provide: ToastNotificationService, useValue: mockToastService },
+        { provide: DashboardServiceAPI, useValue: mockDashboardServiceAPI },
+        CMValidators
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ActionsGraphComponent);
@@ -448,34 +457,90 @@ fdescribe('ActionsGraphComponent', () => {
   });
 
   // ---------------------------
-  // PRIVATE METHOD - getIndicatorNameByOID
+  // PRIVATE METHOD - getIndicatorDescriptionFromResponse
   // ---------------------------
 
-  describe('getIndicatorNameByOID (private)', () => {
+  describe('getIndicatorDescriptionFromResponse (private)', () => {
     beforeEach(() => {
       component.indicators = [mockIndicator1, mockIndicator2];
     });
 
     it('should return indicator name when OID matches', () => {
-      const name = component['getIndicatorNameByOID'](1);
+      const indicatorData: SmarTrackCompileGINDIndicator = {
+        Indicator: { OID: 1, Name: 'Ignored', Code: 'IGN' },
+        Labels: [],
+        Values: [],
+      };
+      const name = component['getIndicatorDescriptionFromResponse'](indicatorData);
       expect(name).toBe('Test Indicator 1');
     });
 
     it('should return empty string when OID not found', () => {
-      const name = component['getIndicatorNameByOID'](999);
+      const indicatorData: SmarTrackCompileGINDIndicator = {
+        Indicator: { OID: 999, Name: 'Unknown', Code: 'UNK' },
+        Labels: [],
+        Values: [],
+      };
+      const name = component['getIndicatorDescriptionFromResponse'](indicatorData);
       expect(name).toBe('');
     });
 
     it('should return empty string when indicators array is empty', () => {
       component.indicators = [];
-      const name = component['getIndicatorNameByOID'](1);
+      const indicatorData: SmarTrackCompileGINDIndicator = {
+        Indicator: { OID: 1, Name: 'Test', Code: 'T' },
+        Labels: [],
+        Values: [],
+      };
+      const name = component['getIndicatorDescriptionFromResponse'](indicatorData);
       expect(name).toBe('');
     });
 
-    it('should skip undefined indicator and find valid indicator in array', () => {
-      component.indicators = [mockIndicator1, mockIndicator2];
-      const name = component['getIndicatorNameByOID'](1);
-      expect(name).toBe('Test Indicator 1');
+    it('should return empty string when indicator OID is undefined', () => {
+      const indicatorData: SmarTrackCompileGINDIndicator = {
+        Indicator: { OID: undefined, Name: 'Test', Code: 'T' },
+        Labels: [],
+        Values: [],
+      };
+      const name = component['getIndicatorDescriptionFromResponse'](indicatorData);
+      expect(name).toBe('');
+    });
+
+    it('should return empty string when indicatorData is null', () => {
+      const name = component['getIndicatorDescriptionFromResponse'](null);
+      expect(name).toBe('');
+    });
+
+    it('should return empty string when Indicator is null', () => {
+      const indicatorData: SmarTrackCompileGINDIndicator = {
+        Indicator: null,
+        Labels: [],
+        Values: [],
+      };
+      const name = component['getIndicatorDescriptionFromResponse'](indicatorData);
+      expect(name).toBe('');
+    });
+
+    it('should return empty string when indicators array is null', () => {
+      component.indicators = null;
+      const indicatorData: SmarTrackCompileGINDIndicator = {
+        Indicator: { OID: 1, Name: 'Test', Code: 'T' },
+        Labels: [],
+        Values: [],
+      };
+      const name = component['getIndicatorDescriptionFromResponse'](indicatorData);
+      expect(name).toBe('');
+    });
+
+    it('should return empty string when found indicator Name is undefined', () => {
+      component.indicators = [{ OID: 1, Name: undefined, Code: 'T1' }];
+      const indicatorData: SmarTrackCompileGINDIndicator = {
+        Indicator: { OID: 1, Name: 'Ignored', Code: 'IGN' },
+        Labels: [],
+        Values: [],
+      };
+      const name = component['getIndicatorDescriptionFromResponse'](indicatorData);
+      expect(name).toBe('');
     });
   });
 

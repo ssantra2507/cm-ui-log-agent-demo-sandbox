@@ -402,7 +402,7 @@ export class ProfileDetailsComponent
 
     const newColumns = (results?.Labels || [])
       .filter((col) => {
-        if (col.Label === 'Total' && this.payload.NoofComparisonPeriods > 0) {
+        if (col.Label === 'Total' && (this.payload.NoofComparisonPeriods > 0 || this.payload.Trend === 'Period')) {
           return false; // remove Period Total column when no of comparison periods is value enabled
         }
         return true; // keep everything else
@@ -478,7 +478,7 @@ export class ProfileDetailsComponent
         indicatorOID: indicatorOID || undefined,
         indicatorCode: ind.Indicator?.Code || undefined,
         indicator: isCrossTab ? indicatorName.trim() : indicatorName,
-        facility: ind.Facility?.OID === 0 && !ind.LabelText ? 'All Facilities' : (ind.Facility?.Name || ''),
+        facility: ind.Facility?.OID === 0 && !ind.LabelText ? 'All Facilities' : ind.Facility?.Name || '',
         facilityOID: ind.Facility?.OID || undefined,
         crossTabValues: isCrossTab ? ind.CrossTabValues?.CrossTabs?.[0] : undefined,
         isSubHeading: false,
@@ -1024,6 +1024,7 @@ export class ProfileDetailsComponent
       selectedDropdownLabel: selectedOption?.text || '',
       defaultService: this.viewContext()?.defaultService || '',
       defaultSpecialty: this.viewContext()?.defaultSpecialty || '',
+      trend: this.payload?.Trend || '',
       source: 'profile',
     };
 
