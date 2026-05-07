@@ -49,8 +49,13 @@
       (click)="exportToExcel()"></sympl-tertiary-button>
     <sympl-tertiary-button icon="si-align-left" text="Copy as text" class="mirror-sympl-tools-menu action-bar-divider"
       (click)="copyAsText()"></sympl-tertiary-button>
-    <sympl-tertiary-button icon="si-columns" text="Choose ID Types" class="mirror-sympl-tools-menu"
-      (click)="chooseIdTypes()"></sympl-tertiary-button>
+    <sympl-tertiary-button
+      icon="si-columns"
+      text="Choose ID Types"
+      class="mirror-sympl-tools-menu"
+      [disabled]="isLoadingIdTypes()"
+      (click)="chooseIdTypes()">
+    </sympl-tertiary-button>
   </div>
 
   <!-- Tabs & Grid Content -->

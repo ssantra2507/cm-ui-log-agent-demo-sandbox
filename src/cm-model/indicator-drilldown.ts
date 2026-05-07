@@ -4,6 +4,7 @@ import {
   SmarTrackCompileEncounterItem,
   SmarTrackCompileLabels,
   SmarTrackCompileNonPatient,
+  DictTerm,
 } from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 
@@ -64,4 +65,5 @@ export interface IndicatorDrilldownStorageEntity extends PillEntity {
   allowedModules?: string; // AllowFunction from indicator definition
   showEncountersTab?: boolean;
   showNonPatientTab?: boolean;
+  selectedIdTypes?: DictTerm[];
 }
