@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { TableModule } from 'primeng/table';
 import { SortEvent } from 'primeng/api';
@@ -24,13 +24,36 @@ import {
   SmarTrackCompileLabels,
   SmarTrackCompileNonPatient,
   SmarTrackCompileProfileType,
+  MidasFunctions,
 } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
-import { PatientService } from 'src/cm-services/public-api';
-import { DrilldownContext, DrilldownSummary, DrilldownSummaryItem, IndicatorDrilldownStorageEntity } from 'src/cm-model/indicator-drilldown';
+import {
+  AuthenticationService,
+  CoreService,
+  LockingService,
+  EncounterService,
+  PatientService,
+} from 'src/cm-services/public-api';
+import {
+  DrilldownContext,
+  DrilldownSummary,
+  DrilldownSummaryItem,
+  IndicatorDrilldownStorageEntity,
+} from 'src/cm-model/indicator-drilldown';
 import { IndicatorDrilldownService } from 'src/cm-services/reporting/indicator-drilldown.service';
+import { Navigation } from 'src/cm-core/classes/navigation';
+import { ToastrService } from 'ngx-toastr';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { CMFunction, CMModuleFunction } from 'src/cm-model/classes/care-management-functions';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 @Component({
   selector: 'cm-app-indicator-drilldown',
@@ -63,8 +86,13 @@ export class IndicatorDrilldownComponent
   );
 
   nonPatientLabelsSignal = signal<SmarTrackCompileLabels[]>([
-    { Label: 'Non-Patient ID' }, { Label: 'Name' }, { Label: 'Event date' },
-    { Label: 'Date of birth' }, { Label: 'Age' }, { Label: 'Sex' }, { Label: 'Home phone' },
+    { Label: 'Non-Patient ID' },
+    { Label: 'Name' },
+    { Label: 'Event date' },
+    { Label: 'Date of birth' },
+    { Label: 'Age' },
+    { Label: 'Sex' },
+    { Label: 'Home phone' },
   ]);
   nonPatientColumns = computed(() =>
     this.nonPatientLabelsSignal().map((label, index) => ({
@@ -95,11 +123,23 @@ export class IndicatorDrilldownComponent
   );
 
   private readonly nonPatientFieldKeys: (keyof SmarTrackCompileNonPatient)[] = [
-    'NonPatientID', 'Name', 'EventDate', 'DateOfBirth', 'Age', 'Sex', 'HomePhone',
+    'NonPatientID',
+    'Name',
+    'EventDate',
+    'DateOfBirth',
+    'Age',
+    'Sex',
+    'HomePhone',
   ];
 
   private drilldownService = inject(IndicatorDrilldownService);
   private spinner = inject(NgxSpinnerService);
+  private authenticationService = inject(AuthenticationService);
+  private coreService = inject(CoreService);
+  private lockingService = inject(LockingService);
+  private encounterService = inject(EncounterService);
+  private toastr = inject(ToastrService);
+  private toastService = inject(ToastNotificationService);
 
   facilitiesDisplay = computed(() => this.summary().facilities.join(', '));
   showEncountersTab = signal(false);
@@ -109,14 +149,39 @@ export class IndicatorDrilldownComponent
   totalEncounterPages = computed(() => this.drillDownResults()?.PageCountEncounters || 0);
   totalNonPatientPages = computed(() => this.drillDownResults()?.PageCountNonPatients || 0);
   activeTotal = computed(() => {
-    const pageCount = this.activeTab() === 'encounters'
-      ? this.totalEncounterPages()
-      : this.totalNonPatientPages();
+    const pageCount = this.activeTab() === 'encounters' ? this.totalEncounterPages() : this.totalNonPatientPages();
     return pageCount * this.pageSize();
   });
+
+  // Computed signal for available modules with config (cached)
+  private availableModulesCache = computed<Array<{ func: CMFunction; config: CMModuleFunction }>>(() => {
+    const allowedFunctions = this.allowedModules();
+    if (!allowedFunctions?.trim()) {
+      return [];
+    }
+
+    const modules: Array<{ func: CMFunction; config: CMModuleFunction }> = [];
+    const functionCodes = allowedFunctions.split(',').map((f) => f.trim());
+
+    for (const code of functionCodes) {
+      const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(code as MidasFunctions);
+      const config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(code as MidasFunctions);
+      if (func && config && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(code as MidasFunctions, true, true)) {
+        modules.push({ func, config });
+      }
+    }
+
+    return modules;
+  });
+
   payload: SmarTrackCompileDrillDownResults | null = null;
   ddi: SmarTrackCompileDrillDownInput | null = null;
   private drilldownContext: DrilldownContext | null = null;
+  allowedModules = signal<string>('');
+
+  private messageRef: BsModalRef;
+  private readonly spinnerColor = 'var(--alloy-alias-color-graphic-brand)';
+  private navigation: Navigation;
 
   constructor(
     openItemsService: OpenitemsService,
@@ -124,7 +189,7 @@ export class IndicatorDrilldownComponent
     router: Router,
     private route: ActivatedRoute,
     public patientService: PatientService,
-    protected helpService: HelpService = null,
+    protected helpService: HelpService = null
   ) {
     super(openItemsService, modalService, router);
 
@@ -135,10 +200,24 @@ export class IndicatorDrilldownComponent
 
   ngOnInit(): void {
     this.patientService.clearPatient();
+    this.initializeNavigation();
     const restoredFromStorage = this.initializePageTracking();
     if (!restoredFromStorage) {
       this.loadDrillDownData();
     }
+  }
+
+  private initializeNavigation(): void {
+    this.navigation = new Navigation(
+      this.toastr,
+      this.toastService,
+      this.router,
+      this.authenticationService,
+      this.modalService,
+      this.openItemsService,
+      this.lockingService,
+      this.encounterService
+    );
   }
 
   override ngOnDestroy(): void {
@@ -176,6 +255,7 @@ export class IndicatorDrilldownComponent
           this.payload = storedData.payload;
           this.ddi = storedData.ddi || null;
           this.drilldownContext = storedData.drilldownContext || null;
+          this.allowedModules.set(storedData.allowedModules || '');
           this.drillDownResults.set(storedData.payload);
           this.nonPatients.set(storedData.nonPatients || []);
           this.encounterItems.set(storedData.encounterItems || []);
@@ -216,6 +296,7 @@ export class IndicatorDrilldownComponent
       nonPatients: this.nonPatients(),
       showEncountersTab: this.showEncountersTab(),
       showNonPatientTab: this.showNonPatientTab(),
+      allowedModules: this.allowedModules(),
     };
   }
 
@@ -235,13 +316,102 @@ export class IndicatorDrilldownComponent
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  onOpenEncounter(_encounter: SmarTrackCompileEncounterItem): void {
-    // TODO: Navigate to encounter detail
+  onOpenEncounter(encounter: SmarTrackCompileEncounterItem): void {
+    const cached = this.availableModulesCache()[0];
+    this.openModule(cached.func, cached.config, encounter);
   }
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  onOpenNonPatient(_nonPatient: { DisplayData: { DisplayText: string }[] }): void {
-    // TODO: Navigate to non-patient detail
+
+  private openModule(cmFunction: CMFunction, moduleConfig: CMModuleFunction, encounter: SmarTrackCompileEncounterItem): void {
+    const encounterOID = encounter.EncounterLFN;
+    const patientOID = encounter.PatientLFN;
+
+    // Check facility and user security (includes payer restrictions)
+    this.subSink.sink = this.coreService
+      .userHasSecurityForEncounter(cmFunction.FunctionCode, encounterOID, '0')
+      .subscribe({
+        next: (securityResponse) => {
+          if (securityResponse?.Message) {
+            this.showSecurityWarning(securityResponse.Message);
+          } else {
+            this.checkAndNavigate(cmFunction, moduleConfig, patientOID, encounterOID);
+          }
+        },
+        error: () => {
+          this.toastService.genericToast('Failed to check security', '', 'error');
+        },
+      });
+  }
+
+  private showSecurityWarning(message: string): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: '',
+        message,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+  }
+
+  private checkAndNavigate(cmFunction: CMFunction, moduleConfig: CMModuleFunction, patientOID: number, encounterOID: number): void {
+    if (!moduleConfig) {
+      this.toastService.genericToast('Module not supported', '', 'warning');
+      return;
+    }
+
+    // Handle episode-level modules
+    if (moduleConfig.FeatureLevel === 'EPI') {
+      this.handleEpisodeSelection(cmFunction, patientOID, encounterOID);
+    } else if (cmFunction.FunctionCode === MidasFunctions.DC || cmFunction.FunctionCode === MidasFunctions.DI) {
+      // Check if it's an outpatient encounter
+      this.checkDischargeOutpatient(cmFunction, patientOID, encounterOID);
+    } else {
+      // Navigate directly
+      this.navigateToModule(cmFunction, patientOID, encounterOID, 0);
+    }
+  }
+
+  private handleEpisodeSelection(cmFunction: CMFunction, patientOID: number, encounterOID: number): void {
+    // For episode-level modules, navigate and let the target module handle episode selection
+    // The module itself will show the episode selector if needed
+    this.navigateToModule(cmFunction, patientOID, encounterOID, 0);
+  }
+
+  private checkDischargeOutpatient(cmFunction: CMFunction, patientOID: number, encounterOID: number): void {
+    this.subSink.sink = this.encounterService.isDischargeTypeOutpatient(encounterOID).subscribe({
+      next: (isOutpatient) => {
+        if (isOutpatient) {
+          this.showSecurityWarning('You cannot use the Discharge function with an outpatient encounter type.');
+        } else {
+          this.navigateToModule(cmFunction, patientOID, encounterOID, 0);
+        }
+      },
+      error: () => {
+        this.toastService.genericToast('Failed to check encounter type', '', 'error');
+      },
+    });
+  }
+
+  private navigateToModule(cmFunction: CMFunction, patientOID: number, encounterOID: number, episodeOID: number): void {
+    this.navigation.navigate(
+      cmFunction.FunctionCode,
+      patientOID,
+      encounterOID,
+      episodeOID,
+      '', // nonpatientName
+      null, // messageRef
+      null, // modalRef
+      {}, // navParams
+      0 // formOID
+    );
+  }
+
+  private showSpinner(): void {
+    this.spinner.show(undefined, { color: this.spinnerColor });
   }
 
   exportToExcel(): void {
@@ -257,9 +427,10 @@ export class IndicatorDrilldownComponent
   }
 
   loadHelpDocument(): void {
-    const helpTopic = this.drilldownContext?.source === 'graph'
-      ? 'Drilling_Down_to_Encounter_or_Non-patient_Data_graphs'
-      : 'Drilling_Down_to_Encounter_or_Non-patient_Data_profiles';
+    const helpTopic =
+      this.drilldownContext?.source === 'graph'
+        ? 'Drilling_Down_to_Encounter_or_Non-patient_Data_graphs'
+        : 'Drilling_Down_to_Encounter_or_Non-patient_Data_profiles';
     this.helpService.loadHelpDocument(helpTopic);
   }
 
@@ -329,7 +500,7 @@ export class IndicatorDrilldownComponent
       return;
     }
 
-    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.showSpinner();
     this.buildSummaryFromDdi();
     this.drillDownResults.set(this.payload);
     this.nonPatients.set(this.payload?.NonPatients || []);
@@ -338,10 +509,31 @@ export class IndicatorDrilldownComponent
     this.updateMyFooter({ description: this.summary().indicatorName });
     this.autoSelectTab();
 
+    // Fetch the indicator definition to get the AllowFunction
+    const indicatorOID = this.ddi?.EncIndicator?.OID;
+    if (indicatorOID) {
+      this.subSink.sink = this.drilldownService.getIndicatorDefinition(indicatorOID).subscribe({
+        next: (indicatorDef) => {
+          const allowFunction = indicatorDef?.DefaultFunction?.Code || '';
+          this.allowedModules.set(allowFunction);
+          this.loadEncountersIfAvailable();
+        },
+        error: () => {
+          this.allowedModules.set('');
+          this.loadEncountersIfAvailable();
+        },
+      });
+    } else {
+      this.allowedModules.set('');
+      this.loadEncountersIfAvailable();
+    }
+  }
+
+  private loadEncountersIfAvailable(): void {
     if (this.payload?.Encounters?.length) {
       this.loadEncounters(this.payload);
     } else {
-      this.spinner.hide();
+       this.spinner.hide();
     }
   }
 
@@ -350,7 +542,7 @@ export class IndicatorDrilldownComponent
       return;
     }
 
-   this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.showSpinner();
     const ddiWithPage: SmarTrackCompileDrillDownInput = {
       ...this.ddi,
       CurPage: this.currentPage(),
@@ -365,27 +557,29 @@ export class IndicatorDrilldownComponent
         if (result?.Encounters?.length) {
           this.loadEncounters(result);
         } else {
-          this.spinner.hide();
+         this.spinner.hide();
         }
       },
       error: () => {
-        this.spinner.hide();
+         this.spinner.hide();
       },
     });
   }
 
   private loadEncounters(payload: SmarTrackCompileDrillDownResults): void {
-    this.subSink.sink = this.drilldownService.getEncounters({
-      objDD: payload,
-    }).subscribe({
-      next: (encounterResults: SmarTrackCompileDrillDownEncounterItems) => {
-        this.encounterItems.set(encounterResults?.EncounterItems || []);
-        this.encounterLabels.set(encounterResults?.Labels || []);
-        this.spinner.hide();
-      },
-      error: () => {
-        this.spinner.hide();
-      },
-    });
+    this.subSink.sink = this.drilldownService
+      .getEncounters({
+        objDD: payload,
+      })
+      .subscribe({
+        next: (encounterResults: SmarTrackCompileDrillDownEncounterItems) => {
+          this.encounterItems.set(encounterResults?.EncounterItems || []);
+          this.encounterLabels.set(encounterResults?.Labels || []);
+          this.spinner.hide();
+        },
+        error: () => {
+          this.spinner.hide();
+        },
+      });
   }
 }
