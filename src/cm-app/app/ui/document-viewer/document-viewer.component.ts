@@ -189,6 +189,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     let encounterOID;
     let episodeOID;
     let selectedPatients = [];
+    let userReportName: string | null = null;
     this.route.queryParamMap
       .pipe(
         takeUntil(this.destroy$),
@@ -205,21 +206,22 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           this.compileDataStorageKey = params.get('storageKey') || 'document-compile-data';
           const localStorageData = localStorage.getItem(this.compileDataStorageKey);
           if (localStorageData) {
-              const compileData = JSON.parse(localStorageData);
-              // Verify the data matches current document
-              if (compileData.documentName === this.documentName) {
-                selectedPatients = compileData.selectedPatients || [];
-                // Restore other parameters if needed
-                if (!functionCode && compileData.functionCode) {
-                  functionCode = compileData.functionCode;
-                  this.functionCode = functionCode;
-                }
-                if (!this.outputOption && compileData.outputOption) {
-                  this.outputOption = compileData.outputOption;
-                }
-                if (!this.selectionCriteria && compileData.selectionCriteria) {
-                  this.selectionCriteria = compileData.selectionCriteria;
-                }
+            const compileData = JSON.parse(localStorageData);
+            // Verify the data matches current document
+            if (compileData.documentName === this.documentName) {
+              selectedPatients = compileData.selectedPatients || [];
+              userReportName = compileData.UserReportName || null;
+              // Restore other parameters if needed
+              if (!functionCode && compileData.functionCode) {
+                functionCode = compileData.functionCode;
+                this.functionCode = functionCode;
+              }
+              if (!this.outputOption && compileData.outputOption) {
+                this.outputOption = compileData.outputOption;
+              }
+              if (!this.selectionCriteria && compileData.selectionCriteria) {
+                this.selectionCriteria = compileData.selectionCriteria;
+              }
             }
           }
           return this.documentReport
@@ -337,7 +339,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                 userPrompts,
                 UserName: this.authenticationService.getUser()?.Name || '',
                 selectedPatients,
-                selectionCriteria: this.selectionCriteria
+                selectionCriteria: this.selectionCriteria,
+                ...(userReportName && { UserReportName: userReportName }),
               })
               .pipe(
                 catchError(() => {
