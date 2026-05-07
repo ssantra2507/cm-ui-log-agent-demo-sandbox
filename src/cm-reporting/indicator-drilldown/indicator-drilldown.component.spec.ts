@@ -572,50 +572,6 @@ describe('IndicatorDrilldownComponent', () => {
 
 
 
-  describe('addRelatedModules', () => {
-    let modules: CMFunction[];
-
-    beforeEach(() => {
-      modules = [];
-      authenticationServiceMock.cmFunctions.editFunctions = [MidasFunctions.CME, MidasFunctions.DC];
-      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
-        FunctionCode: MidasFunctions.CI,
-        DisplayName: 'Case Management Inquiry',
-      } as CMFunction);
-      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
-    });
-
-    it('should add inquiry module when code is entry function', () => {
-      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.CI);
-      (component as any).addRelatedModules(MidasFunctions.CME, modules);
-      expect(modules.length).toBe(1);
-      expect(modules[0].FunctionCode).toBe(MidasFunctions.CI);
-    });
-
-    it('should add entry modules when code is inquiry function', () => {
-      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('CME');
-      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
-        FunctionCode: MidasFunctions.CME,
-        DisplayName: 'Case Management Entry',
-      } as CMFunction);
-      (component as any).addRelatedModules(MidasFunctions.CI, modules);
-      expect(modules.length).toBe(1);
-      expect(modules[0].FunctionCode).toBe(MidasFunctions.CME);
-    });
-
-    it('should handle multiple entry codes for inquiry function', () => {
-      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('CME,DC');
-      (component as any).addRelatedModules(MidasFunctions.CI, modules);
-      expect(modules.length).toBe(2);
-    });
-
-    it('should not add when user lacks security', () => {
-      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.CI);
-      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
-      (component as any).addRelatedModules(MidasFunctions.CME, modules);
-      expect(modules.length).toBe(0);
-    });
-  });
 
 
 
@@ -801,84 +757,6 @@ describe('IndicatorDrilldownComponent', () => {
     });
   });
 
-
-  describe('deduplicateEntryInquiry', () => {
-    it('should deduplicate modules with same base name', () => {
-      const modules: CMFunction[] = [
-        { FunctionCode: MidasFunctions.CME, DisplayName: 'Case Management Entry' } as CMFunction,
-        { FunctionCode: MidasFunctions.CI, DisplayName: 'Case Management Inquiry' } as CMFunction,
-      ];
-      authenticationServiceMock.cmFunctions.editFunctions = [MidasFunctions.CME];
-      const result = (component as any).deduplicateEntryInquiry(modules);
-      expect(result.length).toBe(1);
-      expect(result[0].FunctionCode).toBe(MidasFunctions.CME);
-    });
-
-    it('should keep first occurrence when no entry version exists', () => {
-      const modules: CMFunction[] = [
-        { FunctionCode: MidasFunctions.CI, DisplayName: 'Case Management Inquiry' } as CMFunction,
-      ];
-      authenticationServiceMock.cmFunctions.editFunctions = [];
-      const result = (component as any).deduplicateEntryInquiry(modules);
-      expect(result.length).toBe(1);
-      expect(result[0].FunctionCode).toBe(MidasFunctions.CI);
-    });
-
-    it('should prefer Entry over Inquiry', () => {
-      const modules: CMFunction[] = [
-        { FunctionCode: MidasFunctions.CI, DisplayName: 'Case Management Inquiry' } as CMFunction,
-        { FunctionCode: MidasFunctions.CME, DisplayName: 'Case Management Entry' } as CMFunction,
-      ];
-      authenticationServiceMock.cmFunctions.editFunctions = [MidasFunctions.CME];
-      const result = (component as any).deduplicateEntryInquiry(modules);
-      expect(result.length).toBe(1);
-      expect(result[0].FunctionCode).toBe(MidasFunctions.CME);
-    });
-
-    it('should handle empty array', () => {
-      const result = (component as any).deduplicateEntryInquiry([]);
-      expect(result).toEqual([]);
-    });
-  });
-
-  describe('getBaseModuleName', () => {
-    it('should remove " Entry" suffix', () => {
-      const result = (component as any).getBaseModuleName('Case Management Entry');
-      expect(result).toBe('Case Management');
-    });
-
-    it('should remove " Inquiry" suffix', () => {
-      const result = (component as any).getBaseModuleName('Case Management Inquiry');
-      expect(result).toBe('Case Management');
-    });
-
-    it('should trim whitespace', () => {
-      const result = (component as any).getBaseModuleName('  Case Management Entry  ');
-      expect(result).toBe('Case Management');
-    });
-
-    it('should return original when no suffix', () => {
-      const result = (component as any).getBaseModuleName('Dashboard');
-      expect(result).toBe('Dashboard');
-    });
-  });
-
-  describe('isEntryFunction', () => {
-    beforeEach(() => {
-      authenticationServiceMock.cmFunctions.editFunctions = [MidasFunctions.CME, MidasFunctions.DC];
-    });
-
-    it('should return true for entry functions', () => {
-      const result = (component as any).isEntryFunction(MidasFunctions.CME);
-      expect(result).toBe(true);
-    });
-
-    it('should return false for inquiry functions', () => {
-      const result = (component as any).isEntryFunction(MidasFunctions.CI);
-      expect(result).toBe(false);
-    });
-  });
-
   describe('loadEncountersIfAvailable', () => {
     beforeEach(() => {
       spinnerServiceMock.hide.calls.reset();
@@ -966,14 +844,20 @@ describe('IndicatorDrilldownComponent', () => {
       expect(cached.length).toBeGreaterThan(0);
     });
 
-    it('should deduplicate entry/inquiry modules', () => {
-      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.CI);
-      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue(MidasFunctions.CME);
-      component.allowedModules.set('CI,CM');
+    it('should return only authorized modules', () => {
+      component.allowedModules.set('CI');
       fixture.detectChanges();
       const cached = (component as any).availableModulesCache();
-      // Should have deduplicated modules
-      expect(cached).toBeDefined();
+      expect(cached.length).toBe(1);
+      expect(cached[0].FunctionCode).toBe(MidasFunctions.CI);
+    });
+
+    it('should filter out unauthorized modules', () => {
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      component.allowedModules.set('CI');
+      fixture.detectChanges();
+      const cached = (component as any).availableModulesCache();
+      expect(cached.length).toBe(0);
     });
   });
 });

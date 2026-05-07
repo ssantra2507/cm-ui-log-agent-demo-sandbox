@@ -166,10 +166,9 @@ export class IndicatorDrilldownComponent
       if (func && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(code as MidasFunctions, true, true)) {
         modules.push(func);
       }
-      this.addRelatedModules(code as MidasFunctions, modules);
     }
 
-    return this.deduplicateEntryInquiry(modules);
+    return modules;
   });
 
   payload: SmarTrackCompileDrillDownResults | null = null;
@@ -323,31 +322,6 @@ export class IndicatorDrilldownComponent
 
   private isValidEncounter(encounter: SmarTrackCompileEncounterItem): boolean {
     return !!(encounter?.EncounterLFN && encounter?.PatientLFN);
-  }
-
-  private addRelatedModules(code: MidasFunctions, modules: CMFunction[]): void {
-    if (this.isEntryFunction(code)) {
-      // Add Inquiry module for Entry function
-      const inquiryCode = this.authenticationService.cmFunctions.getViewFromEdit(code);
-      if (inquiryCode) {
-        const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(inquiryCode);
-        if (func && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode, true, true)) {
-          modules.push(func);
-        }
-      }
-    } else {
-      // Add Entry module(s) for Inquiry function
-      const entryCode = this.authenticationService.cmFunctions.getEditFromView(code);
-      if (entryCode) {
-        const entryCodes = entryCode.split(',');
-        entryCodes.forEach((eCode) => {
-          const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(eCode as MidasFunctions);
-          if (func && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(eCode as MidasFunctions, true, true)) {
-            modules.push(func);
-          }
-        });
-      }
-    }
   }
 
   private openModule(cmFunction: CMFunction, encounter: SmarTrackCompileEncounterItem): void {
@@ -614,39 +588,5 @@ export class IndicatorDrilldownComponent
           this.hideSpinner();
         },
       });
-  }
-
-  private deduplicateEntryInquiry(modules: CMFunction[]): CMFunction[] {
-    const moduleMap = new Map<string, CMFunction>();
-
-    modules.forEach((mod) => {
-      // Get base name without Entry/Inquiry suffix
-      const baseName = this.getBaseModuleName(mod.DisplayName || mod.FunctionCode);
-
-      if (!moduleMap.has(baseName)) {
-        // First occurrence - add it
-        moduleMap.set(baseName, mod);
-      } else {
-        // Check if current is Entry and existing is Inquiry
-        const existing = moduleMap.get(baseName);
-        const isCurrentEntry = this.isEntryFunction(mod.FunctionCode);
-        const isExistingEntry = this.isEntryFunction(existing.FunctionCode);
-
-        // Prefer Entry over Inquiry
-        if (isCurrentEntry && !isExistingEntry) {
-          moduleMap.set(baseName, mod);
-        }
-      }
-    });
-
-    return Array.from(moduleMap.values());
-  }
-
-  private getBaseModuleName(displayName: string): string {
-    return displayName.replace(' Entry', '').replace(' Inquiry', '').trim();
-  }
-
-  private isEntryFunction(functionCode: MidasFunctions): boolean {
-    return this.authenticationService.cmFunctions.editFunctions.includes(functionCode);
   }
 }
