@@ -723,7 +723,6 @@ export class UserReportProcessComponent
           ? { delimiter: this.getDelimiterValue(delimiter, customDelimiter) }
           : {}),
         ...(documentFunction && { FunctionCode: documentFunction }),
-        ...(episodes.length > 0 && { Episodes: episodes }),
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
 

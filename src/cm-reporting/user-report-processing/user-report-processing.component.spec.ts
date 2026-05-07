@@ -1488,24 +1488,11 @@ describe('UserReportProcessComponent', () => {
       expect(storedData.FunctionCode).toBeUndefined();
     });
 
-    it('should include Episodes with episodeOID when selectedEpisodes has entries', () => {
+    it('should NOT include Episodes in ReporTrack Report payload', () => {
       makeFormValid();
       component.selectedEpisodes.set([
         { patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 500 },
       ]);
-      spyOn(localStorage, 'setItem');
-      spyOn(window, 'open');
-      component.compileReport();
-      const storedData = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
-      expect(storedData.Episodes.length).toBe(1);
-      expect(storedData.Episodes[0].patientOID).toBe(100);
-      expect(storedData.Episodes[0].encounterOID).toBe(200);
-      expect(storedData.Episodes[0].episodeOID).toBe(500);
-    });
-
-    it('should NOT include Episodes when selectedEpisodes is empty', () => {
-      makeFormValid();
-      component.selectedEpisodes.set([]);
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       component.compileReport();
@@ -4446,15 +4433,14 @@ describe('UserReportProcessComponent', () => {
       expect(data.FunctionCode).toBeUndefined();
     });
 
-    it('should include Episodes when selectedEpisodes is non-empty', () => {
+    it('should NOT include Episodes in ReporTrack Report payload even when selectedEpisodes is non-empty', () => {
       component['midasUser'] = { SessionID: '1', Name: 'U', OID: 1 } as any;
       component.selectedEpisodes.set([{ patientOID: 1, encounterOID: 2, episodeOID: 3, patientName: 'A' }] as any);
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       component.compileReport();
       const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
-      expect(data.Episodes).toBeDefined();
-      expect(data.Episodes.length).toBe(1);
+      expect(data.Episodes).toBeUndefined();
     });
   });
 
