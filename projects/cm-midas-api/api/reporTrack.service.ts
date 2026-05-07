@@ -21,7 +21,6 @@ import { GetReportRequest } from '../model/getReportRequest';
 import { GetTabularReportRequest } from '../model/getTabularReportRequest';
 import { ReporTrackDataSourceField } from '../model/reporTrackDataSourceField';
 import { ReporTrackReport } from '../model/reporTrackReport';
-import { SmarTrackRules } from '../model/smarTrackRules';
 import { UserReportDefn } from '../model/userReportDefn';
 import { UserReportProc } from '../model/userReportProc';
 
