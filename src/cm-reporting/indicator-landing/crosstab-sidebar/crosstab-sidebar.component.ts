@@ -179,7 +179,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   }
 
   public loadHelpDocument(): void {
-    this.helpService?.loadHelpDocument('Working_with_Indicator_Graphs');
+    this.helpService?.loadHelpDocument('Re-graphing_by_Crosstab_variables');
   }
 
   /**
