@@ -259,7 +259,7 @@
     align-items: center;
     gap: 4px;
 
-    button[class^="sympl-tertiary-button--"] {
+    button {
       all: unset;
       color: var(--Comp-Action-TertiaryCTA-Text-default, #007793);
       cursor: pointer;
@@ -285,15 +285,6 @@
         background: none;
         border: none;
         color: var(--Comp-Action-TertiaryCTA-Text-default, #007793);
-      }
-
-      .sympl-tertiary-button__text {
-        color: inherit;
-        font-family: inherit;
-        font-size: inherit;
-        font-weight: inherit;
-        line-height: inherit;
-        text-decoration: inherit;
       }
     }
   }
