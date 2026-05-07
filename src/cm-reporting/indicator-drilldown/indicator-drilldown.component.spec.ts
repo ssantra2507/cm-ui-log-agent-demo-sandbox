@@ -1,17 +1,30 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { IndicatorDrilldownComponent } from './indicator-drilldown.component';
 import { Router, ActivatedRoute } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { IndicatorDrilldownService } from 'src/cm-services/reporting/indicator-drilldown.service';
-import { PatientService } from 'src/cm-services/public-api';
+import {
+  PatientService,
+  AuthenticationService,
+  CoreService,
+  LockingService,
+  EncounterService,
+} from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { Subject, BehaviorSubject, of } from 'rxjs';
+import { Subject, BehaviorSubject, of, throwError } from 'rxjs';
+import { ToastrService } from 'ngx-toastr';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { NgxSpinnerService } from 'ngx-spinner';
 import {
   SmarTrackCompileDrillDownResults,
   SmarTrackCompileDrillDownEncounterItems,
+  SmarTrackCompileEncounterItem,
+  MidasFunctions,
+  SmarTrackRules,
 } from 'projects/cm-midas-api';
+import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 
 describe('IndicatorDrilldownComponent', () => {
   let component: IndicatorDrilldownComponent;
@@ -79,9 +92,15 @@ describe('IndicatorDrilldownComponent', () => {
     cameFromWorklist: jasmine.createSpy('cameFromWorklist').and.returnValue(false),
   };
 
+  const mockIndicatorDefinition: SmarTrackRules = {
+    OID: 100,
+    DefaultFunction: { Code: 'CI,CME' },
+  };
+
   const drilldownServiceMock = {
     getDrillDownResults: jasmine.createSpy('getDrillDownResults').and.returnValue(of(mockDrillDownResults)),
     getEncounters: jasmine.createSpy('getEncounters').and.returnValue(of(mockEncounterItems)),
+    getIndicatorDefinition: jasmine.createSpy('getIndicatorDefinition').and.returnValue(of(mockIndicatorDefinition)),
   };
 
   const patientServiceMock = {
@@ -90,6 +109,52 @@ describe('IndicatorDrilldownComponent', () => {
 
   const helpServiceMock = {
     loadHelpDocument: jasmine.createSpy('loadHelpDocument'),
+  };
+
+  const authenticationServiceMock = {
+    cmFunctions: {
+      getFavoriteListDataForItem: jasmine.createSpy('getFavoriteListDataForItem').and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        DisplayName: 'Case Management Inquiry',
+      } as CMFunction),
+      getViewFromEdit: jasmine.createSpy('getViewFromEdit').and.returnValue(MidasFunctions.CI),
+      getEditFromView: jasmine.createSpy('getEditFromView').and.returnValue(MidasFunctions.CME),
+      getFunctionFromFunctionCode: jasmine.createSpy('getFunctionFromFunctionCode').and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'ENC',
+      }),
+      editFunctions: [MidasFunctions.CME, MidasFunctions.DC],
+    },
+    hasFunctionOrWorklistFunctionSecurity: jasmine.createSpy('hasFunctionOrWorklistFunctionSecurity').and.returnValue(true),
+  };
+
+  const coreServiceMock = {
+    userHasSecurityForEncounter: jasmine.createSpy('userHasSecurityForEncounter').and.returnValue(of({})),
+  };
+
+  const lockingServiceMock = {
+    // Add any methods needed
+  };
+
+  const encounterServiceMock = {
+    isDischargeTypeOutpatient: jasmine.createSpy('isDischargeTypeOutpatient').and.returnValue(of(false)),
+  };
+
+  const toastrServiceMock = {
+    // Add any methods needed
+  };
+
+  const toastNotificationServiceMock = {
+    genericToast: jasmine.createSpy('genericToast'),
+  };
+
+  const spinnerServiceMock = {
+    show: jasmine.createSpy('show'),
+    hide: jasmine.createSpy('hide'),
+  };
+
+  const modalServiceMock = {
+    show: jasmine.createSpy('show').and.returnValue({} as BsModalRef),
   };
 
   beforeEach(() => {
@@ -106,10 +171,17 @@ describe('IndicatorDrilldownComponent', () => {
         { provide: Router, useValue: routerMock },
         { provide: ActivatedRoute, useValue: activatedRouteMock },
         { provide: OpenitemsService, useValue: openItemsServiceMock },
-        { provide: BsModalService, useValue: {} },
+        { provide: BsModalService, useValue: modalServiceMock },
         { provide: IndicatorDrilldownService, useValue: drilldownServiceMock },
         { provide: PatientService, useValue: patientServiceMock },
         { provide: HelpService, useValue: helpServiceMock },
+        { provide: AuthenticationService, useValue: authenticationServiceMock },
+        { provide: CoreService, useValue: coreServiceMock },
+        { provide: LockingService, useValue: lockingServiceMock },
+        { provide: EncounterService, useValue: encounterServiceMock },
+        { provide: ToastrService, useValue: toastrServiceMock },
+        { provide: ToastNotificationService, useValue: toastNotificationServiceMock },
+        { provide: NgxSpinnerService, useValue: spinnerServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -411,6 +483,328 @@ describe('IndicatorDrilldownComponent', () => {
       expect(helpServiceMock.loadHelpDocument).toHaveBeenCalledWith(
         'Drilling_Down_to_Encounter_or_Non-patient_Data_profiles'
       );
+    });
+  });
+
+  describe('initializeNavigation', () => {
+    it('should initialize navigation instance', () => {
+      (component as any).initializeNavigation();
+      expect((component as any).navigation).toBeDefined();
+    });
+  });
+
+  describe('showSpinner and hideSpinner', () => {
+    it('should call spinner show with correct color', () => {
+      (component as any).showSpinner();
+      expect(spinnerServiceMock.show).toHaveBeenCalledWith(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    });
+
+    it('should call spinner hide', () => {
+      (component as any).hideSpinner();
+      expect(spinnerServiceMock.hide).toHaveBeenCalled();
+    });
+  });
+
+
+
+
+
+
+
+
+  describe('openModule', () => {
+    const cmFunction: CMFunction = {
+      FunctionCode: MidasFunctions.CI,
+      DisplayName: 'Case Management Inquiry',
+    } as CMFunction;
+
+    const moduleConfig = {
+      FunctionCode: MidasFunctions.CI,
+      FeatureLevel: 'ENC',
+    };
+
+    const encounter: SmarTrackCompileEncounterItem = {
+      EncounterLFN: 123,
+      PatientLFN: 456,
+      DisplayData: [],
+    };
+
+    beforeEach(() => {
+      coreServiceMock.userHasSecurityForEncounter.calls.reset();
+      toastNotificationServiceMock.genericToast.calls.reset();
+    });
+
+    it('should check security before navigation', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+      (component as any).openModule(cmFunction, moduleConfig, encounter);
+      expect(coreServiceMock.userHasSecurityForEncounter).toHaveBeenCalledWith(MidasFunctions.CI, 123, '0');
+    });
+
+    it('should show security warning when security check returns message', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({ Message: 'Access denied' }));
+      spyOn<any>(component, 'showSecurityWarning');
+      (component as any).openModule(cmFunction, moduleConfig, encounter);
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('Access denied');
+    });
+
+    it('should navigate when security check passes', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+      spyOn<any>(component, 'checkAndNavigate');
+      (component as any).openModule(cmFunction, moduleConfig, encounter);
+      expect((component as any).checkAndNavigate).toHaveBeenCalledWith(cmFunction, moduleConfig, 456, 123);
+    });
+
+    it('should show error toast when security check fails', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(throwError(() => new Error('Security check failed')));
+      (component as any).openModule(cmFunction, moduleConfig, encounter);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Failed to check security', '', 'error');
+    });
+  });
+
+  describe('showSecurityWarning', () => {
+    it('should show modal with security warning message', () => {
+      (component as any).showSecurityWarning('Access denied');
+      expect(modalServiceMock.show).toHaveBeenCalled();
+    });
+  });
+
+  describe('checkAndNavigate', () => {
+    const cmFunction: CMFunction = {
+      FunctionCode: MidasFunctions.CI,
+      DisplayName: 'Case Management Inquiry',
+    } as CMFunction;
+
+    beforeEach(() => {
+      toastNotificationServiceMock.genericToast.calls.reset();
+    });
+
+    it('should show warning when module config is null', () => {
+      (component as any).checkAndNavigate(cmFunction, null, 456, 123);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Module not supported', '', 'warning');
+    });
+
+    it('should handle episode-level modules', () => {
+      const moduleConfig = {
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'EPI',
+      };
+      spyOn<any>(component, 'handleEpisodeSelection');
+      (component as any).checkAndNavigate(cmFunction, moduleConfig, 456, 123);
+      expect((component as any).handleEpisodeSelection).toHaveBeenCalledWith(cmFunction, 456, 123);
+    });
+
+    it('should check discharge for outpatient when function is DC', () => {
+      const dcFunction: CMFunction = {
+        FunctionCode: MidasFunctions.DC,
+        DisplayName: 'Discharge',
+      } as CMFunction;
+      const moduleConfig = {
+        FunctionCode: MidasFunctions.DC,
+        FeatureLevel: 'ENC',
+      };
+      spyOn<any>(component, 'checkDischargeOutpatient');
+      (component as any).checkAndNavigate(dcFunction, moduleConfig, 456, 123);
+      expect((component as any).checkDischargeOutpatient).toHaveBeenCalledWith(dcFunction, 456, 123);
+    });
+
+    it('should navigate directly for standard modules', () => {
+      const moduleConfig = {
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'ENC',
+      };
+      (component as any).navigation = {
+        navigate: jasmine.createSpy('navigate'),
+      };
+      (component as any).checkAndNavigate(cmFunction, moduleConfig, 456, 123);
+      expect((component as any).navigation.navigate).toHaveBeenCalledWith(
+        MidasFunctions.CI,
+        456,
+        123,
+        0,
+        '',
+        null,
+        null,
+        {},
+        0
+      );
+    });
+  });
+
+  describe('handleEpisodeSelection', () => {
+    it('should navigate to module with episode OID 0', () => {
+      const cmFunction: CMFunction = {
+        FunctionCode: MidasFunctions.CI,
+      } as CMFunction;
+      (component as any).navigation = {
+        navigate: jasmine.createSpy('navigate'),
+      };
+      (component as any).handleEpisodeSelection(cmFunction, 456, 123);
+      expect((component as any).navigation.navigate).toHaveBeenCalledWith(
+        MidasFunctions.CI,
+        456,
+        123,
+        0,
+        '',
+        null,
+        null,
+        {},
+        0
+      );
+    });
+  });
+
+  describe('checkDischargeOutpatient', () => {
+    const cmFunction: CMFunction = {
+      FunctionCode: MidasFunctions.DC,
+      DisplayName: 'Discharge',
+    } as CMFunction;
+
+    beforeEach(() => {
+      encounterServiceMock.isDischargeTypeOutpatient.calls.reset();
+      toastNotificationServiceMock.genericToast.calls.reset();
+    });
+
+    it('should show warning when encounter is outpatient', () => {
+      encounterServiceMock.isDischargeTypeOutpatient.and.returnValue(of(true));
+      spyOn<any>(component, 'showSecurityWarning');
+      (component as any).checkDischargeOutpatient(cmFunction, 456, 123);
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('You cannot use the Discharge function with an outpatient encounter type.');
+    });
+
+    it('should navigate when encounter is not outpatient', () => {
+      encounterServiceMock.isDischargeTypeOutpatient.and.returnValue(of(false));
+      (component as any).navigation = {
+        navigate: jasmine.createSpy('navigate'),
+      };
+      (component as any).checkDischargeOutpatient(cmFunction, 456, 123);
+      expect((component as any).navigation.navigate).toHaveBeenCalledWith(
+        MidasFunctions.DC,
+        456,
+        123,
+        0,
+        '',
+        null,
+        null,
+        {},
+        0
+      );
+    });
+
+    it('should show error toast when check fails', () => {
+      encounterServiceMock.isDischargeTypeOutpatient.and.returnValue(throwError(() => new Error('Check failed')));
+      (component as any).checkDischargeOutpatient(cmFunction, 456, 123);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Failed to check encounter type', '', 'error');
+    });
+  });
+
+  describe('loadEncountersIfAvailable', () => {
+    beforeEach(() => {
+      spinnerServiceMock.hide.calls.reset();
+    });
+
+    it('should load encounters when payload has encounters', () => {
+      component.payload = { Encounters: [{ EncounterLFN: 1 }] };
+      spyOn<any>(component, 'loadEncounters');
+      (component as any).loadEncountersIfAvailable();
+      expect((component as any).loadEncounters).toHaveBeenCalledWith(component.payload);
+    });
+
+    it('should hide spinner when no encounters', () => {
+      component.payload = { Encounters: [] };
+      (component as any).loadEncountersIfAvailable();
+      expect(spinnerServiceMock.hide).toHaveBeenCalled();
+    });
+
+    it('should hide spinner when encounters is undefined', () => {
+      component.payload = {};
+      (component as any).loadEncountersIfAvailable();
+      expect(spinnerServiceMock.hide).toHaveBeenCalled();
+    });
+  });
+
+  describe('loadDrillDownData with indicator definition', () => {
+    beforeEach(() => {
+      drilldownServiceMock.getIndicatorDefinition.calls.reset();
+      component.payload = mockDrillDownResults;
+      component.ddi = {
+        EncIndicator: { OID: 100, Name: 'Test Indicator' },
+        EncFacility: { Name: 'Test Facility' },
+        StartDate: '01/01/2024',
+        EndDate: '12/31/2024',
+        ProfileType: 'Total',
+      };
+    });
+
+    it('should fetch indicator definition and set allowed modules', () => {
+      component.ngOnInit();
+      expect(drilldownServiceMock.getIndicatorDefinition).toHaveBeenCalledWith(100);
+      expect(component.allowedModules()).toBe('CI,CM');
+    });
+
+    it('should set empty allowed modules when indicator definition fetch fails', () => {
+      drilldownServiceMock.getIndicatorDefinition.and.returnValue(throwError(() => new Error('Fetch failed')));
+      component.ngOnInit();
+      expect(component.allowedModules()).toBe('');
+    });
+
+    it('should set empty allowed modules when no indicator OID', () => {
+      component.ddi = { EncIndicator: {}, StartDate: '', EndDate: '', ProfileType: 'Total' };
+      component.ngOnInit();
+      expect(component.allowedModules()).toBe('');
+    });
+  });
+
+  describe('availableModulesCache computed signal', () => {
+    beforeEach(() => {
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        DisplayName: 'Case Management Inquiry',
+      } as CMFunction);
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'ENC',
+      });
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      authenticationServiceMock.cmFunctions.editFunctions = [MidasFunctions.CME];
+    });
+
+    it('should return empty array when allowedModules is empty', () => {
+      component.allowedModules.set('');
+      fixture.detectChanges();
+      expect((component as any).availableModulesCache()).toEqual([]);
+    });
+
+    it('should cache available modules when allowedModules is set', () => {
+      component.allowedModules.set('CI,CM');
+      fixture.detectChanges();
+      const cached = (component as any).availableModulesCache();
+      expect(cached.length).toBeGreaterThan(0);
+    });
+
+    it('should return only authorized modules with func and config', () => {
+      component.allowedModules.set('CI');
+      fixture.detectChanges();
+      const cached = (component as any).availableModulesCache();
+      expect(cached.length).toBe(1);
+      expect(cached[0].func.FunctionCode).toBe(MidasFunctions.CI);
+      expect(cached[0].config.FunctionCode).toBe(MidasFunctions.CI);
+      expect(cached[0].config.FeatureLevel).toBe('ENC');
+    });
+
+    it('should filter out unauthorized modules', () => {
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      component.allowedModules.set('CI');
+      fixture.detectChanges();
+      const cached = (component as any).availableModulesCache();
+      expect(cached.length).toBe(0);
+    });
+
+    it('should filter out modules without config', () => {
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue(null);
+      component.allowedModules.set('CI');
+      fixture.detectChanges();
+      const cached = (component as any).availableModulesCache();
+      expect(cached.length).toBe(0);
     });
   });
 });
