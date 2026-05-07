@@ -705,6 +705,7 @@ export class UserReportProcessComponent
           : {}),
         ...(documentFunction && { FunctionCode: documentFunction }),
         ...(episodes.length > 0 && { Episodes: episodes }),
+        UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
 
       const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
@@ -730,7 +731,8 @@ export class UserReportProcessComponent
         sessionID: this.midasUser?.SessionID?.toString() || '',
         type: reportType,
         userName: this.midasUser?.Name || '',
-         ...(selectionCriteria.Parameters.length > 0 && { selectionCriteria: selectionCriteria?.Parameters }),
+        ...(selectionCriteria.Parameters.length > 0 && { selectionCriteria: selectionCriteria?.Parameters }),
+        UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
 
       const { recordSelection } = this.userReportForm.controls.ReportCreteria.getRawValue();
@@ -794,6 +796,7 @@ export class UserReportProcessComponent
       ...(selectionCriteria && selectionCriteria.Parameters.length > 0 && { SelectionCriteria: selectionCriteria }),
       sessionID: this.midasUser?.SessionID,
       UserName: this.midasUser?.Name || '',
+      UserReportName: this.currentReportTypeInfo?.Name || reportName,
     };
 
     const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
@@ -827,6 +830,7 @@ export class UserReportProcessComponent
       sessionID: this.midasUser?.SessionID?.toString() || '',
       type: 'ReporTrack Document',
       userName: this.midasUser?.Name || '',
+      UserReportName: this.currentReportTypeInfo?.Name || reportName,
     };
     if (selectionCriteria && selectionCriteria.Parameters.length > 0) {
       documentCompileData.SelectionCriteria = selectionCriteria;
