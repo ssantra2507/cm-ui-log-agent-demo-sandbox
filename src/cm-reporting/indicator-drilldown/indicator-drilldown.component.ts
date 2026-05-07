@@ -46,7 +46,7 @@ import { IndicatorDrilldownService } from 'src/cm-services/reporting/indicator-d
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { ToastrService } from 'ngx-toastr';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { CMFunction, CMModuleFunction } from 'src/cm-model/classes/care-management-functions';
 import {
   MessageAction,
   MessageButtonType,
@@ -153,20 +153,21 @@ export class IndicatorDrilldownComponent
     return pageCount * this.pageSize();
   });
 
-  // Computed signal for available modules (cached)
-  private availableModulesCache = computed(() => {
+  // Computed signal for available modules with config (cached)
+  private availableModulesCache = computed<Array<{ func: CMFunction; config: CMModuleFunction }>>(() => {
     const allowedFunctions = this.allowedModules();
     if (!allowedFunctions?.trim()) {
       return [];
     }
 
-    const modules: CMFunction[] = [];
+    const modules: Array<{ func: CMFunction; config: CMModuleFunction }> = [];
     const functionCodes = allowedFunctions.split(',').map((f) => f.trim());
 
     for (const code of functionCodes) {
       const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(code as MidasFunctions);
-      if (func && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(code as MidasFunctions, true, true)) {
-        modules.push(func);
+      const config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(code as MidasFunctions);
+      if (func && config && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(code as MidasFunctions, true, true)) {
+        modules.push({ func, config });
       }
     }
 
@@ -316,10 +317,11 @@ export class IndicatorDrilldownComponent
   }
 
   onOpenEncounter(encounter: SmarTrackCompileEncounterItem): void {
-    this.openModule(this.availableModulesCache()[0], encounter);
+    const cached = this.availableModulesCache()[0];
+    this.openModule(cached.func, cached.config, encounter);
   }
 
-  private openModule(cmFunction: CMFunction, encounter: SmarTrackCompileEncounterItem): void {
+  private openModule(cmFunction: CMFunction, moduleConfig: CMModuleFunction, encounter: SmarTrackCompileEncounterItem): void {
     const encounterOID = encounter.EncounterLFN;
     const patientOID = encounter.PatientLFN;
 
@@ -331,7 +333,7 @@ export class IndicatorDrilldownComponent
           if (securityResponse?.Message) {
             this.showSecurityWarning(securityResponse.Message);
           } else {
-            this.checkAndNavigate(cmFunction, patientOID, encounterOID);
+            this.checkAndNavigate(cmFunction, moduleConfig, patientOID, encounterOID);
           }
         },
         error: () => {
@@ -355,16 +357,14 @@ export class IndicatorDrilldownComponent
     this.messageRef = this.modalService.show(MessageComponent, modalOptions);
   }
 
-  private checkAndNavigate(cmFunction: CMFunction, patientOID: number, encounterOID: number): void {
-    const moduleFunction = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(cmFunction.FunctionCode);
-
-    if (!moduleFunction) {
+  private checkAndNavigate(cmFunction: CMFunction, moduleConfig: CMModuleFunction, patientOID: number, encounterOID: number): void {
+    if (!moduleConfig) {
       this.toastService.genericToast('Module not supported', '', 'warning');
       return;
     }
 
     // Handle episode-level modules
-    if (moduleFunction.FeatureLevel === 'EPI') {
+    if (moduleConfig.FeatureLevel === 'EPI') {
       this.handleEpisodeSelection(cmFunction, patientOID, encounterOID);
     } else if (cmFunction.FunctionCode === MidasFunctions.DC || cmFunction.FunctionCode === MidasFunctions.DI) {
       // Check if it's an outpatient encounter
@@ -412,10 +412,6 @@ export class IndicatorDrilldownComponent
 
   private showSpinner(): void {
     this.spinner.show(undefined, { color: this.spinnerColor });
-  }
-
-  private hideSpinner(): void {
-    this.spinner.hide();
   }
 
   exportToExcel(): void {
@@ -537,7 +533,7 @@ export class IndicatorDrilldownComponent
     if (this.payload?.Encounters?.length) {
       this.loadEncounters(this.payload);
     } else {
-      this.hideSpinner();
+       this.spinner.hide();
     }
   }
 
@@ -561,11 +557,11 @@ export class IndicatorDrilldownComponent
         if (result?.Encounters?.length) {
           this.loadEncounters(result);
         } else {
-          this.hideSpinner();
+         this.spinner.hide();
         }
       },
       error: () => {
-        this.hideSpinner();
+         this.spinner.hide();
       },
     });
   }
@@ -579,10 +575,10 @@ export class IndicatorDrilldownComponent
         next: (encounterResults: SmarTrackCompileDrillDownEncounterItems) => {
           this.encounterItems.set(encounterResults?.EncounterItems || []);
           this.encounterLabels.set(encounterResults?.Labels || []);
-          this.hideSpinner();
+          this.spinner.hide();
         },
         error: () => {
-          this.hideSpinner();
+          this.spinner.hide();
         },
       });
   }

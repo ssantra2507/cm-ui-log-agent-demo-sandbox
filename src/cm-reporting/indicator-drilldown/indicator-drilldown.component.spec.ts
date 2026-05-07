@@ -518,6 +518,11 @@ describe('IndicatorDrilldownComponent', () => {
       DisplayName: 'Case Management Inquiry',
     } as CMFunction;
 
+    const moduleConfig = {
+      FunctionCode: MidasFunctions.CI,
+      FeatureLevel: 'ENC',
+    };
+
     const encounter: SmarTrackCompileEncounterItem = {
       EncounterLFN: 123,
       PatientLFN: 456,
@@ -531,27 +536,27 @@ describe('IndicatorDrilldownComponent', () => {
 
     it('should check security before navigation', () => {
       coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
-      (component as any).openModule(cmFunction, encounter);
+      (component as any).openModule(cmFunction, moduleConfig, encounter);
       expect(coreServiceMock.userHasSecurityForEncounter).toHaveBeenCalledWith(MidasFunctions.CI, 123, '0');
     });
 
     it('should show security warning when security check returns message', () => {
       coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({ Message: 'Access denied' }));
       spyOn<any>(component, 'showSecurityWarning');
-      (component as any).openModule(cmFunction, encounter);
+      (component as any).openModule(cmFunction, moduleConfig, encounter);
       expect((component as any).showSecurityWarning).toHaveBeenCalledWith('Access denied');
     });
 
     it('should navigate when security check passes', () => {
       coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
       spyOn<any>(component, 'checkAndNavigate');
-      (component as any).openModule(cmFunction, encounter);
-      expect((component as any).checkAndNavigate).toHaveBeenCalledWith(cmFunction, 456, 123);
+      (component as any).openModule(cmFunction, moduleConfig, encounter);
+      expect((component as any).checkAndNavigate).toHaveBeenCalledWith(cmFunction, moduleConfig, 456, 123);
     });
 
     it('should show error toast when security check fails', () => {
       coreServiceMock.userHasSecurityForEncounter.and.returnValue(throwError(() => new Error('Security check failed')));
-      (component as any).openModule(cmFunction, encounter);
+      (component as any).openModule(cmFunction, moduleConfig, encounter);
       expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Failed to check security', '', 'error');
     });
   });
@@ -570,23 +575,21 @@ describe('IndicatorDrilldownComponent', () => {
     } as CMFunction;
 
     beforeEach(() => {
-      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.calls.reset();
       toastNotificationServiceMock.genericToast.calls.reset();
     });
 
-    it('should show warning when module function is not found', () => {
-      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue(null);
-      (component as any).checkAndNavigate(cmFunction, 456, 123);
+    it('should show warning when module config is null', () => {
+      (component as any).checkAndNavigate(cmFunction, null, 456, 123);
       expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Module not supported', '', 'warning');
     });
 
     it('should handle episode-level modules', () => {
-      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+      const moduleConfig = {
         FunctionCode: MidasFunctions.CI,
         FeatureLevel: 'EPI',
-      });
+      };
       spyOn<any>(component, 'handleEpisodeSelection');
-      (component as any).checkAndNavigate(cmFunction, 456, 123);
+      (component as any).checkAndNavigate(cmFunction, moduleConfig, 456, 123);
       expect((component as any).handleEpisodeSelection).toHaveBeenCalledWith(cmFunction, 456, 123);
     });
 
@@ -595,24 +598,24 @@ describe('IndicatorDrilldownComponent', () => {
         FunctionCode: MidasFunctions.DC,
         DisplayName: 'Discharge',
       } as CMFunction;
-      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+      const moduleConfig = {
         FunctionCode: MidasFunctions.DC,
         FeatureLevel: 'ENC',
-      });
+      };
       spyOn<any>(component, 'checkDischargeOutpatient');
-      (component as any).checkAndNavigate(dcFunction, 456, 123);
+      (component as any).checkAndNavigate(dcFunction, moduleConfig, 456, 123);
       expect((component as any).checkDischargeOutpatient).toHaveBeenCalledWith(dcFunction, 456, 123);
     });
 
     it('should navigate directly for standard modules', () => {
-      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+      const moduleConfig = {
         FunctionCode: MidasFunctions.CI,
         FeatureLevel: 'ENC',
-      });
+      };
       (component as any).navigation = {
         navigate: jasmine.createSpy('navigate'),
       };
-      (component as any).checkAndNavigate(cmFunction, 456, 123);
+      (component as any).checkAndNavigate(cmFunction, moduleConfig, 456, 123);
       expect((component as any).navigation.navigate).toHaveBeenCalledWith(
         MidasFunctions.CI,
         456,
@@ -757,6 +760,10 @@ describe('IndicatorDrilldownComponent', () => {
         FunctionCode: MidasFunctions.CI,
         DisplayName: 'Case Management Inquiry',
       } as CMFunction);
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'ENC',
+      });
       authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
       authenticationServiceMock.cmFunctions.editFunctions = [MidasFunctions.CME];
     });
@@ -774,16 +781,26 @@ describe('IndicatorDrilldownComponent', () => {
       expect(cached.length).toBeGreaterThan(0);
     });
 
-    it('should return only authorized modules', () => {
+    it('should return only authorized modules with func and config', () => {
       component.allowedModules.set('CI');
       fixture.detectChanges();
       const cached = (component as any).availableModulesCache();
       expect(cached.length).toBe(1);
-      expect(cached[0].FunctionCode).toBe(MidasFunctions.CI);
+      expect(cached[0].func.FunctionCode).toBe(MidasFunctions.CI);
+      expect(cached[0].config.FunctionCode).toBe(MidasFunctions.CI);
+      expect(cached[0].config.FeatureLevel).toBe('ENC');
     });
 
     it('should filter out unauthorized modules', () => {
       authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      component.allowedModules.set('CI');
+      fixture.detectChanges();
+      const cached = (component as any).availableModulesCache();
+      expect(cached.length).toBe(0);
+    });
+
+    it('should filter out modules without config', () => {
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue(null);
       component.allowedModules.set('CI');
       fixture.detectChanges();
       const cached = (component as any).availableModulesCache();

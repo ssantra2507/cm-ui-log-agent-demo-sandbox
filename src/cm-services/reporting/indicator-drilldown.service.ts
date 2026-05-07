@@ -2,12 +2,12 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   IndicatorProfileService,
-  ReporTrackService,
   SmarTrackCompileDrillDownInput,
   SmarTrackCompileDrillDownResults,
   SmarTrackCompileEncountersGet,
   SmarTrackCompileDrillDownEncounterItems,
   SmarTrackRules,
+  DashboardService,
 } from 'projects/cm-midas-api';
 
 @Injectable({
@@ -16,7 +16,7 @@ import {
 export class IndicatorDrilldownService {
   constructor(
     private indicatorProfileService: IndicatorProfileService,
-    private reporTrackService: ReporTrackService
+    private dashboardServiceApi: DashboardService,
   ) {}
 
   getDrillDownResults(input: SmarTrackCompileDrillDownInput): Observable<SmarTrackCompileDrillDownResults> {
@@ -28,6 +28,6 @@ export class IndicatorDrilldownService {
   }
 
   getIndicatorDefinition(indicatorOID: number): Observable<SmarTrackRules> {
-    return this.reporTrackService.smarTrackDefnGetFunction(indicatorOID) as Observable<SmarTrackRules>;
+    return  this.dashboardServiceApi.getIndicatorGraph(indicatorOID) as unknown as Observable<SmarTrackRules>;
   }
 }
