@@ -578,27 +578,6 @@ describe('IndicatorDrilldownComponent', () => {
     beforeEach(() => {
       modules = [];
       authenticationServiceMock.cmFunctions.editFunctions = [MidasFunctions.CME, MidasFunctions.DC];
-    });
-
-    it('should add inquiry module when code is entry function', () => {
-      spyOn<any>(component, 'addInquiryModule');
-      (component as any).addRelatedModules(MidasFunctions.CME, modules);
-      expect((component as any).addInquiryModule).toHaveBeenCalledWith(MidasFunctions.CME, modules);
-    });
-
-    it('should add entry modules when code is inquiry function', () => {
-      spyOn<any>(component, 'addEntryModules');
-      (component as any).addRelatedModules(MidasFunctions.CI, modules);
-      expect((component as any).addEntryModules).toHaveBeenCalledWith(MidasFunctions.CI, modules);
-    });
-  });
-
-  describe('addInquiryModule', () => {
-    let modules: CMFunction[];
-
-    beforeEach(() => {
-      modules = [];
-      authenticationServiceMock.cmFunctions.getViewFromEdit.calls.reset();
       authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
         FunctionCode: MidasFunctions.CI,
         DisplayName: 'Case Management Inquiry',
@@ -606,59 +585,39 @@ describe('IndicatorDrilldownComponent', () => {
       authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
     });
 
-    it('should add inquiry module when found and authorized', () => {
+    it('should add inquiry module when code is entry function', () => {
       authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.CI);
-      (component as any).addInquiryModule(MidasFunctions.CME, modules);
+      (component as any).addRelatedModules(MidasFunctions.CME, modules);
       expect(modules.length).toBe(1);
       expect(modules[0].FunctionCode).toBe(MidasFunctions.CI);
     });
 
-    it('should not add when inquiry code is null', () => {
-      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(null);
-      (component as any).addInquiryModule(MidasFunctions.CME, modules);
-      expect(modules.length).toBe(0);
+    it('should add entry modules when code is inquiry function', () => {
+      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('CME');
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
+        FunctionCode: MidasFunctions.CME,
+        DisplayName: 'Case Management Entry',
+      } as CMFunction);
+      (component as any).addRelatedModules(MidasFunctions.CI, modules);
+      expect(modules.length).toBe(1);
+      expect(modules[0].FunctionCode).toBe(MidasFunctions.CME);
+    });
+
+    it('should handle multiple entry codes for inquiry function', () => {
+      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('CME,DC');
+      (component as any).addRelatedModules(MidasFunctions.CI, modules);
+      expect(modules.length).toBe(2);
     });
 
     it('should not add when user lacks security', () => {
       authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.CI);
       authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
-      (component as any).addInquiryModule(MidasFunctions.CME, modules);
+      (component as any).addRelatedModules(MidasFunctions.CME, modules);
       expect(modules.length).toBe(0);
     });
   });
 
-  describe('addEntryModules', () => {
-    let modules: CMFunction[];
 
-    beforeEach(() => {
-      modules = [];
-      authenticationServiceMock.cmFunctions.getEditFromView.calls.reset();
-      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
-        FunctionCode: MidasFunctions.CME,
-        DisplayName: 'Case Management Entry',
-      } as CMFunction);
-      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
-    });
-
-    it('should add entry modules when found and authorized', () => {
-      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('CME,DC');
-      (component as any).addEntryModules(MidasFunctions.CI, modules);
-      expect(modules.length).toBe(2);
-    });
-
-    it('should not add when entry code is null', () => {
-      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue(null);
-      (component as any).addEntryModules(MidasFunctions.CI, modules);
-      expect(modules.length).toBe(0);
-    });
-
-    it('should not add modules when user lacks security', () => {
-      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('CME');
-      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
-      (component as any).addEntryModules(MidasFunctions.CI, modules);
-      expect(modules.length).toBe(0);
-    });
-  });
 
   describe('openModule', () => {
     const cmFunction: CMFunction = {

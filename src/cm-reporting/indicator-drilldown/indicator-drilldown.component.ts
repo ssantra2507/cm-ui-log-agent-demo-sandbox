@@ -327,32 +327,26 @@ export class IndicatorDrilldownComponent
 
   private addRelatedModules(code: MidasFunctions, modules: CMFunction[]): void {
     if (this.isEntryFunction(code)) {
-      this.addInquiryModule(code, modules);
-    } else {
-      this.addEntryModules(code, modules);
-    }
-  }
-
-  private addInquiryModule(entryCode: MidasFunctions, modules: CMFunction[]): void {
-    const inquiryCode = this.authenticationService.cmFunctions.getViewFromEdit(entryCode);
-    if (inquiryCode) {
-      const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(inquiryCode);
-      if (func && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode, true, true)) {
-        modules.push(func);
-      }
-    }
-  }
-
-  private addEntryModules(inquiryCode: MidasFunctions, modules: CMFunction[]): void {
-    const entryCode = this.authenticationService.cmFunctions.getEditFromView(inquiryCode);
-    if (entryCode) {
-      const entryCodes = entryCode.split(',');
-      entryCodes.forEach((eCode) => {
-        const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(eCode as MidasFunctions);
-        if (func && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(eCode as MidasFunctions, true, true)) {
+      // Add Inquiry module for Entry function
+      const inquiryCode = this.authenticationService.cmFunctions.getViewFromEdit(code);
+      if (inquiryCode) {
+        const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(inquiryCode);
+        if (func && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode, true, true)) {
           modules.push(func);
         }
-      });
+      }
+    } else {
+      // Add Entry module(s) for Inquiry function
+      const entryCode = this.authenticationService.cmFunctions.getEditFromView(code);
+      if (entryCode) {
+        const entryCodes = entryCode.split(',');
+        entryCodes.forEach((eCode) => {
+          const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(eCode as MidasFunctions);
+          if (func && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(eCode as MidasFunctions, true, true)) {
+            modules.push(func);
+          }
+        });
+      }
     }
   }
 
