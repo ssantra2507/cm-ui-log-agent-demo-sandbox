@@ -263,7 +263,7 @@ describe('ParameterProcessorService', () => {
         { OID: 1, DisplayName: 'Encounter...Patient Name', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['label']).toBe('Encounter Patient Name');
+      expect(result[0].props!['label']).toBe('Encounter Patient Name is EqualTo');
     });
 
     it('should collapse multiple spaces after removing "..."', () => {
@@ -271,7 +271,7 @@ describe('ParameterProcessorService', () => {
         { OID: 1, DisplayName: 'Field...  Name', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['label']).toBe('Field Name');
+      expect(result[0].props!['label']).toBe('Field Name is EqualTo');
     });
 
     it('should trim whitespace from label', () => {
@@ -279,7 +279,7 @@ describe('ParameterProcessorService', () => {
         { OID: 1, DisplayName: '  Field Name  ', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['label']).toBe('Field Name');
+      expect(result[0].props!['label']).toBe('Field Name is EqualTo');
     });
 
     it('should handle undefined DisplayName gracefully', () => {
@@ -308,7 +308,7 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       expect(result[0].fieldGroup).toBeDefined();
-      expect(result[0].fieldGroup!.length).toBe(2);
+      expect(result[0].fieldGroup!.length).toBe(3);
       expect(result[0].fieldGroupClassName).toBe('row');
     });
 
@@ -318,7 +318,18 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       expect(result[0].fieldGroup).toBeDefined();
-      expect(result[0].fieldGroup!.length).toBe(2);
+      expect(result[0].fieldGroup!.length).toBe(3);
+    });
+
+    it('should render group label as template field', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'Home ZIP', Operator: 'NotBetween', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      const group = result[0].fieldGroup!;
+      expect(group[0].template).toContain('Home ZIP is NotBetween');
+      expect(group[0].template).toContain('mb-0');
+      expect(group[0].className).toBe('col-12');
     });
 
     it('should use OID-based keys for start and end fields', () => {
@@ -327,8 +338,8 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       const group = result[0].fieldGroup!;
-      expect(group[0].key).toBe('99_start');
-      expect(group[1].key).toBe('99_end');
+      expect(group[1].key).toBe('99_start');
+      expect(group[2].key).toBe('99_end');
     });
 
     it('should use DisplayName-based keys when OID is undefined', () => {
@@ -337,8 +348,8 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       const group = result[0].fieldGroup!;
-      expect(group[0].key).toBe('DateRange_start');
-      expect(group[1].key).toBe('DateRange_end');
+      expect(group[1].key).toBe('DateRange_start');
+      expect(group[2].key).toBe('DateRange_end');
     });
 
     it('should set correct type and className on range sub-fields', () => {
@@ -347,10 +358,10 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       const group = result[0].fieldGroup!;
-      expect(group[0].type).toBe('cm-formly-text');
-      expect(group[0].className).toBe('col-md-6');
       expect(group[1].type).toBe('cm-formly-text');
       expect(group[1].className).toBe('col-md-6');
+      expect(group[2].type).toBe('cm-formly-text');
+      expect(group[2].className).toBe('col-md-6');
     });
 
     it('should set Start/End labels on range sub-fields', () => {
@@ -359,10 +370,10 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       const group = result[0].fieldGroup!;
-      expect(group[0].props!['label']).toBe('R - Start');
-      expect(group[1].props!['label']).toBe('R - End');
-      expect(group[0].templateOptions!['label']).toBe('R - Start');
-      expect(group[1].templateOptions!['label']).toBe('R - End');
+      expect(group[1].props!['label']).toBe('Start');
+      expect(group[2].props!['label']).toBe('End');
+      expect(group[1].templateOptions!['label']).toBe('Start');
+      expect(group[2].templateOptions!['label']).toBe('End');
     });
 
     it('should propagate Mandatory to range sub-fields', () => {
@@ -371,8 +382,8 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       const group = result[0].fieldGroup!;
-      expect(group[0].props!['required']).toBeTrue();
       expect(group[1].props!['required']).toBeTrue();
+      expect(group[2].props!['required']).toBeTrue();
     });
 
     it('should propagate PromptForValues disabled state to range sub-fields', () => {
@@ -381,8 +392,8 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       const group = result[0].fieldGroup!;
-      expect(group[0].props!['disabled']).toBeTrue();
       expect(group[1].props!['disabled']).toBeTrue();
+      expect(group[2].props!['disabled']).toBeTrue();
     });
 
     it('should set data properties on range sub-fields', () => {
@@ -390,7 +401,7 @@ describe('ParameterProcessorService', () => {
         { OID: 7, DisplayName: 'R', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      const startField = result[0].fieldGroup![0] as any;
+      const startField = result[0].fieldGroup![1] as any;
       expect(startField.data).toEqual({
         fieldID: '7_start',
         inGrid: false,
@@ -407,8 +418,8 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       const group = result[0].fieldGroup!;
-      expect(group[0].wrappers).toEqual(['form-field']);
       expect(group[1].wrappers).toEqual(['form-field']);
+      expect(group[2].wrappers).toEqual(['form-field']);
     });
 
     it('should set parent className to "col-12 d-block"', () => {
@@ -419,14 +430,15 @@ describe('ParameterProcessorService', () => {
       expect(result[0].className).toBe('col-12 d-block');
     });
 
-    it('should clean "..." from DisplayName in range labels', () => {
+    it('should clean "..." from DisplayName in group label', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 1, DisplayName: 'Patient...Date', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
       const group = result[0].fieldGroup!;
-      expect(group[0].props!['label']).toBe('Patient Date - Start');
-      expect(group[1].props!['label']).toBe('Patient Date - End');
+      expect(group[0].template).toContain('Patient Date is Between');
+      expect(group[1].props!['label']).toBe('Start');
+      expect(group[2].props!['label']).toBe('End');
     });
   });
 
@@ -488,7 +500,7 @@ describe('ParameterProcessorService', () => {
         { OID: 10, DisplayName: 'Encounter... Patient Name', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['label']).toBe('Encounter Patient Name');
+      expect(result[0].props!['label']).toBe('Encounter Patient Name is InList');
     });
 
     it('should set multiple true for InList dictionary fields', () => {
@@ -670,13 +682,13 @@ describe('ParameterProcessorService', () => {
       expect(result[0].data!['fieldID']).toBe('');
     });
 
-    it('should preserve label from props', () => {
+    it('should preserve label from props with operator suffix', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 43, DisplayName: 'My Multi Field', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: true, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['label']).toBe('My Multi Field');
+      expect(result[0].props!['label']).toBe('My Multi Field is InList');
     });
 
     it('should preserve required from props when Mandatory is true', () => {
