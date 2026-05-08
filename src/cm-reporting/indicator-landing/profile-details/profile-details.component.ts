@@ -4,6 +4,7 @@ import {
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
   inject,
+  OnDestroy,
   OnInit,
   signal,
   viewChild,
@@ -64,7 +65,7 @@ import { PillParameter } from 'src/cm-core/classes/opencomponent';
 })
 export class ProfileDetailsComponent
   extends ModuleComponent<IndicatorEntity, ProfileDetailsStorageEntity>
-  implements OnInit
+  implements OnInit, OnDestroy
 {
   protected title: string = 'Profile';
   functionCode: MidasFunctions;
@@ -129,6 +130,7 @@ export class ProfileDetailsComponent
   private indicatorService = inject(IndicatorProfileService);
   private dashboardService = inject(DashboardService);
 
+  private menuOpen = false;
   private readonly spinnerOpts = { color: 'var(--alloy-alias-color-graphic-brand)' };
   private readonly excludedDrillDownColumns = new Set(['PERIOD TOTAL', 'BENCH MARK', 'SERVICE', 'SPECIALTY']);
 
@@ -189,6 +191,7 @@ export class ProfileDetailsComponent
   }
 
   ngOnInit(): void {
+    window.addEventListener('scroll', this.onTableScroll, true);
     this.initializeProfile();
 
     // Close pill handler — subscribed once
@@ -226,6 +229,25 @@ export class ProfileDetailsComponent
         this.initializeProfile();
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    window.removeEventListener('scroll', this.onTableScroll, true);
+    if (this.activePortal) {
+      this.activePortal.menu.remove();
+      this.activePortal = null;
+    }
+  }
+
+  private onTableScroll = (event: Event): void => {
+    if ((event.target as HTMLElement)?.classList?.contains('p-datatable-wrapper')) {
+      this.closePortaledMenus();
+    }
+  };
+
+  private closePortaledMenus(): void {
+    if (!this.menuOpen) return;
+    document.body.click();
   }
 
   private initializeProfile(): void {
@@ -773,25 +795,24 @@ export class ProfileDetailsComponent
     });
   }
 
-  private portaledMenu = new WeakMap<HTMLElement, HTMLElement>();
+  private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
 
   portalMenu(event: Event): void {
     const host = (event.target as HTMLElement)?.closest('sympl-quick-menu') as HTMLElement;
     const menu = host?.querySelector('sympl-contextual-menu') as HTMLElement;
     if (menu && host) {
-      this.portaledMenu.set(host, menu);
+      this.activePortal = { host, menu };
+      this.menuOpen = true;
       document.body.appendChild(menu);
     }
   }
 
   unportalMenu(event: Event): void {
     const host = (event.target as HTMLElement)?.closest('sympl-quick-menu') as HTMLElement;
-    if (!host) return;
-    const menu = this.portaledMenu.get(host);
-    if (menu) {
-      this.portaledMenu.delete(host);
-      host.appendChild(menu);
-    }
+    if (!host || !this.activePortal) return;
+    host.appendChild(this.activePortal.menu);
+    this.activePortal = null;
+    this.menuOpen = false;
   }
 
   onIndicatorMenu(event: { detail: string }, row: ProfileTableRow): void {
