@@ -310,7 +310,39 @@ export class UserReportProcessComponent
     return { ByField: null };
   }
 
-  protected cleanUpForm(): void {}
+  protected cleanUpForm(): void {
+    const controls = this.userReportForm.controls.ReportCreteria.controls;
+    controls.report.setValue('');
+    controls.reportType.setValue('');
+    controls.output.setValue('');
+    controls.delimiter.setValue('');
+    controls.customDelimiter.setValue('');
+    controls.recordSelection.setValue(false);
+    controls.episodeEntry.setValue(null);
+    controls.documentFunction.setValue('');
+
+    this.showDelimiterOptions.set(false);
+    this.showCustomDelimiter.set(false);
+    this.selectedEpisodes.set([]);
+    this.selectedPatients = [];
+
+    this.selectionCriteriaFields.set([]);
+    this.selectionCriteriaModel = {};
+    this.showSelectionCriteria.set(false);
+    this.multiTextEntries = {};
+    this.multiDictEntries = {};
+    this.resolvedDictionaryKeys.clear();
+
+    this.groupItems.set([]);
+
+    this.currentReportTypeInfo = null;
+    this.currentReportDefinition = null;
+    this.currentParameters = [];
+    this.predefinedSelectionCriteria = [];
+    this.functionList.set([]);
+    this.hasDocumentSelectionCriteria.set(false);
+    this.outputList.set([...this.allOutputOptions]);
+  }
 
   public async saveForm() {}
 
