@@ -1436,7 +1436,7 @@ export class UserReportProcessComponent
       this.groupItems().forEach((gItem) => {
         if (gItem.cachedSelectionCriteriaFields) {
           this.groupItems.update((items) => items.map((item) =>
-            item === gItem ? { ...item, showSelectionCriteria: true, selectionCriteriaFields: item.cachedSelectionCriteriaFields! } : item
+            item === gItem ? { ...item, showSelectionCriteria: true, selectionCriteriaFields: item.cachedSelectionCriteriaFields || [] } : item
           ));
           const updated = this.groupItems().find((g) => g.item === gItem.item);
           if (updated) this.addGroupItemSelectionCriteriaControls(updated);
