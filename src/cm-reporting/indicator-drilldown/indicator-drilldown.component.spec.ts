@@ -336,6 +336,22 @@ describe('IndicatorDrilldownComponent', () => {
       component.ngOnInit();
       expect(component.summary().profileDetails.length).toBe(0);
     });
+
+    it('should set trend from drilldownContext', () => {
+      component.payload = mockDrillDownResults;
+      component.ddi = { EncIndicator: { Name: 'Indicator' }, EncFacility: { Name: 'Fac' }, StartDate: '01/2024', EndDate: '12/2024', ProfileType: 'Total' };
+      (component as any).drilldownContext = { trend: 'Monthly' };
+      component.ngOnInit();
+      expect(component.summary().trend).toBe('Monthly');
+    });
+
+    it('should set trend to empty string when drilldownContext has no trend', () => {
+      component.payload = mockDrillDownResults;
+      component.ddi = { EncIndicator: { Name: 'Indicator' }, EncFacility: { Name: 'Fac' }, StartDate: '01/2024', EndDate: '12/2024', ProfileType: 'Total' };
+      (component as any).drilldownContext = {};
+      component.ngOnInit();
+      expect(component.summary().trend).toBe('');
+    });
   });
 
   describe('facilitiesDisplay', () => {
