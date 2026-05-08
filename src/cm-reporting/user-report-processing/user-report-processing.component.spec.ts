@@ -675,7 +675,22 @@ describe('UserReportProcessComponent', () => {
 
   // ── episode logic (episodeEntry validators) ─────────────────────────────────
   describe('report valueChanges - episode logic', () => {
-    it('should set episodeEntry required when ReporTrack Document has promptable params', () => {
+    it('should set episodeEntry required when ReporTrack Document has linked functions', () => {
+      mockReportService.getReportTypeDefinition.and.returnValue(of({
+        ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
+      }));
+      mockDocumentViewerService.getDocument.and.returnValue(of({
+        Report: { Parameters: [{ PromptForValues: true }] },
+        Functions: [{ FunctionCode: 'CMDL', FunctionName: 'Case Management' }],
+      }));
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+      const ctrl = component.userReportForm.controls.ReportCreteria.controls.episodeEntry;
+      ctrl.setValue(null);
+      ctrl.markAsTouched();
+      expect(ctrl.hasError('required')).toBeTrue();
+    });
+
+    it('should clear episodeEntry validators when ReporTrack Document has no linked functions', () => {
       mockReportService.getReportTypeDefinition.and.returnValue(of({
         ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
       }));
@@ -687,22 +702,7 @@ describe('UserReportProcessComponent', () => {
       const ctrl = component.userReportForm.controls.ReportCreteria.controls.episodeEntry;
       ctrl.setValue(null);
       ctrl.markAsTouched();
-      expect(ctrl.hasError('required')).toBeTrue();
-    });
-
-    it('should set episodeEntry required for ReporTrack Document even without promptable params', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { Parameters: [{ PromptForValues: false }] },
-        Functions: [],
-      }));
-      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
-      const ctrl = component.userReportForm.controls.ReportCreteria.controls.episodeEntry;
-      ctrl.setValue(null);
-      ctrl.markAsTouched();
-      expect(ctrl.hasError('required')).toBeTrue();
+      expect(ctrl.hasError('required')).toBeFalse();
     });
 
     it('should clear episodeEntry validators when reportType is not ReporTrack Document', () => {
@@ -730,6 +730,19 @@ describe('UserReportProcessComponent', () => {
       }));
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.userReportForm.controls.ReportCreteria.controls.episodeEntry.value).toBeNull();
+    });
+
+    it('should load selection criteria when document has no functions but has promptable params', () => {
+      mockReportService.getReportTypeDefinition.and.returnValue(of({
+        ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
+      }));
+      mockDocumentViewerService.getDocument.and.returnValue(of({
+        Report: { ReportStyle: 0, Parameters: [{ PromptForValues: true }] },
+        Functions: [],
+      }));
+      mockParameterProcessor.processParameters.and.returnValue(of([{ key: 'f1' }]));
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+      expect(component.showSelectionCriteria()).toBeTrue();
     });
   });
 
@@ -3196,9 +3209,9 @@ describe('UserReportProcessComponent', () => {
       expect(updated.resolvedDictionaryKeys.has('textKey')).toBeFalse();
     });
 
-    it('should set hooks on dictionary fields for auto-add', () => {
+    it('should set hooks on dictionary fields for auto-add when multiple is true', () => {
       const mockFields = [
-        { key: 'dictKey', type: 'cm-formly-dictionary' },
+        { key: 'dictKey', type: 'cm-formly-dictionary', props: { multiple: true } },
       ];
       mockParameterProcessor.processParameters.and.returnValue(of(mockFields));
       const gItem = {
@@ -4364,8 +4377,10 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should include Episodes when recordSelection is false and episodes exist', () => {
-      component['userReportForm'].controls.ReportCreteria.controls['recordSelection'].setValue(false);
       component.selectedEpisodes.set([{ patientOID: 1, encounterOID: 2, episodeOID: 3, patientName: 'A' }] as any);
+      const ctrl = component['userReportForm'].controls.ReportCreteria.controls['episodeEntry'];
+      ctrl.setValue([{ patientOID: 1 }]);
+      component['userReportForm'].controls.ReportCreteria.controls['recordSelection'].setValue(false, { emitEvent: false });
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       component.compileReport();
