@@ -43,12 +43,12 @@
       <ng-template pTemplate="body" let-rowData>
         @if ( modalData.action === 'add' && (modalData.docAddedList.length === 0 ||
         !modalData.docAddedList.includes(rowData.id)) ) {
-        <tr class="document-table-data-row" [ngClass]="{ 'row-selected': selectedDocuments.includes(rowData) }">
+        <tr class="document-table-data-row" [ngClass]="{ 'row-selected': isDocumentSelected(rowData) }">
           <td class="col-check">
             <input
               class="check-box"
               type="checkbox"
-              [checked]="selectedDocuments.includes(rowData)"
+              [checked]="isDocumentSelected(rowData)"
               (change)="toggleSelection(rowData)"
             />
           </td>
@@ -63,12 +63,12 @@
         }
         <!-- for download action: show all rows -->
         @if (modalData.action === 'download') {
-        <tr class="document-table-data-row" [ngClass]="{ 'row-selected': selectedDocuments.includes(rowData) }">
+        <tr class="document-table-data-row" [ngClass]="{ 'row-selected': isDocumentSelected(rowData) }">
           <td class="col-check">
             <input
               class="check-box"
               type="checkbox"
-              [checked]="selectedDocuments.includes(rowData)"
+              [checked]="isDocumentSelected(rowData)"
               (change)="toggleSelection(rowData)"
             />
           </td>
