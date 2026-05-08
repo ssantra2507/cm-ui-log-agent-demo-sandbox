@@ -730,7 +730,7 @@ export class UserReportProcessComponent
         ...(documentFunction && { FunctionCode: documentFunction }),
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
-      console.log('Report compile payload:', compileData);
+
 
       const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
       localStorage.setItem(storageKey, JSON.stringify(compileData));
@@ -763,7 +763,7 @@ export class UserReportProcessComponent
         ...(allParameters.length > 0 && { selectionCriteria: allParameters }),
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
-      console.log('Document compile payload:', documentCompileData);
+
 
       localStorage.setItem('document-compile-data', JSON.stringify(documentCompileData));
 
@@ -848,7 +848,7 @@ export class UserReportProcessComponent
       UserReportName: this.currentReportTypeInfo?.Name || reportName,
       IsGroupItem: true,
     };
-    console.log('Group report compile payload:', compileData);
+
 
     const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
     localStorage.setItem(storageKey, JSON.stringify(compileData));
@@ -886,7 +886,7 @@ export class UserReportProcessComponent
       ...(selectionCriteria &&
         selectionCriteria.Parameters.length > 0 && { selectionCriteria: selectionCriteria.Parameters }),
     };
-    console.log('Group document compile payload:', documentCompileData);
+
 
     localStorage.setItem(storageKey, JSON.stringify(documentCompileData));
 
