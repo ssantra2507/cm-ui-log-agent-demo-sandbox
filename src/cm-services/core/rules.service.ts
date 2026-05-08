@@ -1575,19 +1575,31 @@ export class RulesService {
       let missingValue = false;
       for (const field of action.ComputedFields) {
         if (field.FieldID) {
-          let fieldVal: string = this.getFormControl(field.FieldID, index)?.value;
-          ({ value, missingValue } = this.getComputeComputedValueFrom(value, fieldVal, field));
+          let fieldVal: string;
+          if (this.context.theModel.fieldType.get(field.FieldID) === BaseFieldTypes.Categorical) {
+            fieldVal = this.context.theModel.categoricalFields.get(field.FieldID)?.value as string;
+          } else {
+            fieldVal = this.getFormControl(field.FieldID, index)?.value;
+          }
+          const result = this.getComputeComputedValueFrom(value, fieldVal, field, missingValue);
+          value = result.value;
+          missingValue = result.missingValue;
         } else if (field.AppVarOID) {
           let appVarVal: string;
           if (this.context.appVarData && this.context.appVarData[field.AppVarOID]?.data) {
-            appVarVal = this.context.appVarData[field.AppVarOID].data.DisplayValue;
+            appVarVal = this.context.appVarData[field.AppVarOID].data.LogicalValue ||
+              this.context.appVarData[field.AppVarOID].data.DisplayValue;
           }
-          ({ value, missingValue } = this.getComputeComputedValueFrom(value, appVarVal, field));
+          const result = this.getComputeComputedValueFrom(value, appVarVal, field, missingValue);
+          value = result.value;
+          missingValue = result.missingValue;
         }
       }
 
       if (missingValue || Number.isNaN(value)) {
         value = '';
+      } else {
+        value = Math.round(value * 1e10) / 1e10;
       }
 
       action.FieldIDs.forEach((fieldID) => {
@@ -1627,16 +1639,21 @@ export class RulesService {
    * @param value target field
    * @param source source field
    * @param field field information
+   * @param currentMissingValue current state of missingValue flag
    * @returns target value and missingValue flag
    */
-  private getComputeComputedValueFrom(value: number, source: string, field: UserFormRuleActionComputedField) {
-    let missingValue = false;
-    if (value === null && source) {
-      value = this.getComputeComputedValue(value, source, field);
-    } else if (source) {
-      value = value + this.getComputeComputedValue(value, source, field);
-    } else {
+  private getComputeComputedValueFrom(value: number, source: string, field: UserFormRuleActionComputedField, currentMissingValue: boolean) {
+    let missingValue = currentMissingValue;
+    const isSourceMissing = source === null || source === undefined || source === '' || source === 'undefined' || source === 'null';
+    if (isSourceMissing) {
       missingValue = true;
+    } else if (!missingValue) {
+      if (value === null) {
+        value = this.getComputeComputedValue(value, source, field);
+      } else {
+        const calculatedValue = this.getComputeComputedValue(value, source, field);
+        value = value + calculatedValue;
+      }
     }
     return { value, missingValue };
   }
@@ -1658,7 +1675,8 @@ export class RulesService {
    * @returns number from the alpha numeric value
    */
   private getNumberFrom(appVarVal: string): string {
-    return appVarVal.match(/\d+/)?.find(Boolean) || '0';
+    const numValue = parseFloat(appVarVal);
+    return isNaN(numValue) ? '0' : numValue.toString();
   }
 
   /**
@@ -1667,14 +1685,9 @@ export class RulesService {
    */
   computeCategorical(action: UserFormRuleAction, index: number) {
     if (action?.CategoricalSourceFieldID) {
-      let value: Number | string;
-      if (
-        this.context.theModel.fieldType.get(action.CategoricalSourceFieldID) === BaseFieldTypes.Categorical &&
-        this.context.theModel.categoricalFields.has(action.CategoricalSourceFieldID)
-      ) {
-        value =
-          (this.context.theModel.categoricalFields.get(action.CategoricalSourceFieldID).value as number | string) ||
-          null;
+      let value;
+      if (this.context.theModel.fieldType.get(action.CategoricalSourceFieldID) === BaseFieldTypes.Categorical) {
+        value =(this.context.theModel.categoricalFields.get(action.CategoricalSourceFieldID)?.value as number) || null;
       } else {
         value = this.getFormControl(action.CategoricalSourceFieldID, index)?.value;
       }
@@ -1700,17 +1713,17 @@ export class RulesService {
         let theField = this.getFormControl(fieldID, index);
         if (theField && !this.isGridLastEmptyRowField(fieldID, index)) {
           if (categVal) {
-            theField?.setValue(categVal.Display);
             this.context.theModel.categoricalFields.set(fieldID, {
               label: categVal.Display,
               value: categVal.Coded,
             });
+            theField?.setValue(categVal.Display);
           } else {
-            theField?.setValue('');
             this.context.theModel.categoricalFields.delete(fieldID);
             if (this.context.theModel.categoricalFields.get(fieldID)) {
               this.context.theModel.categoricalFields.set(fieldID, null);
             }
+            theField?.setValue('');
           }
           this.processRuleByConditionalID(fieldID);
         }
