@@ -726,7 +726,6 @@ export class UserReportProcessComponent
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
 
-      console.log('compileReport - ReporTrack Report', compileData);
       const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
       localStorage.setItem(storageKey, JSON.stringify(compileData));
 
@@ -759,7 +758,6 @@ export class UserReportProcessComponent
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
 
-      console.log('compileReport - ReporTrack Document', documentCompileData);
       localStorage.setItem('document-compile-data', JSON.stringify(documentCompileData));
 
       const documentViewerUrl = this.generateDocumentViewerURL(documentFunction, output);
@@ -822,7 +820,6 @@ export class UserReportProcessComponent
       UserReportName: this.currentReportTypeInfo?.Name || reportName,
     };
 
-    console.log('compileReport - ReporTrack Report (group)', compileData);
     const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
     localStorage.setItem(storageKey, JSON.stringify(compileData));
 
@@ -857,7 +854,6 @@ export class UserReportProcessComponent
       UserReportName: this.currentReportTypeInfo?.Name || reportName,
       ...(selectionCriteria && selectionCriteria.Parameters.length > 0 && { selectionCriteria: selectionCriteria.Parameters }),
     };
-    console.log('compileReport - ReporTrack Document (group)', documentCompileData);
     localStorage.setItem(storageKey, JSON.stringify(documentCompileData));
 
     const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
