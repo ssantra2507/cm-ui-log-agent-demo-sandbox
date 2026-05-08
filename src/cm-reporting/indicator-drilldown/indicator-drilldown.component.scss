@@ -249,27 +249,44 @@
   padding: 0px 0 0;
 }
 
-/* Open link in actions column */
-.open-link {
-  color: var(--Comp-Action-TertiaryCTA-Text-default, #007793);
-  cursor: pointer;
-  text-align: center;
-  font-family: var(--alloy-alias-type-bodysm-font, Lato);
-  font-size: var(--alloy-alias-type-bodysm-size, 12px);
-  font-style: normal;
-  font-weight: var(--alloy-alias-type-bodysm-weight, 400);
-  line-height: var(--alloy-alias-type-bodysm-height, 20px);
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+/* Actions column cell with sympl-tertiary-button styled as open link */
+:host ::ng-deep .drilldown-grid .p-datatable-tbody > tr > td.actions-cell {
+  padding: 12px 8px 8px 8px;
+  border: 0;
 
-  &:hover {
-    text-decoration: underline;
-  }
+  sympl-tertiary-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
 
-  ::ng-deep sympl-icon {
-    color: inherit;
+    button {
+      all: unset;
+      color: var(--Comp-Action-TertiaryCTA-Text-default, #007793);
+      cursor: pointer;
+      text-align: center;
+      font-family: var(--alloy-alias-type-bodysm-font, Lato);
+      font-size: var(--alloy-alias-type-bodysm-size, 12px);
+      font-style: normal;
+      font-weight: var(--alloy-alias-type-bodysm-weight, 400);
+      line-height: var(--alloy-alias-type-bodysm-height, 20px);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0;
+      border: none;
+      background: none;
+      border-radius: 0;
+      min-height: unset;
+      min-width: unset;
+
+      &:hover {
+        text-decoration: underline;
+        background: none;
+        border: none;
+        color: var(--Comp-Action-TertiaryCTA-Text-default, #007793);
+      }
+    }
   }
 }
 
