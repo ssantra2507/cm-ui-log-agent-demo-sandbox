@@ -114,6 +114,38 @@ interface UserReportForm {
   ReportCreteria: FormGroup<ReportCriteriaForm>;
 }
 
+interface ReportProcessingPillState {
+  formValues: {
+    report: string;
+    reportType: string;
+    output: string;
+    delimiter: string;
+    customDelimiter: string;
+    recordSelection: boolean;
+    documentFunction: string;
+  };
+  showDelimiterOptions: boolean;
+  showCustomDelimiter: boolean;
+  selectedEpisodes: EpisodeEntry[];
+  selectedPatients: ReportChosenPatient[];
+  selectionCriteriaModel: Record<string, unknown>;
+  showSelectionCriteria: boolean;
+  multiTextEntries: Record<string, string[]>;
+  multiDictEntries: Record<string, DictTerm[]>;
+  functionList: ISymplDropdownOption[];
+  hasDocumentSelectionCriteria: boolean;
+  outputList: ISymplDropdownOption[];
+  groupItems: GroupItemData[];
+  groupFunctionCode: string;
+  groupHasFunction: boolean;
+  groupRecordSelection: boolean;
+  groupSelectedEpisodes: EpisodeEntry[];
+  currentParameters: ReporTrackReportParameter[];
+  predefinedSelectionCriteria: ReporTrackReportParameter[];
+  currentReportTypeInfo: UserReportDefn | null;
+  currentReportDefinition: ReporTrackReport | null;
+}
+
 const OUTPUT_DEVICE_MAP: Record<string, string> = {
   gen: 'Standard Window',
   standard: 'Standard Window',
@@ -262,16 +294,20 @@ export class UserReportProcessComponent
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     this.patientService.clearPatient();
 
+    let restoringFromPill = false;
     if (this.midasUser?.SessionID) {
-      this.initializePageTracking({ functionCode: this.functionCode });
+      restoringFromPill = this.initializePageTracking({ functionCode: this.functionCode });
     }
 
-    this.loadReportList();
+    this.loadReportList(restoringFromPill);
     this.setupFormSubscriptions();
   }
 
-  ngOnDestroy() {}
-  initializePageTracking(parameters) {
+  ngOnDestroy() {
+    super.ngOnDestroy();
+  }
+
+  initializePageTracking(parameters): boolean {
     const route = this.router.url;
     const pillParams = {
       Name: 'Reports',
@@ -290,6 +326,7 @@ export class UserReportProcessComponent
       }
     });
     this.updateMyFooter({ description: 'User reports' });
+    return !!fromStorage;
   }
 
   closeForm() {
@@ -298,13 +335,45 @@ export class UserReportProcessComponent
     this.router.navigate([this.getReturnRoute()]);
   }
 
-  protected getDataToStore(): DocumentListStorageEntity {
+  protected getDataToStore(): DocumentListStorageEntity & { pillState: ReportProcessingPillState } {
+    const controls = this.userReportForm.controls.ReportCreteria.controls;
     return {
       functionCode: this.functionCode,
       theData: this.theData,
       encounterOID: this.encounterOID,
       patientOID: this.patientOID,
       patient: this.patient,
+      pillState: {
+        formValues: {
+          report: controls.report.value,
+          reportType: controls.reportType.value,
+          output: controls.output.value,
+          delimiter: controls.delimiter.value,
+          customDelimiter: controls.customDelimiter.value,
+          recordSelection: controls.recordSelection.value,
+          documentFunction: controls.documentFunction.value,
+        },
+        showDelimiterOptions: this.showDelimiterOptions(),
+        showCustomDelimiter: this.showCustomDelimiter(),
+        selectedEpisodes: this.selectedEpisodes(),
+        selectedPatients: this.selectedPatients,
+        selectionCriteriaModel: this.selectionCriteriaModel,
+        showSelectionCriteria: this.showSelectionCriteria(),
+        multiTextEntries: this.multiTextEntries,
+        multiDictEntries: this.multiDictEntries,
+        functionList: this.functionList(),
+        hasDocumentSelectionCriteria: this.hasDocumentSelectionCriteria(),
+        outputList: this.outputList(),
+        groupItems: this.groupItems(),
+        groupFunctionCode: this.groupFunctionCode(),
+        groupHasFunction: this.groupHasFunction(),
+        groupRecordSelection: this.groupRecordSelection(),
+        groupSelectedEpisodes: this.groupSelectedEpisodes(),
+        currentParameters: this.currentParameters,
+        predefinedSelectionCriteria: this.predefinedSelectionCriteria,
+        currentReportTypeInfo: this.currentReportTypeInfo,
+        currentReportDefinition: this.currentReportDefinition,
+      },
     };
   }
 
@@ -312,11 +381,120 @@ export class UserReportProcessComponent
     return { ByField: null };
   }
 
-  protected cleanUpForm(): void {}
+  protected assignDataFromStorage(storedData: DocumentListStorageEntity & { pillState?: ReportProcessingPillState }): void {
+    if (!storedData?.pillState) {
+      return;
+    }
+    const pillState = storedData.pillState;
+    const controls = this.userReportForm.controls.ReportCreteria.controls;
+
+    this.showDelimiterOptions.set(pillState.showDelimiterOptions);
+    this.showCustomDelimiter.set(pillState.showCustomDelimiter);
+    this.selectedEpisodes.set(pillState.selectedEpisodes);
+    this.selectedPatients = pillState.selectedPatients;
+    this.selectionCriteriaModel = pillState.selectionCriteriaModel;
+    this.showSelectionCriteria.set(pillState.showSelectionCriteria);
+    this.multiTextEntries = pillState.multiTextEntries;
+    this.multiDictEntries = pillState.multiDictEntries;
+    this.functionList.set(pillState.functionList);
+    this.hasDocumentSelectionCriteria.set(pillState.hasDocumentSelectionCriteria);
+    this.outputList.set(pillState.outputList);
+    this.groupItems.set(pillState.groupItems);
+    this.groupFunctionCode.set(pillState.groupFunctionCode);
+    this.groupHasFunction.set(pillState.groupHasFunction);
+    this.groupRecordSelection.set(pillState.groupRecordSelection);
+    this.groupSelectedEpisodes.set(pillState.groupSelectedEpisodes);
+    this.currentReportTypeInfo = pillState.currentReportTypeInfo;
+    this.currentReportDefinition = pillState.currentReportDefinition;
+    this.currentParameters = pillState.currentParameters;
+    this.predefinedSelectionCriteria = pillState.predefinedSelectionCriteria;
+
+    controls.reportType.setValue(pillState.formValues.reportType, { emitEvent: false });
+    controls.recordSelection.setValue(pillState.formValues.recordSelection, { emitEvent: false });
+    controls.delimiter.setValue(pillState.formValues.delimiter, { emitEvent: false });
+    controls.customDelimiter.setValue(pillState.formValues.customDelimiter, { emitEvent: false });
+
+    if (pillState.currentParameters?.length && pillState.showSelectionCriteria) {
+      this.parameterProcessor
+        .processParameters(pillState.currentParameters)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (fields) => {
+            this.cachedSelectionCriteriaFields = fields;
+            this.selectionCriteriaFields.set(fields);
+            this.resolvedDictionaryKeys = new Set(
+              fields.filter((f) => f.type === 'cm-formly-dictionary').map((f) => f.key as string)
+            );
+            fields
+              .filter((f) => f.type === 'cm-formly-dictionary')
+              .forEach((f) => {
+                if (f.props?.multiple || f.templateOptions?.multiple) {
+                  f.hooks = {
+                    onInit: (field) => {
+                      field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+                        if (val?.OID || val?.Name) {
+                          this.addDictEntryFromField(field);
+                        }
+                      });
+                    },
+                  };
+                }
+              });
+            this.addSelectionCriteriaControls();
+          },
+        });
+    }
+
+    // Phase 1: Set report value so @if(controls.report.value) renders the gated content
+    controls.report.setValue(pillState.formValues.report, { emitEvent: false });
+    this.cdRef.detectChanges();
+
+    // Phase 2: After DOM renders the gated section (output dropdown, function dropdown),
+    // set their values in the next macrotask
+    setTimeout(() => {
+      controls.output.setValue(pillState.formValues.output, { emitEvent: false });
+      controls.documentFunction.setValue(pillState.formValues.documentFunction, { emitEvent: false });
+      this.cdRef.detectChanges();
+    });
+  }
+
+  protected cleanUpForm(): void {
+    const controls = this.userReportForm.controls.ReportCreteria.controls;
+    controls.report.setValue('');
+    controls.reportType.setValue('');
+    controls.output.setValue('');
+    controls.delimiter.setValue('');
+    controls.customDelimiter.setValue('');
+    controls.recordSelection.setValue(false);
+    controls.episodeEntry.setValue(null);
+    controls.documentFunction.setValue('');
+
+    this.showDelimiterOptions.set(false);
+    this.showCustomDelimiter.set(false);
+    this.selectedEpisodes.set([]);
+    this.selectedPatients = [];
+
+    this.selectionCriteriaFields.set([]);
+    this.selectionCriteriaModel = {};
+    this.showSelectionCriteria.set(false);
+    this.multiTextEntries = {};
+    this.multiDictEntries = {};
+    this.resolvedDictionaryKeys.clear();
+
+    this.groupItems.set([]);
+
+    this.currentReportTypeInfo = null;
+    this.currentReportDefinition = null;
+    this.currentParameters = [];
+    this.predefinedSelectionCriteria = [];
+    this.functionList.set([]);
+    this.hasDocumentSelectionCriteria.set(false);
+    this.outputList.set([...this.allOutputOptions]);
+  }
 
   public async saveForm() {}
 
-  private loadReportList(): void {
+  private loadReportList(restoreFromPill = false): void {
     this.subSink.sink = this.reportService.getReportList().subscribe({
       next: (reportListData) => {
         if (reportListData?.Reports) {
@@ -326,6 +504,12 @@ export class UserReportProcessComponent
               text: report.Name || 'Unknown Report',
             }))
           );
+        }
+        if (restoreFromPill) {
+          const storedData = this.getStoredData();
+          if (storedData) {
+            this.assignDataFromStorage(storedData);
+          }
         }
       },
       error: (error) => {
