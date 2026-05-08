@@ -41,6 +41,7 @@ import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientl
 import { CareManagementFunctions, CMFunction, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DocumentListStorageEntity, DocumentListUtility } from 'src/cm-model/document-list-storage-entity';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { MidasUser } from 'src/cm-model/user';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
@@ -701,7 +702,7 @@ export class UserReportProcessComponent
       this.userReportForm.controls.ReportCreteria.getRawValue();
     const outputDevice = OUTPUT_DEVICE_MAP[output];
     if (!outputDevice) {
-      this.toastService.ErrorToast('Invalid output option selected');
+      this.toastService.ErrorToast('Please fill all required fields');
       return;
     }
 
@@ -716,10 +717,7 @@ export class UserReportProcessComponent
     }));
 
     if (reportType === 'ReporTrack Report') {
-      const allReportParameters = [
-        ...selectionCriteria.Parameters,
-        ...this.predefinedSelectionCriteria,
-      ];
+      const allReportParameters = [...selectionCriteria.Parameters, ...this.predefinedSelectionCriteria];
       const compileData = {
         ReportName: reportName,
         OutputDevice: outputDevice,
@@ -732,6 +730,7 @@ export class UserReportProcessComponent
         ...(documentFunction && { FunctionCode: documentFunction }),
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
+      console.log('Report compile payload:', compileData);
 
       const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
       localStorage.setItem(storageKey, JSON.stringify(compileData));
@@ -764,6 +763,7 @@ export class UserReportProcessComponent
         ...(allParameters.length > 0 && { selectionCriteria: allParameters }),
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
+      console.log('Document compile payload:', documentCompileData);
 
       localStorage.setItem('document-compile-data', JSON.stringify(documentCompileData));
 
@@ -775,10 +775,28 @@ export class UserReportProcessComponent
   private compileGroupReport(): void {
     const { output } = this.userReportForm.controls.ReportCreteria.getRawValue();
     if (!OUTPUT_DEVICE_MAP[output]) {
-      this.toastService.ErrorToast('Invalid output option selected');
+      this.toastService.ErrorToast('Please fill all required fields');
       return;
     }
     const recordSelection = this.groupRecordSelection();
+
+    const groupName = this.currentReportTypeInfo?.Name || '';
+    const entryLog = GetDefaultAccessLog();
+    entryLog.EntryLog = true;
+    entryLog.DataSaved = false;
+    entryLog.FunctionCode = 'GRPT';
+    entryLog.ReportName = groupName;
+    this.accesslogService.addAuditLog(entryLog).subscribe((accessLogId) => {
+      if (accessLogId && accessLogId > 0) {
+        const exitLog = GetDefaultAccessLog();
+        exitLog.EntryLog = false;
+        exitLog.DataSaved = true;
+        exitLog.FunctionCode = 'GRPT';
+        exitLog.ReportName = groupName;
+        exitLog.OID = accessLogId;
+        this.accesslogService.addAuditLog(exitLog).subscribe();
+      }
+    });
 
     if (!recordSelection) {
       this.selectedPatients = this.groupSelectedEpisodes().map((ep) => ({
@@ -819,10 +837,7 @@ export class UserReportProcessComponent
     hiddenPredicateParams: ReporTrackReportParameter[] = []
   ): void {
     const outputDevice = OUTPUT_DEVICE_MAP[output] || 'Standard Window';
-    const allParams = [
-      ...(selectionCriteria?.Parameters || []),
-      ...hiddenPredicateParams,
-    ];
+    const allParams = [...(selectionCriteria?.Parameters || []), ...hiddenPredicateParams];
 
     const compileData = {
       ReportName: reportName,
@@ -831,7 +846,9 @@ export class UserReportProcessComponent
       sessionID: this.midasUser?.SessionID,
       UserName: this.midasUser?.Name || '',
       UserReportName: this.currentReportTypeInfo?.Name || reportName,
+      IsGroupItem: true,
     };
+    console.log('Group report compile payload:', compileData);
 
     const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
     localStorage.setItem(storageKey, JSON.stringify(compileData));
@@ -865,8 +882,11 @@ export class UserReportProcessComponent
       type: 'ReporTrack Document',
       userName: this.midasUser?.Name || '',
       UserReportName: this.currentReportTypeInfo?.Name || reportName,
-      ...(selectionCriteria && selectionCriteria.Parameters.length > 0 && { selectionCriteria: selectionCriteria.Parameters }),
+      IsGroupItem: true,
+      ...(selectionCriteria &&
+        selectionCriteria.Parameters.length > 0 && { selectionCriteria: selectionCriteria.Parameters }),
     };
+    console.log('Group document compile payload:', documentCompileData);
 
     localStorage.setItem(storageKey, JSON.stringify(documentCompileData));
 

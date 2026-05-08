@@ -12,11 +12,13 @@
 
 import { ReporTrackReportParameter } from './reporTrackReportParameter';
 
-export interface GetTabularReportRequest { 
+export interface GetTabularReportRequest {
     ReportName?: string;
     OutputDevice?: string;
     SelectionCriteria?: { Parameters: Array<ReporTrackReportParameter>; };
     sessionID?: number;
     UserName?: string;
     delimiter?: string;
+    UserReportName?: string;
+    IsGroupItem?: boolean;
 }

@@ -12,9 +12,7 @@ import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
-import {
-  ReportType,
-} from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+import { ReportType } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
 import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import {
   MessageAction,
@@ -42,7 +40,9 @@ describe('DocumentViewerComponent', () => {
   };
 
   const sanitizerMock = {
-    bypassSecurityTrustResourceUrl: jasmine.createSpy('bypassSecurityTrustResourceUrl').and.callFake((url: string) => url),
+    bypassSecurityTrustResourceUrl: jasmine
+      .createSpy('bypassSecurityTrustResourceUrl')
+      .and.callFake((url: string) => url),
     sanitize: jasmine.createSpy('sanitize').and.returnValue(''),
   };
 
@@ -60,7 +60,17 @@ describe('DocumentViewerComponent', () => {
 
   const defaultParamMap = {
     get: (key: string) => {
-      const map: any = { type: 'single', isSingle: 'true', userId: '5', sessionID: '100', name: 'TestDoc', functionCode: 'FC', patientOID: '1', encounterOID: '2', episodeOID: '3' };
+      const map: any = {
+        type: 'single',
+        isSingle: 'true',
+        userId: '5',
+        sessionID: '100',
+        name: 'TestDoc',
+        functionCode: 'FC',
+        patientOID: '1',
+        encounterOID: '2',
+        episodeOID: '3',
+      };
       return map[key] || null;
     },
   };
@@ -75,12 +85,16 @@ describe('DocumentViewerComponent', () => {
     addDocumentToDocList: jasmine.createSpy('addDocumentToDocList').and.returnValue(of([1])),
     addSelectedDocToDocListTableData: jasmine.createSpy('addSelectedDocToDocListTableData').and.returnValue(of([])),
     workerStatus: jasmine.createSpy('workerStatus').and.returnValue(of({ isWorkerRunning: true })),
-    apiDocumentViewerExportPostForm: jasmine.createSpy('apiDocumentViewerExportPostForm').and.returnValue(of({ success: true, isEdited: false })),
+    apiDocumentViewerExportPostForm: jasmine
+      .createSpy('apiDocumentViewerExportPostForm')
+      .and.returnValue(of({ success: true, isEdited: false })),
   };
 
   const reportServiceMock: any = {
     apiReporTrackCompilePost: jasmine.createSpy('apiReporTrackCompilePost').and.returnValue(of('job-123')),
-    apiReporTrackGetreportrackdocumentUserIdJobIdGet: jasmine.createSpy('apiReporTrackGetreportrackdocumentUserIdJobIdGet').and.returnValue(of(['file1.docx', 'file2.docx'])),
+    apiReporTrackGetreportrackdocumentUserIdJobIdGet: jasmine
+      .createSpy('apiReporTrackGetreportrackdocumentUserIdJobIdGet')
+      .and.returnValue(of(['file1.docx', 'file2.docx'])),
   };
 
   const toastServiceMock = {
@@ -146,7 +160,9 @@ describe('DocumentViewerComponent', () => {
     reportServiceMock.apiReporTrackCompilePost.calls.reset();
     reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-123'));
     reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet.calls.reset();
-    reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet.and.returnValue(of(['file1.docx', 'file2.docx']));
+    reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet.and.returnValue(
+      of(['file1.docx', 'file2.docx'])
+    );
     toastServiceMock.ErrorToast.calls.reset();
     authServiceMock.getUser.calls.reset();
     authServiceMock.getUser.and.returnValue({ Name: 'TestUser', OID: 1 });
@@ -774,7 +790,9 @@ describe('DocumentViewerComponent', () => {
 
       component.openDocumentListPopup('Title', 'Add', 'add');
 
-      expect(docViewerServiceMock.addSelectedDocToDocListTableData).toHaveBeenCalledWith(JSON.stringify(component.jobID));
+      expect(docViewerServiceMock.addSelectedDocToDocListTableData).toHaveBeenCalledWith(
+        JSON.stringify(component.jobID)
+      );
       // Reset modal mock back
       modalServiceMock.show.and.returnValue(modalRef);
     });
@@ -800,7 +818,9 @@ describe('DocumentViewerComponent', () => {
       const popupModalRef = {
         content: { submitClicked: submitSubject },
       };
-      docViewerServiceMock.addSelectedDocToDocListTableData.and.returnValue(of([{ name: 'A' }, { name: 'B' }, { name: 'C' }]));
+      docViewerServiceMock.addSelectedDocToDocListTableData.and.returnValue(
+        of([{ name: 'A' }, { name: 'B' }, { name: 'C' }])
+      );
       modalServiceMock.show.and.returnValue(popupModalRef);
       component.docAddedList = [1];
 
@@ -1960,9 +1980,7 @@ describe('DocumentViewerComponent', () => {
       const doc = {
         Report: {
           ReportStyle: 0,
-          ReportItems: [
-            { DisplayName: 'Regular Item' },
-          ],
+          ReportItems: [{ DisplayName: 'Regular Item' }],
           Message: '',
           Name: 'test',
         },
@@ -1980,10 +1998,7 @@ describe('DocumentViewerComponent', () => {
       const doc = {
         Report: {
           ReportStyle: 0,
-          ReportItems: [
-            { DisplayName: null },
-            { DisplayName: '' },
-          ],
+          ReportItems: [{ DisplayName: null }, { DisplayName: '' }],
           Message: '',
           Name: 'test',
         },
@@ -2036,7 +2051,9 @@ describe('DocumentViewerComponent', () => {
       };
       docViewerServiceMock.getDocument.and.returnValue(of(doc));
       reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-abc'));
-      reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet.and.returnValue(of(['file1.docx', 'file2.docx']));
+      reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet.and.returnValue(
+        of(['file1.docx', 'file2.docx'])
+      );
 
       component.ngOnInit();
       tick();
@@ -2069,7 +2086,9 @@ describe('DocumentViewerComponent', () => {
       };
       docViewerServiceMock.getDocument.and.returnValue(of(doc));
       reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-abc'));
-      reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet.and.returnValue(throwError(() => new Error('fetch fail')));
+      reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet.and.returnValue(
+        throwError(() => new Error('fetch fail'))
+      );
 
       component.ngOnInit();
       tick();
@@ -2084,7 +2103,11 @@ describe('DocumentViewerComponent', () => {
       // catchError sets error/statusMessage before returning of(null);
       // the subscribe handler then crashes on null[0] (component bug).
       // Catch that error so the assertions below can still verify state.
-      try { tick(1100); } catch (_) { /* null[0] thrown after catchError completes */ }
+      try {
+        tick(1100);
+      } catch (_) {
+        /* null[0] thrown after catchError completes */
+      }
 
       expect(component.error).toBeTrue();
       expect(component.statusMessage).toBe('Failed to load generated documents');
@@ -2942,5 +2965,74 @@ describe('DocumentViewerComponent', () => {
       component['percentageProgressUpdate'](-50, -10);
       expect(component.progress).toBe(0);
     });
+  });
+  describe('IsGroupItem from localStorage', () => {
+    it('should pass IsGroupItem: true to compile API when set in localStorage', fakeAsync(() => {
+      spyOn(component, 'openMessage');
+      const storageKey = 'document-compile-data-TestDoc-12345';
+      const compileStorageData = JSON.stringify({
+        documentName: 'TestDoc',
+        functionCode: 'FC',
+        outputOption: 'gen',
+        selectedPatients: [],
+        UserReportName: 'My Report',
+        IsGroupItem: true,
+      });
+
+      const customParamMap = {
+        get: (key: string) => {
+          const map: any = {
+            type: 'single',
+            isSingle: 'true',
+            userId: '5',
+            sessionID: '100',
+            name: 'TestDoc',
+            functionCode: 'FC',
+            patientOID: '1',
+            encounterOID: '2',
+            episodeOID: '3',
+            storageKey,
+          };
+          return map[key] || null;
+        },
+      };
+      component['route'] = { queryParamMap: of(customParamMap) } as any;
+      spyOn(localStorage, 'getItem').and.callFake((key: string) => {
+        if (key === storageKey) return compileStorageData;
+        return null;
+      });
+
+      const doc = {
+        Report: { ReportStyle: 0, ReportItems: [], Message: '', Name: 'TestDoc' },
+        Functions: [{ FunctionCode: 'FC' }],
+      };
+      docViewerServiceMock.getDocument.and.returnValue(of(doc));
+      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-grp'));
+
+      component.ngOnInit();
+      tick();
+
+      expect(reportServiceMock.apiReporTrackCompilePost).toHaveBeenCalled();
+      const callArgs = reportServiceMock.apiReporTrackCompilePost.calls.mostRecent().args[0];
+      expect(callArgs.IsGroupItem).toBe(true);
+      expect(callArgs.UserReportName).toBe('My Report');
+    }));
+
+    it('should NOT include IsGroupItem when not set in localStorage', fakeAsync(() => {
+      spyOn(component, 'openMessage');
+      const doc = {
+        Report: { ReportStyle: 0, ReportItems: [], Message: '', Name: 'TestDoc' },
+        Functions: [{ FunctionCode: 'FC' }],
+      };
+      docViewerServiceMock.getDocument.and.returnValue(of(doc));
+      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-single'));
+
+      component.ngOnInit();
+      tick();
+
+      expect(reportServiceMock.apiReporTrackCompilePost).toHaveBeenCalled();
+      const callArgs = reportServiceMock.apiReporTrackCompilePost.calls.mostRecent().args[0];
+      expect(callArgs.IsGroupItem).toBeUndefined();
+    }));
   });
 });

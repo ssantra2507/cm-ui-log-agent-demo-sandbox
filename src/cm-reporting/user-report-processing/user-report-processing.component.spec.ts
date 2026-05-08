@@ -1378,7 +1378,7 @@ describe('UserReportProcessComponent', () => {
       makeFormValid();
       component.userReportForm.controls.ReportCreteria.controls.output.setValue('invalid_output');
       component.compileReport();
-      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Invalid output option selected');
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
     });
 
     it('should NOT call ErrorToast when output device is valid', () => {
@@ -1387,7 +1387,7 @@ describe('UserReportProcessComponent', () => {
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       component.compileReport();
-      expect(mockToastService.ErrorToast).not.toHaveBeenCalledWith('Invalid output option selected');
+      expect(mockToastService.ErrorToast).not.toHaveBeenCalledWith('Please fill all required fields');
     });
 
     it('should store compile data in localStorage with dynamic key', () => {
@@ -3864,7 +3864,7 @@ describe('UserReportProcessComponent', () => {
       component.userReportForm.controls.ReportCreteria.controls.output.setValue('invalid_output');
       const spy = spyOn<any>(component, 'compileDocumentInNewTab');
       component['compileGroupReport']();
-      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Invalid output option selected');
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
       expect(spy).not.toHaveBeenCalled();
     });
 
