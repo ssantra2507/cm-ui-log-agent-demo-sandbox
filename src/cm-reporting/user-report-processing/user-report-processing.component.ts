@@ -214,7 +214,7 @@ export class UserReportProcessComponent
   public groupRecordSelection = signal<boolean>(false);
   public groupSelectedEpisodes = signal<EpisodeEntry[]>([]);
   public visibleGroupItems = computed(() =>
-    this.groupItems().filter((g) => g.showSelectionCriteria || g.hasDocumentSelectionCriteria)
+    this.groupItems().filter((groupItem) => groupItem.showSelectionCriteria || groupItem.hasDocumentSelectionCriteria)
   );
 
   // Episode selection (multi-select)
@@ -799,10 +799,10 @@ export class UserReportProcessComponent
     });
 
     if (!recordSelection) {
-      this.selectedPatients = this.groupSelectedEpisodes().map((ep) => ({
-        PatientOID: ep.patientOID,
-        EncounterOID: ep.encounterOID,
-        EpisodeOID: ep.episodeOID,
+      this.selectedPatients = this.groupSelectedEpisodes().map((episode) => ({
+        PatientOID: episode.patientOID,
+        EncounterOID: episode.encounterOID,
+        EpisodeOID: episode.episodeOID,
       }));
     }
 
@@ -1325,7 +1325,7 @@ export class UserReportProcessComponent
                 : item
             )
           );
-          const updated = this.groupItems().find((g) => g.item === gItem.item);
+          const updated = this.groupItems().find((groupItem) => groupItem.item === gItem.item);
           if (updated) this.addGroupItemSelectionCriteriaControls(updated);
         },
         error: (error) => {
@@ -1441,13 +1441,13 @@ export class UserReportProcessComponent
             e.episodeOID === entry.episodeOID
         );
         if (!isDuplicate) {
-          this.groupSelectedEpisodes.update((eps) => [...eps, entry]);
+          this.groupSelectedEpisodes.update((episodes) => [...episodes, entry]);
         }
       });
   }
 
   removeGroupEpisode(index: number): void {
-    this.groupSelectedEpisodes.update((eps) => eps.filter((_, i) => i !== index));
+    this.groupSelectedEpisodes.update((episodes) => episodes.filter((_, idx) => idx !== index));
   }
 
   onGroupRecordSelectionChange(checked: boolean): void {
@@ -1458,7 +1458,7 @@ export class UserReportProcessComponent
           this.groupItems.update((items) => items.map((item) =>
             item === gItem ? { ...item, showSelectionCriteria: true, selectionCriteriaFields: item.cachedSelectionCriteriaFields || [] } : item
           ));
-          const updated = this.groupItems().find((g) => g.item === gItem.item);
+          const updated = this.groupItems().find((groupItem) => groupItem.item === gItem.item);
           if (updated) this.addGroupItemSelectionCriteriaControls(updated);
         } else if (gItem.currentParameters.length) {
           this.loadGroupItemSelectionCriteria(gItem);
@@ -1493,7 +1493,7 @@ export class UserReportProcessComponent
     }
     this.groupItems.update((items) => items.map((item) => (item === gItem ? { ...item, ...updatedProps } : item)));
     if (checked && gItem.cachedSelectionCriteriaFields) {
-      const updated = this.groupItems().find((g) => g.item === gItem.item);
+      const updated = this.groupItems().find((groupItem) => groupItem.item === gItem.item);
       if (updated) this.addGroupItemSelectionCriteriaControls(updated);
     }
   }
