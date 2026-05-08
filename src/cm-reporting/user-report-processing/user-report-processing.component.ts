@@ -477,7 +477,12 @@ export class UserReportProcessComponent
 
             const hasParams = !!definition?.Parameters?.some((p) => p.PromptForValues);
             this.hasDocumentSelectionCriteria.set(hasParams);
-            criteria.episodeEntry.setValidators([Validators.required]);
+
+            if (fnOptions.length > 0) {
+              criteria.episodeEntry.setValidators([Validators.required]);
+            } else {
+              criteria.episodeEntry.clearValidators();
+            }
           } else {
             criteria.episodeEntry.clearValidators();
             criteria.episodeEntry.setValue(null, { emitModelToViewChange: false });
@@ -487,6 +492,8 @@ export class UserReportProcessComponent
           if (definition) {
             this.currentReportDefinition = definition;
             if (reportTypeName !== 'ReporTrack Document') {
+              this.loadSelectionCriteria(definition);
+            } else if (this.functionList().length === 0 && this.hasDocumentSelectionCriteria()) {
               this.loadSelectionCriteria(definition);
             } else {
               this.spinner.hide();
@@ -533,6 +540,8 @@ export class UserReportProcessComponent
 
     criteria.recordSelection.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((checked) => {
       if (checked && this.currentReportDefinition) {
+        criteria.episodeEntry.clearValidators();
+        criteria.episodeEntry.updateValueAndValidity();
         if (this.cachedSelectionCriteriaFields) {
           this.showSelectionCriteria.set(true);
           this.selectionCriteriaFields.set(this.cachedSelectionCriteriaFields);
@@ -543,6 +552,10 @@ export class UserReportProcessComponent
         }
       }
       if (!checked) {
+        if (this.currentReportTypeInfo?.ReportType === 'ReporTrack Document') {
+          criteria.episodeEntry.setValidators([Validators.required]);
+          criteria.episodeEntry.updateValueAndValidity();
+        }
         this.showSelectionCriteria.set(false);
       }
     });
@@ -699,6 +712,7 @@ export class UserReportProcessComponent
           : {}),
         ...(documentFunction && { FunctionCode: documentFunction }),
         ...(episodes.length > 0 && { Episodes: episodes }),
+        UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
 
       const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
@@ -724,7 +738,8 @@ export class UserReportProcessComponent
         sessionID: this.midasUser?.SessionID?.toString() || '',
         type: reportType,
         userName: this.midasUser?.Name || '',
-         ...(selectionCriteria.Parameters.length > 0 && { selectionCriteria: selectionCriteria?.Parameters }),
+        ...(selectionCriteria.Parameters.length > 0 && { selectionCriteria: selectionCriteria?.Parameters }),
+        UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
 
       const { recordSelection } = this.userReportForm.controls.ReportCreteria.getRawValue();
@@ -788,6 +803,7 @@ export class UserReportProcessComponent
       ...(selectionCriteria && selectionCriteria.Parameters.length > 0 && { SelectionCriteria: selectionCriteria }),
       sessionID: this.midasUser?.SessionID,
       UserName: this.midasUser?.Name || '',
+      UserReportName: this.currentReportTypeInfo?.Name || reportName,
     };
 
     const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
@@ -821,6 +837,7 @@ export class UserReportProcessComponent
       sessionID: this.midasUser?.SessionID?.toString() || '',
       type: 'ReporTrack Document',
       userName: this.midasUser?.Name || '',
+      UserReportName: this.currentReportTypeInfo?.Name || reportName,
     };
     if (selectionCriteria && selectionCriteria.Parameters.length > 0) {
       documentCompileData.SelectionCriteria = selectionCriteria;
@@ -1054,15 +1071,17 @@ export class UserReportProcessComponent
           fields
             .filter((f) => f.type === 'cm-formly-dictionary')
             .forEach((f) => {
-              f.hooks = {
-                onInit: (field) => {
-                  field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
-                    if (val?.OID || val?.Name) {
-                      this.addDictEntryFromField(field);
-                    }
-                  });
-                },
-              };
+              if (f.props?.multiple || f.templateOptions?.multiple) {
+                f.hooks = {
+                  onInit: (field) => {
+                    field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+                      if (val?.OID || val?.Name) {
+                        this.addDictEntryFromField(field);
+                      }
+                    });
+                  },
+                };
+              }
             });
           this.addSelectionCriteriaControls();
         },
@@ -1232,15 +1251,17 @@ export class UserReportProcessComponent
           fields
             .filter((f) => f.type === 'cm-formly-dictionary')
             .forEach((f) => {
-              f.hooks = {
-                onInit: (field) => {
-                  field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
-                    if (val?.OID || val?.Name) {
-                      this.addGroupItemDictEntry(gItem, field);
-                    }
-                  });
-                },
-              };
+              if (f.props?.multiple || f.templateOptions?.multiple) {
+                f.hooks = {
+                  onInit: (field) => {
+                    field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+                      if (val?.OID || val?.Name) {
+                        this.addGroupItemDictEntry(gItem, field);
+                      }
+                    });
+                  },
+                };
+              }
             });
           this.groupItems.update((items) =>
             items.map((item) =>

@@ -343,14 +343,9 @@
   padding-left: 2.2rem;
 }
 
-.header-with-help {
-  position: relative;
-}
-
-.help-action {
-  position: absolute;
-  top: 0px;
-  right: 0.5rem;
+.help-button-row {
+  margin-left: auto;
+  margin-right: 8px;
 }
 
 /* DETAILS BUTTON & POPUP */
@@ -489,6 +484,15 @@
       opacity: 1;
     }
   }
+}
+
+.show-more-legends {
+  display: flex;
+  align-items: center;
+}
+
+.action-btn {
+  flex-shrink: 0;
 }
 
 .export-note-section {

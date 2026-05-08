@@ -6,6 +6,7 @@ import {
   inject,
   OnInit,
   signal,
+  viewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { UntypedFormBuilder } from '@angular/forms';
@@ -26,7 +27,7 @@ import {
   SmarTrackCompileLabels,
   SmarTrackCompileProfileType,
 } from 'projects/cm-midas-api';
-import { TableModule } from 'primeng/table';
+import { Table, TableModule } from 'primeng/table';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -130,6 +131,8 @@ export class ProfileDetailsComponent
 
   private readonly spinnerOpts = { color: 'var(--alloy-alias-color-graphic-brand)' };
   private readonly excludedDrillDownColumns = new Set(['PERIOD TOTAL', 'BENCH MARK', 'SERVICE', 'SPECIALTY']);
+
+  private profileTable = viewChild<Table>('profileTable');
 
   indicatorMenuItems: Array<{ text: string; icon: string; key: string }> = [];
 
@@ -365,6 +368,16 @@ export class ProfileDetailsComponent
       }));
     }
 
+    this.sortField.set('');
+    this.sortOrder.set(null);
+    this.lastAppliedSort = null;
+    const table = this.profileTable();
+    if (table) {
+      table.sortField = null;
+      table.sortOrder = 1;
+      table.multiSortMeta = null;
+    }
+
     this.spinner.show(undefined, this.spinnerOpts);
     this.loadData();
   }
@@ -389,7 +402,7 @@ export class ProfileDetailsComponent
 
     const newColumns = (results?.Labels || [])
       .filter((col) => {
-        if (col.Label === 'Total' && this.payload.NoofComparisonPeriods > 0) {
+        if (col.Label === 'Total' && (this.payload.NoofComparisonPeriods > 0 || this.payload.Trend === 'Period')) {
           return false; // remove Period Total column when no of comparison periods is value enabled
         }
         return true; // keep everything else
@@ -465,7 +478,7 @@ export class ProfileDetailsComponent
         indicatorOID: indicatorOID || undefined,
         indicatorCode: ind.Indicator?.Code || undefined,
         indicator: isCrossTab ? indicatorName.trim() : indicatorName,
-        facility: ind.Facility?.OID === 0 && !ind.LabelText ? 'All Facilities' : (ind.Facility?.Name || ''),
+        facility: ind.Facility?.OID === 0 && !ind.LabelText ? 'All Facilities' : ind.Facility?.Name || '',
         facilityOID: ind.Facility?.OID || undefined,
         crossTabValues: isCrossTab ? ind.CrossTabValues?.CrossTabs?.[0] : undefined,
         isSubHeading: false,
@@ -1011,6 +1024,7 @@ export class ProfileDetailsComponent
       selectedDropdownLabel: selectedOption?.text || '',
       defaultService: this.viewContext()?.defaultService || '',
       defaultSpecialty: this.viewContext()?.defaultSpecialty || '',
+      trend: this.payload?.Trend || '',
       source: 'profile',
     };
 

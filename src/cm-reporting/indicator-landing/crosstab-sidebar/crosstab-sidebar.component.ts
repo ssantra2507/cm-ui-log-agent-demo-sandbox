@@ -35,6 +35,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { HelpService } from 'src/cm-help/service/help.service';
 
 /** Extended form data with UI state for session storage only */
 interface CrossTabStorageData extends CrossTabFormData {
@@ -49,6 +50,7 @@ interface SelectedIndicatorData {
   CrossTabDict?: DictItem;
   indicatorOID: number;
   indicatorName: string;
+  indicatorNameFromAPI?: string; // API indicator name without facility for payload
   indicatorCode?: string;
   facilitiesStructure?: {
     Facilities?: DictTerm[];
@@ -126,7 +128,8 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     private modalService: BsModalService,
     private indicatorProfileApi: IndicatorProfileServiceAPI,
     private spinner: NgxSpinnerService,
-    private toastService: ToastNotificationService
+    private toastService: ToastNotificationService,
+    private helpService: HelpService
   ) {
     this.initializeForm();
   }
@@ -173,6 +176,10 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       this.modalSubscription.unsubscribe();
     }
     this.subSink.unsubscribe();
+  }
+
+  public loadHelpDocument(): void {
+    this.helpService?.loadHelpDocument('Working_with_Indicator_Graphs');
   }
 
   /**
@@ -426,6 +433,35 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
   private getFormDataByIndex(index: number): CrossTabFormData | null {
     return (this.crossTabForm.get(this.getControlName(index))?.value as CrossTabFormData) || null;
+  }
+
+  /**
+   * Get indicator display name by looking up OID from payload indicators
+   * and combining with facility name to show "Indicator (Facility)" format
+   */
+  public getIndicatorDisplayName(crossTab: SmarTrackCompileCrossTab): string {
+    // Get the original indicator OID stored in CrossTabVar
+    const originalOID = (crossTab.CrossTabVar as Record<string, unknown>)?.OriginalIndicatorOID as number;
+
+    // Get the full display name from API (includes facility)
+    const apiDisplayName = crossTab.CrossTabVar?.Name || '';
+
+    if (originalOID && this.crossTabData?.indicators) {
+      // Look up indicator name from payload by OID
+      const indicator = this.crossTabData.indicators.find((ind) => ind.OID === originalOID);
+      if (indicator) {
+        // Extract facility part from the API display name
+        // API name format: "Indicator Name (Facility)" or "Indicator Name (All Facilities)"
+        const facilityMatch = apiDisplayName.match(/\(([^)]+)\)$/);
+        const facilityPart = facilityMatch ? ` (${facilityMatch[1]})` : '';
+
+        // Combine payload indicator name with facility
+        return indicator.Name + facilityPart;
+      }
+    }
+
+    // Fallback to API response name (may be truncated)
+    return apiDisplayName;
   }
 
   public closeSidebar(): void {
@@ -896,7 +932,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       Indicators: [
         {
           OID: this.selectedIndicatorData?.indicatorOID || 0,
-          Name: this.selectedIndicatorData?.indicatorName || '',
+          Name: this.selectedIndicatorData?.indicatorNameFromAPI || this.selectedIndicatorData?.indicatorName || '',
           Code: this.selectedIndicatorData?.indicatorCode || '',
         } as DictTerm,
       ],
@@ -1115,7 +1151,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       Indicators: [
         {
           OID: this.selectedIndicatorData?.indicatorOID || 0,
-          Name: this.selectedIndicatorData?.indicatorName || '',
+          Name: this.selectedIndicatorData?.indicatorNameFromAPI || this.selectedIndicatorData?.indicatorName || '',
           Code: this.selectedIndicatorData?.indicatorCode || '',
         } as DictTerm,
       ],
