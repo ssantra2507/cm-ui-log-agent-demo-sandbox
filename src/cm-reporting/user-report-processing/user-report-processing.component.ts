@@ -208,10 +208,12 @@ export class UserReportProcessComponent
 
   // Group report items
   public groupItems = signal<GroupItemData[]>([]);
+  public groupFunctionCode = signal<string>('');
+  public groupHasFunction = signal<boolean>(false);
+  public groupRecordSelection = signal<boolean>(false);
+  public groupSelectedEpisodes = signal<EpisodeEntry[]>([]);
   public visibleGroupItems = computed(() =>
-    this.groupItems().filter((g) =>
-      g.isDocumentType ? g.functionList.length > 0 || g.hasDocumentSelectionCriteria : g.showSelectionCriteria
-    )
+    this.groupItems().filter((g) => g.showSelectionCriteria || g.hasDocumentSelectionCriteria)
   );
 
   // Episode selection (multi-select)
@@ -374,6 +376,11 @@ export class UserReportProcessComponent
             return this.documentViewerService.documentGroupGet(groupRequest).pipe(
               switchMap((groupResult) => {
                 const items = groupResult?.Items || [];
+                const sharedFunctionCode = items[0]?.FunctionCode?.toString() || '';
+                this.groupFunctionCode.set(sharedFunctionCode);
+                this.groupHasFunction.set(!!sharedFunctionCode);
+                this.groupRecordSelection.set(false);
+                this.groupSelectedEpisodes.set([]);
                 criteria.episodeEntry.clearValidators();
                 criteria.episodeEntry.setValue(null, { emitModelToViewChange: false });
                 criteria.episodeEntry.updateValueAndValidity();
@@ -693,7 +700,7 @@ export class UserReportProcessComponent
     const { output, delimiter, customDelimiter, documentFunction } =
       this.userReportForm.controls.ReportCreteria.getRawValue();
     const outputDevice = OUTPUT_DEVICE_MAP[output];
-    if (!outputDevice && this.currentReportTypeInfo.ReportType === 'reportTrack report') {
+    if (!outputDevice) {
       this.toastService.ErrorToast('Invalid output option selected');
       return;
     }
@@ -767,34 +774,40 @@ export class UserReportProcessComponent
 
   private compileGroupReport(): void {
     const { output } = this.userReportForm.controls.ReportCreteria.getRawValue();
+    if (!OUTPUT_DEVICE_MAP[output]) {
+      this.toastService.ErrorToast('Invalid output option selected');
+      return;
+    }
+    const recordSelection = this.groupRecordSelection();
 
-    for (const gItem of this.groupItems()) {
-      this.selectedPatients = gItem.selectedEpisodes.map((ep) => ({
+    if (!recordSelection) {
+      this.selectedPatients = this.groupSelectedEpisodes().map((ep) => ({
         PatientOID: ep.patientOID,
         EncounterOID: ep.encounterOID,
         EpisodeOID: ep.episodeOID,
       }));
+    }
+
+    for (const gItem of this.groupItems()) {
       const itemCriteria = this.buildGroupItemSelectionCriteriaPayload(gItem);
-      const includeSelectionCriteria = gItem.isDocumentType ? gItem.recordSelection : true;
-      const itemSelectionCriteria =
-        includeSelectionCriteria && itemCriteria.Parameters.length > 0 ? itemCriteria : null;
+      const userEnteredParams = recordSelection && itemCriteria.Parameters.length > 0
+        ? itemCriteria.Parameters : [];
+      const allParameters = [
+        ...userEnteredParams,
+        ...gItem.predefinedSelectionCriteria,
+      ];
+      const mergedCriteria = allParameters.length > 0 ? { Parameters: allParameters } : null;
 
       if (gItem.isDocumentType) {
-        const mergedCriteria = {
-          Parameters: [
-            ...(itemSelectionCriteria?.Parameters || []),
-            ...gItem.predefinedSelectionCriteria,
-          ],
-        };
         this.compileDocumentInNewTab(
           gItem.item.ReportName,
-          gItem.documentFunction || gItem.item.FunctionCode?.toString() || '',
+          this.groupFunctionCode() || gItem.item.FunctionCode?.toString() || '',
           output,
-          gItem.recordSelection,
-          mergedCriteria.Parameters.length > 0 ? mergedCriteria : null
+          recordSelection,
+          mergedCriteria
         );
       } else {
-        this.compileReportInNewTab(gItem.item.ReportName, output, itemSelectionCriteria, gItem.predefinedSelectionCriteria);
+        this.compileReportInNewTab(gItem.item.ReportName, output, mergedCriteria, []);
       }
     }
   }
@@ -854,6 +867,7 @@ export class UserReportProcessComponent
       UserReportName: this.currentReportTypeInfo?.Name || reportName,
       ...(selectionCriteria && selectionCriteria.Parameters.length > 0 && { selectionCriteria: selectionCriteria.Parameters }),
     };
+
     localStorage.setItem(storageKey, JSON.stringify(documentCompileData));
 
     const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
@@ -1366,6 +1380,73 @@ export class UserReportProcessComponent
         item === gItem ? { ...item, selectedEpisodes: item.selectedEpisodes.filter((_, i) => i !== index) } : item
       )
     );
+  }
+
+  openGroupEpisodeLookup(): void {
+    const functionCode = (this.groupFunctionCode() || 'CMDL') as MidasFunctions;
+    const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
+    const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
+    const isPatientLevel = featureLevel === FeatureLevel.Patient;
+    const cmFunction: CMFunction = {
+      FunctionCode: functionCode,
+      ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
+      DisplayName: isPatientLevel ? 'Patient' : 'Encounter',
+      LookupOptions: {
+        FormLevel: isPatientLevel ? 'Patient' : 'Encounter',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
+    };
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+
+    this.modalService.show(PatientlookupComponent, modalOptions);
+
+    let sub: { unsubscribe(): void } | null = null;
+    sub = this.patientService.patientLookupDetails
+      .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((details) => {
+        if (!details?.OID && !details?.Name) return;
+        sub?.unsubscribe();
+        const entry: EpisodeEntry = {
+          patientName: details.Name,
+          patientOID: details.OID,
+          encounterOID: details.SelectedEncounter?.OID,
+          encounterStartDate: details.SelectedEncounter?.StartDate,
+          episodeOID: details.SelectedEpisodeOID ?? 0,
+        };
+        const isDuplicate = this.groupSelectedEpisodes().some(
+          (e) =>
+            e.patientOID === entry.patientOID &&
+            e.encounterOID === entry.encounterOID &&
+            e.episodeOID === entry.episodeOID
+        );
+        if (!isDuplicate) {
+          this.groupSelectedEpisodes.update((eps) => [...eps, entry]);
+        }
+      });
+  }
+
+  removeGroupEpisode(index: number): void {
+    this.groupSelectedEpisodes.update((eps) => eps.filter((_, i) => i !== index));
+  }
+
+  onGroupRecordSelectionChange(checked: boolean): void {
+    this.groupRecordSelection.set(checked);
+    if (checked) {
+      this.groupItems().forEach((gItem) => {
+        if (gItem.cachedSelectionCriteriaFields) {
+          this.groupItems.update((items) => items.map((item) =>
+            item === gItem ? { ...item, showSelectionCriteria: true, selectionCriteriaFields: item.cachedSelectionCriteriaFields! } : item
+          ));
+          const updated = this.groupItems().find((g) => g.item === gItem.item);
+          if (updated) this.addGroupItemSelectionCriteriaControls(updated);
+        } else if (gItem.currentParameters.length) {
+          this.loadGroupItemSelectionCriteria(gItem);
+        }
+      });
+    } else {
+      this.groupItems.update((items) => items.map((item) => ({ ...item, showSelectionCriteria: false })));
+    }
   }
 
   onGroupItemFunctionChange(gItem: GroupItemData, value: string): void {
