@@ -41,6 +41,7 @@ import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientl
 import { CareManagementFunctions, CMFunction, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DocumentListStorageEntity, DocumentListUtility } from 'src/cm-model/document-list-storage-entity';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { MidasUser } from 'src/cm-model/user';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
@@ -709,10 +710,7 @@ export class UserReportProcessComponent
     }));
 
     if (reportType === 'ReporTrack Report') {
-      const allReportParameters = [
-        ...selectionCriteria.Parameters,
-        ...this.predefinedSelectionCriteria,
-      ];
+      const allReportParameters = [...selectionCriteria.Parameters, ...this.predefinedSelectionCriteria];
       const compileData = {
         ReportName: reportName,
         OutputDevice: outputDevice,
@@ -768,6 +766,25 @@ export class UserReportProcessComponent
   private compileGroupReport(): void {
     const { output } = this.userReportForm.controls.ReportCreteria.getRawValue();
 
+    //access log for group report generation
+    const groupName = this.currentReportTypeInfo?.Name || '';
+    const entryLog = GetDefaultAccessLog();
+    entryLog.EntryLog = true;
+    entryLog.DataSaved = false;
+    entryLog.FunctionCode = 'GRPT';
+    entryLog.ReportName = groupName;
+    this.accesslogService.addAuditLog(entryLog).subscribe((accessLogId) => {
+      if (accessLogId && accessLogId > 0) {
+        const exitLog = GetDefaultAccessLog();
+        exitLog.EntryLog = false;
+        exitLog.DataSaved = true;
+        exitLog.FunctionCode = 'GRPT';
+        exitLog.ReportName = groupName;
+        exitLog.OID = accessLogId;
+        this.accesslogService.addAuditLog(exitLog).subscribe();
+      }
+    });
+
     for (const gItem of this.groupItems()) {
       this.selectedPatients = gItem.selectedEpisodes.map((ep) => ({
         PatientOID: ep.patientOID,
@@ -781,10 +798,7 @@ export class UserReportProcessComponent
 
       if (gItem.isDocumentType) {
         const mergedCriteria = {
-          Parameters: [
-            ...(itemSelectionCriteria?.Parameters || []),
-            ...gItem.predefinedSelectionCriteria,
-          ],
+          Parameters: [...(itemSelectionCriteria?.Parameters || []), ...gItem.predefinedSelectionCriteria],
         };
         this.compileDocumentInNewTab(
           gItem.item.ReportName,
@@ -794,7 +808,12 @@ export class UserReportProcessComponent
           mergedCriteria.Parameters.length > 0 ? mergedCriteria : null
         );
       } else {
-        this.compileReportInNewTab(gItem.item.ReportName, output, itemSelectionCriteria, gItem.predefinedSelectionCriteria);
+        this.compileReportInNewTab(
+          gItem.item.ReportName,
+          output,
+          itemSelectionCriteria,
+          gItem.predefinedSelectionCriteria
+        );
       }
     }
   }
@@ -806,10 +825,7 @@ export class UserReportProcessComponent
     hiddenPredicateParams: ReporTrackReportParameter[] = []
   ): void {
     const outputDevice = OUTPUT_DEVICE_MAP[output] || 'Standard Window';
-    const allParams = [
-      ...(selectionCriteria?.Parameters || []),
-      ...hiddenPredicateParams,
-    ];
+    const allParams = [...(selectionCriteria?.Parameters || []), ...hiddenPredicateParams];
 
     const compileData = {
       ReportName: reportName,
@@ -818,6 +834,7 @@ export class UserReportProcessComponent
       sessionID: this.midasUser?.SessionID,
       UserName: this.midasUser?.Name || '',
       UserReportName: this.currentReportTypeInfo?.Name || reportName,
+      IsGroupItem: true,
     };
 
     const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
@@ -852,7 +869,9 @@ export class UserReportProcessComponent
       type: 'ReporTrack Document',
       userName: this.midasUser?.Name || '',
       UserReportName: this.currentReportTypeInfo?.Name || reportName,
-      ...(selectionCriteria && selectionCriteria.Parameters.length > 0 && { selectionCriteria: selectionCriteria.Parameters }),
+      IsGroupItem: true,
+      ...(selectionCriteria &&
+        selectionCriteria.Parameters.length > 0 && { selectionCriteria: selectionCriteria.Parameters }),
     };
     localStorage.setItem(storageKey, JSON.stringify(documentCompileData));
 

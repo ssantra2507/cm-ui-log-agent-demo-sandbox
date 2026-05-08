@@ -190,6 +190,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     let episodeOID;
     let selectedPatients = [];
     let userReportName: string | null = null;
+    let isGroupItem = false;
     this.route.queryParamMap
       .pipe(
         takeUntil(this.destroy$),
@@ -211,6 +212,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             if (compileData.documentName === this.documentName) {
               selectedPatients = compileData.selectedPatients || [];
               userReportName = compileData.UserReportName || null;
+              isGroupItem = compileData.IsGroupItem || false;
               // Restore other parameters if needed
               if (!functionCode && compileData.functionCode) {
                 functionCode = compileData.functionCode;
@@ -341,6 +343,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                 selectedPatients,
                 selectionCriteria: this.selectionCriteria,
                 ...(userReportName && { UserReportName: userReportName }),
+                ...(isGroupItem && { IsGroupItem: true }),
               })
               .pipe(
                 catchError(() => {
