@@ -204,6 +204,7 @@
                       </section>
                     }
                   } @else if (reportTypeValue === 'ReporTrack Group') {
+                    @if (groupHasFunction() || visibleGroupItems().length > 0) {
                     <aside class="col-12">
                       <hr class="form-separator">
                     </aside>
@@ -355,6 +356,7 @@
                           </div>
                         }
                       }
+                    }
                     }
                   } @else if (showSelectionCriteria()) {
                     <!-- Report: only show selection criteria if available -->
