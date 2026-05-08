@@ -943,6 +943,24 @@ describe('IndicatorDrilldownComponent', () => {
       expect(callArgs[1].initialState.ignoreList).toEqual([]);
     });
 
+    it('should configure modal with empty searchSelectors to disable search', () => {
+      (component as any).openIdTypesModal(mockIdTypes);
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect(callArgs[1].initialState.searchSelectors).toEqual([]);
+    });
+
+    it('should configure modal with PageCount 1 to disable pagination', () => {
+      (component as any).openIdTypesModal(mockIdTypes);
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect(callArgs[1].initialState.data.PageCount).toBe(1);
+    });
+
+    it('should configure modal to use localDataSearch', () => {
+      (component as any).openIdTypesModal(mockIdTypes);
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect(callArgs[1].initialState.localDataSearch).toBe(true);
+    });
+
     it('should pre-select currently selected ID types after timeout', fakeAsync(() => {
       component.selectedIdTypes.set([mockIdTypes[1], mockIdTypes[2]]);
       const mockModalContent = {
