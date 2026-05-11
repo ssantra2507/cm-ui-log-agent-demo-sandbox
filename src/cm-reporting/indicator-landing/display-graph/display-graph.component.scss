@@ -452,7 +452,6 @@
   }
 }
 
-
 /* SIDEBAR AREA FOR CROSSTAB */
 .with-sidebar {
   width: 70% !important;
@@ -486,6 +485,15 @@
   }
 }
 
+.show-more-legends {
+  display: flex;
+  align-items: center;
+}
+
+.action-btn {
+  flex-shrink: 0;
+}
+
 .export-note-section {
   padding: 0 16px 16px;
 }
@@ -517,10 +525,4 @@
   letter-spacing: var(--alloy-alias-type-bodymd-spacing);
   font-weight: var(--alloy-alias-type-bodymd-weight);
   color: var(--alloy-alias-color-text-default) !important;
-}
-
-/* SHOW MORE LEGENDS BUTTON */
-.show-more-legends-wrapper {
-  padding: 12px 16px 8px 16px;
-  text-align: left;
 }

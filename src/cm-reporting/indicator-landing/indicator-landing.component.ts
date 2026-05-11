@@ -35,6 +35,7 @@ import {
   SmarTrackCompileIndicators,
   SmarTrackCompileInput,
   SmarTrackCompileProfileType,
+  SmarTrackCompileProviders,
 } from 'projects/cm-midas-api/';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -67,7 +68,6 @@ import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
-import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 import { CrosstabSidebarComponent } from './crosstab-sidebar/crosstab-sidebar.component';
@@ -536,10 +536,7 @@ export class IndicatorLandingComponent
         ),
         facilities: this.fb.array(
           [this.emptyDictEntry],
-          [
-            this.conditionalFacilityValidator('facility'),
-            this.customValidators?.noDuplicateValidator('facility'),
-          ]
+          [this.conditionalFacilityValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]
         ),
       },
       {
@@ -1178,32 +1175,8 @@ export class IndicatorLandingComponent
           .filter((r) => !!r?.[key]?.OID)
           .map((r) => ({ OID: Number(r[key].OID), Name: String(r[key].Name), Code: String(r[key].Code) }));
 
-      return this.indicatorService
-        .smarTrackCompileProviderDataGet({
-          StartDate: profile.startMonth as string,
-          EndDate: profile.endMonth as string,
-          objInds: indicators,
-          objFacs: facilitiesPayload,
-          objProvs: {
-            AllProviders: includeAll,
-            Providers: includeAll
-              ? []
-              : extract(profile.provider as unknown[], 'provider').map((p) => ({ Provider: p })),
-          },
-          objSpecs: {
-            AllSpecialties: includeAll,
-            Specialties: includeAll
-              ? []
-              : extract(profile.specialty as unknown[], 'specialty').map((s) => ({ Specialty: s })),
-          },
-          objServs: {
-            AllServices: includeAll,
-            Services: includeAll
-              ? []
-              : extract(profile.services as unknown[], 'service').map((s) => ({ Service: s, ServiceCount: 0 })),
-          },
-        })
-        .pipe(
+      const mapProviderResponse = (source: Observable<SmarTrackCompileProviders>) =>
+        source.pipe(
           map((res) => {
             if (!res?.Providers?.length) return { typeItems: null };
 
@@ -1227,6 +1200,38 @@ export class IndicatorLandingComponent
             };
           })
         );
+
+      if (includeAll) {
+        return mapProviderResponse(
+          this.indicatorService.smarTrackCompileAllProvidersGet({
+            StartDate: profile.startMonth as string,
+            EndDate: profile.endMonth as string,
+            objIndicators: indicators,
+            objFacilities: facilitiesPayload,
+          })
+        );
+      }
+
+      return mapProviderResponse(
+        this.indicatorService.smarTrackCompileProviderDataGet({
+          StartDate: profile.startMonth as string,
+          EndDate: profile.endMonth as string,
+          objInds: indicators,
+          objFacs: facilitiesPayload,
+          objProvs: {
+            AllProviders: false,
+            Providers: extract(profile.provider as unknown[], 'provider').map((p) => ({ Provider: p })),
+          },
+          objSpecs: {
+            AllSpecialties: false,
+            Specialties: extract(profile.specialty as unknown[], 'specialty').map((s) => ({ Specialty: s })),
+          },
+          objServs: {
+            AllServices: false,
+            Services: extract(profile.services as unknown[], 'service').map((s) => ({ Service: s, ServiceCount: 0 })),
+          },
+        })
+      );
     }
 
     if (profile.selectAllProviderGroupsCheckBox && profileType === 'Provider Group') {

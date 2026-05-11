@@ -1016,6 +1016,19 @@ describe('DisplayGraphComponent', () => {
         );
       });
 
+      it('should include trend in drilldownContext from options', () => {
+        const mockEvent = {
+          target: {
+            originalValue: 10,
+          },
+        } as PointClickEvent;
+
+        component.onPointClick(mockEvent);
+        const navExtras = mockRouter.navigate.calls.mostRecent().args[1];
+        expect(navExtras.state.drilldownContext.trend).toBe('Monthly');
+        expect(navExtras.state.drilldownContext.source).toBe('graph');
+      });
+
       it('should show warning toast when value is null', () => {
         const mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
         component['toastService'] = mockToastService;

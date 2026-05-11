@@ -118,7 +118,8 @@ export class DisplayGraphComponent
   protected includeLegendToggle: boolean = false;
   protected showAxesDropdown = signal(false);
   protected showCrossTabSidebar = signal(false);
-  protected readonly MAX_LEGENDS_DISPLAY = 8;
+  private readonly LEGEND_COLUMNS = 2;
+  private readonly LEGEND_ROWS = 4;
   protected isCrosstabGraph: boolean = false;
   protected isProviderGraph: boolean = false;
   protected showMoreLegendsButton = signal(false);
@@ -959,7 +960,7 @@ export class DisplayGraphComponent
    * Build a SmarTrackCompileDrillDownInput from a clicked chart point,
    * call the drilldown API, then navigate to indicator-drilldown with state.
    */
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private drillDownFromPoint(point: any): void {
     const { ddi, facilityName } = this.buildDrillDownInput(point);
 
@@ -973,10 +974,12 @@ export class DisplayGraphComponent
         const profileType = ddi.ProfileType || 'Total';
         const dates = `${(ddi.StartDate || '').replace(/\//g, '')}-${(ddi.EndDate || '').replace(/\//g, '')}`;
         const crossTabOID = ddi.EncCrossTab?.CrossTabVar?.OID || ddi.EncCrossTab?.CrossTabDict?.OID || 0;
-        const drilldownContext = { facilityName, source: 'graph' };
+        const drilldownContext = { facilityName, trend: this.options?.Trend || '', source: 'graph' };
 
         this.router.navigate(
-          [`/reporting/indicator-drilldown/${this.functionCode}/${indicatorOID}/${profileType}/${dates}/${crossTabOID}`],
+          [
+            `/reporting/indicator-drilldown/${this.functionCode}/${indicatorOID}/${profileType}/${dates}/${crossTabOID}`,
+          ],
           { state: { payload: result, ddi, drilldownContext } }
         );
       },
@@ -1050,7 +1053,11 @@ export class DisplayGraphComponent
    * Output format: M/YYYY (e.g., '1/2021', '6/2021') matching the legacy API expectation.
    * Falls back to the graph payload's StartDate/EndDate.
    */
-  private deriveDatesFromArgument(argument: string, indicatorName: string = '', seriesYear: number = 0): { startDate: string; endDate: string } {
+  private deriveDatesFromArgument(
+    argument: string,
+    indicatorName: string = '',
+    seriesYear: number = 0
+  ): { startDate: string; endDate: string } {
     const payloadStart = this.options?.StartDate || '';
     const payloadEnd = this.options?.EndDate || '';
 
@@ -1059,11 +1066,22 @@ export class DisplayGraphComponent
     }
 
     const monthMap: Record<string, number> = {
-      Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6,
-      Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12,
+      Jan: 1,
+      Feb: 2,
+      Mar: 3,
+      Apr: 4,
+      May: 5,
+      Jun: 6,
+      Jul: 7,
+      Aug: 8,
+      Sep: 9,
+      Oct: 10,
+      Nov: 11,
+      Dec: 12,
     };
 
-    const fallbackYear = seriesYear || this.extractYearFromIndicatorName(indicatorName) || this.extractYearFromPayload(payloadStart);
+    const fallbackYear =
+      seriesYear || this.extractYearFromIndicatorName(indicatorName) || this.extractYearFromPayload(payloadStart);
 
     // Month range: 'Jan-Dec' or 'Jan-Jun'
     const rangeMatch = argument.match(/^(\w{3})-(\w{3})$/);
@@ -1079,9 +1097,7 @@ export class DisplayGraphComponent
     // Monthly: 'Jun' or 'Jun 2024'
     if (monthMap[monthAbbr]) {
       const month = monthMap[monthAbbr];
-      const year = parts.length > 1
-        ? parseInt(parts[parts.length - 1], 10)
-        : fallbackYear;
+      const year = parts.length > 1 ? parseInt(parts[parts.length - 1], 10) : fallbackYear;
       return { startDate: `${month}/${year}`, endDate: `${month}/${year}` };
     }
 
@@ -1116,10 +1132,8 @@ export class DisplayGraphComponent
       this.spinner.hide();
     }
     this.extractColorsFromChart();
+    this.cdr.detectChanges();
     this.axisConfigService.applyAxisTextDecoration(this.elementRef, this.valueAxisData, this.timeLineAxisData);
-
-    // Check if we need to show the "Show More" button for legends
-    this.updateShowMoreLegendsButton();
 
     if (this.isCrosstabGraph || this.isProviderGraph) {
       return;
@@ -1606,52 +1620,28 @@ export class DisplayGraphComponent
     this.saveDataToSessionStorage();
   }
 
+  protected hasOverflowLegends = false;
+  protected totalLegendCount = 0;
+
   customizeLegendItems = (items: { text: string; visible: boolean }[]) => {
     if (!this.includeLegendToggle) {
+      this.hasOverflowLegends = false;
+      this.totalLegendCount = 0;
       return [];
     }
+    this.totalLegendCount = items.length;
+    const maxVisible = this.LEGEND_COLUMNS * this.LEGEND_ROWS;
+    if (items.length > maxVisible) {
+      this.hasOverflowLegends = true;
+      return items.slice(0, maxVisible);
+    }
+    this.hasOverflowLegends = false;
     return items;
   };
 
   @HostListener('window:resize')
   onResize() {
     this.chartMargin = { left: 10, right: 10, top: 10, bottom: 10 };
-    this.updateShowMoreLegendsButton();
-  }
-
-  /**
-   * Check if we should show the "Show More" button for legends
-   * Button shows when there are more than MAX_LEGENDS_DISPLAY series
-   */
-  private updateShowMoreLegendsButton(): void {
-    if (!this.includeLegendToggle || this.isPieChart || this.isPolarChart) {
-      this.showMoreLegendsButton.set(false);
-      return;
-    }
-
-    // Count total number of series (indicators * facilities * years)
-    let totalSeries = 0;
-
-    if (this.hasMixedFacilityData) {
-      // Mixed mode: aggregated + individual facilities
-      const yearCount = this.graphYears?.length || 1;
-      const indicatorCount = this.indicators?.length || 0;
-      const facilityCount = this.facilities?.length || 0;
-      totalSeries = indicatorCount * yearCount * (1 + facilityCount); // +1 for aggregated "All Facilities"
-    } else if (this.shouldAggregate) {
-      // Aggregated mode: one series per indicator/year
-      const yearCount = this.graphYears?.length || 1;
-      const indicatorCount = this.indicators?.length || 0;
-      totalSeries = indicatorCount * yearCount;
-    } else {
-      // Non-aggregated mode: one series per indicator/facility/year
-      const yearCount = this.graphYears?.length || 1;
-      const indicatorCount = this.indicators?.length || 0;
-      const facilityCount = this.facilities?.length || 0;
-      totalSeries = indicatorCount * facilityCount * yearCount;
-    }
-
-    this.showMoreLegendsButton.set(totalSeries > this.MAX_LEGENDS_DISPLAY);
   }
 
   public loadHelpDocument(): void {

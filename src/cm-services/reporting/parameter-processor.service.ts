@@ -64,9 +64,7 @@ export class ParameterProcessorService {
   }
 
   isDictionaryParam(param: ReporTrackReportParameter): boolean {
-    return (param.Operator === 'InList' || param.Operator === 'NotInList')
-      && param.DataSourceFields?.length > 1
-      && !param.PredicateValues?.length;
+    return param.DataSourceFields?.length > 1;
   }
 
   private buildFieldConfig(param: ReporTrackReportParameter, resolvedDictionary?: string): ExtendedFormlyFieldConfig {
@@ -107,15 +105,14 @@ export class ParameterProcessorService {
       return this.buildTextRangeField(config, param);
     }
 
-
-    // List Selection (InList/NotInList with PredicateValues)
-    if ((operator === 'InList' || operator === 'NotInList') && param.PredicateValues?.length) {
-      return this.buildSelectField(config, param);
+    // Dictionary Lookup (DataSourceFields > 1 with resolved dictionary key — highest priority after range)
+    if (param.DataSourceFields?.length > 1 && resolvedDictionary) {
+      return this.buildDictionaryField(config, param, resolvedDictionary);
     }
 
-    // Dictionary Lookup (InList/NotInList with DataSourceFields)
-    if ((operator === 'InList' || operator === 'NotInList') && param.DataSourceFields?.length > 1 && resolvedDictionary) {
-      return this.buildDictionaryField(config, param, resolvedDictionary);
+    // List Selection (InList/NotInList with PredicateValues)
+    if ((operator === 'InList' || operator === 'NotInList') && param.PredicateValues?.length > 0) {
+      return this.buildSelectField(config, param);
     }
 
     // Multi-text input (InList/NotInList with DataSourceFields but no resolved dictionary)
@@ -127,6 +124,7 @@ export class ParameterProcessorService {
     // EqualTo, NotEqualTo, GreaterThan, NotGreaterThan, LessThan, NotLessThan, IsLike, IsNotLike
     return this.buildTextInputField(config, param);
   }
+
 
   private buildTextRangeField(
     config: ExtendedFormlyFieldConfig,

@@ -484,7 +484,8 @@ export class GraphDataTransformationService {
     if (isCrosstabGraph) {
       return facility.Name;
     }
-    return indicator.Name + ' (' + facility.Name + ')';
+    const cleanIndicatorName = indicator.Name.replace(/-{1,2}\d{4}(-\d{4})?$/, '').trim();
+    return cleanIndicatorName + ' (' + facility.Name + ')';
   }
 
   /**
@@ -498,7 +499,9 @@ export class GraphDataTransformationService {
     hasComparisonYear: boolean
   ): string {
     const isCrosstabGraph = options?.CrossTab?.CrossTabVar?.OID && options?.Indicators?.length === 1;
-    const baseName = isCrosstabGraph ? facility.Name : indicator.Name + ' (' + facility.Name + ')';
+
+    const cleanIndicatorName = indicator.Name.replace(/-{1,2}\d{4}(-\d{4})?$/, '').trim();
+    const baseName = isCrosstabGraph ? facility.Name : cleanIndicatorName + ' (' + facility.Name + ')';
     const safeYear = year ?? '';
 
     if (!safeYear) {
@@ -527,7 +530,8 @@ export class GraphDataTransformationService {
     options: SmarTrackCompile,
     hasComparisonYear: boolean
   ): string {
-    const baseName = indicator.Name + ' (All Facilities)';
+    const cleanIndicatorName = indicator.Name.replace(/-{1,2}\d{4}(-\d{4})?$/, '').trim();
+    const baseName = cleanIndicatorName + ' (All Facilities)';
     const safeYear = year ?? '';
 
     if (!safeYear) {

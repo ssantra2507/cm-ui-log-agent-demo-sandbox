@@ -850,6 +850,7 @@ describe('ParameterProcessorService', () => {
       const result = resolveSync(service.processParameters(params));
       expect(result[0].data!['fieldType']).toBe('MultiText');
     });
+
   });
 
   // ── isDictionaryParam ──────────────────────────────────────────────
@@ -864,20 +865,49 @@ describe('ParameterProcessorService', () => {
       expect(mockReporTrackService.reporTrackDataSourceFieldGet).toHaveBeenCalled();
     });
 
-    it('should NOT identify InList with PredicateValues as dictionary (isDictionaryParam false)', () => {
+    it('should still call API for InList with PredicateValues and DataSourceFields > 1', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
       const params: ReporTrackReportParameter[] = [
-        { OID: 1, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], PredicateValues: [{ OID: 1 }], Mandatory: false, PromptForValues: true },
+        { OID: 1, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], PredicateValues: [{ OID: 1, Name: 'A' }], Mandatory: false, PromptForValues: true },
       ];
       resolveSync(service.processParameters(params));
-      expect(mockReporTrackService.reporTrackDataSourceFieldGet).not.toHaveBeenCalled();
+      expect(mockReporTrackService.reporTrackDataSourceFieldGet).toHaveBeenCalled();
     });
 
-    it('should NOT identify EqualTo as dictionary even with DataSourceFields', () => {
+    it('should render as select when InList has real PredicateValues even with resolved dictionary', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], PredicateValues: [{ OID: 1, Name: 'A' }], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].type).toBe('cm-formly-select');
+    });
+
+    it('should identify EqualTo with DataSourceFields > 1 as dictionary candidate', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 1, DisplayName: 'D', Operator: 'EqualTo', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];
       resolveSync(service.processParameters(params));
-      expect(mockReporTrackService.reporTrackDataSourceFieldGet).not.toHaveBeenCalled();
+      expect(mockReporTrackService.reporTrackDataSourceFieldGet).toHaveBeenCalled();
+    });
+
+    it('should build dictionary field for EqualTo when DataSourceFields > 1 and dictionary resolves', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'D', Operator: 'EqualTo', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].type).toBe('cm-formly-dictionary');
+    });
+
+    it('should fall through to text input for EqualTo when dictionary does not resolve', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'D', Operator: 'EqualTo', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].type).toBe('cm-formly-text');
     });
 
     it('should NOT identify InList with single DataSourceField as dictionary', () => {
@@ -905,20 +935,28 @@ describe('ParameterProcessorService', () => {
       expect(mockReporTrackService.reporTrackDataSourceFieldGet).toHaveBeenCalled();
     });
 
-    it('should return true when called directly with InList, multiple DataSourceFields, no PredicateValues', () => {
+    it('should return true when called directly with multiple DataSourceFields', () => {
       expect(service.isDictionaryParam({ Operator: 'InList', DataSourceFields: ['A', 'B'] } as any)).toBeTrue();
     });
 
-    it('should return false when called directly with PredicateValues present', () => {
-      expect(service.isDictionaryParam({ Operator: 'InList', DataSourceFields: ['A', 'B'], PredicateValues: [{ OID: 1 }] } as any)).toBeFalse();
+    it('should return true when called directly with PredicateValues present (dictionary resolution still attempted)', () => {
+      expect(service.isDictionaryParam({ Operator: 'InList', DataSourceFields: ['A', 'B'], PredicateValues: [{ OID: 1 }] } as any)).toBeTrue();
     });
 
     it('should return false when called directly with single DataSourceField', () => {
       expect(service.isDictionaryParam({ Operator: 'InList', DataSourceFields: ['A'] } as any)).toBeFalse();
     });
 
-    it('should return false when called directly with EqualTo operator', () => {
-      expect(service.isDictionaryParam({ Operator: 'EqualTo', DataSourceFields: ['A', 'B'] } as any)).toBeFalse();
+    it('should return true when called directly with EqualTo operator and multiple DataSourceFields', () => {
+      expect(service.isDictionaryParam({ Operator: 'EqualTo', DataSourceFields: ['A', 'B'] } as any)).toBeTrue();
+    });
+
+    it('should return false when DataSourceFields is undefined', () => {
+      expect(service.isDictionaryParam({ Operator: 'EqualTo' } as any)).toBeFalse();
+    });
+
+    it('should return false when DataSourceFields is empty', () => {
+      expect(service.isDictionaryParam({ Operator: 'EqualTo', DataSourceFields: [] } as any)).toBeFalse();
     });
   });
 
@@ -951,7 +989,17 @@ describe('ParameterProcessorService', () => {
       expect(result[0].type).toBe('cm-formly-select');
     });
 
-    it('should NOT identify EqualTo as multi-text even with DataSourceFields', () => {
+    it('should NOT identify EqualTo as multi-text even with DataSourceFields (resolves to dictionary)', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'MT', Operator: 'EqualTo', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].type).toBe('cm-formly-dictionary');
+    });
+
+    it('should NOT identify EqualTo as multi-text when dictionary does not resolve', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 1, DisplayName: 'MT', Operator: 'EqualTo', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];

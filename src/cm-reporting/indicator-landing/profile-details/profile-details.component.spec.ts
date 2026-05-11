@@ -271,6 +271,22 @@ describe('ProfileDetailsComponent', () => {
       expect(navExtras.state.drilldownContext.defaultSpecialty).toBe('');
     });
 
+    it('should include trend from payload in drilldownContext', () => {
+      component['payload'] = { Trend: 'Quarterly' } as any;
+
+      component.onPointClick(mockResult, mockDdi);
+      const navExtras = routerMock.navigate.calls.mostRecent().args[1];
+      expect(navExtras.state.drilldownContext.trend).toBe('Quarterly');
+    });
+
+    it('should default trend to empty string when payload has no Trend', () => {
+      component['payload'] = {} as any;
+
+      component.onPointClick(mockResult, mockDdi);
+      const navExtras = routerMock.navigate.calls.mostRecent().args[1];
+      expect(navExtras.state.drilldownContext.trend).toBe('');
+    });
+
     it('should navigate to different routes for different indicators', () => {
       const ddi1 = { ...mockDdi, EncIndicator: { OID: 100, Name: 'Ind1', Code: '' } };
       const ddi2 = { ...mockDdi, EncIndicator: { OID: 200, Name: 'Ind2', Code: '' } };

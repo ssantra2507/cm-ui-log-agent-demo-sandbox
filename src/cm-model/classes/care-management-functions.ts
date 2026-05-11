@@ -1043,7 +1043,7 @@ export class CareManagementFunctions {
     },
     {
       FunctionCode: MidasFunctions.GRPT,
-      DisplayName: 'User Report Processing',
+      DisplayName: 'Reports',
       ClickAction: 'openDefaultRouteFunction',
       inDevelopmentStatus: EnvironmentType.QA,
     },
