@@ -433,49 +433,143 @@ export class IndicatorDrilldownComponent
     }
   }
 
-  private exportEncountersToExcel(): void {
-    const encounters = this.encounterItems();
-    if (!encounters.length) return;
+  private fetchAllEncounters(): Promise<SmarTrackCompileEncounterItem[]> {
+    if (!this.payload) {
+      return Promise.resolve<SmarTrackCompileEncounterItem[]>([]);
+    }
 
-    // Build CSV with headers
-    const headers = this.encounterColumns().map((col) => col.header);
-    const csvRows: string[] = [headers.join(',')];
+    const totalPages = this.totalEncounterPages();
 
-    // Add data rows
-    encounters.forEach((encounter) => {
-      const displayData = encounter.DisplayData || [];
-      const values = displayData.map((data) => {
-        const value = data.DisplayText || '';
-        return this.escapeCsvValue(value);
-      });
-      csvRows.push(values.join(','));
+    // If only 1 page, return current data
+    if (totalPages <= 1) {
+      return Promise.resolve(this.encounterItems());
+    }
+
+    // Fetch all pages
+    return new Promise((resolve) => {
+      const allEncounters: SmarTrackCompileEncounterItem[] = [];
+      let pagesLoaded = 0;
+
+      for (let page = 1; page <= totalPages; page++) {
+        const ddiWithPage: SmarTrackCompileDrillDownInput = {
+          ...this.ddi,
+          CurPage: page,
+          PageSize: this.pageSize(),
+        };
+
+        this.subSink.sink = this.drilldownService.getDrillDownResults(ddiWithPage).subscribe({
+          next: (result: SmarTrackCompileDrillDownResults) => {
+            if (result?.Encounters?.length) {
+              const objIDs = this.selectedIdTypes().length > 0
+                ? { Types: this.selectedIdTypes() }
+                : undefined;
+
+              const payload = objIDs
+                ? { objDD: result, objIDs }
+                : { objDD: result };
+
+              this.subSink.sink = this.drilldownService.getEncounters(payload).subscribe({
+                next: (encounterResults) => {
+                  allEncounters.push(...(encounterResults?.EncounterItems || []));
+                  pagesLoaded++;
+                  if (pagesLoaded === totalPages) {
+                    resolve(allEncounters);
+                  }
+                },
+              });
+            } else {
+              pagesLoaded++;
+              if (pagesLoaded === totalPages) {
+                resolve(allEncounters);
+              }
+            }
+          },
+        });
+      }
     });
+  }
 
-    const csv = csvRows.join('\r\n');
-    const fileName = `${this.summary().indicatorName}_Encounters` || 'Indicator_Drilldown_Encounters';
-    this.downloadCsv(csv, fileName);
+  private fetchAllNonPatients(): Promise<SmarTrackCompileNonPatient[]> {
+    if (!this.payload) {
+      return Promise.resolve<SmarTrackCompileNonPatient[]>([]);
+    }
+
+    const totalPages = this.totalNonPatientPages();
+
+    // If only 1 page, return current data
+    if (totalPages <= 1) {
+      return Promise.resolve(this.nonPatients());
+    }
+
+    return new Promise((resolve) => {
+      const allNonPatients: SmarTrackCompileNonPatient[] = [];
+      let pagesLoaded = 0;
+
+      for (let page = 1; page <= totalPages; page++) {
+        const ddiWithPage: SmarTrackCompileDrillDownInput = {
+          ...this.ddi,
+          CurPage: page,
+          PageSize: this.pageSize(),
+        };
+
+        this.subSink.sink = this.drilldownService.getDrillDownResults(ddiWithPage).subscribe({
+          next: (result) => {
+            allNonPatients.push(...(result?.NonPatients || []));
+            pagesLoaded++;
+            if (pagesLoaded === totalPages) {
+              resolve(allNonPatients);
+            }
+          },
+        });
+      }
+    });
+  }
+
+  private exportEncountersToExcel(): void {
+    this.fetchAllEncounters().then((allEncounters) => {
+      if (!allEncounters.length) return;
+
+      // Build CSV with headers
+      const headers = this.encounterColumns().map((col) => col.header);
+      const csvRows: string[] = [headers.join(',')];
+
+      // Add data rows using ALL encounters
+      allEncounters.forEach((encounter) => {
+        const displayData = encounter.DisplayData || [];
+        const values = displayData.map((data) => {
+          const value = data.DisplayText || '';
+          return this.escapeCsvValue(value);
+        });
+        csvRows.push(values.join(','));
+      });
+
+      const csv = csvRows.join('\r\n');
+      const fileName = `${this.summary().indicatorName}_Encounters` || 'Indicator_Drilldown_Encounters';
+      this.downloadCsv(csv, fileName);
+    });
   }
 
   private exportNonPatientsToExcel(): void {
-    const nonPatients = this.nonPatients();
-    if (!nonPatients.length) return;
+    this.fetchAllNonPatients().then((allNonPatients) => {
+      if (!allNonPatients.length) return;
 
-    // Build CSV with headers
-    const headers = this.nonPatientColumns().map((col) => col.header);
-    const csvRows: string[] = [headers.join(',')];
+      // Build CSV with headers
+      const headers = this.nonPatientColumns().map((col) => col.header);
+      const csvRows: string[] = [headers.join(',')];
 
-    // Add data rows
-    nonPatients.forEach((nonPatient) => {
-      const values = this.nonPatientFieldKeys.map((key) => {
-        const value = String(nonPatient[key] || '');
-        return this.escapeCsvValue(value);
+      // Add data rows using ALL non-patients
+      allNonPatients.forEach((nonPatient) => {
+        const values = this.nonPatientFieldKeys.map((key) => {
+          const value = String(nonPatient[key] || '');
+          return this.escapeCsvValue(value);
+        });
+        csvRows.push(values.join(','));
       });
-      csvRows.push(values.join(','));
-    });
 
-    const csv = csvRows.join('\r\n');
-    const fileName = `${this.summary().indicatorName}_Non_Patients` || 'Indicator_Drilldown_Non_Patients';
-    this.downloadCsv(csv, fileName);
+      const csv = csvRows.join('\r\n');
+      const fileName = `${this.summary().indicatorName}_Non_Patients` || 'Indicator_Drilldown_Non_Patients';
+      this.downloadCsv(csv, fileName);
+    });
   }
 
   private escapeCsvValue(value: string): string {
@@ -510,74 +604,84 @@ export class IndicatorDrilldownComponent
   }
 
   private copyEncountersAsText(): void {
-    const encounters = this.encounterItems();
-    if (!encounters.length) return;
+    this.fetchAllEncounters().then((allEncounters) => {
+      if (!allEncounters.length) return;
 
-    const summaryData = this.summary();
+      const summaryData = this.summary();
 
-    // Build summary section
-    const summaryLines = [
-      `Indicator: ${summaryData.indicatorName}`,
-      `Start Month: ${summaryData.startMonth}`,
-      `End Month: ${summaryData.endMonth}`,
-      `Trend: ${summaryData.trend}`,
-      `Facilities: ${this.facilitiesDisplay()}`,
-      `Total Records: ${encounters.length}`,
-      '', // Empty line separator
-    ];
+      // Build summary section
+      const summaryLines = [
+        `Indicator: ${summaryData.indicatorName}`,
+        `Start Month: ${summaryData.startMonth}`,
+        `End Month: ${summaryData.endMonth}`,
+        `Trend: ${summaryData.trend}`,
+        `Facilities: ${this.facilitiesDisplay()}`,
+        `Total Records: ${allEncounters.length}`,
+        '', // Empty line separator
+      ];
 
-    // Build table header
-    const headerParts = this.encounterColumns().map((col) => col.header);
-    const header = headerParts.join('\t');
+      // Build table header
+      const headerParts = this.encounterColumns().map((col) => col.header);
+      const header = headerParts.join('\t');
 
-    // Build table data rows dynamically using column definitions
-    const dataRows = encounters.map((encounter) => {
-      const displayData = encounter.DisplayData || [];
-      const parts = displayData.map((data) => data.DisplayText || '');
-      return parts.join('\t');
+      // Build table data rows dynamically using column definitions
+      const dataRows = allEncounters.map((encounter) => {
+        const displayData = encounter.DisplayData || [];
+        const parts = displayData.map((data) => data.DisplayText || '');
+        return parts.join('\t');
+      });
+
+      // Combine summary and table
+      const text = [...summaryLines, header, ...dataRows].join('\n');
+      navigator.clipboard.writeText(text).then(
+        () => {
+          this.toastService.genericToast('Data copied to clipboard', '', 'success');
+        },
+        (err) => {
+          this.toastService.genericToast('Failed to copy data', '', 'error');
+        }
+      );
     });
-
-    // Combine summary and table
-    const text = [...summaryLines, header, ...dataRows].join('\n');
-    navigator.clipboard.writeText(text).then(
-      () => console.log('Encounters copied to clipboard'),
-      (err) => console.error('Failed to copy encounters:', err)
-    );
   }
 
   private copyNonPatientsAsText(): void {
-    const nonPatients = this.nonPatients();
-    if (!nonPatients.length) return;
+    this.fetchAllNonPatients().then((allNonPatients) => {
+      if (!allNonPatients.length) return;
 
-    const summaryData = this.summary();
+      const summaryData = this.summary();
 
-    // Build summary section
-    const summaryLines = [
-      `Indicator: ${summaryData.indicatorName}`,
-      `Start Month: ${summaryData.startMonth}`,
-      `End Month: ${summaryData.endMonth}`,
-      `Trend: ${summaryData.trend}`,
-      `Facilities: ${this.facilitiesDisplay()}`,
-      `Total Records: ${nonPatients.length}`,
-      '', // Empty line separator
-    ];
+      // Build summary section
+      const summaryLines = [
+        `Indicator: ${summaryData.indicatorName}`,
+        `Start Month: ${summaryData.startMonth}`,
+        `End Month: ${summaryData.endMonth}`,
+        `Trend: ${summaryData.trend}`,
+        `Facilities: ${this.facilitiesDisplay()}`,
+        `Total Records: ${allNonPatients.length}`,
+        '', // Empty line separator
+      ];
 
-    // Build table header
-    const headerParts = this.nonPatientColumns().map((col) => col.header);
-    const header = headerParts.join('\t');
+      // Build table header
+      const headerParts = this.nonPatientColumns().map((col) => col.header);
+      const header = headerParts.join('\t');
 
-    // Build table data rows dynamically using column definitions
-    const dataRows = nonPatients.map((nonPatient) => {
-      const parts = this.nonPatientFieldKeys.map((key) => String(nonPatient[key] || ''));
-      return parts.join('\t');
+      // Build table data rows dynamically using column definitions
+      const dataRows = allNonPatients.map((nonPatient) => {
+        const parts = this.nonPatientFieldKeys.map((key) => String(nonPatient[key] || ''));
+        return parts.join('\t');
+      });
+
+      // Combine summary and table
+      const text = [...summaryLines, header, ...dataRows].join('\n');
+      navigator.clipboard.writeText(text).then(
+        () => {
+          this.toastService.genericToast('Data copied to clipboard', '', 'success');
+        },
+        (err) => {
+          this.toastService.genericToast('Failed to copy data', '', 'error');
+        }
+      );
     });
-
-    // Combine summary and table
-    const text = [...summaryLines, header, ...dataRows].join('\n');
-    navigator.clipboard.writeText(text).then(
-      () => console.log('Non-patients copied to clipboard'),
-      (err) => console.error('Failed to copy non-patients:', err)
-    );
   }
 
   chooseIdTypes(): void {
@@ -613,8 +717,8 @@ export class IndicatorDrilldownComponent
   private openIdTypesModal(idTypes: DictTerm[]): void {
     const lookupData: DictLookupResults = {
       Title: 'ID Types',
-      ColumnHeaders: ['Description'],
-      ColumnWidths: [450],
+      ColumnHeaders: ['Code', 'Description'],
+      ColumnWidths: [150, 300],
       Results: idTypes,
       PageCount: 1,
       NumResults: idTypes.length,
@@ -627,7 +731,7 @@ export class IndicatorDrilldownComponent
         title: 'Select ID Types',
         fieldLabelText: 'Choose ID Types to Display',
         selectionMode: 'multiple',
-        searchSelectors: [],
+        searchSelectors: ['Code', 'Description'],
         localDataSearch: true,
         data: lookupData,
         ignoreList: []  // Don't use ignoreList - it makes items unchangeable
@@ -807,7 +911,11 @@ export class IndicatorDrilldownComponent
 
   private loadEncountersIfAvailable(): void {
     if (this.payload?.Encounters?.length) {
-      this.loadEncounters(this.payload);
+      // Pass selected ID types if available from session storage
+      const objIDs = this.selectedIdTypes().length > 0
+        ? { Types: this.selectedIdTypes() }
+        : undefined;
+      this.loadEncounters(this.payload, objIDs);
     } else {
        this.spinner.hide();
     }
@@ -831,7 +939,11 @@ export class IndicatorDrilldownComponent
         this.drillDownResults.set(result);
         this.nonPatients.set(result?.NonPatients || []);
         if (result?.Encounters?.length) {
-          this.loadEncounters(result);
+          // Pass selected ID types if user has chosen custom columns
+          const objIDs = this.selectedIdTypes().length > 0
+            ? { Types: this.selectedIdTypes() }
+            : undefined;
+          this.loadEncounters(result, objIDs);
         } else {
          this.spinner.hide();
         }
@@ -842,10 +954,12 @@ export class IndicatorDrilldownComponent
     });
   }
 
-  private loadEncounters(payload: SmarTrackCompileDrillDownResults): void {
-    this.subSink.sink = this.drilldownService.getEncounters({
-      objDD: payload,
-    }).subscribe({
+  private loadEncounters(payload: SmarTrackCompileDrillDownResults, objIDs?: SmarTrackCompileIDTypes): void {
+    const apiPayload = objIDs
+      ? { objDD: payload, objIDs }
+      : { objDD: payload };
+
+    this.subSink.sink = this.drilldownService.getEncounters(apiPayload).subscribe({
       next: (encounterResults: SmarTrackCompileDrillDownEncounterItems) => {
         this.encounterItems.set(encounterResults?.EncounterItems || []);
         this.encounterLabels.set(encounterResults?.Labels || []);

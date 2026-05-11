@@ -938,7 +938,7 @@ describe('IndicatorDrilldownComponent', () => {
       expect(modalServiceMock.show).toHaveBeenCalled();
       const callArgs = modalServiceMock.show.calls.mostRecent().args;
       expect(callArgs[1].initialState.data.Results).toEqual(mockIdTypes);
-      expect(callArgs[1].initialState.data.ColumnHeaders).toEqual(['Description']);
+      expect(callArgs[1].initialState.data.ColumnHeaders).toEqual(['Code', 'Description']);
     });
 
     it('should configure modal with multiple selection mode', () => {
@@ -957,6 +957,24 @@ describe('IndicatorDrilldownComponent', () => {
       (component as any).openIdTypesModal(mockIdTypes);
       const callArgs = modalServiceMock.show.calls.mostRecent().args;
       expect(callArgs[1].initialState.ignoreList).toEqual([]);
+    });
+
+    it('should configure modal with searchSelectors to enable search', () => {
+      (component as any).openIdTypesModal(mockIdTypes);
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect(callArgs[1].initialState.searchSelectors).toEqual(['Code', 'Description']);
+    });
+
+    it('should configure modal with PageCount 1 to disable pagination', () => {
+      (component as any).openIdTypesModal(mockIdTypes);
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect(callArgs[1].initialState.data.PageCount).toBe(1);
+    });
+
+    it('should configure modal to use localDataSearch', () => {
+      (component as any).openIdTypesModal(mockIdTypes);
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect(callArgs[1].initialState.localDataSearch).toBe(true);
     });
 
     it('should pre-select currently selected ID types after timeout', fakeAsync(() => {
