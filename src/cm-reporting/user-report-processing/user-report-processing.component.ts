@@ -920,6 +920,11 @@ export class UserReportProcessComponent
       return;
     }
 
+    if (this.hasEmptyRequiredDateFields()) {
+      this.toastService.ErrorToast('Please fill all required fields');
+      return;
+    }
+
     if (!this.currentReportTypeInfo?.ReporTrackName) {
       this.toastService.ErrorToast('No ReporTrack report name available for this report');
       return;
@@ -966,6 +971,7 @@ export class UserReportProcessComponent
       };
 
 
+      console.log('Report compile payload:', compileData);
 
       const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
       localStorage.setItem(storageKey, JSON.stringify(compileData));
@@ -1000,6 +1006,7 @@ export class UserReportProcessComponent
       };
 
 
+      console.log('Document compile payload:', documentCompileData);
 
       localStorage.setItem('document-compile-data', JSON.stringify(documentCompileData));
 
@@ -1052,6 +1059,13 @@ export class UserReportProcessComponent
       ];
       const mergedCriteria = allParameters.length > 0 ? { Parameters: allParameters } : null;
 
+      console.log('Group item compile payload:', {
+        reportName: gItem.item.ReportName,
+        isDocumentType: gItem.isDocumentType,
+        recordSelection,
+        selectionCriteria: mergedCriteria,
+        selectedPatients: !recordSelection ? this.selectedPatients : null,
+      });
 
       if (gItem.isDocumentType) {
         this.compileDocumentInNewTab(
@@ -1175,6 +1189,22 @@ export class UserReportProcessComponent
       default:
         return '\t';
     }
+  }
+
+  private hasEmptyRequiredDateFields(): boolean {
+    const dateParams = this.currentParameters.filter(p => p.DataType === 'Date');
+    for (const param of dateParams) {
+      const paramKey = param.OID?.toString() || param.DisplayName;
+      if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
+        const startVal = this.selectionCriteriaModel[`${paramKey}_start`];
+        const endVal = this.selectionCriteriaModel[`${paramKey}_end`];
+        if (!startVal || !endVal) return true;
+      } else {
+        const val = this.selectionCriteriaModel[paramKey];
+        if (!val) return true;
+      }
+    }
+    return false;
   }
 
   private buildSelectionCriteriaPayload(): { Parameters: ReporTrackReportParameter[] } {

@@ -99,6 +99,12 @@ export class ParameterProcessorService {
     resolvedDictionary?: string
   ): ExtendedFormlyFieldConfig {
     const operator = param.Operator;
+    const isDate = param.DataType === 'Date';
+
+    // Date Range (Between/NotBetween with DataType=Date) - 2 date fields
+    if ((operator === 'Between' || operator === 'NotBetween') && isDate) {
+      return this.buildDateRangeField(config, param);
+    }
 
     // Text Range (Between/NotBetween operators) - 2 text fields
     if (operator === 'Between' || operator === 'NotBetween') {
@@ -120,11 +126,114 @@ export class ParameterProcessorService {
       return this.buildMultiTextField(config, param);
     }
 
+    // Date field (single date input for other operators)
+    if (isDate) {
+      return this.buildDateField(config, param);
+    }
+
     // All other comparison operators - 1 text field
     // EqualTo, NotEqualTo, GreaterThan, NotGreaterThan, LessThan, NotLessThan, IsLike, IsNotLike
     return this.buildTextInputField(config, param);
   }
 
+
+  private buildDateField(
+    config: ExtendedFormlyFieldConfig,
+    param: ReporTrackReportParameter
+  ): ExtendedFormlyFieldConfig {
+    config.type = 'cm-formly-date';
+    config.wrappers = ['form-field'];
+
+    config.data = {
+      fieldID: param.OID?.toString() || param.DisplayName || '',
+      inGrid: false,
+      fieldType: 'DateField',
+      fieldWidth: '150px',
+      field: null,
+      model: null,
+    };
+
+    config.props = {
+      ...config.props,
+      required: false,
+    };
+    config.templateOptions = {
+      ...config.templateOptions,
+      required: false,
+    };
+    config.className = 'col-12 mb-3 d-block date-required';
+    return config;
+  }
+
+  private buildDateRangeField(
+    config: ExtendedFormlyFieldConfig,
+    param: ReporTrackReportParameter
+  ): ExtendedFormlyFieldConfig {
+    const paramKey = param.OID?.toString() || param.DisplayName;
+    const displayName = config.props.label;
+    const groupLabel = `${displayName} is ${param.Operator}`;
+
+    const startDateField: ExtendedFormlyFieldConfig = {
+      key: `${paramKey}_start`,
+      type: 'cm-formly-date',
+      wrappers: ['form-field'],
+      className: 'col-md-6 date-required',
+      data: {
+        fieldID: `${paramKey}_start`,
+        inGrid: false,
+        fieldType: 'DateField',
+        fieldWidth: '100%',
+        field: null,
+        model: null,
+      },
+      props: {
+        label: 'Start',
+        required: false,
+        disabled: !param.PromptForValues,
+      },
+      templateOptions: {
+        label: 'Start',
+        required: false,
+        disabled: !param.PromptForValues,
+      },
+    };
+
+    const endDateField: ExtendedFormlyFieldConfig = {
+      key: `${paramKey}_end`,
+      type: 'cm-formly-date',
+      wrappers: ['form-field'],
+      className: 'col-md-6 date-required',
+      data: {
+        fieldID: `${paramKey}_end`,
+        inGrid: false,
+        fieldType: 'DateField',
+        fieldWidth: '100%',
+        field: null,
+        model: null,
+      },
+      props: {
+        label: 'End',
+        required: false,
+        disabled: !param.PromptForValues,
+      },
+      templateOptions: {
+        label: 'End',
+        required: false,
+        disabled: !param.PromptForValues,
+      },
+    };
+
+    const groupLabelField: ExtendedFormlyFieldConfig = {
+      template: `<label class="form-label col-12 mb-0">${groupLabel}</label>`,
+      className: 'col-12',
+    };
+
+    return {
+      className: 'col-12 d-block',
+      fieldGroup: [groupLabelField, startDateField, endDateField],
+      fieldGroupClassName: 'row',
+    };
+  }
 
   private buildTextRangeField(
     config: ExtendedFormlyFieldConfig,
