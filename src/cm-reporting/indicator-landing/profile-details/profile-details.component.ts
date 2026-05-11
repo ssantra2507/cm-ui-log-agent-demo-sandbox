@@ -4,6 +4,7 @@ import {
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
   inject,
+  OnDestroy,
   OnInit,
   signal,
   viewChild,
@@ -14,6 +15,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
+import { forkJoin } from 'rxjs';
 import {
   ConfidentialityStatement,
   IndicatorProfiles,
@@ -23,6 +25,7 @@ import {
   SmarTrackCompileDrillDownInput,
   SmarTrackCompileDrillDownResults,
   SmarTrackCompileIndicator,
+  SmarTrackCompileIndicators,
   SmarTrackCompileInput,
   SmarTrackCompileLabels,
   SmarTrackCompileProfileType,
@@ -64,7 +67,7 @@ import { PillParameter } from 'src/cm-core/classes/opencomponent';
 })
 export class ProfileDetailsComponent
   extends ModuleComponent<IndicatorEntity, ProfileDetailsStorageEntity>
-  implements OnInit
+  implements OnInit, OnDestroy
 {
   protected title: string = 'Profile';
   functionCode: MidasFunctions;
@@ -130,6 +133,7 @@ export class ProfileDetailsComponent
   private indicatorService = inject(IndicatorProfileService);
   private dashboardService = inject(DashboardService);
 
+  private menuOpen = false;
   private readonly spinnerOpts = { color: 'var(--alloy-alias-color-graphic-brand)' };
   private readonly excludedDrillDownColumns = new Set(['PERIOD TOTAL', 'BENCH MARK', 'SERVICE', 'SPECIALTY']);
 
@@ -190,6 +194,7 @@ export class ProfileDetailsComponent
   }
 
   ngOnInit(): void {
+    window.addEventListener('scroll', this.onTableScroll, true);
     this.initializeProfile();
 
     // Close pill handler — subscribed once
@@ -227,6 +232,25 @@ export class ProfileDetailsComponent
         this.initializeProfile();
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    window.removeEventListener('scroll', this.onTableScroll, true);
+    if (this.activePortal) {
+      this.activePortal.menu.remove();
+      this.activePortal = null;
+    }
+  }
+
+  private onTableScroll = (event: Event): void => {
+    if ((event.target as HTMLElement)?.classList?.contains('p-datatable-wrapper')) {
+      this.closePortaledMenus();
+    }
+  };
+
+  private closePortaledMenus(): void {
+    if (!this.menuOpen) return;
+    document.body.click();
   }
 
   private initializeProfile(): void {
@@ -304,10 +328,20 @@ export class ProfileDetailsComponent
     this.subSink.sink = this.indicatorService.smarTrackCompileRINDDataGet(this.payload).subscribe({
       next: (results) => {
         this.compileResults = results;
-        this.buildTableData(results);
-        this.saveDataToSessionStorage();
-        this.dataLoaded.set(true);
-        this.spinner.hide();
+
+        // Check if there are multiple batches to load
+        const totalBatches = results?.Batches || 1;
+
+        if (totalBatches > 1) {
+          // Load remaining batches
+          this.loadRemainingBatches(results, totalBatches);
+        } else {
+          // Single batch - build table directly
+          this.buildTableData(results);
+          this.saveDataToSessionStorage();
+          this.dataLoaded.set(true);
+          this.spinner.hide();
+        }
       },
       error: () => {
         this.toastService.genericToast('Error', 'Failed to load profile data.', 'error');
@@ -332,6 +366,65 @@ export class ProfileDetailsComponent
         if (IndProfiles.ShowConfidentialityStatement) {
           this.getConfidentialityStatement();
         }
+      },
+    });
+  }
+
+  /**
+   * Loads remaining data batches when API returns Batches > 1
+   * Loads all batches in parallel for better performance
+   */
+  private loadRemainingBatches(initialResults: SmarTrackCompileCompileResults, totalBatches: number): void {
+    const hasTargetValue = !!initialResults?.IndicatorResults?.TargetValue;
+    const batchRequests = [];
+
+    // Create parallel requests for all remaining batches (2 through totalBatches)
+    for (let batch = 2; batch <= totalBatches; batch++) {
+      batchRequests.push(this.indicatorService.smarTrackCompileRINDDataMore(batch, hasTargetValue));
+    }
+
+    // Load all batches in parallel using forkJoin
+    this.subSink.sink = forkJoin(batchRequests).subscribe({
+      next: (batchResults: SmarTrackCompileIndicators[]) => {
+        // Initialize indicators array if not present
+        if (!initialResults.IndicatorResults) {
+          initialResults.IndicatorResults = { Indicators: [] };
+        }
+        if (!initialResults.IndicatorResults.Indicators) {
+          initialResults.IndicatorResults.Indicators = [];
+        }
+
+        // Merge all batch results
+        let totalIndicatorsAdded = 0;
+        batchResults.forEach((batchData) => {
+          if (batchData?.Indicators?.length) {
+            initialResults.IndicatorResults.Indicators.push(...batchData.Indicators);
+            totalIndicatorsAdded += batchData.Indicators.length;
+          }
+        });
+
+        console.log(`Loaded ${totalBatches} batches with ${totalIndicatorsAdded} additional indicators`);
+
+        // Build table with complete data
+        this.compileResults = initialResults;
+        this.buildTableData(initialResults);
+        this.saveDataToSessionStorage();
+        this.dataLoaded.set(true);
+        this.spinner.hide();
+      },
+      error: (error) => {
+        console.error('Error loading additional batches:', error);
+        this.toastService.genericToast(
+          'Partial Data Loaded',
+          'Some profile data could not be loaded. Displaying available data.',
+          'warning'
+        );
+        // Show what we have from the first batch
+        this.compileResults = initialResults;
+        this.buildTableData(initialResults);
+        this.saveDataToSessionStorage();
+        this.dataLoaded.set(true);
+        this.spinner.hide();
       },
     });
   }
@@ -406,7 +499,7 @@ export class ProfileDetailsComponent
 
     const newColumns = (results?.Labels || [])
       .filter((col) => {
-        if (col.Label === 'Total' && this.payload.NoofComparisonPeriods > 0) {
+        if (col.Label === 'Total' && (this.payload.NoofComparisonPeriods > 0 || this.payload.Trend === 'Period')) {
           return false; // remove Period Total column when no of comparison periods is value enabled
         }
         return true; // keep everything else
@@ -482,7 +575,7 @@ export class ProfileDetailsComponent
         indicatorOID: indicatorOID || undefined,
         indicatorCode: ind.Indicator?.Code || undefined,
         indicator: isCrossTab ? indicatorName.trim() : indicatorName,
-        facility: ind.Facility?.OID === 0 && !ind.LabelText ? 'All Facilities' : (ind.Facility?.Name || ''),
+        facility: ind.Facility?.OID === 0 && !ind.LabelText ? 'All Facilities' : ind.Facility?.Name || '',
         facilityOID: ind.Facility?.OID || undefined,
         crossTabValues: isCrossTab ? ind.CrossTabValues?.CrossTabs?.[0] : undefined,
         isSubHeading: false,
@@ -511,6 +604,10 @@ export class ProfileDetailsComponent
   }
 
   private calculateGroupRowSpans(rows: ProfileTableRow[]): void {
+    // Only apply indicator spanning when we have facility column showing
+    // This groups same indicator across different facilities
+    const showFacility = this.showFacilityColumn();
+
     let i = 0;
     while (i < rows.length) {
       const row = rows[i];
@@ -520,16 +617,21 @@ export class ProfileDetailsComponent
       }
 
       let span = 1;
-      for (let j = i + 1; j < rows.length; j++) {
-        const next = rows[j];
-        if (next.isSpacer || next.isSubHeading || next.isCrossTabChild) break;
-        if (next.indicator === row.indicator && next.indicatorOID === row.indicatorOID) {
-          span++;
-          next.isSpannedByParent = true;
-        } else {
-          break;
+
+      // Only span if we're showing facility column AND rows have same indicator but different facilities
+      if (showFacility) {
+        for (let j = i + 1; j < rows.length; j++) {
+          const next = rows[j];
+          if (next.isSpacer || next.isSubHeading || next.isCrossTabChild) break;
+          if (next.indicator === row.indicator && next.indicatorOID === row.indicatorOID && next.facility !== row.facility) {
+            span++;
+            next.isSpannedByParent = true;
+          } else {
+            break;
+          }
         }
       }
+
       row.groupRowSpan = span;
       i += span;
     }
@@ -813,25 +915,24 @@ export class ProfileDetailsComponent
     });
   }
 
-  private portaledMenu = new WeakMap<HTMLElement, HTMLElement>();
+  private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
 
   portalMenu(event: Event): void {
     const host = (event.target as HTMLElement)?.closest('sympl-quick-menu') as HTMLElement;
     const menu = host?.querySelector('sympl-contextual-menu') as HTMLElement;
     if (menu && host) {
-      this.portaledMenu.set(host, menu);
+      this.activePortal = { host, menu };
+      this.menuOpen = true;
       document.body.appendChild(menu);
     }
   }
 
   unportalMenu(event: Event): void {
     const host = (event.target as HTMLElement)?.closest('sympl-quick-menu') as HTMLElement;
-    if (!host) return;
-    const menu = this.portaledMenu.get(host);
-    if (menu) {
-      this.portaledMenu.delete(host);
-      host.appendChild(menu);
-    }
+    if (!host || !this.activePortal) return;
+    host.appendChild(this.activePortal.menu);
+    this.activePortal = null;
+    this.menuOpen = false;
   }
 
   onIndicatorMenu(event: { detail: string }, row: ProfileTableRow): void {
@@ -1067,6 +1168,7 @@ export class ProfileDetailsComponent
       selectedDropdownLabel: selectedOption?.text || '',
       defaultService: this.viewContext()?.defaultService || '',
       defaultSpecialty: this.viewContext()?.defaultSpecialty || '',
+      trend: this.payload?.Trend || '',
       source: 'profile',
     };
 

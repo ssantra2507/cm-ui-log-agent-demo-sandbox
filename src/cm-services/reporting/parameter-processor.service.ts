@@ -64,13 +64,13 @@ export class ParameterProcessorService {
   }
 
   isDictionaryParam(param: ReporTrackReportParameter): boolean {
-    return (param.Operator === 'InList' || param.Operator === 'NotInList')
-      && param.DataSourceFields?.length > 1
-      && !param.PredicateValues?.length;
+    return param.DataSourceFields?.length > 1;
   }
 
   private buildFieldConfig(param: ReporTrackReportParameter, resolvedDictionary?: string): ExtendedFormlyFieldConfig {
-    const label = param.DisplayName?.replace('...', ' ').replace(/\s+/g, ' ').trim();
+    const displayName = param.DisplayName?.replace('...', ' ').replace(/\s+/g, ' ').trim();
+    const isBetween = param.Operator === 'Between' || param.Operator === 'NotBetween';
+    const label = displayName && param.Operator && !isBetween ? `${displayName} is ${param.Operator}` : displayName;
 
     const baseConfig: ExtendedFormlyFieldConfig = {
       key: param.OID?.toString() || param.DisplayName,
@@ -105,15 +105,14 @@ export class ParameterProcessorService {
       return this.buildTextRangeField(config, param);
     }
 
-
-    // List Selection (InList/NotInList with PredicateValues)
-    if ((operator === 'InList' || operator === 'NotInList') && param.PredicateValues?.length) {
-      return this.buildSelectField(config, param);
+    // Dictionary Lookup (DataSourceFields > 1 with resolved dictionary key — highest priority after range)
+    if (param.DataSourceFields?.length > 1 && resolvedDictionary) {
+      return this.buildDictionaryField(config, param, resolvedDictionary);
     }
 
-    // Dictionary Lookup (InList/NotInList with DataSourceFields)
-    if ((operator === 'InList' || operator === 'NotInList') && param.DataSourceFields?.length > 1 && resolvedDictionary) {
-      return this.buildDictionaryField(config, param, resolvedDictionary);
+    // List Selection (InList/NotInList with PredicateValues)
+    if ((operator === 'InList' || operator === 'NotInList') && param.PredicateValues?.length > 0) {
+      return this.buildSelectField(config, param);
     }
 
     // Multi-text input (InList/NotInList with DataSourceFields but no resolved dictionary)
@@ -126,13 +125,15 @@ export class ParameterProcessorService {
     return this.buildTextInputField(config, param);
   }
 
+
   private buildTextRangeField(
     config: ExtendedFormlyFieldConfig,
     param: ReporTrackReportParameter
   ): ExtendedFormlyFieldConfig {
     // Use unique keys for each text field at the top level
     const paramKey = param.OID?.toString() || param.DisplayName;
-    const label = config.props.label;
+    const displayName = config.props.label;
+    const groupLabel = `${displayName} is ${param.Operator}`;
 
     const startTextField: ExtendedFormlyFieldConfig = {
       key: `${paramKey}_start`,
@@ -148,13 +149,13 @@ export class ParameterProcessorService {
         model: null,
       },
       props: {
-        label: `${label} - Start`,
+        label: 'Start',
         type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
       templateOptions: {
-        label: `${label} - Start`,
+        label: 'Start',
         type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
@@ -175,23 +176,27 @@ export class ParameterProcessorService {
         model: null,
       },
       props: {
-        label: `${label} - End`,
+        label: 'End',
         type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
       templateOptions: {
-        label: `${label} - End`,
+        label: 'End',
         type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
     };
 
-    // Field group without a key - children are at top level of form model
+    const groupLabelField: ExtendedFormlyFieldConfig = {
+      template: `<label class="form-label col-12 mb-0">${groupLabel}</label>`,
+      className: 'col-12',
+    };
+
     return {
       className: 'col-12 d-block',
-      fieldGroup: [startTextField, endTextField],
+      fieldGroup: [groupLabelField, startTextField, endTextField],
       fieldGroupClassName: 'row',
     };
   }

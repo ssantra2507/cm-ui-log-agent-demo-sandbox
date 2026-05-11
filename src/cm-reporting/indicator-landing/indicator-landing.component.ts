@@ -35,6 +35,7 @@ import {
   SmarTrackCompileIndicators,
   SmarTrackCompileInput,
   SmarTrackCompileProfileType,
+  SmarTrackCompileProviders,
 } from 'projects/cm-midas-api/';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -961,13 +962,13 @@ export class IndicatorLandingComponent
       return;
     }
 
-    if (type !== 'facility' && tab !== 'ProfileTab') this.resetFormArray(fa, type);
+    if (type !== 'facility') this.resetFormArray(fa, type);
 
     placeholder$.next(`Selecting all ${label}...`);
 
     const cached = this.allCountCacheMap[tab][type];
     if (cached !== undefined) {
-      if (type === 'facility' && tab === 'ProfileTab') {
+      if (type === 'facility' && (tab === 'ProfileTab' || tab === 'GraphTab')) {
         placeholder$.next('');
       } else {
         placeholder$.next(`All ${label} selected (${cached})`);
@@ -979,7 +980,7 @@ export class IndicatorLandingComponent
     this.fetchItemCount(tab, type)
       .then((count) => {
         this.allCountCacheMap[tab][type] = count;
-        if (type === 'facility' && tab === 'ProfileTab') {
+        if (type === 'facility' && (tab === 'ProfileTab' || tab === 'GraphTab')) {
           placeholder$.next('');
         } else {
           placeholder$.next(`All ${label} selected (${count})`);
@@ -1145,32 +1146,8 @@ export class IndicatorLandingComponent
           .filter((r) => !!r?.[key]?.OID)
           .map((r) => ({ OID: Number(r[key].OID), Name: String(r[key].Name), Code: String(r[key].Code) }));
 
-      return this.indicatorService
-        .smarTrackCompileProviderDataGet({
-          StartDate: profile.startMonth as string,
-          EndDate: profile.endMonth as string,
-          objInds: indicators,
-          objFacs: facilitiesPayload,
-          objProvs: {
-            AllProviders: includeAll,
-            Providers: includeAll
-              ? []
-              : extract(profile.provider as unknown[], 'provider').map((p) => ({ Provider: p })),
-          },
-          objSpecs: {
-            AllSpecialties: includeAll,
-            Specialties: includeAll
-              ? []
-              : extract(profile.specialty as unknown[], 'specialty').map((s) => ({ Specialty: s })),
-          },
-          objServs: {
-            AllServices: includeAll,
-            Services: includeAll
-              ? []
-              : extract(profile.services as unknown[], 'service').map((s) => ({ Service: s, ServiceCount: 0 })),
-          },
-        })
-        .pipe(
+      const mapProviderResponse = (source: Observable<SmarTrackCompileProviders>) =>
+        source.pipe(
           map((res) => {
             if (!res?.Providers?.length) return { typeItems: null };
 
@@ -1194,6 +1171,38 @@ export class IndicatorLandingComponent
             };
           })
         );
+
+      if (includeAll) {
+        return mapProviderResponse(
+          this.indicatorService.smarTrackCompileAllProvidersGet({
+            StartDate: profile.startMonth as string,
+            EndDate: profile.endMonth as string,
+            objIndicators: indicators,
+            objFacilities: facilitiesPayload,
+          })
+        );
+      }
+
+      return mapProviderResponse(
+        this.indicatorService.smarTrackCompileProviderDataGet({
+          StartDate: profile.startMonth as string,
+          EndDate: profile.endMonth as string,
+          objInds: indicators,
+          objFacs: facilitiesPayload,
+          objProvs: {
+            AllProviders: false,
+            Providers: extract(profile.provider as unknown[], 'provider').map((p) => ({ Provider: p })),
+          },
+          objSpecs: {
+            AllSpecialties: false,
+            Specialties: extract(profile.specialty as unknown[], 'specialty').map((s) => ({ Specialty: s })),
+          },
+          objServs: {
+            AllServices: false,
+            Services: extract(profile.services as unknown[], 'service').map((s) => ({ Service: s, ServiceCount: 0 })),
+          },
+        })
+      );
     }
 
     if (profile.selectAllProviderGroupsCheckBox && profileType === 'Provider Group') {
@@ -1479,7 +1488,7 @@ export class IndicatorLandingComponent
 
     // Clear placeholders
     Object.values(this.placeholderSubjectMap[this.activeTab]).forEach((subj) => subj?.next(''));
-    if (this.activeTab === 'ProfileTab') {
+    if (this.activeTab === 'ProfileTab' || this.activeTab === 'GraphTab') {
       this.updateFacilityControlls();
     }
     const tab = this.theForm.get(this.activeTab);

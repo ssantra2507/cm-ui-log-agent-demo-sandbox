@@ -15,8 +15,12 @@ import {
   CoreService as ApiCoreService,
   DashboardService as DashboardServiceAPI,
   DictTerm,
+  IndicatorProfileService,
   MidasFunctions,
+  SmarTrackCompileDrillDownInput,
+  SmarTrackCompileDrillDownResults,
   SmarTrackCompileGINDIndicator,
+  SmarTrackCompileProfileType,
 } from 'projects/cm-midas-api';
 import { CoreService } from 'src/cm-services/public-api';
 import { AccessLogService, AuthenticationService, LockingService, PatientService } from 'src/cm-services/public-api';
@@ -114,7 +118,8 @@ export class DisplayGraphComponent
   protected includeLegendToggle: boolean = false;
   protected showAxesDropdown = signal(false);
   protected showCrossTabSidebar = signal(false);
-  protected readonly MAX_LEGENDS_DISPLAY = 8;
+  private readonly LEGEND_COLUMNS = 2;
+  private readonly LEGEND_ROWS = 4;
   protected isCrosstabGraph: boolean = false;
   protected isProviderGraph: boolean = false;
 
@@ -280,7 +285,8 @@ export class DisplayGraphComponent
     private dataTransformService: GraphDataTransformationService,
     private axisConfigService: GraphAxisConfigurationService,
     private navigationService: GraphNavigationService,
-    private graphRenderingService: GraphRenderingService
+    private graphRenderingService: GraphRenderingService,
+    private indicatorService: IndicatorProfileService
   ) {
     super(
       authenticationService,
@@ -919,16 +925,15 @@ export class DisplayGraphComponent
 
   onPointClick(e: PointClickEvent): void {
     this.pointClickHandled = true;
-    const value = e.target.originalValue;
+    const point = e.target;
+    const value = point.originalValue;
 
     if (!value) {
       this.toastService.genericToast('No data available', 'No data available for the selected point.', 'warning');
       return;
     }
 
-    this.router.navigate([`/reporting/indicator-drilldown/${this.functionCode}`], {
-      state: { drilldownContext: { source: 'graph' } },
-    });
+    this.drillDownFromPoint(point);
   }
 
   onSeriesClick(e: SeriesClickEvent): void {
@@ -947,9 +952,158 @@ export class DisplayGraphComponent
       return;
     }
 
-    this.router.navigate([`/reporting/indicator-drilldown/${this.functionCode}`], {
-      state: { drilldownContext: { source: 'graph' } },
+    this.drillDownFromPoint(point);
+  }
+
+  /**
+   * Build a SmarTrackCompileDrillDownInput from a clicked chart point,
+   * call the drilldown API, then navigate to indicator-drilldown with state.
+   */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private drillDownFromPoint(point: any): void {
+    const { ddi, facilityName } = this.buildDrillDownInput(point);
+
+    this.spinner.show();
+    this.subSink.sink = this.indicatorService.smarTrackCompileDrillDown(ddi).subscribe({
+      next: (result: SmarTrackCompileDrillDownResults) => {
+        this.spinner.hide();
+        if (!result) return;
+
+        const indicatorOID = ddi.EncIndicator?.OID || 0;
+        const profileType = ddi.ProfileType || 'Total';
+        const dates = `${(ddi.StartDate || '').replace(/\//g, '')}-${(ddi.EndDate || '').replace(/\//g, '')}`;
+        const crossTabOID = ddi.EncCrossTab?.CrossTabVar?.OID || ddi.EncCrossTab?.CrossTabDict?.OID || 0;
+        const drilldownContext = { facilityName, trend: this.options?.Trend || '', source: 'graph' };
+
+        this.router.navigate(
+          [`/reporting/indicator-drilldown/${this.functionCode}/${indicatorOID}/${profileType}/${dates}/${crossTabOID}`],
+          { state: { payload: result, ddi, drilldownContext } }
+        );
+      },
+      error: () => {
+        this.spinner.hide();
+        this.toastService.genericToast('Error', 'Failed to retrieve drill down data.', 'error');
+      },
     });
+  }
+
+  /**
+   * Extract indicator/facility OIDs and date info from a clicked chart point
+   * and build a SmarTrackCompileDrillDownInput for the drilldown API.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private buildDrillDownInput(point: any): { ddi: SmarTrackCompileDrillDownInput; facilityName: string } {
+    const valueField: string = point.series?.getValueFields?.()?.[0] || '';
+    const { indicatorOID } = this.parseValueField(valueField);
+
+    // Look up clean indicator name from options (graphPayload.Indicators has un-appended names)
+    const optionsMatch = this.options?.Indicators?.find((ind) => ind.OID === indicatorOID);
+    const indicatorName = optionsMatch?.Name || this.options?.Indicators?.[0]?.Name || '';
+    const indicatorCode = optionsMatch?.Code || this.options?.Indicators?.[0]?.Code || '';
+
+    // Parse series name to extract facility and year
+    const seriesName: string = point.series?.name || '';
+    const facilityMatch = seriesName.match(/\(([^)]+)\)/);
+    const facilityName = facilityMatch ? facilityMatch[1] : '';
+    const yearMatch = seriesName.match(/(\d{4})\s*$/);
+    const seriesYear = yearMatch ? parseInt(yearMatch[1], 10) : 0;
+
+    // Derive start/end dates from the point argument (x-axis label) and graph payload dates
+    const argument = point.argument ?? '';
+    const { startDate, endDate } = this.deriveDatesFromArgument(String(argument), indicatorName, seriesYear);
+
+    return {
+      ddi: {
+        EncIndicator: { OID: indicatorOID, Name: indicatorName, Code: indicatorCode },
+        StartDate: startDate,
+        EndDate: endDate,
+        ProfileType: SmarTrackCompileProfileType.Total,
+        CurrentTypeOID: this.options?.CurrentTypeOID || 0,
+        CurPage: 1,
+        PageSize: 7,
+        Product: 'Angular',
+      },
+      facilityName,
+    };
+  }
+
+  /**
+   * Parse the valueField string to extract indicator OID and facility OID.
+   * Formats: 'val{indOID}-{facOID}', 'val{indOID}-{facOID}-{year}', 'val{indOID}', 'val{indOID}-{year}'
+   */
+  private parseValueField(valueField: string): { indicatorOID: number; facilityOID: number } {
+    const stripped = valueField.replace(/^val/, '');
+    const parts = stripped.split('-');
+
+    const indicatorOID = parseInt(parts[0], 10) || 0;
+    // Second part is facility OID only if it's a numeric value (not a year like '2024')
+    const secondPart = parts.length > 1 ? parseInt(parts[1], 10) : 0;
+    // If second part looks like a year (>= 1900), it's not a facility OID
+    const facilityOID = secondPart >= 1900 ? 0 : secondPart || 0;
+
+    return { indicatorOID, facilityOID };
+  }
+
+  /**
+   * Derive start/end dates from the chart point's x-axis argument label.
+   * The argument can be: 'Jun', 'Jun 2024', 'Q1 2024', '2024', 'First Half 2024', etc.
+   * Output format: M/YYYY (e.g., '1/2021', '6/2021') matching the legacy API expectation.
+   * Falls back to the graph payload's StartDate/EndDate.
+   */
+  private deriveDatesFromArgument(argument: string, indicatorName: string = '', seriesYear: number = 0): { startDate: string; endDate: string } {
+    const payloadStart = this.options?.StartDate || '';
+    const payloadEnd = this.options?.EndDate || '';
+
+    if (!argument) {
+      return { startDate: payloadStart, endDate: payloadEnd };
+    }
+
+    const monthMap: Record<string, number> = {
+      Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6,
+      Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12,
+    };
+
+    const fallbackYear = seriesYear || this.extractYearFromIndicatorName(indicatorName) || this.extractYearFromPayload(payloadStart);
+
+    // Month range: 'Jan-Dec' or 'Jan-Jun'
+    const rangeMatch = argument.match(/^(\w{3})-(\w{3})$/);
+    if (rangeMatch && monthMap[rangeMatch[1]] && monthMap[rangeMatch[2]]) {
+      const startMonth = monthMap[rangeMatch[1]];
+      const endMonth = monthMap[rangeMatch[2]];
+      return { startDate: `${startMonth}/${fallbackYear}`, endDate: `${endMonth}/${fallbackYear}` };
+    }
+
+    const parts = argument.split(' ');
+    const monthAbbr = parts[0];
+
+    // Monthly: 'Jun' or 'Jun 2024'
+    if (monthMap[monthAbbr]) {
+      const month = monthMap[monthAbbr];
+      const year = parts.length > 1
+        ? parseInt(parts[parts.length - 1], 10)
+        : fallbackYear;
+      return { startDate: `${month}/${year}`, endDate: `${month}/${year}` };
+    }
+
+    // Annually: just a year like '2024'
+    if (parts.length === 1 && /^\d{4}$/.test(parts[0])) {
+      return { startDate: `1/${parts[0]}`, endDate: `12/${parts[0]}` };
+    }
+
+    // Default: use graph payload dates
+    return { startDate: payloadStart, endDate: payloadEnd };
+  }
+
+  private extractYearFromIndicatorName(name: string): number {
+    // Expected format: '... - 2024' (year at the end after last ' - ')
+    const match = name.match(/(\d{4})\s*$/);
+    return match ? parseInt(match[1], 10) : 0;
+  }
+
+  private extractYearFromPayload(dateStr: string): number {
+    // Expected format: 'M/YYYY' or 'MM/YYYY'
+    const parts = dateStr.split('/');
+    return parseInt(parts[parts.length - 1], 10) || new Date().getFullYear();
   }
 
   /**
@@ -962,6 +1116,7 @@ export class DisplayGraphComponent
       this.spinner.hide();
     }
     this.extractColorsFromChart();
+    this.cdr.detectChanges();
     this.axisConfigService.applyAxisTextDecoration(this.elementRef, this.valueAxisData, this.timeLineAxisData);
 
     if (this.isCrosstabGraph || this.isProviderGraph) {
@@ -1419,10 +1574,22 @@ export class DisplayGraphComponent
     this.saveDataToSessionStorage();
   }
 
+  protected hasOverflowLegends = false;
+  protected totalLegendCount = 0;
+
   customizeLegendItems = (items: { text: string; visible: boolean }[]) => {
     if (!this.includeLegendToggle) {
+      this.hasOverflowLegends = false;
+      this.totalLegendCount = 0;
       return [];
     }
+    this.totalLegendCount = items.length;
+    const maxVisible = this.LEGEND_COLUMNS * this.LEGEND_ROWS;
+    if (items.length > maxVisible) {
+      this.hasOverflowLegends = true;
+      return items.slice(0, maxVisible);
+    }
+    this.hasOverflowLegends = false;
     return items;
   };
 

@@ -1010,7 +1010,23 @@ describe('DisplayGraphComponent', () => {
         } as PointClickEvent;
 
         component.onPointClick(mockEvent);
-        expect(mockRouter.navigate).toHaveBeenCalledWith([`/reporting/indicator-drilldown/${component.functionCode}`]);
+        expect(mockRouter.navigate).toHaveBeenCalledWith(
+          [jasmine.stringContaining(`/reporting/indicator-drilldown/${component.functionCode}/`)],
+          jasmine.any(Object)
+        );
+      });
+
+      it('should include trend in drilldownContext from options', () => {
+        const mockEvent = {
+          target: {
+            originalValue: 10,
+          },
+        } as PointClickEvent;
+
+        component.onPointClick(mockEvent);
+        const navExtras = mockRouter.navigate.calls.mostRecent().args[1];
+        expect(navExtras.state.drilldownContext.trend).toBe('Monthly');
+        expect(navExtras.state.drilldownContext.source).toBe('graph');
       });
 
       it('should show warning toast when value is null', () => {
@@ -1058,7 +1074,10 @@ describe('DisplayGraphComponent', () => {
         } as any;
 
         component.onSeriesClick(mockEvent);
-        expect(mockRouter.navigate).toHaveBeenCalledWith([`/reporting/indicator-drilldown/${component.functionCode}`]);
+        expect(mockRouter.navigate).toHaveBeenCalledWith(
+          [jasmine.stringContaining(`/reporting/indicator-drilldown/${component.functionCode}/`)],
+          jasmine.any(Object)
+        );
       });
 
       it('should show warning when point has no value', () => {
@@ -2588,7 +2607,6 @@ describe('DisplayGraphComponent', () => {
       component['loadPolarDataSource']();
 
       expect(mockGraphDataTransformService.buildPolarChartData).toHaveBeenCalled();
-      expect(component['chartData']).toEqual([{ angle: 0, radius: 10 }]);
       expect(component['createAndLoadDataSource']).toHaveBeenCalledWith([{ angle: 0, radius: 10 }]);
     });
   });
@@ -2604,13 +2622,11 @@ describe('DisplayGraphComponent', () => {
       expect(component['indData']).toEqual(testData);
     });
 
-    it('should call reload and markForCheck', async () => {
+    it('should call markForCheck', () => {
       const testData = [{ x: 1, y: 10 }];
       spyOn(component['cdr'], 'markForCheck');
 
       component['createAndLoadDataSource'](testData);
-
-      await component['dataSource'].reload();
 
       expect(component['cdr'].markForCheck).toHaveBeenCalled();
     });
@@ -2620,7 +2636,6 @@ describe('DisplayGraphComponent', () => {
 
       component['createAndLoadDataSource'](testData);
 
-      // Verify the store returns data correctly
       expect(component['dataSource']).toBeDefined();
       expect(component['indData']).toEqual(testData);
     });

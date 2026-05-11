@@ -1,17 +1,32 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { IndicatorDrilldownComponent } from './indicator-drilldown.component';
 import { Router, ActivatedRoute } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { IndicatorDrilldownService } from 'src/cm-services/reporting/indicator-drilldown.service';
-import { PatientService } from 'src/cm-services/public-api';
+import {
+  PatientService,
+  AuthenticationService,
+  CoreService,
+  LockingService,
+  EncounterService,
+} from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { Subject, BehaviorSubject, of } from 'rxjs';
+import { Subject, BehaviorSubject, of, throwError } from 'rxjs';
+import { ToastrService } from 'ngx-toastr';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { NgxSpinnerService } from 'ngx-spinner';
 import {
   SmarTrackCompileDrillDownResults,
   SmarTrackCompileDrillDownEncounterItems,
+  SmarTrackCompileEncounterItem,
+  MidasFunctions,
+  SmarTrackRules,
+  SmarTrackCompileIDTypes,
+  DictTerm,
 } from 'projects/cm-midas-api';
+import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 
 describe('IndicatorDrilldownComponent', () => {
   let component: IndicatorDrilldownComponent;
@@ -35,6 +50,12 @@ describe('IndicatorDrilldownComponent', () => {
     ],
     Labels: [{ Label: 'Acct number', Width: 100 }, { Label: 'Name', Width: 150 }],
   };
+
+  const mockIdTypes: DictTerm[] = [
+    { OID: 1, Code: 'MRN', Name: 'Medical Record Number' },
+    { OID: 2, Code: 'SSN', Name: 'Social Security Number' },
+    { OID: 3, Code: 'DL', Name: 'Driver License' },
+  ];
 
   const routerMock = {
     navigate: jasmine.createSpy('navigate'),
@@ -79,9 +100,16 @@ describe('IndicatorDrilldownComponent', () => {
     cameFromWorklist: jasmine.createSpy('cameFromWorklist').and.returnValue(false),
   };
 
+  const mockIndicatorDefinition: SmarTrackRules = {
+    OID: 100,
+    DefaultFunction: { Code: 'CI,CME' },
+  };
+
   const drilldownServiceMock = {
     getDrillDownResults: jasmine.createSpy('getDrillDownResults').and.returnValue(of(mockDrillDownResults)),
     getEncounters: jasmine.createSpy('getEncounters').and.returnValue(of(mockEncounterItems)),
+    getIndicatorDefinition: jasmine.createSpy('getIndicatorDefinition').and.returnValue(of(mockIndicatorDefinition)),
+    getIdTypes: jasmine.createSpy('getIdTypes').and.returnValue(of({ Types: mockIdTypes })),
   };
 
   const patientServiceMock = {
@@ -90,6 +118,60 @@ describe('IndicatorDrilldownComponent', () => {
 
   const helpServiceMock = {
     loadHelpDocument: jasmine.createSpy('loadHelpDocument'),
+  };
+
+  const authenticationServiceMock = {
+    cmFunctions: {
+      getFavoriteListDataForItem: jasmine.createSpy('getFavoriteListDataForItem').and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        DisplayName: 'Case Management Inquiry',
+      } as CMFunction),
+      getViewFromEdit: jasmine.createSpy('getViewFromEdit').and.returnValue(MidasFunctions.CI),
+      getEditFromView: jasmine.createSpy('getEditFromView').and.returnValue(MidasFunctions.CME),
+      getFunctionFromFunctionCode: jasmine.createSpy('getFunctionFromFunctionCode').and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'ENC',
+      }),
+      editFunctions: [MidasFunctions.CME, MidasFunctions.DC],
+    },
+    hasFunctionOrWorklistFunctionSecurity: jasmine.createSpy('hasFunctionOrWorklistFunctionSecurity').and.returnValue(true),
+  };
+
+  const coreServiceMock = {
+    userHasSecurityForEncounter: jasmine.createSpy('userHasSecurityForEncounter').and.returnValue(of({})),
+  };
+
+  const lockingServiceMock = {
+    // Add any methods needed
+  };
+
+  const encounterServiceMock = {
+    isDischargeTypeOutpatient: jasmine.createSpy('isDischargeTypeOutpatient').and.returnValue(of(false)),
+  };
+
+  const toastrServiceMock = {
+    // Add any methods needed
+  };
+
+  const toastNotificationServiceMock = {
+    genericToast: jasmine.createSpy('genericToast'),
+  };
+
+  const spinnerServiceMock = {
+    show: jasmine.createSpy('show'),
+    hide: jasmine.createSpy('hide'),
+  };
+
+  const modalServiceMock = {
+    show: jasmine.createSpy('show').and.returnValue({
+      content: {
+        allPageSelections: new Map(),
+        restorePageSelections: jasmine.createSpy('restorePageSelections'),
+        selectedData: null,
+        isClosedByXButton: false,
+      },
+    } as unknown as BsModalRef),
+    onHidden: new Subject(),
   };
 
   beforeEach(() => {
@@ -106,10 +188,17 @@ describe('IndicatorDrilldownComponent', () => {
         { provide: Router, useValue: routerMock },
         { provide: ActivatedRoute, useValue: activatedRouteMock },
         { provide: OpenitemsService, useValue: openItemsServiceMock },
-        { provide: BsModalService, useValue: {} },
+        { provide: BsModalService, useValue: modalServiceMock },
         { provide: IndicatorDrilldownService, useValue: drilldownServiceMock },
         { provide: PatientService, useValue: patientServiceMock },
         { provide: HelpService, useValue: helpServiceMock },
+        { provide: AuthenticationService, useValue: authenticationServiceMock },
+        { provide: CoreService, useValue: coreServiceMock },
+        { provide: LockingService, useValue: lockingServiceMock },
+        { provide: EncounterService, useValue: encounterServiceMock },
+        { provide: ToastrService, useValue: toastrServiceMock },
+        { provide: ToastNotificationService, useValue: toastNotificationServiceMock },
+        { provide: NgxSpinnerService, useValue: spinnerServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -134,12 +223,20 @@ describe('IndicatorDrilldownComponent', () => {
     it('should have default currentPage as 1', () => {
       expect(component.currentPage()).toBe(1);
     });
+
+    it('should have empty selectedIdTypes initially', () => {
+      expect(component.selectedIdTypes()).toEqual([]);
+    });
+
+    it('should have isLoadingIdTypes as false initially', () => {
+      expect(component.isLoadingIdTypes()).toBe(false);
+    });
   });
 
   describe('ngOnInit', () => {
     beforeEach(() => {
       component.payload = mockDrillDownResults;
-      component.ddi = { EncIndicator: { Name: 'Test Indicator' }, EncFacility: { Name: 'Test Facility' }, StartDate: '01/01/2024', EndDate: '12/31/2024', ProfileType: 'Total' };
+      component.ddi = { EncIndicator: { Name: 'Test Indicator' }, EncFacility: { Name: 'Test Facility', OID: 123 }, StartDate: '01/01/2024', EndDate: '12/31/2024', ProfileType: 'Total' };
     });
 
     it('should call initializePageTracking and load drill down data', () => {
@@ -238,6 +335,22 @@ describe('IndicatorDrilldownComponent', () => {
       component.ddi = { EncIndicator: { Name: 'Indicator' }, EncFacility: { Name: 'Fac' }, StartDate: '01/2024', EndDate: '12/2024', ProfileType: 'Total' };
       component.ngOnInit();
       expect(component.summary().profileDetails.length).toBe(0);
+    });
+
+    it('should set trend from drilldownContext', () => {
+      component.payload = mockDrillDownResults;
+      component.ddi = { EncIndicator: { Name: 'Indicator' }, EncFacility: { Name: 'Fac' }, StartDate: '01/2024', EndDate: '12/2024', ProfileType: 'Total' };
+      (component as any).drilldownContext = { trend: 'Monthly' };
+      component.ngOnInit();
+      expect(component.summary().trend).toBe('Monthly');
+    });
+
+    it('should set trend to empty string when drilldownContext has no trend', () => {
+      component.payload = mockDrillDownResults;
+      component.ddi = { EncIndicator: { Name: 'Indicator' }, EncFacility: { Name: 'Fac' }, StartDate: '01/2024', EndDate: '12/2024', ProfileType: 'Total' };
+      (component as any).drilldownContext = {};
+      component.ngOnInit();
+      expect(component.summary().trend).toBe('');
     });
   });
 
@@ -360,11 +473,13 @@ describe('IndicatorDrilldownComponent', () => {
       component.activeTab.set('nonPatient');
       component.currentPage.set(2);
       component.pageSize.set(5);
+      component.selectedIdTypes.set(mockIdTypes);
 
       const stored = (component as any).getDataToStore();
       expect(stored.activeTab).toBe('nonPatient');
       expect(stored.currentPage).toBe(2);
       expect(stored.pageSize).toBe(5);
+      expect(stored.selectedIdTypes).toEqual(mockIdTypes);
     });
   });
 
@@ -411,6 +526,1066 @@ describe('IndicatorDrilldownComponent', () => {
       expect(helpServiceMock.loadHelpDocument).toHaveBeenCalledWith(
         'Drilling_Down_to_Encounter_or_Non-patient_Data_profiles'
       );
+    });
+  });
+
+  describe('initializeNavigation', () => {
+    it('should initialize navigation instance', () => {
+      (component as any).initializeNavigation();
+      expect((component as any).navigation).toBeDefined();
+    });
+  });
+
+  describe('showSpinner and hideSpinner', () => {
+    it('should call spinner show with correct color', () => {
+      (component as any).showSpinner();
+      expect(spinnerServiceMock.show).toHaveBeenCalledWith(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    });
+
+    it('should call spinner hide', () => {
+      (component as any).hideSpinner();
+      expect(spinnerServiceMock.hide).toHaveBeenCalled();
+    });
+  });
+
+  describe('openModule', () => {
+    const cmFunction: CMFunction = {
+      FunctionCode: MidasFunctions.CI,
+      DisplayName: 'Case Management Inquiry',
+    } as CMFunction;
+
+    const moduleConfig = {
+      FunctionCode: MidasFunctions.CI,
+      FeatureLevel: 'ENC',
+    };
+
+    const encounter: SmarTrackCompileEncounterItem = {
+      EncounterLFN: 123,
+      PatientLFN: 456,
+      DisplayData: [],
+    };
+
+    beforeEach(() => {
+      coreServiceMock.userHasSecurityForEncounter.calls.reset();
+      toastNotificationServiceMock.genericToast.calls.reset();
+    });
+
+    it('should check security before navigation', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+      (component as any).openModule(cmFunction, moduleConfig, encounter);
+      expect(coreServiceMock.userHasSecurityForEncounter).toHaveBeenCalledWith(MidasFunctions.CI, 123, '0');
+    });
+
+    it('should show security warning when security check returns message', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({ Message: 'Access denied' }));
+      spyOn<any>(component, 'showSecurityWarning');
+      (component as any).openModule(cmFunction, moduleConfig, encounter);
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('Access denied');
+    });
+
+    it('should navigate when security check passes', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+      spyOn<any>(component, 'checkAndNavigate');
+      (component as any).openModule(cmFunction, moduleConfig, encounter);
+      expect((component as any).checkAndNavigate).toHaveBeenCalledWith(cmFunction, moduleConfig, 456, 123);
+    });
+
+    it('should show error toast when security check fails', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(throwError(() => new Error('Security check failed')));
+      (component as any).openModule(cmFunction, moduleConfig, encounter);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Failed to check security', '', 'error');
+    });
+  });
+
+  describe('showSecurityWarning', () => {
+    it('should show modal with security warning message', () => {
+      (component as any).showSecurityWarning('Access denied');
+      expect(modalServiceMock.show).toHaveBeenCalled();
+    });
+  });
+
+  describe('checkAndNavigate', () => {
+    const cmFunction: CMFunction = {
+      FunctionCode: MidasFunctions.CI,
+      DisplayName: 'Case Management Inquiry',
+    } as CMFunction;
+
+    beforeEach(() => {
+      toastNotificationServiceMock.genericToast.calls.reset();
+    });
+
+    it('should show warning when module config is null', () => {
+      (component as any).checkAndNavigate(cmFunction, null, 456, 123);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Module not supported', '', 'warning');
+    });
+
+    it('should handle episode-level modules', () => {
+      const moduleConfig = {
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'EPI',
+      };
+      spyOn<any>(component, 'handleEpisodeSelection');
+      (component as any).checkAndNavigate(cmFunction, moduleConfig, 456, 123);
+      expect((component as any).handleEpisodeSelection).toHaveBeenCalledWith(cmFunction, 456, 123);
+    });
+
+    it('should check discharge for outpatient when function is DC', () => {
+      const dcFunction: CMFunction = {
+        FunctionCode: MidasFunctions.DC,
+        DisplayName: 'Discharge',
+      } as CMFunction;
+      const moduleConfig = {
+        FunctionCode: MidasFunctions.DC,
+        FeatureLevel: 'ENC',
+      };
+      spyOn<any>(component, 'checkDischargeOutpatient');
+      (component as any).checkAndNavigate(dcFunction, moduleConfig, 456, 123);
+      expect((component as any).checkDischargeOutpatient).toHaveBeenCalledWith(dcFunction, 456, 123);
+    });
+
+    it('should navigate directly for standard modules', () => {
+      const moduleConfig = {
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'ENC',
+      };
+      (component as any).navigation = {
+        navigate: jasmine.createSpy('navigate'),
+      };
+      (component as any).checkAndNavigate(cmFunction, moduleConfig, 456, 123);
+      expect((component as any).navigation.navigate).toHaveBeenCalledWith(
+        MidasFunctions.CI,
+        456,
+        123,
+        0,
+        '',
+        null,
+        null,
+        {},
+        0
+      );
+    });
+  });
+
+  describe('handleEpisodeSelection', () => {
+    it('should navigate to module with episode OID 0', () => {
+      const cmFunction: CMFunction = {
+        FunctionCode: MidasFunctions.CI,
+      } as CMFunction;
+      (component as any).navigation = {
+        navigate: jasmine.createSpy('navigate'),
+      };
+      (component as any).handleEpisodeSelection(cmFunction, 456, 123);
+      expect((component as any).navigation.navigate).toHaveBeenCalledWith(
+        MidasFunctions.CI,
+        456,
+        123,
+        0,
+        '',
+        null,
+        null,
+        {},
+        0
+      );
+    });
+  });
+
+  describe('checkDischargeOutpatient', () => {
+    const cmFunction: CMFunction = {
+      FunctionCode: MidasFunctions.DC,
+      DisplayName: 'Discharge',
+    } as CMFunction;
+
+    beforeEach(() => {
+      encounterServiceMock.isDischargeTypeOutpatient.calls.reset();
+      toastNotificationServiceMock.genericToast.calls.reset();
+    });
+
+    it('should show warning when encounter is outpatient', () => {
+      encounterServiceMock.isDischargeTypeOutpatient.and.returnValue(of(true));
+      spyOn<any>(component, 'showSecurityWarning');
+      (component as any).checkDischargeOutpatient(cmFunction, 456, 123);
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('You cannot use the Discharge function with an outpatient encounter type.');
+    });
+
+    it('should navigate when encounter is not outpatient', () => {
+      encounterServiceMock.isDischargeTypeOutpatient.and.returnValue(of(false));
+      (component as any).navigation = {
+        navigate: jasmine.createSpy('navigate'),
+      };
+      (component as any).checkDischargeOutpatient(cmFunction, 456, 123);
+      expect((component as any).navigation.navigate).toHaveBeenCalledWith(
+        MidasFunctions.DC,
+        456,
+        123,
+        0,
+        '',
+        null,
+        null,
+        {},
+        0
+      );
+    });
+
+    it('should show error toast when check fails', () => {
+      encounterServiceMock.isDischargeTypeOutpatient.and.returnValue(throwError(() => new Error('Check failed')));
+      (component as any).checkDischargeOutpatient(cmFunction, 456, 123);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Failed to check encounter type', '', 'error');
+    });
+  });
+
+  describe('loadEncountersIfAvailable', () => {
+    beforeEach(() => {
+      spinnerServiceMock.hide.calls.reset();
+    });
+
+    it('should load encounters when payload has encounters', () => {
+      component.payload = { Encounters: [{ EncounterLFN: 1 }] };
+      spyOn<any>(component, 'loadEncounters');
+      (component as any).loadEncountersIfAvailable();
+      expect((component as any).loadEncounters).toHaveBeenCalledWith(component.payload);
+    });
+
+    it('should hide spinner when no encounters', () => {
+      component.payload = { Encounters: [] };
+      (component as any).loadEncountersIfAvailable();
+      expect(spinnerServiceMock.hide).toHaveBeenCalled();
+    });
+
+    it('should hide spinner when encounters is undefined', () => {
+      component.payload = {};
+      (component as any).loadEncountersIfAvailable();
+      expect(spinnerServiceMock.hide).toHaveBeenCalled();
+    });
+  });
+
+  describe('loadDrillDownData with indicator definition', () => {
+    beforeEach(() => {
+      drilldownServiceMock.getIndicatorDefinition.calls.reset();
+      component.payload = mockDrillDownResults;
+      component.ddi = {
+        EncIndicator: { OID: 100, Name: 'Test Indicator' },
+        EncFacility: { Name: 'Test Facility' },
+        StartDate: '01/01/2024',
+        EndDate: '12/31/2024',
+        ProfileType: 'Total',
+      };
+    });
+
+    it('should fetch indicator definition and set allowed modules', () => {
+      component.ngOnInit();
+      expect(drilldownServiceMock.getIndicatorDefinition).toHaveBeenCalledWith(100);
+      expect(component.allowedModules()).toBe('CI,CM');
+    });
+
+    it('should set empty allowed modules when indicator definition fetch fails', () => {
+      drilldownServiceMock.getIndicatorDefinition.and.returnValue(throwError(() => new Error('Fetch failed')));
+      component.ngOnInit();
+      expect(component.allowedModules()).toBe('');
+    });
+
+    it('should set empty allowed modules when no indicator OID', () => {
+      component.ddi = { EncIndicator: {}, StartDate: '', EndDate: '', ProfileType: 'Total' };
+      component.ngOnInit();
+      expect(component.allowedModules()).toBe('');
+    });
+  });
+
+  describe('availableModulesCache computed signal', () => {
+    beforeEach(() => {
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        DisplayName: 'Case Management Inquiry',
+      } as CMFunction);
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'ENC',
+      });
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      authenticationServiceMock.cmFunctions.editFunctions = [MidasFunctions.CME];
+    });
+
+    it('should return empty array when allowedModules is empty', () => {
+      component.allowedModules.set('');
+      fixture.detectChanges();
+      expect((component as any).availableModulesCache()).toEqual([]);
+    });
+
+    it('should cache available modules when allowedModules is set', () => {
+      component.allowedModules.set('CI,CM');
+      fixture.detectChanges();
+      const cached = (component as any).availableModulesCache();
+      expect(cached.length).toBeGreaterThan(0);
+    });
+
+    it('should return only authorized modules with func and config', () => {
+      component.allowedModules.set('CI');
+      fixture.detectChanges();
+      const cached = (component as any).availableModulesCache();
+      expect(cached.length).toBe(1);
+      expect(cached[0].func.FunctionCode).toBe(MidasFunctions.CI);
+      expect(cached[0].config.FunctionCode).toBe(MidasFunctions.CI);
+      expect(cached[0].config.FeatureLevel).toBe('ENC');
+    });
+
+    it('should filter out unauthorized modules', () => {
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      component.allowedModules.set('CI');
+      fixture.detectChanges();
+      const cached = (component as any).availableModulesCache();
+      expect(cached.length).toBe(0);
+    });
+
+    it('should filter out modules without config', () => {
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue(null);
+      component.allowedModules.set('CI');
+      fixture.detectChanges();
+      const cached = (component as any).availableModulesCache();
+      expect(cached.length).toBe(0);
+    });
+  });
+
+  // NEW TESTS FOR CHOOSE ID TYPES FUNCTIONALITY
+  describe('chooseIdTypes', () => {
+    beforeEach(() => {
+      drilldownServiceMock.getIdTypes.calls.reset();
+      spinnerServiceMock.show.calls.reset();
+      spinnerServiceMock.hide.calls.reset();
+    });
+
+    it('should log error and return early when facility OID is null', () => {
+      spyOn(console, 'error');
+      component.ddi = { EncFacility: { OID: null } };
+      component.chooseIdTypes();
+      expect(console.error).toHaveBeenCalledWith('Facility OID not available');
+      expect(drilldownServiceMock.getIdTypes).not.toHaveBeenCalled();
+    });
+
+    it('should log error and return early when facility OID is undefined', () => {
+      spyOn(console, 'error');
+      component.ddi = { EncFacility: {} };
+      component.chooseIdTypes();
+      expect(console.error).toHaveBeenCalledWith('Facility OID not available');
+      expect(drilldownServiceMock.getIdTypes).not.toHaveBeenCalled();
+    });
+
+    it('should allow facilityOid of 0 (zero is valid)', () => {
+      component.ddi = { EncFacility: { OID: 0 } };
+      component.chooseIdTypes();
+      expect(drilldownServiceMock.getIdTypes).toHaveBeenCalledWith(0);
+    });
+
+    it('should set isLoadingIdTypes to true and show spinner', () => {
+      component.ddi = { EncFacility: { OID: 123 } };
+      component.chooseIdTypes();
+      expect(component.isLoadingIdTypes()).toBe(true);
+      expect(spinnerServiceMock.show).toHaveBeenCalledWith(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    });
+
+    it('should call getIdTypes service with facilityOid', () => {
+      component.ddi = { EncFacility: { OID: 456 } };
+      component.chooseIdTypes();
+      expect(drilldownServiceMock.getIdTypes).toHaveBeenCalledWith(456);
+    });
+
+    it('should open modal when response has ID types', () => {
+      component.ddi = { EncFacility: { OID: 123 } };
+      spyOn<any>(component, 'openIdTypesModal');
+      component.chooseIdTypes();
+      expect((component as any).openIdTypesModal).toHaveBeenCalledWith(mockIdTypes);
+    });
+
+    it('should set isLoadingIdTypes to false and hide spinner on success', () => {
+      component.ddi = { EncFacility: { OID: 123 } };
+      component.chooseIdTypes();
+      expect(component.isLoadingIdTypes()).toBe(false);
+      expect(spinnerServiceMock.hide).toHaveBeenCalled();
+    });
+
+    it('should log warning when response has no ID types', () => {
+      spyOn(console, 'warn');
+      drilldownServiceMock.getIdTypes.and.returnValue(of({ Types: [] }));
+      component.ddi = { EncFacility: { OID: 123 } };
+      component.chooseIdTypes();
+      expect(console.warn).toHaveBeenCalledWith('No ID types available');
+    });
+
+    it('should log warning when response Types is undefined', () => {
+      spyOn(console, 'warn');
+      drilldownServiceMock.getIdTypes.and.returnValue(of({}));
+      component.ddi = { EncFacility: { OID: 123 } };
+      component.chooseIdTypes();
+      expect(console.warn).toHaveBeenCalledWith('No ID types available');
+    });
+
+    it('should handle error from getIdTypes service', () => {
+      spyOn(console, 'error');
+      drilldownServiceMock.getIdTypes.and.returnValue(throwError(() => new Error('API error')));
+      component.ddi = { EncFacility: { OID: 123 } };
+      component.chooseIdTypes();
+      expect(component.isLoadingIdTypes()).toBe(false);
+      expect(spinnerServiceMock.hide).toHaveBeenCalled();
+      expect(console.error).toHaveBeenCalledWith('Error fetching ID types:', jasmine.any(Error));
+    });
+  });
+
+  describe('openIdTypesModal', () => {
+    beforeEach(() => {
+      modalServiceMock.show.calls.reset();
+    });
+
+    it('should open modal with correct lookup data', () => {
+      (component as any).openIdTypesModal(mockIdTypes);
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect(callArgs[1].initialState.data.Results).toEqual(mockIdTypes);
+      expect(callArgs[1].initialState.data.ColumnHeaders).toEqual(['Code', 'Description']);
+    });
+
+    it('should configure modal with multiple selection mode', () => {
+      (component as any).openIdTypesModal(mockIdTypes);
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect(callArgs[1].initialState.selectionMode).toBe('multiple');
+    });
+
+    it('should set title to "Select ID Types"', () => {
+      (component as any).openIdTypesModal(mockIdTypes);
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect(callArgs[1].initialState.title).toBe('Select ID Types');
+    });
+
+    it('should set empty ignoreList', () => {
+      (component as any).openIdTypesModal(mockIdTypes);
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect(callArgs[1].initialState.ignoreList).toEqual([]);
+    });
+
+    it('should configure modal with searchSelectors to enable search', () => {
+      (component as any).openIdTypesModal(mockIdTypes);
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect(callArgs[1].initialState.searchSelectors).toEqual(['Code', 'Description']);
+    });
+
+    it('should configure modal with PageCount 1 to disable pagination', () => {
+      (component as any).openIdTypesModal(mockIdTypes);
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect(callArgs[1].initialState.data.PageCount).toBe(1);
+    });
+
+    it('should configure modal to use localDataSearch', () => {
+      (component as any).openIdTypesModal(mockIdTypes);
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect(callArgs[1].initialState.localDataSearch).toBe(true);
+    });
+
+    it('should pre-select currently selected ID types after timeout', fakeAsync(() => {
+      component.selectedIdTypes.set([mockIdTypes[1], mockIdTypes[2]]);
+      const mockModalContent = {
+        allPageSelections: new Map(),
+        restorePageSelections: jasmine.createSpy('restorePageSelections'),
+      };
+      const mockModalRef = { content: mockModalContent };
+      modalServiceMock.show.and.returnValue(mockModalRef as any);
+
+      (component as any).openIdTypesModal(mockIdTypes);
+      tick(0);
+
+      expect(mockModalContent.allPageSelections.size).toBe(2);
+      expect(mockModalContent.allPageSelections.has(mockIdTypes[1].OID)).toBe(true);
+      expect(mockModalContent.allPageSelections.has(mockIdTypes[2].OID)).toBe(true);
+      expect(mockModalContent.restorePageSelections).toHaveBeenCalled();
+    }));
+
+    it('should not pre-select when no selectedIdTypes', fakeAsync(() => {
+      component.selectedIdTypes.set([]);
+      const mockModalContent = {
+        allPageSelections: new Map(),
+        restorePageSelections: jasmine.createSpy('restorePageSelections'),
+      };
+      const mockModalRef = { content: mockModalContent };
+      modalServiceMock.show.and.returnValue(mockModalRef as any);
+
+      (component as any).openIdTypesModal(mockIdTypes);
+      tick(0);
+
+      expect(mockModalContent.allPageSelections.size).toBe(0);
+      expect(mockModalContent.restorePageSelections).toHaveBeenCalled();
+    }));
+
+    it('should handle modalRef.content being null', fakeAsync(() => {
+      const mockModalRef = { content: null };
+      modalServiceMock.show.and.returnValue(mockModalRef as any);
+
+      expect(() => {
+        (component as any).openIdTypesModal(mockIdTypes);
+        tick(0);
+      }).not.toThrow();
+    }));
+
+    it('should call applyIdTypeSelection when modal closes with selections', () => {
+      spyOn<any>(component, 'applyIdTypeSelection');
+      const selectedData = [mockIdTypes[0], mockIdTypes[2]];
+      const mockModalContent = {
+        selectedData,
+        isClosedByXButton: false,
+      };
+      const mockModalRef = { content: mockModalContent };
+      modalServiceMock.show.and.returnValue(mockModalRef as any);
+
+      (component as any).openIdTypesModal(mockIdTypes);
+      (modalServiceMock.onHidden as Subject<void>).next();
+
+      expect((component as any).applyIdTypeSelection).toHaveBeenCalledWith(selectedData);
+    });
+
+    it('should not call applyIdTypeSelection when modal is closed by X button', () => {
+      spyOn<any>(component, 'applyIdTypeSelection');
+      const mockModalContent = {
+        selectedData: [mockIdTypes[0]],
+        isClosedByXButton: true,
+      };
+      const mockModalRef = { content: mockModalContent };
+      modalServiceMock.show.and.returnValue(mockModalRef as any);
+
+      (component as any).openIdTypesModal(mockIdTypes);
+      (modalServiceMock.onHidden as Subject<void>).next();
+
+      expect((component as any).applyIdTypeSelection).not.toHaveBeenCalled();
+    });
+
+    it('should not call applyIdTypeSelection when selectedData is null', () => {
+      spyOn<any>(component, 'applyIdTypeSelection');
+      const mockModalContent = {
+        selectedData: null,
+        isClosedByXButton: false,
+      };
+      const mockModalRef = { content: mockModalContent };
+      modalServiceMock.show.and.returnValue(mockModalRef as any);
+
+      (component as any).openIdTypesModal(mockIdTypes);
+      (modalServiceMock.onHidden as Subject<void>).next();
+
+      expect((component as any).applyIdTypeSelection).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('applyIdTypeSelection', () => {
+    beforeEach(() => {
+      drilldownServiceMock.getEncounters.calls.reset();
+      spinnerServiceMock.show.calls.reset();
+      spinnerServiceMock.hide.calls.reset();
+    });
+
+    it('should log error and return when payload is not available', () => {
+      spyOn(console, 'error');
+      component.payload = null;
+      (component as any).applyIdTypeSelection([mockIdTypes[0]]);
+      expect(console.error).toHaveBeenCalledWith('Payload not available');
+      expect(drilldownServiceMock.getEncounters).not.toHaveBeenCalled();
+    });
+
+    it('should set selectedIdTypes signal', () => {
+      component.payload = mockDrillDownResults;
+      const selectedTypes = [mockIdTypes[0], mockIdTypes[1]];
+      (component as any).applyIdTypeSelection(selectedTypes);
+      expect(component.selectedIdTypes()).toEqual(selectedTypes);
+    });
+
+    it('should call getEncounters with objDD and objIDs', () => {
+      component.payload = mockDrillDownResults;
+      const selectedTypes = [mockIdTypes[1]];
+      (component as any).applyIdTypeSelection(selectedTypes);
+      expect(drilldownServiceMock.getEncounters).toHaveBeenCalledWith({
+        objDD: mockDrillDownResults,
+        objIDs: { Types: selectedTypes },
+      });
+    });
+
+    it('should show spinner during API call', () => {
+      component.payload = mockDrillDownResults;
+      (component as any).applyIdTypeSelection([mockIdTypes[0]]);
+      expect(spinnerServiceMock.show).toHaveBeenCalledWith(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    });
+
+    it('should update encounterItems and encounterLabels on success', () => {
+      component.payload = mockDrillDownResults;
+      const updatedItems: SmarTrackCompileDrillDownEncounterItems = {
+        EncounterItems: [{ DisplayData: [{ DisplayText: 'New' }], EncounterLFN: 5, PatientLFN: 200 }],
+        Labels: [{ Label: 'MRN', Width: 120 }],
+      };
+      drilldownServiceMock.getEncounters.and.returnValue(of(updatedItems));
+      (component as any).applyIdTypeSelection([mockIdTypes[0]]);
+      expect(component.encounterItems()).toEqual(updatedItems.EncounterItems);
+      expect(component.encounterLabels()).toEqual(updatedItems.Labels);
+    });
+
+    it('should update selectedIdTypes from API response IDTypes', () => {
+      component.payload = mockDrillDownResults;
+      const responseIdTypes = [mockIdTypes[2]];
+      const updatedItems: SmarTrackCompileDrillDownEncounterItems = {
+        EncounterItems: [],
+        Labels: [],
+        IDTypes: { Types: responseIdTypes },
+      };
+      drilldownServiceMock.getEncounters.and.returnValue(of(updatedItems));
+      (component as any).applyIdTypeSelection([mockIdTypes[0]]);
+      expect(component.selectedIdTypes()).toEqual(responseIdTypes);
+    });
+
+    it('should reset currentPage to 1 after loading new data', () => {
+      component.payload = mockDrillDownResults;
+      component.currentPage.set(5);
+      (component as any).applyIdTypeSelection([mockIdTypes[0]]);
+      expect(component.currentPage()).toBe(1);
+    });
+
+    it('should hide spinner on success', () => {
+      component.payload = mockDrillDownResults;
+      (component as any).applyIdTypeSelection([mockIdTypes[0]]);
+      expect(spinnerServiceMock.hide).toHaveBeenCalled();
+    });
+
+    it('should handle empty encounterItems gracefully', () => {
+      component.payload = mockDrillDownResults;
+      drilldownServiceMock.getEncounters.and.returnValue(of({ EncounterItems: null, Labels: null }));
+      (component as any).applyIdTypeSelection([mockIdTypes[0]]);
+      expect(component.encounterItems()).toEqual([]);
+      expect(component.encounterLabels()).toEqual([]);
+    });
+
+    it('should log error and hide spinner on API error', () => {
+      spyOn(console, 'error');
+      component.payload = mockDrillDownResults;
+      drilldownServiceMock.getEncounters.and.returnValue(throwError(() => new Error('API failure')));
+      (component as any).applyIdTypeSelection([mockIdTypes[0]]);
+      expect(spinnerServiceMock.hide).toHaveBeenCalled();
+      expect(console.error).toHaveBeenCalledWith('Error loading encounters with ID types:', jasmine.any(Error));
+    });
+  });
+
+  // EXPORT FUNCTIONALITY TESTS
+  describe('exportToExcel', () => {
+    it('should call exportEncountersToExcel when activeTab is encounters', () => {
+      component.activeTab.set('encounters');
+      spyOn<any>(component, 'exportEncountersToExcel');
+      component.exportToExcel();
+      expect((component as any).exportEncountersToExcel).toHaveBeenCalled();
+    });
+
+    it('should call exportNonPatientsToExcel when activeTab is nonPatient', () => {
+      component.activeTab.set('nonPatient');
+      spyOn<any>(component, 'exportNonPatientsToExcel');
+      component.exportToExcel();
+      expect((component as any).exportNonPatientsToExcel).toHaveBeenCalled();
+    });
+  });
+
+  describe('exportEncountersToExcel', () => {
+    beforeEach(() => {
+      component.encounterItems.set(mockEncounterItems.EncounterItems);
+      component.encounterLabels.set(mockEncounterItems.Labels);
+    });
+
+    it('should return early when no encounters', () => {
+      component.encounterItems.set([]);
+      spyOn<any>(component, 'downloadCsv');
+      (component as any).exportEncountersToExcel();
+      expect((component as any).downloadCsv).not.toHaveBeenCalled();
+    });
+
+    it('should build CSV with headers', () => {
+      spyOn<any>(component, 'downloadCsv');
+      (component as any).exportEncountersToExcel();
+      const csv = (component as any).downloadCsv.calls.mostRecent().args[0];
+      expect(csv).toContain('Acct number,Name');
+    });
+
+    it('should include all encounter data rows', () => {
+      spyOn<any>(component, 'downloadCsv');
+      (component as any).exportEncountersToExcel();
+      const csv = (component as any).downloadCsv.calls.mostRecent().args[0];
+      expect(csv).toContain('110012031,Aaron, Macy');
+      expect(csv).toContain('200489321,John, Smith');
+    });
+
+    it('should escape CSV values with commas', () => {
+      component.encounterItems.set([
+        { DisplayData: [{ DisplayText: 'Value, with comma' }], EncounterLFN: 1, PatientLFN: 1 },
+      ]);
+      component.encounterLabels.set([{ Label: 'Field', Width: 100 }]);
+      spyOn<any>(component, 'downloadCsv');
+      (component as any).exportEncountersToExcel();
+      const csv = (component as any).downloadCsv.calls.mostRecent().args[0];
+      expect(csv).toContain('"Value, with comma"');
+    });
+
+    it('should use indicator name in filename', () => {
+      component.summary.set({ indicatorName: 'Test Indicator', startMonth: '', endMonth: '', trend: '', facilities: [], profileDetails: [] });
+      spyOn<any>(component, 'downloadCsv');
+      (component as any).exportEncountersToExcel();
+      const fileName = (component as any).downloadCsv.calls.mostRecent().args[1];
+      expect(fileName).toBe('Test Indicator_Encounters');
+    });
+
+    it('should use default filename when indicator name is empty', () => {
+      component.summary.set({ indicatorName: '', startMonth: '', endMonth: '', trend: '', facilities: [], profileDetails: [] });
+      spyOn<any>(component, 'downloadCsv');
+      (component as any).exportEncountersToExcel();
+      const fileName = (component as any).downloadCsv.calls.mostRecent().args[1];
+      expect(fileName).toBe('Indicator_Drilldown_Encounters');
+    });
+  });
+
+  describe('exportNonPatientsToExcel', () => {
+    beforeEach(() => {
+      component.nonPatients.set([
+        { NonPatientID: 'NP-001', Name: 'Test Name', EventDate: '01/2024', DateOfBirth: '01/1990', Age: '34', Sex: 'M', HomePhone: '555-1234' },
+      ]);
+    });
+
+    it('should return early when no non-patients', () => {
+      component.nonPatients.set([]);
+      spyOn<any>(component, 'downloadCsv');
+      (component as any).exportNonPatientsToExcel();
+      expect((component as any).downloadCsv).not.toHaveBeenCalled();
+    });
+
+    it('should build CSV with headers', () => {
+      spyOn<any>(component, 'downloadCsv');
+      (component as any).exportNonPatientsToExcel();
+      const csv = (component as any).downloadCsv.calls.mostRecent().args[0];
+      expect(csv).toContain('Non-Patient ID,Name,Event date,Date of birth,Age,Sex,Home phone');
+    });
+
+    it('should include all non-patient data rows', () => {
+      spyOn<any>(component, 'downloadCsv');
+      (component as any).exportNonPatientsToExcel();
+      const csv = (component as any).downloadCsv.calls.mostRecent().args[0];
+      expect(csv).toContain('NP-001,Test Name,01/2024,01/1990,34,M,555-1234');
+    });
+
+    it('should use indicator name in filename', () => {
+      component.summary.set({ indicatorName: 'My Indicator', startMonth: '', endMonth: '', trend: '', facilities: [], profileDetails: [] });
+      spyOn<any>(component, 'downloadCsv');
+      (component as any).exportNonPatientsToExcel();
+      const fileName = (component as any).downloadCsv.calls.mostRecent().args[1];
+      expect(fileName).toBe('My Indicator_Non_Patients');
+    });
+  });
+
+  describe('escapeCsvValue', () => {
+    it('should return value as-is when no special characters', () => {
+      const result = (component as any).escapeCsvValue('SimpleValue');
+      expect(result).toBe('SimpleValue');
+    });
+
+    it('should escape value with comma', () => {
+      const result = (component as any).escapeCsvValue('Value, with comma');
+      expect(result).toBe('"Value, with comma"');
+    });
+
+    it('should escape value with double quotes', () => {
+      const result = (component as any).escapeCsvValue('Value "quoted"');
+      expect(result).toBe('"Value ""quoted"""');
+    });
+
+    it('should escape value with newline', () => {
+      const result = (component as any).escapeCsvValue('Value\nwith newline');
+      expect(result).toBe('"Value\nwith newline"');
+    });
+
+    it('should escape value with both comma and quotes', () => {
+      const result = (component as any).escapeCsvValue('Value, "quoted"');
+      expect(result).toBe('"Value, ""quoted"""');
+    });
+  });
+
+  describe('downloadCsv', () => {
+    let createElementSpy: jasmine.Spy;
+    let appendChildSpy: jasmine.Spy;
+    let removeChildSpy: jasmine.Spy;
+    let mockLink: any;
+
+    beforeEach(() => {
+      mockLink = {
+        download: 'test',
+        setAttribute: jasmine.createSpy('setAttribute'),
+        click: jasmine.createSpy('click'),
+        style: { visibility: '' },
+      };
+      createElementSpy = spyOn(document, 'createElement').and.returnValue(mockLink);
+      appendChildSpy = spyOn(document.body, 'appendChild');
+      removeChildSpy = spyOn(document.body, 'removeChild');
+      spyOn(URL, 'createObjectURL').and.returnValue('blob:url');
+      spyOn(URL, 'revokeObjectURL');
+    });
+
+    it('should create a download link', () => {
+      (component as any).downloadCsv('csv,data', 'test');
+      expect(createElementSpy).toHaveBeenCalledWith('a');
+    });
+
+    it('should set href and download attributes', () => {
+      (component as any).downloadCsv('csv,data', 'test');
+      expect(mockLink.setAttribute).toHaveBeenCalledWith('href', 'blob:url');
+      expect(mockLink.setAttribute).toHaveBeenCalledWith('download', 'test.csv');
+    });
+
+    it('should append and remove link from DOM', () => {
+      (component as any).downloadCsv('csv,data', 'test');
+      expect(appendChildSpy).toHaveBeenCalledWith(mockLink);
+      expect(mockLink.click).toHaveBeenCalled();
+      expect(removeChildSpy).toHaveBeenCalledWith(mockLink);
+    });
+
+    it('should revoke object URL', () => {
+      (component as any).downloadCsv('csv,data', 'test');
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:url');
+    });
+
+    it('should hide link visibility', () => {
+      (component as any).downloadCsv('csv,data', 'test');
+      expect(mockLink.style.visibility).toBe('hidden');
+    });
+  });
+
+  // COPY AS TEXT FUNCTIONALITY TESTS
+  describe('copyAsText', () => {
+    it('should call copyEncountersAsText when activeTab is encounters', () => {
+      component.activeTab.set('encounters');
+      spyOn<any>(component, 'copyEncountersAsText');
+      component.copyAsText();
+      expect((component as any).copyEncountersAsText).toHaveBeenCalled();
+    });
+
+    it('should call copyNonPatientsAsText when activeTab is nonPatient', () => {
+      component.activeTab.set('nonPatient');
+      spyOn<any>(component, 'copyNonPatientsAsText');
+      component.copyAsText();
+      expect((component as any).copyNonPatientsAsText).toHaveBeenCalled();
+    });
+  });
+
+  describe('copyEncountersAsText', () => {
+    beforeEach(() => {
+      component.encounterItems.set(mockEncounterItems.EncounterItems);
+      component.encounterLabels.set(mockEncounterItems.Labels);
+      component.summary.set({
+        indicatorName: 'Test Indicator',
+        startMonth: '01/2024',
+        endMonth: '12/2024',
+        trend: 'Increasing',
+        facilities: ['Facility 1'],
+        profileDetails: [],
+      });
+      spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
+    });
+
+    it('should return early when no encounters', () => {
+      component.encounterItems.set([]);
+      (component as any).copyEncountersAsText();
+      expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+    });
+
+    it('should include summary section in copied text', () => {
+      (component as any).copyEncountersAsText();
+      const copiedText = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
+      expect(copiedText).toContain('Indicator: Test Indicator');
+      expect(copiedText).toContain('Start Month: 01/2024');
+      expect(copiedText).toContain('End Month: 12/2024');
+      expect(copiedText).toContain('Trend: Increasing');
+      expect(copiedText).toContain('Facilities: Facility 1');
+      expect(copiedText).toContain('Total Records: 2');
+    });
+
+    it('should include table header', () => {
+      (component as any).copyEncountersAsText();
+      const copiedText = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
+      expect(copiedText).toContain('Acct number\tName');
+    });
+
+    it('should include all encounter data rows', () => {
+      (component as any).copyEncountersAsText();
+      const copiedText = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
+      expect(copiedText).toContain('110012031\tAaron, Macy');
+      expect(copiedText).toContain('200489321\tJohn, Smith');
+    });
+
+    it('should separate summary and table with empty line', () => {
+      (component as any).copyEncountersAsText();
+      const copiedText = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
+      const lines = copiedText.split('\n');
+      const summaryEndIndex = lines.findIndex(line => line.startsWith('Total Records'));
+      expect(lines[summaryEndIndex + 1]).toBe('');
+    });
+
+    it('should log success message when copy succeeds', (done) => {
+      spyOn(console, 'log');
+      (component as any).copyEncountersAsText();
+      setTimeout(() => {
+        expect(console.log).toHaveBeenCalledWith('Encounters copied to clipboard');
+        done();
+      }, 0);
+    });
+
+    it('should log error when copy fails', (done) => {
+      spyOn(console, 'error');
+      (navigator.clipboard.writeText as jasmine.Spy).and.returnValue(Promise.reject('Copy failed'));
+      (component as any).copyEncountersAsText();
+      setTimeout(() => {
+        expect(console.error).toHaveBeenCalledWith('Failed to copy encounters:', 'Copy failed');
+        done();
+      }, 0);
+    });
+  });
+
+  describe('copyNonPatientsAsText', () => {
+    beforeEach(() => {
+      component.nonPatients.set([
+        { NonPatientID: 'NP-001', Name: 'Test Name', EventDate: '01/2024', DateOfBirth: '01/1990', Age: '34', Sex: 'M', HomePhone: '555-1234' },
+      ]);
+      component.summary.set({
+        indicatorName: 'Test Indicator',
+        startMonth: '01/2024',
+        endMonth: '12/2024',
+        trend: 'Stable',
+        facilities: ['Facility A'],
+        profileDetails: [],
+      });
+      spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
+    });
+
+    it('should return early when no non-patients', () => {
+      component.nonPatients.set([]);
+      (component as any).copyNonPatientsAsText();
+      expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+    });
+
+    it('should include summary section in copied text', () => {
+      (component as any).copyNonPatientsAsText();
+      const copiedText = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
+      expect(copiedText).toContain('Indicator: Test Indicator');
+      expect(copiedText).toContain('Start Month: 01/2024');
+      expect(copiedText).toContain('End Month: 12/2024');
+      expect(copiedText).toContain('Trend: Stable');
+      expect(copiedText).toContain('Facilities: Facility A');
+      expect(copiedText).toContain('Total Records: 1');
+    });
+
+    it('should include table header', () => {
+      (component as any).copyNonPatientsAsText();
+      const copiedText = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
+      expect(copiedText).toContain('Non-Patient ID\tName\tEvent date\tDate of birth\tAge\tSex\tHome phone');
+    });
+
+    it('should include all non-patient data rows', () => {
+      (component as any).copyNonPatientsAsText();
+      const copiedText = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
+      expect(copiedText).toContain('NP-001\tTest Name\t01/2024\t01/1990\t34\tM\t555-1234');
+    });
+
+    it('should log success message when copy succeeds', (done) => {
+      spyOn(console, 'log');
+      (component as any).copyNonPatientsAsText();
+      setTimeout(() => {
+        expect(console.log).toHaveBeenCalledWith('Non-patients copied to clipboard');
+        done();
+      }, 0);
+    });
+
+    it('should log error when copy fails', (done) => {
+      spyOn(console, 'error');
+      (navigator.clipboard.writeText as jasmine.Spy).and.returnValue(Promise.reject('Copy failed'));
+      (component as any).copyNonPatientsAsText();
+      setTimeout(() => {
+        expect(console.error).toHaveBeenCalledWith('Failed to copy non-patients:', 'Copy failed');
+        done();
+      }, 0);
+    });
+  });
+
+  describe('encounterColumns computed signal', () => {
+    it('should derive columns from encounterLabels', () => {
+      component.encounterLabels.set([
+        { Label: 'MRN', Width: 100 },
+        { Label: 'Patient Name', Width: 200 },
+      ]);
+      fixture.detectChanges();
+      const columns = component.encounterColumns();
+      expect(columns.length).toBe(2);
+      expect(columns[0]).toEqual({ field: '0', header: 'MRN', width: 100 });
+      expect(columns[1]).toEqual({ field: '1', header: 'Patient Name', width: 200 });
+    });
+
+    it('should handle empty labels', () => {
+      component.encounterLabels.set([]);
+      fixture.detectChanges();
+      expect(component.encounterColumns()).toEqual([]);
+    });
+
+    it('should handle labels with missing Label property', () => {
+      component.encounterLabels.set([{ Label: null, Width: 100 }]);
+      fixture.detectChanges();
+      const columns = component.encounterColumns();
+      expect(columns[0].header).toBe('');
+    });
+  });
+
+  describe('nonPatientColumns computed signal', () => {
+    it('should derive columns from nonPatientLabelsSignal', () => {
+      const columns = component.nonPatientColumns();
+      expect(columns.length).toBe(7);
+      expect(columns[0].header).toBe('Non-Patient ID');
+      expect(columns[1].header).toBe('Name');
+    });
+  });
+
+  describe('onOpenEncounter', () => {
+    const encounter: SmarTrackCompileEncounterItem = {
+      EncounterLFN: 123,
+      PatientLFN: 456,
+      DisplayData: [],
+    };
+
+    beforeEach(() => {
+      component.allowedModules.set('CI');
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+      } as CMFunction);
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'ENC',
+      });
+    });
+
+    it('should open module with first available module', () => {
+      spyOn<any>(component, 'openModule');
+      (component as any).onOpenEncounter(encounter);
+      expect((component as any).openModule).toHaveBeenCalledWith(
+        jasmine.objectContaining({ FunctionCode: MidasFunctions.CI }),
+        jasmine.objectContaining({ FunctionCode: MidasFunctions.CI }),
+        encounter
+      );
+    });
+  });
+
+  describe('onOpenNonPatient', () => {
+    const nonPatient = {
+      NonPatientID: 'NP-001',
+      Name: 'Test Name',
+      EventDate: '01/2024',
+      DateOfBirth: '',
+      Age: '',
+      Sex: '',
+      HomePhone: '',
+    };
+
+    beforeEach(() => {
+      spyOn(console, 'log');
+    });
+
+    it('should log non-patient open action', () => {
+      (component as any).onOpenNonPatient(nonPatient);
+      expect(console.log).toHaveBeenCalledWith('Open non-patient:', nonPatient);
     });
   });
 });

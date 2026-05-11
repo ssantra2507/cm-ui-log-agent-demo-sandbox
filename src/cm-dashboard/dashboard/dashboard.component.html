@@ -317,9 +317,17 @@
             placeholder="Select facilities"
             formControlName="facilities"
             multiselect=""
-            required
             [options]="this.facilityList"
           ></sympl-dropdown>
+        </div>
+      </div>
+      <div class="row check-box-row">
+        <div class="col"></div>
+        <div class="col">
+          <sympl-check-box
+            label="Include totals for all facilities"
+            formControlName="allFacilitiesSelected"
+          ></sympl-check-box>
         </div>
       </div>
       <div class="row">
