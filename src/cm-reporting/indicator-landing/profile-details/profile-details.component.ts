@@ -82,6 +82,7 @@ export class ProfileDetailsComponent
   selectedCell = signal<{ rowIndex: number; colLabel: string } | null>(null);
   dataLoaded = signal(false);
   showBenchMark = signal(false);
+  showNotes = signal(false);
 
   // Computed values
   profileName = computed(() => this.profileTitle() || this.payload?.Profile?.Name || '');
@@ -320,6 +321,9 @@ export class ProfileDetailsComponent
         if (!IndProfiles) return;
         const comment = IndProfiles.Comments || this.profileComment() || '';
         this.profileComment.set(comment);
+        if (comment) {
+          this.showNotes.set(true);
+        }
         this.viewContext.update((ctx) => ({
           ...ctx,
           IndicatorProfiles: IndProfiles,
@@ -1021,6 +1025,9 @@ export class ProfileDetailsComponent
     if (storedData.viewContext) {
       this.viewContext.set(storedData.viewContext);
       this.profileComment.set(storedData.viewContext.profileComment || '');
+      if (storedData.viewContext.profileComment) {
+        this.showNotes.set(true);
+      }
     }
     if (storedData.selectedDropdownOID) {
       this.selectedDropdownOID.set(storedData.selectedDropdownOID);
