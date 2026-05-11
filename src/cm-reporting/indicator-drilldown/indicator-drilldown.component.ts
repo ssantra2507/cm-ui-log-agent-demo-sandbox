@@ -1040,7 +1040,6 @@ export class IndicatorDrilldownComponent
       this.subSink.sink = this.drilldownService.getIndicatorDefinition(indicatorOID).subscribe({
         next: (indicatorDef) => {
           const allowFunction = indicatorDef?.DefaultFunction?.Code || '';
-          console.log(allowFunction);
           this.allowedModules.set(allowFunction);
           // Don't enable buttons yet - wait for encounter data to load
           this.loadEncountersIfAvailable();
