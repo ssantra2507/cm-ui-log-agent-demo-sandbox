@@ -1207,8 +1207,90 @@ describe('UserReportProcessComponent', () => {
 
   // ── cleanUpForm ──────────────────────────────────────────────────────────────
   describe('cleanUpForm', () => {
-    it('should not throw when called', () => {
-      expect(() => component['cleanUpForm']()).not.toThrow();
+    beforeEach(() => {
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      controls.report.setValue('someReport');
+      controls.reportType.setValue('ReporTrack Document');
+      controls.output.setValue('gen');
+      controls.delimiter.setValue('comma');
+      controls.customDelimiter.setValue('|');
+      controls.recordSelection.setValue(true);
+      controls.documentFunction.setValue('CMDL');
+      component.showDelimiterOptions.set(true);
+      component.showCustomDelimiter.set(true);
+      component.selectedEpisodes.set([{ patientName: 'Test', patientOID: 1 }]);
+      component.selectedPatients = [{ PatientOID: 1 } as any];
+      component.selectionCriteriaFields.set([{ key: 'field1' } as any]);
+      component.selectionCriteriaModel = { field1: 'value1' };
+      component.showSelectionCriteria.set(true);
+      component.multiTextEntries = { key1: ['entry1'] };
+      component.multiDictEntries = { key1: [{ OID: 1, Name: 'Dict1' } as any] };
+      component.groupItems.set([{ item: { ReportOID: 1 } } as any]);
+      component['currentReportTypeInfo'] = { OID: 1, Name: 'Test' } as any;
+      component['currentReportDefinition'] = { ReportName: 'Test' } as any;
+      component['currentParameters'] = [{ Name: 'Param1' } as any];
+      component['predefinedSelectionCriteria'] = [{ Name: 'Predefined1' } as any];
+      component.functionList.set([{ key: 'fn1', text: 'Function 1' }]);
+      component.hasDocumentSelectionCriteria.set(true);
+    });
+
+    it('should reset all form controls to default values', () => {
+      component['cleanUpForm']();
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      expect(controls.report.value).toBe('');
+      expect(controls.reportType.value).toBe('');
+      expect(controls.output.value).toBe('');
+      expect(controls.delimiter.value).toBe('');
+      expect(controls.customDelimiter.value).toBe('');
+      expect(controls.recordSelection.value).toBe(false);
+      expect(controls.episodeEntry.value).toBeNull();
+      expect(controls.documentFunction.value).toBe('');
+    });
+
+    it('should reset delimiter visibility signals', () => {
+      component['cleanUpForm']();
+      expect(component.showDelimiterOptions()).toBe(false);
+      expect(component.showCustomDelimiter()).toBe(false);
+    });
+
+    it('should clear episode and patient selections', () => {
+      component['cleanUpForm']();
+      expect(component.selectedEpisodes()).toEqual([]);
+      expect(component.selectedPatients).toEqual([]);
+    });
+
+    it('should clear selection criteria state', () => {
+      component['cleanUpForm']();
+      expect(component.selectionCriteriaFields()).toEqual([]);
+      expect(component.selectionCriteriaModel).toEqual({});
+      expect(component.showSelectionCriteria()).toBe(false);
+      expect(component.multiTextEntries).toEqual({});
+      expect(component.multiDictEntries).toEqual({});
+    });
+
+    it('should clear group items', () => {
+      component['cleanUpForm']();
+      expect(component.groupItems()).toEqual([]);
+    });
+
+    it('should reset report definition and parameters', () => {
+      component['cleanUpForm']();
+      expect(component['currentReportTypeInfo']).toBeNull();
+      expect(component['currentReportDefinition']).toBeNull();
+      expect(component['currentParameters']).toEqual([]);
+      expect(component['predefinedSelectionCriteria']).toEqual([]);
+    });
+
+    it('should reset function list and document selection criteria flag', () => {
+      component['cleanUpForm']();
+      expect(component.functionList()).toEqual([]);
+      expect(component.hasDocumentSelectionCriteria()).toBe(false);
+    });
+
+    it('should restore output list to all options', () => {
+      component.outputList.set([{ key: 'gen', text: 'Generate Document' }]);
+      component['cleanUpForm']();
+      expect(component.outputList().length).toBe(5);
     });
   });
 
@@ -4814,6 +4896,77 @@ describe('UserReportProcessComponent', () => {
       component['compileGroupReport']();
       expect(spy.calls.mostRecent().args[2]).not.toBeNull();
       expect((spy.calls.mostRecent().args[2] as any).Parameters.length).toBe(1);
+    });
+  });
+  describe('IsGroupItem flag for group compilation', () => {
+    beforeEach(() => {
+      component['midasUser'] = { SessionID: '123', Name: 'Test User', OID: 1 } as any;
+      component.selectedPatients = [{ PatientOID: 50, EncounterOID: 60, EpisodeOID: 70 }];
+      mockAccessLogService.addAuditLog.calls.reset();
+    });
+
+    it('should include IsGroupItem: true in compileReportInNewTab localStorage data', () => {
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component['compileReportInNewTab']('GroupRpt', 'standard', null);
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.IsGroupItem).toBe(true);
+    });
+
+    it('should include IsGroupItem: true in compileDocumentInNewTab localStorage data', () => {
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component['compileDocumentInNewTab']('GroupDoc', 'CMDL', 'gen', false, null);
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.IsGroupItem).toBe(true);
+    });
+
+    it('should create group-level access log entry and exit in compileGroupReport', () => {
+      mockAccessLogService.addAuditLog.and.returnValue(of(42));
+      component['currentReportTypeInfo'] = {
+        Name: 'My Group',
+        ReporTrackName: 'GRP1',
+        ReportType: 'ReporTrack Group',
+      } as any;
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue('gen');
+      component.groupItems.set([]);
+      component['compileGroupReport']();
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
+      const entryCall = mockAccessLogService.addAuditLog.calls.first().args[0];
+      expect(entryCall.EntryLog).toBe(true);
+      expect(entryCall.FunctionCode).toBe('GRPT');
+      expect(entryCall.ReportName).toBe('My Group');
+    });
+
+    it('should create exit log with DataSaved true and OID from entry log response', () => {
+      mockAccessLogService.addAuditLog.and.returnValues(of(99), of(0));
+      component['currentReportTypeInfo'] = {
+        Name: 'My Group',
+        ReporTrackName: 'GRP1',
+        ReportType: 'ReporTrack Group',
+      } as any;
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue('gen');
+      component.groupItems.set([]);
+      component['compileGroupReport']();
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(2);
+      const exitCall = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
+      expect(exitCall.EntryLog).toBe(false);
+      expect(exitCall.DataSaved).toBe(true);
+      expect(exitCall.FunctionCode).toBe('GRPT');
+      expect(exitCall.OID).toBe(99);
+    });
+
+    it('should not create exit log when entry log returns 0', () => {
+      mockAccessLogService.addAuditLog.and.returnValue(of(0));
+      component['currentReportTypeInfo'] = {
+        Name: 'My Group',
+        ReporTrackName: 'GRP1',
+        ReportType: 'ReporTrack Group',
+      } as any;
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue('gen');
+      component.groupItems.set([]);
+      component['compileGroupReport']();
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
     });
   });
 });
