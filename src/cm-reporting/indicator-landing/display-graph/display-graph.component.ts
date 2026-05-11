@@ -118,9 +118,8 @@ export class DisplayGraphComponent
   protected includeLegendToggle: boolean = false;
   protected showAxesDropdown = signal(false);
   protected showCrossTabSidebar = signal(false);
-  protected hiddenLegendCount = 0;
-  private readonly LEGEND_COLUMNS = 4;
-  private readonly LEGEND_ROWS = 2;
+  private readonly LEGEND_COLUMNS = 2;
+  private readonly LEGEND_ROWS = 4;
   protected isCrosstabGraph: boolean = false;
   protected isProviderGraph: boolean = false;
 
@@ -1576,21 +1575,21 @@ export class DisplayGraphComponent
   }
 
   protected hasOverflowLegends = false;
+  protected totalLegendCount = 0;
 
   customizeLegendItems = (items: { text: string; visible: boolean }[]) => {
     if (!this.includeLegendToggle) {
       this.hasOverflowLegends = false;
-      this.hiddenLegendCount = 0;
+      this.totalLegendCount = 0;
       return [];
     }
+    this.totalLegendCount = items.length;
     const maxVisible = this.LEGEND_COLUMNS * this.LEGEND_ROWS;
     if (items.length > maxVisible) {
       this.hasOverflowLegends = true;
-      this.hiddenLegendCount = items.length - maxVisible;
       return items.slice(0, maxVisible);
     }
     this.hasOverflowLegends = false;
-    this.hiddenLegendCount = 0;
     return items;
   };
 

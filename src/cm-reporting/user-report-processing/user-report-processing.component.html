@@ -1,5 +1,5 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div class="container-fluid no-padding alloybody form-background pb-3 ind-scrollbar">
+<div class="container-fluid no-padding alloybody form-background ind-scrollbar">
   <div class="d-flex flex-column pb-1">
     <div class="d-flex justify-content-between align-items-center">
       <div class="form-header page-title">Reports</div>
@@ -203,45 +203,31 @@
                         </label>
                       </section>
                     }
-                  } @else if (reportTypeValue === 'ReporTrack Group' && visibleGroupItems().length) {
+                  } @else if (reportTypeValue === 'ReporTrack Group') {
+                    @if (groupHasFunction() || visibleGroupItems().length > 0) {
                     <aside class="col-12">
                       <hr class="form-separator">
                     </aside>
-                    <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
 
-                    <!-- Group report: show each item's selection criteria stacked -->
-                    @for (gItem of visibleGroupItems(); track gItem.item.ReportOID; let gIdx = $index; let last = $last) {
-                      <h4 class="col-12 pb-1 pt-2 fs-6 fw-bold mb-0">Report Name: {{ gItem.item.ReportName }}</h4>
+                    <!-- Group-level: patient selection + checkbox (shown once when group has a function) -->
+                    @if (groupHasFunction()) {
+                      <div [style.display]="groupRecordSelection() ? 'none' : 'block'">
+                        <section class="col-12 mb-3">
+                          @let groupEpisodeLabel = 'Choose observation entries';
+                          <label class="form-label">{{ groupEpisodeLabel }} <span class="required-marker" aria-hidden="true">*</span></label>
+                          <cm-dictionary
+                            [IsDocUtilityScreen]="true"
+                            (click)="openGroupEpisodeLookup()"
+                            [valueNamePatient]="''"
+                            [fieldLabelText]="groupEpisodeLabel"
+                            dictionary="EpisodeEntry"
+                            class="cmDict"
+                          ></cm-dictionary>
+                        </section>
 
-                      @if (gItem.isDocumentType) {
-                        <!-- Document-type group item: function dropdown + patient lookup + checkbox -->
-                        <div [style.display]="gItem.recordSelection ? 'none' : 'block'">
-                          @if (gItem.functionList.length > 1) {
-                            <section class="col-12 mb-3">
-                              <sympl-dropdown
-                                label="Choose Function"
-                                [value]="gItem.documentFunction"
-                                [options]="gItem.functionList"
-                                (symplvalue)="onGroupItemFunctionChange(gItem, $event.detail)">
-                              </sympl-dropdown>
-                            </section>
-                          }
-
-                          <section class="col-12 mb-3">
-                            <label class="form-label">Choose observation entries <span class="required-marker" aria-hidden="true">*</span></label>
-                            <cm-dictionary
-                              [IsDocUtilityScreen]="true"
-                              (click)="openGroupItemEpisodeLookup(gItem)"
-                              [valueNamePatient]="''"
-                              fieldLabelText="Choose observation entries"
-                              dictionary="EpisodeEntry"
-                              class="cmDict"
-                            ></cm-dictionary>
-                          </section>
-
-                          @if (gItem.selectedEpisodes.length) {
-                          <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Selected episodes for ' + gItem.item.ReportName">
-                            @for (episode of gItem.selectedEpisodes; track episode.patientOID + '-' + episode.encounterOID; let i = $index) {
+                        @if (groupSelectedEpisodes().length) {
+                          <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" aria-label="Selected episodes">
+                            @for (episode of groupSelectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID; let i = $index) {
                               <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
                                 <span class="text-truncate" [title]="episode.patientName">{{ episode.patientName }}</span>
                                 <sympl-icon
@@ -251,114 +237,31 @@
                                   tabindex="0"
                                   class="multi-text-delete-icon ms-2"
                                   [attr.aria-label]="'Remove ' + episode.patientName"
-                                  (click)="removeGroupItemEpisode(gItem, i)"
-                                  (keydown.enter)="removeGroupItemEpisode(gItem, i)"
+                                  (click)="removeGroupEpisode(i)"
+                                  (keydown.enter)="removeGroupEpisode(i)"
                                 ></sympl-icon>
                               </li>
                             }
                           </ul>
-                          }
-                        </div>
-
-                        @if (gItem.recordSelection && gItem.showSelectionCriteria) {
-                          <section class="col-12 mt-3">
-                            @for (field of gItem.selectionCriteriaFields; track field.key) {
-                              <formly-form
-                                [form]="criteria"
-                                [fields]="[field]"
-                                [model]="gItem.selectionCriteriaModel">
-                              </formly-form>
-                              @if (isDictionaryField(field) && gItem.multiDictEntries[field.key.toString()]?.length > 0) {
-                                <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
-                                  @for (entry of gItem.multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
-                                    <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
-                                      <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
-                                      <sympl-icon
-                                        name="si-x"
-                                        size="sm"
-                                        role="button"
-                                        tabindex="0"
-                                        class="multi-text-delete-icon ms-2"
-                                        [attr.aria-label]="'Remove ' + entry.Name"
-                                        (click)="removeGroupItemDictEntry(gItem, field.key.toString(), i)"
-                                        (keydown.enter)="removeGroupItemDictEntry(gItem, field.key.toString(), i)"
-                                      ></sympl-icon>
-                                    </li>
-                                  }
-                                </ul>
-                              }
-                            }
-                          </section>
-
-                          @for (field of gItem.selectionCriteriaFields; track field.key) {
-                            @if (isMultiTextField(field)) {
-                              <fieldset class="col-lg-12 col-md-12 mb-3" [attr.aria-required]="field.props?.required">
-                                <legend class="form-label">
-                                  {{ field.props?.label }}
-                                  @if (field.props?.required) {
-                                    <span class="required-marker" aria-hidden="true">*</span>
-                                  }
-                                </legend>
-                                <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add entries for ' + field.props?.label">
-                                  <div class="col px-0 pe-2">
-                                    <cm-text
-                                      [formControl]="criteria.get('group_' + gItem.item.ReportOID + '_' + field.key.toString())"
-                                      [attr.aria-label]="'Enter value for ' + field.props?.label"
-                                      autocomplete="off"
-                                      autocorrect="off"
-                                      autocapitalize="off"
-                                      spellcheck="false"
-                                      (keydown.enter)="addGroupItemMultiTextEntry(gItem, field.key.toString()); $event.preventDefault()"
-                                    ></cm-text>
-                                  </div>
-                                  <div class="col-auto px-0">
-                                    <sympl-secondary-button
-                                      type="button"
-                                      icon="si-plus"
-                                      icon-position="left"
-                                      text="Add"
-                                      size="sm"
-                                      [attr.aria-label]="'Add entry to ' + field.props?.label"
-                                      [disabled]="field.props?.disabled"
-                                      (click)="addGroupItemMultiTextEntry(gItem, field.key.toString())"
-                                    ></sympl-secondary-button>
-                                  </div>
-                                </div>
-                                @if (gItem.multiTextEntries[field.key.toString()]?.length > 0) {
-                                  <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Entries for ' + field.props?.label">
-                                    @for (entry of gItem.multiTextEntries[field.key.toString()]; track entry; let i = $index) {
-                                      <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
-                                        <span class="text-truncate" [title]="entry">{{ entry }}</span>
-                                        <sympl-icon
-                                          name="si-x"
-                                          size="sm"
-                                          role="button"
-                                          tabindex="0"
-                                          class="multi-text-delete-icon ms-2"
-                                          [attr.aria-label]="'Remove ' + entry"
-                                          (click)="removeGroupItemMultiTextEntry(gItem, field.key.toString(), i)"
-                                          (keydown.enter)="removeGroupItemMultiTextEntry(gItem, field.key.toString(), i)"
-                                        ></sympl-icon>
-                                      </li>
-                                    }
-                                  </ul>
-                                }
-                              </fieldset>
-                            }
-                          }
                         }
+                      </div>
 
-                        @if (gItem.hasDocumentSelectionCriteria) {
-                          <section class="col-12 mt-2">
-                            <label class="form-check d-inline-flex align-items-center mb-0">
-                              <input type="checkbox" class="form-check-input mt-0" [checked]="gItem.recordSelection"
-                                (change)="onGroupItemRecordSelectionChange(gItem, $any($event.target).checked)">
-                              <span class="form-check-label ms-2">Use Record Selection Parameters</span>
-                            </label>
-                          </section>
-                        }
-                      } @else {
-                        <!-- Report-type group item: show selection criteria directly if available -->
+                      <section class="col-12 mt-2">
+                        <label class="form-check d-inline-flex align-items-center mb-0">
+                          <input type="checkbox" class="form-check-input mt-0" [checked]="groupRecordSelection()"
+                            (change)="onGroupRecordSelectionChange($any($event.target).checked)">
+                          <span class="form-check-label ms-2">Use Record Selection Parameters</span>
+                        </label>
+                      </section>
+                    }
+
+                    <!-- Per-item: selection criteria (shown when checkbox is selected or group has no function) -->
+                    @if (groupRecordSelection() || !groupHasFunction()) {
+                      <sympl-card-header size="sm" class="pb-2 pt-3">Selection criteria</sympl-card-header>
+
+                      @for (gItem of visibleGroupItems(); track gItem.item.ReportOID; let gIdx = $index; let last = $last) {
+                        <h4 class="col-12 pb-1 pt-2 fs-6 fw-bold mb-0">Report Name: {{ gItem.item.ReportName }}</h4>
+
                         @if (gItem.showSelectionCriteria) {
                           <section class="col-12 mt-3">
                             @for (field of gItem.selectionCriteriaFields; track field.key) {
@@ -446,12 +349,14 @@
                             }
                           }
                         }
+
+                        @if (!last) {
+                          <div class="col-12">
+                            <hr class="form-separator-light">
+                          </div>
+                        }
                       }
-                      @if (!last) {
-                        <div class="col-12">
-                          <hr class="form-separator-light">
-                        </div>
-                      }
+                    }
                     }
                   } @else if (showSelectionCriteria()) {
                     <!-- Report: only show selection criteria if available -->

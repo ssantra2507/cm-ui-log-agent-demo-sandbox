@@ -320,8 +320,7 @@
                     [itemTextPosition]="'right'"
                     [visible]="includeLegendToggle"
                     [customizeItems]="customizeLegendItems"
-                    [columnCount]="4"
-                    [rowCount]="2"
+                    [columnCount]="LEGEND_COLUMNS"
                   >
                   </dxo-legend>
                   <dxo-export [enabled]="false"></dxo-export>
@@ -399,7 +398,7 @@
                 @if (hasOverflowLegends && includeLegendToggle) {
                 <div class="show-more-legends">
                   <sympl-tertiary-button
-                    text="Show more ({{ hiddenLegendCount }})"
+                    text="Show all ({{ totalLegendCount }})"
                     (click)="openEditLegendsModal()"
                     class="action-btn"
                   ></sympl-tertiary-button>

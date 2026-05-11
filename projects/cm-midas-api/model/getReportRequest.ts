@@ -13,7 +13,7 @@ import { ReporTrackDocument } from './reporTrackDocument';
 import { ReporTrackReportParameter } from './reporTrackReportParameter';
 import { ReportChosenPatient } from './reportChosenPatient';
 
-export interface GetReportRequest { 
+export interface GetReportRequest {
     FileName?: string;
     Report?: ReporTrackDocument;
     functionCode?: string;
@@ -27,4 +27,6 @@ export interface GetReportRequest {
     UserName?: string;
     selectedPatients?: Array<ReportChosenPatient>;
     selectionCriteria?: Array<ReporTrackReportParameter>;
+    UserReportName?: string;
+    IsGroupItem?: boolean;
 }

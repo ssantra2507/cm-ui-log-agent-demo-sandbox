@@ -101,7 +101,7 @@
             @for (col of encounterColumns(); track col.field) {
             <td>{{ encounter.DisplayData?.[col.field]?.DisplayText || '—' }}</td>
             }
-            <td>
+            <td class="actions-cell">
               <sympl-tertiary-button
                 [disabled]="!(encounter?.EncounterLFN && encounter?.PatientLFN && availableModulesCache().length > 0)"
                 text="Open"
@@ -155,10 +155,15 @@
             @for (col of nonPatientColumns(); track col.field) {
             <td>{{ nonPatient.DisplayData?.[col.field]?.DisplayText || '—' }}</td>
             }
-            <td>
-              <a class="open-link" (click)="onOpenNonPatient(nonPatient)">
-                Open <sympl-icon name="si-chevron-right" color="info" size="sm"></sympl-icon>
-              </a>
+            <td class="actions-cell">
+              <sympl-tertiary-button
+                [disabled]="!(nonPatient?.EncounterLFN && nonPatient?.PatientLFN && availableModulesCache().length > 0)"
+                text="Open"
+                size="xs"
+                icon="si-chevron-right"
+                icon-position="right"
+                (click)="onOpenNonPatient(nonPatient)"
+              ></sympl-tertiary-button>
             </td>
           </tr>
         </ng-template>

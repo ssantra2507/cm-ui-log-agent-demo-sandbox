@@ -336,6 +336,22 @@ describe('IndicatorDrilldownComponent', () => {
       component.ngOnInit();
       expect(component.summary().profileDetails.length).toBe(0);
     });
+
+    it('should set trend from drilldownContext', () => {
+      component.payload = mockDrillDownResults;
+      component.ddi = { EncIndicator: { Name: 'Indicator' }, EncFacility: { Name: 'Fac' }, StartDate: '01/2024', EndDate: '12/2024', ProfileType: 'Total' };
+      (component as any).drilldownContext = { trend: 'Monthly' };
+      component.ngOnInit();
+      expect(component.summary().trend).toBe('Monthly');
+    });
+
+    it('should set trend to empty string when drilldownContext has no trend', () => {
+      component.payload = mockDrillDownResults;
+      component.ddi = { EncIndicator: { Name: 'Indicator' }, EncFacility: { Name: 'Fac' }, StartDate: '01/2024', EndDate: '12/2024', ProfileType: 'Total' };
+      (component as any).drilldownContext = {};
+      component.ngOnInit();
+      expect(component.summary().trend).toBe('');
+    });
   });
 
   describe('facilitiesDisplay', () => {
@@ -941,6 +957,24 @@ describe('IndicatorDrilldownComponent', () => {
       (component as any).openIdTypesModal(mockIdTypes);
       const callArgs = modalServiceMock.show.calls.mostRecent().args;
       expect(callArgs[1].initialState.ignoreList).toEqual([]);
+    });
+
+    it('should configure modal with empty searchSelectors to disable search', () => {
+      (component as any).openIdTypesModal(mockIdTypes);
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect(callArgs[1].initialState.searchSelectors).toEqual([]);
+    });
+
+    it('should configure modal with PageCount 1 to disable pagination', () => {
+      (component as any).openIdTypesModal(mockIdTypes);
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect(callArgs[1].initialState.data.PageCount).toBe(1);
+    });
+
+    it('should configure modal to use localDataSearch', () => {
+      (component as any).openIdTypesModal(mockIdTypes);
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect(callArgs[1].initialState.localDataSearch).toBe(true);
     });
 
     it('should pre-select currently selected ID types after timeout', fakeAsync(() => {
