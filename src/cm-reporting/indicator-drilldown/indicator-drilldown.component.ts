@@ -638,6 +638,7 @@ export class IndicatorDrilldownComponent
           this.toastService.genericToast('Data copied to clipboard', '', 'success');
         },
         (err) => {
+          console.error('Failed to copy data:', err);
           this.toastService.genericToast('Failed to copy data', '', 'error');
         }
       );
@@ -678,6 +679,7 @@ export class IndicatorDrilldownComponent
           this.toastService.genericToast('Data copied to clipboard', '', 'success');
         },
         (err) => {
+          console.error('Failed to copy data:', err);
           this.toastService.genericToast('Failed to copy data', '', 'error');
         }
       );
