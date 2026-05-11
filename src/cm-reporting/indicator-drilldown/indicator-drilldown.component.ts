@@ -1022,14 +1022,11 @@ export class IndicatorDrilldownComponent
     }
 
     this.showSpinner();
-    // Clear old encounter data to prevent stale buttons from appearing clickable
-    this.encounterItems.set([]);
-    this.encounterLabels.set([]);
     this.buildSummaryFromDdi();
     this.drillDownResults.set(this.payload);
     this.nonPatients.set(this.payload?.NonPatients || []);
-    this.showEncountersTab.set(!!this.payload?.Encounters?.length);
-    this.showNonPatientTab.set(!!this.payload?.NonPatients?.length);
+    this.showEncountersTab.set(!!(this.payload?.Encounters?.length));
+    this.showNonPatientTab.set(!!(this.payload?.NonPatients?.length));
     this.updateMyFooter({ description: this.summary().indicatorName });
     this.autoSelectTab();
 
