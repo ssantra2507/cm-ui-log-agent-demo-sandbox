@@ -635,11 +635,9 @@ export class IndicatorDrilldownComponent
       const text = [...summaryLines, header, ...dataRows].join('\n');
       navigator.clipboard.writeText(text).then(
         () => {
-          console.log('Encounters copied to clipboard');
           this.toastService.genericToast('Data copied to clipboard', '', 'success');
         },
         (err) => {
-          console.error('Failed to copy encounters:', err);
           this.toastService.genericToast('Failed to copy data', '', 'error');
         }
       );
@@ -677,11 +675,9 @@ export class IndicatorDrilldownComponent
       const text = [...summaryLines, header, ...dataRows].join('\n');
       navigator.clipboard.writeText(text).then(
         () => {
-          console.log('Non-patients copied to clipboard');
           this.toastService.genericToast('Data copied to clipboard', '', 'success');
         },
         (err) => {
-          console.error('Failed to copy non-patients:', err);
           this.toastService.genericToast('Failed to copy data', '', 'error');
         }
       );
