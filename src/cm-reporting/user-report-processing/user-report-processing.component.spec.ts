@@ -1808,7 +1808,7 @@ describe('UserReportProcessComponent', () => {
       expect(storedData.SelectionCriteria.Parameters.length).toBe(1);
     });
 
-    it('should NOT include predefined selection criteria in SelectionCriteria for report type', () => {
+    it('should include predefined selection criteria in SelectionCriteria for report type', () => {
       makeFormValid();
       component['predefinedSelectionCriteria'] = [{
         OID: 99, DisplayName: 'DateRange', Operator: 'Between', PromptForValues: false,
@@ -1818,7 +1818,9 @@ describe('UserReportProcessComponent', () => {
       spyOn(window, 'open');
       component.compileReport();
       const storedData = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
-      expect(storedData.SelectionCriteria).toBeUndefined();
+      expect(storedData.SelectionCriteria).toBeDefined();
+      expect(storedData.SelectionCriteria.Parameters.length).toBe(1);
+      expect(storedData.SelectionCriteria.Parameters[0].DisplayName).toBe('DateRange');
     });
 
     it('should include FunctionCode when documentFunction is set', () => {

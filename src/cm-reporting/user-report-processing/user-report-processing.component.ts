@@ -951,7 +951,7 @@ export class UserReportProcessComponent
     }));
 
     if (reportType === 'ReporTrack Report') {
-      const allReportParameters = [...selectionCriteria.Parameters];
+      const allReportParameters = [...selectionCriteria.Parameters, ...this.predefinedSelectionCriteria];
       const compileData = {
         ReportName: reportName,
         OutputDevice: outputDevice,
@@ -964,6 +964,7 @@ export class UserReportProcessComponent
         ...(documentFunction && { FunctionCode: documentFunction }),
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
+
 
 
       const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
@@ -997,6 +998,7 @@ export class UserReportProcessComponent
         ...(allParameters.length > 0 && { selectionCriteria: allParameters }),
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
+
 
 
       localStorage.setItem('document-compile-data', JSON.stringify(documentCompileData));
@@ -1049,6 +1051,7 @@ export class UserReportProcessComponent
         ...(recordSelection ? gItem.predefinedSelectionCriteria : []),
       ];
       const mergedCriteria = allParameters.length > 0 ? { Parameters: allParameters } : null;
+
 
       if (gItem.isDocumentType) {
         this.compileDocumentInNewTab(
