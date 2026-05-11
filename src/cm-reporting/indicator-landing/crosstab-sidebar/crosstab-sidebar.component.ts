@@ -181,7 +181,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   public loadHelpDocument(helpPageDetails:string): void {
     const helpPageName = (helpPageDetails === 'Crosstab graph') || (helpPageDetails ===  'Crosstab variables') ? 'Re-graphing_by_Crosstab_variables' : 'Re-graphing_by_Provider';
     this.helpService?.loadHelpDocument(helpPageName);
-    
   }
 
   /**
