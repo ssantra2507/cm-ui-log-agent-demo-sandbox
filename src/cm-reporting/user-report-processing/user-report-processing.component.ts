@@ -260,6 +260,7 @@ export class UserReportProcessComponent
   private currentDocumentFunctions: ReporTrackDocumentFunction[] = [];
 
   private cmFunctions = new CareManagementFunctions();
+  private restoringPillState = false;
 
   public copyright = toSignal(this.cptCopyright$ ?? EMPTY, { initialValue: '' });
   public selectedPatients: ReportChosenPatient[] = [];
@@ -385,6 +386,7 @@ export class UserReportProcessComponent
     if (!storedData?.pillState) {
       return;
     }
+    this.restoringPillState = true;
     const pillState = storedData.pillState;
     const controls = this.userReportForm.controls.ReportCreteria.controls;
 
@@ -413,6 +415,27 @@ export class UserReportProcessComponent
     controls.recordSelection.setValue(pillState.formValues.recordSelection, { emitEvent: false });
     controls.delimiter.setValue(pillState.formValues.delimiter, { emitEvent: false });
     controls.customDelimiter.setValue(pillState.formValues.customDelimiter, { emitEvent: false });
+
+    // Restore episodeEntry state and validators
+    if (pillState.selectedEpisodes?.length) {
+      controls.episodeEntry.setValue(pillState.selectedEpisodes, { emitEvent: false });
+    }
+    if (pillState.functionList?.length > 0 && !pillState.formValues.recordSelection) {
+      controls.episodeEntry.setValidators([Validators.required]);
+    } else {
+      controls.episodeEntry.clearValidators();
+    }
+    controls.episodeEntry.updateValueAndValidity({ emitEvent: false });
+
+    // Restore delimiter validators
+    if (pillState.showDelimiterOptions) {
+      controls.delimiter.setValidators([Validators.required]);
+      controls.delimiter.updateValueAndValidity({ emitEvent: false });
+    }
+    if (pillState.showCustomDelimiter) {
+      controls.customDelimiter.setValidators([Validators.required]);
+      controls.customDelimiter.updateValueAndValidity({ emitEvent: false });
+    }
 
     if (pillState.currentParameters?.length && pillState.showSelectionCriteria) {
       this.parameterProcessor
@@ -445,6 +468,12 @@ export class UserReportProcessComponent
         });
     }
 
+    // Update pill description with the report name
+    const reportOption = this.reportList().find((r) => r.key === pillState.formValues.report);
+    if (reportOption) {
+      this.updateMyFooter({ description: reportOption.text });
+    }
+
     // Phase 1: Set report value so @if(controls.report.value) renders the gated content
     controls.report.setValue(pillState.formValues.report, { emitEvent: false });
     this.cdRef.detectChanges();
@@ -455,6 +484,11 @@ export class UserReportProcessComponent
       controls.output.setValue(pillState.formValues.output, { emitEvent: false });
       controls.documentFunction.setValue(pillState.formValues.documentFunction, { emitEvent: false });
       this.cdRef.detectChanges();
+
+      // Turn off restore guard after another tick so sympl-dropdown events settle
+      setTimeout(() => {
+        this.restoringPillState = false;
+      });
     });
   }
 
@@ -495,6 +529,9 @@ export class UserReportProcessComponent
   public async saveForm() {}
 
   private loadReportList(restoreFromPill = false): void {
+    if (restoreFromPill) {
+      this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    }
     this.subSink.sink = this.reportService.getReportList().subscribe({
       next: (reportListData) => {
         if (reportListData?.Reports) {
@@ -510,6 +547,7 @@ export class UserReportProcessComponent
           if (storedData) {
             this.assignDataFromStorage(storedData);
           }
+          this.spinner.hide();
         }
       },
       error: (error) => {
@@ -524,6 +562,7 @@ export class UserReportProcessComponent
 
     this.subSink.sink = criteria.report.valueChanges
       .pipe(
+        filter(() => !this.restoringPillState),
         tap((reportKey) => {
           if (!reportKey) {
             this.clearSelectionCriteria();
@@ -706,6 +745,7 @@ export class UserReportProcessComponent
       });
 
     this.subSink.sink = criteria.output.valueChanges.subscribe((value) => {
+      if (this.restoringPillState) return;
       this.showDelimiterOptions.set(value === 'text');
 
       if (value === 'text') {
@@ -722,6 +762,7 @@ export class UserReportProcessComponent
     });
 
     this.subSink.sink = criteria.delimiter.valueChanges.subscribe((value) => {
+      if (this.restoringPillState) return;
       this.showCustomDelimiter.set(value === 'other');
 
       if (value === 'other') {
@@ -734,11 +775,13 @@ export class UserReportProcessComponent
     });
 
     criteria.documentFunction.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.restoringPillState) return;
       this.selectedEpisodes.set([]);
       criteria.episodeEntry.setValue(null);
     });
 
     criteria.recordSelection.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((checked) => {
+      if (this.restoringPillState) return;
       if (checked && this.currentReportDefinition) {
         criteria.episodeEntry.clearValidators();
         criteria.episodeEntry.updateValueAndValidity();
@@ -788,10 +831,16 @@ export class UserReportProcessComponent
     value: string,
     formControlName: 'report' | 'output' | 'delimiter' | 'customDelimiter' | 'documentFunction'
   ): void {
+    if (this.restoringPillState) return;
     this.userReportForm.controls.ReportCreteria.controls[formControlName].setValue(value);
+    if (formControlName === 'report') {
+      const reportOption = this.reportList().find((r) => r.key === value);
+      this.updateMyFooter({ description: reportOption?.text || '' });
+    }
   }
 
   public onDelimiterChange(event: SymplRadioGroupCustomEvent<string>): void {
+    if (this.restoringPillState) return;
     this.userReportForm.controls.ReportCreteria.controls.delimiter.setValue(event.detail);
   }
 
