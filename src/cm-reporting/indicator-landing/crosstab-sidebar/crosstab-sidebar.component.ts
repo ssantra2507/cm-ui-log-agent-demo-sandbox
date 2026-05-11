@@ -178,8 +178,10 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     this.subSink.unsubscribe();
   }
 
-  public loadHelpDocument(): void {
-    this.helpService?.loadHelpDocument('Re-graphing_by_Crosstab_variables');
+  public loadHelpDocument(helpPageDetails:string): void {
+    const helpPageName = (helpPageDetails === 'Crosstab graph') || (helpPageDetails ===  'Crosstab variables') ? 'Re-graphing_by_Crosstab_variables' : 'Re-graphing_by_Provider';
+    this.helpService?.loadHelpDocument(helpPageName);
+    
   }
 
   /**
