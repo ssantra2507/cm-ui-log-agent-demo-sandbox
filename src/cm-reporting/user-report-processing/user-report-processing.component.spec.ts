@@ -1198,6 +1198,245 @@ describe('UserReportProcessComponent', () => {
     });
   });
 
+  // ── assignDataFromStorage ────────────────────────────────────────────────────
+  describe('assignDataFromStorage', () => {
+    const mockPillState = {
+      formValues: {
+        report: '101',
+        reportType: 'ReporTrack Document',
+        output: 'gen',
+        delimiter: 'comma',
+        customDelimiter: '',
+        recordSelection: false,
+        documentFunction: 'CMDL',
+      },
+      showDelimiterOptions: true,
+      showCustomDelimiter: false,
+      selectedEpisodes: [{ patientName: 'Patient A', patientOID: 10, encounterOID: 20 }],
+      selectedPatients: [{ PatientOID: 10, EncounterOID: 20 }],
+      selectionCriteriaModel: { field1: 'val1' },
+      showSelectionCriteria: false,
+      multiTextEntries: { key1: ['entry1'] },
+      multiDictEntries: { key1: [{ OID: 1, Name: 'Dict1' }] },
+      functionList: [{ key: 'CMDL', text: 'Case Management' }],
+      hasDocumentSelectionCriteria: true,
+      outputList: [{ key: 'gen', text: 'Generate Document' }],
+      groupItems: [],
+      groupFunctionCode: '',
+      groupHasFunction: false,
+      groupRecordSelection: false,
+      groupSelectedEpisodes: [],
+      currentParameters: [],
+      predefinedSelectionCriteria: [],
+      currentReportTypeInfo: { Name: 'Test Report', ReportType: 'ReporTrack Document' },
+      currentReportDefinition: { ReportStyle: 3, Parameters: [] },
+    };
+
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component, 'updateMyFooter');
+    });
+
+    it('should return early when storedData has no pillState', () => {
+      component['assignDataFromStorage']({ functionCode: 'URPT' } as any);
+      expect(component['restoringPillState']).toBeFalse();
+    });
+
+    it('should set restoringPillState to true during restore', () => {
+      component.reportList.set([{ key: '101', text: 'Test Report' }]);
+      component['assignDataFromStorage']({ pillState: mockPillState } as any);
+      expect(component['restoringPillState']).toBeTrue();
+    });
+
+    it('should restore all signal values from pillState', () => {
+      component.reportList.set([{ key: '101', text: 'Test Report' }]);
+      component['assignDataFromStorage']({ pillState: mockPillState } as any);
+      expect(component.showDelimiterOptions()).toBeTrue();
+      expect(component.showCustomDelimiter()).toBeFalse();
+      expect(component.selectedEpisodes().length).toBe(1);
+      expect(component.functionList().length).toBe(1);
+      expect(component.hasDocumentSelectionCriteria()).toBeTrue();
+      expect(component.outputList().length).toBe(1);
+    });
+
+    it('should restore form control values', () => {
+      component.reportList.set([{ key: '101', text: 'Test Report' }]);
+      component['assignDataFromStorage']({ pillState: mockPillState } as any);
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      expect(controls.reportType.value).toBe('ReporTrack Document');
+      expect(controls.recordSelection.value).toBeFalse();
+      expect(controls.delimiter.value).toBe('comma');
+      expect(controls.report.value).toBe('101');
+    });
+
+    it('should restore episodeEntry value when selectedEpisodes exist', () => {
+      component.reportList.set([{ key: '101', text: 'Test Report' }]);
+      component['assignDataFromStorage']({ pillState: mockPillState } as any);
+      expect(component.userReportForm.controls.ReportCreteria.controls.episodeEntry.value).toEqual(mockPillState.selectedEpisodes);
+    });
+
+    it('should set episodeEntry required validator when functionList has items and recordSelection is false', () => {
+      component.reportList.set([{ key: '101', text: 'Test Report' }]);
+      component['assignDataFromStorage']({ pillState: mockPillState } as any);
+      const episodeEntry = component.userReportForm.controls.ReportCreteria.controls.episodeEntry;
+      episodeEntry.setValue(null);
+      expect(episodeEntry.hasError('required')).toBeTrue();
+    });
+
+    it('should clear episodeEntry validators when recordSelection is true', () => {
+      component.reportList.set([{ key: '101', text: 'Test Report' }]);
+      const pillStateWithRecordSelection = { ...mockPillState, formValues: { ...mockPillState.formValues, recordSelection: true } };
+      component['assignDataFromStorage']({ pillState: pillStateWithRecordSelection } as any);
+      const episodeEntry = component.userReportForm.controls.ReportCreteria.controls.episodeEntry;
+      episodeEntry.setValue(null);
+      expect(episodeEntry.hasError('required')).toBeFalse();
+    });
+
+    it('should update pill footer with report name from reportList', () => {
+      component.reportList.set([{ key: '101', text: 'My Report Name' }]);
+      component['assignDataFromStorage']({ pillState: mockPillState } as any);
+      expect(component.updateMyFooter).toHaveBeenCalledWith({ description: 'My Report Name' });
+    });
+
+    it('should not update footer when report key not found in reportList', () => {
+      component.reportList.set([]);
+      component['assignDataFromStorage']({ pillState: mockPillState } as any);
+      expect(component.updateMyFooter).not.toHaveBeenCalled();
+    });
+
+    it('should restore group signals', () => {
+      const pillStateWithGroup = {
+        ...mockPillState,
+        groupFunctionCode: 'CMDL',
+        groupHasFunction: true,
+        groupRecordSelection: true,
+        groupSelectedEpisodes: [{ patientName: 'Group Patient', patientOID: 30 }],
+      };
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+      component['assignDataFromStorage']({ pillState: pillStateWithGroup } as any);
+      expect(component.groupFunctionCode()).toBe('CMDL');
+      expect(component.groupHasFunction()).toBeTrue();
+      expect(component.groupRecordSelection()).toBeTrue();
+      expect(component.groupSelectedEpisodes().length).toBe(1);
+    });
+
+    it('should set delimiter required validator when showDelimiterOptions is true', () => {
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+      component['assignDataFromStorage']({ pillState: mockPillState } as any);
+      const delimiter = component.userReportForm.controls.ReportCreteria.controls.delimiter;
+      delimiter.setValue('');
+      expect(delimiter.hasError('required')).toBeTrue();
+    });
+
+    it('should process parameters when currentParameters exist and showSelectionCriteria is true', () => {
+      const pillStateWithParams = {
+        ...mockPillState,
+        currentParameters: [{ Name: 'Param1', PromptForValues: true }],
+        showSelectionCriteria: true,
+      };
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+      mockParameterProcessor.processParameters.and.returnValue(of([{ key: 'field1', type: 'input' }]));
+      component['assignDataFromStorage']({ pillState: pillStateWithParams } as any);
+      expect(mockParameterProcessor.processParameters).toHaveBeenCalledWith(pillStateWithParams.currentParameters);
+    });
+
+    it('should keep restoringPillState true until Phase 2 completes', () => {
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+      component['assignDataFromStorage']({ pillState: mockPillState } as any);
+      expect(component['restoringPillState']).toBeTrue();
+    });
+  });
+
+  // ── restoringPillState guard ────────────────────────────────────────────────
+  describe('restoringPillState guard', () => {
+    it('should prevent report.valueChanges subscription from firing during restore', () => {
+      component['restoringPillState'] = true;
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      spyOn<any>(component, 'clearSelectionCriteria');
+      controls.report.setValue('newReport');
+      expect(component['clearSelectionCriteria']).not.toHaveBeenCalled();
+      component['restoringPillState'] = false;
+    });
+
+    it('should prevent output.valueChanges from clearing delimiter during restore', () => {
+      component['restoringPillState'] = true;
+      component.showDelimiterOptions.set(true);
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      controls.output.setValue('pdf');
+      expect(component.showDelimiterOptions()).toBeTrue();
+      component['restoringPillState'] = false;
+    });
+
+    it('should prevent delimiter.valueChanges from clearing custom delimiter during restore', () => {
+      component['restoringPillState'] = true;
+      component.showCustomDelimiter.set(true);
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      controls.delimiter.setValue('comma');
+      expect(component.showCustomDelimiter()).toBeTrue();
+      component['restoringPillState'] = false;
+    });
+
+    it('should prevent documentFunction.valueChanges from clearing episodes during restore', () => {
+      component['restoringPillState'] = true;
+      component.selectedEpisodes.set([{ patientName: 'Test', patientOID: 1 }]);
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      controls.documentFunction.setValue('NEWF');
+      expect(component.selectedEpisodes().length).toBe(1);
+      component['restoringPillState'] = false;
+    });
+
+    it('should prevent recordSelection.valueChanges from triggering during restore', () => {
+      component['restoringPillState'] = true;
+      component['currentReportDefinition'] = { Parameters: [] } as any;
+      spyOn<any>(component, 'loadSelectionCriteria');
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      controls.recordSelection.setValue(true);
+      expect(component['loadSelectionCriteria']).not.toHaveBeenCalled();
+      component['restoringPillState'] = false;
+    });
+  });
+
+  // ── loadReportList with pill restore ────────────────────────────────────────
+  describe('loadReportList with pill restore', () => {
+    it('should show spinner when restoreFromPill is true', () => {
+      mockReportService.getReportList.and.returnValue(of({ Reports: [] }));
+      mockSpinner.show.calls.reset();
+      component['loadReportList'](true);
+      expect(mockSpinner.show).toHaveBeenCalled();
+    });
+
+    it('should hide spinner after restore completes', () => {
+      mockReportService.getReportList.and.returnValue(of({ Reports: [] }));
+      mockSpinner.hide.calls.reset();
+      spyOn(component, 'getStoredData').and.returnValue(null);
+      component['loadReportList'](true);
+      expect(mockSpinner.hide).toHaveBeenCalled();
+    });
+
+    it('should not show spinner when restoreFromPill is false', () => {
+      mockReportService.getReportList.and.returnValue(of({ Reports: [] }));
+      mockSpinner.show.calls.reset();
+      component['loadReportList'](false);
+      expect(mockSpinner.show).not.toHaveBeenCalled();
+    });
+
+    it('should call assignDataFromStorage when restoreFromPill is true and storedData exists', () => {
+      const storedData = { pillState: { formValues: { report: '1' } } } as any;
+      mockReportService.getReportList.and.returnValue(of({ Reports: [] }));
+      spyOn(component, 'getStoredData').and.returnValue(storedData);
+      spyOn<any>(component, 'assignDataFromStorage');
+      component['loadReportList'](true);
+      expect(component['assignDataFromStorage']).toHaveBeenCalledWith(storedData);
+    });
+
+    it('should not call assignDataFromStorage when restoreFromPill is false', () => {
+      mockReportService.getReportList.and.returnValue(of({ Reports: [] }));
+      spyOn<any>(component, 'assignDataFromStorage');
+      component['loadReportList'](false);
+      expect(component['assignDataFromStorage']).not.toHaveBeenCalled();
+    });
+  });
+
   // ── getTabReferences ─────────────────────────────────────────────────────────
   describe('getTabReferences', () => {
     it('should return { ByField: null }', () => {
@@ -1207,8 +1446,90 @@ describe('UserReportProcessComponent', () => {
 
   // ── cleanUpForm ──────────────────────────────────────────────────────────────
   describe('cleanUpForm', () => {
-    it('should not throw when called', () => {
-      expect(() => component['cleanUpForm']()).not.toThrow();
+    beforeEach(() => {
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      controls.report.setValue('someReport');
+      controls.reportType.setValue('ReporTrack Document');
+      controls.output.setValue('gen');
+      controls.delimiter.setValue('comma');
+      controls.customDelimiter.setValue('|');
+      controls.recordSelection.setValue(true);
+      controls.documentFunction.setValue('CMDL');
+      component.showDelimiterOptions.set(true);
+      component.showCustomDelimiter.set(true);
+      component.selectedEpisodes.set([{ patientName: 'Test', patientOID: 1 }]);
+      component.selectedPatients = [{ PatientOID: 1 } as any];
+      component.selectionCriteriaFields.set([{ key: 'field1' } as any]);
+      component.selectionCriteriaModel = { field1: 'value1' };
+      component.showSelectionCriteria.set(true);
+      component.multiTextEntries = { key1: ['entry1'] };
+      component.multiDictEntries = { key1: [{ OID: 1, Name: 'Dict1' } as any] };
+      component.groupItems.set([{ item: { ReportOID: 1 } } as any]);
+      component['currentReportTypeInfo'] = { OID: 1, Name: 'Test' } as any;
+      component['currentReportDefinition'] = { ReportName: 'Test' } as any;
+      component['currentParameters'] = [{ Name: 'Param1' } as any];
+      component['predefinedSelectionCriteria'] = [{ Name: 'Predefined1' } as any];
+      component.functionList.set([{ key: 'fn1', text: 'Function 1' }]);
+      component.hasDocumentSelectionCriteria.set(true);
+    });
+
+    it('should reset all form controls to default values', () => {
+      component['cleanUpForm']();
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      expect(controls.report.value).toBe('');
+      expect(controls.reportType.value).toBe('');
+      expect(controls.output.value).toBe('');
+      expect(controls.delimiter.value).toBe('');
+      expect(controls.customDelimiter.value).toBe('');
+      expect(controls.recordSelection.value).toBe(false);
+      expect(controls.episodeEntry.value).toBeNull();
+      expect(controls.documentFunction.value).toBe('');
+    });
+
+    it('should reset delimiter visibility signals', () => {
+      component['cleanUpForm']();
+      expect(component.showDelimiterOptions()).toBe(false);
+      expect(component.showCustomDelimiter()).toBe(false);
+    });
+
+    it('should clear episode and patient selections', () => {
+      component['cleanUpForm']();
+      expect(component.selectedEpisodes()).toEqual([]);
+      expect(component.selectedPatients).toEqual([]);
+    });
+
+    it('should clear selection criteria state', () => {
+      component['cleanUpForm']();
+      expect(component.selectionCriteriaFields()).toEqual([]);
+      expect(component.selectionCriteriaModel).toEqual({});
+      expect(component.showSelectionCriteria()).toBe(false);
+      expect(component.multiTextEntries).toEqual({});
+      expect(component.multiDictEntries).toEqual({});
+    });
+
+    it('should clear group items', () => {
+      component['cleanUpForm']();
+      expect(component.groupItems()).toEqual([]);
+    });
+
+    it('should reset report definition and parameters', () => {
+      component['cleanUpForm']();
+      expect(component['currentReportTypeInfo']).toBeNull();
+      expect(component['currentReportDefinition']).toBeNull();
+      expect(component['currentParameters']).toEqual([]);
+      expect(component['predefinedSelectionCriteria']).toEqual([]);
+    });
+
+    it('should reset function list and document selection criteria flag', () => {
+      component['cleanUpForm']();
+      expect(component.functionList()).toEqual([]);
+      expect(component.hasDocumentSelectionCriteria()).toBe(false);
+    });
+
+    it('should restore output list to all options', () => {
+      component.outputList.set([{ key: 'gen', text: 'Generate Document' }]);
+      component['cleanUpForm']();
+      expect(component.outputList().length).toBe(5);
     });
   });
 
@@ -1238,6 +1559,27 @@ describe('UserReportProcessComponent', () => {
       component.onOutputChange('CMDL', 'documentFunction');
       expect(component.userReportForm.controls.ReportCreteria.controls.documentFunction.value).toBe('CMDL');
     });
+
+    it('should not set form control value when restoringPillState is true', () => {
+      component['restoringPillState'] = true;
+      component.onOutputChange('excel', 'output');
+      expect(component.userReportForm.controls.ReportCreteria.controls.output.value).toBe('');
+      component['restoringPillState'] = false;
+    });
+
+    it('should update pill footer description when formControlName is report', () => {
+      component.reportList.set([{ key: 'RPT001', text: 'Test Report' }]);
+      spyOn(component, 'updateMyFooter');
+      component.onOutputChange('RPT001', 'report');
+      expect(component.updateMyFooter).toHaveBeenCalledWith({ description: 'Test Report' });
+    });
+
+    it('should set empty description when report key not found in reportList', () => {
+      component.reportList.set([{ key: 'RPT001', text: 'Test Report' }]);
+      spyOn(component, 'updateMyFooter');
+      component.onOutputChange('UNKNOWN', 'report');
+      expect(component.updateMyFooter).toHaveBeenCalledWith({ description: '' });
+    });
   });
 
   // ── onDelimiterChange ────────────────────────────────────────────────────────
@@ -1250,6 +1592,13 @@ describe('UserReportProcessComponent', () => {
     it('should update delimiter to "other"', () => {
       component.onDelimiterChange({ detail: 'other' } as any);
       expect(component.userReportForm.controls.ReportCreteria.controls.delimiter.value).toBe('other');
+    });
+
+    it('should not update delimiter when restoringPillState is true', () => {
+      component['restoringPillState'] = true;
+      component.onDelimiterChange({ detail: 'tab' } as any);
+      expect(component.userReportForm.controls.ReportCreteria.controls.delimiter.value).toBe('');
+      component['restoringPillState'] = false;
     });
   });
 
@@ -3858,6 +4207,7 @@ describe('UserReportProcessComponent', () => {
     beforeEach(() => {
       component['midasUser'] = { SessionID: '123', Name: 'Test User', OID: 1 } as any;
       component.userReportForm.controls.ReportCreteria.controls.output.setValue('gen');
+      mockAccessLogService.addAuditLog.and.returnValue(of(1));
     });
 
     it('should call ErrorToast and return when output is invalid', () => {
@@ -4814,6 +5164,77 @@ describe('UserReportProcessComponent', () => {
       component['compileGroupReport']();
       expect(spy.calls.mostRecent().args[2]).not.toBeNull();
       expect((spy.calls.mostRecent().args[2] as any).Parameters.length).toBe(1);
+    });
+  });
+  describe('IsGroupItem flag for group compilation', () => {
+    beforeEach(() => {
+      component['midasUser'] = { SessionID: '123', Name: 'Test User', OID: 1 } as any;
+      component.selectedPatients = [{ PatientOID: 50, EncounterOID: 60, EpisodeOID: 70 }];
+      mockAccessLogService.addAuditLog.calls.reset();
+    });
+
+    it('should include IsGroupItem: true in compileReportInNewTab localStorage data', () => {
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component['compileReportInNewTab']('GroupRpt', 'standard', null);
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.IsGroupItem).toBe(true);
+    });
+
+    it('should include IsGroupItem: true in compileDocumentInNewTab localStorage data', () => {
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component['compileDocumentInNewTab']('GroupDoc', 'CMDL', 'gen', false, null);
+      const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(data.IsGroupItem).toBe(true);
+    });
+
+    it('should create group-level access log entry and exit in compileGroupReport', () => {
+      mockAccessLogService.addAuditLog.and.returnValue(of(42));
+      component['currentReportTypeInfo'] = {
+        Name: 'My Group',
+        ReporTrackName: 'GRP1',
+        ReportType: 'ReporTrack Group',
+      } as any;
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue('gen');
+      component.groupItems.set([]);
+      component['compileGroupReport']();
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
+      const entryCall = mockAccessLogService.addAuditLog.calls.first().args[0];
+      expect(entryCall.EntryLog).toBe(true);
+      expect(entryCall.FunctionCode).toBe('GRPT');
+      expect(entryCall.ReportName).toBe('My Group');
+    });
+
+    it('should create exit log with DataSaved true and OID from entry log response', () => {
+      mockAccessLogService.addAuditLog.and.returnValues(of(99), of(0));
+      component['currentReportTypeInfo'] = {
+        Name: 'My Group',
+        ReporTrackName: 'GRP1',
+        ReportType: 'ReporTrack Group',
+      } as any;
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue('gen');
+      component.groupItems.set([]);
+      component['compileGroupReport']();
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(2);
+      const exitCall = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
+      expect(exitCall.EntryLog).toBe(false);
+      expect(exitCall.DataSaved).toBe(true);
+      expect(exitCall.FunctionCode).toBe('GRPT');
+      expect(exitCall.OID).toBe(99);
+    });
+
+    it('should not create exit log when entry log returns 0', () => {
+      mockAccessLogService.addAuditLog.and.returnValue(of(0));
+      component['currentReportTypeInfo'] = {
+        Name: 'My Group',
+        ReporTrackName: 'GRP1',
+        ReportType: 'ReporTrack Group',
+      } as any;
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue('gen');
+      component.groupItems.set([]);
+      component['compileGroupReport']();
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
     });
   });
 });

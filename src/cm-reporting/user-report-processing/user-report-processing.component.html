@@ -209,9 +209,11 @@
                       <hr class="form-separator">
                     </aside>
 
-                    <!-- Group-level: patient selection + checkbox (shown once when group has a function) -->
+                    <sympl-card-header size="sm" class="pb-2 pt-3">Selection criteria</sympl-card-header>
+
+                    <!-- Group-level: patient selection (hidden when checkbox is checked) -->
                     @if (groupHasFunction()) {
-                      <div [style.display]="groupRecordSelection() ? 'none' : 'block'">
+                      @if (!groupRecordSelection()) {
                         <section class="col-12 mb-3">
                           @let groupEpisodeLabel = 'Choose observation entries';
                           <label class="form-label">{{ groupEpisodeLabel }} <span class="required-marker" aria-hidden="true">*</span></label>
@@ -244,7 +246,7 @@
                             }
                           </ul>
                         }
-                      </div>
+                      }
 
                       <section class="col-12 mt-2">
                         <label class="form-check d-inline-flex align-items-center mb-0">
@@ -257,7 +259,6 @@
 
                     <!-- Per-item: selection criteria (shown when checkbox is selected or group has no function) -->
                     @if (groupRecordSelection() || !groupHasFunction()) {
-                      <sympl-card-header size="sm" class="pb-2 pt-3">Selection criteria</sympl-card-header>
 
                       @for (gItem of visibleGroupItems(); track gItem.item.ReportOID; let gIdx = $index; let last = $last) {
                         <h4 class="col-12 pb-1 pt-2 fs-6 fw-bold mb-0">Report Name: {{ gItem.item.ReportName }}</h4>

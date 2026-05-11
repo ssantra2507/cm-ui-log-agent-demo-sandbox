@@ -179,10 +179,10 @@
             </ng-template>
           </p-table>
         </div>
-        @if (profileComment() || showConfidentialityStatement()) {
+        @if (showNotes() || showConfidentialityStatement()) {
         <div class="profile-footer-section">
           <hr class="profile-footer-divider" />
-          @if (profileComment()) {
+          @if (showNotes()) {
           <div class="profile-note-block">
             <label class="ControlLabel profile-note-header">Notes:</label>
             <div class="profile-note-content profile-note-editable">
@@ -192,11 +192,11 @@
                 (input)="onCommentChange($event)"
                 (blur)="onCommentBlur()"
                 rows="3"
+                maxlength="32500"
               ></textarea>
             </div>
           </div>
-          }
-          @if (showConfidentialityStatement()) {
+          } @if (showConfidentialityStatement()) {
           <div class="profile-note-block">
             <label class="ControlLabel profile-note-header">Confidentiality statement:</label>
             <div class="profile-note-content profile-note-disabled">
