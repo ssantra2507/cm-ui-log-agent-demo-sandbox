@@ -202,8 +202,17 @@ export class GraphDataTransformationService {
     if (graphYears.length === 0) {
       graphYears = [''];
     }
-
-    return { data: Array.from(data.values()), graphYears };
+    //  return { data: Array.from(data.values()), graphYears };
+    // Convert 0 to null so minBarSize doesn't show bars for 0
+    // But keep x-axis space by using ignoreEmptyPoints="false" in template
+    const dataArray = Array.from(data.values()).map((point) => {
+      const cleanedPoint: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(point)) {
+        cleanedPoint[key] = key === 'label' || (typeof value === 'number' && value !== 0) ? value : null;
+      }
+      return cleanedPoint;
+    });
+    return { data: dataArray, graphYears };
   }
 
   /**

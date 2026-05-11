@@ -44,11 +44,11 @@
           </div>
           <div class="help-button-row">
             <sympl-tertiary-button
-            icon="si-help-circle"
-            text="Help"
-            class="mirror-sympl-tools-menu help-action"
-            aria-label="Open Help Document"
-            (click)="loadHelpDocument()"
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu help-action"
+              aria-label="Open Help Document"
+              (click)="loadHelpDocument()"
             ></sympl-tertiary-button>
           </div>
         </div>
@@ -253,10 +253,8 @@
                     argumentField="label"
                     name="Indicators"
                     [ignoreEmptyPoints]="false"
+                    [minBarSize]="2"
                   ></dxo-common-series-settings>
-
-                  <dxo-common-series-settings argumentField="label" name="Indicators" [ignoreEmptyPoints]="false">
-                  </dxo-common-series-settings>
 
                   <dxi-value-axis
                     type="continuous"
