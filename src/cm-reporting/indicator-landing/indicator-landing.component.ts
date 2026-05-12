@@ -1349,8 +1349,6 @@ export class IndicatorLandingComponent
       .filter((r): r is { facility: DictItem } => !!r?.facility?.OID)
       .map((r) => this.mapToDictItem(r.facility));
     /* eslint-disable @typescript-eslint/no-unsafe-return */
-    // Always use user-selected facilities, even when "Select all facilities" is checked
-    // The AllFacilities flag will be set in the payload separately
     const facilities$ = of(facilitiesSelected);
 
     facilities$.subscribe((facilities) => {

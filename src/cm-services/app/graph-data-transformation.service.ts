@@ -134,10 +134,6 @@ export class GraphDataTransformationService {
               data.set(xAxisKey, record);
             }
 
-            // When both "All Facilities" and specific facilities are selected:
-            // - Items WITH Facility → use facility-specific series
-            // - Items WITHOUT Facility → use aggregated series (for "All Facilities")
-            // Never aggregate when we have mixed data (items with and without Facility)
             const hasSpecificFacility = !!indicatorData.Facility;
             const seriesOid = hasSpecificFacility
               ? this.getSeriesOidWithYear(indicatorData.Indicator, indicatorData.Facility, fiscalYearStart)
@@ -145,13 +141,10 @@ export class GraphDataTransformationService {
 
             const numericValue = parseFloat(v.Value) || 0;
 
-            // Only aggregate if shouldAggregate is true AND item doesn't have specific facility
-            // This handles the case where ONLY "All Facilities" is selected with no individual facilities
             if (shouldAggregate && !hasSpecificFacility) {
               const previousValue = record[seriesOid] || 0;
               record[seriesOid] = previousValue + numericValue;
             } else {
-              // For items with specific facility OR when not aggregating, just set the value
               record[seriesOid] = numericValue;
             }
           } else {
@@ -161,10 +154,6 @@ export class GraphDataTransformationService {
               data.set(fullLabel, record);
             }
 
-            // When both "All Facilities" and specific facilities are selected:
-            // - Items WITH Facility → use facility-specific series
-            // - Items WITHOUT Facility → use aggregated series (for "All Facilities")
-            // Never aggregate when we have mixed data (items with and without Facility)
             const hasSpecificFacility = !!indicatorData.Facility;
             const seriesOid = hasSpecificFacility
               ? this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility)
@@ -172,13 +161,10 @@ export class GraphDataTransformationService {
 
             const numericValue = parseFloat(v.Value) || 0;
 
-            // Only aggregate if shouldAggregate is true AND item doesn't have specific facility
-            // This handles the case where ONLY "All Facilities" is selected with no individual facilities
             if (shouldAggregate && !hasSpecificFacility) {
               const previousValue = record[seriesOid] || 0;
               record[seriesOid] = previousValue + numericValue;
             } else {
-              // For items with specific facility OR when not aggregating, just set the value
               record[seriesOid] = numericValue;
             }
           }
@@ -202,7 +188,7 @@ export class GraphDataTransformationService {
     if (graphYears.length === 0) {
       graphYears = [''];
     }
-    //  return { data: Array.from(data.values()), graphYears };
+
     // Convert 0 to null so minBarSize doesn't show bars for 0
     // But keep x-axis space by using ignoreEmptyPoints="false" in template
     const dataArray = Array.from(data.values()).map((point) => {

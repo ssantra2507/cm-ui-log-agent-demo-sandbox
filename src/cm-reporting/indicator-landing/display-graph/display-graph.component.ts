@@ -1039,9 +1039,7 @@ export class DisplayGraphComponent
     const parts = stripped.split('-');
 
     const indicatorOID = parseInt(parts[0], 10) || 0;
-    // Second part is facility OID only if it's a numeric value (not a year like '2024')
     const secondPart = parts.length > 1 ? parseInt(parts[1], 10) : 0;
-    // If second part looks like a year (>= 1900), it's not a facility OID
     const facilityOID = secondPart >= 1900 ? 0 : secondPart || 0;
 
     return { indicatorOID, facilityOID };
@@ -1049,9 +1047,6 @@ export class DisplayGraphComponent
 
   /**
    * Derive start/end dates from the chart point's x-axis argument label.
-   * The argument can be: 'Jun', 'Jun 2024', 'Q1 2024', '2024', 'First Half 2024', etc.
-   * Output format: M/YYYY (e.g., '1/2021', '6/2021') matching the legacy API expectation.
-   * Falls back to the graph payload's StartDate/EndDate.
    */
   private deriveDatesFromArgument(
     argument: string,
@@ -1351,7 +1346,6 @@ export class DisplayGraphComponent
                 this.dashboardServiceApi.getIndicatorGraphData(this.options, this.options?.predefinedPeriod).pipe(
                   map((results) => {
                     this.rawIndicatorData = results;
-                    // All charts (including pie) use common chart data format (template expects label + val{OID} fields)
                     const transformed = this.dataTransformService.buildCommonChartData(
                       results,
                       this.options,
@@ -1403,8 +1397,6 @@ export class DisplayGraphComponent
   }
 
   public get indicators(): DictTerm[] {
-    // Use indicator names from API response (rawIndicatorData) instead of payload
-    // to ensure we get the full names (e.g., "Juhi_Count_T" instead of "Juhi_Count")
     if (this.rawIndicatorData && this.rawIndicatorData.length > 0) {
       // Deduplicate indicators by OID (multiple rawIndicatorData items may have same indicator)
       const uniqueIndicators = new Map<number, DictTerm>();
@@ -1423,8 +1415,6 @@ export class DisplayGraphComponent
   }
 
   public get facilities(): DictTerm[] {
-    // When both "All Facilities" and specific facilities are selected,
-    // extract only the specific facilities from the API response (not the aggregated ones)
     if (this.rawIndicatorData && this.rawIndicatorData.length > 0) {
       const facilitiesFromApi: DictTerm[] = [];
       const seenOIDs = new Set<number>();
@@ -1436,13 +1426,11 @@ export class DisplayGraphComponent
         }
       });
 
-      // If we found facilities with specific OIDs, use those
       if (facilitiesFromApi.length > 0) {
         return facilitiesFromApi;
       }
     }
 
-    // Fallback to payload facilities
     return this.options?.Facilities?.Facilities || [];
   }
 
@@ -1466,8 +1454,6 @@ export class DisplayGraphComponent
 
   /**
    * Check if we should aggregate facility data (when ALL facilities checkbox is explicitly selected)
-   * When both allFacilitiesSelected AND specific facilities are selected, we still pass true
-   * so that items WITHOUT Facility get aggregated, while items WITH Facility remain separate
    */
   public get shouldAggregate(): boolean {
     const hasFacilities = this.facilities && this.facilities.length > 0;
@@ -1476,7 +1462,6 @@ export class DisplayGraphComponent
 
   /**
    * Check if we have mixed data (both "All Facilities" aggregated AND specific facilities)
-   * This happens when allFacilitiesSelected=true AND we have specific facilities selected
    */
   public get hasMixedFacilityData(): boolean {
     return this.options?.allFacilitiesSelected === true && this.facilities && this.facilities.length > 0;

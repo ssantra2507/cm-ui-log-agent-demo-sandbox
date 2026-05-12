@@ -169,13 +169,11 @@ export class IndicatorGraphComponent implements OnInit, OnChanges {
     const selectAllCtrl = this.graphForm.get('selectAllFacilitiesCheckBox');
 
     if (!oids.length && !this.disableAllFacilityCheck) {
-      // Just enable the control, don't change its value
       selectAllCtrl?.enable({ emitEvent: false });
       return;
     }
 
     if (this.disableAllFacilityCheck && !oids.length) {
-      // Don't change checkbox state, just notification for empty indicators
       return;
     }
 
@@ -190,18 +188,14 @@ export class IndicatorGraphComponent implements OnInit, OnChanges {
             selectAllCtrl?.setValue(true, { emitEvent: false });
             this.selectAllToggle.emit({ checked: true, tab: 'GraphTab' });
           }
-          // Don't uncheck if not all EmpHealth - preserve user's choice
         } else {
           if (allIndicatorsEmpHelath) {
-            // EmpHealth indicators require all facilities - override user choice
             selectAllCtrl?.setValue(true, { emitEvent: false });
             this.selectAllToggle.emit({ checked: true, tab: 'GraphTab' });
             selectAllCtrl?.disable({ emitEvent: false });
           }
 
           if (!allIndicatorsEmpHelath) {
-            // Re-enable checkbox if it was disabled by EmpHealth
-            // Only uncheck if it was auto-set by previous EmpHealth selection
             if (selectAllCtrl?.disabled) {
               selectAllCtrl?.setValue(false, { emitEvent: false });
               this.selectAllToggle.emit({ checked: false, tab: 'GraphTab' });
