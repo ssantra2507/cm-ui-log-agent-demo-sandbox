@@ -243,6 +243,7 @@ export class ParameterProcessorService {
     const paramKey = param.OID?.toString() || param.DisplayName;
     const displayName = config.props.label;
     const groupLabel = `${displayName} is ${param.Operator}`;
+    const inputType = param.DataType === 'Integer' ? 'number' : 'text';
 
     const startTextField: ExtendedFormlyFieldConfig = {
       key: `${paramKey}_start`,
@@ -259,13 +260,13 @@ export class ParameterProcessorService {
       },
       props: {
         label: 'Start',
-        type: 'text',
+        type: inputType,
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
       templateOptions: {
         label: 'Start',
-        type: 'text',
+        type: inputType,
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
@@ -286,13 +287,13 @@ export class ParameterProcessorService {
       },
       props: {
         label: 'End',
-        type: 'text',
+        type: inputType,
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
       templateOptions: {
         label: 'End',
-        type: 'text',
+        type: inputType,
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
@@ -416,20 +417,21 @@ export class ParameterProcessorService {
 
     config.data = {
       fieldID: param.OID?.toString() || param.DisplayName || '',
-      inGrid: false,  // Report parameters are never in grids
-      fieldType: 'TextSingle',  // Appropriate for text inputs
+      inGrid: false,
+      fieldType: 'TextSingle',
       fieldWidth: '100%',
-      field: null,  // User Field metadata not applicable for reports
-      model: null,  // Managed by formly
+      field: null,
+      model: null,
     };
 
+    const inputType = param.DataType === 'Integer' ? 'number' : 'text';
     config.props = {
       ...config.props,
-      type: 'text',
+      type: inputType,
     };
     config.templateOptions = {
       ...config.templateOptions,
-      type: 'text',
+      type: inputType,
     };
     return config;
   }

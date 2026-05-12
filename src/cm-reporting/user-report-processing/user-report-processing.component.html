@@ -116,38 +116,40 @@
                     @if ((functionList().length === 0 && showSelectionCriteria()) || (controls.recordSelection.value && showSelectionCriteria())) {
                       <section class="col-12 mt-3">
                         @for (field of selectionCriteriaFields(); track field.key) {
-                          <div [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)"
-                               [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)">
-                            <formly-form
-                              [form]="criteria"
-                              [fields]="[field]"
-                              [model]="selectionCriteriaModel">
-                            </formly-form>
-                          </div>
-                          @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)) {
-                            <div class="invalid-feedback d-block">{{ getDateFieldLabel(field) }} is required</div>
-                          }
-                          @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
-                            <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
-                          }
-                          @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
-                            <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
-                              @for (entry of multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
-                                <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
-                                  <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
-                                  <sympl-icon
-                                    name="si-x"
-                                    size="sm"
-                                    role="button"
-                                    tabindex="0"
-                                    class="multi-text-delete-icon ms-2"
-                                    [attr.aria-label]="'Remove ' + entry.Name"
-                                    (click)="removeDictEntry(field.key.toString(), i)"
-                                    (keydown.enter)="removeDictEntry(field.key.toString(), i)"
-                                  ></sympl-icon>
-                                </li>
+                          @if (isMultiSelectDictField(field)) {
+                            <div class="mb-3">
+                              <label class="form-label">{{ field.props?.label }}
+                                @if (field.props?.['mandatory']) {
+                                  <span class="required-marker" aria-hidden="true">*</span>
+                                }
+                              </label>
+                              <cm-dictionarymultr
+                                [dictionary]="field.props?.dictionary || field.templateOptions?.dictionary"
+                                [fgName]="field.key.toString()"
+                                [templateItem]="dictMultrTemplate"
+                                [parentArray]="null"
+                                [fieldLabelText]="field.props?.label || field.templateOptions?.label"
+                                (changed)="onMultiDictChanged(field.key.toString(), $event)"
+                              ></cm-dictionarymultr>
+                              @if (compileAttempted() && isDictFieldEmpty(field)) {
+                                <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
                               }
-                            </ul>
+                            </div>
+                          } @else {
+                            <div [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)"
+                                 [class.dict-error]="isSingleSelectDictField(field) && compileAttempted() && isDictFieldEmpty(field)">
+                              <formly-form
+                                [form]="criteria"
+                                [fields]="[field]"
+                                [model]="selectionCriteriaModel">
+                              </formly-form>
+                            </div>
+                            @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)) {
+                              <div class="invalid-feedback d-block">{{ getDateFieldLabel(field) }} is required</div>
+                            }
+                            @if (isSingleSelectDictField(field) && compileAttempted() && isDictFieldEmpty(field)) {
+                              <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
+                            }
                           }
                         }
                       </section>

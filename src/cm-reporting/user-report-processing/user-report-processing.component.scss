@@ -148,6 +148,11 @@
     display: inline-block;
   }
 
+  // Text fields full width in report form
+  formly-field-custom-text .row.flex-nowrap {
+    width: 101% !important;
+  }
+
 }
 
 .invalid-feedback {
