@@ -83,7 +83,7 @@
         <ng-template pTemplate="header">
           <tr>
             @for (col of encounterColumns(); track col.field) {
-            <th [pSortableColumn]="col.field" pResizableColumn>
+            <th [pSortableColumn]="col.field" [style.width.px]="col.width"> 
               {{ col.header }}
               <i class="si-sm float-end"
                 [ngClass]="{
@@ -137,7 +137,7 @@
         <ng-template pTemplate="header">
           <tr>
             @for (col of nonPatientColumns(); track col.field) {
-            <th [pSortableColumn]="col.field" pResizableColumn>
+            <th [pSortableColumn]="col.field" [style.width.px]="col.width">
               {{ col.header }}
               <i class="si-sm float-end"
                 [ngClass]="{
