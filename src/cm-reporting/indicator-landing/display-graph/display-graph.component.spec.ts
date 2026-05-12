@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { DisplayGraphComponent } from './display-graph.component';
+import { DisplayGraphComponent, DrillDownType } from './display-graph.component';
 import { GRAPH_FONTS, GRAPH_COLORS } from './graph.constants';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
@@ -1067,7 +1067,7 @@ describe('DisplayGraphComponent', () => {
         const mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
         component['toastService'] = mockToastService;
         mockIndicatorProfileService.smarTrackCompileDrillDown.and.returnValue(
-          of({ DrillDownType: 'M' })
+          of({ DrillDownType: DrillDownType.Manual })
         );
 
         const mockEvent = {
@@ -1085,7 +1085,7 @@ describe('DisplayGraphComponent', () => {
         const mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
         component['toastService'] = mockToastService;
         mockIndicatorProfileService.smarTrackCompileDrillDown.and.returnValue(
-          of({ DrillDownType: 'P' })
+          of({ DrillDownType: DrillDownType.Registrant })
         );
 
         const mockEvent = {
@@ -1103,7 +1103,7 @@ describe('DisplayGraphComponent', () => {
         const mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
         component['toastService'] = mockToastService;
         mockIndicatorProfileService.smarTrackCompileDrillDown.and.returnValue(
-          of({ DrillDownType: 'X' })
+          of({ DrillDownType: DrillDownType.NotAvailable })
         );
 
         const mockEvent = {

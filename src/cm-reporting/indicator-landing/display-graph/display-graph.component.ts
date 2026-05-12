@@ -22,6 +22,12 @@ import {
   SmarTrackCompileGINDIndicator,
   SmarTrackCompileProfileType,
 } from 'projects/cm-midas-api';
+
+export enum DrillDownType {
+  Manual = 'M',
+  Registrant = 'P',
+  NotAvailable = 'X',
+}
 import { CoreService } from 'src/cm-services/public-api';
 import { AccessLogService, AuthenticationService, LockingService, PatientService } from 'src/cm-services/public-api';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
@@ -969,28 +975,10 @@ export class DisplayGraphComponent
         this.spinner.hide();
         if (!result) return;
 
-        if (result.DrillDownType === 'M') {
-          this.toastService.genericToast('Drill Down', 'Cannot "Drill Down" on a manual indicator.', 'warning');
-        } else if (result.DrillDownType === 'P') {
-          this.toastService.genericToast('Drill Down', 'Drill Down not available by registrant.', 'warning');
-        } else if (result.DrillDownType === 'X') {
-          this.toastService.genericToast('Drill Down', 'Drill Down not available.', 'warning');
-        } else if (!result.Encounters?.length && !result.Module) {
-          const indicatorName = ddi.EncIndicator?.Name || '';
-          const msg = `No data found for "Drill Down".\n\nIndicator: ${indicatorName}\n`;
-          const details = `Facility: ${facilityName || 'All Facilities'}\nDate: ${ddi.StartDate}`;
-          this.toastService.genericToast('No data', msg, 'warning', details);
-        } else {
-          const indicatorOID = ddi.EncIndicator?.OID || 0;
-          const profileType = ddi.ProfileType || 'Total';
-          const dates = `${(ddi.StartDate || '').replace(/\//g, '')}-${(ddi.EndDate || '').replace(/\//g, '')}`;
-          const crossTabOID = ddi.EncCrossTab?.CrossTabVar?.OID || ddi.EncCrossTab?.CrossTabDict?.OID || 0;
+        const route = this.handleDrillDownResult(result, ddi, facilityName);
+        if (route) {
           const drilldownContext = { facilityName, trend: this.options?.Trend || '', source: 'graph' };
-
-          this.router.navigate(
-            [`/reporting/indicator-drilldown/${this.functionCode}/${indicatorOID}/${profileType}/${dates}/${crossTabOID}`],
-            { state: { payload: result, ddi, drilldownContext } }
-          );
+          this.router.navigate([route], { state: { payload: result, ddi, drilldownContext } });
         }
       },
       error: () => {
@@ -998,6 +986,51 @@ export class DisplayGraphComponent
         this.toastService.genericToast('Error', 'Failed to retrieve drill down data.', 'error');
       },
     });
+  }
+
+  /**
+   * Validates the drill down result and returns the navigation route if drillable,
+   * or shows a warning toast and returns null if not.
+   */
+  private handleDrillDownResult(result: SmarTrackCompileDrillDownResults, ddi: SmarTrackCompileDrillDownInput, facilityName: string): string | null {
+    const warningMessage = this.getDrillDownWarning(result, ddi, facilityName);
+    if (warningMessage) {
+      this.toastService.genericToast(warningMessage.title, warningMessage.message, 'warning', warningMessage.details);
+      return null;
+    }
+
+    const indicatorOID = ddi.EncIndicator?.OID || 0;
+    const profileType = ddi.ProfileType || 'Total';
+    const dates = `${(ddi.StartDate || '').replace(/\//g, '')}-${(ddi.EndDate || '').replace(/\//g, '')}`;
+    const crossTabOID = ddi.EncCrossTab?.CrossTabVar?.OID || ddi.EncCrossTab?.CrossTabDict?.OID || 0;
+
+    return `/reporting/indicator-drilldown/${this.functionCode}/${indicatorOID}/${profileType}/${dates}/${crossTabOID}`;
+  }
+
+  /**
+   * Returns a warning message object if the DrillDownType is not drillable, or null if navigation should proceed.
+   */
+  private getDrillDownWarning(
+    result: SmarTrackCompileDrillDownResults,
+    ddi: SmarTrackCompileDrillDownInput,
+    facilityName: string
+  ): { title: string; message: string; details?: string } | null {
+    switch (result.DrillDownType) {
+      case DrillDownType.Manual:
+        return { title: 'Drill Down', message: 'Cannot "Drill Down" on a manual indicator.' };
+      case DrillDownType.Registrant:
+        return { title: 'Drill Down', message: 'Drill Down not available by registrant.' };
+      case DrillDownType.NotAvailable:
+        return { title: 'Drill Down', message: 'Drill Down not available.' };
+      default:
+        if (!result.Encounters?.length && !result.Module) {
+          const indicatorName = ddi.EncIndicator?.Name || '';
+          const msg = `No data found for "Drill Down".\n\nIndicator: ${indicatorName}\n`;
+          const details = `Facility: ${facilityName || 'All Facilities'}\nDate: ${ddi.StartDate}`;
+          return { title: 'No data', message: msg, details };
+        }
+        return null;
+    }
   }
 
   /**
