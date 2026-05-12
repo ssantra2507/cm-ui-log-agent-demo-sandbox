@@ -410,6 +410,7 @@ export class GraphNavigationService {
       rawIndicatorData: hasApiResponses ? data.apiResponses : undefined,
       indData: undefined,
       chartData: undefined,
+      graphSecondaryTitle: indicatorData.facilityName || 'All Facilities',
       shouldAutoOpenSidebar: true,
       sidebarState: {
         wasSidebarOpen: false,

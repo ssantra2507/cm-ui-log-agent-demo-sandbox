@@ -22,6 +22,12 @@ import {
   SmarTrackCompileGINDIndicator,
   SmarTrackCompileProfileType,
 } from 'projects/cm-midas-api';
+
+export enum DrillDownType {
+  Manual = 'M',
+  Registrant = 'P',
+  NotAvailable = 'X',
+}
 import { CoreService } from 'src/cm-services/public-api';
 import { AccessLogService, AuthenticationService, LockingService, PatientService } from 'src/cm-services/public-api';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
@@ -402,6 +408,7 @@ export class DisplayGraphComponent
           const varData = data.indicator.CrossTabVar;
 
           // Update BOTH graphPayload and options to ensure getData() doesn't overwrite our changes
+          const sidebarIndicator = data.indicator;
           const newOptions = {
             ...this.options,
             CrossTab: {
@@ -420,19 +427,29 @@ export class DisplayGraphComponent
               })),
               CrossTabCount: selectedItems.length.toString(),
             },
-            Facilities: {
-              Facilities: selectedItems.map((item: SelectedSidebarItem) => ({
-                OID: item.OID || 0,
-                Name: `${item.Value} (${item.Count})`,
-                Code: item.Value,
-              })),
-              AllFacilities: false,
-            },
-            allFacilitiesSelected: false,
+            Facilities: sidebarIndicator?.allFacilitiesSelected
+              ? { AllFacilities: true }
+              : {
+                  Facilities: sidebarIndicator?.facilityOID
+                    ? [
+                        {
+                          OID: sidebarIndicator.facilityOID,
+                          Name: sidebarIndicator.facilityName || '',
+                          Code: sidebarIndicator.facilityCode || '',
+                        },
+                      ]
+                    : [],
+                  AllFacilities: false,
+                },
+            allFacilitiesSelected: sidebarIndicator?.allFacilitiesSelected || false,
           };
 
           this.options = newOptions;
           this.graphPayload = newOptions;
+
+          // Set facility title from sidebar's selected indicator
+          this.graphPrimaryTitle = '';
+          this.graphSecondaryTitle = sidebarIndicator?.facilityName || 'All Facilities';
 
           this.saveDataToSessionStorage();
           this.getData();
@@ -762,23 +779,9 @@ export class DisplayGraphComponent
         const indicatorName = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
         this.graphPrimaryTitle = indicatorName;
 
-        // Get indicator OID from payload to look up full name (with facility) from API
-        const indicatorOID = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].OID : null;
-
-        let facilityName = 'All Facilities';
-        if (indicatorOID && this.rawIndicatorData && this.rawIndicatorData.length > 0) {
-          const apiIndicator = this.rawIndicatorData.find((data) => data.Indicator?.OID === indicatorOID);
-          const fullIndicatorName = apiIndicator?.Indicator?.Name || '';
-          const match = fullIndicatorName.match(/\(([^)]+)\)$/); // Extract text in last parentheses
-          if (match) {
-            facilityName = match[1];
-          } else if (this.graphPayload.allFacilitiesSelected) {
-            facilityName = 'All Facilities';
-          }
-        } else if (this.graphPayload.allFacilitiesSelected) {
-          facilityName = 'All Facilities';
-        }
-        this.graphSecondaryTitle = facilityName;
+        // graphSecondaryTitle is set from:
+        // 1. Session storage (assignDataFromStorage) on page load
+        // 2. Sidebar subscription (crosstabApplied$) on subsequent selections
 
         // Set graphTertiaryTitle based on graph type and number of selected items
         if (this.isCrosstabGraph) {
@@ -970,24 +973,66 @@ export class DisplayGraphComponent
         this.spinner.hide();
         if (!result) return;
 
-        const indicatorOID = ddi.EncIndicator?.OID || 0;
-        const profileType = ddi.ProfileType || 'Total';
-        const dates = `${(ddi.StartDate || '').replace(/\//g, '')}-${(ddi.EndDate || '').replace(/\//g, '')}`;
-        const crossTabOID = ddi.EncCrossTab?.CrossTabVar?.OID || ddi.EncCrossTab?.CrossTabDict?.OID || 0;
-        const drilldownContext = { facilityName, trend: this.options?.Trend || '', source: 'graph' };
-
-        this.router.navigate(
-          [
-            `/reporting/indicator-drilldown/${this.functionCode}/${indicatorOID}/${profileType}/${dates}/${crossTabOID}`,
-          ],
-          { state: { payload: result, ddi, drilldownContext } }
-        );
+        const route = this.handleDrillDownResult(result, ddi, facilityName);
+        if (route) {
+          const drilldownContext = { facilityName, trend: this.options?.Trend || '', source: 'graph' };
+          this.router.navigate([route], { state: { payload: result, ddi, drilldownContext } });
+        }
       },
       error: () => {
         this.spinner.hide();
         this.toastService.genericToast('Error', 'Failed to retrieve drill down data.', 'error');
       },
     });
+  }
+
+  /**
+   * Validates the drill down result and returns the navigation route if drillable,
+   * or shows a warning toast and returns null if not.
+   */
+  private handleDrillDownResult(
+    result: SmarTrackCompileDrillDownResults,
+    ddi: SmarTrackCompileDrillDownInput,
+    facilityName: string
+  ): string | null {
+    const warningMessage = this.getDrillDownWarning(result, ddi, facilityName);
+    if (warningMessage) {
+      this.toastService.genericToast(warningMessage.title, warningMessage.message, 'warning', warningMessage.details);
+      return null;
+    }
+
+    const indicatorOID = ddi.EncIndicator?.OID || 0;
+    const profileType = ddi.ProfileType || 'Total';
+    const dates = `${(ddi.StartDate || '').replace(/\//g, '')}-${(ddi.EndDate || '').replace(/\//g, '')}`;
+    const crossTabOID = ddi.EncCrossTab?.CrossTabVar?.OID || ddi.EncCrossTab?.CrossTabDict?.OID || 0;
+
+    return `/reporting/indicator-drilldown/${this.functionCode}/${indicatorOID}/${profileType}/${dates}/${crossTabOID}`;
+  }
+
+  /**
+   * Returns a warning message object if the DrillDownType is not drillable, or null if navigation should proceed.
+   */
+  private getDrillDownWarning(
+    result: SmarTrackCompileDrillDownResults,
+    ddi: SmarTrackCompileDrillDownInput,
+    facilityName: string
+  ): { title: string; message: string; details?: string } | null {
+    switch (result.DrillDownType) {
+      case DrillDownType.Manual:
+        return { title: 'Drill Down', message: 'Cannot "Drill Down" on a manual indicator.' };
+      case DrillDownType.Registrant:
+        return { title: 'Drill Down', message: 'Drill Down not available by registrant.' };
+      case DrillDownType.NotAvailable:
+        return { title: 'Drill Down', message: 'Drill Down not available.' };
+      default:
+        if (!result.Encounters?.length && !result.Module) {
+          const indicatorName = ddi.EncIndicator?.Name || '';
+          const msg = `No data found for "Drill Down".\n\nIndicator: ${indicatorName}\n`;
+          const details = `Facility: ${facilityName || 'All Facilities'}\nDate: ${ddi.StartDate}`;
+          return { title: 'No data', message: msg, details };
+        }
+        return null;
+    }
   }
 
   /**

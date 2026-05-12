@@ -251,6 +251,7 @@ export class UserReportProcessComponent
 
   // Episode selection (multi-select)
   public selectedEpisodes = signal<EpisodeEntry[]>([]);
+  public compileAttempted = signal(false);
 
   // Report definition
   private currentParameters: ReporTrackReportParameter[] = [];
@@ -310,8 +311,9 @@ export class UserReportProcessComponent
 
   initializePageTracking(parameters): boolean {
     const route = this.router.url;
+    const displayName = this.careManagementFunctions.getFavoriteListDataForItem(this.functionCode)?.DisplayName || 'Reports';
     const pillParams = {
-      Name: 'Reports',
+      Name: displayName + ' - User Reports',
       Description: '',
       Route: route,
       componentKey: 'UserReportProcessing|' + parameters.FunctionCode + '|',
@@ -326,7 +328,6 @@ export class UserReportProcessComponent
         this.closeForm();
       }
     });
-    this.updateMyFooter({ description: 'User reports' });
     return !!fromStorage;
   }
 
@@ -507,6 +508,7 @@ export class UserReportProcessComponent
     this.showCustomDelimiter.set(false);
     this.selectedEpisodes.set([]);
     this.selectedPatients = [];
+    this.compileAttempted.set(false);
 
     this.selectionCriteriaFields.set([]);
     this.selectionCriteriaModel = {};
@@ -524,6 +526,7 @@ export class UserReportProcessComponent
     this.functionList.set([]);
     this.hasDocumentSelectionCriteria.set(false);
     this.outputList.set([...this.allOutputOptions]);
+    this.openItemsService.setItemDescription(this.footerItemIndex, '');
   }
 
   public async saveForm() {}
@@ -572,6 +575,7 @@ export class UserReportProcessComponent
         filter((reportKey) => !!reportKey),
         tap(() => {
           this.clearSelectionCriteria();
+          this.compileAttempted.set(false);
           criteria.output.setValue('');
           criteria.delimiter.setValue('');
           criteria.customDelimiter.setValue('');
@@ -750,6 +754,7 @@ export class UserReportProcessComponent
 
       if (value === 'text') {
         criteria.delimiter.setValidators([Validators.required]);
+        criteria.delimiter.markAsUntouched();
       } else {
         criteria.delimiter.clearValidators();
         criteria.delimiter.setValue('');
@@ -835,7 +840,7 @@ export class UserReportProcessComponent
     this.userReportForm.controls.ReportCreteria.controls[formControlName].setValue(value);
     if (formControlName === 'report') {
       const reportOption = this.reportList().find((r) => r.key === value);
-      this.updateMyFooter({ description: reportOption?.text || '' });
+      this.openItemsService.setItemDescription(this.footerItemIndex, reportOption?.text || '');
     }
   }
 
@@ -913,9 +918,17 @@ export class UserReportProcessComponent
   }
 
   public compileReport(): void {
-    if (!this.userReportForm.valid) {
+    this.compileAttempted.set(true);
+
+    const criteria = this.userReportForm.controls.ReportCreteria.controls;
+    if (!criteria.report.value || !criteria.output.value || !this.userReportForm.valid) {
       this.toastService.ErrorToast('Please fill all required fields');
       this.userReportForm.markAllAsTouched();
+      return;
+    }
+
+    if (this.hasEmptyRequiredSelectionCriteria()) {
+      this.toastService.ErrorToast('Please fill all required fields');
       return;
     }
 
@@ -965,6 +978,7 @@ export class UserReportProcessComponent
       };
 
 
+
       const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
       localStorage.setItem(storageKey, JSON.stringify(compileData));
 
@@ -982,7 +996,7 @@ export class UserReportProcessComponent
       const { recordSelection } = this.userReportForm.controls.ReportCreteria.getRawValue();
       const allParameters = [
         ...(recordSelection ? selectionCriteria.Parameters : []),
-        ...this.predefinedSelectionCriteria,
+        ...(recordSelection ? this.predefinedSelectionCriteria : []),
       ];
       const documentCompileData: Record<string, unknown> = {
         documentName: reportName,
@@ -996,6 +1010,7 @@ export class UserReportProcessComponent
         ...(allParameters.length > 0 && { selectionCriteria: allParameters }),
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
+
 
 
       localStorage.setItem('document-compile-data', JSON.stringify(documentCompileData));
@@ -1045,9 +1060,11 @@ export class UserReportProcessComponent
         ? itemCriteria.Parameters : [];
       const allParameters = [
         ...userEnteredParams,
-        ...gItem.predefinedSelectionCriteria,
+        ...(recordSelection ? gItem.predefinedSelectionCriteria : []),
       ];
       const mergedCriteria = allParameters.length > 0 ? { Parameters: allParameters } : null;
+
+
 
       if (gItem.isDocumentType) {
         this.compileDocumentInNewTab(
@@ -1173,12 +1190,38 @@ export class UserReportProcessComponent
     }
   }
 
+  private hasEmptyRequiredSelectionCriteria(): boolean {
+    // Check required date fields
+    const dateParams = this.currentParameters.filter(p => p.DataType === 'Date');
+    for (const param of dateParams) {
+      const paramKey = param.OID?.toString() || param.DisplayName;
+      if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
+        const startVal = this.selectionCriteriaModel[`${paramKey}_start`];
+        const endVal = this.selectionCriteriaModel[`${paramKey}_end`];
+        if (!startVal || !endVal) return true;
+      } else {
+        const val = this.selectionCriteriaModel[paramKey];
+        if (!val) return true;
+      }
+    }
+
+    // Check required dictionary fields
+    for (const field of this.selectionCriteriaFields()) {
+      if (field.type === 'cm-formly-dictionary' && field.props?.['mandatory']) {
+        const key = field.key?.toString();
+        const entries = this.multiDictEntries[key];
+        if (!entries || entries.length === 0) return true;
+      }
+    }
+
+    return false;
+  }
+
   private buildSelectionCriteriaPayload(): { Parameters: ReporTrackReportParameter[] } {
     const parameters = this.currentParameters.map((param) => {
       const paramKey = param.OID?.toString() || param.DisplayName;
       const { PredicateValues, ...rest } = param;
 
-      // Dictionary params: pass OID and Name from selected dict terms
       if (this.resolvedDictionaryKeys.has(paramKey)) {
         const multiEntries = this.multiDictEntries[paramKey];
         if (multiEntries?.length) {
@@ -1192,7 +1235,7 @@ export class UserReportProcessComponent
           };
         }
         const dictValue = this.selectionCriteriaModel[paramKey];
-        if (!dictValue) return { ...rest };
+        if (!dictValue) return null;
         const dictValues = Array.isArray(dictValue) ? dictValue : [dictValue];
         const predicateValues: DictTerm[] = dictValues.map((v: DictTerm) => ({
           OID: v.OID ?? 0,
@@ -1202,10 +1245,10 @@ export class UserReportProcessComponent
         return { ...rest, PredicateValues: predicateValues };
       }
 
-      // Between/NotBetween: two values from _start and _end fields
       if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
         const startVal = (this.selectionCriteriaModel[`${paramKey}_start`] as string) || '';
         const endVal = (this.selectionCriteriaModel[`${paramKey}_end`] as string) || '';
+        if (!startVal && !endVal) return null;
         return {
           ...rest,
           PredicateValues: [
@@ -1215,10 +1258,9 @@ export class UserReportProcessComponent
         };
       }
 
-      // Select fields (InList/NotInList with original PredicateValues options)
       if ((param.Operator === 'InList' || param.Operator === 'NotInList') && PredicateValues?.length) {
         const selectValue = this.selectionCriteriaModel[paramKey];
-        if (!selectValue) return { ...rest };
+        if (!selectValue) return null;
         const selectedOIDs: number[] = Array.isArray(selectValue) ? selectValue : [selectValue];
         const predicateValues: DictTerm[] = selectedOIDs.map((oid) => {
           const match = PredicateValues.find((pv) => pv.OID === oid);
@@ -1227,24 +1269,22 @@ export class UserReportProcessComponent
         return { ...rest, PredicateValues: predicateValues };
       }
 
-      // Multi-text (InList/NotInList without dictionary): comma-separated values with OID 0
       if (this.parameterProcessor.isMultiTextParam(param)) {
         const entries = this.multiTextEntries[paramKey] || [];
-        if (!entries.length) return { ...rest };
+        if (!entries.length) return null;
         return {
           ...rest,
           PredicateValues: entries.map((entry) => ({ OID: 0, Name: entry })),
         };
       }
 
-      // Single text fields (EqualTo, IsLike, etc.)
       const modelValue = this.selectionCriteriaModel[paramKey];
-      if (!modelValue) return { ...rest };
+      if (!modelValue) return null;
       return {
         ...rest,
         PredicateValues: [{ OID: 0, Name: String(modelValue) }],
       };
-    });
+    }).filter(Boolean) as ReporTrackReportParameter[];
 
     return { Parameters: parameters };
   }
@@ -1267,7 +1307,7 @@ export class UserReportProcessComponent
           };
         }
         const dictValue = gItem.selectionCriteriaModel[paramKey];
-        if (!dictValue) return { ...rest };
+        if (!dictValue) return null;
         const dictValues = Array.isArray(dictValue) ? dictValue : [dictValue];
         const predicateValues: DictTerm[] = dictValues.map((v: DictTerm) => ({
           OID: v.OID ?? 0,
@@ -1280,6 +1320,7 @@ export class UserReportProcessComponent
       if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
         const startVal = (gItem.selectionCriteriaModel[`${paramKey}_start`] as string) || '';
         const endVal = (gItem.selectionCriteriaModel[`${paramKey}_end`] as string) || '';
+        if (!startVal && !endVal) return null;
         return {
           ...rest,
           PredicateValues: [
@@ -1291,7 +1332,7 @@ export class UserReportProcessComponent
 
       if ((param.Operator === 'InList' || param.Operator === 'NotInList') && PredicateValues?.length) {
         const selectValue = gItem.selectionCriteriaModel[paramKey];
-        if (!selectValue) return { ...rest };
+        if (!selectValue) return null;
         const selectedOIDs: number[] = Array.isArray(selectValue) ? selectValue : [selectValue];
         const predicateValues: DictTerm[] = selectedOIDs.map((oid) => {
           const match = PredicateValues.find((pv) => pv.OID === oid);
@@ -1302,7 +1343,7 @@ export class UserReportProcessComponent
 
       if (this.parameterProcessor.isMultiTextParam(param)) {
         const entries = gItem.multiTextEntries[paramKey] || [];
-        if (!entries.length) return { ...rest };
+        if (!entries.length) return null;
         return {
           ...rest,
           PredicateValues: entries.map((entry) => ({ OID: 0, Name: entry })),
@@ -1310,12 +1351,12 @@ export class UserReportProcessComponent
       }
 
       const modelValue = gItem.selectionCriteriaModel[paramKey];
-      if (!modelValue) return { ...rest };
+      if (!modelValue) return null;
       return {
         ...rest,
         PredicateValues: [{ OID: 0, Name: String(modelValue) }],
       };
-    });
+    }).filter(Boolean) as ReporTrackReportParameter[];
 
     return { Parameters: parameters };
   }
@@ -1464,6 +1505,49 @@ export class UserReportProcessComponent
   isDictionaryField(field: FormlyFieldConfig): boolean {
     return field.type === 'cm-formly-dictionary';
   }
+
+  isDictFieldEmpty(field: FormlyFieldConfig, entries?: Record<string, DictTerm[]>): boolean {
+    if (!field.props?.['mandatory']) return false;
+    const key = field.key?.toString();
+    const dict = entries || this.multiDictEntries;
+    return !dict[key] || dict[key].length === 0;
+  }
+
+  isDateField(field: FormlyFieldConfig): boolean {
+    return field.type === 'cm-formly-date';
+  }
+
+  isDateRangeField(field: FormlyFieldConfig): boolean {
+    return field.fieldGroup?.some(f => f.type === 'cm-formly-date') || false;
+  }
+
+  getDateFieldLabel(field: FormlyFieldConfig): string {
+    let label = '';
+    if (field.type === 'cm-formly-date') {
+      label = (field.props?.label || field.templateOptions?.label || '') as string;
+    } else if (field.fieldGroup) {
+      const labelField = field.fieldGroup.find(f => f.template);
+      if (labelField?.template) {
+        const match = labelField.template.match(/>([^<]+)</);
+        label = match?.[1]?.trim() || '';
+      }
+    }
+    return label.replace(/\s+is\s+(Between|NotBetween|EqualTo|NotEqualTo|GreaterThan|NotGreaterThan|LessThan|NotLessThan|IsLike|IsNotLike|InList|NotInList)$/i, '');
+  }
+
+  isDateFieldEmpty(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
+    const m = model || this.selectionCriteriaModel;
+    if (field.type === 'cm-formly-date') {
+      const key = field.key?.toString();
+      return !m[key];
+    }
+    if (field.fieldGroup) {
+      return field.fieldGroup
+        .filter(f => f.type === 'cm-formly-date')
+        .some(f => !m[f.key?.toString()]);
+    }
+    return false;
+    }
 
   addDictEntryFromField(field: FormlyFieldConfig): void {
     const fieldKey = field.key.toString();
