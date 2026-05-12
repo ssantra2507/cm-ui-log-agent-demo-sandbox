@@ -368,24 +368,6 @@
                 </dx-chart>
                 }
 
-                <!-- Show More Legends Button -->
-                <!-- @if (showMoreLegendsButton() && includeLegendToggle) {
-                <div class="show-more-legends-wrapper">
-                  <sympl-tertiary-button
-                    icon="si-layers"
-                    text="More..."
-                    (click)="openEditLegendsModal()"
-                  ></sympl-tertiary-button>
-                </div>
-                } -->
-
-                <!-- Show More Legends Button -->
-                @if (showMoreLegendsButton() && includeLegendToggle) {
-                <div class="show-more-legends-wrapper">
-                  <sympl-tertiary-button text="More..." (click)="openEditLegendsModal()"></sympl-tertiary-button>
-                </div>
-                }
-
                 <!--Pie Charts (pie and doughnut)-->
                 @if (isPieChart) {
                 <dx-pie-chart

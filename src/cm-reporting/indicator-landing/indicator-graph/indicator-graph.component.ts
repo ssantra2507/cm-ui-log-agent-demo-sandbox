@@ -167,16 +167,16 @@ export class IndicatorGraphComponent implements OnInit, OnChanges {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     const oids: number[] = e.filter((item) => item?.SmarTrackRules?.OID).map((item) => item.SmarTrackRules.OID);
     const selectAllCtrl = this.graphForm.get('selectAllFacilitiesCheckBox');
+
     if (!oids.length && !this.disableAllFacilityCheck) {
-      selectAllCtrl?.setValue(false, { emitEvent: false });
-      this.selectAllToggle.emit({ checked: false, tab: 'GraphTab' });
+      // Just enable the control, don't change its value
       selectAllCtrl?.enable({ emitEvent: false });
       return;
     }
 
     if (this.disableAllFacilityCheck && !oids.length) {
-      this.selectAllToggle.emit({ checked: false, tab: 'GraphTab' });
-      selectAllCtrl?.setValue(false, { emitEvent: false });
+      // Don't change checkbox state, just notification for empty indicators
+      return;
     }
 
     const indicatorOIDs = oids.map((oid) => this.indicatorProfileService.getIndicatorIsEmpHealthWorkCompRule(oid));
@@ -190,20 +190,18 @@ export class IndicatorGraphComponent implements OnInit, OnChanges {
             selectAllCtrl?.setValue(true, { emitEvent: false });
             this.selectAllToggle.emit({ checked: true, tab: 'GraphTab' });
           }
-
-          if (!allIndicatorsEmpHelath) {
-            selectAllCtrl?.setValue(false, { emitEvent: false });
-            this.selectAllToggle.emit({ checked: false, tab: 'GraphTab' });
-          }
+          // Don't uncheck if not all EmpHealth - preserve user's choice
         } else {
           if (allIndicatorsEmpHelath) {
+            // EmpHealth indicators require all facilities - override user choice
             selectAllCtrl?.setValue(true, { emitEvent: false });
             this.selectAllToggle.emit({ checked: true, tab: 'GraphTab' });
             selectAllCtrl?.disable({ emitEvent: false });
           }
 
           if (!allIndicatorsEmpHelath) {
-            // Only reset if it was auto-set (disabled) by a previous EmpHealth check
+            // Re-enable checkbox if it was disabled by EmpHealth
+            // Only uncheck if it was auto-set by previous EmpHealth selection
             if (selectAllCtrl?.disabled) {
               selectAllCtrl?.setValue(false, { emitEvent: false });
               this.selectAllToggle.emit({ checked: false, tab: 'GraphTab' });
