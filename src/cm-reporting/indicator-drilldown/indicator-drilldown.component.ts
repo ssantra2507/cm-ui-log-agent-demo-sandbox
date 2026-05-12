@@ -345,10 +345,7 @@ export class IndicatorDrilldownComponent
 
   onOpenNonPatient(nonPatient: SmarTrackCompileNonPatient): void {
     const modules = this.availableModulesCache();
-    if (modules.length === 0) {
-      this.toastService.genericToast('No module configured', '', 'warning');
-      return;
-    }
+    if (modules.length === 0) return;
 
     const { func } = modules[0];
     this.navigateToModule(func, 0, 0, nonPatient.ModuleLFN || 0, nonPatient.Name || '');
