@@ -83,7 +83,7 @@
         <ng-template pTemplate="header">
           <tr>
             @for (col of encounterColumns(); track col.field) {
-            <th [pSortableColumn]="col.field" [style.width.px]="col.width">
+            <th [pSortableColumn]="col.field" [style.width.px]="col.header === 'Type' ? (col.width || 0) + 30 : col.width">
               {{ col.header }}
               <i class="si-sm float-end"
                 [ngClass]="{
@@ -132,12 +132,12 @@
     @if (activeTab() === 'nonPatient') {
     <div class="drilldown-grid-wrapper">
       <p-table [value]="nonPatients()" [customSort]="true" (sortFunction)="onCustomSort($event)"
-        [resizableColumns]="true" [columnResizeMode]="'expand'" responsiveLayout="scroll"
+       responsiveLayout="scroll" [columnResizeMode]="'fit'" [resizableColumns]="true"
         class="color-table drilldown-grid">
         <ng-template pTemplate="header">
           <tr>
             @for (col of nonPatientColumns(); track col.field) {
-            <th [pSortableColumn]="col.field" [style.width.px]="col.width">
+            <th [pSortableColumn]="col.field" [style.width.px]="col.header === 'Type' ? (col.width || 0) + 30 : col.width">
               {{ col.header }}
               <i class="si-sm float-end"
                 [ngClass]="{
