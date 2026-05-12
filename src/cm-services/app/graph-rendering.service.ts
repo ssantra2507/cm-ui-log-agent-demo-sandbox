@@ -42,6 +42,35 @@ export class GraphRenderingService {
     return items;
   }
 
+  /**
+   * Extract all series from chart including duplicates
+   * Used specifically for legends modal to show all series entries
+   * @param chartInstance - DevExtreme chart instance
+   * @returns Array of all series with name and color (includes duplicates)
+   */
+  extractAllSeriesForLegends(chartInstance: DxChart): { name: string; color: string }[] {
+    const allSeriesItems: { name: string; color: string }[] = [];
+
+    if (!chartInstance) {
+      return allSeriesItems;
+    }
+
+    try {
+      const allSeries = chartInstance.getAllSeries();
+
+      allSeries.forEach((series: { name?: string; getColor: () => string }) => {
+        const seriesName = series.name || '';
+        const seriesColor = series.getColor();
+
+        allSeriesItems.push({ name: seriesName, color: seriesColor });
+      });
+    } catch (error) {
+      console.warn('Could not extract all series from chart:', error);
+    }
+
+    return allSeriesItems;
+  }
+
   mapChartType(key: string): string {
     switch (key) {
       case 'Area':
