@@ -58,6 +58,7 @@ export class IndicatorGraphComponent implements OnInit, OnChanges {
   @Output() selectAllToggle = new EventEmitter<{
     checked: boolean;
     tab: 'GraphTab';
+    enablefacility?: boolean;
   }>();
 
   @Input() rowResetTrigger?: Observable<void>;
@@ -120,6 +121,7 @@ export class IndicatorGraphComponent implements OnInit, OnChanges {
     this.selectAllToggle.emit({
       checked: !!target?.checked,
       tab: 'GraphTab',
+      enablefacility: true,
     });
   }
 

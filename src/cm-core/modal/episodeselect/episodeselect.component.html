@@ -45,6 +45,7 @@
         text="Add"
         icon="si-plus"
         [hidden]="isInquiryMode || isQualityReviewMode"
+        [disabled]="hideAddButton"
         (click)="newEpisode()"
       ></sympl-secondary-button>
     </div>

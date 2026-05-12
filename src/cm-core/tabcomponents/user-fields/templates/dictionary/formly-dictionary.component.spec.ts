@@ -1,17 +1,31 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { FormlyDictionaryComponent } from './formly-dictionary.component';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { FormlyModule } from '@ngx-formly/core';
+import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { Subject } from 'rxjs';
+import { DictTerm } from 'projects/cm-midas-api';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
 
 describe('FormlyDictionaryComponent', () => {
   let component: FormlyDictionaryComponent;
   let fixture: ComponentFixture<FormlyDictionaryComponent>;
+  let modalServiceMock: jasmine.SpyObj<BsModalService>;
+  let onHideSubject: Subject<unknown>;
 
   beforeEach(async () => {
+    onHideSubject = new Subject();
+    modalServiceMock = jasmine.createSpyObj('BsModalService', ['show']);
+    (modalServiceMock as any).onHide = onHideSubject.asObservable();
+
     await TestBed.configureTestingModule({
       declarations: [FormlyDictionaryComponent],
       imports: [FormlyModule.forRoot()],
+      providers: [
+        { provide: BsModalService, useValue: modalServiceMock },
+      ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
@@ -83,7 +97,6 @@ describe('FormlyDictionaryComponent', () => {
     it('should pass dictionary from props to cm-dictionary', () => {
       fixture.detectChanges();
       const el = fixture.nativeElement.querySelector('cm-dictionary');
-      // With NO_ERRORS_SCHEMA, attribute bindings aren't reflected - verify element exists
       expect(el).toBeTruthy();
     });
 
@@ -119,7 +132,6 @@ describe('FormlyDictionaryComponent', () => {
     });
 
     it('should show description when to.description is truthy and props.description is falsy', () => {
-      // In formly, `to` is an alias for props/templateOptions - set via props directly
       component.field.props = { label: 'Test', dictionary: 'Facilities', description: 'Description text' };
       fixture.detectChanges();
       const small = fixture.nativeElement.querySelector('small.form-text');
@@ -144,38 +156,30 @@ describe('FormlyDictionaryComponent', () => {
     });
   });
 
-  // ── INHERITED BEHAVIOR (FormlyBaseComponent) ──────────────────────────────
+  // ── isMultiSelect GETTER ──────────────────────────────────────────────────
 
-  describe('Inherited behavior', () => {
-    it('should return fieldID from field.key', () => {
-      expect(component.fieldID).toBe('testDict');
+  describe('isMultiSelect', () => {
+    it('should return false when props.multiple is falsy', () => {
+      component.field.props = { label: 'Test', dictionary: 'Facilities' };
+      component.field.templateOptions = { label: 'Test', dictionary: 'Facilities' };
+      expect(component.isMultiSelect).toBeFalse();
     });
 
-    it('should return empty string when field.key is undefined', () => {
-      component.field = { ...component.field, key: undefined } as any;
-      expect(component.fieldID).toBe('');
+    it('should return true when props.multiple is true', () => {
+      component.field.props = { label: 'Test', dictionary: 'Facilities', multiple: true };
+      component.field.templateOptions = { label: 'Test', dictionary: 'Facilities' };
+      expect(component.isMultiSelect).toBeTrue();
     });
 
-    it('should return fieldData from field.data', () => {
-      expect(component.fieldData).toEqual(jasmine.objectContaining({ fieldID: 'testDict' }));
+    it('should return true when props.multiple is truthy (any truthy value)', () => {
+      component.field.props = { label: 'Test', dictionary: 'Facilities', multiple: 1 } as any;
+      expect(component.isMultiSelect).toBeTruthy();
     });
 
-    it('should call fieldData.onChange when onChange is triggered', () => {
-      const onChangeSpy = jasmine.createSpy('onChange');
-      component.field.data = { ...component.field.data, onChange: onChangeSpy };
-      component.onChange();
-      expect(onChangeSpy).toHaveBeenCalledWith('testDict');
-    });
-
-    it('should not throw when onChange is called without fieldData.onChange', () => {
-      component.field.data = { ...component.field.data, onChange: undefined };
-      expect(() => component.onChange()).not.toThrow();
-    });
-
-    it('should unsubscribe subSink on destroy', () => {
-      const unsubSpy = spyOn(component['subSink'], 'unsubscribe');
-      component.ngOnDestroy();
-      expect(unsubSpy).toHaveBeenCalled();
+    it('should return false when both are undefined', () => {
+      component.field.props = { label: 'Test', dictionary: 'Facilities' };
+      component.field.templateOptions = { label: 'Test', dictionary: 'Facilities' };
+      expect(component.isMultiSelect).toBeFalse();
     });
   });
 
@@ -251,6 +255,219 @@ describe('FormlyDictionaryComponent', () => {
         expect(addValidatorsSpy).not.toHaveBeenCalled();
         done();
       });
+    });
+
+    it('should NOT call overrideDictionarySearch when isMultiSelect is false', () => {
+      component.field.props = { label: 'Test', dictionary: 'Facilities' };
+      component.dictControl = { openDictionarySearch: jasmine.createSpy() } as any;
+      const originalFn = component.dictControl.openDictionarySearch;
+      component.ngAfterViewInit();
+      expect(component.dictControl.openDictionarySearch).toBe(originalFn);
+    });
+
+    it('should call overrideDictionarySearch when isMultiSelect is true', () => {
+      component.field.props = { label: 'Test', dictionary: 'Facilities', multiple: true };
+      component.dictControl = { openDictionarySearch: jasmine.createSpy() } as any;
+      const originalFn = component.dictControl.openDictionarySearch;
+      component.ngAfterViewInit();
+      expect(component.dictControl.openDictionarySearch).not.toBe(originalFn);
+    });
+  });
+
+  // ── overrideDictionarySearch / openMultiSelectLookup ───────────────────────
+
+  describe('Multi-select lookup', () => {
+    beforeEach(() => {
+      component.field.props = { label: 'Test Dict', dictionary: 'Facilities', multiple: true };
+      component.field.templateOptions = { label: 'Test Dict', dictionary: 'Facilities', multiple: true };
+      component.dictControl = { openDictionarySearch: jasmine.createSpy() } as any;
+    });
+
+    it('should override dictControl.openDictionarySearch when isMultiSelect is true', () => {
+      component.ngAfterViewInit();
+      expect(component.dictControl.openDictionarySearch).not.toBe(jasmine.createSpy());
+    });
+
+    it('should open modal with selectionMode multiple when overridden search is called', () => {
+      const mockModalRef = { content: { selectedData: [] } } as BsModalRef;
+      modalServiceMock.show.and.returnValue(mockModalRef);
+      component['bsModalRef'] = mockModalRef;
+
+      component.ngAfterViewInit();
+      component.dictControl.openDictionarySearch(null, null, 'test seed');
+
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect(callArgs[0]).toBe(DictLookupComponent);
+      expect((callArgs[1].initialState as any).selectionMode).toBe('multiple');
+    });
+
+    it('should pass seed value to modal options', () => {
+      const mockModalRef = { content: { selectedData: [] } } as BsModalRef;
+      modalServiceMock.show.and.returnValue(mockModalRef);
+
+      component.ngAfterViewInit();
+      component.dictControl.openDictionarySearch(null, null, 'my seed');
+
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect((callArgs[1].initialState as any).seedValue).toBe('my seed');
+    });
+
+    it('should pass null seedValue when seed is undefined', () => {
+      const mockModalRef = { content: { selectedData: [] } } as BsModalRef;
+      modalServiceMock.show.and.returnValue(mockModalRef);
+
+      component.ngAfterViewInit();
+      component.dictControl.openDictionarySearch();
+
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect((callArgs[1].initialState as any).seedValue).toBeNull();
+    });
+
+    it('should pass dictionary from props to modal', () => {
+      const mockModalRef = { content: { selectedData: [] } } as BsModalRef;
+      modalServiceMock.show.and.returnValue(mockModalRef);
+
+      component.ngAfterViewInit();
+      component.dictControl.openDictionarySearch();
+
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect((callArgs[1].initialState as any).dictionary).toBeTruthy();
+    });
+
+    it('should pass fieldLabelText from props.label', () => {
+      const mockModalRef = { content: { selectedData: [] } } as BsModalRef;
+      modalServiceMock.show.and.returnValue(mockModalRef);
+
+      component.ngAfterViewInit();
+      component.dictControl.openDictionarySearch();
+
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect((callArgs[1].initialState as any).fieldLabelText).toBe('Test Dict');
+    });
+
+    it('should set formControl value for each selected item on modal hide', () => {
+      const selectedItems: DictTerm[] = [
+        { OID: 1, Name: 'Item 1', Code: 'I1' },
+        { OID: 2, Name: 'Item 2', Code: 'I2' },
+      ];
+      const mockModalRef = { content: { selectedData: selectedItems } } as BsModalRef;
+      modalServiceMock.show.and.returnValue(mockModalRef);
+
+      component.ngAfterViewInit();
+      component.dictControl.openDictionarySearch();
+
+      const setValueSpy = spyOn(component.formControl, 'setValue');
+      onHideSubject.next(undefined);
+
+      expect(setValueSpy).toHaveBeenCalledTimes(2);
+      expect(setValueSpy).toHaveBeenCalledWith({ OID: 1, Name: 'Item 1', Code: 'I1' });
+      expect(setValueSpy).toHaveBeenCalledWith({ OID: 2, Name: 'Item 2', Code: 'I2' });
+    });
+
+    it('should not set formControl value when selectedData is empty', () => {
+      const mockModalRef = { content: { selectedData: [] } } as BsModalRef;
+      modalServiceMock.show.and.returnValue(mockModalRef);
+
+      component.ngAfterViewInit();
+      component.dictControl.openDictionarySearch();
+
+      const setValueSpy = spyOn(component.formControl, 'setValue');
+      onHideSubject.next(undefined);
+
+      expect(setValueSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not set formControl value when selectedData is null', () => {
+      const mockModalRef = { content: { selectedData: null } } as BsModalRef;
+      modalServiceMock.show.and.returnValue(mockModalRef);
+
+      component.ngAfterViewInit();
+      component.dictControl.openDictionarySearch();
+
+      const setValueSpy = spyOn(component.formControl, 'setValue');
+      onHideSubject.next(undefined);
+
+      expect(setValueSpy).not.toHaveBeenCalled();
+    });
+
+    it('should unsubscribe from onHide after modal closes', () => {
+      const selectedItems: DictTerm[] = [{ OID: 1, Name: 'Item 1', Code: 'I1' }];
+      const mockModalRef = { content: { selectedData: selectedItems } } as BsModalRef;
+      modalServiceMock.show.and.returnValue(mockModalRef);
+
+      component.ngAfterViewInit();
+      component.dictControl.openDictionarySearch();
+
+      const setValueSpy = spyOn(component.formControl, 'setValue');
+      onHideSubject.next(undefined);
+      expect(setValueSpy).toHaveBeenCalledTimes(1);
+
+      // Second emission should not trigger setValue again
+      setValueSpy.calls.reset();
+      onHideSubject.next(undefined);
+      expect(setValueSpy).not.toHaveBeenCalled();
+    });
+
+    it('should resolve dictionary from field props', () => {
+      component.field.props = { label: 'Test', dictionary: 'Statuses', multiple: true };
+      component.field.templateOptions = { label: 'Test', dictionary: 'Statuses', multiple: true };
+      const mockModalRef = { content: { selectedData: [] } } as BsModalRef;
+      modalServiceMock.show.and.returnValue(mockModalRef);
+
+      component.ngAfterViewInit();
+      component.dictControl.openDictionarySearch();
+
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect((callArgs[1].initialState as any).dictionary).toBeTruthy();
+    });
+
+    it('should resolve fieldLabelText from field props label', () => {
+      component.field.props = { label: 'Custom Label', dictionary: 'Facilities', multiple: true };
+      component.field.templateOptions = { label: 'Custom Label', dictionary: 'Facilities', multiple: true };
+      const mockModalRef = { content: { selectedData: [] } } as BsModalRef;
+      modalServiceMock.show.and.returnValue(mockModalRef);
+
+      component.ngAfterViewInit();
+      component.dictControl.openDictionarySearch();
+
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect((callArgs[1].initialState as any).fieldLabelText).toBe('Custom Label');
+    });
+  });
+
+  // ── INHERITED BEHAVIOR (FormlyBaseComponent) ──────────────────────────────
+
+  describe('Inherited behavior', () => {
+    it('should return fieldID from field.key', () => {
+      expect(component.fieldID).toBe('testDict');
+    });
+
+    it('should return empty string when field.key is undefined', () => {
+      component.field = { ...component.field, key: undefined } as any;
+      expect(component.fieldID).toBe('');
+    });
+
+    it('should return fieldData from field.data', () => {
+      expect(component.fieldData).toEqual(jasmine.objectContaining({ fieldID: 'testDict' }));
+    });
+
+    it('should call fieldData.onChange when onChange is triggered', () => {
+      const onChangeSpy = jasmine.createSpy('onChange');
+      component.field.data = { ...component.field.data, onChange: onChangeSpy };
+      component.onChange();
+      expect(onChangeSpy).toHaveBeenCalledWith('testDict');
+    });
+
+    it('should not throw when onChange is called without fieldData.onChange', () => {
+      component.field.data = { ...component.field.data, onChange: undefined };
+      expect(() => component.onChange()).not.toThrow();
+    });
+
+    it('should unsubscribe subSink on destroy', () => {
+      const unsubSpy = spyOn(component['subSink'], 'unsubscribe');
+      component.ngOnDestroy();
+      expect(unsubSpy).toHaveBeenCalled();
     });
   });
 

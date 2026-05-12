@@ -35,6 +35,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { HelpService } from 'src/cm-help/service/help.service';
 
 /** Extended form data with UI state for session storage only */
 interface CrossTabStorageData extends CrossTabFormData {
@@ -127,7 +128,8 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     private modalService: BsModalService,
     private indicatorProfileApi: IndicatorProfileServiceAPI,
     private spinner: NgxSpinnerService,
-    private toastService: ToastNotificationService
+    private toastService: ToastNotificationService,
+    private helpService: HelpService
   ) {
     this.initializeForm();
   }
@@ -174,6 +176,11 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       this.modalSubscription.unsubscribe();
     }
     this.subSink.unsubscribe();
+  }
+
+  public loadHelpDocument(helpPageDetails:string): void {
+    const helpPageName = (helpPageDetails === 'Crosstab graph') || (helpPageDetails ===  'Crosstab variables') ? 'Re-graphing_by_Crosstab_variables' : 'Re-graphing_by_Provider';
+    this.helpService?.loadHelpDocument(helpPageName);
   }
 
   /**

@@ -263,7 +263,7 @@ describe('ParameterProcessorService', () => {
         { OID: 1, DisplayName: 'Encounter...Patient Name', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['label']).toBe('Encounter Patient Name');
+      expect(result[0].props!['label']).toBe('Encounter Patient Name is EqualTo');
     });
 
     it('should collapse multiple spaces after removing "..."', () => {
@@ -271,7 +271,7 @@ describe('ParameterProcessorService', () => {
         { OID: 1, DisplayName: 'Field...  Name', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['label']).toBe('Field Name');
+      expect(result[0].props!['label']).toBe('Field Name is EqualTo');
     });
 
     it('should trim whitespace from label', () => {
@@ -279,7 +279,7 @@ describe('ParameterProcessorService', () => {
         { OID: 1, DisplayName: '  Field Name  ', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['label']).toBe('Field Name');
+      expect(result[0].props!['label']).toBe('Field Name is EqualTo');
     });
 
     it('should handle undefined DisplayName gracefully', () => {
@@ -308,7 +308,7 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       expect(result[0].fieldGroup).toBeDefined();
-      expect(result[0].fieldGroup!.length).toBe(2);
+      expect(result[0].fieldGroup!.length).toBe(3);
       expect(result[0].fieldGroupClassName).toBe('row');
     });
 
@@ -318,7 +318,18 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       expect(result[0].fieldGroup).toBeDefined();
-      expect(result[0].fieldGroup!.length).toBe(2);
+      expect(result[0].fieldGroup!.length).toBe(3);
+    });
+
+    it('should render group label as template field', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'Home ZIP', Operator: 'NotBetween', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      const group = result[0].fieldGroup!;
+      expect(group[0].template).toContain('Home ZIP is NotBetween');
+      expect(group[0].template).toContain('mb-0');
+      expect(group[0].className).toBe('col-12');
     });
 
     it('should use OID-based keys for start and end fields', () => {
@@ -327,8 +338,8 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       const group = result[0].fieldGroup!;
-      expect(group[0].key).toBe('99_start');
-      expect(group[1].key).toBe('99_end');
+      expect(group[1].key).toBe('99_start');
+      expect(group[2].key).toBe('99_end');
     });
 
     it('should use DisplayName-based keys when OID is undefined', () => {
@@ -337,8 +348,8 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       const group = result[0].fieldGroup!;
-      expect(group[0].key).toBe('DateRange_start');
-      expect(group[1].key).toBe('DateRange_end');
+      expect(group[1].key).toBe('DateRange_start');
+      expect(group[2].key).toBe('DateRange_end');
     });
 
     it('should set correct type and className on range sub-fields', () => {
@@ -347,10 +358,10 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       const group = result[0].fieldGroup!;
-      expect(group[0].type).toBe('cm-formly-text');
-      expect(group[0].className).toBe('col-md-6');
       expect(group[1].type).toBe('cm-formly-text');
       expect(group[1].className).toBe('col-md-6');
+      expect(group[2].type).toBe('cm-formly-text');
+      expect(group[2].className).toBe('col-md-6');
     });
 
     it('should set Start/End labels on range sub-fields', () => {
@@ -359,10 +370,10 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       const group = result[0].fieldGroup!;
-      expect(group[0].props!['label']).toBe('R - Start');
-      expect(group[1].props!['label']).toBe('R - End');
-      expect(group[0].templateOptions!['label']).toBe('R - Start');
-      expect(group[1].templateOptions!['label']).toBe('R - End');
+      expect(group[1].props!['label']).toBe('Start');
+      expect(group[2].props!['label']).toBe('End');
+      expect(group[1].templateOptions!['label']).toBe('Start');
+      expect(group[2].templateOptions!['label']).toBe('End');
     });
 
     it('should propagate Mandatory to range sub-fields', () => {
@@ -371,8 +382,8 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       const group = result[0].fieldGroup!;
-      expect(group[0].props!['required']).toBeTrue();
       expect(group[1].props!['required']).toBeTrue();
+      expect(group[2].props!['required']).toBeTrue();
     });
 
     it('should propagate PromptForValues disabled state to range sub-fields', () => {
@@ -381,8 +392,8 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       const group = result[0].fieldGroup!;
-      expect(group[0].props!['disabled']).toBeTrue();
       expect(group[1].props!['disabled']).toBeTrue();
+      expect(group[2].props!['disabled']).toBeTrue();
     });
 
     it('should set data properties on range sub-fields', () => {
@@ -390,7 +401,7 @@ describe('ParameterProcessorService', () => {
         { OID: 7, DisplayName: 'R', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      const startField = result[0].fieldGroup![0] as any;
+      const startField = result[0].fieldGroup![1] as any;
       expect(startField.data).toEqual({
         fieldID: '7_start',
         inGrid: false,
@@ -407,8 +418,8 @@ describe('ParameterProcessorService', () => {
       ];
       const result = resolveSync(service.processParameters(params));
       const group = result[0].fieldGroup!;
-      expect(group[0].wrappers).toEqual(['form-field']);
       expect(group[1].wrappers).toEqual(['form-field']);
+      expect(group[2].wrappers).toEqual(['form-field']);
     });
 
     it('should set parent className to "col-12 d-block"', () => {
@@ -419,14 +430,15 @@ describe('ParameterProcessorService', () => {
       expect(result[0].className).toBe('col-12 d-block');
     });
 
-    it('should clean "..." from DisplayName in range labels', () => {
+    it('should clean "..." from DisplayName in group label', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 1, DisplayName: 'Patient...Date', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
       const group = result[0].fieldGroup!;
-      expect(group[0].props!['label']).toBe('Patient Date - Start');
-      expect(group[1].props!['label']).toBe('Patient Date - End');
+      expect(group[0].template).toContain('Patient Date is Between');
+      expect(group[1].props!['label']).toBe('Start');
+      expect(group[2].props!['label']).toBe('End');
     });
   });
 
@@ -463,8 +475,17 @@ describe('ParameterProcessorService', () => {
       expect(result[0].wrappers).toEqual(['form-field']);
     });
 
-    it('should set className to "col-12 mb-3 d-block"', () => {
+    it('should set className to "col-12 mb-3 d-block dict-required" for Facility dictionary', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].className).toBe('col-12 mb-3 d-block dict-required');
+    });
+
+    it('should set className to "col-12 mb-3 d-block" for non-Facility dictionary', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Status_98' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 10, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];
@@ -488,7 +509,7 @@ describe('ParameterProcessorService', () => {
         { OID: 10, DisplayName: 'Encounter... Patient Name', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['label']).toBe('Encounter Patient Name');
+      expect(result[0].props!['label']).toBe('Encounter Patient Name is InList');
     });
 
     it('should set multiple true for InList dictionary fields', () => {
@@ -515,6 +536,66 @@ describe('ParameterProcessorService', () => {
       const result = resolveSync(service.processParameters(params));
       expect(result[0].templateOptions!['dictionary']).toBe('Facility');
       expect(result[0].templateOptions!['multiple']).toBeTrue();
+    });
+
+    it('should set required to false and mandatory to true for Facility dictionary', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'Facility', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: true, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['required']).toBeFalse();
+      expect(result[0].props!['mandatory']).toBeTrue();
+      expect(result[0].templateOptions!['required']).toBeFalse();
+      expect(result[0].templateOptions!['mandatory']).toBeTrue();
+    });
+
+    it('should set mandatory to false for non-Facility dictionary', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Status_98' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'Status', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: true, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['required']).toBeFalse();
+      expect(result[0].props!['mandatory']).toBeFalse();
+    });
+
+    it('should set mandatory to true when DataSourceFields contains CSQL.FACILITY.CODE', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Status_98' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'Fac', Operator: 'InList', DataSourceFields: ['CSQL.Facility.Code', 'CSQL.Table.Field'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['mandatory']).toBeTrue();
+      expect(result[0].className).toBe('col-12 mb-3 d-block dict-required');
+    });
+
+    it('should set mandatory to true when resolvedDictionary is "Facilities"', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facilities' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'Fac', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['mandatory']).toBeTrue();
+    });
+
+    it('should be case-insensitive for CSQL.FACILITY.CODE check', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Status_98' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'Fac', Operator: 'InList', DataSourceFields: ['csql.facility.code', 'CSQL.Other'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['mandatory']).toBeTrue();
+    });
+
+    it('should not set mandatory when DataSourceFields do not contain CSQL.FACILITY.CODE', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Status_98' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'Other', Operator: 'InList', DataSourceFields: ['CSQL.Table.OtherField', 'CSQL.Other'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['mandatory']).toBeFalse();
+      expect(result[0].className).toBe('col-12 mb-3 d-block');
     });
   });
 
@@ -670,13 +751,13 @@ describe('ParameterProcessorService', () => {
       expect(result[0].data!['fieldID']).toBe('');
     });
 
-    it('should preserve label from props', () => {
+    it('should preserve label from props with operator suffix', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 43, DisplayName: 'My Multi Field', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: true, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['label']).toBe('My Multi Field');
+      expect(result[0].props!['label']).toBe('My Multi Field is InList');
     });
 
     it('should preserve required from props when Mandatory is true', () => {
@@ -783,7 +864,7 @@ describe('ParameterProcessorService', () => {
       expect(result[0].fieldGroup).toBeDefined();
     });
 
-    it('should prioritize PredicateValues over DataSourceFields for InList', () => {
+    it('should prioritize dictionary over select when DataSourceFields > 1 and dictionary resolves', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
       const params: ReporTrackReportParameter[] = [
         {
@@ -794,7 +875,7 @@ describe('ParameterProcessorService', () => {
         },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].type).toBe('cm-formly-select');
+      expect(result[0].type).toBe('cm-formly-dictionary');
     });
 
     it('should fall through to text input for InList without DataSourceFields or PredicateValues', () => {
@@ -838,6 +919,7 @@ describe('ParameterProcessorService', () => {
       const result = resolveSync(service.processParameters(params));
       expect(result[0].data!['fieldType']).toBe('MultiText');
     });
+
   });
 
   // ── isDictionaryParam ──────────────────────────────────────────────
@@ -852,20 +934,49 @@ describe('ParameterProcessorService', () => {
       expect(mockReporTrackService.reporTrackDataSourceFieldGet).toHaveBeenCalled();
     });
 
-    it('should NOT identify InList with PredicateValues as dictionary (isDictionaryParam false)', () => {
+    it('should still call API for InList with PredicateValues and DataSourceFields > 1', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
       const params: ReporTrackReportParameter[] = [
-        { OID: 1, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], PredicateValues: [{ OID: 1 }], Mandatory: false, PromptForValues: true },
+        { OID: 1, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], PredicateValues: [{ OID: 1, Name: 'A' }], Mandatory: false, PromptForValues: true },
       ];
       resolveSync(service.processParameters(params));
-      expect(mockReporTrackService.reporTrackDataSourceFieldGet).not.toHaveBeenCalled();
+      expect(mockReporTrackService.reporTrackDataSourceFieldGet).toHaveBeenCalled();
     });
 
-    it('should NOT identify EqualTo as dictionary even with DataSourceFields', () => {
+    it('should render as dictionary when InList has PredicateValues AND resolved dictionary', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], PredicateValues: [{ OID: 1, Name: 'A' }], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].type).toBe('cm-formly-dictionary');
+    });
+
+    it('should identify EqualTo with DataSourceFields > 1 as dictionary candidate', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 1, DisplayName: 'D', Operator: 'EqualTo', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];
       resolveSync(service.processParameters(params));
-      expect(mockReporTrackService.reporTrackDataSourceFieldGet).not.toHaveBeenCalled();
+      expect(mockReporTrackService.reporTrackDataSourceFieldGet).toHaveBeenCalled();
+    });
+
+    it('should build dictionary field for EqualTo when DataSourceFields > 1 and dictionary resolves', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'D', Operator: 'EqualTo', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].type).toBe('cm-formly-dictionary');
+    });
+
+    it('should fall through to text input for EqualTo when dictionary does not resolve', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'D', Operator: 'EqualTo', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].type).toBe('cm-formly-text');
     });
 
     it('should NOT identify InList with single DataSourceField as dictionary', () => {
@@ -893,20 +1004,28 @@ describe('ParameterProcessorService', () => {
       expect(mockReporTrackService.reporTrackDataSourceFieldGet).toHaveBeenCalled();
     });
 
-    it('should return true when called directly with InList, multiple DataSourceFields, no PredicateValues', () => {
+    it('should return true when called directly with multiple DataSourceFields', () => {
       expect(service.isDictionaryParam({ Operator: 'InList', DataSourceFields: ['A', 'B'] } as any)).toBeTrue();
     });
 
-    it('should return false when called directly with PredicateValues present', () => {
-      expect(service.isDictionaryParam({ Operator: 'InList', DataSourceFields: ['A', 'B'], PredicateValues: [{ OID: 1 }] } as any)).toBeFalse();
+    it('should return true when called directly with PredicateValues present (dictionary resolution still attempted)', () => {
+      expect(service.isDictionaryParam({ Operator: 'InList', DataSourceFields: ['A', 'B'], PredicateValues: [{ OID: 1 }] } as any)).toBeTrue();
     });
 
     it('should return false when called directly with single DataSourceField', () => {
       expect(service.isDictionaryParam({ Operator: 'InList', DataSourceFields: ['A'] } as any)).toBeFalse();
     });
 
-    it('should return false when called directly with EqualTo operator', () => {
-      expect(service.isDictionaryParam({ Operator: 'EqualTo', DataSourceFields: ['A', 'B'] } as any)).toBeFalse();
+    it('should return true when called directly with EqualTo operator and multiple DataSourceFields', () => {
+      expect(service.isDictionaryParam({ Operator: 'EqualTo', DataSourceFields: ['A', 'B'] } as any)).toBeTrue();
+    });
+
+    it('should return false when DataSourceFields is undefined', () => {
+      expect(service.isDictionaryParam({ Operator: 'EqualTo' } as any)).toBeFalse();
+    });
+
+    it('should return false when DataSourceFields is empty', () => {
+      expect(service.isDictionaryParam({ Operator: 'EqualTo', DataSourceFields: [] } as any)).toBeFalse();
     });
   });
 
@@ -936,10 +1055,21 @@ describe('ParameterProcessorService', () => {
         { OID: 1, DisplayName: 'MT', Operator: 'InList', DataSourceFields: ['A', 'B'], PredicateValues: [{ OID: 1 }], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].type).toBe('cm-formly-select');
+      expect(result[0].type).not.toBe('cm-formly-text');
+      expect(result[0].data?.['fieldType']).not.toBe('MultiText');
     });
 
-    it('should NOT identify EqualTo as multi-text even with DataSourceFields', () => {
+    it('should NOT identify EqualTo as multi-text even with DataSourceFields (resolves to dictionary)', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'MT', Operator: 'EqualTo', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].type).toBe('cm-formly-dictionary');
+    });
+
+    it('should NOT identify EqualTo as multi-text when dictionary does not resolve', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 1, DisplayName: 'MT', Operator: 'EqualTo', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];

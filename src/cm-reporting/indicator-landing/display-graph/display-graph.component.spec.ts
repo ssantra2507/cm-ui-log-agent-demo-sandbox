@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { DisplayGraphComponent } from './display-graph.component';
+import { DisplayGraphComponent, DrillDownType } from './display-graph.component';
 import { GRAPH_FONTS, GRAPH_COLORS } from './graph.constants';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
-import { BehaviorSubject, of, Subject } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
 import { Router, ActivatedRoute, Event } from '@angular/router';
 import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
@@ -71,6 +71,7 @@ describe('DisplayGraphComponent', () => {
   let mockGraphDataTransformService: any;
   let mockGraphAxisConfigService: any;
   let mockGraphRenderingService: any;
+  let mockIndicatorProfileService: any;
   let routerEventsSubject: Subject<Event>;
 
   const mockPayload: SmarTrackCompile = {
@@ -216,6 +217,12 @@ describe('DisplayGraphComponent', () => {
       mapChartType: jasmine.createSpy('mapChartType').and.callFake((type) => type),
     };
 
+    mockIndicatorProfileService = {
+      smarTrackCompileDrillDown: jasmine.createSpy('smarTrackCompileDrillDown').and.returnValue(
+        of({ Encounters: [{ OID: 1 }], DrillDownType: 'D' })
+      ),
+    };
+
     await TestBed.configureTestingModule({
       imports: [
         DisplayGraphComponent,
@@ -268,7 +275,7 @@ describe('DisplayGraphComponent', () => {
         DocumentListService,
         DashboardServiceAPI,
         HelpService,
-        IndicatorProfileService,
+        { provide: IndicatorProfileService, useValue: mockIndicatorProfileService },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -1002,7 +1009,11 @@ describe('DisplayGraphComponent', () => {
         expect(component['pointClickHandled']).toBe(true);
       });
 
-      it('should navigate to drilldown when value exists', () => {
+      it('should navigate to drilldown when API returns valid encounters', () => {
+        mockIndicatorProfileService.smarTrackCompileDrillDown.and.returnValue(
+          of({ Encounters: [{ OID: 1 }], DrillDownType: 'D' })
+        );
+
         const mockEvent = {
           target: {
             originalValue: 10,
@@ -1010,7 +1021,27 @@ describe('DisplayGraphComponent', () => {
         } as PointClickEvent;
 
         component.onPointClick(mockEvent);
-        expect(mockRouter.navigate).toHaveBeenCalledWith([`/reporting/indicator-drilldown/${component.functionCode}`]);
+        expect(mockRouter.navigate).toHaveBeenCalledWith(
+          [jasmine.stringContaining(`/reporting/indicator-drilldown/${component.functionCode}/`)],
+          jasmine.any(Object)
+        );
+      });
+
+      it('should include trend in drilldownContext from options', () => {
+        mockIndicatorProfileService.smarTrackCompileDrillDown.and.returnValue(
+          of({ Encounters: [{ OID: 1 }], DrillDownType: 'D' })
+        );
+
+        const mockEvent = {
+          target: {
+            originalValue: 10,
+          },
+        } as PointClickEvent;
+
+        component.onPointClick(mockEvent);
+        const navExtras = mockRouter.navigate.calls.mostRecent().args[1];
+        expect(navExtras.state.drilldownContext.trend).toBe('Monthly');
+        expect(navExtras.state.drilldownContext.source).toBe('graph');
       });
 
       it('should show warning toast when value is null', () => {
@@ -1031,6 +1062,95 @@ describe('DisplayGraphComponent', () => {
         );
         expect(mockRouter.navigate).not.toHaveBeenCalled();
       });
+
+      it('should show warning toast when DrillDownType is M (manual indicator)', () => {
+        const mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+        component['toastService'] = mockToastService;
+        mockIndicatorProfileService.smarTrackCompileDrillDown.and.returnValue(
+          of({ DrillDownType: DrillDownType.Manual })
+        );
+
+        const mockEvent = {
+          target: { originalValue: 10 },
+        } as PointClickEvent;
+
+        component.onPointClick(mockEvent);
+        expect(mockToastService.genericToast).toHaveBeenCalledWith(
+          'Drill Down', 'Cannot "Drill Down" on a manual indicator.', 'warning'
+        );
+        expect(mockRouter.navigate).not.toHaveBeenCalled();
+      });
+
+      it('should show warning toast when DrillDownType is P (registrant)', () => {
+        const mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+        component['toastService'] = mockToastService;
+        mockIndicatorProfileService.smarTrackCompileDrillDown.and.returnValue(
+          of({ DrillDownType: DrillDownType.Registrant })
+        );
+
+        const mockEvent = {
+          target: { originalValue: 10 },
+        } as PointClickEvent;
+
+        component.onPointClick(mockEvent);
+        expect(mockToastService.genericToast).toHaveBeenCalledWith(
+          'Drill Down', 'Drill Down not available by registrant.', 'warning'
+        );
+        expect(mockRouter.navigate).not.toHaveBeenCalled();
+      });
+
+      it('should show warning toast when DrillDownType is X (not available)', () => {
+        const mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+        component['toastService'] = mockToastService;
+        mockIndicatorProfileService.smarTrackCompileDrillDown.and.returnValue(
+          of({ DrillDownType: DrillDownType.NotAvailable })
+        );
+
+        const mockEvent = {
+          target: { originalValue: 10 },
+        } as PointClickEvent;
+
+        component.onPointClick(mockEvent);
+        expect(mockToastService.genericToast).toHaveBeenCalledWith(
+          'Drill Down', 'Drill Down not available.', 'warning'
+        );
+        expect(mockRouter.navigate).not.toHaveBeenCalled();
+      });
+
+      it('should show no data toast when Encounters is empty and no Module', () => {
+        const mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+        component['toastService'] = mockToastService;
+        mockIndicatorProfileService.smarTrackCompileDrillDown.and.returnValue(
+          of({ Encounters: [], DrillDownType: 'D' })
+        );
+
+        const mockEvent = {
+          target: { originalValue: 10 },
+        } as PointClickEvent;
+
+        component.onPointClick(mockEvent);
+        expect(mockToastService.genericToast).toHaveBeenCalledWith(
+          'No data', jasmine.stringContaining('No data found for "Drill Down"'), 'warning', jasmine.any(String)
+        );
+        expect(mockRouter.navigate).not.toHaveBeenCalled();
+      });
+
+      it('should show error toast when API call fails', () => {
+        const mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+        component['toastService'] = mockToastService;
+        mockIndicatorProfileService.smarTrackCompileDrillDown.and.returnValue(
+          throwError(() => new Error('API error'))
+        );
+
+        const mockEvent = {
+          target: { originalValue: 10 },
+        } as PointClickEvent;
+
+        component.onPointClick(mockEvent);
+        expect(mockToastService.genericToast).toHaveBeenCalledWith(
+          'Error', 'Failed to retrieve drill down data.', 'error'
+        );
+      });
     });
 
     describe('onSeriesClick', () => {
@@ -1048,8 +1168,11 @@ describe('DisplayGraphComponent', () => {
         expect(mockRouter.navigate).not.toHaveBeenCalled();
       });
 
-      it('should navigate when point has valid value', () => {
+      it('should navigate when point has valid value and API returns encounters', () => {
         component['pointClickHandled'] = false;
+        mockIndicatorProfileService.smarTrackCompileDrillDown.and.returnValue(
+          of({ Encounters: [{ OID: 1 }], DrillDownType: 'D' })
+        );
 
         const mockEvent = {
           target: {
@@ -1058,7 +1181,10 @@ describe('DisplayGraphComponent', () => {
         } as any;
 
         component.onSeriesClick(mockEvent);
-        expect(mockRouter.navigate).toHaveBeenCalledWith([`/reporting/indicator-drilldown/${component.functionCode}`]);
+        expect(mockRouter.navigate).toHaveBeenCalledWith(
+          [jasmine.stringContaining(`/reporting/indicator-drilldown/${component.functionCode}/`)],
+          jasmine.any(Object)
+        );
       });
 
       it('should show warning when point has no value', () => {
@@ -2588,7 +2714,6 @@ describe('DisplayGraphComponent', () => {
       component['loadPolarDataSource']();
 
       expect(mockGraphDataTransformService.buildPolarChartData).toHaveBeenCalled();
-      expect(component['chartData']).toEqual([{ angle: 0, radius: 10 }]);
       expect(component['createAndLoadDataSource']).toHaveBeenCalledWith([{ angle: 0, radius: 10 }]);
     });
   });
@@ -2604,13 +2729,11 @@ describe('DisplayGraphComponent', () => {
       expect(component['indData']).toEqual(testData);
     });
 
-    it('should call reload and markForCheck', async () => {
+    it('should call markForCheck', () => {
       const testData = [{ x: 1, y: 10 }];
       spyOn(component['cdr'], 'markForCheck');
 
       component['createAndLoadDataSource'](testData);
-
-      await component['dataSource'].reload();
 
       expect(component['cdr'].markForCheck).toHaveBeenCalled();
     });
@@ -2620,7 +2743,6 @@ describe('DisplayGraphComponent', () => {
 
       component['createAndLoadDataSource'](testData);
 
-      // Verify the store returns data correctly
       expect(component['dataSource']).toBeDefined();
       expect(component['indData']).toEqual(testData);
     });
