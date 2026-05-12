@@ -449,6 +449,21 @@ export class UserReportProcessComponent
             this.resolvedDictionaryKeys = new Set(
               fields.filter((f) => f.type === 'cm-formly-dictionary').map((f) => f.key as string)
             );
+            fields
+              .filter((f) => f.type === 'cm-formly-dictionary')
+              .forEach((f) => {
+                if (f.props?.multiple || f.templateOptions?.multiple) {
+                  f.hooks = {
+                    onInit: (field) => {
+                      field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+                        if (val?.OID || val?.Name) {
+                          this.addDictEntryFromField(field);
+                        }
+                      });
+                    },
+                  };
+                }
+              });
             this.addSelectionCriteriaControls();
           },
         });
@@ -1192,7 +1207,7 @@ export class UserReportProcessComponent
 
     // Check required dictionary fields
     for (const field of this.selectionCriteriaFields()) {
-      if (field.type === 'cm-formly-dictionary' && field.props?.['mandatory']) {
+      if (field.type === 'cm-formly-dictionary' && field.props?.mandatory) {
         const key = field.key?.toString();
         const entries = this.multiDictEntries[key];
         if (!entries || entries.length === 0) return true;
@@ -1374,6 +1389,21 @@ export class UserReportProcessComponent
           this.resolvedDictionaryKeys = new Set(
             fields.filter((f) => f.type === 'cm-formly-dictionary').map((f) => f.key as string)
           );
+          fields
+            .filter((f) => f.type === 'cm-formly-dictionary')
+            .forEach((f) => {
+              if (f.props?.multiple || f.templateOptions?.multiple) {
+                f.hooks = {
+                  onInit: (field) => {
+                    field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+                      if (val?.OID || val?.Name) {
+                        this.addDictEntryFromField(field);
+                      }
+                    });
+                  },
+                };
+              }
+            });
           this.addSelectionCriteriaControls();
         },
         error: (error) => {
@@ -1414,7 +1444,7 @@ export class UserReportProcessComponent
     const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
 
     const addControl = (field: FormlyFieldConfig) => {
-      if (field.key && !this.isMultiSelectDictField(field)) {
+      if (field.key) {
         const isRequired = field.props?.required || field.templateOptions?.required;
         criteriaGroup.addControl(field.key.toString(), new FormControl(null, isRequired ? [Validators.required] : []));
       }
@@ -1442,13 +1472,6 @@ export class UserReportProcessComponent
     Object.keys(criteriaGroup.controls).forEach((key) => {
       if (!baseControls.includes(key as keyof ReportCriteriaForm)) {
         criteriaGroup.removeControl(key);
-      }
-    });
-
-    // Clean up cm-dictionarymultr form arrays registered on the top-level form
-    Object.keys(this.userReportForm.controls).forEach((key) => {
-      if (key !== 'ReportCreteria') {
-        delete (this.userReportForm.controls as Record<string, unknown>)[key];
       }
     });
   }
@@ -1483,26 +1506,8 @@ export class UserReportProcessComponent
     return field.type === 'cm-formly-dictionary';
   }
 
-  isMultiSelectDictField(field: FormlyFieldConfig): boolean {
-    return field.type === 'cm-formly-dictionary' && (field.props?.multiple || field.templateOptions?.multiple);
-  }
-
-  isSingleSelectDictField(field: FormlyFieldConfig): boolean {
-    return field.type === 'cm-formly-dictionary' && !field.props?.multiple && !field.templateOptions?.multiple;
-  }
-
-  dictMultrTemplate = { DictTerm: { OID: 0, Name: '', Code: '' }, DictTermName: '' };
-
-  onMultiDictChanged(fieldKey: string, value: unknown[]): void {
-    const entries: DictTerm[] = value
-      .filter((v: { DictTerm?: DictTerm }) => v?.DictTerm?.OID)
-      .map((v: { DictTerm: DictTerm }) => v.DictTerm);
-    this.multiDictEntries[fieldKey] = entries;
-    this.selectionCriteriaModel[fieldKey] = entries;
-  }
-
   isDictFieldEmpty(field: FormlyFieldConfig, entries?: Record<string, DictTerm[]>): boolean {
-    if (!field.props?.['mandatory']) return false;
+    if (!field.props?.mandatory) return false;
     const key = field.key?.toString();
     const dict = entries || this.multiDictEntries;
     return !dict[key] || dict[key].length === 0;
