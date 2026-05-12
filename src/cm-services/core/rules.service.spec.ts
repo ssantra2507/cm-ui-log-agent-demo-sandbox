@@ -2624,8 +2624,8 @@ describe('RulesService', () => {
       expect(service.context.theForm.get('CompTotal').value).toBe('');
     });
 
-    it('should use AppVarOID DisplayValue when ComputedField has AppVarOID', () => {
-      service.context.appVarData[888] = { data: { DisplayValue: '10' }, rules: [] };
+    it('should use AppVarOID LogicalValue when ComputedField has AppVarOID', () => {
+      service.context.appVarData[888] = { data: { LogicalValue: '10', DisplayValue: 'Option 10' }, rules: [] };
       const action: any = {
         ComputedFields: [{ AppVarOID: 888, Weight: 1 }],
         FieldIDs: ['CompTotal'],
@@ -2633,7 +2633,50 @@ describe('RulesService', () => {
       service['computeComputed'](action, 0);
       expect(service.context.theForm.get('CompTotal').value).toBe('10');
     });
+       
+    it('should fallback to DisplayValue when LogicalValue is empty', () => {
+      service.context.appVarData[889] = { data: { LogicalValue: '', DisplayValue: '15' }, rules: [] };
+      const action: any = {
+        ComputedFields: [{ AppVarOID: 889, Weight: 1 }],
+        FieldIDs: ['CompTotal'],
+      };
+      service['computeComputed'](action, 0);
+      expect(service.context.theForm.get('CompTotal').value).toBe('15');
+    });
 
+    it('should use coded value from categoricalFields for categorical FieldID', () => {
+      const BaseFieldTypes = require('projects/cm-midas-api/model/baseFieldTypes').BaseFieldTypes;
+      service.context.theForm.addControl('Cat1', new UntypedFormControl('Option 2'));
+      service.context.theModel.fieldType.set('Cat1', BaseFieldTypes.Categorical);
+      service.context.theModel.categoricalFields.set('Cat1', { label: 'Category 1', value: '2' });
+
+      const action: any = {
+        ComputedFields: [{ FieldID: 'Cat1', Weight: 1 }],
+        FieldIDs: ['CompTotal'],
+      };
+      service['computeComputed'](action, 0);
+
+      expect(service.context.theForm.get('CompTotal').value).toBe('2');
+    });
+
+    it('should handle "0" values correctly (not treat as missing)', () => {
+      const BaseFieldTypes = require('projects/cm-midas-api/model/baseFieldTypes').BaseFieldTypes;
+      service.context.theForm.addControl('Cat1', new UntypedFormControl('Option 0'));
+      service.context.theForm.addControl('Cat2', new UntypedFormControl('Option 1'));
+      service.context.theModel.fieldType.set('Cat1', BaseFieldTypes.Categorical);
+      service.context.theModel.fieldType.set('Cat2', BaseFieldTypes.Categorical);
+      service.context.theModel.categoricalFields.set('Cat1', { label: 'Category 1', value: '0' });
+      service.context.theModel.categoricalFields.set('Cat2', { label: 'Category 2', value: '1' });
+
+      const action: any = {
+        ComputedFields: [{ FieldID: 'Cat1', Weight: 1 }, { FieldID: 'Cat2', Weight: 1 }],
+        FieldIDs: ['CompTotal'],
+      };
+      service['computeComputed'](action, 0);
+      // Should calculate 0 + 1 = 1, not skip the "0" value
+      expect(service.context.theForm.get('CompTotal').value).toBe('1');
+    });
+    
     it('should do nothing when ComputedFields is empty', () => {
       const action: any = { ComputedFields: [], FieldIDs: ['CompTotal'] };
       service['computeComputed'](action, 0);
@@ -2684,6 +2727,17 @@ describe('RulesService', () => {
 
     it('should return the number string from "42"', () => {
       expect(service['getNumberFrom']('42')).toBe('42');
+    });
+    it('should extract decimal numbers like "100.5"', () => {
+      expect(service['getNumberFrom']('100.5')).toBe('100.5');
+    });
+
+    it('should extract decimal from mixed string "Weight: 58.5 lbs"', () => {
+      expect(service['getNumberFrom']('Weight: 58.5 lbs')).toBe('58.5');
+    });
+
+    it('should handle negative numbers', () => {
+      expect(service['getNumberFrom']('-42.5')).toBe('-42.5');
     });
   });
 
