@@ -1,4 +1,4 @@
-import { Component, inject, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, inject, ViewChild } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -22,7 +22,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
     }
   `
 })
-export class FormlyDictionaryComponent extends FormlyBaseComponent {
+export class FormlyDictionaryComponent extends FormlyBaseComponent implements AfterViewInit {
   @ViewChild('dictControl') dictControl: DictionaryComponent;
 
   private modalService = inject(BsModalService);
@@ -30,7 +30,7 @@ export class FormlyDictionaryComponent extends FormlyBaseComponent {
   private dictionaryList = DictionaryEnum;
 
   get isMultiSelect(): boolean {
-    return this.props?.multiple || this.to?.multiple || false;
+    return !!(this.props?.multiple || this.to?.multiple);
   }
 
   ngAfterViewInit(): void {

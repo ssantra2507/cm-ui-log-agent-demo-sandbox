@@ -148,7 +148,7 @@ export class ParameterProcessorService {
       fieldID: param.OID?.toString() || param.DisplayName || '',
       inGrid: false,
       fieldType: 'DateField',
-      fieldWidth: '150px',
+      fieldWidth: '100%',
       field: null,
       model: null,
     };
