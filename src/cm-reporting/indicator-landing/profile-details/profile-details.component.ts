@@ -1117,6 +1117,7 @@ export class ProfileDetailsComponent
       selectedDropdownOID: this.selectedDropdownOID(),
       sortField: this.sortField(),
       sortOrder: this.sortOrder(),
+      showNotes: this.showNotes(),
     };
   }
 
@@ -1131,10 +1132,10 @@ export class ProfileDetailsComponent
     if (!storedData) return;
     if (storedData.viewContext) {
       this.viewContext.set(storedData.viewContext);
-      this.profileComment.set(storedData.viewContext.profileComment || '');
-      if (storedData.viewContext.profileComment) {
-        this.showNotes.set(true);
-      }
+      this.profileComment.set(storedData.viewContext.profileComment ?? '');
+    }
+    if (storedData.showNotes != null) {
+      this.showNotes.set(storedData.showNotes);
     }
     if (storedData.selectedDropdownOID) {
       this.selectedDropdownOID.set(storedData.selectedDropdownOID);

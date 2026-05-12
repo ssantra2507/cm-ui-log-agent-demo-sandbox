@@ -102,4 +102,5 @@ export interface ProfileDetailsStorageEntity extends PillEntity {
   selectedDropdownOID?: number;
   sortField?: string;
   sortOrder?: number;
+  showNotes?: boolean;
 }
