@@ -201,7 +201,6 @@ export class DisplayGraphComponent
   private restoredChartType?: string;
   private pendingSpinnerHide = false;
   private fiscalYearStartMonth: number = 7;
-  private seriesColorMap: Map<string, string> = new Map();
 
   private static readonly EMPTY_TITLE: AxisTitleData = {
     text: '',
@@ -914,18 +913,6 @@ export class DisplayGraphComponent
   /**
    * Extract legend items directly from the rendered chart.
    */
-  private extractColorsFromChart(): void {
-    const chartInstance = this.chart?.instance;
-    this.seriesColorMap = this.graphRenderingService.extractColorsFromChart(chartInstance);
-  }
-
-  /**
-   * Build legend items array from the extracted series colors
-   * @returns Array of legend items with names and colors from the chart
-   */
-  private buildLegendItems(): { name: string; color: string }[] {
-    return this.graphRenderingService.buildLegendItems(this.seriesColorMap);
-  }
 
   onPointClick(e: PointClickEvent): void {
     this.pointClickHandled = true;
@@ -1171,7 +1158,6 @@ export class DisplayGraphComponent
       this.pendingSpinnerHide = false;
       this.spinner.hide();
     }
-    this.extractColorsFromChart();
     this.cdr.detectChanges();
     this.axisConfigService.applyAxisTextDecoration(this.elementRef, this.valueAxisData, this.timeLineAxisData);
 
@@ -1210,10 +1196,11 @@ export class DisplayGraphComponent
   }
 
   openEditLegendsModal(): void {
-    this.extractColorsFromChart();
     this.closeAllDropdowns();
 
-    const legendItems = this.buildLegendItems();
+    // Get ALL series including duplicates for legends modal
+    const chartInstance = this.chart?.instance;
+    const legendItems = this.graphRenderingService.extractAllSeriesForLegends(chartInstance);
     this.editLegendsModal.setLegendItems(legendItems);
     this.editLegendsModal.open();
   }
@@ -1638,10 +1625,10 @@ export class DisplayGraphComponent
     this.chartPalette = paletteName;
 
     setTimeout(() => {
-      this.extractColorsFromChart();
-
       if (this.editLegendsModal) {
-        const legendItems = this.buildLegendItems();
+        // Get ALL series including duplicates for legends modal
+        const chartInstance = this.chart?.instance;
+        const legendItems = this.graphRenderingService.extractAllSeriesForLegends(chartInstance);
         this.editLegendsModal.setLegendItems(legendItems);
       }
     }, 10);

@@ -135,10 +135,17 @@ describe('IndicatorDrilldownComponent', () => {
       editFunctions: [MidasFunctions.CME, MidasFunctions.DC],
     },
     hasFunctionOrWorklistFunctionSecurity: jasmine.createSpy('hasFunctionOrWorklistFunctionSecurity').and.returnValue(true),
+    getUser: jasmine.createSpy('getUser').and.returnValue({ OID: 999, Name: 'Test User' }),
   };
 
   const coreServiceMock = {
     userHasSecurityForEncounter: jasmine.createSpy('userHasSecurityForEncounter').and.returnValue(of({})),
+    getEpisodes: jasmine.createSpy('getEpisodes').and.returnValue(of({
+      FunctionCode: MidasFunctions.CI,
+      PatientOID: 456,
+      EncounterOID: 123,
+      Episodes: [],
+    })),
   };
 
   const lockingServiceMock = {
@@ -667,26 +674,157 @@ describe('IndicatorDrilldownComponent', () => {
   });
 
   describe('handleEpisodeSelection', () => {
-    it('should navigate to module with episode OID 0', () => {
-      const cmFunction: CMFunction = {
+    const cmFunction: CMFunction = {
+      FunctionCode: MidasFunctions.CI,
+    } as CMFunction;
+
+    it('should fetch episodes and show modal when episodes exist', () => {
+      const episodeResults = {
         FunctionCode: MidasFunctions.CI,
-      } as CMFunction;
-      (component as any).navigation = {
-        navigate: jasmine.createSpy('navigate'),
+        PatientOID: 456,
+        EncounterOID: 123,
+        Episodes: [
+          { OID: 111, Fields: ['Episode 1'] },
+          { OID: 222, Fields: ['Episode 2'] },
+        ],
       };
+      coreServiceMock.getEpisodes.and.returnValue(of(episodeResults));
+      spyOn<any>(component, 'openEpisodeSelection');
+
       (component as any).handleEpisodeSelection(cmFunction, 456, 123);
-      expect((component as any).navigation.navigate).toHaveBeenCalledWith(
+
+      expect(coreServiceMock.getEpisodes).toHaveBeenCalledWith(
         MidasFunctions.CI,
-        456,
         123,
+        456,
+        999,
         0,
-        '',
-        null,
-        null,
-        {},
-        0
+        false,
+        {}
+      );
+      expect((component as any).openEpisodeSelection).toHaveBeenCalledWith(
+        episodeResults,
+        cmFunction,
+        456,
+        123
       );
     });
+
+    it('should navigate with episodeOID 0 when no episodes exist', () => {
+      const episodeResults = {
+        FunctionCode: MidasFunctions.CI,
+        Episodes: [],
+      };
+      coreServiceMock.getEpisodes.and.returnValue(of(episodeResults));
+      spyOn<any>(component, 'navigateToModule');
+
+      (component as any).handleEpisodeSelection(cmFunction, 456, 123);
+
+      expect((component as any).navigateToModule).toHaveBeenCalledWith(cmFunction, 456, 123, 0);
+    });
+
+    it('should show error toast when episode fetch fails', () => {
+      coreServiceMock.getEpisodes.and.returnValue(throwError(() => new Error('API error')));
+
+      (component as any).handleEpisodeSelection(cmFunction, 456, 123);
+
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+        'Failed to fetch episodes',
+        '',
+        'error'
+      );
+    });
+  });
+
+  describe('openEpisodeSelection', () => {
+    const cmFunction: CMFunction = {
+      FunctionCode: MidasFunctions.CI,
+    } as CMFunction;
+
+    const episodeResult = {
+      FunctionCode: MidasFunctions.CI,
+      PatientOID: 456,
+      EncounterOID: 123,
+      Episodes: [
+        { OID: 111, Fields: ['Episode 1'] },
+        { OID: 222, Fields: ['Episode 2'] },
+      ],
+    };
+
+    let modalServiceMock: jasmine.SpyObj<BsModalService>;
+
+    beforeEach(() => {
+      modalServiceMock = TestBed.inject(BsModalService) as jasmine.SpyObj<BsModalService>;
+      modalServiceMock.show.calls.reset();
+    });
+
+    it('should show episode selection modal with correct configuration', () => {
+      const modalRef = {
+        content: { formResult: null },
+      };
+      modalServiceMock.show.and.returnValue(modalRef as any);
+      modalServiceMock.onHidden = of(null) as any;
+
+      (component as any).openEpisodeSelection(episodeResult, cmFunction, 456, 123);
+
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      const callArgs = modalServiceMock.show.calls.mostRecent().args;
+      expect((callArgs[1].initialState as any).episoderesult).toEqual(episodeResult);
+    });
+
+    it('should navigate with selected episode OID when user selects episode', fakeAsync(() => {
+      const modalRef = {
+        content: { formResult: { OID: 111 } },
+      };
+      const onHiddenSubject = new Subject();
+      modalServiceMock.show.and.returnValue(modalRef as any);
+      modalServiceMock.onHidden = onHiddenSubject as any;
+      spyOn<any>(component, 'navigateToModule');
+
+      (component as any).openEpisodeSelection(episodeResult, cmFunction, 456, 123);
+
+      onHiddenSubject.next(null);
+      onHiddenSubject.complete();
+      tick();
+
+      expect((component as any).navigateToModule).toHaveBeenCalledWith(cmFunction, 456, 123, 111);
+    }));
+
+    it('should navigate with episodeOID 0 when user clicks NEW button', fakeAsync(() => {
+      const modalRef = {
+        content: { formResult: 'NEW' },
+      };
+      const onHiddenSubject = new Subject();
+      modalServiceMock.show.and.returnValue(modalRef as any);
+      modalServiceMock.onHidden = onHiddenSubject as any;
+      spyOn<any>(component, 'navigateToModule');
+
+      (component as any).openEpisodeSelection(episodeResult, cmFunction, 456, 123);
+
+      onHiddenSubject.next(null);
+      onHiddenSubject.complete();
+      tick();
+
+      expect((component as any).navigateToModule).toHaveBeenCalledWith(cmFunction, 456, 123, 0);
+    }));
+
+    it('should not navigate when user cancels modal', fakeAsync(() => {
+      const modalRef = {
+        content: { formResult: null },
+      };
+      const onHiddenSubject = new Subject();
+      modalServiceMock.show.and.returnValue(modalRef as any);
+      modalServiceMock.onHidden = onHiddenSubject as any;
+      spyOn<any>(component, 'navigateToModule');
+
+      (component as any).openEpisodeSelection(episodeResult, cmFunction, 456, 123);
+
+      onHiddenSubject.next(null);
+      onHiddenSubject.complete();
+      tick();
+
+      expect((component as any).navigateToModule).not.toHaveBeenCalled();
+    }));
   });
 
   describe('checkDischargeOutpatient', () => {
@@ -1570,6 +1708,7 @@ describe('IndicatorDrilldownComponent', () => {
 
   describe('onOpenNonPatient', () => {
     const nonPatient = {
+      ModuleLFN: 789,
       NonPatientID: 'NP-001',
       Name: 'Test Name',
       EventDate: '01/2024',
@@ -1580,12 +1719,49 @@ describe('IndicatorDrilldownComponent', () => {
     };
 
     beforeEach(() => {
-      spyOn(console, 'log');
+      component.allowedModules.set('CI');
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        FunctionText: 'Concurrent Review Inquiry',
+      });
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'EPI',
+      });
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      fixture.detectChanges();
     });
 
-    it('should log non-patient open action', () => {
+    it('should navigate to non-patient record with episodeOID and nonpatientName', () => {
+      spyOn<any>(component, 'navigateToModule');
       (component as any).onOpenNonPatient(nonPatient);
-      expect(console.log).toHaveBeenCalledWith('Open non-patient:', nonPatient);
+      expect((component as any).navigateToModule).toHaveBeenCalledWith(
+        jasmine.objectContaining({ FunctionCode: MidasFunctions.CI }),
+        0,
+        0,
+        789,
+        'Test Name'
+      );
+    });
+
+    it('should show warning when no module is configured', () => {
+      component.allowedModules.set('');
+      fixture.detectChanges();
+      (component as any).onOpenNonPatient(nonPatient);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('No module configured', '', 'warning');
+    });
+
+    it('should handle missing ModuleLFN', () => {
+      spyOn<any>(component, 'navigateToModule');
+      const nonPatientNoModule = { ...nonPatient, ModuleLFN: undefined };
+      (component as any).onOpenNonPatient(nonPatientNoModule);
+      expect((component as any).navigateToModule).toHaveBeenCalledWith(
+        jasmine.objectContaining({ FunctionCode: MidasFunctions.CI }),
+        0,
+        0,
+        0,
+        'Test Name'
+      );
     });
   });
 });
