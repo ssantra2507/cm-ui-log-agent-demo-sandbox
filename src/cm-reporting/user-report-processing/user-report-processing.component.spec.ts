@@ -322,6 +322,10 @@ describe('UserReportProcessComponent', () => {
     it('should initialize selectionCriteriaModel as empty object', () => {
       expect(component.selectionCriteriaModel).toEqual({});
     });
+
+    it('should initialize compileAttempted signal to false', () => {
+      expect(component.compileAttempted()).toBeFalse();
+    });
   });
 
   // ── ngOnInit ────────────────────────────────────────────────────────────────
@@ -1538,6 +1542,12 @@ describe('UserReportProcessComponent', () => {
       component['cleanUpForm']();
       expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(component.footerItemIndex, '');
     });
+
+    it('should reset compileAttempted signal to false', () => {
+      component.compileAttempted.set(true);
+      component['cleanUpForm']();
+      expect(component.compileAttempted()).toBeFalse();
+    });
   });
 
   // ── onOutputChange ───────────────────────────────────────────────────────────
@@ -1715,6 +1725,27 @@ describe('UserReportProcessComponent', () => {
       component['midasUser'] = { SessionID: '123', Name: 'Test User', OID: 1 } as any;
       component['currentParameters'] = [];
     }
+
+    it('should set compileAttempted to true', () => {
+      component.compileReport();
+      expect(component.compileAttempted()).toBeTrue();
+    });
+
+    it('should call ErrorToast and markAllAsTouched when report is not selected', () => {
+      spyOn(component.userReportForm, 'markAllAsTouched');
+      component.compileReport();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
+      expect(component.userReportForm.markAllAsTouched).toHaveBeenCalled();
+    });
+
+    it('should call ErrorToast and markAllAsTouched when output is not selected', () => {
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      controls.report.setValue('RPT001');
+      spyOn(component.userReportForm, 'markAllAsTouched');
+      component.compileReport();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
+      expect(component.userReportForm.markAllAsTouched).toHaveBeenCalled();
+    });
 
     it('should call ErrorToast and markAllAsTouched when form is invalid', () => {
       spyOn(component.userReportForm, 'markAllAsTouched');
@@ -2285,6 +2316,309 @@ describe('UserReportProcessComponent', () => {
     it('should return false when field has no type', () => {
       const field = { key: 'f1' } as any;
       expect(component.isDictionaryField(field)).toBeFalse();
+    });
+  });
+
+  // ── isDateField ───────────────────────────────────────────────────────────
+  describe('isDateField', () => {
+    it('should return true when field type is cm-formly-date', () => {
+      const field = { key: 'f1', type: 'cm-formly-date' } as any;
+      expect(component.isDateField(field)).toBeTrue();
+    });
+
+    it('should return false when field type is not cm-formly-date', () => {
+      const field = { key: 'f1', type: 'cm-formly-text' } as any;
+      expect(component.isDateField(field)).toBeFalse();
+    });
+
+    it('should return false when field has no type', () => {
+      const field = { key: 'f1' } as any;
+      expect(component.isDateField(field)).toBeFalse();
+    });
+  });
+
+  // ── isDateRangeField ──────────────────────────────────────────────────────
+  describe('isDateRangeField', () => {
+    it('should return true when fieldGroup contains a cm-formly-date field', () => {
+      const field = { key: 'f1', fieldGroup: [{ type: 'cm-formly-date', key: 'start' }] } as any;
+      expect(component.isDateRangeField(field)).toBeTrue();
+    });
+
+    it('should return false when fieldGroup has no date fields', () => {
+      const field = { key: 'f1', fieldGroup: [{ type: 'cm-formly-text', key: 'start' }] } as any;
+      expect(component.isDateRangeField(field)).toBeFalse();
+    });
+
+    it('should return false when fieldGroup is undefined', () => {
+      const field = { key: 'f1' } as any;
+      expect(component.isDateRangeField(field)).toBeFalse();
+    });
+
+    it('should return false when fieldGroup is empty', () => {
+      const field = { key: 'f1', fieldGroup: [] } as any;
+      expect(component.isDateRangeField(field)).toBeFalse();
+    });
+  });
+
+  // ── getDateFieldLabel ─────────────────────────────────────────────────────
+  describe('getDateFieldLabel', () => {
+    it('should return label from props for single date field', () => {
+      const field = { key: 'f1', type: 'cm-formly-date', props: { label: 'Event Date' } } as any;
+      expect(component.getDateFieldLabel(field)).toBe('Event Date');
+    });
+
+    it('should return label from templateOptions when props.label is missing', () => {
+      const field = { key: 'f1', type: 'cm-formly-date', templateOptions: { label: 'Start Date' } } as any;
+      expect(component.getDateFieldLabel(field)).toBe('Start Date');
+    });
+
+    it('should strip operator suffix from single date field label', () => {
+      const field = { key: 'f1', type: 'cm-formly-date', props: { label: 'Event Date is EqualTo' } } as any;
+      expect(component.getDateFieldLabel(field)).toBe('Event Date');
+    });
+
+    it('should extract label from fieldGroup template element', () => {
+      const field = {
+        key: 'f1',
+        fieldGroup: [
+          { template: '<label class="form-label col-12 mb-0">Event Date is Between</label>' },
+          { type: 'cm-formly-date', key: 'f1_start' },
+          { type: 'cm-formly-date', key: 'f1_end' },
+        ],
+      } as any;
+      expect(component.getDateFieldLabel(field)).toBe('Event Date');
+    });
+
+    it('should strip NotBetween operator from fieldGroup label', () => {
+      const field = {
+        key: 'f1',
+        fieldGroup: [
+          { template: '<label class="form-label col-12 mb-0">Admit Date is NotBetween</label>' },
+          { type: 'cm-formly-date', key: 'f1_start' },
+        ],
+      } as any;
+      expect(component.getDateFieldLabel(field)).toBe('Admit Date');
+    });
+
+    it('should return empty string when no label is found', () => {
+      const field = { key: 'f1', type: 'cm-formly-date' } as any;
+      expect(component.getDateFieldLabel(field)).toBe('');
+    });
+
+    it('should return empty string for fieldGroup without template', () => {
+      const field = {
+        key: 'f1',
+        fieldGroup: [{ type: 'cm-formly-date', key: 'f1_start' }],
+      } as any;
+      expect(component.getDateFieldLabel(field)).toBe('');
+    });
+  });
+
+  // ── isDateFieldEmpty ──────────────────────────────────────────────────────
+  describe('isDateFieldEmpty', () => {
+    it('should return true when single date field has no value in model', () => {
+      const field = { key: 'date1', type: 'cm-formly-date' } as any;
+      component.selectionCriteriaModel = { date1: null };
+      expect(component.isDateFieldEmpty(field)).toBeTrue();
+    });
+
+    it('should return false when single date field has a value', () => {
+      const field = { key: 'date1', type: 'cm-formly-date' } as any;
+      component.selectionCriteriaModel = { date1: '2026-01-01' };
+      expect(component.isDateFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should return true when date range start field is empty', () => {
+      const field = {
+        key: 'range1',
+        fieldGroup: [
+          { template: '<label>Range</label>' },
+          { type: 'cm-formly-date', key: 'range1_start' },
+          { type: 'cm-formly-date', key: 'range1_end' },
+        ],
+      } as any;
+      component.selectionCriteriaModel = { range1_start: null, range1_end: '2026-12-31' };
+      expect(component.isDateFieldEmpty(field)).toBeTrue();
+    });
+
+    it('should return true when date range end field is empty', () => {
+      const field = {
+        key: 'range1',
+        fieldGroup: [
+          { template: '<label>Range</label>' },
+          { type: 'cm-formly-date', key: 'range1_start' },
+          { type: 'cm-formly-date', key: 'range1_end' },
+        ],
+      } as any;
+      component.selectionCriteriaModel = { range1_start: '2026-01-01', range1_end: null };
+      expect(component.isDateFieldEmpty(field)).toBeTrue();
+    });
+
+    it('should return false when both date range fields have values', () => {
+      const field = {
+        key: 'range1',
+        fieldGroup: [
+          { template: '<label>Range</label>' },
+          { type: 'cm-formly-date', key: 'range1_start' },
+          { type: 'cm-formly-date', key: 'range1_end' },
+        ],
+      } as any;
+      component.selectionCriteriaModel = { range1_start: '2026-01-01', range1_end: '2026-12-31' };
+      expect(component.isDateFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should use provided model instead of component model', () => {
+      const field = { key: 'date1', type: 'cm-formly-date' } as any;
+      component.selectionCriteriaModel = { date1: '2026-01-01' };
+      const customModel = { date1: null };
+      expect(component.isDateFieldEmpty(field, customModel as any)).toBeTrue();
+    });
+
+    it('should return false when field is not a date type and has no fieldGroup', () => {
+      const field = { key: 'text1', type: 'cm-formly-text' } as any;
+      component.selectionCriteriaModel = {};
+      expect(component.isDateFieldEmpty(field)).toBeFalse();
+    });
+  });
+
+  // ── isDictFieldEmpty ──────────────────────────────────────────────────────
+  describe('isDictFieldEmpty', () => {
+    it('should return false when field is not mandatory', () => {
+      const field = { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: false } } as any;
+      expect(component.isDictFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should return false when field has no mandatory prop', () => {
+      const field = { key: 'dict1', type: 'cm-formly-dictionary', props: {} } as any;
+      expect(component.isDictFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should return true when mandatory field has no entries', () => {
+      const field = { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true } } as any;
+      component.multiDictEntries = {};
+      expect(component.isDictFieldEmpty(field)).toBeTrue();
+    });
+
+    it('should return true when mandatory field has empty entries array', () => {
+      const field = { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true } } as any;
+      component.multiDictEntries = { dict1: [] };
+      expect(component.isDictFieldEmpty(field)).toBeTrue();
+    });
+
+    it('should return false when mandatory field has entries', () => {
+      const field = { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true } } as any;
+      component.multiDictEntries = { dict1: [{ OID: 1, Name: 'Facility A', Code: 'FA' }] };
+      expect(component.isDictFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should use provided entries instead of component multiDictEntries', () => {
+      const field = { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true } } as any;
+      component.multiDictEntries = { dict1: [{ OID: 1, Name: 'Facility A', Code: 'FA' }] };
+      const customEntries = { dict1: [] };
+      expect(component.isDictFieldEmpty(field, customEntries as any)).toBeTrue();
+    });
+  });
+
+  // ── hasEmptyRequiredSelectionCriteria (private) ────────────────────────────
+  describe('hasEmptyRequiredSelectionCriteria (private)', () => {
+    it('should return false when no date params or mandatory dict fields exist', () => {
+      component['currentParameters'] = [];
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return true when a single date param has no value', () => {
+      component['currentParameters'] = [
+        { OID: 1, DisplayName: 'Event Date', DataType: 'Date', Operator: 'EqualTo' },
+      ] as any;
+      component.selectionCriteriaModel = { '1': null };
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return false when a single date param has a value', () => {
+      component['currentParameters'] = [
+        { OID: 1, DisplayName: 'Event Date', DataType: 'Date', Operator: 'EqualTo' },
+      ] as any;
+      component.selectionCriteriaModel = { '1': '2026-05-01' };
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return true when Between date param start is empty', () => {
+      component['currentParameters'] = [
+        { OID: 2, DisplayName: 'Date Range', DataType: 'Date', Operator: 'Between' },
+      ] as any;
+      component.selectionCriteriaModel = { '2_start': null, '2_end': '2026-12-31' };
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return true when Between date param end is empty', () => {
+      component['currentParameters'] = [
+        { OID: 2, DisplayName: 'Date Range', DataType: 'Date', Operator: 'Between' },
+      ] as any;
+      component.selectionCriteriaModel = { '2_start': '2026-01-01', '2_end': null };
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return false when both Between date fields have values', () => {
+      component['currentParameters'] = [
+        { OID: 2, DisplayName: 'Date Range', DataType: 'Date', Operator: 'Between' },
+      ] as any;
+      component.selectionCriteriaModel = { '2_start': '2026-01-01', '2_end': '2026-12-31' };
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return true when NotBetween date param has empty start', () => {
+      component['currentParameters'] = [
+        { OID: 3, DisplayName: 'Date Range', DataType: 'Date', Operator: 'NotBetween' },
+      ] as any;
+      component.selectionCriteriaModel = { '3_start': '', '3_end': '2026-12-31' };
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return true when mandatory dictionary field has no entries', () => {
+      component['currentParameters'] = [];
+      component.selectionCriteriaFields.set([
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true } } as any,
+      ]);
+      component.multiDictEntries = {};
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return true when mandatory dictionary field has empty entries array', () => {
+      component['currentParameters'] = [];
+      component.selectionCriteriaFields.set([
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true } } as any,
+      ]);
+      component.multiDictEntries = { dict1: [] };
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return false when mandatory dictionary field has entries', () => {
+      component['currentParameters'] = [];
+      component.selectionCriteriaFields.set([
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true } } as any,
+      ]);
+      component.multiDictEntries = { dict1: [{ OID: 1, Name: 'Fac', Code: 'F' }] };
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should ignore non-mandatory dictionary fields', () => {
+      component['currentParameters'] = [];
+      component.selectionCriteriaFields.set([
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: false } } as any,
+      ]);
+      component.multiDictEntries = {};
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should use DisplayName as key fallback when OID is null', () => {
+      component['currentParameters'] = [
+        { OID: null, DisplayName: 'MyDate', DataType: 'Date', Operator: 'EqualTo' },
+      ] as any;
+      component.selectionCriteriaModel = { MyDate: null };
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
     });
   });
 

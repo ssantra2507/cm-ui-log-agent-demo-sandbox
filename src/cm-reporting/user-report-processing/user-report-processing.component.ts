@@ -251,6 +251,7 @@ export class UserReportProcessComponent
 
   // Episode selection (multi-select)
   public selectedEpisodes = signal<EpisodeEntry[]>([]);
+  public compileAttempted = signal(false);
 
   // Report definition
   private currentParameters: ReporTrackReportParameter[] = [];
@@ -507,6 +508,7 @@ export class UserReportProcessComponent
     this.showCustomDelimiter.set(false);
     this.selectedEpisodes.set([]);
     this.selectedPatients = [];
+    this.compileAttempted.set(false);
 
     this.selectionCriteriaFields.set([]);
     this.selectionCriteriaModel = {};
@@ -573,6 +575,7 @@ export class UserReportProcessComponent
         filter((reportKey) => !!reportKey),
         tap(() => {
           this.clearSelectionCriteria();
+          this.compileAttempted.set(false);
           criteria.output.setValue('');
           criteria.delimiter.setValue('');
           criteria.customDelimiter.setValue('');
@@ -751,6 +754,7 @@ export class UserReportProcessComponent
 
       if (value === 'text') {
         criteria.delimiter.setValidators([Validators.required]);
+        criteria.delimiter.markAsUntouched();
       } else {
         criteria.delimiter.clearValidators();
         criteria.delimiter.setValue('');
@@ -914,13 +918,16 @@ export class UserReportProcessComponent
   }
 
   public compileReport(): void {
-    if (!this.userReportForm.valid) {
+    this.compileAttempted.set(true);
+
+    const criteria = this.userReportForm.controls.ReportCreteria.controls;
+    if (!criteria.report.value || !criteria.output.value || !this.userReportForm.valid) {
       this.toastService.ErrorToast('Please fill all required fields');
       this.userReportForm.markAllAsTouched();
       return;
     }
 
-    if (this.hasEmptyRequiredDateFields()) {
+    if (this.hasEmptyRequiredSelectionCriteria()) {
       this.toastService.ErrorToast('Please fill all required fields');
       return;
     }
@@ -970,7 +977,7 @@ export class UserReportProcessComponent
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
 
-
+      console.log('Report compile payload:', compileData);
 
       const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
       localStorage.setItem(storageKey, JSON.stringify(compileData));
@@ -1004,7 +1011,7 @@ export class UserReportProcessComponent
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
 
-
+      console.log('Document compile payload:', documentCompileData);
 
       localStorage.setItem('document-compile-data', JSON.stringify(documentCompileData));
 
@@ -1057,6 +1064,13 @@ export class UserReportProcessComponent
       ];
       const mergedCriteria = allParameters.length > 0 ? { Parameters: allParameters } : null;
 
+      console.log('Group item compile payload:', {
+        reportName: gItem.item.ReportName,
+        isDocumentType: gItem.isDocumentType,
+        recordSelection,
+        selectionCriteria: mergedCriteria,
+        selectedPatients: !recordSelection ? this.selectedPatients : null,
+      });
 
       if (gItem.isDocumentType) {
         this.compileDocumentInNewTab(
@@ -1182,7 +1196,8 @@ export class UserReportProcessComponent
     }
   }
 
-  private hasEmptyRequiredDateFields(): boolean {
+  private hasEmptyRequiredSelectionCriteria(): boolean {
+    // Check required date fields
     const dateParams = this.currentParameters.filter(p => p.DataType === 'Date');
     for (const param of dateParams) {
       const paramKey = param.OID?.toString() || param.DisplayName;
@@ -1195,6 +1210,16 @@ export class UserReportProcessComponent
         if (!val) return true;
       }
     }
+
+    // Check required dictionary fields
+    for (const field of this.selectionCriteriaFields()) {
+      if (field.type === 'cm-formly-dictionary' && field.props?.['mandatory']) {
+        const key = field.key?.toString();
+        const entries = this.multiDictEntries[key];
+        if (!entries || entries.length === 0) return true;
+      }
+    }
+
     return false;
   }
 
@@ -1486,6 +1511,49 @@ export class UserReportProcessComponent
   isDictionaryField(field: FormlyFieldConfig): boolean {
     return field.type === 'cm-formly-dictionary';
   }
+
+  isDictFieldEmpty(field: FormlyFieldConfig, entries?: Record<string, DictTerm[]>): boolean {
+    if (!field.props?.['mandatory']) return false;
+    const key = field.key?.toString();
+    const dict = entries || this.multiDictEntries;
+    return !dict[key] || dict[key].length === 0;
+  }
+
+  isDateField(field: FormlyFieldConfig): boolean {
+    return field.type === 'cm-formly-date';
+  }
+
+  isDateRangeField(field: FormlyFieldConfig): boolean {
+    return field.fieldGroup?.some(f => f.type === 'cm-formly-date') || false;
+  }
+
+  getDateFieldLabel(field: FormlyFieldConfig): string {
+    let label = '';
+    if (field.type === 'cm-formly-date') {
+      label = (field.props?.label || field.templateOptions?.label || '') as string;
+    } else if (field.fieldGroup) {
+      const labelField = field.fieldGroup.find(f => f.template);
+      if (labelField?.template) {
+        const match = labelField.template.match(/>([^<]+)</);
+        label = match?.[1]?.trim() || '';
+      }
+    }
+    return label.replace(/\s+is\s+(Between|NotBetween|EqualTo|NotEqualTo|GreaterThan|NotGreaterThan|LessThan|NotLessThan|IsLike|IsNotLike|InList|NotInList)$/i, '');
+  }
+
+  isDateFieldEmpty(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
+    const m = model || this.selectionCriteriaModel;
+    if (field.type === 'cm-formly-date') {
+      const key = field.key?.toString();
+      return !m[key];
+    }
+    if (field.fieldGroup) {
+      return field.fieldGroup
+        .filter(f => f.type === 'cm-formly-date')
+        .some(f => !m[f.key?.toString()]);
+    }
+    return false;
+    }
 
   addDictEntryFromField(field: FormlyFieldConfig): void {
     const fieldKey = field.key.toString();

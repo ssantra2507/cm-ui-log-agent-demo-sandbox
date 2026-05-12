@@ -317,24 +317,39 @@ export class ParameterProcessorService {
   ): ExtendedFormlyFieldConfig {
     config.type = 'cm-formly-dictionary';
     config.wrappers = ['form-field'];
-    config.className = 'col-12 mb-3 d-block';
 
     const label = config.props.label;
     const dictionary = resolvedDictionary || param.SpecialLookup;
+    const isMandatory = this.isMandatoryFacilityDictionary(param, resolvedDictionary);
+
+    config.className = isMandatory ? 'col-12 mb-3 d-block dict-required' : 'col-12 mb-3 d-block';
 
     config.props = {
       ...config.props,
       label,
       dictionary,
+      required: false,
+      mandatory: isMandatory,
       multiple: param.Operator === 'InList' || param.Operator === 'NotInList',
     };
     config.templateOptions = {
       ...config.templateOptions,
       label,
       dictionary,
+      required: false,
+      mandatory: isMandatory,
       multiple: param.Operator === 'InList' || param.Operator === 'NotInList',
     };
+
     return config;
+  }
+
+  private isMandatoryFacilityDictionary(param: ReporTrackReportParameter, resolvedDictionary?: string): boolean {
+    if (resolvedDictionary === 'Facilities' || resolvedDictionary === 'Facility' || resolvedDictionary === DictionaryEnum.Facilities) {
+      return true;
+    }
+    const facilityFields = param.DataSourceFields || [];
+    return facilityFields.some(f => f?.toUpperCase() === 'CSQL.FACILITY.CODE');
   }
 
   private buildSelectField(
