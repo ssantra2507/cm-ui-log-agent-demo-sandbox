@@ -1207,7 +1207,7 @@ export class UserReportProcessComponent
 
     // Check required dictionary fields
     for (const field of this.selectionCriteriaFields()) {
-      if (field.type === 'cm-formly-dictionary' && field.props?.['mandatory']) {
+      if (field.type === 'cm-formly-dictionary' && field.props?.mandatory) {
         const key = field.key?.toString();
         const entries = this.multiDictEntries[key];
         if (!entries || entries.length === 0) return true;
@@ -1507,7 +1507,7 @@ export class UserReportProcessComponent
   }
 
   isDictFieldEmpty(field: FormlyFieldConfig, entries?: Record<string, DictTerm[]>): boolean {
-    if (!field.props?.['mandatory']) return false;
+    if (!field.props?.mandatory) return false;
     const key = field.key?.toString();
     const dict = entries || this.multiDictEntries;
     return !dict[key] || dict[key].length === 0;
