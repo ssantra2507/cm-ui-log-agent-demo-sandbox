@@ -240,6 +240,7 @@
                   [palette]="chartPalette"
                   [margin]="chartMargin"
                   [valueAxis]="valueAxisConfig"
+                  [customizePoint]="customizePoint"
                   (onDrawn)="onChartDrawn()"
                   (onPointClick)="onPointClick($event)"
                   (onSeriesClick)="onSeriesClick($event)"
@@ -250,7 +251,7 @@
                     argumentField="label"
                     name="Indicators"
                     [ignoreEmptyPoints]="false"
-                    [minBarSize]="2"
+                    [minBarSize]="chartType === 'stackedBar' ? 0 : 2"
                   ></dxo-common-series-settings>
 
                   <dxi-value-axis
@@ -449,8 +450,8 @@
                   (onPointClick)="onPointClick($event)"
                 >
                   <dxo-loading-indicator [enabled]="false"></dxo-loading-indicator>
-                  @if (shouldAggregate) {
-                  <!-- Aggregated mode: one series per indicator (sum of all facilities) -->
+                  @if (shouldAggregate || hasMixedFacilityData) {
+                  <!-- Aggregated mode: one series per indicator (years are summed by polar transform) -->
                   @for (item of this.indicators; track item) {
                   <dxi-series
                     [valueField]="getSeriesOidAggregated(item, '')"
@@ -465,8 +466,9 @@
                   ></dxi-series>
                   } } }
                   <dxo-common-series-settings
+                    argumentField="arg"
                     #seriesSettings
-                    [type]="chartType?.split('_')[1]"
+                    [type]="chartType?.split('_')[1]?.toLowerCase()"
                     [ignoreEmptyPoints]="true"
                   ></dxo-common-series-settings>
                   <dxo-export [enabled]="false"></dxo-export>

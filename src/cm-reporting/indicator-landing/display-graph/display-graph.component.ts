@@ -1344,6 +1344,19 @@ export class DisplayGraphComponent
 
     if (!this.cachedDataSource) {
       if (this.indData?.length) {
+        // Re-transform if polar chart but data is in common format (has 'label' instead of 'arg')
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        if (this.isPolarChart && (this.indData[0] as any)?.label !== undefined && this.rawIndicatorData?.length) {
+          const polarResult = this.dataTransformService.buildPolarChartData(
+            this.rawIndicatorData,
+            this.options,
+            this.fiscalYearStartMonth,
+            this.shouldAggregate,
+            this.hasComparisonYear
+          );
+          this.indData = polarResult.data;
+          this.graphYears = polarResult.graphYears;
+        }
         this.cachedDataSource = new DataSource({
           store: this.indData,
           paginate: false,
@@ -1352,16 +1365,29 @@ export class DisplayGraphComponent
         this.pendingSpinnerHide = true;
       } else if (this.rawIndicatorData?.length) {
         let transformedData: unknown[];
-        // All charts (including pie) use common chart data format (template expects label + val{OID} fields)
-        const transformed = this.dataTransformService.buildCommonChartData(
-          this.rawIndicatorData,
-          this.options,
-          this.fiscalYearStartMonth,
-          this.shouldAggregate,
-          this.hasComparisonYear
-        );
-        this.graphYears = transformed.graphYears;
-        transformedData = transformed.data;
+        if (this.isPolarChart) {
+          // Polar charts need month-grouped data with 'arg' field
+          const polarResult = this.dataTransformService.buildPolarChartData(
+            this.rawIndicatorData,
+            this.options,
+            this.fiscalYearStartMonth,
+            this.shouldAggregate,
+            this.hasComparisonYear
+          );
+          transformedData = polarResult.data;
+          this.graphYears = polarResult.graphYears;
+        } else {
+          // All other charts use common chart data format (template expects label + val{OID} fields)
+          const transformed = this.dataTransformService.buildCommonChartData(
+            this.rawIndicatorData,
+            this.options,
+            this.fiscalYearStartMonth,
+            this.shouldAggregate,
+            this.hasComparisonYear
+          );
+          this.graphYears = transformed.graphYears;
+          transformedData = transformed.data;
+        }
 
         this.indData = transformedData;
         this.cachedDataSource = new DataSource({
@@ -1378,6 +1404,17 @@ export class DisplayGraphComponent
                 this.dashboardServiceApi.getIndicatorGraphData(this.options, this.options?.predefinedPeriod).pipe(
                   map((results) => {
                     this.rawIndicatorData = results;
+                    if (this.isPolarChart) {
+                      const polarResult = this.dataTransformService.buildPolarChartData(
+                        results,
+                        this.options,
+                        this.fiscalYearStartMonth,
+                        this.shouldAggregate,
+                        this.hasComparisonYear
+                      );
+                      this.graphYears = polarResult.graphYears;
+                      return polarResult.data;
+                    }
                     const transformed = this.dataTransformService.buildCommonChartData(
                       results,
                       this.options,
@@ -1484,10 +1521,14 @@ export class DisplayGraphComponent
     return this.hasComparisonYear && !isTrendPeriod;
   }
 
-  /**
-   * Check if we should aggregate facility data (when ALL facilities checkbox is explicitly selected)
-   */
   public get shouldAggregate(): boolean {
+    // If raw data exists, check if it actually has per-facility entries
+    if (this.rawIndicatorData?.length > 0) {
+      const hasPerFacilityData = this.rawIndicatorData.some((d) => d.Facility && d.Facility.OID);
+      if (!hasPerFacilityData) {
+        return true; // API returned aggregated data without facility breakdown
+      }
+    }
     const hasFacilities = this.facilities && this.facilities.length > 0;
     return this.options?.allFacilitiesSelected === true || !hasFacilities;
   }
@@ -1550,6 +1591,15 @@ export class DisplayGraphComponent
     return {
       html: tooltipText,
     };
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  public customizePoint = (point: any) => {
+    const isBarType = this.chartType === 'bar' || this.chartType === 'stackedBar';
+    if (isBarType && point.value === 0) {
+      return { visible: false };
+    }
+    return {};
   };
 
   selectChartType() {
@@ -1712,11 +1762,13 @@ export class DisplayGraphComponent
 
   changeGraph(key: string): void {
     const previousChartType = this.options?.chartType;
+    const newChartType = this.mapChartType(key);
 
     this.options = {
       ...this.options,
-      chartType: this.mapChartType(key),
+      chartType: newChartType,
     };
+    this.restoredChartType = newChartType;
 
     this.showGraphDropdown.set(false);
 
@@ -1777,15 +1829,16 @@ export class DisplayGraphComponent
   }
 
   private loadPolarDataSource(): void {
-    const polarData = this.dataTransformService.buildPolarChartData(
+    const polarResult = this.dataTransformService.buildPolarChartData(
       this.rawIndicatorData,
       this.options,
       this.fiscalYearStartMonth,
       this.shouldAggregate,
       this.hasComparisonYear
     );
-    this.chartData = polarData;
-    this.createAndLoadDataSource(polarData);
+    this.graphYears = polarResult.graphYears;
+    this.chartData = polarResult.data;
+    this.createAndLoadDataSource(polarResult.data);
   }
 
   private createAndLoadDataSource(data: unknown[]): void {

@@ -189,16 +189,7 @@ export class GraphDataTransformationService {
       graphYears = [''];
     }
 
-    // Convert 0 to null so minBarSize doesn't show bars for 0
-    // But keep x-axis space by using ignoreEmptyPoints="false" in template
-    const dataArray = Array.from(data.values()).map((point) => {
-      const cleanedPoint: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(point)) {
-        cleanedPoint[key] = key === 'label' || (typeof value === 'number' && value !== 0) ? value : null;
-      }
-      return cleanedPoint;
-    });
-    return { data: dataArray, graphYears };
+    return { data: Array.from(data.values()), graphYears };
   }
 
   /**
@@ -245,31 +236,59 @@ export class GraphDataTransformationService {
     options: SmarTrackCompile,
     fiscalYearStartMonth: number,
     shouldAggregate: boolean,
-    hasComparisonYear: boolean
-  ): unknown[] {
-    const rawData = [
-      ...this.buildCommonChartData(results, options, fiscalYearStartMonth, shouldAggregate, hasComparisonYear).data,
-    ];
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    _hasComparisonYear: boolean
+  ): { data: unknown[]; graphYears: string[] } {
+    // Polar charts always aggregate across years to show seasonal patterns.
+    // Pass hasComparisonYear=false so buildCommonChartData creates labels with year
+    // (e.g., "Jan 2023", "Jan 2024") that get grouped by month below, summing all years.
+    const commonResult = this.buildCommonChartData(results, options, fiscalYearStartMonth, shouldAggregate, false);
+    const rawData = [...commonResult.data];
     const monthlyDataMap: Map<string, { [key: string]: string | number }> = new Map();
 
+    // Initialize all 12 months in order so polar chart always shows complete cycle
+    const ALL_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    ALL_MONTHS.forEach((month) => {
+      monthlyDataMap.set(month, { arg: month });
+    });
+
+    const allValueFields = new Set<string>();
+
     rawData.forEach((item: { label: string }) => {
-      const month = item?.label.split(' ')[0];
-      if (monthlyDataMap.get(month)) {
+      const month = item?.label?.split(' ')[0];
+      if (!month) return;
+      if (monthlyDataMap.has(month)) {
         const monthlyData = monthlyDataMap.get(month);
         Object.keys(item).forEach((key) => {
           if (typeof item[key] === 'number') {
-            monthlyData[key] = (monthlyData[key].toString() || '0') + item[key];
+            allValueFields.add(key);
+            monthlyData[key] = (Number(monthlyData[key]) || 0) + item[key];
           }
         });
-        monthlyDataMap.set(month, monthlyData);
       } else {
         const monthlyData = { arg: month, ...item };
         delete monthlyData?.label;
+        Object.keys(item).forEach((key) => {
+          if (typeof item[key] === 'number') {
+            allValueFields.add(key);
+          }
+        });
         monthlyDataMap.set(month, monthlyData);
       }
     });
 
-    return [...monthlyDataMap.values()];
+    // Ensure all months have every value field set to 0 where missing.
+    // DevExtreme treats undefined as "no data point" (breaks the area shape),
+    // while 0 means "point at center" — this ensures a continuous polar shape.
+    monthlyDataMap.forEach((monthData) => {
+      allValueFields.forEach((field) => {
+        if (monthData[field] === undefined) {
+          monthData[field] = 0;
+        }
+      });
+    });
+
+    return { data: [...monthlyDataMap.values()], graphYears: commonResult.graphYears };
   }
 
   /**
