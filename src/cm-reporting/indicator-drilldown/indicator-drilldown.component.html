@@ -83,7 +83,7 @@
         <ng-template pTemplate="header">
           <tr>
             @for (col of encounterColumns(); track col.field) {
-            <th [pSortableColumn]="col.field" [style.width.px]="col.width">
+            <th [pSortableColumn]="col.field" [style.width.px]="col.header === 'Type' ? (col.width || 0) + 30 : col.width">
               {{ col.header }}
               <i class="si-sm float-end"
                 [ngClass]="{
@@ -103,7 +103,7 @@
             }
             <td class="actions-cell">
               <sympl-tertiary-button
-                [disabled]="!(encounter?.EncounterLFN && encounter?.PatientLFN && availableModulesCache().length > 0)"
+                [disabled]="!(encounter?.EncounterLFN && encounter?.PatientLFN && hasAvailableModules())"
                 text="Open"
                 size="xs"
                 icon="si-chevron-right"
@@ -131,13 +131,13 @@
     <!-- Non-Patient Grid -->
     @if (activeTab() === 'nonPatient') {
     <div class="drilldown-grid-wrapper">
-      <p-table [value]="pagedNonPatientRows()" [customSort]="true" (sortFunction)="onCustomSort($event)"
-        [resizableColumns]="true" [columnResizeMode]="'expand'" responsiveLayout="scroll"
+      <p-table [value]="nonPatients()" [customSort]="true" (sortFunction)="onCustomSort($event)"
+       responsiveLayout="scroll" [columnResizeMode]="'fit'" [resizableColumns]="true"
         class="color-table drilldown-grid">
         <ng-template pTemplate="header">
           <tr>
             @for (col of nonPatientColumns(); track col.field) {
-            <th [pSortableColumn]="col.field" [style.width.px]="col.width">
+            <th [pSortableColumn]="col.field" [style.width.px]="col.header === 'Type' ? (col.width || 0) + 30 : col.width">
               {{ col.header }}
               <i class="si-sm float-end"
                 [ngClass]="{
@@ -152,12 +152,12 @@
         </ng-template>
         <ng-template pTemplate="body" let-nonPatient>
           <tr>
-            @for (col of nonPatientColumns(); track col.field) {
-            <td>{{ nonPatient.DisplayData?.[col.field]?.DisplayText || '—' }}</td>
+            @for (col of nonPatientColumns(); track col.field; let i = $index) {
+            <td>{{ getNonPatientFieldValue(nonPatient, i) }}</td>
             }
             <td class="actions-cell">
               <sympl-tertiary-button
-                [disabled]="!(nonPatient?.EncounterLFN && nonPatient?.PatientLFN && availableModulesCache().length > 0)"
+                [disabled]="!hasAvailableModules()"
                 text="Open"
                 size="xs"
                 icon="si-chevron-right"
@@ -173,7 +173,7 @@
           </tr>
         </ng-template>
       </p-table>
-      @if (pagedNonPatientRows().length) {
+      @if (nonPatients().length) {
       <div class="drilldown-paginator">
         <sympl-paginator [current]="currentPage()" [pageSize]="pageSize()" [total]="activeTotal()" compact=""
           (paginate)="onPageChange($event)"></sympl-paginator>

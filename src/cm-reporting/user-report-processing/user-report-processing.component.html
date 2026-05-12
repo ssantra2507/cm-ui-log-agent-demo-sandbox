@@ -32,8 +32,12 @@
               <div class="row g-3">
                 <div class="col-lg-9 col-md-9">
                   <sympl-dropdown lang="en" [label]="'Choose a report'" required [value]="controls.report.value"
-                      [options]="reportList()" (symplvalue)="onOutputChange($event.detail,'report')">
+                      [options]="reportList()" (symplvalue)="onOutputChange($event.detail,'report')"
+                      [class.field-error]="compileAttempted() && !controls.report.value">
                   </sympl-dropdown>
+                  @if (compileAttempted() && !controls.report.value) {
+                    <div class="invalid-feedback d-block">Choose a report is required</div>
+                  }
                 </div>
                 @if (controls.report.value) {
                   @let reportTypeValue = controls.reportType.value;
@@ -80,8 +84,11 @@
                             [valueNamePatient]="''"
                             [fieldLabelText]="episodeLabel"
                             dictionary="EpisodeEntry"
-                            class="cmDict"
+                            [class]="'cmDict' + (compileAttempted() && controls.episodeEntry.invalid ? ' is-invalid' : '')"
                           ></cm-dictionary>
+                          @if (compileAttempted() && controls.episodeEntry.invalid) {
+                            <div class="invalid-feedback d-block">Observation entries is required</div>
+                          }
                         </section>
 
                         @if (selectedEpisodes().length) {
@@ -109,11 +116,20 @@
                     @if ((functionList().length === 0 && showSelectionCriteria()) || (controls.recordSelection.value && showSelectionCriteria())) {
                       <section class="col-12 mt-3">
                         @for (field of selectionCriteriaFields(); track field.key) {
-                          <formly-form
-                            [form]="criteria"
-                            [fields]="[field]"
-                            [model]="selectionCriteriaModel">
-                          </formly-form>
+                          <div [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)"
+                               [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)">
+                            <formly-form
+                              [form]="criteria"
+                              [fields]="[field]"
+                              [model]="selectionCriteriaModel">
+                            </formly-form>
+                          </div>
+                          @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)) {
+                            <div class="invalid-feedback d-block">{{ getDateFieldLabel(field) }} is required</div>
+                          }
+                          @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
+                            <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
+                          }
                           @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
                             <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
                               @for (entry of multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
@@ -223,8 +239,11 @@
                             [valueNamePatient]="''"
                             [fieldLabelText]="groupEpisodeLabel"
                             dictionary="EpisodeEntry"
-                            class="cmDict"
+                            [class]="'cmDict' + (compileAttempted() && !groupSelectedEpisodes().length ? ' is-invalid' : '')"
                           ></cm-dictionary>
+                          @if (compileAttempted() && !groupSelectedEpisodes().length) {
+                            <div class="invalid-feedback d-block">Observation entries is required</div>
+                          }
                         </section>
 
                         @if (groupSelectedEpisodes().length) {
@@ -266,11 +285,20 @@
                         @if (gItem.showSelectionCriteria) {
                           <section class="col-12 mt-3">
                             @for (field of gItem.selectionCriteriaFields; track field.key) {
-                              <formly-form
-                                [form]="criteria"
-                                [fields]="[field]"
-                                [model]="gItem.selectionCriteriaModel">
-                              </formly-form>
+                              <div [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field, gItem.selectionCriteriaModel)"
+                                   [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field, gItem.multiDictEntries)">
+                                <formly-form
+                                  [form]="criteria"
+                                  [fields]="[field]"
+                                  [model]="gItem.selectionCriteriaModel">
+                                </formly-form>
+                              </div>
+                              @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field, gItem.selectionCriteriaModel)) {
+                                <div class="invalid-feedback d-block">{{ getDateFieldLabel(field) }} is required</div>
+                              }
+                              @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field, gItem.multiDictEntries)) {
+                                <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
+                              }
                               @if (isDictionaryField(field) && gItem.multiDictEntries[field.key.toString()]?.length > 0) {
                                 <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
                                   @for (entry of gItem.multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
@@ -368,11 +396,20 @@
 
                     <section class="col-12 mt-3">
                       @for (field of selectionCriteriaFields(); track field.key) {
-                        <formly-form
-                          [form]="criteria"
-                          [fields]="[field]"
-                          [model]="selectionCriteriaModel">
-                        </formly-form>
+                        <div [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)"
+                             [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)">
+                          <formly-form
+                            [form]="criteria"
+                            [fields]="[field]"
+                            [model]="selectionCriteriaModel">
+                          </formly-form>
+                        </div>
+                        @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)) {
+                          <div class="invalid-feedback d-block">{{ getDateFieldLabel(field) }} is required</div>
+                        }
+                        @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
+                          <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
+                        }
                         @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
                           <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
                             @for (entry of multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
@@ -460,8 +497,12 @@
                   <sympl-card-header size="sm" class="pb-2">Output</sympl-card-header>
                   <div class="col-lg-12 col-md-12">
                     <sympl-dropdown lang="en" [label]="'Select the output'" required [value]="controls.output.value"
-                        [options]="outputList()" (symplvalue)="onOutputChange($event.detail,'output')">
+                        [options]="outputList()" (symplvalue)="onOutputChange($event.detail,'output')"
+                        [class.field-error]="compileAttempted() && !controls.output.value">
                     </sympl-dropdown>
+                    @if (compileAttempted() && !controls.output.value) {
+                      <div class="invalid-feedback d-block">Output is required</div>
+                    }
                   </div>
                   @if (showDelimiterOptions()) {
                     <div class="col-lg-12 col-md-12 delimiter-section">
@@ -474,6 +515,9 @@
                         (symplvalue)="onDelimiterChange($event)"
                         class="vertical-radio-group">
                       </sympl-radio-group>
+                      @if (compileAttempted() && controls.delimiter.invalid && controls.delimiter.touched) {
+                        <div class="invalid-feedback d-block">Delimiter is required</div>
+                      }
                     </div>
                     @if (showCustomDelimiter()) {
                       <div class="col-lg-3 col-md-3">
