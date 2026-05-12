@@ -475,8 +475,17 @@ describe('ParameterProcessorService', () => {
       expect(result[0].wrappers).toEqual(['form-field']);
     });
 
-    it('should set className to "col-12 mb-3 d-block"', () => {
+    it('should set className to "col-12 mb-3 d-block dict-required" for Facility dictionary', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].className).toBe('col-12 mb-3 d-block dict-required');
+    });
+
+    it('should set className to "col-12 mb-3 d-block" for non-Facility dictionary', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Status_98' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 10, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];
@@ -527,6 +536,66 @@ describe('ParameterProcessorService', () => {
       const result = resolveSync(service.processParameters(params));
       expect(result[0].templateOptions!['dictionary']).toBe('Facility');
       expect(result[0].templateOptions!['multiple']).toBeTrue();
+    });
+
+    it('should set required to false and mandatory to true for Facility dictionary', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'Facility', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: true, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['required']).toBeFalse();
+      expect(result[0].props!['mandatory']).toBeTrue();
+      expect(result[0].templateOptions!['required']).toBeFalse();
+      expect(result[0].templateOptions!['mandatory']).toBeTrue();
+    });
+
+    it('should set mandatory to false for non-Facility dictionary', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Status_98' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'Status', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: true, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['required']).toBeFalse();
+      expect(result[0].props!['mandatory']).toBeFalse();
+    });
+
+    it('should set mandatory to true when DataSourceFields contains CSQL.FACILITY.CODE', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Status_98' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'Fac', Operator: 'InList', DataSourceFields: ['CSQL.Facility.Code', 'CSQL.Table.Field'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['mandatory']).toBeTrue();
+      expect(result[0].className).toBe('col-12 mb-3 d-block dict-required');
+    });
+
+    it('should set mandatory to true when resolvedDictionary is "Facilities"', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facilities' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'Fac', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['mandatory']).toBeTrue();
+    });
+
+    it('should be case-insensitive for CSQL.FACILITY.CODE check', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Status_98' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'Fac', Operator: 'InList', DataSourceFields: ['csql.facility.code', 'CSQL.Other'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['mandatory']).toBeTrue();
+    });
+
+    it('should not set mandatory when DataSourceFields do not contain CSQL.FACILITY.CODE', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Status_98' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'Other', Operator: 'InList', DataSourceFields: ['CSQL.Table.OtherField', 'CSQL.Other'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['mandatory']).toBeFalse();
+      expect(result[0].className).toBe('col-12 mb-3 d-block');
     });
   });
 
@@ -795,7 +864,7 @@ describe('ParameterProcessorService', () => {
       expect(result[0].fieldGroup).toBeDefined();
     });
 
-    it('should prioritize PredicateValues over DataSourceFields for InList', () => {
+    it('should prioritize dictionary over select when DataSourceFields > 1 and dictionary resolves', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
       const params: ReporTrackReportParameter[] = [
         {
@@ -806,7 +875,7 @@ describe('ParameterProcessorService', () => {
         },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].type).toBe('cm-formly-select');
+      expect(result[0].type).toBe('cm-formly-dictionary');
     });
 
     it('should fall through to text input for InList without DataSourceFields or PredicateValues', () => {
@@ -874,13 +943,13 @@ describe('ParameterProcessorService', () => {
       expect(mockReporTrackService.reporTrackDataSourceFieldGet).toHaveBeenCalled();
     });
 
-    it('should render as select when InList has real PredicateValues even with resolved dictionary', () => {
+    it('should render as dictionary when InList has PredicateValues AND resolved dictionary', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 1, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], PredicateValues: [{ OID: 1, Name: 'A' }], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].type).toBe('cm-formly-select');
+      expect(result[0].type).toBe('cm-formly-dictionary');
     });
 
     it('should identify EqualTo with DataSourceFields > 1 as dictionary candidate', () => {
@@ -986,7 +1055,8 @@ describe('ParameterProcessorService', () => {
         { OID: 1, DisplayName: 'MT', Operator: 'InList', DataSourceFields: ['A', 'B'], PredicateValues: [{ OID: 1 }], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].type).toBe('cm-formly-select');
+      expect(result[0].type).not.toBe('cm-formly-text');
+      expect(result[0].data?.['fieldType']).not.toBe('MultiText');
     });
 
     it('should NOT identify EqualTo as multi-text even with DataSourceFields (resolves to dictionary)', () => {
