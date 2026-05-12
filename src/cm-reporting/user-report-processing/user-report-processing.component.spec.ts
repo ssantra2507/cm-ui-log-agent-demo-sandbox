@@ -5590,4 +5590,252 @@ describe('UserReportProcessComponent', () => {
       expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
     });
   });
+
+  // ── loadSelectionCriteria - multi-select dictionary valueChanges hooks ────────
+  describe('loadSelectionCriteria - multi-select dictionary valueChanges hooks', () => {
+    it('should set hooks.onInit on dictionary fields with props.multiple=true', () => {
+      const fields = [
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } },
+        { key: 'dict2', type: 'cm-formly-dictionary', props: { multiple: false } },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }, { PromptForValues: true }] } as any);
+      expect((fields[0] as any).hooks).toBeDefined();
+      expect((fields[0] as any).hooks.onInit).toBeDefined();
+      expect((fields[1] as any).hooks).toBeUndefined();
+    });
+
+    it('should set hooks.onInit on dictionary fields with templateOptions.multiple=true', () => {
+      const fields = [
+        { key: 'dict1', type: 'cm-formly-dictionary', props: {}, templateOptions: { multiple: true } },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
+      expect((fields[0] as any).hooks).toBeDefined();
+      expect((fields[0] as any).hooks.onInit).toBeDefined();
+    });
+
+    it('should NOT set hooks on non-dictionary fields', () => {
+      const fields = [
+        { key: 'text1', type: 'cm-formly-text', props: { multiple: true } },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
+      expect((fields[0] as any).hooks).toBeUndefined();
+    });
+
+    it('should NOT set hooks on dictionary fields without multiple flag', () => {
+      const fields = [
+        { key: 'dict1', type: 'cm-formly-dictionary', props: {} },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
+      expect((fields[0] as any).hooks).toBeUndefined();
+    });
+
+    it('should call addDictEntryFromField when onInit hook valueChanges emits a valid OID', () => {
+      const mockFormControl = new FormControl(null);
+      const fields = [
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
+
+      const hook = (fields[0] as any).hooks.onInit;
+      const fieldArg = { key: 'dict1', formControl: mockFormControl } as any;
+      hook(fieldArg);
+
+      spyOn(component, 'addDictEntryFromField');
+      mockFormControl.setValue({ OID: 10, Name: 'Term', Code: 'T' });
+      expect(component.addDictEntryFromField).toHaveBeenCalledWith(fieldArg);
+    });
+
+    it('should NOT call addDictEntryFromField when valueChanges emits value without OID or Name', () => {
+      const mockFormControl = new FormControl(null);
+      const fields = [
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
+
+      const hook = (fields[0] as any).hooks.onInit;
+      const fieldArg = { key: 'dict1', formControl: mockFormControl } as any;
+      hook(fieldArg);
+
+      spyOn(component, 'addDictEntryFromField');
+      mockFormControl.setValue({ OID: 0, Name: '', Code: '' });
+      expect(component.addDictEntryFromField).not.toHaveBeenCalled();
+    });
+
+    it('should call addDictEntryFromField when valueChanges emits value with Name but no OID', () => {
+      const mockFormControl = new FormControl(null);
+      const fields = [
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
+
+      const hook = (fields[0] as any).hooks.onInit;
+      const fieldArg = { key: 'dict1', formControl: mockFormControl } as any;
+      hook(fieldArg);
+
+      spyOn(component, 'addDictEntryFromField');
+      mockFormControl.setValue({ OID: 0, Name: 'Custom', Code: '' });
+      expect(component.addDictEntryFromField).toHaveBeenCalledWith(fieldArg);
+    });
+  });
+
+  // ── assignDataFromStorage - multi-select dictionary valueChanges hooks ────────
+  describe('assignDataFromStorage - multi-select dictionary valueChanges hooks', () => {
+    const basePillState = {
+      formValues: {
+        report: '101', reportType: 'ReporTrack Document', output: 'gen',
+        delimiter: '', customDelimiter: '', recordSelection: false, documentFunction: 'CMDL',
+      },
+      showDelimiterOptions: false, showCustomDelimiter: false,
+      selectedEpisodes: [], selectedPatients: [],
+      selectionCriteriaModel: {}, showSelectionCriteria: true,
+      multiTextEntries: {}, multiDictEntries: {},
+      functionList: [{ key: 'CMDL', text: 'CM' }],
+      hasDocumentSelectionCriteria: true,
+      outputList: [{ key: 'gen', text: 'Generate' }],
+      groupItems: [], groupFunctionCode: '', groupHasFunction: false,
+      groupRecordSelection: false, groupSelectedEpisodes: [],
+      currentReportTypeInfo: { Name: 'Test', ReportType: 'ReporTrack Document' },
+      currentReportDefinition: { ReportStyle: 3, Parameters: [] },
+    };
+
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component, 'updateMyFooter');
+    });
+
+    it('should set hooks on multi-select dict fields during pill restore', () => {
+      const fields = [
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } },
+        { key: 'text1', type: 'cm-formly-text', props: {} },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      const pillState = {
+        ...basePillState,
+        currentParameters: [{ OID: 1, PromptForValues: true }, { OID: 2, PromptForValues: true }],
+        showSelectionCriteria: true,
+      };
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+      component['assignDataFromStorage']({ pillState } as any);
+      expect((fields[0] as any).hooks).toBeDefined();
+      expect((fields[0] as any).hooks.onInit).toBeDefined();
+      expect((fields[1] as any).hooks).toBeUndefined();
+    });
+
+    it('should set hooks on dict fields with templateOptions.multiple during restore', () => {
+      const fields = [
+        { key: 'dict1', type: 'cm-formly-dictionary', props: {}, templateOptions: { multiple: true } },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      const pillState = {
+        ...basePillState,
+        currentParameters: [{ OID: 1, PromptForValues: true }],
+        showSelectionCriteria: true,
+      };
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+      component['assignDataFromStorage']({ pillState } as any);
+      expect((fields[0] as any).hooks).toBeDefined();
+    });
+
+    it('should populate resolvedDictionaryKeys from dictionary fields during restore', () => {
+      const fields = [
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } },
+        { key: 'text1', type: 'cm-formly-text', props: {} },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      const pillState = {
+        ...basePillState,
+        currentParameters: [{ OID: 1, PromptForValues: true }, { OID: 2, PromptForValues: true }],
+        showSelectionCriteria: true,
+      };
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+      component['assignDataFromStorage']({ pillState } as any);
+      expect(component['resolvedDictionaryKeys'].has('dict1')).toBeTrue();
+      expect(component['resolvedDictionaryKeys'].has('text1')).toBeFalse();
+    });
+
+    it('should set cachedSelectionCriteriaFields during restore', () => {
+      const fields = [{ key: 'field1', type: 'input', props: {} }];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      const pillState = {
+        ...basePillState,
+        currentParameters: [{ OID: 1, PromptForValues: true }],
+        showSelectionCriteria: true,
+      };
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+      component['assignDataFromStorage']({ pillState } as any);
+      expect(component['cachedSelectionCriteriaFields']).toBe(fields);
+    });
+
+    it('should call addSelectionCriteriaControls during restore when fields are processed', () => {
+      const fields = [{ key: 'field1', type: 'input', props: { required: true } }];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      const pillState = {
+        ...basePillState,
+        currentParameters: [{ OID: 1, PromptForValues: true }],
+        showSelectionCriteria: true,
+      };
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+      component['assignDataFromStorage']({ pillState } as any);
+      const ctrl = component.userReportForm.get('ReportCreteria.field1');
+      expect(ctrl).toBeTruthy();
+    });
+
+    it('should NOT call processParameters during restore when currentParameters is empty', () => {
+      mockParameterProcessor.processParameters.calls.reset();
+      const pillState = {
+        ...basePillState,
+        currentParameters: [],
+        showSelectionCriteria: true,
+      };
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+      component['assignDataFromStorage']({ pillState } as any);
+      expect(mockParameterProcessor.processParameters).not.toHaveBeenCalled();
+    });
+
+    it('should NOT call processParameters during restore when showSelectionCriteria is false', () => {
+      mockParameterProcessor.processParameters.calls.reset();
+      const pillState = {
+        ...basePillState,
+        currentParameters: [{ OID: 1, PromptForValues: true }],
+        showSelectionCriteria: false,
+      };
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+      component['assignDataFromStorage']({ pillState } as any);
+      expect(mockParameterProcessor.processParameters).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── loadSelectionCriteria - predefinedSelectionCriteria extraction ────────────
+  describe('loadSelectionCriteria - predefinedSelectionCriteria', () => {
+    it('should extract predefined criteria (non-prompt with PredicateValues)', () => {
+      mockParameterProcessor.processParameters.and.returnValue(of([]));
+      component['loadSelectionCriteria']({
+        Parameters: [
+          { PromptForValues: true, OID: 1 },
+          { PromptForValues: false, OID: 2, PredicateValues: [{ OID: 0, Name: 'val' }] },
+          { PromptForValues: false, OID: 3, PredicateValues: [] },
+        ],
+      } as any);
+      expect(component['predefinedSelectionCriteria'].length).toBe(1);
+      expect(component['predefinedSelectionCriteria'][0].OID).toBe(2);
+    });
+
+    it('should set predefinedSelectionCriteria to empty when no hidden params have PredicateValues', () => {
+      mockParameterProcessor.processParameters.and.returnValue(of([]));
+      component['loadSelectionCriteria']({
+        Parameters: [
+          { PromptForValues: true, OID: 1 },
+          { PromptForValues: false, OID: 2, PredicateValues: [] },
+        ],
+      } as any);
+      expect(component['predefinedSelectionCriteria']).toEqual([]);
+    });
+  });
 });

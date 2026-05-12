@@ -10,6 +10,12 @@
   padding: 1.5rem 3.5rem 1rem;
 }
 
+@media (max-height: 795px) {
+  .drilldown-header {
+    padding: 0.5rem 3.5rem 0.5rem;
+  }
+}
+
 .drilldown-section {
   margin-left: 3.5rem;
   margin-right: 3.5rem;
