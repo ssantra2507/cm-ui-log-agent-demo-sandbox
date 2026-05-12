@@ -145,6 +145,8 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
       }),
       paginate: false,
     });
+    // Leaving console log in place in case needed for future troubleshooting, but commenting out for now to prevent performance issues with large data sets
+    // console.log(this.dataSource);
     // Trigger change detection for OnPush strategy
     this.changeDetector.markForCheck();
   }
@@ -194,7 +196,12 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
       this.changeDetector.markForCheck();
     }
 
-    return Array.from(data.values());
+    // Sort by label property before returning
+    return Array.from(data.values()).sort((a, b) => {
+      const labelA = (a as Record<string, unknown>).label as string;
+      const labelB = (b as Record<string, unknown>).label as string;
+      return (labelA?.toLowerCase() || '').localeCompare(labelB?.toLowerCase() || '');
+    });
   }
 
   /**
