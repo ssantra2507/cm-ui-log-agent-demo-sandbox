@@ -28,6 +28,7 @@ import {
   SmarTrackCompileIDTypes,
   DictTerm,
   DictLookupResults,
+  EpisodeLUResults,
 } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
@@ -58,6 +59,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
+import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
 
 @Component({
   selector: 'cm-app-indicator-drilldown',
@@ -122,12 +124,6 @@ export class IndicatorDrilldownComponent
   selectedIdTypes = signal<DictTerm[]>([]);
   isLoadingIdTypes = signal(false);
 
-  pagedNonPatientRows = computed(() =>
-    this.nonPatients().map((np) => ({
-      DisplayData: this.nonPatientFieldKeys.map((key) => ({ DisplayText: String(np[key] || '') })),
-    }))
-  );
-
   private readonly nonPatientFieldKeys: (keyof SmarTrackCompileNonPatient)[] = [
     'NonPatientID',
     'Name',
@@ -152,6 +148,8 @@ export class IndicatorDrilldownComponent
   showNonPatientTab = signal(false);
   hasEncounters = computed(() => this.showEncountersTab());
   hasNonPatients = computed(() => this.showNonPatientTab());
+  isLoadingModules = signal(true); // Start as true to disable buttons on initial render
+  hasAvailableModules = computed(() => !this.isLoadingModules() && this.availableModulesCache().length > 0);
   totalEncounterPages = computed(() => this.drillDownResults()?.PageCountEncounters || 0);
   totalNonPatientPages = computed(() => this.drillDownResults()?.PageCountNonPatients || 0);
   activeTotal = computed(() => {
@@ -172,7 +170,11 @@ export class IndicatorDrilldownComponent
     for (const code of functionCodes) {
       const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(code as MidasFunctions);
       const config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(code as MidasFunctions);
-      if (func && config && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(code as MidasFunctions, true, true)) {
+      if (
+        func &&
+        config &&
+        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(code as MidasFunctions, true, true)
+      ) {
         modules.push({ func, config });
       }
     }
@@ -263,12 +265,13 @@ export class IndicatorDrilldownComponent
           this.ddi = storedData.ddi || null;
           this.drilldownContext = storedData.drilldownContext || null;
           this.allowedModules.set(storedData.allowedModules || '');
+          this.isLoadingModules.set(false);
           this.drillDownResults.set(storedData.payload);
           this.nonPatients.set(storedData.nonPatients || []);
           this.encounterItems.set(storedData.encounterItems || []);
           this.encounterLabels.set(storedData.encounterLabels || []);
-          this.showEncountersTab.set(storedData.showEncountersTab ?? !!(storedData.payload?.Encounters?.length));
-          this.showNonPatientTab.set(storedData.showNonPatientTab ?? !!(storedData.payload?.NonPatients?.length));
+          this.showEncountersTab.set(storedData.showEncountersTab ?? !!storedData.payload?.Encounters?.length);
+          this.showNonPatientTab.set(storedData.showNonPatientTab ?? !!storedData.payload?.NonPatients?.length);
           if (storedData.selectedIdTypes) {
             this.selectedIdTypes.set(storedData.selectedIdTypes);
           }
@@ -327,9 +330,25 @@ export class IndicatorDrilldownComponent
     }
   }
 
+  getNonPatientFieldValue(nonPatient: SmarTrackCompileNonPatient, fieldIndex: number): string {
+    const fieldKey = this.nonPatientFieldKeys[fieldIndex];
+    return String(nonPatient[fieldKey] || '—');
+  }
+
   onOpenEncounter(encounter: SmarTrackCompileEncounterItem): void {
-    const cached = this.availableModulesCache()[0];
-    this.openModule(cached.func, cached.config, encounter);
+    const modules = this.availableModulesCache();
+    if (modules.length === 0) return;
+
+    const { func, config } = modules[0];
+    this.openModule(func, config, encounter);
+  }
+
+  onOpenNonPatient(nonPatient: SmarTrackCompileNonPatient): void {
+    const modules = this.availableModulesCache();
+    if (modules.length === 0) return;
+
+    const { func } = modules[0];
+    this.navigateToModule(func, 0, 0, nonPatient.ModuleLFN || 0, nonPatient.Name || '');
   }
 
   private openModule(cmFunction: CMFunction, moduleConfig: CMModuleFunction, encounter: SmarTrackCompileEncounterItem): void {
@@ -387,9 +406,120 @@ export class IndicatorDrilldownComponent
   }
 
   private handleEpisodeSelection(cmFunction: CMFunction, patientOID: number, encounterOID: number): void {
-    // For episode-level modules, navigate and let the target module handle episode selection
-    // The module itself will show the episode selector if needed
-    this.navigateToModule(cmFunction, patientOID, encounterOID, 0);
+    this.showSpinner();
+
+    this.subSink.sink = this.coreService
+      .getEpisodes(
+        cmFunction.FunctionCode,
+        encounterOID,
+        patientOID,
+        this.authenticationService.getUser().OID,
+        0,
+        false,
+        {}
+      )
+      .subscribe({
+        next: (response: EpisodeLUResults) => {
+          this.spinner.hide();
+          const enrichedResult = this.enrichEpisodesForIndicator(response);
+
+          if (enrichedResult.Episodes?.length > 0) {
+            // Show episode selection modal
+            this.showEpisodeSelectionModal(enrichedResult, cmFunction, patientOID, encounterOID, '');
+          } else {
+            // No episodes - open with episodeOID = 0
+            this.navigateToModule(cmFunction, patientOID, encounterOID, 0);
+          }
+        },
+        error: () => {
+          this.spinner.hide();
+          this.toastService.genericToast('Failed to fetch episodes', '', 'error');
+        },
+      });
+  }
+
+  private showEpisodeSelectionModal(
+    episodeResult: EpisodeLUResults,
+    cmFunction: CMFunction,
+    patientOID: number,
+    encounterOID: number,
+    nonpatientName: string
+  ): void {
+    const isNonPatient = !!nonpatientName;
+    const modalOptions = Utilities.getModalOptions<EpisodeselectComponent>(
+      {
+        episoderesult: episodeResult,
+        encounter: null,
+        patient: null,
+        nonpatient: isNonPatient ? { NonPatientName: nonpatientName } : null,
+        toggleformsflag: isNonPatient,
+        isSearchyByQMNo: false,
+        hideAddButton: true,
+      },
+      'episode-search-form'
+    );
+
+    // Set inquiry mode based on function code (same pattern as patientlookup)
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    cmFunction.FunctionCode.endsWith('I')
+      ? this.patientService.InquiryValue.next(true)
+      : this.patientService.InquiryValue.next(false);
+
+    const episodeModal = this.modalService.show(EpisodeselectComponent, modalOptions);
+
+    // Extract nonPatientName from modal content (same pattern as patientlookup)
+    let extractedNonPatientName = nonpatientName || '0';
+    if (episodeModal.content.nonpatient && episodeModal.content.nonpatient.NonPatientName) {
+      extractedNonPatientName = episodeModal.content.nonpatient.NonPatientName;
+    }
+
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+
+      if (episodeModal.content.formResult) {
+        if (episodeModal.content.formResult === 'NEW') {
+          // User clicked "New" button
+          this.navigateToModule(cmFunction, patientOID, encounterOID, 0, extractedNonPatientName);
+        } else {
+          // User selected an existing episode
+          const episodeOID =
+            typeof episodeModal.content.formResult !== 'string' ? episodeModal.content.formResult?.OID ?? 0 : 0;
+          this.navigateToModule(cmFunction, patientOID, encounterOID, episodeOID, extractedNonPatientName);
+        }
+      }
+      // User cancelled - do nothing
+    });
+  }
+
+  private enrichEpisodesForIndicator(episodeResult: EpisodeLUResults): EpisodeLUResults {
+    if (!episodeResult.Episodes?.length || !episodeResult.EncounterOID) {
+      return episodeResult;
+    }
+
+    // Find encounter and extract episode OIDs in one pass
+    const encounter = this.payload?.Encounters?.find((enc) => enc.EncounterLFN === episodeResult.EncounterOID);
+    if (!encounter?.Episodes?.length) {
+      return episodeResult;
+    }
+
+    // Use Set for O(1) lookup instead of Array.includes O(n)
+    const indicatorOIDSet = new Set<number>(
+      encounter.Episodes.map((ep) => ep.EpisodeLFN).filter((oid): oid is number => oid != null)
+    );
+
+    if (indicatorOIDSet.size === 0) {
+      return episodeResult;
+    }
+
+    // Filter with Set lookup - O(n) instead of O(n*m)
+    const filteredEpisodes = episodeResult.Episodes.filter((ep) => indicatorOIDSet.has(ep.OID));
+
+    // Only create new object if episodes were actually filtered
+    if (filteredEpisodes.length === episodeResult.Episodes.length) {
+      return episodeResult;
+    }
+
+    return { ...episodeResult, Episodes: filteredEpisodes };
   }
 
   private checkDischargeOutpatient(cmFunction: CMFunction, patientOID: number, encounterOID: number): void {
@@ -407,13 +537,19 @@ export class IndicatorDrilldownComponent
     });
   }
 
-  private navigateToModule(cmFunction: CMFunction, patientOID: number, encounterOID: number, episodeOID: number): void {
+  private navigateToModule(
+    cmFunction: CMFunction,
+    patientOID: number,
+    encounterOID: number,
+    episodeOID: number,
+    nonpatientName = ''
+  ): void {
     this.navigation.navigate(
       cmFunction.FunctionCode,
       patientOID,
       encounterOID,
       episodeOID,
-      '', // nonpatientName
+      nonpatientName,
       null, // messageRef
       null, // modalRef
       {}, // navParams
@@ -718,11 +854,11 @@ export class IndicatorDrilldownComponent
 
   private openIdTypesModal(idTypes: DictTerm[]): void {
     const lookupData: DictLookupResults = {
-      Title: 'ID Types',
+      Title: 'ID Type',
       ColumnHeaders: ['Code', 'Description'],
       ColumnWidths: [150, 300],
       Results: idTypes,
-      PageCount: 1,
+      PageCount: 0,
       NumResults: idTypes.length,
       CurrentPage: 1,
       WorkID: null
@@ -730,8 +866,8 @@ export class IndicatorDrilldownComponent
 
     const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
       {
-        title: 'Select ID Types',
-        fieldLabelText: 'Choose ID Types to Display',
+        title: 'Select ID Type',
+        fieldLabelText: 'ID Type',
         selectionMode: 'multiple',
         searchSelectors: ['Code', 'Description'],
         localDataSearch: true,
@@ -894,19 +1030,23 @@ export class IndicatorDrilldownComponent
     // Fetch the indicator definition to get the AllowFunction
     const indicatorOID = this.ddi?.EncIndicator?.OID;
     if (indicatorOID) {
+      this.isLoadingModules.set(true);
       this.subSink.sink = this.drilldownService.getIndicatorDefinition(indicatorOID).subscribe({
         next: (indicatorDef) => {
           const allowFunction = indicatorDef?.DefaultFunction?.Code || '';
           this.allowedModules.set(allowFunction);
+          // Don't enable buttons yet - wait for encounter data to load
           this.loadEncountersIfAvailable();
         },
         error: () => {
           this.allowedModules.set('');
+          this.isLoadingModules.set(false);
           this.loadEncountersIfAvailable();
         },
       });
     } else {
       this.allowedModules.set('');
+      this.isLoadingModules.set(false);
       this.loadEncountersIfAvailable();
     }
   }
@@ -919,7 +1059,8 @@ export class IndicatorDrilldownComponent
         : undefined;
       this.loadEncounters(this.payload, objIDs);
     } else {
-       this.spinner.hide();
+      this.isLoadingModules.set(false);
+      this.spinner.hide();
     }
   }
 
@@ -969,9 +1110,11 @@ export class IndicatorDrilldownComponent
         if (encounterResults?.IDTypes?.Types) {
           this.selectedIdTypes.set(encounterResults.IDTypes.Types);
         }
+        this.isLoadingModules.set(false);
         this.spinner.hide();
       },
       error: () => {
+        this.isLoadingModules.set(false);
         this.spinner.hide();
       },
     });

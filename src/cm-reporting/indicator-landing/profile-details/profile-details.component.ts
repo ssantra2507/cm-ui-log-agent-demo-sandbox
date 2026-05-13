@@ -240,6 +240,7 @@ export class ProfileDetailsComponent
       this.activePortal.menu.remove();
       this.activePortal = null;
     }
+    super.ngOnDestroy();
   }
 
   private onTableScroll = (event: Event): void => {
@@ -301,6 +302,8 @@ export class ProfileDetailsComponent
     this.lastAppliedSort = null;
     this.dataLoaded.set(false);
     this.showBenchMark.set(false);
+    this.showNotes.set(false);
+    this.profileComment.set('');
   }
 
   protected initializePageTracking(): void {
@@ -353,7 +356,8 @@ export class ProfileDetailsComponent
     this.subSink.sink = this.indicatorService.indicatorProfileDefnGet(this.payload.Profile.OID, false).subscribe({
       next: (IndProfiles: IndicatorProfiles) => {
         if (!IndProfiles) return;
-        const comment = IndProfiles.Comments || this.profileComment() || '';
+        const existingComment = this.profileComment();
+        const comment = existingComment || IndProfiles.Comments || '';
         this.profileComment.set(comment);
         if (comment) {
           this.showNotes.set(true);
@@ -395,15 +399,11 @@ export class ProfileDetailsComponent
         }
 
         // Merge all batch results
-        let totalIndicatorsAdded = 0;
         batchResults.forEach((batchData) => {
           if (batchData?.Indicators?.length) {
             initialResults.IndicatorResults.Indicators.push(...batchData.Indicators);
-            totalIndicatorsAdded += batchData.Indicators.length;
           }
         });
-
-        console.log(`Loaded ${totalBatches} batches with ${totalIndicatorsAdded} additional indicators`);
 
         // Build table with complete data
         this.compileResults = initialResults;
@@ -449,7 +449,7 @@ export class ProfileDetailsComponent
 
   onDropdownSelect(selectedKey: string): void {
     const oid = Number(selectedKey);
-    if (!oid || !this.payload) return;
+    if (!oid || !this.payload || oid === this.selectedDropdownOID()) return;
 
     this.selectedDropdownOID.set(oid);
     this.selectedDropdownKey.set(selectedKey);
@@ -468,6 +468,7 @@ export class ProfileDetailsComponent
     this.sortField.set('');
     this.sortOrder.set(null);
     this.lastAppliedSort = null;
+    this.compileResults = null;
     const table = this.profileTable();
     if (table) {
       table.sortField = null;
@@ -499,7 +500,7 @@ export class ProfileDetailsComponent
 
     const newColumns = (results?.Labels || [])
       .filter((col) => {
-        if (col.Label === 'Total' && (this.payload.NoofComparisonPeriods > 0 || this.payload.Trend === 'Period')) {
+        if (col.Label === 'Total' && (this.payload?.NoofComparisonPeriods > 0 || this.payload?.Trend === 'Period')) {
           return false; // remove Period Total column when no of comparison periods is value enabled
         }
         return true; // keep everything else
@@ -623,7 +624,11 @@ export class ProfileDetailsComponent
         for (let j = i + 1; j < rows.length; j++) {
           const next = rows[j];
           if (next.isSpacer || next.isSubHeading || next.isCrossTabChild) break;
-          if (next.indicator === row.indicator && next.indicatorOID === row.indicatorOID && next.facility !== row.facility) {
+          if (
+            next.indicator === row.indicator &&
+            next.indicatorOID === row.indicatorOID &&
+            next.facility !== row.facility
+          ) {
             span++;
             next.isSpannedByParent = true;
           } else {
@@ -841,7 +846,8 @@ export class ProfileDetailsComponent
           const valB = field === 'indicator' ? b.indicator : b.values[field] || '';
           const numA = Number(valA);
           const numB = Number(valB);
-          const cmp = !isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '' ? numA - numB : valA.localeCompare(valB);
+          const cmp =
+            !isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '' ? numA - numB : valA.localeCompare(valB);
           return cmp * order;
         });
         for (let j = 0; j < count; j++) {
@@ -1111,6 +1117,7 @@ export class ProfileDetailsComponent
       selectedDropdownOID: this.selectedDropdownOID(),
       sortField: this.sortField(),
       sortOrder: this.sortOrder(),
+      showNotes: this.showNotes(),
     };
   }
 
@@ -1125,10 +1132,10 @@ export class ProfileDetailsComponent
     if (!storedData) return;
     if (storedData.viewContext) {
       this.viewContext.set(storedData.viewContext);
-      this.profileComment.set(storedData.viewContext.profileComment || '');
-      if (storedData.viewContext.profileComment) {
-        this.showNotes.set(true);
-      }
+      this.profileComment.set(storedData.viewContext.profileComment ?? '');
+    }
+    if (storedData.showNotes != null) {
+      this.showNotes.set(storedData.showNotes);
     }
     if (storedData.selectedDropdownOID) {
       this.selectedDropdownOID.set(storedData.selectedDropdownOID);

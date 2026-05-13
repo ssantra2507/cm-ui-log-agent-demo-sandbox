@@ -113,7 +113,7 @@
             }
             <td class="actions-cell">
               <sympl-tertiary-button
-                [disabled]="!(encounter?.EncounterLFN && encounter?.PatientLFN && availableModulesCache().length > 0)"
+                [disabled]="!(encounter?.EncounterLFN && encounter?.PatientLFN && hasAvailableModules())"
                 text="Open"
                 size="xs"
                 icon="si-chevron-right"
@@ -141,7 +141,7 @@
     <!-- Non-Patient Grid -->
     @if (activeTab() === 'nonPatient') {
     <div class="drilldown-grid-wrapper">
-      <p-table [value]="pagedNonPatientRows()" [customSort]="true" (sortFunction)="onCustomSort($event)"
+      <p-table [value]="nonPatients()" [customSort]="true" (sortFunction)="onCustomSort($event)"
        responsiveLayout="scroll" [columnResizeMode]="'fit'" [resizableColumns]="true"
         class="color-table drilldown-grid">
         <ng-template pTemplate="header">
@@ -162,7 +162,7 @@
         </ng-template>
         <ng-template pTemplate="body" let-nonPatient>
           <tr>
-            @for (col of nonPatientColumns(); track col.field) {
+            @for (col of nonPatientColumns(); track col.field; let i = $index) {
             <td>
               @if ((col.header === 'MRN' || col.header === 'Name') && (nonPatient.DisplayData?.[col.field]?.DisplayText || '').length > 18) {
                 {{ nonPatient.DisplayData?.[col.field]?.DisplayText | slice:0:18 }}...
@@ -171,13 +171,13 @@
                 {{ nonPatient.DisplayData?.[col.field]?.DisplayText | slice:0:25 }}...
                 <sympl-tooltip [text]="nonPatient.DisplayData?.[col.field]?.DisplayText"></sympl-tooltip>
               } @else {
-                {{ nonPatient.DisplayData?.[col.field]?.DisplayText || '—' }}
+                {{ getNonPatientFieldValue(nonPatient, i) }}
               }
             </td>
             }
             <td class="actions-cell">
               <sympl-tertiary-button
-                [disabled]="!(nonPatient?.EncounterLFN && nonPatient?.PatientLFN && availableModulesCache().length > 0)"
+                [disabled]="!hasAvailableModules()"
                 text="Open"
                 size="xs"
                 icon="si-chevron-right"
@@ -193,7 +193,7 @@
           </tr>
         </ng-template>
       </p-table>
-      @if (pagedNonPatientRows().length) {
+      @if (nonPatients().length) {
       <div class="drilldown-paginator">
         <sympl-paginator [current]="currentPage()" [pageSize]="pageSize()" [total]="activeTotal()" compact=""
           (paginate)="onPageChange($event)"></sympl-paginator>

@@ -322,6 +322,10 @@ describe('UserReportProcessComponent', () => {
     it('should initialize selectionCriteriaModel as empty object', () => {
       expect(component.selectionCriteriaModel).toEqual({});
     });
+
+    it('should initialize compileAttempted signal to false', () => {
+      expect(component.compileAttempted()).toBeFalse();
+    });
   });
 
   // ── ngOnInit ────────────────────────────────────────────────────────────────
@@ -569,16 +573,20 @@ describe('UserReportProcessComponent', () => {
       expect(component.functionList().length).toBe(1);
     });
 
-    it('should use FunctionName as key fallback when FunctionCode is null', () => {
+    it('should filter out functions whose FunctionCode is not implemented in Angular', () => {
       mockReportService.getReportTypeDefinition.and.returnValue(of({
         ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
       }));
       mockDocumentViewerService.getDocument.and.returnValue(of({
         Report: { ReportStyle: 0, Parameters: [] },
-        Functions: [{ FunctionCode: null, FunctionName: 'Custom Func' }],
+        Functions: [
+          { FunctionCode: 'ZZZZZ', FunctionName: 'Unknown Function' },
+          { FunctionCode: null, FunctionName: 'No Code' },
+          { FunctionCode: 'NOT_REAL', FunctionName: 'Fake Function' },
+        ],
       }));
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
-      expect(component.functionList()[0].key).toBe('Custom Func');
+      expect(component.functionList()).toEqual([]);
     });
 
     it('should set empty functionList when Functions is empty', () => {
@@ -1538,6 +1546,12 @@ describe('UserReportProcessComponent', () => {
       component['cleanUpForm']();
       expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(component.footerItemIndex, '');
     });
+
+    it('should reset compileAttempted signal to false', () => {
+      component.compileAttempted.set(true);
+      component['cleanUpForm']();
+      expect(component.compileAttempted()).toBeFalse();
+    });
   });
 
   // ── onOutputChange ───────────────────────────────────────────────────────────
@@ -1715,6 +1729,27 @@ describe('UserReportProcessComponent', () => {
       component['midasUser'] = { SessionID: '123', Name: 'Test User', OID: 1 } as any;
       component['currentParameters'] = [];
     }
+
+    it('should set compileAttempted to true', () => {
+      component.compileReport();
+      expect(component.compileAttempted()).toBeTrue();
+    });
+
+    it('should call ErrorToast and markAllAsTouched when report is not selected', () => {
+      spyOn(component.userReportForm, 'markAllAsTouched');
+      component.compileReport();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
+      expect(component.userReportForm.markAllAsTouched).toHaveBeenCalled();
+    });
+
+    it('should call ErrorToast and markAllAsTouched when output is not selected', () => {
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      controls.report.setValue('RPT001');
+      spyOn(component.userReportForm, 'markAllAsTouched');
+      component.compileReport();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
+      expect(component.userReportForm.markAllAsTouched).toHaveBeenCalled();
+    });
 
     it('should call ErrorToast and markAllAsTouched when form is invalid', () => {
       spyOn(component.userReportForm, 'markAllAsTouched');
@@ -2285,6 +2320,309 @@ describe('UserReportProcessComponent', () => {
     it('should return false when field has no type', () => {
       const field = { key: 'f1' } as any;
       expect(component.isDictionaryField(field)).toBeFalse();
+    });
+  });
+
+  // ── isDateField ───────────────────────────────────────────────────────────
+  describe('isDateField', () => {
+    it('should return true when field type is cm-formly-date', () => {
+      const field = { key: 'f1', type: 'cm-formly-date' } as any;
+      expect(component.isDateField(field)).toBeTrue();
+    });
+
+    it('should return false when field type is not cm-formly-date', () => {
+      const field = { key: 'f1', type: 'cm-formly-text' } as any;
+      expect(component.isDateField(field)).toBeFalse();
+    });
+
+    it('should return false when field has no type', () => {
+      const field = { key: 'f1' } as any;
+      expect(component.isDateField(field)).toBeFalse();
+    });
+  });
+
+  // ── isDateRangeField ──────────────────────────────────────────────────────
+  describe('isDateRangeField', () => {
+    it('should return true when fieldGroup contains a cm-formly-date field', () => {
+      const field = { key: 'f1', fieldGroup: [{ type: 'cm-formly-date', key: 'start' }] } as any;
+      expect(component.isDateRangeField(field)).toBeTrue();
+    });
+
+    it('should return false when fieldGroup has no date fields', () => {
+      const field = { key: 'f1', fieldGroup: [{ type: 'cm-formly-text', key: 'start' }] } as any;
+      expect(component.isDateRangeField(field)).toBeFalse();
+    });
+
+    it('should return false when fieldGroup is undefined', () => {
+      const field = { key: 'f1' } as any;
+      expect(component.isDateRangeField(field)).toBeFalse();
+    });
+
+    it('should return false when fieldGroup is empty', () => {
+      const field = { key: 'f1', fieldGroup: [] } as any;
+      expect(component.isDateRangeField(field)).toBeFalse();
+    });
+  });
+
+  // ── getDateFieldLabel ─────────────────────────────────────────────────────
+  describe('getDateFieldLabel', () => {
+    it('should return label from props for single date field', () => {
+      const field = { key: 'f1', type: 'cm-formly-date', props: { label: 'Event Date' } } as any;
+      expect(component.getDateFieldLabel(field)).toBe('Event Date');
+    });
+
+    it('should return label from templateOptions when props.label is missing', () => {
+      const field = { key: 'f1', type: 'cm-formly-date', templateOptions: { label: 'Start Date' } } as any;
+      expect(component.getDateFieldLabel(field)).toBe('Start Date');
+    });
+
+    it('should strip operator suffix from single date field label', () => {
+      const field = { key: 'f1', type: 'cm-formly-date', props: { label: 'Event Date is EqualTo' } } as any;
+      expect(component.getDateFieldLabel(field)).toBe('Event Date');
+    });
+
+    it('should extract label from fieldGroup template element', () => {
+      const field = {
+        key: 'f1',
+        fieldGroup: [
+          { template: '<label class="form-label col-12 mb-0">Event Date is Between</label>' },
+          { type: 'cm-formly-date', key: 'f1_start' },
+          { type: 'cm-formly-date', key: 'f1_end' },
+        ],
+      } as any;
+      expect(component.getDateFieldLabel(field)).toBe('Event Date');
+    });
+
+    it('should strip NotBetween operator from fieldGroup label', () => {
+      const field = {
+        key: 'f1',
+        fieldGroup: [
+          { template: '<label class="form-label col-12 mb-0">Admit Date is NotBetween</label>' },
+          { type: 'cm-formly-date', key: 'f1_start' },
+        ],
+      } as any;
+      expect(component.getDateFieldLabel(field)).toBe('Admit Date');
+    });
+
+    it('should return empty string when no label is found', () => {
+      const field = { key: 'f1', type: 'cm-formly-date' } as any;
+      expect(component.getDateFieldLabel(field)).toBe('');
+    });
+
+    it('should return empty string for fieldGroup without template', () => {
+      const field = {
+        key: 'f1',
+        fieldGroup: [{ type: 'cm-formly-date', key: 'f1_start' }],
+      } as any;
+      expect(component.getDateFieldLabel(field)).toBe('');
+    });
+  });
+
+  // ── isDateFieldEmpty ──────────────────────────────────────────────────────
+  describe('isDateFieldEmpty', () => {
+    it('should return true when single date field has no value in model', () => {
+      const field = { key: 'date1', type: 'cm-formly-date' } as any;
+      component.selectionCriteriaModel = { date1: null };
+      expect(component.isDateFieldEmpty(field)).toBeTrue();
+    });
+
+    it('should return false when single date field has a value', () => {
+      const field = { key: 'date1', type: 'cm-formly-date' } as any;
+      component.selectionCriteriaModel = { date1: '2026-01-01' };
+      expect(component.isDateFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should return true when date range start field is empty', () => {
+      const field = {
+        key: 'range1',
+        fieldGroup: [
+          { template: '<label>Range</label>' },
+          { type: 'cm-formly-date', key: 'range1_start' },
+          { type: 'cm-formly-date', key: 'range1_end' },
+        ],
+      } as any;
+      component.selectionCriteriaModel = { range1_start: null, range1_end: '2026-12-31' };
+      expect(component.isDateFieldEmpty(field)).toBeTrue();
+    });
+
+    it('should return true when date range end field is empty', () => {
+      const field = {
+        key: 'range1',
+        fieldGroup: [
+          { template: '<label>Range</label>' },
+          { type: 'cm-formly-date', key: 'range1_start' },
+          { type: 'cm-formly-date', key: 'range1_end' },
+        ],
+      } as any;
+      component.selectionCriteriaModel = { range1_start: '2026-01-01', range1_end: null };
+      expect(component.isDateFieldEmpty(field)).toBeTrue();
+    });
+
+    it('should return false when both date range fields have values', () => {
+      const field = {
+        key: 'range1',
+        fieldGroup: [
+          { template: '<label>Range</label>' },
+          { type: 'cm-formly-date', key: 'range1_start' },
+          { type: 'cm-formly-date', key: 'range1_end' },
+        ],
+      } as any;
+      component.selectionCriteriaModel = { range1_start: '2026-01-01', range1_end: '2026-12-31' };
+      expect(component.isDateFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should use provided model instead of component model', () => {
+      const field = { key: 'date1', type: 'cm-formly-date' } as any;
+      component.selectionCriteriaModel = { date1: '2026-01-01' };
+      const customModel = { date1: null };
+      expect(component.isDateFieldEmpty(field, customModel as any)).toBeTrue();
+    });
+
+    it('should return false when field is not a date type and has no fieldGroup', () => {
+      const field = { key: 'text1', type: 'cm-formly-text' } as any;
+      component.selectionCriteriaModel = {};
+      expect(component.isDateFieldEmpty(field)).toBeFalse();
+    });
+  });
+
+  // ── isDictFieldEmpty ──────────────────────────────────────────────────────
+  describe('isDictFieldEmpty', () => {
+    it('should return false when field is not mandatory', () => {
+      const field = { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: false } } as any;
+      expect(component.isDictFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should return false when field has no mandatory prop', () => {
+      const field = { key: 'dict1', type: 'cm-formly-dictionary', props: {} } as any;
+      expect(component.isDictFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should return true when mandatory field has no entries', () => {
+      const field = { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true } } as any;
+      component.multiDictEntries = {};
+      expect(component.isDictFieldEmpty(field)).toBeTrue();
+    });
+
+    it('should return true when mandatory field has empty entries array', () => {
+      const field = { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true } } as any;
+      component.multiDictEntries = { dict1: [] };
+      expect(component.isDictFieldEmpty(field)).toBeTrue();
+    });
+
+    it('should return false when mandatory field has entries', () => {
+      const field = { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true } } as any;
+      component.multiDictEntries = { dict1: [{ OID: 1, Name: 'Facility A', Code: 'FA' }] };
+      expect(component.isDictFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should use provided entries instead of component multiDictEntries', () => {
+      const field = { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true } } as any;
+      component.multiDictEntries = { dict1: [{ OID: 1, Name: 'Facility A', Code: 'FA' }] };
+      const customEntries = { dict1: [] };
+      expect(component.isDictFieldEmpty(field, customEntries as any)).toBeTrue();
+    });
+  });
+
+  // ── hasEmptyRequiredSelectionCriteria (private) ────────────────────────────
+  describe('hasEmptyRequiredSelectionCriteria (private)', () => {
+    it('should return false when no date params or mandatory dict fields exist', () => {
+      component['currentParameters'] = [];
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return true when a single date param has no value', () => {
+      component['currentParameters'] = [
+        { OID: 1, DisplayName: 'Event Date', DataType: 'Date', Operator: 'EqualTo' },
+      ] as any;
+      component.selectionCriteriaModel = { '1': null };
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return false when a single date param has a value', () => {
+      component['currentParameters'] = [
+        { OID: 1, DisplayName: 'Event Date', DataType: 'Date', Operator: 'EqualTo' },
+      ] as any;
+      component.selectionCriteriaModel = { '1': '2026-05-01' };
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return true when Between date param start is empty', () => {
+      component['currentParameters'] = [
+        { OID: 2, DisplayName: 'Date Range', DataType: 'Date', Operator: 'Between' },
+      ] as any;
+      component.selectionCriteriaModel = { '2_start': null, '2_end': '2026-12-31' };
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return true when Between date param end is empty', () => {
+      component['currentParameters'] = [
+        { OID: 2, DisplayName: 'Date Range', DataType: 'Date', Operator: 'Between' },
+      ] as any;
+      component.selectionCriteriaModel = { '2_start': '2026-01-01', '2_end': null };
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return false when both Between date fields have values', () => {
+      component['currentParameters'] = [
+        { OID: 2, DisplayName: 'Date Range', DataType: 'Date', Operator: 'Between' },
+      ] as any;
+      component.selectionCriteriaModel = { '2_start': '2026-01-01', '2_end': '2026-12-31' };
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return true when NotBetween date param has empty start', () => {
+      component['currentParameters'] = [
+        { OID: 3, DisplayName: 'Date Range', DataType: 'Date', Operator: 'NotBetween' },
+      ] as any;
+      component.selectionCriteriaModel = { '3_start': '', '3_end': '2026-12-31' };
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return true when mandatory dictionary field has no entries', () => {
+      component['currentParameters'] = [];
+      component.selectionCriteriaFields.set([
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true } } as any,
+      ]);
+      component.multiDictEntries = {};
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return true when mandatory dictionary field has empty entries array', () => {
+      component['currentParameters'] = [];
+      component.selectionCriteriaFields.set([
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true } } as any,
+      ]);
+      component.multiDictEntries = { dict1: [] };
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return false when mandatory dictionary field has entries', () => {
+      component['currentParameters'] = [];
+      component.selectionCriteriaFields.set([
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true } } as any,
+      ]);
+      component.multiDictEntries = { dict1: [{ OID: 1, Name: 'Fac', Code: 'F' }] };
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should ignore non-mandatory dictionary fields', () => {
+      component['currentParameters'] = [];
+      component.selectionCriteriaFields.set([
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: false } } as any,
+      ]);
+      component.multiDictEntries = {};
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should use DisplayName as key fallback when OID is null', () => {
+      component['currentParameters'] = [
+        { OID: null, DisplayName: 'MyDate', DataType: 'Date', Operator: 'EqualTo' },
+      ] as any;
+      component.selectionCriteriaModel = { MyDate: null };
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
     });
   });
 
@@ -3542,6 +3880,7 @@ describe('UserReportProcessComponent', () => {
       const mockFormControl = { value: { OID: 10, Name: 'Test', Code: 'T' }, setValue: jasmine.createSpy('setValue') };
       const field = { key: 'dictField', formControl: mockFormControl } as any;
       const gItem = {
+        item: { ReportOID: 101 },
         multiDictEntries: {},
         selectionCriteriaModel: {},
       } as any;
@@ -3555,7 +3894,7 @@ describe('UserReportProcessComponent', () => {
 
     it('should initialize array when multiDictEntries[key] is undefined', () => {
       const field = { key: 'newKey', formControl: { value: { OID: 1, Name: 'A' }, setValue: jasmine.createSpy() } } as any;
-      const gItem = { multiDictEntries: {}, selectionCriteriaModel: {} } as any;
+      const gItem = { item: { ReportOID: 102 }, multiDictEntries: {}, selectionCriteriaModel: {} } as any;
       component.groupItems.set([gItem]);
       component['addGroupItemDictEntry'](gItem, field);
       expect(component.groupItems()[0].multiDictEntries['newKey'].length).toBe(1);
@@ -3564,6 +3903,7 @@ describe('UserReportProcessComponent', () => {
     it('should skip duplicate entries by OID', () => {
       const field = { key: 'dict1', formControl: { value: { OID: 10, Name: 'A' }, setValue: jasmine.createSpy() } } as any;
       const gItem = {
+        item: { ReportOID: 103 },
         multiDictEntries: { dict1: [{ OID: 10, Name: 'Existing' }] },
         selectionCriteriaModel: {},
       } as any;
@@ -3574,10 +3914,34 @@ describe('UserReportProcessComponent', () => {
 
     it('should return early when value has no OID and no Name', () => {
       const field = { key: 'dict1', formControl: { value: { OID: 0, Name: '' }, setValue: jasmine.createSpy() } } as any;
-      const gItem = { multiDictEntries: {}, selectionCriteriaModel: {} } as any;
+      const gItem = { item: { ReportOID: 104 }, multiDictEntries: {}, selectionCriteriaModel: {} } as any;
       component.groupItems.set([gItem]);
       component['addGroupItemDictEntry'](gItem, field);
       expect(component.groupItems()[0].multiDictEntries['dict1']).toBeUndefined();
+    });
+
+    it('should return early when gItem is not found in current groupItems', () => {
+      const field = { key: 'dict1', formControl: { value: { OID: 5, Name: 'X' }, setValue: jasmine.createSpy() } } as any;
+      const gItem = { item: { ReportOID: 999 }, multiDictEntries: {}, selectionCriteriaModel: {} } as any;
+      component.groupItems.set([]);
+      component['addGroupItemDictEntry'](gItem, field);
+      expect(field.formControl.setValue).not.toHaveBeenCalled();
+    });
+
+    it('should accumulate multiple entries across successive calls', () => {
+      const gItem = { item: { ReportOID: 105 }, multiDictEntries: {}, selectionCriteriaModel: {} } as any;
+      component.groupItems.set([gItem]);
+
+      const field1 = { key: 'dict1', formControl: { value: { OID: 1, Name: 'A' }, setValue: jasmine.createSpy() } } as any;
+      component['addGroupItemDictEntry'](gItem, field1);
+
+      const field2 = { key: 'dict1', formControl: { value: { OID: 2, Name: 'B' }, setValue: jasmine.createSpy() } } as any;
+      component['addGroupItemDictEntry'](gItem, field2);
+
+      const updated = component.groupItems()[0];
+      expect(updated.multiDictEntries['dict1'].length).toBe(2);
+      expect(updated.multiDictEntries['dict1'][0].OID).toBe(1);
+      expect(updated.multiDictEntries['dict1'][1].OID).toBe(2);
     });
   });
 
@@ -4220,6 +4584,86 @@ describe('UserReportProcessComponent', () => {
     });
   });
 
+  // ── hasEmptyGroupItemSelectionCriteria (private) ─────────────────────────────
+  describe('hasEmptyGroupItemSelectionCriteria (private)', () => {
+    it('should return false when no group items have showSelectionCriteria', () => {
+      component.groupItems.set([
+        { item: { ReportOID: 1 }, showSelectionCriteria: false, selectionCriteriaFields: [], multiDictEntries: {} } as any,
+      ]);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return true when a date field is empty in group item', () => {
+      component.groupItems.set([{
+        item: { ReportOID: 1 },
+        showSelectionCriteria: true,
+        selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
+        selectionCriteriaModel: {},
+        multiDictEntries: {},
+      }] as any);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return false when date field has a value', () => {
+      component.groupItems.set([{
+        item: { ReportOID: 1 },
+        showSelectionCriteria: true,
+        selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
+        selectionCriteriaModel: { '14490': '2026-05-01' },
+        multiDictEntries: {},
+      }] as any);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return true when a date range field has empty start/end', () => {
+      component.groupItems.set([{
+        item: { ReportOID: 1 },
+        showSelectionCriteria: true,
+        selectionCriteriaFields: [{
+          key: '14490', type: undefined,
+          fieldGroup: [
+            { template: '<label>Birth Date</label>', className: 'col-12' },
+            { key: '14490_start', type: 'cm-formly-date', className: 'col-md-6', props: { label: 'Start' } },
+            { key: '14490_end', type: 'cm-formly-date', className: 'col-md-6', props: { label: 'End' } },
+          ],
+        }],
+        selectionCriteriaModel: { '14490_start': '2026-05-01' },
+        multiDictEntries: {},
+      }] as any);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return true when mandatory dictionary field has no entries', () => {
+      component.groupItems.set([{
+        item: { ReportOID: 1 },
+        showSelectionCriteria: true,
+        selectionCriteriaFields: [{ key: '14492', type: 'cm-formly-dictionary', props: { mandatory: true } }],
+        selectionCriteriaModel: {},
+        multiDictEntries: {},
+      }] as any);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return false when mandatory dictionary field has entries', () => {
+      component.groupItems.set([{
+        item: { ReportOID: 1 },
+        showSelectionCriteria: true,
+        selectionCriteriaFields: [{ key: '14492', type: 'cm-formly-dictionary', props: { mandatory: true } }],
+        selectionCriteriaModel: {},
+        multiDictEntries: { '14492': [{ OID: 1, Name: 'Test' }] },
+      }] as any);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should skip items with showSelectionCriteria false', () => {
+      component.groupItems.set([
+        { item: { ReportOID: 1 }, showSelectionCriteria: false, selectionCriteriaFields: [{ key: '1', type: 'cm-formly-date', props: {} }], selectionCriteriaModel: {}, multiDictEntries: {} } as any,
+        { item: { ReportOID: 2 }, showSelectionCriteria: true, selectionCriteriaFields: [], selectionCriteriaModel: {}, multiDictEntries: {} } as any,
+      ]);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
+    });
+  });
+
   // ── compileGroupReport (private) ────────────────────────────────────────────
   describe('compileGroupReport (private)', () => {
     beforeEach(() => {
@@ -4234,6 +4678,67 @@ describe('UserReportProcessComponent', () => {
       component['compileGroupReport']();
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
       expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should call ErrorToast and return when groupRecordSelection is true and group items have empty required dates', () => {
+      component.groupRecordSelection.set(true);
+      component.groupHasFunction.set(true);
+      component.groupItems.set([{
+        item: { ReportOID: 1, ReportName: 'R1' },
+        showSelectionCriteria: true,
+        selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
+        selectionCriteriaModel: {},
+        multiDictEntries: {},
+        isDocumentType: true,
+        predefinedSelectionCriteria: [],
+        currentParameters: [],
+      }] as any);
+      const spy = spyOn<any>(component, 'compileDocumentInNewTab');
+      component['compileGroupReport']();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should call ErrorToast and return when groupHasFunction is false and group items have empty required dates', () => {
+      component.groupRecordSelection.set(false);
+      component.groupHasFunction.set(false);
+      component.groupItems.set([{
+        item: { ReportOID: 1, ReportName: 'R1' },
+        showSelectionCriteria: true,
+        selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
+        selectionCriteriaModel: {},
+        multiDictEntries: {},
+        isDocumentType: true,
+        predefinedSelectionCriteria: [],
+        currentParameters: [],
+      }] as any);
+      const spy = spyOn<any>(component, 'compileDocumentInNewTab');
+      component['compileGroupReport']();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should NOT validate group item criteria when recordSelection is false and groupHasFunction is true', () => {
+      component.groupRecordSelection.set(false);
+      component.groupHasFunction.set(true);
+      component.groupSelectedEpisodes.set([{ patientName: 'P', patientOID: 1, encounterOID: 2, episodeOID: 3 }]);
+      component.groupItems.set([{
+        item: { ReportOID: 1, ReportName: 'R1' },
+        showSelectionCriteria: true,
+        selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
+        selectionCriteriaModel: {},
+        multiDictEntries: {},
+        isDocumentType: true,
+        predefinedSelectionCriteria: [],
+        currentParameters: [],
+        multiTextEntries: {},
+        resolvedDictionaryKeys: new Set<string>(),
+      }] as any);
+      component.groupFunctionCode.set('CMDL');
+      const spy = spyOn<any>(component, 'compileDocumentInNewTab');
+      component['compileGroupReport']();
+      expect(mockToastService.ErrorToast).not.toHaveBeenCalled();
+      expect(spy).toHaveBeenCalled();
     });
 
     it('should call compileDocumentInNewTab for document-type items', () => {
@@ -5254,6 +5759,254 @@ describe('UserReportProcessComponent', () => {
       component.groupItems.set([]);
       component['compileGroupReport']();
       expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // ── loadSelectionCriteria - multi-select dictionary valueChanges hooks ────────
+  describe('loadSelectionCriteria - multi-select dictionary valueChanges hooks', () => {
+    it('should set hooks.onInit on dictionary fields with props.multiple=true', () => {
+      const fields = [
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } },
+        { key: 'dict2', type: 'cm-formly-dictionary', props: { multiple: false } },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }, { PromptForValues: true }] } as any);
+      expect((fields[0] as any).hooks).toBeDefined();
+      expect((fields[0] as any).hooks.onInit).toBeDefined();
+      expect((fields[1] as any).hooks).toBeUndefined();
+    });
+
+    it('should set hooks.onInit on dictionary fields with templateOptions.multiple=true', () => {
+      const fields = [
+        { key: 'dict1', type: 'cm-formly-dictionary', props: {}, templateOptions: { multiple: true } },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
+      expect((fields[0] as any).hooks).toBeDefined();
+      expect((fields[0] as any).hooks.onInit).toBeDefined();
+    });
+
+    it('should NOT set hooks on non-dictionary fields', () => {
+      const fields = [
+        { key: 'text1', type: 'cm-formly-text', props: { multiple: true } },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
+      expect((fields[0] as any).hooks).toBeUndefined();
+    });
+
+    it('should NOT set hooks on dictionary fields without multiple flag', () => {
+      const fields = [
+        { key: 'dict1', type: 'cm-formly-dictionary', props: {} },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
+      expect((fields[0] as any).hooks).toBeUndefined();
+    });
+
+    it('should call addDictEntryFromField when onInit hook valueChanges emits a valid OID', () => {
+      const mockFormControl = new FormControl(null);
+      const fields = [
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
+
+      const hook = (fields[0] as any).hooks.onInit;
+      const fieldArg = { key: 'dict1', formControl: mockFormControl } as any;
+      hook(fieldArg);
+
+      spyOn(component, 'addDictEntryFromField');
+      mockFormControl.setValue({ OID: 10, Name: 'Term', Code: 'T' });
+      expect(component.addDictEntryFromField).toHaveBeenCalledWith(fieldArg);
+    });
+
+    it('should NOT call addDictEntryFromField when valueChanges emits value without OID or Name', () => {
+      const mockFormControl = new FormControl(null);
+      const fields = [
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
+
+      const hook = (fields[0] as any).hooks.onInit;
+      const fieldArg = { key: 'dict1', formControl: mockFormControl } as any;
+      hook(fieldArg);
+
+      spyOn(component, 'addDictEntryFromField');
+      mockFormControl.setValue({ OID: 0, Name: '', Code: '' });
+      expect(component.addDictEntryFromField).not.toHaveBeenCalled();
+    });
+
+    it('should call addDictEntryFromField when valueChanges emits value with Name but no OID', () => {
+      const mockFormControl = new FormControl(null);
+      const fields = [
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
+
+      const hook = (fields[0] as any).hooks.onInit;
+      const fieldArg = { key: 'dict1', formControl: mockFormControl } as any;
+      hook(fieldArg);
+
+      spyOn(component, 'addDictEntryFromField');
+      mockFormControl.setValue({ OID: 0, Name: 'Custom', Code: '' });
+      expect(component.addDictEntryFromField).toHaveBeenCalledWith(fieldArg);
+    });
+  });
+
+  // ── assignDataFromStorage - multi-select dictionary valueChanges hooks ────────
+  describe('assignDataFromStorage - multi-select dictionary valueChanges hooks', () => {
+    const basePillState = {
+      formValues: {
+        report: '101', reportType: 'ReporTrack Document', output: 'gen',
+        delimiter: '', customDelimiter: '', recordSelection: false, documentFunction: 'CMDL',
+      },
+      showDelimiterOptions: false, showCustomDelimiter: false,
+      selectedEpisodes: [], selectedPatients: [],
+      selectionCriteriaModel: {}, showSelectionCriteria: true,
+      multiTextEntries: {}, multiDictEntries: {},
+      functionList: [{ key: 'CMDL', text: 'CM' }],
+      hasDocumentSelectionCriteria: true,
+      outputList: [{ key: 'gen', text: 'Generate' }],
+      groupItems: [], groupFunctionCode: '', groupHasFunction: false,
+      groupRecordSelection: false, groupSelectedEpisodes: [],
+      currentReportTypeInfo: { Name: 'Test', ReportType: 'ReporTrack Document' },
+      currentReportDefinition: { ReportStyle: 3, Parameters: [] },
+    };
+
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component, 'updateMyFooter');
+    });
+
+    it('should set hooks on multi-select dict fields during pill restore', () => {
+      const fields = [
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } },
+        { key: 'text1', type: 'cm-formly-text', props: {} },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      const pillState = {
+        ...basePillState,
+        currentParameters: [{ OID: 1, PromptForValues: true }, { OID: 2, PromptForValues: true }],
+        showSelectionCriteria: true,
+      };
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+      component['assignDataFromStorage']({ pillState } as any);
+      expect((fields[0] as any).hooks).toBeDefined();
+      expect((fields[0] as any).hooks.onInit).toBeDefined();
+      expect((fields[1] as any).hooks).toBeUndefined();
+    });
+
+    it('should set hooks on dict fields with templateOptions.multiple during restore', () => {
+      const fields = [
+        { key: 'dict1', type: 'cm-formly-dictionary', props: {}, templateOptions: { multiple: true } },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      const pillState = {
+        ...basePillState,
+        currentParameters: [{ OID: 1, PromptForValues: true }],
+        showSelectionCriteria: true,
+      };
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+      component['assignDataFromStorage']({ pillState } as any);
+      expect((fields[0] as any).hooks).toBeDefined();
+    });
+
+    it('should populate resolvedDictionaryKeys from dictionary fields during restore', () => {
+      const fields = [
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } },
+        { key: 'text1', type: 'cm-formly-text', props: {} },
+      ];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      const pillState = {
+        ...basePillState,
+        currentParameters: [{ OID: 1, PromptForValues: true }, { OID: 2, PromptForValues: true }],
+        showSelectionCriteria: true,
+      };
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+      component['assignDataFromStorage']({ pillState } as any);
+      expect(component['resolvedDictionaryKeys'].has('dict1')).toBeTrue();
+      expect(component['resolvedDictionaryKeys'].has('text1')).toBeFalse();
+    });
+
+    it('should set cachedSelectionCriteriaFields during restore', () => {
+      const fields = [{ key: 'field1', type: 'input', props: {} }];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      const pillState = {
+        ...basePillState,
+        currentParameters: [{ OID: 1, PromptForValues: true }],
+        showSelectionCriteria: true,
+      };
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+      component['assignDataFromStorage']({ pillState } as any);
+      expect(component['cachedSelectionCriteriaFields']).toBe(fields);
+    });
+
+    it('should call addSelectionCriteriaControls during restore when fields are processed', () => {
+      const fields = [{ key: 'field1', type: 'input', props: { required: true } }];
+      mockParameterProcessor.processParameters.and.returnValue(of(fields));
+      const pillState = {
+        ...basePillState,
+        currentParameters: [{ OID: 1, PromptForValues: true }],
+        showSelectionCriteria: true,
+      };
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+      component['assignDataFromStorage']({ pillState } as any);
+      const ctrl = component.userReportForm.get('ReportCreteria.field1');
+      expect(ctrl).toBeTruthy();
+    });
+
+    it('should NOT call processParameters during restore when currentParameters is empty', () => {
+      mockParameterProcessor.processParameters.calls.reset();
+      const pillState = {
+        ...basePillState,
+        currentParameters: [],
+        showSelectionCriteria: true,
+      };
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+      component['assignDataFromStorage']({ pillState } as any);
+      expect(mockParameterProcessor.processParameters).not.toHaveBeenCalled();
+    });
+
+    it('should NOT call processParameters during restore when showSelectionCriteria is false', () => {
+      mockParameterProcessor.processParameters.calls.reset();
+      const pillState = {
+        ...basePillState,
+        currentParameters: [{ OID: 1, PromptForValues: true }],
+        showSelectionCriteria: false,
+      };
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+      component['assignDataFromStorage']({ pillState } as any);
+      expect(mockParameterProcessor.processParameters).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── loadSelectionCriteria - predefinedSelectionCriteria extraction ────────────
+  describe('loadSelectionCriteria - predefinedSelectionCriteria', () => {
+    it('should extract predefined criteria (non-prompt with PredicateValues)', () => {
+      mockParameterProcessor.processParameters.and.returnValue(of([]));
+      component['loadSelectionCriteria']({
+        Parameters: [
+          { PromptForValues: true, OID: 1 },
+          { PromptForValues: false, OID: 2, PredicateValues: [{ OID: 0, Name: 'val' }] },
+          { PromptForValues: false, OID: 3, PredicateValues: [] },
+        ],
+      } as any);
+      expect(component['predefinedSelectionCriteria'].length).toBe(1);
+      expect(component['predefinedSelectionCriteria'][0].OID).toBe(2);
+    });
+
+    it('should set predefinedSelectionCriteria to empty when no hidden params have PredicateValues', () => {
+      mockParameterProcessor.processParameters.and.returnValue(of([]));
+      component['loadSelectionCriteria']({
+        Parameters: [
+          { PromptForValues: true, OID: 1 },
+          { PromptForValues: false, OID: 2, PredicateValues: [] },
+        ],
+      } as any);
+      expect(component['predefinedSelectionCriteria']).toEqual([]);
     });
   });
 });
