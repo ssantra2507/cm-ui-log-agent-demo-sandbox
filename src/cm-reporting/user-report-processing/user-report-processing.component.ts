@@ -977,8 +977,6 @@ export class UserReportProcessComponent
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
 
-
-
       const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
       localStorage.setItem(storageKey, JSON.stringify(compileData));
 
@@ -1010,8 +1008,6 @@ export class UserReportProcessComponent
         ...(allParameters.length > 0 && { selectionCriteria: allParameters }),
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
-
-
 
       localStorage.setItem('document-compile-data', JSON.stringify(documentCompileData));
 
@@ -1053,7 +1049,10 @@ export class UserReportProcessComponent
       }
     });
 
-    if (!recordSelection) {
+    const hasFunction = this.groupHasFunction();
+    const skipPatients = recordSelection || !hasFunction;
+
+    if (!skipPatients) {
       this.selectedPatients = this.groupSelectedEpisodes().map((episode) => ({
         PatientOID: episode.patientOID,
         EncounterOID: episode.encounterOID,
@@ -1063,22 +1062,21 @@ export class UserReportProcessComponent
 
     for (const gItem of this.groupItems()) {
       const itemCriteria = this.buildGroupItemSelectionCriteriaPayload(gItem);
-      const userEnteredParams = recordSelection && itemCriteria.Parameters.length > 0
+      const includeSelectionCriteria = recordSelection || !hasFunction;
+      const userEnteredParams = includeSelectionCriteria && itemCriteria.Parameters.length > 0
         ? itemCriteria.Parameters : [];
       const allParameters = [
         ...userEnteredParams,
-        ...(recordSelection ? gItem.predefinedSelectionCriteria : []),
+        ...(includeSelectionCriteria ? gItem.predefinedSelectionCriteria : []),
       ];
       const mergedCriteria = allParameters.length > 0 ? { Parameters: allParameters } : null;
-
-
 
       if (gItem.isDocumentType) {
         this.compileDocumentInNewTab(
           gItem.item.ReportName,
           this.groupFunctionCode() || gItem.item.FunctionCode?.toString() || '',
           output,
-          recordSelection,
+          skipPatients,
           mergedCriteria
         );
       } else {
@@ -1105,7 +1103,6 @@ export class UserReportProcessComponent
       UserReportName: this.currentReportTypeInfo?.Name || reportName,
       IsGroupItem: true,
     };
-
 
     const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
     localStorage.setItem(storageKey, JSON.stringify(compileData));
@@ -1143,7 +1140,6 @@ export class UserReportProcessComponent
       ...(selectionCriteria &&
         selectionCriteria.Parameters.length > 0 && { selectionCriteria: selectionCriteria.Parameters }),
     };
-
 
     localStorage.setItem(storageKey, JSON.stringify(documentCompileData));
 
