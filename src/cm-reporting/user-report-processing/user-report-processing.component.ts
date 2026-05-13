@@ -633,7 +633,7 @@ export class UserReportProcessComponent
                       const report = doc?.Report || null;
                       const functions = doc?.Functions || [];
                       const functionList = functions
-                        .filter((f) => f.FunctionName)
+                        .filter((f) => f.FunctionName && f.FunctionCode && this.cmFunctions.getFunctionFromFunctionCode(f.FunctionCode as MidasFunctions))
                         .map((f) => ({ key: f.FunctionCode?.toString() || f.FunctionName, text: f.FunctionName }));
                       const hasParams = !!report?.Parameters?.some((p) => p.PromptForValues);
                       const reportStyle = report?.ReportStyle ?? -1;
@@ -707,7 +707,7 @@ export class UserReportProcessComponent
             const functions = document?.Functions || [];
             this.currentDocumentFunctions = functions;
             const fnOptions = functions
-              .filter((f) => f.FunctionName)
+              .filter((f) => f.FunctionName && f.FunctionCode && this.cmFunctions.getFunctionFromFunctionCode(f.FunctionCode as MidasFunctions))
               .map((f) => ({ key: f.FunctionCode?.toString() || f.FunctionName, text: f.FunctionName }));
             this.functionList.set(fnOptions);
 

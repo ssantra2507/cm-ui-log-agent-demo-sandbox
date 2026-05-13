@@ -573,16 +573,20 @@ describe('UserReportProcessComponent', () => {
       expect(component.functionList().length).toBe(1);
     });
 
-    it('should use FunctionName as key fallback when FunctionCode is null', () => {
+    it('should filter out functions whose FunctionCode is not implemented in Angular', () => {
       mockReportService.getReportTypeDefinition.and.returnValue(of({
         ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
       }));
       mockDocumentViewerService.getDocument.and.returnValue(of({
         Report: { ReportStyle: 0, Parameters: [] },
-        Functions: [{ FunctionCode: null, FunctionName: 'Custom Func' }],
+        Functions: [
+          { FunctionCode: 'ZZZZZ', FunctionName: 'Unknown Function' },
+          { FunctionCode: null, FunctionName: 'No Code' },
+          { FunctionCode: 'NOT_REAL', FunctionName: 'Fake Function' },
+        ],
       }));
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
-      expect(component.functionList()[0].key).toBe('Custom Func');
+      expect(component.functionList()).toEqual([]);
     });
 
     it('should set empty functionList when Functions is empty', () => {
