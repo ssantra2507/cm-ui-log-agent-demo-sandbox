@@ -128,6 +128,7 @@ export class DisplayGraphComponent
   private readonly LEGEND_ROWS = 4;
   protected isCrosstabGraph: boolean = false;
   protected isProviderGraph: boolean = false;
+  protected showMoreLegendsButton = signal(false);
 
   /** Graph metadata displayed in the details popup modal */
   protected graphStartMonth: string = '';
@@ -200,7 +201,6 @@ export class DisplayGraphComponent
   private restoredChartType?: string;
   private pendingSpinnerHide = false;
   private fiscalYearStartMonth: number = 7;
-  private seriesColorMap: Map<string, string> = new Map();
 
   private static readonly EMPTY_TITLE: AxisTitleData = {
     text: '',
@@ -407,6 +407,7 @@ export class DisplayGraphComponent
           const varData = data.indicator.CrossTabVar;
 
           // Update BOTH graphPayload and options to ensure getData() doesn't overwrite our changes
+          const sidebarIndicator = data.indicator;
           const newOptions = {
             ...this.options,
             CrossTab: {
@@ -425,19 +426,29 @@ export class DisplayGraphComponent
               })),
               CrossTabCount: selectedItems.length.toString(),
             },
-            Facilities: {
-              Facilities: selectedItems.map((item: SelectedSidebarItem) => ({
-                OID: item.OID || 0,
-                Name: `${item.Value} (${item.Count})`,
-                Code: item.Value,
-              })),
-              AllFacilities: false,
-            },
-            allFacilitiesSelected: false,
+            Facilities: sidebarIndicator?.allFacilitiesSelected
+              ? { AllFacilities: true }
+              : {
+                  Facilities: sidebarIndicator?.facilityOID
+                    ? [
+                        {
+                          OID: sidebarIndicator.facilityOID,
+                          Name: sidebarIndicator.facilityName || '',
+                          Code: sidebarIndicator.facilityCode || '',
+                        },
+                      ]
+                    : [],
+                  AllFacilities: false,
+                },
+            allFacilitiesSelected: sidebarIndicator?.allFacilitiesSelected || false,
           };
 
           this.options = newOptions;
           this.graphPayload = newOptions;
+
+          // Set facility title from sidebar's selected indicator
+          this.graphPrimaryTitle = '';
+          this.graphSecondaryTitle = sidebarIndicator?.facilityName || 'All Facilities';
 
           this.saveDataToSessionStorage();
           this.getData();
@@ -767,23 +778,9 @@ export class DisplayGraphComponent
         const indicatorName = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
         this.graphPrimaryTitle = indicatorName;
 
-        // Get indicator OID from payload to look up full name (with facility) from API
-        const indicatorOID = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].OID : null;
-
-        let facilityName = 'All Facilities';
-        if (indicatorOID && this.rawIndicatorData && this.rawIndicatorData.length > 0) {
-          const apiIndicator = this.rawIndicatorData.find(data => data.Indicator?.OID === indicatorOID);
-          const fullIndicatorName = apiIndicator?.Indicator?.Name || '';
-          const match = fullIndicatorName.match(/\(([^)]+)\)$/); // Extract text in last parentheses
-          if (match) {
-            facilityName = match[1];
-          } else if (this.graphPayload.allFacilitiesSelected) {
-            facilityName = 'All Facilities';
-          }
-        } else if (this.graphPayload.allFacilitiesSelected) {
-          facilityName = 'All Facilities';
-        }
-        this.graphSecondaryTitle = facilityName;
+        // graphSecondaryTitle is set from:
+        // 1. Session storage (assignDataFromStorage) on page load
+        // 2. Sidebar subscription (crosstabApplied$) on subsequent selections
 
         // Set graphTertiaryTitle based on graph type and number of selected items
         if (this.isCrosstabGraph) {
@@ -916,18 +913,6 @@ export class DisplayGraphComponent
   /**
    * Extract legend items directly from the rendered chart.
    */
-  private extractColorsFromChart(): void {
-    const chartInstance = this.chart?.instance;
-    this.seriesColorMap = this.graphRenderingService.extractColorsFromChart(chartInstance);
-  }
-
-  /**
-   * Build legend items array from the extracted series colors
-   * @returns Array of legend items with names and colors from the chart
-   */
-  private buildLegendItems(): { name: string; color: string }[] {
-    return this.graphRenderingService.buildLegendItems(this.seriesColorMap);
-  }
 
   onPointClick(e: PointClickEvent): void {
     this.pointClickHandled = true;
@@ -965,7 +950,7 @@ export class DisplayGraphComponent
    * Build a SmarTrackCompileDrillDownInput from a clicked chart point,
    * call the drilldown API, then navigate to indicator-drilldown with state.
    */
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private drillDownFromPoint(point: any): void {
     const { ddi, facilityName } = this.buildDrillDownInput(point);
 
@@ -992,7 +977,11 @@ export class DisplayGraphComponent
    * Validates the drill down result and returns the navigation route if drillable,
    * or shows a warning toast and returns null if not.
    */
-  private handleDrillDownResult(result: SmarTrackCompileDrillDownResults, ddi: SmarTrackCompileDrillDownInput, facilityName: string): string | null {
+  private handleDrillDownResult(
+    result: SmarTrackCompileDrillDownResults,
+    ddi: SmarTrackCompileDrillDownInput,
+    facilityName: string
+  ): string | null {
     const warningMessage = this.getDrillDownWarning(result, ddi, facilityName);
     if (warningMessage) {
       this.toastService.genericToast(warningMessage.title, warningMessage.message, 'warning', warningMessage.details);
@@ -1082,9 +1071,7 @@ export class DisplayGraphComponent
     const parts = stripped.split('-');
 
     const indicatorOID = parseInt(parts[0], 10) || 0;
-    // Second part is facility OID only if it's a numeric value (not a year like '2024')
     const secondPart = parts.length > 1 ? parseInt(parts[1], 10) : 0;
-    // If second part looks like a year (>= 1900), it's not a facility OID
     const facilityOID = secondPart >= 1900 ? 0 : secondPart || 0;
 
     return { indicatorOID, facilityOID };
@@ -1092,11 +1079,12 @@ export class DisplayGraphComponent
 
   /**
    * Derive start/end dates from the chart point's x-axis argument label.
-   * The argument can be: 'Jun', 'Jun 2024', 'Q1 2024', '2024', 'First Half 2024', etc.
-   * Output format: M/YYYY (e.g., '1/2021', '6/2021') matching the legacy API expectation.
-   * Falls back to the graph payload's StartDate/EndDate.
    */
-  private deriveDatesFromArgument(argument: string, indicatorName: string = '', seriesYear: number = 0): { startDate: string; endDate: string } {
+  private deriveDatesFromArgument(
+    argument: string,
+    indicatorName: string = '',
+    seriesYear: number = 0
+  ): { startDate: string; endDate: string } {
     const payloadStart = this.options?.StartDate || '';
     const payloadEnd = this.options?.EndDate || '';
 
@@ -1105,11 +1093,22 @@ export class DisplayGraphComponent
     }
 
     const monthMap: Record<string, number> = {
-      Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6,
-      Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12,
+      Jan: 1,
+      Feb: 2,
+      Mar: 3,
+      Apr: 4,
+      May: 5,
+      Jun: 6,
+      Jul: 7,
+      Aug: 8,
+      Sep: 9,
+      Oct: 10,
+      Nov: 11,
+      Dec: 12,
     };
 
-    const fallbackYear = seriesYear || this.extractYearFromIndicatorName(indicatorName) || this.extractYearFromPayload(payloadStart);
+    const fallbackYear =
+      seriesYear || this.extractYearFromIndicatorName(indicatorName) || this.extractYearFromPayload(payloadStart);
 
     // Month range: 'Jan-Dec' or 'Jan-Jun'
     const rangeMatch = argument.match(/^(\w{3})-(\w{3})$/);
@@ -1125,9 +1124,7 @@ export class DisplayGraphComponent
     // Monthly: 'Jun' or 'Jun 2024'
     if (monthMap[monthAbbr]) {
       const month = monthMap[monthAbbr];
-      const year = parts.length > 1
-        ? parseInt(parts[parts.length - 1], 10)
-        : fallbackYear;
+      const year = parts.length > 1 ? parseInt(parts[parts.length - 1], 10) : fallbackYear;
       return { startDate: `${month}/${year}`, endDate: `${month}/${year}` };
     }
 
@@ -1161,7 +1158,6 @@ export class DisplayGraphComponent
       this.pendingSpinnerHide = false;
       this.spinner.hide();
     }
-    this.extractColorsFromChart();
     this.cdr.detectChanges();
     this.axisConfigService.applyAxisTextDecoration(this.elementRef, this.valueAxisData, this.timeLineAxisData);
 
@@ -1200,10 +1196,11 @@ export class DisplayGraphComponent
   }
 
   openEditLegendsModal(): void {
-    this.extractColorsFromChart();
     this.closeAllDropdowns();
 
-    const legendItems = this.buildLegendItems();
+    // Get ALL series including duplicates for legends modal
+    const chartInstance = this.chart?.instance;
+    const legendItems = this.graphRenderingService.extractAllSeriesForLegends(chartInstance);
     this.editLegendsModal.setLegendItems(legendItems);
     this.editLegendsModal.open();
   }
@@ -1347,6 +1344,19 @@ export class DisplayGraphComponent
 
     if (!this.cachedDataSource) {
       if (this.indData?.length) {
+        // Re-transform if polar chart but data is in common format (has 'label' instead of 'arg')
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        if (this.isPolarChart && (this.indData[0] as any)?.label !== undefined && this.rawIndicatorData?.length) {
+          const polarResult = this.dataTransformService.buildPolarChartData(
+            this.rawIndicatorData,
+            this.options,
+            this.fiscalYearStartMonth,
+            this.shouldAggregate,
+            this.hasComparisonYear
+          );
+          this.indData = polarResult.data;
+          this.graphYears = polarResult.graphYears;
+        }
         this.cachedDataSource = new DataSource({
           store: this.indData,
           paginate: false,
@@ -1355,16 +1365,29 @@ export class DisplayGraphComponent
         this.pendingSpinnerHide = true;
       } else if (this.rawIndicatorData?.length) {
         let transformedData: unknown[];
-        // All charts (including pie) use common chart data format (template expects label + val{OID} fields)
-        const transformed = this.dataTransformService.buildCommonChartData(
-          this.rawIndicatorData,
-          this.options,
-          this.fiscalYearStartMonth,
-          this.shouldAggregate,
-          this.hasComparisonYear
-        );
-        this.graphYears = transformed.graphYears;
-        transformedData = transformed.data;
+        if (this.isPolarChart) {
+          // Polar charts need month-grouped data with 'arg' field
+          const polarResult = this.dataTransformService.buildPolarChartData(
+            this.rawIndicatorData,
+            this.options,
+            this.fiscalYearStartMonth,
+            this.shouldAggregate,
+            this.hasComparisonYear
+          );
+          transformedData = polarResult.data;
+          this.graphYears = polarResult.graphYears;
+        } else {
+          // All other charts use common chart data format (template expects label + val{OID} fields)
+          const transformed = this.dataTransformService.buildCommonChartData(
+            this.rawIndicatorData,
+            this.options,
+            this.fiscalYearStartMonth,
+            this.shouldAggregate,
+            this.hasComparisonYear
+          );
+          this.graphYears = transformed.graphYears;
+          transformedData = transformed.data;
+        }
 
         this.indData = transformedData;
         this.cachedDataSource = new DataSource({
@@ -1381,7 +1404,17 @@ export class DisplayGraphComponent
                 this.dashboardServiceApi.getIndicatorGraphData(this.options, this.options?.predefinedPeriod).pipe(
                   map((results) => {
                     this.rawIndicatorData = results;
-                    // All charts (including pie) use common chart data format (template expects label + val{OID} fields)
+                    if (this.isPolarChart) {
+                      const polarResult = this.dataTransformService.buildPolarChartData(
+                        results,
+                        this.options,
+                        this.fiscalYearStartMonth,
+                        this.shouldAggregate,
+                        this.hasComparisonYear
+                      );
+                      this.graphYears = polarResult.graphYears;
+                      return polarResult.data;
+                    }
                     const transformed = this.dataTransformService.buildCommonChartData(
                       results,
                       this.options,
@@ -1433,8 +1466,6 @@ export class DisplayGraphComponent
   }
 
   public get indicators(): DictTerm[] {
-    // Use indicator names from API response (rawIndicatorData) instead of payload
-    // to ensure we get the full names (e.g., "Juhi_Count_T" instead of "Juhi_Count")
     if (this.rawIndicatorData && this.rawIndicatorData.length > 0) {
       // Deduplicate indicators by OID (multiple rawIndicatorData items may have same indicator)
       const uniqueIndicators = new Map<number, DictTerm>();
@@ -1453,6 +1484,22 @@ export class DisplayGraphComponent
   }
 
   public get facilities(): DictTerm[] {
+    if (this.rawIndicatorData && this.rawIndicatorData.length > 0) {
+      const facilitiesFromApi: DictTerm[] = [];
+      const seenOIDs = new Set<number>();
+
+      this.rawIndicatorData.forEach((data) => {
+        if (data.Facility && data.Facility.OID && !seenOIDs.has(data.Facility.OID)) {
+          seenOIDs.add(data.Facility.OID);
+          facilitiesFromApi.push(data.Facility);
+        }
+      });
+
+      if (facilitiesFromApi.length > 0) {
+        return facilitiesFromApi;
+      }
+    }
+
     return this.options?.Facilities?.Facilities || [];
   }
 
@@ -1474,12 +1521,23 @@ export class DisplayGraphComponent
     return this.hasComparisonYear && !isTrendPeriod;
   }
 
-  /**
-   * Check if we should aggregate facility data (when ALL facilities checkbox is explicitly selected)
-   */
   public get shouldAggregate(): boolean {
+    // If raw data exists, check if it actually has per-facility entries
+    if (this.rawIndicatorData?.length > 0) {
+      const hasPerFacilityData = this.rawIndicatorData.some((d) => d.Facility && d.Facility.OID);
+      if (!hasPerFacilityData) {
+        return true; // API returned aggregated data without facility breakdown
+      }
+    }
     const hasFacilities = this.facilities && this.facilities.length > 0;
     return this.options?.allFacilitiesSelected === true || !hasFacilities;
+  }
+
+  /**
+   * Check if we have mixed data (both "All Facilities" aggregated AND specific facilities)
+   */
+  public get hasMixedFacilityData(): boolean {
+    return this.options?.allFacilitiesSelected === true && this.facilities && this.facilities.length > 0;
   }
 
   public getSeriesOidWithYear(indicator: DictTerm, facility: DictTerm, year: string): string {
@@ -1533,6 +1591,15 @@ export class DisplayGraphComponent
     return {
       html: tooltipText,
     };
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  public customizePoint = (point: any) => {
+    const isBarType = this.chartType === 'bar' || this.chartType === 'stackedBar';
+    if (isBarType && point.value === 0) {
+      return { visible: false };
+    }
+    return {};
   };
 
   selectChartType() {
@@ -1608,10 +1675,10 @@ export class DisplayGraphComponent
     this.chartPalette = paletteName;
 
     setTimeout(() => {
-      this.extractColorsFromChart();
-
       if (this.editLegendsModal) {
-        const legendItems = this.buildLegendItems();
+        // Get ALL series including duplicates for legends modal
+        const chartInstance = this.chart?.instance;
+        const legendItems = this.graphRenderingService.extractAllSeriesForLegends(chartInstance);
         this.editLegendsModal.setLegendItems(legendItems);
       }
     }, 10);
@@ -1695,11 +1762,13 @@ export class DisplayGraphComponent
 
   changeGraph(key: string): void {
     const previousChartType = this.options?.chartType;
+    const newChartType = this.mapChartType(key);
 
     this.options = {
       ...this.options,
-      chartType: this.mapChartType(key),
+      chartType: newChartType,
     };
+    this.restoredChartType = newChartType;
 
     this.showGraphDropdown.set(false);
 
@@ -1760,15 +1829,16 @@ export class DisplayGraphComponent
   }
 
   private loadPolarDataSource(): void {
-    const polarData = this.dataTransformService.buildPolarChartData(
+    const polarResult = this.dataTransformService.buildPolarChartData(
       this.rawIndicatorData,
       this.options,
       this.fiscalYearStartMonth,
       this.shouldAggregate,
       this.hasComparisonYear
     );
-    this.chartData = polarData;
-    this.createAndLoadDataSource(polarData);
+    this.graphYears = polarResult.graphYears;
+    this.chartData = polarResult.data;
+    this.createAndLoadDataSource(polarResult.data);
   }
 
   private createAndLoadDataSource(data: unknown[]): void {

@@ -1431,10 +1431,10 @@ describe('ProfileDetailsComponent', () => {
 
   describe('copyAsText', () => {
     beforeEach(() => {
-      spyOn(navigator.clipboard, 'writeText');
+      spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
     });
 
-    it('should copy tab-separated text to clipboard', () => {
+    it('should copy tab-separated text to clipboard and show success toast', fakeAsync(() => {
       component.columns.set([{ Label: 'Jan 2024' }] as any[]);
       component.rows.set([
         { indicator: 'Ind1', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { 'Jan 2024': '10' } } as any,
@@ -1443,9 +1443,11 @@ describe('ProfileDetailsComponent', () => {
       component.showBenchMark.set(false);
       component.copyAsText();
       expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Indicator\tJan 2024\nInd1\t10');
-    });
+      tick();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Data copied to clipboard', '', 'success');
+    }));
 
-    it('should include Facility header when showFacilityColumn is true', () => {
+    it('should include Facility header when showFacilityColumn is true', fakeAsync(() => {
       component.columns.set([{ Label: 'Jan' }] as any[]);
       component.rows.set([
         { indicator: 'Ind', facility: 'Fac', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { Jan: '5' } } as any,
@@ -1456,9 +1458,10 @@ describe('ProfileDetailsComponent', () => {
       const text = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
       expect(text).toContain('Facility');
       expect(text).toContain('Fac');
-    });
+      tick();
+    }));
 
-    it('should include Bench Mark header when showBenchMark is true', () => {
+    it('should include Bench Mark header when showBenchMark is true', fakeAsync(() => {
       component.columns.set([{ Label: 'Jan' }] as any[]);
       component.rows.set([
         { indicator: 'Ind', benchMark: '80%', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { Jan: '5' } } as any,
@@ -1469,7 +1472,8 @@ describe('ProfileDetailsComponent', () => {
       const text = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
       expect(text).toContain('Bench Mark');
       expect(text).toContain('80%');
-    });
+      tick();
+    }));
 
     it('should not copy when no rows', () => {
       component.rows.set([]);
@@ -1485,7 +1489,7 @@ describe('ProfileDetailsComponent', () => {
       expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
     });
 
-    it('should handle missing values gracefully with empty string', () => {
+    it('should handle missing values gracefully with empty string', fakeAsync(() => {
       component.columns.set([{ Label: 'Jan' }, { Label: 'Feb' }] as any[]);
       component.rows.set([
         { indicator: 'Ind', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { Jan: '5' } } as any,
@@ -1494,7 +1498,23 @@ describe('ProfileDetailsComponent', () => {
       component.copyAsText();
       const text = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
       expect(text).toContain('5\t');
-    });
+      tick();
+    }));
+
+    it('should show error toast on clipboard failure', fakeAsync(() => {
+      (navigator.clipboard.writeText as jasmine.Spy).and.returnValue(Promise.reject(new Error('Clipboard error')));
+      spyOn(console, 'error');
+      component.columns.set([{ Label: 'Jan' }] as any[]);
+      component.rows.set([
+        { indicator: 'Ind1', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { Jan: '10' } } as any,
+      ]);
+      component['payload'] = { Facilities: { AllFacilities: true, Facilities: [] } } as any;
+      component.showBenchMark.set(false);
+      component.copyAsText();
+      tick();
+      expect(console.error).toHaveBeenCalledWith('Failed to copy data:', jasmine.any(Error));
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Failed to copy data', '', 'error');
+    }));
   });
 
   describe('closeForm', () => {
@@ -1559,6 +1579,7 @@ describe('ProfileDetailsComponent', () => {
 
     it('should restore viewContext and profileComment', () => {
       const stored: ProfileDetailsStorageEntity = {
+        showNotes: true,
         viewContext: {
           profileType: SmarTrackCompileProfileType.Service,
           profileComment: 'Restored comment',
@@ -1572,9 +1593,10 @@ describe('ProfileDetailsComponent', () => {
       expect(component.showNotes()).toBe(true);
     });
 
-    it('should not set showNotes when profileComment is empty', () => {
+    it('should not set showNotes when stored showNotes is false', () => {
       component.showNotes.set(false);
       const stored: ProfileDetailsStorageEntity = {
+        showNotes: false,
         viewContext: {
           profileType: SmarTrackCompileProfileType.Total,
           profileComment: '',
@@ -1584,6 +1606,22 @@ describe('ProfileDetailsComponent', () => {
       } as any;
       component['assignDataFromStorage'](stored);
       expect(component.showNotes()).toBe(false);
+    });
+
+    it('should persist showNotes true even when profileComment is empty', () => {
+      component.showNotes.set(false);
+      const stored: ProfileDetailsStorageEntity = {
+        showNotes: true,
+        viewContext: {
+          profileType: SmarTrackCompileProfileType.Total,
+          profileComment: '',
+          dropdownItems: [],
+          dropdownLabel: '',
+        } as any,
+      } as any;
+      component['assignDataFromStorage'](stored);
+      expect(component.showNotes()).toBe(true);
+      expect(component.profileComment()).toBe('');
     });
 
     it('should restore selectedDropdownOID and key', () => {

@@ -44,11 +44,11 @@
           </div>
           <div class="help-button-row">
             <sympl-tertiary-button
-            icon="si-help-circle"
-            text="Help"
-            class="mirror-sympl-tools-menu help-action"
-            aria-label="Open Help Document"
-            (click)="loadHelpDocument()"
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu help-action"
+              aria-label="Open Help Document"
+              (click)="loadHelpDocument()"
             ></sympl-tertiary-button>
           </div>
         </div>
@@ -216,7 +216,6 @@
                 (click)="openEditTitleModel()"
               ></sympl-icon-button>
               <!-- Edit Legends button hidden - legends popup accessible via "Show more" link below chart -->
-
             </div>
 
             <!-- CONTENT -->
@@ -235,17 +234,25 @@
               <div class="chart-wrapper">
                 <!--Common Charts (bar, line, etc.)-->
                 @if (isCommonChart) {
-                <dx-chart #chart [dataSource]="dataSource" [palette]="chartPalette" [margin]="chartMargin"
-                  [valueAxis]="valueAxisConfig" (onDrawn)="onChartDrawn()" (onPointClick)="onPointClick($event)" (onSeriesClick)="onSeriesClick($event)" class="responsive-chart px-2">
+                <dx-chart
+                  #chart
+                  [dataSource]="dataSource"
+                  [palette]="chartPalette"
+                  [margin]="chartMargin"
+                  [valueAxis]="valueAxisConfig"
+                  [customizePoint]="customizePoint"
+                  (onDrawn)="onChartDrawn()"
+                  (onPointClick)="onPointClick($event)"
+                  (onSeriesClick)="onSeriesClick($event)"
+                  class="responsive-chart px-2"
+                >
                   <dxo-loading-indicator [enabled]="false"></dxo-loading-indicator>
                   <dxo-common-series-settings
                     argumentField="label"
                     name="Indicators"
                     [ignoreEmptyPoints]="false"
+                    [minBarSize]="chartType === 'stackedBar' ? 0 : 2"
                   ></dxo-common-series-settings>
-
-                  <dxo-common-series-settings argumentField="label" name="Indicators" [ignoreEmptyPoints]="false">
-                  </dxo-common-series-settings>
 
                   <dxi-value-axis
                     type="continuous"
@@ -276,7 +283,41 @@
                     </dxo-label>
                   </dxo-argument-axis>
 
-                  @if (shouldAggregate) {
+                  @if (hasMixedFacilityData) {
+                  <!-- Mixed mode: both aggregated "All Facilities" AND specific facilities -->
+                  @for (year of graphYears; track year) { @for (item of indicators; track item) {
+                  <!-- Aggregated "All Facilities" series -->
+                  <dxi-series
+                    [valueField]="
+                      hasComaprisonYearandNotPeriod
+                        ? getSeriesOidAggregated(item, year)
+                        : getSeriesOidAggregated(item, '')
+                    "
+                    [name]="
+                      hasComaprisonYearandNotPeriod
+                        ? getSeriesNameAggregated(item, year)
+                        : getSeriesNameAggregated(item, '')
+                    "
+                    [type]="chartType"
+                  >
+                  </dxi-series>
+                  <!-- Individual facility series -->
+                  @for (facility of facilities; track facility) {
+                  <dxi-series
+                    [valueField]="
+                      hasComaprisonYearandNotPeriod
+                        ? getSeriesOidWithYear(item, facility, year)
+                        : getSeriesOid(item, facility)
+                    "
+                    [name]="
+                      hasComaprisonYearandNotPeriod
+                        ? getSeriesNameWithYear(item, facility, year)
+                        : getSeriesName(item, facility)
+                    "
+                    [type]="chartType"
+                  >
+                  </dxi-series>
+                  } } } } @else if (shouldAggregate) {
                   <!-- Aggregated mode: one series per indicator/year (sum of all facilities) -->
                   @for (year of graphYears; track year) { @for (item of indicators; track item) {
                   <dxi-series
@@ -327,11 +368,44 @@
                   <dxo-tooltip [enabled]="true" [customizeTooltip]="this.customizeTooltip"></dxo-tooltip>
                 </dx-chart>
                 }
+
                 <!--Pie Charts (pie and doughnut)-->
                 @if (isPieChart) {
-                <dx-pie-chart [dataSource]="dataSource" [type]="chartType" [palette]="chartPalette" class="px-2"
-                  resolveLabelOverlapping="hide" #dxChartComponent (onDrawn)="onChartDrawn()" (onPointClick)="onPointClick($event)">
-                  @if (shouldAggregate) {
+                <dx-pie-chart
+                  [dataSource]="dataSource"
+                  [type]="chartType"
+                  [palette]="chartPalette"
+                  class="px-2"
+                  resolveLabelOverlapping="hide"
+                  #dxChartComponent
+                  (onDrawn)="onChartDrawn()"
+                  (onPointClick)="onPointClick($event)"
+                >
+                  @if (hasMixedFacilityData) {
+                  <!-- Mixed mode: both aggregated "All Facilities" AND specific facilities -->
+                  @for (item of this.indicators; track item) {
+                  <!-- Aggregated "All Facilities" series -->
+                  <dxi-series
+                    argumentField="label"
+                    [valueField]="getSeriesOidAggregated(item, '')"
+                    [name]="getSeriesNameAggregated(item, '')"
+                  >
+                    <dxo-label [visible]="this.indicators?.length === 1">
+                      <dxo-connector [visible]="true" [width]="1"></dxo-connector>
+                    </dxo-label>
+                  </dxi-series>
+                  <!-- Individual facility series -->
+                  @for (facility of this.facilities; track facility) {
+                  <dxi-series
+                    argumentField="label"
+                    [valueField]="getSeriesOid(item, facility)"
+                    [name]="getSeriesName(item, facility)"
+                  >
+                    <dxo-label [visible]="this.indicators?.length === 1">
+                      <dxo-connector [visible]="true" [width]="1"></dxo-connector>
+                    </dxo-label>
+                  </dxi-series>
+                  } } } @else if (shouldAggregate) {
                   <!-- Aggregated mode: one series per indicator (sum of all facilities) -->
                   @for (item of this.indicators; track item) {
                   <dxi-series
@@ -367,11 +441,17 @@
                 <!--Polar Charts-->
 
                 @if(isPolarChart) {
-                <dx-polar-chart [dataSource]="dataSource" [palette]="chartPalette" class="px-2" #dxChartComponent
-                  (onDrawn)="onChartDrawn()" (onPointClick)="onPointClick($event)">
+                <dx-polar-chart
+                  [dataSource]="dataSource"
+                  [palette]="chartPalette"
+                  class="px-2"
+                  #dxChartComponent
+                  (onDrawn)="onChartDrawn()"
+                  (onPointClick)="onPointClick($event)"
+                >
                   <dxo-loading-indicator [enabled]="false"></dxo-loading-indicator>
-                  @if (shouldAggregate) {
-                  <!-- Aggregated mode: one series per indicator (sum of all facilities) -->
+                  @if (shouldAggregate || hasMixedFacilityData) {
+                  <!-- Aggregated mode: one series per indicator (years are summed by polar transform) -->
                   @for (item of this.indicators; track item) {
                   <dxi-series
                     [valueField]="getSeriesOidAggregated(item, '')"
@@ -386,16 +466,16 @@
                   ></dxi-series>
                   } } }
                   <dxo-common-series-settings
+                    argumentField="arg"
                     #seriesSettings
-                    [type]="chartType?.split('_')[1]"
+                    [type]="chartType?.split('_')[1]?.toLowerCase()"
                     [ignoreEmptyPoints]="true"
                   ></dxo-common-series-settings>
                   <dxo-export [enabled]="false"></dxo-export>
                   <dxo-legend [visible]="false"></dxo-legend>
                   <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
                 </dx-polar-chart>
-                }
-                @if (hasOverflowLegends && includeLegendToggle) {
+                } @if (hasOverflowLegends && includeLegendToggle) {
                 <div class="show-more-legends">
                   <sympl-tertiary-button
                     text="Show all ({{ totalLegendCount }})"

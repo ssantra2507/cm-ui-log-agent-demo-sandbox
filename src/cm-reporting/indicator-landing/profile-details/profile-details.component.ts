@@ -1100,7 +1100,15 @@ export class ProfileDetailsComponent
       });
 
     const text = [header, ...dataRows].join('\n');
-    navigator.clipboard.writeText(text);
+    navigator.clipboard.writeText(text).then(
+      () => {
+        this.toastService.genericToast('Data copied to clipboard', '', 'success');
+      },
+      (err) => {
+        console.error('Failed to copy data:', err);
+        this.toastService.genericToast('Failed to copy data', '', 'error');
+      }
+    );
   }
 
   closeForm(): void {
@@ -1117,6 +1125,7 @@ export class ProfileDetailsComponent
       selectedDropdownOID: this.selectedDropdownOID(),
       sortField: this.sortField(),
       sortOrder: this.sortOrder(),
+      showNotes: this.showNotes(),
     };
   }
 
@@ -1131,10 +1140,10 @@ export class ProfileDetailsComponent
     if (!storedData) return;
     if (storedData.viewContext) {
       this.viewContext.set(storedData.viewContext);
-      this.profileComment.set(storedData.viewContext.profileComment || '');
-      if (storedData.viewContext.profileComment) {
-        this.showNotes.set(true);
-      }
+      this.profileComment.set(storedData.viewContext.profileComment ?? '');
+    }
+    if (storedData.showNotes != null) {
+      this.showNotes.set(storedData.showNotes);
     }
     if (storedData.selectedDropdownOID) {
       this.selectedDropdownOID.set(storedData.selectedDropdownOID);

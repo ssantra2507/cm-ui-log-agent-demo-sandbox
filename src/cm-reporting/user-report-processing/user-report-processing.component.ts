@@ -633,7 +633,7 @@ export class UserReportProcessComponent
                       const report = doc?.Report || null;
                       const functions = doc?.Functions || [];
                       const functionList = functions
-                        .filter((f) => f.FunctionName)
+                        .filter((f) => f.FunctionName && f.FunctionCode && this.cmFunctions.getFunctionFromFunctionCode(f.FunctionCode as MidasFunctions))
                         .map((f) => ({ key: f.FunctionCode?.toString() || f.FunctionName, text: f.FunctionName }));
                       const hasParams = !!report?.Parameters?.some((p) => p.PromptForValues);
                       const reportStyle = report?.ReportStyle ?? -1;
@@ -707,7 +707,7 @@ export class UserReportProcessComponent
             const functions = document?.Functions || [];
             this.currentDocumentFunctions = functions;
             const fnOptions = functions
-              .filter((f) => f.FunctionName)
+              .filter((f) => f.FunctionName && f.FunctionCode && this.cmFunctions.getFunctionFromFunctionCode(f.FunctionCode as MidasFunctions))
               .map((f) => ({ key: f.FunctionCode?.toString() || f.FunctionName, text: f.FunctionName }));
             this.functionList.set(fnOptions);
 
@@ -977,8 +977,6 @@ export class UserReportProcessComponent
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
 
-
-
       const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
       localStorage.setItem(storageKey, JSON.stringify(compileData));
 
@@ -1011,8 +1009,6 @@ export class UserReportProcessComponent
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
 
-
-
       localStorage.setItem('document-compile-data', JSON.stringify(documentCompileData));
 
       const documentViewerUrl = this.generateDocumentViewerURL(documentFunction, output);
@@ -1027,6 +1023,13 @@ export class UserReportProcessComponent
       return;
     }
     const recordSelection = this.groupRecordSelection();
+
+    if (recordSelection || !this.groupHasFunction()) {
+      if (this.hasEmptyGroupItemSelectionCriteria()) {
+        this.toastService.ErrorToast('Please fill all required fields');
+        return;
+      }
+    }
 
     const groupName = this.currentReportTypeInfo?.Name || '';
     const entryLog = GetDefaultAccessLog();
@@ -1046,7 +1049,10 @@ export class UserReportProcessComponent
       }
     });
 
-    if (!recordSelection) {
+    const hasFunction = this.groupHasFunction();
+    const skipPatients = recordSelection || !hasFunction;
+
+    if (!skipPatients) {
       this.selectedPatients = this.groupSelectedEpisodes().map((episode) => ({
         PatientOID: episode.patientOID,
         EncounterOID: episode.encounterOID,
@@ -1056,22 +1062,21 @@ export class UserReportProcessComponent
 
     for (const gItem of this.groupItems()) {
       const itemCriteria = this.buildGroupItemSelectionCriteriaPayload(gItem);
-      const userEnteredParams = recordSelection && itemCriteria.Parameters.length > 0
+      const includeSelectionCriteria = recordSelection || !hasFunction;
+      const userEnteredParams = includeSelectionCriteria && itemCriteria.Parameters.length > 0
         ? itemCriteria.Parameters : [];
       const allParameters = [
         ...userEnteredParams,
-        ...(recordSelection ? gItem.predefinedSelectionCriteria : []),
+        ...(includeSelectionCriteria ? gItem.predefinedSelectionCriteria : []),
       ];
       const mergedCriteria = allParameters.length > 0 ? { Parameters: allParameters } : null;
-
-
 
       if (gItem.isDocumentType) {
         this.compileDocumentInNewTab(
           gItem.item.ReportName,
           this.groupFunctionCode() || gItem.item.FunctionCode?.toString() || '',
           output,
-          recordSelection,
+          skipPatients,
           mergedCriteria
         );
       } else {
@@ -1098,7 +1103,6 @@ export class UserReportProcessComponent
       UserReportName: this.currentReportTypeInfo?.Name || reportName,
       IsGroupItem: true,
     };
-
 
     const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
     localStorage.setItem(storageKey, JSON.stringify(compileData));
@@ -1136,7 +1140,6 @@ export class UserReportProcessComponent
       ...(selectionCriteria &&
         selectionCriteria.Parameters.length > 0 && { selectionCriteria: selectionCriteria.Parameters }),
     };
-
 
     localStorage.setItem(storageKey, JSON.stringify(documentCompileData));
 
@@ -1214,6 +1217,23 @@ export class UserReportProcessComponent
       }
     }
 
+    return false;
+  }
+
+  private hasEmptyGroupItemSelectionCriteria(): boolean {
+    for (const gItem of this.groupItems()) {
+      if (!gItem.showSelectionCriteria) continue;
+      for (const field of gItem.selectionCriteriaFields) {
+        if (this.isDateField(field) || this.isDateRangeField(field)) {
+          if (this.isDateFieldEmpty(field, gItem.selectionCriteriaModel)) return true;
+        }
+        if (field.type === 'cm-formly-dictionary' && field.props?.mandatory) {
+          const key = field.key?.toString();
+          const entries = gItem.multiDictEntries[key];
+          if (!entries || entries.length === 0) return true;
+        }
+      }
+    }
     return false;
   }
 
@@ -1860,14 +1880,18 @@ export class UserReportProcessComponent
     const value: DictTerm = field.formControl.value;
     if (!value?.OID && !value?.Name) return;
 
-    const existing = gItem.multiDictEntries[fieldKey] || [];
+    const reportOID = gItem.item.ReportOID;
+    const currentItem = this.groupItems().find((item) => item.item.ReportOID === reportOID);
+    if (!currentItem) return;
+
+    const existing = currentItem.multiDictEntries[fieldKey] || [];
     if (existing.some((e) => e.OID === value.OID)) return;
 
     const updatedEntries = [...existing, value];
     field.formControl.setValue({ OID: 0, Name: '', Code: '' }, { emitEvent: false });
     this.groupItems.update((items) =>
       items.map((item) =>
-        item === gItem
+        item.item.ReportOID === reportOID
           ? {
               ...item,
               multiDictEntries: { ...item.multiDictEntries, [fieldKey]: updatedEntries },
