@@ -2961,16 +2961,16 @@ describe('PatientlookupComponent', () => {
       expect(component.navParams).toBeTruthy();
     });
 
-    it('should handle URE function code by calling openReviewInNewPill', () => {
+    it('should handle URE function code by calling openReviewInNewPill with modalRef', () => {
       component.cmFunction = { FunctionCode: 'URE', LookupOptions: { ReadOnly: false } } as any;
       component.entryFunctionCode = 'URE' as any;
+      component.modalRef = modalRef;
       const navPillsService = TestBed.inject(NavigatePillsService);
       spyOn(navPillsService, 'openReviewInNewPill').and.callFake(() => {});
-      spyOn(modalRef, 'hide').and.callFake(() => {});
-      const toastr = TestBed.inject(ToastrService);
-      spyOn(toastr, 'clear').and.callFake(() => {});
       component.openModuleForm(10, 20, 30, '');
-      expect(navPillsService.openReviewInNewPill).toHaveBeenCalled();
+      expect(navPillsService.openReviewInNewPill).toHaveBeenCalledWith(
+        'URE' as any, 20, 10, 30, undefined, undefined, undefined, true, modalRef
+      );
     });
   });
 
@@ -4045,7 +4045,7 @@ describe('PatientlookupComponent', () => {
   });
 
   describe('openModuleForm - URSE function code', () => {
-    it('should call openReviewInNewPill for URSE', () => {
+    it('should call openReviewInNewPill for URSE with modalRef', () => {
       const router = TestBed.inject(Router);
       component.cmFunction = { FunctionCode: 'URSE', LookupOptions: { ReadOnly: false } } as any;
       component.entryFunctionCode = 'URSE' as any;
@@ -4054,13 +4054,13 @@ describe('PatientlookupComponent', () => {
       component.hasInquiryAccess = false;
       component.securityResponse = false;
       component.focusReadonly = false;
+      component.modalRef = modalRef;
       const navPillsService = TestBed.inject(NavigatePillsService);
       spyOn(navPillsService, 'openReviewInNewPill').and.callFake(() => {});
-      spyOn(modalRef, 'hide').and.callFake(() => {});
-      const toastr = TestBed.inject(ToastrService);
-      spyOn(toastr, 'clear').and.callFake(() => {});
       component.openModuleForm(10, 20, 30, '');
-      expect(navPillsService.openReviewInNewPill).toHaveBeenCalled();
+      expect(navPillsService.openReviewInNewPill).toHaveBeenCalledWith(
+        'URSE' as any, 20, 10, 30, undefined, undefined, undefined, true, modalRef
+      );
     });
   });
 
@@ -4700,7 +4700,7 @@ describe('PatientlookupComponent', () => {
   });
 
   describe('openModuleForm - no modalRef', () => {
-    it('should handle URE with null modalRef', () => {
+    it('should handle URE with null modalRef by passing null to openReviewInNewPill', () => {
       component.cmFunction = { FunctionCode: 'URE', LookupOptions: { ReadOnly: false } } as any;
       component.entryFunctionCode = 'URE' as any;
       component.inquiryFunctionCode = 'URI' as any;
@@ -4711,9 +4711,10 @@ describe('PatientlookupComponent', () => {
       component.modalRef = null;
       const navPillsService = TestBed.inject(NavigatePillsService);
       spyOn(navPillsService, 'openReviewInNewPill').and.callFake(() => {});
-      const toastr = TestBed.inject(ToastrService);
-      spyOn(toastr, 'clear').and.callFake(() => {});
       expect(() => component.openModuleForm(10, 20, 30, '')).not.toThrow();
+      expect(navPillsService.openReviewInNewPill).toHaveBeenCalledWith(
+        'URE' as any, 20, 10, 30, undefined, undefined, undefined, true, null
+      );
     });
   });
 

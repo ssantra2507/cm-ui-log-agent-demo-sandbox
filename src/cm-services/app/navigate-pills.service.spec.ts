@@ -129,6 +129,17 @@ describe('NavigatePillsService', () => {
       expect(routerMock.navigate).toHaveBeenCalledWith(['/existing-route']);
     });
 
+    it('should call modalRef.hide when navigating to existing pill and modalRef is provided', () => {
+      service.fromNewReview = false;
+      openItemsServiceMock.getItemByProp.and.returnValue({ route: '/existing-route' });
+      const modalRefMock = { hide: jasmine.createSpy('hide'), setClass: jasmine.createSpy('setClass') } as any;
+
+      service.openReviewInNewPill(functionCode, patientOID, encounterOID, episodeOID, theData, messageRef, false, false, modalRefMock);
+
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/existing-route']);
+      expect(modalRefMock.hide).toHaveBeenCalled();
+    });
+
     it('should unlock and navigate when same encounter exists and fromMegaMenu is true', () => {
       service.fromNewReview = false;
       openItemsServiceMock.getItemByProp.and.returnValue(null);
@@ -138,7 +149,20 @@ describe('NavigatePillsService', () => {
       service.openReviewInNewPill(functionCode, patientOID, encounterOID, episodeOID, theData, messageRef, false, true);
 
       expect(apiCoreServiceMock.unlockFunction).toHaveBeenCalledWith({ LockID: 555 });
-      expect(service.navigateRoute).toHaveBeenCalledWith(functionCode, patientOID, encounterOID, episodeOID, messageRef);
+      expect(service.navigateRoute).toHaveBeenCalledWith(functionCode, patientOID, encounterOID, episodeOID, messageRef, undefined);
+    });
+
+    it('should unlock and pass modalRef when same encounter exists and fromMegaMenu is true', () => {
+      service.fromNewReview = false;
+      openItemsServiceMock.getItemByProp.and.returnValue(null);
+      openItemsServiceMock.isSameEncounter.and.returnValue({ route: '/same-encounter', lockID: 555 });
+      spyOn(service, 'navigateRoute');
+      const modalRefMock = { hide: jasmine.createSpy('hide'), setClass: jasmine.createSpy('setClass') } as any;
+
+      service.openReviewInNewPill(functionCode, patientOID, encounterOID, episodeOID, theData, messageRef, false, true, modalRefMock);
+
+      expect(apiCoreServiceMock.unlockFunction).toHaveBeenCalledWith({ LockID: 555 });
+      expect(service.navigateRoute).toHaveBeenCalledWith(functionCode, patientOID, encounterOID, episodeOID, messageRef, modalRefMock);
     });
 
     it('should set fromNewReview and navigate to existing route when same encounter exists and fromMegaMenu is false', () => {
@@ -152,6 +176,19 @@ describe('NavigatePillsService', () => {
       expect(routerMock.navigate).toHaveBeenCalledWith(['/same-encounter']);
     });
 
+    it('should call modalRef.hide when same encounter exists and fromMegaMenu is false', () => {
+      service.fromNewReview = false;
+      openItemsServiceMock.getItemByProp.and.returnValue(null);
+      openItemsServiceMock.isSameEncounter.and.returnValue({ route: '/same-encounter', lockID: 555 });
+      const modalRefMock = { hide: jasmine.createSpy('hide'), setClass: jasmine.createSpy('setClass') } as any;
+
+      service.openReviewInNewPill(functionCode, patientOID, encounterOID, episodeOID, theData, messageRef, false, false, modalRefMock);
+
+      expect(service.fromNewReview).toBeTrue();
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/same-encounter']);
+      expect(modalRefMock.hide).toHaveBeenCalled();
+    });
+
     it('should unlock and navigate when no existing pill and lockCheck is true', () => {
       service.fromNewReview = false;
       openItemsServiceMock.getItemByProp.and.returnValue(null);
@@ -161,7 +198,20 @@ describe('NavigatePillsService', () => {
       service.openReviewInNewPill(functionCode, patientOID, encounterOID, episodeOID, theData, messageRef, true);
 
       expect(apiCoreServiceMock.unlockFunction).toHaveBeenCalledWith({ LockID: 999 });
-      expect(service.navigateRoute).toHaveBeenCalledWith(functionCode, patientOID, encounterOID, episodeOID, messageRef);
+      expect(service.navigateRoute).toHaveBeenCalledWith(functionCode, patientOID, encounterOID, episodeOID, messageRef, undefined);
+    });
+
+    it('should unlock and pass modalRef when no existing pill and lockCheck is true', () => {
+      service.fromNewReview = false;
+      openItemsServiceMock.getItemByProp.and.returnValue(null);
+      openItemsServiceMock.isSameEncounter.and.returnValue(null);
+      spyOn(service, 'navigateRoute');
+      const modalRefMock = { hide: jasmine.createSpy('hide'), setClass: jasmine.createSpy('setClass') } as any;
+
+      service.openReviewInNewPill(functionCode, patientOID, encounterOID, episodeOID, theData, messageRef, true, false, modalRefMock);
+
+      expect(apiCoreServiceMock.unlockFunction).toHaveBeenCalledWith({ LockID: 999 });
+      expect(service.navigateRoute).toHaveBeenCalledWith(functionCode, patientOID, encounterOID, episodeOID, messageRef, modalRefMock);
     });
 
     it('should navigate directly when no existing pill and lockCheck is false', () => {
@@ -173,7 +223,19 @@ describe('NavigatePillsService', () => {
       service.openReviewInNewPill(functionCode, patientOID, encounterOID, episodeOID, theData, messageRef, false);
 
       expect(apiCoreServiceMock.unlockFunction).not.toHaveBeenCalled();
-      expect(service.navigateRoute).toHaveBeenCalledWith(functionCode, patientOID, encounterOID, episodeOID, messageRef);
+      expect(service.navigateRoute).toHaveBeenCalledWith(functionCode, patientOID, encounterOID, episodeOID, messageRef, undefined);
+    });
+
+    it('should pass modalRef to navigateRoute when lockCheck is false', () => {
+      service.fromNewReview = false;
+      openItemsServiceMock.getItemByProp.and.returnValue(null);
+      openItemsServiceMock.isSameEncounter.and.returnValue(null);
+      spyOn(service, 'navigateRoute');
+      const modalRefMock = { hide: jasmine.createSpy('hide'), setClass: jasmine.createSpy('setClass') } as any;
+
+      service.openReviewInNewPill(functionCode, patientOID, encounterOID, episodeOID, theData, messageRef, false, false, modalRefMock);
+
+      expect(service.navigateRoute).toHaveBeenCalledWith(functionCode, patientOID, encounterOID, episodeOID, messageRef, modalRefMock);
     });
 
     it('should handle isSameEncounter returning object without route', () => {
@@ -184,7 +246,7 @@ describe('NavigatePillsService', () => {
 
       service.openReviewInNewPill(functionCode, patientOID, encounterOID, episodeOID, theData, messageRef, false);
 
-      expect(service.navigateRoute).toHaveBeenCalledWith(functionCode, patientOID, encounterOID, episodeOID, messageRef);
+      expect(service.navigateRoute).toHaveBeenCalledWith(functionCode, patientOID, encounterOID, episodeOID, messageRef, undefined);
     });
   });
 
@@ -276,7 +338,7 @@ describe('NavigatePillsService', () => {
   });
 
   describe('navigateRoute', () => {
-    it('should create Navigation instance and call navigate', () => {
+    it('should create Navigation instance and call navigate without modalRef', () => {
       const navigateSpy = spyOn(Navigation.prototype, 'navigate');
       const functionCode = 'CR' as MidasFunctions;
       const patientOID = 100;
@@ -286,7 +348,21 @@ describe('NavigatePillsService', () => {
 
       service.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
 
-      expect(navigateSpy).toHaveBeenCalledWith(functionCode, patientOID, encounterOID, episodeOID, '', messageRef);
+      expect(navigateSpy).toHaveBeenCalledWith(functionCode, patientOID, encounterOID, episodeOID, '', messageRef, undefined);
+    });
+
+    it('should pass modalRef to Navigation.navigate when provided', () => {
+      const navigateSpy = spyOn(Navigation.prototype, 'navigate');
+      const functionCode = 'CR' as MidasFunctions;
+      const patientOID = 100;
+      const encounterOID = 200;
+      const episodeOID = 300;
+      const messageRef = {} as any;
+      const modalRefMock = { hide: jasmine.createSpy('hide'), setClass: jasmine.createSpy('setClass') } as any;
+
+      service.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef, modalRefMock);
+
+      expect(navigateSpy).toHaveBeenCalledWith(functionCode, patientOID, encounterOID, episodeOID, '', messageRef, modalRefMock);
     });
   });
 });
