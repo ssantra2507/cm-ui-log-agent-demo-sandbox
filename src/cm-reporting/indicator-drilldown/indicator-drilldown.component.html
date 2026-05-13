@@ -100,11 +100,8 @@
           <tr>
             @for (col of encounterColumns(); track col.field) {
             <td>
-              @if ((col.header === 'MRN' || col.header === 'Name') && (encounter.DisplayData?.[col.field]?.DisplayText || '').length > 18) {
-                {{ encounter.DisplayData?.[col.field]?.DisplayText | slice:0:18 }}...
-                <sympl-tooltip direction="top" [text]="encounter.DisplayData?.[col.field]?.DisplayText"></sympl-tooltip>
-              } @else if (col.header === 'Facility' && (encounter.DisplayData?.[col.field]?.DisplayText || '').length > 25) {
-                {{ encounter.DisplayData?.[col.field]?.DisplayText | slice:0:25 }}...
+              @if (getTruncateLimit(col.header) && (encounter.DisplayData?.[col.field]?.DisplayText || '').length > getTruncateLimit(col.header)) {
+                {{ encounter.DisplayData?.[col.field]?.DisplayText | slice:0:getTruncateLimit(col.header) }}...
                 <sympl-tooltip direction="top" [text]="encounter.DisplayData?.[col.field]?.DisplayText"></sympl-tooltip>
               } @else {
                 {{ encounter.DisplayData?.[col.field]?.DisplayText || '—' }}
@@ -164,14 +161,11 @@
           <tr>
             @for (col of nonPatientColumns(); track col.field; let i = $index) {
             <td>
-              @if ((col.header === 'MRN' || col.header === 'Name') && (nonPatient.DisplayData?.[col.field]?.DisplayText || '').length > 18) {
-                {{ nonPatient.DisplayData?.[col.field]?.DisplayText | slice:0:18 }}...
-                <sympl-tooltip [text]="nonPatient.DisplayData?.[col.field]?.DisplayText"></sympl-tooltip>
-              } @else if (col.header === 'Facility' && (nonPatient.DisplayData?.[col.field]?.DisplayText || '').length > 25) {
-                {{ nonPatient.DisplayData?.[col.field]?.DisplayText | slice:0:25 }}...
-                <sympl-tooltip [text]="nonPatient.DisplayData?.[col.field]?.DisplayText"></sympl-tooltip>
+              @if (getTruncateLimit(col.header) && (nonPatient.DisplayData?.[col.field]?.DisplayText || '').length > getTruncateLimit(col.header)) {
+                {{ nonPatient.DisplayData?.[col.field]?.DisplayText | slice:0:getTruncateLimit(col.header) }}...
+                <sympl-tooltip direction="top" [text]="nonPatient.DisplayData?.[col.field]?.DisplayText"></sympl-tooltip>
               } @else {
-                {{ getNonPatientFieldValue(nonPatient, i) }}
+                {{ nonPatient.DisplayData?.[col.field]?.DisplayText || '—' }}
               }
             </td>
             }
