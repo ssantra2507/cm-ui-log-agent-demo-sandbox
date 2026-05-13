@@ -1100,7 +1100,15 @@ export class ProfileDetailsComponent
       });
 
     const text = [header, ...dataRows].join('\n');
-    navigator.clipboard.writeText(text);
+    navigator.clipboard.writeText(text).then(
+      () => {
+        this.toastService.genericToast('Data copied to clipboard', '', 'success');
+      },
+      (err) => {
+        console.error('Failed to copy data:', err);
+        this.toastService.genericToast('Failed to copy data', '', 'error');
+      }
+    );
   }
 
   closeForm(): void {
