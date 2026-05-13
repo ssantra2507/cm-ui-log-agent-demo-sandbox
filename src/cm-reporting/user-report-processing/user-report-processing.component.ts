@@ -977,7 +977,7 @@ export class UserReportProcessComponent
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
 
-
+      console.log('[CompileReport] Report compile payload:', compileData);
 
       const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
       localStorage.setItem(storageKey, JSON.stringify(compileData));
@@ -994,15 +994,17 @@ export class UserReportProcessComponent
     } else {
       // ReporTrack Document or Group
       const { recordSelection } = this.userReportForm.controls.ReportCreteria.getRawValue();
+      const hasNoLinkedFunction = this.functionList().length === 0;
+      const includeSelectionCriteria = recordSelection || hasNoLinkedFunction;
       const allParameters = [
-        ...(recordSelection ? selectionCriteria.Parameters : []),
-        ...(recordSelection ? this.predefinedSelectionCriteria : []),
+        ...(includeSelectionCriteria ? selectionCriteria.Parameters : []),
+        ...(includeSelectionCriteria ? this.predefinedSelectionCriteria : []),
       ];
       const documentCompileData: Record<string, unknown> = {
         documentName: reportName,
         functionCode: documentFunction,
         outputOption: output,
-        ...(!recordSelection && { selectedPatients: this.selectedPatients }),
+        ...(!recordSelection && !hasNoLinkedFunction && { selectedPatients: this.selectedPatients }),
         userId: this.midasUser?.OID?.toString() || '',
         sessionID: this.midasUser?.SessionID?.toString() || '',
         type: reportType,
@@ -1011,7 +1013,7 @@ export class UserReportProcessComponent
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
 
-
+      console.log('[CompileReport] Document compile payload:', documentCompileData);
 
       localStorage.setItem('document-compile-data', JSON.stringify(documentCompileData));
 
@@ -1071,7 +1073,7 @@ export class UserReportProcessComponent
       ];
       const mergedCriteria = allParameters.length > 0 ? { Parameters: allParameters } : null;
 
-
+      console.log('[CompileReport] Group item compile payload:', { reportName: gItem.item.ReportName, isDocumentType: gItem.isDocumentType, mergedCriteria });
 
       if (gItem.isDocumentType) {
         this.compileDocumentInNewTab(
@@ -1106,6 +1108,7 @@ export class UserReportProcessComponent
       IsGroupItem: true,
     };
 
+    console.log('[CompileReport] Report (group item) compile payload:', compileData);
 
     const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
     localStorage.setItem(storageKey, JSON.stringify(compileData));
@@ -1144,6 +1147,7 @@ export class UserReportProcessComponent
         selectionCriteria.Parameters.length > 0 && { selectionCriteria: selectionCriteria.Parameters }),
     };
 
+    console.log('[CompileReport] Document (group item) compile payload:', documentCompileData);
 
     localStorage.setItem(storageKey, JSON.stringify(documentCompileData));
 
