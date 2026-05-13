@@ -108,6 +108,16 @@ export class IndicatorDrilldownComponent
     }))
   );
 
+  private readonly truncateColumns: Record<string, number> = {
+    MRN: 18,
+    Name: 18,
+    Facility: 25,
+  };
+
+  getTruncateLimit(header: string): number {
+    return this.truncateColumns[header] || 0;
+  }
+
   summary = signal<DrilldownSummary>({
     indicatorName: '',
     startMonth: '',
