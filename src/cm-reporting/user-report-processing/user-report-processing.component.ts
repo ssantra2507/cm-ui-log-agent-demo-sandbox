@@ -1028,6 +1028,13 @@ export class UserReportProcessComponent
     }
     const recordSelection = this.groupRecordSelection();
 
+    if (recordSelection || !this.groupHasFunction()) {
+      if (this.hasEmptyGroupItemSelectionCriteria()) {
+        this.toastService.ErrorToast('Please fill all required fields');
+        return;
+      }
+    }
+
     const groupName = this.currentReportTypeInfo?.Name || '';
     const entryLog = GetDefaultAccessLog();
     entryLog.EntryLog = true;
@@ -1214,6 +1221,23 @@ export class UserReportProcessComponent
       }
     }
 
+    return false;
+  }
+
+  private hasEmptyGroupItemSelectionCriteria(): boolean {
+    for (const gItem of this.groupItems()) {
+      if (!gItem.showSelectionCriteria) continue;
+      for (const field of gItem.selectionCriteriaFields) {
+        if (this.isDateField(field) || this.isDateRangeField(field)) {
+          if (this.isDateFieldEmpty(field, gItem.selectionCriteriaModel)) return true;
+        }
+        if (field.type === 'cm-formly-dictionary' && field.props?.mandatory) {
+          const key = field.key?.toString();
+          const entries = gItem.multiDictEntries[key];
+          if (!entries || entries.length === 0) return true;
+        }
+      }
+    }
     return false;
   }
 
@@ -1860,14 +1884,18 @@ export class UserReportProcessComponent
     const value: DictTerm = field.formControl.value;
     if (!value?.OID && !value?.Name) return;
 
-    const existing = gItem.multiDictEntries[fieldKey] || [];
+    const reportOID = gItem.item.ReportOID;
+    const currentItem = this.groupItems().find((item) => item.item.ReportOID === reportOID);
+    if (!currentItem) return;
+
+    const existing = currentItem.multiDictEntries[fieldKey] || [];
     if (existing.some((e) => e.OID === value.OID)) return;
 
     const updatedEntries = [...existing, value];
     field.formControl.setValue({ OID: 0, Name: '', Code: '' }, { emitEvent: false });
     this.groupItems.update((items) =>
       items.map((item) =>
-        item === gItem
+        item.item.ReportOID === reportOID
           ? {
               ...item,
               multiDictEntries: { ...item.multiDictEntries, [fieldKey]: updatedEntries },
