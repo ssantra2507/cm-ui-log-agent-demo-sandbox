@@ -3876,6 +3876,7 @@ describe('UserReportProcessComponent', () => {
       const mockFormControl = { value: { OID: 10, Name: 'Test', Code: 'T' }, setValue: jasmine.createSpy('setValue') };
       const field = { key: 'dictField', formControl: mockFormControl } as any;
       const gItem = {
+        item: { ReportOID: 101 },
         multiDictEntries: {},
         selectionCriteriaModel: {},
       } as any;
@@ -3889,7 +3890,7 @@ describe('UserReportProcessComponent', () => {
 
     it('should initialize array when multiDictEntries[key] is undefined', () => {
       const field = { key: 'newKey', formControl: { value: { OID: 1, Name: 'A' }, setValue: jasmine.createSpy() } } as any;
-      const gItem = { multiDictEntries: {}, selectionCriteriaModel: {} } as any;
+      const gItem = { item: { ReportOID: 102 }, multiDictEntries: {}, selectionCriteriaModel: {} } as any;
       component.groupItems.set([gItem]);
       component['addGroupItemDictEntry'](gItem, field);
       expect(component.groupItems()[0].multiDictEntries['newKey'].length).toBe(1);
@@ -3898,6 +3899,7 @@ describe('UserReportProcessComponent', () => {
     it('should skip duplicate entries by OID', () => {
       const field = { key: 'dict1', formControl: { value: { OID: 10, Name: 'A' }, setValue: jasmine.createSpy() } } as any;
       const gItem = {
+        item: { ReportOID: 103 },
         multiDictEntries: { dict1: [{ OID: 10, Name: 'Existing' }] },
         selectionCriteriaModel: {},
       } as any;
@@ -3908,10 +3910,34 @@ describe('UserReportProcessComponent', () => {
 
     it('should return early when value has no OID and no Name', () => {
       const field = { key: 'dict1', formControl: { value: { OID: 0, Name: '' }, setValue: jasmine.createSpy() } } as any;
-      const gItem = { multiDictEntries: {}, selectionCriteriaModel: {} } as any;
+      const gItem = { item: { ReportOID: 104 }, multiDictEntries: {}, selectionCriteriaModel: {} } as any;
       component.groupItems.set([gItem]);
       component['addGroupItemDictEntry'](gItem, field);
       expect(component.groupItems()[0].multiDictEntries['dict1']).toBeUndefined();
+    });
+
+    it('should return early when gItem is not found in current groupItems', () => {
+      const field = { key: 'dict1', formControl: { value: { OID: 5, Name: 'X' }, setValue: jasmine.createSpy() } } as any;
+      const gItem = { item: { ReportOID: 999 }, multiDictEntries: {}, selectionCriteriaModel: {} } as any;
+      component.groupItems.set([]);
+      component['addGroupItemDictEntry'](gItem, field);
+      expect(field.formControl.setValue).not.toHaveBeenCalled();
+    });
+
+    it('should accumulate multiple entries across successive calls', () => {
+      const gItem = { item: { ReportOID: 105 }, multiDictEntries: {}, selectionCriteriaModel: {} } as any;
+      component.groupItems.set([gItem]);
+
+      const field1 = { key: 'dict1', formControl: { value: { OID: 1, Name: 'A' }, setValue: jasmine.createSpy() } } as any;
+      component['addGroupItemDictEntry'](gItem, field1);
+
+      const field2 = { key: 'dict1', formControl: { value: { OID: 2, Name: 'B' }, setValue: jasmine.createSpy() } } as any;
+      component['addGroupItemDictEntry'](gItem, field2);
+
+      const updated = component.groupItems()[0];
+      expect(updated.multiDictEntries['dict1'].length).toBe(2);
+      expect(updated.multiDictEntries['dict1'][0].OID).toBe(1);
+      expect(updated.multiDictEntries['dict1'][1].OID).toBe(2);
     });
   });
 
@@ -4554,6 +4580,86 @@ describe('UserReportProcessComponent', () => {
     });
   });
 
+  // ── hasEmptyGroupItemSelectionCriteria (private) ─────────────────────────────
+  describe('hasEmptyGroupItemSelectionCriteria (private)', () => {
+    it('should return false when no group items have showSelectionCriteria', () => {
+      component.groupItems.set([
+        { item: { ReportOID: 1 }, showSelectionCriteria: false, selectionCriteriaFields: [], multiDictEntries: {} } as any,
+      ]);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return true when a date field is empty in group item', () => {
+      component.groupItems.set([{
+        item: { ReportOID: 1 },
+        showSelectionCriteria: true,
+        selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
+        selectionCriteriaModel: {},
+        multiDictEntries: {},
+      }] as any);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return false when date field has a value', () => {
+      component.groupItems.set([{
+        item: { ReportOID: 1 },
+        showSelectionCriteria: true,
+        selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
+        selectionCriteriaModel: { '14490': '2026-05-01' },
+        multiDictEntries: {},
+      }] as any);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return true when a date range field has empty start/end', () => {
+      component.groupItems.set([{
+        item: { ReportOID: 1 },
+        showSelectionCriteria: true,
+        selectionCriteriaFields: [{
+          key: '14490', type: undefined,
+          fieldGroup: [
+            { template: '<label>Birth Date</label>', className: 'col-12' },
+            { key: '14490_start', type: 'cm-formly-date', className: 'col-md-6', props: { label: 'Start' } },
+            { key: '14490_end', type: 'cm-formly-date', className: 'col-md-6', props: { label: 'End' } },
+          ],
+        }],
+        selectionCriteriaModel: { '14490_start': '2026-05-01' },
+        multiDictEntries: {},
+      }] as any);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return true when mandatory dictionary field has no entries', () => {
+      component.groupItems.set([{
+        item: { ReportOID: 1 },
+        showSelectionCriteria: true,
+        selectionCriteriaFields: [{ key: '14492', type: 'cm-formly-dictionary', props: { mandatory: true } }],
+        selectionCriteriaModel: {},
+        multiDictEntries: {},
+      }] as any);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return false when mandatory dictionary field has entries', () => {
+      component.groupItems.set([{
+        item: { ReportOID: 1 },
+        showSelectionCriteria: true,
+        selectionCriteriaFields: [{ key: '14492', type: 'cm-formly-dictionary', props: { mandatory: true } }],
+        selectionCriteriaModel: {},
+        multiDictEntries: { '14492': [{ OID: 1, Name: 'Test' }] },
+      }] as any);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should skip items with showSelectionCriteria false', () => {
+      component.groupItems.set([
+        { item: { ReportOID: 1 }, showSelectionCriteria: false, selectionCriteriaFields: [{ key: '1', type: 'cm-formly-date', props: {} }], selectionCriteriaModel: {}, multiDictEntries: {} } as any,
+        { item: { ReportOID: 2 }, showSelectionCriteria: true, selectionCriteriaFields: [], selectionCriteriaModel: {}, multiDictEntries: {} } as any,
+      ]);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
+    });
+  });
+
   // ── compileGroupReport (private) ────────────────────────────────────────────
   describe('compileGroupReport (private)', () => {
     beforeEach(() => {
@@ -4568,6 +4674,67 @@ describe('UserReportProcessComponent', () => {
       component['compileGroupReport']();
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
       expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should call ErrorToast and return when groupRecordSelection is true and group items have empty required dates', () => {
+      component.groupRecordSelection.set(true);
+      component.groupHasFunction.set(true);
+      component.groupItems.set([{
+        item: { ReportOID: 1, ReportName: 'R1' },
+        showSelectionCriteria: true,
+        selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
+        selectionCriteriaModel: {},
+        multiDictEntries: {},
+        isDocumentType: true,
+        predefinedSelectionCriteria: [],
+        currentParameters: [],
+      }] as any);
+      const spy = spyOn<any>(component, 'compileDocumentInNewTab');
+      component['compileGroupReport']();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should call ErrorToast and return when groupHasFunction is false and group items have empty required dates', () => {
+      component.groupRecordSelection.set(false);
+      component.groupHasFunction.set(false);
+      component.groupItems.set([{
+        item: { ReportOID: 1, ReportName: 'R1' },
+        showSelectionCriteria: true,
+        selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
+        selectionCriteriaModel: {},
+        multiDictEntries: {},
+        isDocumentType: true,
+        predefinedSelectionCriteria: [],
+        currentParameters: [],
+      }] as any);
+      const spy = spyOn<any>(component, 'compileDocumentInNewTab');
+      component['compileGroupReport']();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should NOT validate group item criteria when recordSelection is false and groupHasFunction is true', () => {
+      component.groupRecordSelection.set(false);
+      component.groupHasFunction.set(true);
+      component.groupSelectedEpisodes.set([{ patientName: 'P', patientOID: 1, encounterOID: 2, episodeOID: 3 }]);
+      component.groupItems.set([{
+        item: { ReportOID: 1, ReportName: 'R1' },
+        showSelectionCriteria: true,
+        selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
+        selectionCriteriaModel: {},
+        multiDictEntries: {},
+        isDocumentType: true,
+        predefinedSelectionCriteria: [],
+        currentParameters: [],
+        multiTextEntries: {},
+        resolvedDictionaryKeys: new Set<string>(),
+      }] as any);
+      component.groupFunctionCode.set('CMDL');
+      const spy = spyOn<any>(component, 'compileDocumentInNewTab');
+      component['compileGroupReport']();
+      expect(mockToastService.ErrorToast).not.toHaveBeenCalled();
+      expect(spy).toHaveBeenCalled();
     });
 
     it('should call compileDocumentInNewTab for document-type items', () => {
