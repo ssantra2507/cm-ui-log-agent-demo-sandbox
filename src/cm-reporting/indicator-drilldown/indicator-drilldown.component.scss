@@ -113,7 +113,6 @@
 .horizontal-action-bar ::ng-deep .sympl-tertiary-button:hover {
   color: #1a6fb5 !important;
   background: none !important;
-  text-decoration: none !important;
 }
 
 .horizontal-action-bar ::ng-deep .sympl-tertiary-button__text {
@@ -124,7 +123,10 @@
   font-style: normal;
   font-weight: var(--alloy-alias-type-bodymd-weight, 400) !important;
   line-height: var(--alloy-alias-type-bodymd-height, 20px) !important;
-  text-decoration: none !important;
+}
+
+.horizontal-action-bar ::ng-deep .sympl-tertiary-button:hover .sympl-tertiary-button__text {
+  text-decoration: underline !important;
 }
 
 .horizontal-action-bar ::ng-deep .sympl-tertiary-button__icon {
