@@ -1559,6 +1559,7 @@ describe('ProfileDetailsComponent', () => {
 
     it('should restore viewContext and profileComment', () => {
       const stored: ProfileDetailsStorageEntity = {
+        showNotes: true,
         viewContext: {
           profileType: SmarTrackCompileProfileType.Service,
           profileComment: 'Restored comment',
@@ -1572,9 +1573,10 @@ describe('ProfileDetailsComponent', () => {
       expect(component.showNotes()).toBe(true);
     });
 
-    it('should not set showNotes when profileComment is empty', () => {
+    it('should not set showNotes when stored showNotes is false', () => {
       component.showNotes.set(false);
       const stored: ProfileDetailsStorageEntity = {
+        showNotes: false,
         viewContext: {
           profileType: SmarTrackCompileProfileType.Total,
           profileComment: '',
@@ -1584,6 +1586,22 @@ describe('ProfileDetailsComponent', () => {
       } as any;
       component['assignDataFromStorage'](stored);
       expect(component.showNotes()).toBe(false);
+    });
+
+    it('should persist showNotes true even when profileComment is empty', () => {
+      component.showNotes.set(false);
+      const stored: ProfileDetailsStorageEntity = {
+        showNotes: true,
+        viewContext: {
+          profileType: SmarTrackCompileProfileType.Total,
+          profileComment: '',
+          dropdownItems: [],
+          dropdownLabel: '',
+        } as any,
+      } as any;
+      component['assignDataFromStorage'](stored);
+      expect(component.showNotes()).toBe(true);
+      expect(component.profileComment()).toBe('');
     });
 
     it('should restore selectedDropdownOID and key', () => {
