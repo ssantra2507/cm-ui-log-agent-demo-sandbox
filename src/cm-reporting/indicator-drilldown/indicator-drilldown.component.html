@@ -83,7 +83,7 @@
         <ng-template pTemplate="header">
           <tr>
             @for (col of encounterColumns(); track col.field) {
-            <th [pSortableColumn]="col.field" [style.width.px]="col.header === 'Type' ? (col.width || 0) + 30 : col.width">
+            <th [pSortableColumn]="col.field">
               {{ col.header }}
               <i class="si-sm float-end"
                 [ngClass]="{
@@ -99,7 +99,17 @@
         <ng-template pTemplate="body" let-encounter>
           <tr>
             @for (col of encounterColumns(); track col.field) {
-            <td>{{ encounter.DisplayData?.[col.field]?.DisplayText || '—' }}</td>
+            <td>
+              @if ((col.header === 'MRN' || col.header === 'Name') && (encounter.DisplayData?.[col.field]?.DisplayText || '').length > 18) {
+                {{ encounter.DisplayData?.[col.field]?.DisplayText | slice:0:18 }}...
+                <sympl-tooltip direction="top" [text]="encounter.DisplayData?.[col.field]?.DisplayText"></sympl-tooltip>
+              } @else if (col.header === 'Facility' && (encounter.DisplayData?.[col.field]?.DisplayText || '').length > 25) {
+                {{ encounter.DisplayData?.[col.field]?.DisplayText | slice:0:25 }}...
+                <sympl-tooltip direction="top" [text]="encounter.DisplayData?.[col.field]?.DisplayText"></sympl-tooltip>
+              } @else {
+                {{ encounter.DisplayData?.[col.field]?.DisplayText || '—' }}
+              }
+            </td>
             }
             <td class="actions-cell">
               <sympl-tertiary-button
@@ -137,7 +147,7 @@
         <ng-template pTemplate="header">
           <tr>
             @for (col of nonPatientColumns(); track col.field) {
-            <th [pSortableColumn]="col.field" [style.width.px]="col.header === 'Type' ? (col.width || 0) + 30 : col.width">
+            <th [pSortableColumn]="col.field">
               {{ col.header }}
               <i class="si-sm float-end"
                 [ngClass]="{
@@ -153,7 +163,17 @@
         <ng-template pTemplate="body" let-nonPatient>
           <tr>
             @for (col of nonPatientColumns(); track col.field) {
-            <td>{{ nonPatient.DisplayData?.[col.field]?.DisplayText || '—' }}</td>
+            <td>
+              @if ((col.header === 'MRN' || col.header === 'Name') && (nonPatient.DisplayData?.[col.field]?.DisplayText || '').length > 18) {
+                {{ nonPatient.DisplayData?.[col.field]?.DisplayText | slice:0:18 }}...
+                <sympl-tooltip [text]="nonPatient.DisplayData?.[col.field]?.DisplayText"></sympl-tooltip>
+              } @else if (col.header === 'Facility' && (nonPatient.DisplayData?.[col.field]?.DisplayText || '').length > 25) {
+                {{ nonPatient.DisplayData?.[col.field]?.DisplayText | slice:0:25 }}...
+                <sympl-tooltip [text]="nonPatient.DisplayData?.[col.field]?.DisplayText"></sympl-tooltip>
+              } @else {
+                {{ nonPatient.DisplayData?.[col.field]?.DisplayText || '—' }}
+              }
+            </td>
             }
             <td class="actions-cell">
               <sympl-tertiary-button
