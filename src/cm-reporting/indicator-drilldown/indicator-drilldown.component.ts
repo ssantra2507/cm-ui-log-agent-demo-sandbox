@@ -854,11 +854,11 @@ export class IndicatorDrilldownComponent
 
   private openIdTypesModal(idTypes: DictTerm[]): void {
     const lookupData: DictLookupResults = {
-      Title: 'ID Types',
+      Title: 'ID Type',
       ColumnHeaders: ['Code', 'Description'],
       ColumnWidths: [150, 300],
       Results: idTypes,
-      PageCount: 1,
+      PageCount: 0,
       NumResults: idTypes.length,
       CurrentPage: 1,
       WorkID: null
@@ -866,8 +866,8 @@ export class IndicatorDrilldownComponent
 
     const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
       {
-        title: 'Select ID Types',
-        fieldLabelText: 'Choose ID Types to Display',
+        title: 'Select ID Type',
+        fieldLabelText: 'ID Type',
         selectionMode: 'multiple',
         searchSelectors: ['Code', 'Description'],
         localDataSearch: true,
