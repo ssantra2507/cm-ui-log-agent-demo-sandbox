@@ -23,6 +23,9 @@ export interface SidebarSelectionData {
     CrossTabDict?: DictTerm;
     ProviderVar?: DictTerm;
     allFacilitiesSelected?: boolean;
+    facilityOID?: number;
+    facilityName?: string;
+    facilityCode?: string;
   };
   apiResponses?: unknown[];
 }
