@@ -1101,4 +1101,324 @@ describe('ParameterProcessorService', () => {
       expect(service.isMultiTextParam({ Operator: 'EqualTo', DataSourceFields: ['A', 'B'] } as any)).toBeFalse();
     });
   });
+
+  // ── isLookupCandidate ─────────────────────────────────────────────
+
+  describe('isLookupCandidate', () => {
+    it('should return true for EqualTo with single DataSourceField and PromptForValues', () => {
+      expect(service.isLookupCandidate({
+        Operator: 'EqualTo',
+        DataSourceFields: ['CSQL.Patient.ID'],
+        PromptForValues: true,
+      } as any)).toBeTrue();
+    });
+
+    it('should return false when Operator is not EqualTo', () => {
+      expect(service.isLookupCandidate({
+        Operator: 'InList',
+        DataSourceFields: ['CSQL.Patient.ID'],
+        PromptForValues: true,
+      } as any)).toBeFalse();
+    });
+
+    it('should return false when DataSourceFields has more than 1 entry', () => {
+      expect(service.isLookupCandidate({
+        Operator: 'EqualTo',
+        DataSourceFields: ['A', 'B'],
+        PromptForValues: true,
+      } as any)).toBeFalse();
+    });
+
+    it('should return false when DataSourceFields is undefined', () => {
+      expect(service.isLookupCandidate({
+        Operator: 'EqualTo',
+        PromptForValues: true,
+      } as any)).toBeFalse();
+    });
+
+    it('should return false when DataSourceFields is empty', () => {
+      expect(service.isLookupCandidate({
+        Operator: 'EqualTo',
+        DataSourceFields: [],
+        PromptForValues: true,
+      } as any)).toBeFalse();
+    });
+
+    it('should return false when PromptForValues is false', () => {
+      expect(service.isLookupCandidate({
+        Operator: 'EqualTo',
+        DataSourceFields: ['CSQL.Patient.ID'],
+        PromptForValues: false,
+      } as any)).toBeFalse();
+    });
+
+    it('should return falsy when PromptForValues is undefined', () => {
+      expect(service.isLookupCandidate({
+        Operator: 'EqualTo',
+        DataSourceFields: ['CSQL.Patient.ID'],
+      } as any)).toBeFalsy();
+    });
+  });
+
+  // ── buildLookupField (via processParameters) ──────────────────────
+
+  describe('buildLookupField (via processParameters)', () => {
+    it('should build a lookup field when param is lookup candidate and API resolves LookupType', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupType: 'Patient' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 100, DisplayName: 'Patient ID', Operator: 'EqualTo', DataSourceFields: ['CSQL.Patient.ID'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].data!['fieldType']).toBe('LookupField');
+      expect(result[0].data!['lookupType']).toBe('Patient');
+    });
+
+    it('should set className to "d-none" for lookup fields', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupType: 'Patient' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 101, DisplayName: 'Patient ID', Operator: 'EqualTo', DataSourceFields: ['CSQL.Patient.ID'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].className).toBe('d-none');
+    });
+
+    it('should set lookupType in props and templateOptions', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupType: 'Patient' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 102, DisplayName: 'Patient ID', Operator: 'EqualTo', DataSourceFields: ['CSQL.Patient.ID'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['lookupType']).toBe('Patient');
+      expect(result[0].templateOptions!['lookupType']).toBe('Patient');
+    });
+
+    it('should preserve label in props for lookup fields', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupType: 'Patient' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 103, DisplayName: 'Patient ID', Operator: 'EqualTo', DataSourceFields: ['CSQL.Patient.ID'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['label']).toBe('Patient ID is EqualTo');
+    });
+
+    it('should set fieldID from OID in data', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupType: 'Patient' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 104, DisplayName: 'Patient ID', Operator: 'EqualTo', DataSourceFields: ['CSQL.Patient.ID'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].data!['fieldID']).toBe('104');
+    });
+
+    it('should use DisplayName as fieldID fallback when OID is undefined', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupType: 'Patient' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { DisplayName: 'PatientFallback', Operator: 'EqualTo', DataSourceFields: ['CSQL.Patient.ID'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].data!['fieldID']).toBe('PatientFallback');
+    });
+
+    it('should fall through to text input when API returns empty LookupType', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupType: '' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 105, DisplayName: 'Field', Operator: 'EqualTo', DataSourceFields: ['CSQL.Field'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].type).toBe('cm-formly-text');
+    });
+
+    it('should fall through to text input when API errors for lookup resolution', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(throwError(() => new Error('fail')));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 106, DisplayName: 'Field', Operator: 'EqualTo', DataSourceFields: ['CSQL.Field'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].type).toBe('cm-formly-text');
+    });
+
+    it('should call API with the single DataSourceFields entry', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupType: 'Patient' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 107, DisplayName: 'PID', Operator: 'EqualTo', DataSourceFields: ['CSQL.Patient.OID'], Mandatory: false, PromptForValues: true },
+      ];
+      resolveSync(service.processParameters(params));
+      expect(mockReporTrackService.reporTrackDataSourceFieldGet).toHaveBeenCalledWith('CSQL.Patient.OID');
+    });
+
+    it('should handle mix of lookup and non-lookup params', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupType: 'Patient' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 108, DisplayName: 'PatientID', Operator: 'EqualTo', DataSourceFields: ['CSQL.Patient.ID'], Mandatory: false, PromptForValues: true },
+        { OID: 109, DisplayName: 'TextField', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].data!['fieldType']).toBe('LookupField');
+      expect(result[1].type).toBe('cm-formly-text');
+    });
+
+    it('should build lookup field for Encounter lookupType', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupType: 'Encounter' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 110, DisplayName: 'Encounter', Operator: 'EqualTo', DataSourceFields: ['CSQL.Enc.ID'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].data!['fieldType']).toBe('LookupField');
+      expect(result[0].data!['lookupType']).toBe('Encounter');
+    });
+
+    it('should build lookup field for SeekerProvider lookupType', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupType: 'SeekerProvider' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 111, DisplayName: 'Provider', Operator: 'EqualTo', DataSourceFields: ['CSQL.Prov.ID'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].data!['fieldType']).toBe('LookupField');
+      expect(result[0].data!['lookupType']).toBe('SeekerProvider');
+    });
+
+    it('should fall through to text when lookupType is unsupported', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupType: 'UnsupportedType' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 112, DisplayName: 'Other', Operator: 'EqualTo', DataSourceFields: ['CSQL.Other'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].type).toBe('cm-formly-text');
+    });
+  });
+
+  // ── applyFieldType - Date fields ──────────────────────────────────
+
+  describe('applyFieldType - Date fields', () => {
+    it('should build date field for EqualTo with DataType Date', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 200, DisplayName: 'AdmitDate', Operator: 'EqualTo', DataType: 'Date', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].type).toBe('cm-formly-date');
+    });
+
+    it('should set className to "col-12 mb-3 d-block date-required" for date field', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 201, DisplayName: 'Date', Operator: 'EqualTo', DataType: 'Date', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].className).toBe('col-12 mb-3 d-block date-required');
+    });
+
+    it('should set wrappers to ["form-field"] for date field', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 202, DisplayName: 'Date', Operator: 'EqualTo', DataType: 'Date', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].wrappers).toEqual(['form-field']);
+    });
+
+    it('should set data with fieldType DateField', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 203, DisplayName: 'Date', Operator: 'EqualTo', DataType: 'Date', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].data!['fieldType']).toBe('DateField');
+      expect(result[0].data!['fieldID']).toBe('203');
+    });
+
+    it('should set required to false for date fields regardless of Mandatory', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 204, DisplayName: 'Date', Operator: 'EqualTo', DataType: 'Date', Mandatory: true, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['required']).toBeFalse();
+    });
+
+    it('should build date range field for Between with DataType Date', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 205, DisplayName: 'DateRange', Operator: 'Between', DataType: 'Date', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].fieldGroup).toBeDefined();
+      expect(result[0].fieldGroup!.length).toBe(3);
+    });
+
+    it('should use cm-formly-date type for date range sub-fields', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 206, DisplayName: 'DateRange', Operator: 'Between', DataType: 'Date', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      const group = result[0].fieldGroup!;
+      expect(group[1].type).toBe('cm-formly-date');
+      expect(group[2].type).toBe('cm-formly-date');
+    });
+
+    it('should set className to "col-md-6 date-required" for date range sub-fields', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 207, DisplayName: 'DateRange', Operator: 'Between', DataType: 'Date', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      const group = result[0].fieldGroup!;
+      expect(group[1].className).toBe('col-md-6 date-required');
+      expect(group[2].className).toBe('col-md-6 date-required');
+    });
+
+    it('should set required to false for date range sub-fields', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 208, DisplayName: 'DateRange', Operator: 'Between', DataType: 'Date', Mandatory: true, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      const group = result[0].fieldGroup!;
+      expect(group[1].props!['required']).toBeFalse();
+      expect(group[2].props!['required']).toBeFalse();
+    });
+
+    it('should build date range field for NotBetween with DataType Date', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 209, DisplayName: 'DateRange', Operator: 'NotBetween', DataType: 'Date', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].fieldGroup).toBeDefined();
+      expect(result[0].fieldGroup![1].type).toBe('cm-formly-date');
+    });
+
+    it('should set data with fieldType DateField for date range sub-fields', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 210, DisplayName: 'DR', Operator: 'Between', DataType: 'Date', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      const startField = result[0].fieldGroup![1] as any;
+      expect(startField.data.fieldType).toBe('DateField');
+      expect(startField.data.fieldID).toBe('210_start');
+    });
+
+    it('should include group label in date range field', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 211, DisplayName: 'Admit Date', Operator: 'Between', DataType: 'Date', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      const group = result[0].fieldGroup!;
+      expect(group[0].template).toContain('Admit Date is Between');
+    });
+  });
+
+  // ── applyFieldType - Integer type input ───────────────────────────
+
+  describe('applyFieldType - Integer type input', () => {
+    it('should set type to "number" when DataType is Integer', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 300, DisplayName: 'Count', Operator: 'EqualTo', DataType: 'Integer', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['type']).toBe('number');
+      expect(result[0].templateOptions!['type']).toBe('number');
+    });
+
+    it('should set type to "number" for Between with DataType Integer', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 301, DisplayName: 'Range', Operator: 'Between', DataType: 'Integer', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      const group = result[0].fieldGroup!;
+      expect(group[1].props!['type']).toBe('number');
+      expect(group[2].props!['type']).toBe('number');
+    });
+  });
 });
