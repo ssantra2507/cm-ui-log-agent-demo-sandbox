@@ -60,6 +60,7 @@ import {
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
+import { take } from 'rxjs/operators';
 
 @Component({
   selector: 'cm-app-indicator-drilldown',
@@ -901,7 +902,7 @@ export class IndicatorDrilldownComponent
       }
     }, 0);
 
-    this.subSink.sink = this.modalService.onHidden.subscribe(() => {
+    this.subSink.sink = this.modalService.onHidden.pipe(take(1)).subscribe(() => {
       if (this.modalRef?.content?.selectedData && !this.modalRef.content.isClosedByXButton) {
         const newSelections = this.modalRef.content.selectedData as DictTerm[];
         this.applyIdTypeSelection(newSelections);
