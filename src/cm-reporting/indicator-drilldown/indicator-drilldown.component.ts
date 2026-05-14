@@ -888,7 +888,7 @@ export class IndicatorDrilldownComponent
     const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
       {
         title: 'Select ID Type',
-        fieldLabelText: 'ID Type',
+        fieldLabelText: 'Choose ID Types to Display',
         selectionMode: 'multiple',
         searchSelectors: ['Code', 'Description'],
         localDataSearch: true,
