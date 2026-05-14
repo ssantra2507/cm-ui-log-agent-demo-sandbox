@@ -18,6 +18,7 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 import { Observable }                                        from 'rxjs';
 
 import { ConfidentialityStatement } from '../model/confidentialityStatement';
+import { DVNavNode } from '../model/dVNavNode';
 import { IndicatorProfiles } from '../model/indicatorProfiles';
 import { SmarTrackCompileAllProGroupsGet } from '../model/smarTrackCompileAllProGroupsGet';
 import { SmarTrackCompileAllProvidersGet } from '../model/smarTrackCompileAllProvidersGet';
@@ -166,6 +167,57 @@ export class IndicatorProfileService {
         ];
 
         return this.httpClient.request<string>('get',`${this.basePath}/api/IndicatorProfile/DVNavNodeFind`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param ParentKey 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public dVNavNodeGet(ParentKey?: string, observe?: 'body', reportProgress?: boolean): Observable<DVNavNode>;
+    public dVNavNodeGet(ParentKey?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<DVNavNode>>;
+    public dVNavNodeGet(ParentKey?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<DVNavNode>>;
+    public dVNavNodeGet(ParentKey?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (ParentKey !== undefined && ParentKey !== null) {
+            queryParameters = queryParameters.set('ParentKey', <any>ParentKey);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<DVNavNode>('get',`${this.basePath}/api/IndicatorProfile/DVNavNodeGet`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
