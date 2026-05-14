@@ -51,7 +51,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
-import { RulesService } from 'src/cm-services/core/rules.service';
+import { ExtendedFormlyFieldConfig, RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ReportService } from 'src/cm-services/reporting/report.service';
 import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-processor.service';
@@ -262,6 +262,7 @@ export class UserReportProcessComponent
 
   private cmFunctions = new CareManagementFunctions();
   private restoringPillState = false;
+  private lookupFieldActive: string | null = null;
 
   public copyright = toSignal(this.cptCopyright$ ?? EMPTY, { initialValue: '' });
   public selectedPatients: ReportChosenPatient[] = [];
@@ -465,6 +466,7 @@ export class UserReportProcessComponent
                 }
               });
             this.addSelectionCriteriaControls();
+            this.restoreLookupControlValues(fields);
           },
         });
     }
@@ -810,6 +812,9 @@ export class UserReportProcessComponent
 
     this.patientService.patientLookupDetails.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((details) => {
       if (!details?.OID && !details?.Name) {
+        return;
+      }
+      if (this.lookupFieldActive) {
         return;
       }
       const entry: EpisodeEntry = {
@@ -1300,6 +1305,17 @@ export class UserReportProcessComponent
 
       const modelValue = this.selectionCriteriaModel[paramKey];
       if (!modelValue) return null;
+
+      if (typeof modelValue === 'object' && 'id' in (modelValue as object)) {
+        const lookupVal = modelValue as { id: number; displayName: string; encounterOID?: number };
+        if (!lookupVal.id) return null;
+        return {
+          ...rest,
+          PredicateValues: [{ OID: 0, Name: lookupVal.displayName || '' }],
+          ChosenPatients: [{ PatientOID: lookupVal.id, EncounterOID: lookupVal.encounterOID || 0, EpisodeOID: 0 }],
+        };
+      }
+
       return {
         ...rest,
         PredicateValues: [{ OID: 0, Name: String(modelValue) }],
@@ -1372,6 +1388,17 @@ export class UserReportProcessComponent
 
       const modelValue = gItem.selectionCriteriaModel[paramKey];
       if (!modelValue) return null;
+
+      if (typeof modelValue === 'object' && 'id' in (modelValue as object)) {
+        const lookupVal = modelValue as { id: number; displayName: string; encounterOID?: number };
+        if (!lookupVal.id) return null;
+        return {
+          ...rest,
+          PredicateValues: [{ OID: 0, Name: lookupVal.displayName || '' }],
+          ChosenPatients: [{ PatientOID: lookupVal.id, EncounterOID: lookupVal.encounterOID || 0, EpisodeOID: 0 }],
+        };
+      }
+
       return {
         ...rest,
         PredicateValues: [{ OID: 0, Name: String(modelValue) }],
@@ -1476,6 +1503,19 @@ export class UserReportProcessComponent
     this.selectionCriteriaFields().forEach((field) => addControl(field));
   }
 
+  private restoreLookupControlValues(fields: FormlyFieldConfig[]): void {
+    const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
+    for (const field of fields) {
+      if (!this.isLookupField(field)) continue;
+      const key = field.key?.toString();
+      if (!key) continue;
+      const modelVal = this.selectionCriteriaModel[key] as { id: number; displayName: string } | null;
+      if (modelVal?.id) {
+        criteriaGroup.get(key)?.setValue({ OID: modelVal.id, Name: modelVal.displayName, Code: '' }, { emitEvent: false });
+      }
+    }
+  }
+
   private removeSelectionCriteriaControls(): void {
     const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
     const baseControls: (keyof ReportCriteriaForm)[] = [
@@ -1524,6 +1564,69 @@ export class UserReportProcessComponent
 
   isDictionaryField(field: FormlyFieldConfig): boolean {
     return field.type === 'cm-formly-dictionary';
+  }
+
+  isLookupField(field: FormlyFieldConfig): boolean {
+    return (field as ExtendedFormlyFieldConfig).data?.fieldType === 'LookupField';
+  }
+
+  getLookupDisplayValue(fieldKey: string): string {
+    const model = this.selectionCriteriaModel;
+    const val = model[fieldKey];
+    if (!val) return '';
+    if (typeof val === 'object' && (val as Record<string, unknown>).displayName) {
+      return (val as Record<string, unknown>).displayName as string;
+    }
+    return val?.toString() || '';
+  }
+
+  openSelectionCriteriaLookup(field: FormlyFieldConfig): void {
+    if (this.lookupFieldActive) return;
+    const lookupType = (field as ExtendedFormlyFieldConfig).data?.lookupType as string;
+    const fieldKey = field.key?.toString();
+    if (!fieldKey || !lookupType) return;
+
+    if (lookupType === 'Patient' || lookupType === 'Encounter') {
+      this.lookupFieldActive = fieldKey;
+      const isEncounterLookup = lookupType === 'Encounter';
+      const cmFunction: CMFunction = {
+        FunctionCode: 'CMDL' as MidasFunctions,
+        ClickAction: 'reportEncounterLookup',
+        DisplayName: isEncounterLookup ? 'Encounter' : 'Patient',
+        LookupOptions: {
+          FormLevel: isEncounterLookup ? 'Encounter' : 'Patient',
+          ReadOnly: true,
+          HideOptionOnlyFieldsWithData: true,
+        },
+      };
+      const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+      this.modalService.show(PatientlookupComponent, modalOptions);
+
+      const hideSub = this.modalService.onHide.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+        hideSub.unsubscribe();
+        this.lookupFieldActive = null;
+      });
+
+      let sub: { unsubscribe(): void } | null = null;
+      sub = this.patientService.patientLookupDetails
+        .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+        .subscribe((details) => {
+          if (!details?.OID && !details?.Name) return;
+          sub?.unsubscribe();
+          this.selectionCriteriaModel = {
+            ...this.selectionCriteriaModel,
+            [fieldKey]: { id: details.OID, displayName: details.Name, encounterOID: isEncounterLookup ? (details.SelectedEncounter?.OID || 0) : 0 },
+          };
+          const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
+          criteriaGroup.get(fieldKey)?.setValue({ OID: details.OID, Name: details.Name, Code: '' });
+        });
+    }
+  }
+
+  clearLookupField(fieldKey: string): void {
+    this.selectionCriteriaModel = { ...this.selectionCriteriaModel, [fieldKey]: null };
+    const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
+    criteriaGroup.get(fieldKey)?.setValue(null);
   }
 
   isDictFieldEmpty(field: FormlyFieldConfig, entries?: Record<string, DictTerm[]>): boolean {
@@ -1915,6 +2018,68 @@ export class UserReportProcessComponent
           : item
       )
     );
+  }
+
+  getGroupItemLookupDisplayValue(gItem: GroupItemData, fieldKey: string): string {
+    const val = gItem.selectionCriteriaModel[fieldKey];
+    if (!val) return '';
+    if (typeof val === 'object' && (val as Record<string, unknown>).displayName) {
+      return (val as Record<string, unknown>).displayName as string;
+    }
+    return '';
+  }
+
+  openGroupItemSelectionCriteriaLookup(gItem: GroupItemData, field: FormlyFieldConfig): void {
+    if (this.lookupFieldActive) return;
+    const lookupType = (field as ExtendedFormlyFieldConfig).data?.lookupType as string;
+    const fieldKey = field.key?.toString();
+    if (!fieldKey || !lookupType) return;
+
+    if (lookupType === 'Patient' || lookupType === 'Encounter') {
+      this.lookupFieldActive = fieldKey;
+      const isEncounterLookup = lookupType === 'Encounter';
+      const cmFunction: CMFunction = {
+        FunctionCode: 'CMDL' as MidasFunctions,
+        ClickAction: 'reportEncounterLookup',
+        DisplayName: isEncounterLookup ? 'Encounter' : 'Patient',
+        LookupOptions: {
+          FormLevel: isEncounterLookup ? 'Encounter' : 'Patient',
+          ReadOnly: true,
+          HideOptionOnlyFieldsWithData: true,
+        },
+      };
+      const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+      this.modalService.show(PatientlookupComponent, modalOptions);
+
+      const hideSub = this.modalService.onHide.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+        hideSub.unsubscribe();
+        this.lookupFieldActive = null;
+      });
+
+      let sub: { unsubscribe(): void } | null = null;
+      sub = this.patientService.patientLookupDetails
+        .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+        .subscribe((details) => {
+          if (!details?.OID && !details?.Name) return;
+          sub?.unsubscribe();
+          this.groupItems.update((items) =>
+            items.map((item) =>
+              item === gItem
+                ? {
+                    ...item,
+                    selectionCriteriaModel: {
+                      ...item.selectionCriteriaModel,
+                      [fieldKey]: { id: details.OID, displayName: details.Name, encounterOID: isEncounterLookup ? (details.SelectedEncounter?.OID || 0) : 0 },
+                    },
+                  }
+                : item
+            )
+          );
+          const prefix = `group_${gItem.item.ReportOID}_`;
+          const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
+          criteriaGroup.get(prefix + fieldKey)?.setValue({ OID: details.OID, Name: details.Name, Code: '' });
+        });
+    }
   }
 
   private getReportTypeName(reportType: number): string {
