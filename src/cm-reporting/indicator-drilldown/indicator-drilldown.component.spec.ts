@@ -1889,4 +1889,212 @@ describe('IndicatorDrilldownComponent', () => {
       expect(component.getTruncateLimit('Enc Start')).toBe(0);
     });
   });
+
+  // NEW TESTS FOR WEB-SUPPORTED FUNCTION HANDLING
+  describe('getModuleForWebSupportedFunction', () => {
+    beforeEach(() => {
+      toastNotificationServiceMock.genericToast.calls.reset();
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true);
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
+        FunctionCode: MidasFunctions.URSH,
+        DisplayName: 'Support Service History',
+      } as CMFunction);
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+        FunctionCode: MidasFunctions.URSH,
+        FeatureLevel: 'ENC',
+        GlobalReference: ['MIDHCM'],
+      });
+    });
+
+    it('should return null when allowedModules is empty', () => {
+      component.allowedModules.set('');
+      const result = (component as any).getModuleForWebSupportedFunction();
+      expect(result).toBeNull();
+    });
+
+    it('should return null when allowedModules is whitespace', () => {
+      component.allowedModules.set('   ');
+      const result = (component as any).getModuleForWebSupportedFunction();
+      expect(result).toBeNull();
+    });
+
+    it('should return module for web-supported function in webSupportedFunctions array', () => {
+      component.allowedModules.set('URSH');
+      const result = (component as any).getModuleForWebSupportedFunction();
+      expect(result).not.toBeNull();
+      expect(result.func.FunctionCode).toBe(MidasFunctions.URSH);
+      expect(result.config.FunctionCode).toBe(MidasFunctions.URSH);
+    });
+
+    it('should return module for web-supported function via isFunctionSupported', () => {
+      component.allowedModules.set('CI');
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true);
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        DisplayName: 'Case Management Inquiry',
+      } as CMFunction);
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'ENC',
+      });
+      const result = (component as any).getModuleForWebSupportedFunction();
+      expect(result).not.toBeNull();
+      expect(result.func.FunctionCode).toBe(MidasFunctions.CI);
+    });
+
+    it('should show toast and return null for desktop-only function', () => {
+      component.allowedModules.set('DESKTOP_ONLY');
+      authenticationServiceMock.isFunctionSupported.and.returnValue(false);
+      const result = (component as any).getModuleForWebSupportedFunction();
+      expect(result).toBeNull();
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+        'Cannot Open. Only available on desktop app.',
+        '',
+        'warning'
+      );
+    });
+
+    it('should return null when function config is not found', () => {
+      component.allowedModules.set('URSH');
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue(null);
+      const result = (component as any).getModuleForWebSupportedFunction();
+      expect(result).toBeNull();
+    });
+
+    it('should return null when function data is not found', () => {
+      component.allowedModules.set('URSH');
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue(null);
+      const result = (component as any).getModuleForWebSupportedFunction();
+      expect(result).toBeNull();
+    });
+
+    it('should use first function code when multiple are provided', () => {
+      component.allowedModules.set('URSH,URH,CI');
+      const result = (component as any).getModuleForWebSupportedFunction();
+      expect(result).not.toBeNull();
+      expect(result.func.FunctionCode).toBe(MidasFunctions.URSH);
+    });
+  });
+
+  describe('onOpenEncounter with web-supported function handling', () => {
+    const encounter: SmarTrackCompileEncounterItem = {
+      EncounterLFN: 123,
+      PatientLFN: 456,
+      DisplayData: [],
+    };
+
+    beforeEach(() => {
+      toastNotificationServiceMock.genericToast.calls.reset();
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true);
+    });
+
+    it('should use availableModulesCache when modules are available', () => {
+      component.allowedModules.set('CI');
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+      } as CMFunction);
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'ENC',
+      });
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      fixture.detectChanges();
+
+      spyOn<any>(component, 'openModule');
+      spyOn<any>(component, 'getModuleForWebSupportedFunction');
+
+      (component as any).onOpenEncounter(encounter);
+
+      expect((component as any).getModuleForWebSupportedFunction).not.toHaveBeenCalled();
+      expect((component as any).openModule).toHaveBeenCalled();
+    });
+
+    it('should call getModuleForWebSupportedFunction when cache is empty', () => {
+      component.allowedModules.set('URSH');
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      fixture.detectChanges();
+
+      spyOn<any>(component, 'getModuleForWebSupportedFunction').and.returnValue({
+        func: { FunctionCode: MidasFunctions.URSH } as CMFunction,
+        config: { FunctionCode: MidasFunctions.URSH, FeatureLevel: 'ENC' },
+      });
+      spyOn<any>(component, 'openModule');
+
+      (component as any).onOpenEncounter(encounter);
+
+      expect((component as any).getModuleForWebSupportedFunction).toHaveBeenCalled();
+      expect((component as any).openModule).toHaveBeenCalled();
+    });
+
+    it('should return early when getModuleForWebSupportedFunction returns null', () => {
+      component.allowedModules.set('DESKTOP_ONLY');
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      authenticationServiceMock.isFunctionSupported.and.returnValue(false);
+      fixture.detectChanges();
+
+      spyOn<any>(component, 'openModule');
+
+      (component as any).onOpenEncounter(encounter);
+
+      expect((component as any).openModule).not.toHaveBeenCalled();
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+        'Cannot Open. Only available on desktop app.',
+        '',
+        'warning'
+      );
+    });
+  });
+
+  describe('onOpenNonPatient with web-supported function handling', () => {
+    const nonPatient = {
+      ModuleLFN: 789,
+      NonPatientID: 'NP-001',
+      Name: 'Test Name',
+      EventDate: '01/2024',
+      DateOfBirth: '',
+      Age: '',
+      Sex: '',
+      HomePhone: '',
+    };
+
+    beforeEach(() => {
+      toastNotificationServiceMock.genericToast.calls.reset();
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true);
+    });
+
+    it('should call getModuleForWebSupportedFunction when cache is empty', () => {
+      component.allowedModules.set('URH');
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      fixture.detectChanges();
+
+      spyOn<any>(component, 'getModuleForWebSupportedFunction').and.returnValue({
+        func: { FunctionCode: MidasFunctions.URH } as CMFunction,
+        config: { FunctionCode: MidasFunctions.URH, FeatureLevel: 'EPI' },
+      });
+      spyOn<any>(component, 'navigateToModule');
+
+      (component as any).onOpenNonPatient(nonPatient);
+
+      expect((component as any).getModuleForWebSupportedFunction).toHaveBeenCalled();
+      expect((component as any).navigateToModule).toHaveBeenCalled();
+    });
+
+    it('should return early when getModuleForWebSupportedFunction returns null', () => {
+      component.allowedModules.set('DESKTOP_ONLY');
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      authenticationServiceMock.isFunctionSupported.and.returnValue(false);
+      fixture.detectChanges();
+
+      spyOn<any>(component, 'navigateToModule');
+
+      (component as any).onOpenNonPatient(nonPatient);
+
+      expect((component as any).navigateToModule).not.toHaveBeenCalled();
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+        'Cannot Open. Only available on desktop app.',
+        '',
+        'warning'
+      );
+    });
+  });
 });
