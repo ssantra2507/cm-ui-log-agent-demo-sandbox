@@ -123,6 +123,62 @@ export class IndicatorProfileService {
     /**
      * 
      * 
+     * @param CurrentKey 
+     * @param SearchString 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public dVNavNodeFind(CurrentKey?: string, SearchString?: string, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public dVNavNodeFind(CurrentKey?: string, SearchString?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public dVNavNodeFind(CurrentKey?: string, SearchString?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public dVNavNodeFind(CurrentKey?: string, SearchString?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (CurrentKey !== undefined && CurrentKey !== null) {
+            queryParameters = queryParameters.set('CurrentKey', <any>CurrentKey);
+        }
+        if (SearchString !== undefined && SearchString !== null) {
+            queryParameters = queryParameters.set('SearchString', <any>SearchString);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('get',`${this.basePath}/api/IndicatorProfile/DVNavNodeFind`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
      * @param indicatorOID 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
