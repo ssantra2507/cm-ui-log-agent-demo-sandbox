@@ -1,0 +1,281 @@
+:host {
+  display: block;
+  height: 100%;
+  background: #f5f7fa;
+}
+
+.timeline-container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  background: #f5f7fa;
+}
+
+.timeline-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+
+  .report-count {
+    font-size: 0.875rem;
+    color: #57606a;
+    font-weight: 500;
+  }
+
+  .view-type-controls {
+    display: flex;
+    gap: 0.5rem;
+
+    .view-type-btn {
+      padding: 0.5rem 1rem;
+      border: 1px solid #d0d7de;
+      border-radius: 4px;
+      background: #fff;
+      color: #57606a;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+
+      &:hover {
+        background: #f6f8fa;
+      }
+
+      &.active {
+        background: #e8f0f8;
+        color: #0969da;
+        border-color: #0969da;
+      }
+    }
+  }
+}
+
+.timeline-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  border-radius: 6px;
+  border: 1px solid #d0d7de;
+
+  .navigation-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    .nav-btn {
+      padding: 0.375rem 0.75rem;
+      border: 1px solid #d0d7de;
+      border-radius: 4px;
+      background: #fff;
+      color: #57606a;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+
+      &:hover {
+        background: #f6f8fa;
+        border-color: #57606a;
+      }
+
+      &.today-btn {
+        font-weight: 500;
+      }
+
+      &.arrow-btn {
+        padding: 0.375rem 0.625rem;
+        font-weight: bold;
+      }
+    }
+
+    .current-period {
+      margin-left: 0.5rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #1a2b3c;
+    }
+  }
+
+  .right-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    .view-mode-controls {
+      display: flex;
+      gap: 0;
+      border: 1px solid #d0d7de;
+      border-radius: 4px;
+      overflow: hidden;
+
+      .view-mode-btn {
+        padding: 0.375rem 0.875rem;
+        border: none;
+        border-right: 1px solid #d0d7de;
+        background: #fff;
+        color: #57606a;
+        font-size: 0.875rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+
+        &:last-child {
+          border-right: none;
+        }
+
+        &:hover {
+          background: #f6f8fa;
+        }
+
+        &.active {
+          background: #0969da;
+          color: #fff;
+        }
+      }
+    }
+
+    .filter-btn,
+    .group-btn {
+      padding: 0.375rem 0.875rem;
+      border: 1px solid #d0d7de;
+      border-radius: 4px;
+      background: #fff;
+      color: #57606a;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+
+      &:hover {
+        background: #f6f8fa;
+        border-color: #57606a;
+      }
+    }
+  }
+}
+
+// DevExtreme DataGrid customization
+::ng-deep {
+  .dx-datagrid {
+    background: #fff;
+    border: 1px solid #d0d7de;
+    border-radius: 6px;
+    overflow: hidden;
+
+    .dx-datagrid-headers {
+      background: #f6f8fa;
+      border-bottom: 2px solid #d0d7de;
+
+      .dx-header-row {
+        background: #f6f8fa;
+
+        td {
+          border-right: 1px solid #e1e6eb;
+          padding: 0.625rem 0.5rem;
+          font-size: 0.75rem;
+          font-weight: 600;
+          color: #57606a;
+          text-align: center;
+
+          &.today-column {
+            background: #1f2937;
+            color: #fff;
+          }
+        }
+      }
+    }
+
+    .dx-datagrid-rowsview {
+      .dx-row {
+        border-bottom: 1px solid #e1e6eb;
+
+        &:hover {
+          background: #f6f8fa;
+        }
+
+        td {
+          border-right: 1px solid #e1e6eb;
+          padding: 0.5rem;
+          font-size: 0.8125rem;
+          vertical-align: middle;
+
+          &.today-column {
+            background: #f0f4f8;
+          }
+        }
+      }
+    }
+
+    .dx-scrollable-content {
+      overflow-x: auto;
+    }
+  }
+
+  .recipient-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0;
+
+    &.report-row {
+      padding-left: 2rem;
+      color: #57606a;
+      font-size: 0.8125rem;
+    }
+
+    .expand-icon {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      color: #57606a;
+      font-size: 0.75rem;
+
+      &:hover {
+        color: #1a2b3c;
+      }
+    }
+
+    .recipient-name {
+      font-weight: 500;
+      color: #1a2b3c;
+    }
+
+    .report-badge {
+      background: #e8f0f8;
+      color: #0969da;
+      border-radius: 10px;
+      padding: 0.125rem 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+  }
+
+  .day-indicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin: 0 auto;
+
+    &.recipient-indicator {
+      background: #4a5568;
+      color: #fff;
+      border: 2px solid #4a5568;
+    }
+
+    &.report-indicator {
+      background: #fff;
+      color: #4a5568;
+      border: 2px solid #cbd5e0;
+    }
+  }
+}

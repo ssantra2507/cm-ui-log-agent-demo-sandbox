@@ -1,0 +1,266 @@
+import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { DxDataGridModule } from 'devextreme-angular';
+
+interface TimelineRow {
+  id: number;
+  recipientName: string;
+  reportName?: string;
+  reportCount?: number;
+  parentId?: number;
+  isRecipient: boolean;
+  [key: string]: any; // For dynamic day columns (day_1, day_2, etc.)
+}
+
+interface ReportItem {
+  recipientId: number;
+  recipientName: string;
+  reportName: string;
+  date: Date;
+}
+
+@Component({
+  selector: 'cm-report-timeline',
+  standalone: true,
+  imports: [CommonModule, DxDataGridModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './report-timeline.component.html',
+  styleUrl: './report-timeline.component.scss'
+})
+export class ReportTimelineComponent implements OnInit {
+  dataSource: TimelineRow[] = [];
+  columns: any[] = [];
+  viewMode: 'week' | 'month' | 'quarter' = 'month';
+  currentDate: Date = new Date(2026, 3, 13); // April 13, 2026
+  headerLabel: string = 'April 2026';
+  expandedRecipients: Set<number> = new Set();
+
+  ngOnInit(): void {
+    this.loadMockData();
+    this.generateColumns();
+    this.generateDataSource();
+  }
+
+  getTotalReportCount(): number {
+    return this.mockReports.length;
+  }
+
+  toggleRecipient(recipientId: number): void {
+    if (this.expandedRecipients.has(recipientId)) {
+      this.expandedRecipients.delete(recipientId);
+    } else {
+      this.expandedRecipients.add(recipientId);
+    }
+    this.generateDataSource();
+  }
+
+  isExpanded(recipientId: number): boolean {
+    return this.expandedRecipients.has(recipientId);
+  }
+
+  onViewModeChange(mode: 'week' | 'month' | 'quarter'): void {
+    this.viewMode = mode;
+    this.generateColumns();
+    this.generateDataSource();
+  }
+
+  navigateToday(): void {
+    this.currentDate = new Date();
+    this.generateColumns();
+    this.generateDataSource();
+  }
+
+  navigatePrevious(): void {
+    const newDate = new Date(this.currentDate);
+    if (this.viewMode === 'week') {
+      newDate.setDate(newDate.getDate() - 7);
+    } else if (this.viewMode === 'month') {
+      newDate.setMonth(newDate.getMonth() - 1);
+    } else if (this.viewMode === 'quarter') {
+      newDate.setMonth(newDate.getMonth() - 3);
+    }
+    this.currentDate = newDate;
+    this.generateColumns();
+    this.generateDataSource();
+  }
+
+  navigateNext(): void {
+    const newDate = new Date(this.currentDate);
+    if (this.viewMode === 'week') {
+      newDate.setDate(newDate.getDate() + 7);
+    } else if (this.viewMode === 'month') {
+      newDate.setMonth(newDate.getMonth() + 1);
+    } else if (this.viewMode === 'quarter') {
+      newDate.setMonth(newDate.getMonth() + 3);
+    }
+    this.currentDate = newDate;
+    this.generateColumns();
+    this.generateDataSource();
+  }
+
+  private mockReports: ReportItem[] = [];
+
+  private loadMockData(): void {
+    this.mockReports = [
+      { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'DENIAL_LETTER', date: new Date(2026, 3, 3) },
+      { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'DENIAL_LETTER', date: new Date(2026, 3, 7) },
+      { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'DENIAL_LETTER', date: new Date(2026, 3, 10) },
+      { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'DENIAL_LETTER', date: new Date(2026, 3, 11) },
+      { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'DENIAL_LETTER', date: new Date(2026, 3, 19) },
+      { recipientId: 2, recipientName: 'Kushwaha, Ravi', reportName: 'FOCUS DEFINITION - Care...', date: new Date(2026, 3, 4) },
+      { recipientId: 2, recipientName: 'Kushwaha, Ravi', reportName: 'FOCUS DEFINITION - Care...', date: new Date(2026, 3, 7) },
+      { recipientId: 2, recipientName: 'Kushwaha, Ravi', reportName: 'FOCUS DEFINITION - Care...', date: new Date(2026, 3, 8) },
+      { recipientId: 2, recipientName: 'Kushwaha, Ravi', reportName: 'FOCUS DEFINITION - Care...', date: new Date(2026, 3, 10) },
+      { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'HCM_DENIED_DAYS', date: new Date(2026, 3, 9) },
+      { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'HCM_AVOIDABLE_DAY', date: new Date(2026, 3, 11) },
+      { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'INFECTION_SUMMARY', date: new Date(2026, 3, 14) },
+      { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'BB_REACTION_NOTIFICATION', date: new Date(2026, 3, 16) },
+      { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'HCM_DENIED_DAYS', date: new Date(2026, 3, 18) },
+      { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'HCM_DENIED_DAYS', date: new Date(2026, 3, 20) },
+      { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'INFECTION_SUMMARY', date: new Date(2026, 3, 22) },
+      { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'BB_REACTION_NOTIFICATION', date: new Date(2026, 3, 24) },
+    ];
+  }
+
+  private generateColumns(): void {
+    this.columns = [];
+
+    if (this.viewMode === 'month') {
+      const daysInMonth = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth() + 1, 0).getDate();
+      const today = new Date();
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const isToday = day === today.getDate() &&
+                       this.currentDate.getMonth() === today.getMonth() &&
+                       this.currentDate.getFullYear() === today.getFullYear();
+
+        this.columns.push({
+          dataField: `day_${day}`,
+          caption: day.toString(),
+          width: 40,
+          alignment: 'center',
+          cssClass: isToday ? 'today-column' : ''
+        });
+      }
+
+      this.headerLabel = this.currentDate.toLocaleString('default', { month: 'long', year: 'numeric' });
+    } else if (this.viewMode === 'week') {
+      const monday = this.getMonday(this.currentDate);
+      const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+      for (let i = 0; i < 7; i++) {
+        const colDate = new Date(monday);
+        colDate.setDate(monday.getDate() + i);
+
+        this.columns.push({
+          dataField: `day_${i}`,
+          caption: `${dayNames[i]} ${colDate.getDate()}`,
+          width: 60,
+          alignment: 'center'
+        });
+      }
+
+      const weekEnd = new Date(monday);
+      weekEnd.setDate(monday.getDate() + 6);
+      this.headerLabel = `${monday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${weekEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+    }
+  }
+
+  private generateDataSource(): void {
+    const recipients = [...new Set(this.mockReports.map(r => r.recipientId))];
+    const rows: TimelineRow[] = [];
+    let rowId = 1;
+
+    recipients.forEach(recipientId => {
+      const recipientReports = this.mockReports.filter(r => r.recipientId === recipientId);
+      const recipientName = recipientReports[0].recipientName;
+
+      // Recipient row
+      const recipientRow: TimelineRow = {
+        id: rowId,
+        recipientName: recipientName,
+        reportCount: recipientReports.length,
+        isRecipient: true
+      };
+
+      // Add counts for each day
+      this.addDayCounts(recipientRow, recipientReports);
+      rows.push(recipientRow);
+      rowId++;
+
+      // Report rows (only if expanded)
+      if (this.expandedRecipients.has(recipientRow.id)) {
+        const reportGroups = this.groupByReport(recipientReports);
+        reportGroups.forEach(reportGroup => {
+          const reportRow: TimelineRow = {
+            id: rowId++,
+            recipientName: '',
+            reportName: reportGroup.reportName,
+            parentId: recipientRow.id,
+            isRecipient: false
+          };
+          this.addDayCounts(reportRow, reportGroup.reports);
+          rows.push(reportRow);
+        });
+      }
+    });
+
+    this.dataSource = rows;
+  }
+
+  private addDayCounts(row: TimelineRow, reports: ReportItem[]): void {
+    if (this.viewMode === 'month') {
+      const daysInMonth = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth() + 1, 0).getDate();
+      for (let day = 1; day <= daysInMonth; day++) {
+        const count = reports.filter(r => {
+          return r.date.getDate() === day &&
+                 r.date.getMonth() === this.currentDate.getMonth() &&
+                 r.date.getFullYear() === this.currentDate.getFullYear();
+        }).length;
+        row[`day_${day}`] = count > 0 ? count : null;
+      }
+    } else if (this.viewMode === 'week') {
+      const monday = this.getMonday(this.currentDate);
+      for (let i = 0; i < 7; i++) {
+        const colDate = new Date(monday);
+        colDate.setDate(monday.getDate() + i);
+        const count = reports.filter(r => this.isSameDay(r.date, colDate)).length;
+        row[`day_${i}`] = count > 0 ? count : null;
+      }
+    }
+  }
+
+  private groupByReport(reports: ReportItem[]): { reportName: string; reports: ReportItem[] }[] {
+    const groups = new Map<string, ReportItem[]>();
+    reports.forEach(report => {
+      if (!groups.has(report.reportName)) {
+        groups.set(report.reportName, []);
+      }
+      groups.get(report.reportName)!.push(report);
+    });
+
+    return Array.from(groups.entries()).map(([reportName, reports]) => ({ reportName, reports }));
+  }
+
+  private getMonday(date: Date): Date {
+    const day = date.getDay();
+    const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+    return new Date(date.getFullYear(), date.getMonth(), diff);
+  }
+
+  private isSameDay(date1: Date, date2: Date): boolean {
+    return date1.getFullYear() === date2.getFullYear() &&
+           date1.getMonth() === date2.getMonth() &&
+           date1.getDate() === date2.getDate();
+  }
+
+  getCellTemplate(container: any, options: any): void {
+    const value = options.value;
+    if (value && value > 0) {
+      const div = document.createElement('div');
+      div.className = options.data.isRecipient ? 'day-indicator recipient-indicator' : 'day-indicator report-indicator';
+      div.textContent = value.toString();
+      container.appendChild(div);
+    }
+  }
+}

@@ -1,0 +1,107 @@
+<div class="timeline-container">
+  <!-- Header -->
+  <div class="timeline-header">
+    <div class="report-count">{{ getTotalReportCount() }} reports</div>
+    <div class="view-type-controls">
+      <button class="view-type-btn">Table</button>
+      <button class="view-type-btn">Calendar</button>
+      <button class="view-type-btn active">Timeline</button>
+    </div>
+  </div>
+
+  <!-- Navigation and Controls -->
+  <div class="timeline-controls">
+    <div class="navigation-controls">
+      <button class="nav-btn today-btn" (click)="navigateToday()">Today</button>
+      <button class="nav-btn arrow-btn" (click)="navigatePrevious()">&lt;</button>
+      <button class="nav-btn arrow-btn" (click)="navigateNext()">&gt;</button>
+      <span class="current-period">{{ headerLabel }}</span>
+    </div>
+    <div class="right-controls">
+      <div class="view-mode-controls">
+        <button
+          class="view-mode-btn"
+          [class.active]="viewMode === 'week'"
+          (click)="onViewModeChange('week')">
+          Week
+        </button>
+        <button
+          class="view-mode-btn"
+          [class.active]="viewMode === 'month'"
+          (click)="onViewModeChange('month')">
+          Month
+        </button>
+        <button
+          class="view-mode-btn"
+          [class.active]="viewMode === 'quarter'"
+          (click)="onViewModeChange('quarter')">
+          Quarter
+        </button>
+      </div>
+      <button class="filter-btn">
+        <i class="dx-icon-filter"></i> Filters
+      </button>
+      <button class="group-btn">
+        <i class="dx-icon-group"></i> Group by
+      </button>
+    </div>
+  </div>
+
+  <!-- DevExtreme DataGrid with Tree List -->
+  <dx-data-grid
+    [dataSource]="dataSource"
+    [showBorders]="true"
+    [showRowLines]="true"
+    [showColumnLines]="true"
+    [columnAutoWidth]="false"
+    [allowColumnResizing]="true"
+    keyExpr="id"
+    [height]="600">
+
+    <dxo-scrolling mode="standard" [useNative]="true"></dxo-scrolling>
+    <dxo-selection mode="none"></dxo-selection>
+    <dxo-editing [allowUpdating]="false" [allowAdding]="false" [allowDeleting]="false"></dxo-editing>
+
+    <!-- Recipient Column -->
+    <dxi-column
+      dataField="recipientName"
+      caption="Recipient"
+      [width]="250"
+      [fixed]="true"
+      cellTemplate="recipientCell">
+    </dxi-column>
+
+    <!-- Dynamic Day Columns -->
+    <dxi-column
+      *ngFor="let col of columns"
+      [dataField]="col.dataField"
+      [caption]="col.caption"
+      [width]="col.width"
+      [alignment]="col.alignment"
+      [cssClass]="col.cssClass"
+      cellTemplate="dayCell">
+    </dxi-column>
+
+    <!-- Recipient Cell Template -->
+    <div *dxTemplate="let data of 'recipientCell'">
+      <div class="recipient-cell" [class.report-row]="!data.data.isRecipient">
+        <span *ngIf="data.data.isRecipient" class="expand-icon" (click)="toggleRecipient(data.data.id)">
+          <i class="dx-icon" [class.dx-icon-chevrondown]="isExpanded(data.data.id)" [class.dx-icon-chevronright]="!isExpanded(data.data.id)"></i>
+        </span>
+        <span class="recipient-name">{{ data.data.isRecipient ? data.data.recipientName : data.data.reportName }}</span>
+        <span *ngIf="data.data.isRecipient" class="report-badge">{{ data.data.reportCount }}</span>
+      </div>
+    </div>
+
+    <!-- Day Cell Template -->
+    <div *dxTemplate="let data of 'dayCell'">
+      <div *ngIf="data.value && data.value > 0"
+           class="day-indicator"
+           [class.recipient-indicator]="data.data.isRecipient"
+           [class.report-indicator]="!data.data.isRecipient">
+        {{ data.value }}
+      </div>
+    </div>
+
+  </dx-data-grid>
+</div>
