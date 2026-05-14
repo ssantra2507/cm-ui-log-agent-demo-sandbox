@@ -414,16 +414,6 @@ export class IndicatorDrilldownComponent
       return;
     }
 
-    // Check if module is implemented in web (same check as navigation.ts:194)
-    const globref = moduleConfig?.GlobalReference?.length > 0 ? moduleConfig?.GlobalReference[0] : null;
-    if (
-      (globref === null || !this.authenticationService.isFunctionSupported(cmFunction.FunctionCode)) &&
-      cmFunction.FunctionCode !== MidasFunctions.NAV
-    ) {
-      this.toastService.genericToast('Available in desktop application only', '', 'warning');
-      return;
-    }
-
     // Handle episode-level modules
     if (moduleConfig.FeatureLevel === 'EPI') {
       this.handleEpisodeSelection(cmFunction, patientOID, encounterOID);

@@ -677,55 +677,6 @@ describe('IndicatorDrilldownComponent', () => {
         0
       );
     });
-
-    it('should show "Available in desktop application only" when GlobalReference is null', () => {
-      const moduleConfig = {
-        FunctionCode: MidasFunctions.CI,
-        FeatureLevel: 'ENC',
-        GlobalReference: null,
-      };
-      (component as any).checkAndNavigate(cmFunction, moduleConfig, 456, 123);
-      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
-    });
-
-    it('should show "Available in desktop application only" when GlobalReference is empty', () => {
-      const moduleConfig = {
-        FunctionCode: MidasFunctions.CI,
-        FeatureLevel: 'ENC',
-        GlobalReference: [],
-      };
-      (component as any).checkAndNavigate(cmFunction, moduleConfig, 456, 123);
-      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
-    });
-
-    it('should show "Available in desktop application only" when function is not supported', () => {
-      const moduleConfig = {
-        FunctionCode: MidasFunctions.CI,
-        FeatureLevel: 'ENC',
-        GlobalReference: ['MIDCM'],
-      };
-      authenticationServiceMock.isFunctionSupported.and.returnValue(false);
-      (component as any).checkAndNavigate(cmFunction, moduleConfig, 456, 123);
-      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
-      authenticationServiceMock.isFunctionSupported.and.returnValue(true); // Reset for other tests
-    });
-
-    it('should not show warning for NAV function code even if not supported', () => {
-      const navFunction: CMFunction = {
-        FunctionCode: MidasFunctions.NAV,
-        DisplayName: 'Navigation',
-      } as CMFunction;
-      const moduleConfig = {
-        FunctionCode: MidasFunctions.NAV,
-        FeatureLevel: 'ENC',
-        GlobalReference: null,
-      };
-      (component as any).navigation = {
-        navigate: jasmine.createSpy('navigate'),
-      };
-      (component as any).checkAndNavigate(navFunction, moduleConfig, 456, 123);
-      expect(toastNotificationServiceMock.genericToast).not.toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
-    });
   });
 
   describe('handleEpisodeSelection', () => {
@@ -1600,6 +1551,7 @@ describe('IndicatorDrilldownComponent', () => {
 
   describe('copyEncountersAsText', () => {
     beforeEach(() => {
+      toastNotificationServiceMock.genericToast.calls.reset();
       component.encounterItems.set(mockEncounterItems.EncounterItems);
       component.encounterLabels.set(mockEncounterItems.Labels);
       component.summary.set({
@@ -1651,21 +1603,29 @@ describe('IndicatorDrilldownComponent', () => {
       expect(lines[summaryEndIndex + 1]).toBe('');
     });
 
-    it('should log success message when copy succeeds', (done) => {
-      spyOn(console, 'log');
+    it('should show success toast when copy succeeds', (done) => {
       (component as any).copyEncountersAsText();
       setTimeout(() => {
-        expect(console.log).toHaveBeenCalledWith('Encounters copied to clipboard');
+        expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+          'Data copied as text',
+          'You can now paste it anywhere you need.',
+          'success'
+        );
         done();
       }, 0);
     });
 
-    it('should log error when copy fails', (done) => {
+    it('should show error toast and log error when copy fails', (done) => {
       spyOn(console, 'error');
       (navigator.clipboard.writeText as jasmine.Spy).and.returnValue(Promise.reject('Copy failed'));
       (component as any).copyEncountersAsText();
       setTimeout(() => {
-        expect(console.error).toHaveBeenCalledWith('Failed to copy encounters:', 'Copy failed');
+        expect(console.error).toHaveBeenCalledWith('Failed to copy data:', 'Copy failed');
+        expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+          'Failed to copy data as text',
+          'Please try again.',
+          'error'
+        );
         done();
       }, 0);
     });
@@ -1673,6 +1633,7 @@ describe('IndicatorDrilldownComponent', () => {
 
   describe('copyNonPatientsAsText', () => {
     beforeEach(() => {
+      toastNotificationServiceMock.genericToast.calls.reset();
       component.nonPatients.set([
         { NonPatientID: 'NP-001', Name: 'Test Name', EventDate: '01/2024', DateOfBirth: '01/1990', Age: '34', Sex: 'M', HomePhone: '555-1234' },
       ]);
@@ -1716,21 +1677,29 @@ describe('IndicatorDrilldownComponent', () => {
       expect(copiedText).toContain('NP-001\tTest Name\t01/2024\t01/1990\t34\tM\t555-1234');
     });
 
-    it('should log success message when copy succeeds', (done) => {
-      spyOn(console, 'log');
+    it('should show success toast when copy succeeds', (done) => {
       (component as any).copyNonPatientsAsText();
       setTimeout(() => {
-        expect(console.log).toHaveBeenCalledWith('Non-patients copied to clipboard');
+        expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+          'Data copied as text',
+          'You can now paste it anywhere you need.',
+          'success'
+        );
         done();
       }, 0);
     });
 
-    it('should log error when copy fails', (done) => {
+    it('should show error toast and log error when copy fails', (done) => {
       spyOn(console, 'error');
       (navigator.clipboard.writeText as jasmine.Spy).and.returnValue(Promise.reject('Copy failed'));
       (component as any).copyNonPatientsAsText();
       setTimeout(() => {
-        expect(console.error).toHaveBeenCalledWith('Failed to copy non-patients:', 'Copy failed');
+        expect(console.error).toHaveBeenCalledWith('Failed to copy data:', 'Copy failed');
+        expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+          'Failed to copy data as text',
+          'Please try again.',
+          'error'
+        );
         done();
       }, 0);
     });
@@ -1807,21 +1776,21 @@ describe('IndicatorDrilldownComponent', () => {
       component.allowedModules.set('');
       fixture.detectChanges();
       (component as any).onOpenEncounter(encounter);
-      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Cannot Open. Only available on desktop app.', '', 'warning');
     });
 
     it('should show warning when module has no security for encounter', () => {
       authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
       fixture.detectChanges();
       (component as any).onOpenEncounter(encounter);
-      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Cannot Open. Only available on desktop app.', '', 'warning');
     });
 
     it('should show warning when module config is null for encounter', () => {
       authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue(null);
       fixture.detectChanges();
       (component as any).onOpenEncounter(encounter);
-      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Cannot Open. Only available on desktop app.', '', 'warning');
     });
   });
 
@@ -1870,7 +1839,7 @@ describe('IndicatorDrilldownComponent', () => {
       component.allowedModules.set('');
       fixture.detectChanges();
       (component as any).onOpenNonPatient(nonPatient);
-      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Cannot Open. Only available on desktop app.', '', 'warning');
     });
 
     it('should handle missing ModuleLFN', () => {
@@ -1886,53 +1855,18 @@ describe('IndicatorDrilldownComponent', () => {
       );
     });
 
-    it('should show "Available in desktop application only" when GlobalReference is null for non-patient', () => {
-      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
-        FunctionCode: MidasFunctions.CI,
-        FeatureLevel: 'EPI',
-        GlobalReference: null,
-      });
-      fixture.detectChanges();
-      (component as any).onOpenNonPatient(nonPatient);
-      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
-    });
-
-    it('should show "Available in desktop application only" when GlobalReference is empty for non-patient', () => {
-      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
-        FunctionCode: MidasFunctions.CI,
-        FeatureLevel: 'EPI',
-        GlobalReference: [],
-      });
-      fixture.detectChanges();
-      (component as any).onOpenNonPatient(nonPatient);
-      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
-    });
-
-    it('should show "Available in desktop application only" when function is not supported for non-patient', () => {
-      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
-        FunctionCode: MidasFunctions.CI,
-        FeatureLevel: 'EPI',
-        GlobalReference: ['MIDCM'],
-      });
-      authenticationServiceMock.isFunctionSupported.and.returnValue(false);
-      fixture.detectChanges();
-      (component as any).onOpenNonPatient(nonPatient);
-      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
-      authenticationServiceMock.isFunctionSupported.and.returnValue(true); // Reset for other tests
-    });
-
     it('should show warning when module has no security for non-patient', () => {
       authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
       fixture.detectChanges();
       (component as any).onOpenNonPatient(nonPatient);
-      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Cannot Open. Only available on desktop app.', '', 'warning');
     });
 
     it('should show warning when module config is null for non-patient', () => {
       authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue(null);
       fixture.detectChanges();
       (component as any).onOpenNonPatient(nonPatient);
-      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Cannot Open. Only available on desktop app.', '', 'warning');
     });
   });
 
