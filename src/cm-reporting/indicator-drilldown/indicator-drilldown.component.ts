@@ -161,6 +161,8 @@ export class IndicatorDrilldownComponent
   hasNonPatients = computed(() => this.showNonPatientTab());
   isLoadingModules = signal(true); // Start as true to disable buttons on initial render
   hasAvailableModules = computed(() => !this.isLoadingModules() && this.availableModulesCache().length > 0);
+  // Enable buttons if modules are configured (even if not web-supported) so toast can display
+  hasConfiguredModules = computed(() => !this.isLoadingModules() && !!this.allowedModules()?.trim());
   totalEncounterPages = computed(() => this.drillDownResults()?.PageCountEncounters || 0);
   totalNonPatientPages = computed(() => this.drillDownResults()?.PageCountNonPatients || 0);
   activeTotal = computed(() => {
@@ -348,7 +350,11 @@ export class IndicatorDrilldownComponent
 
   onOpenEncounter(encounter: SmarTrackCompileEncounterItem): void {
     const modules = this.availableModulesCache();
-    if (modules.length === 0) return;
+    if (modules.length === 0) {
+      // Module is configured but not available (no security, no config, or not web-supported)
+      this.toastService.genericToast('Cannot Open. Only available on desktop app.', '', 'warning');
+      return;
+    }
 
     const { func, config } = modules[0];
     this.openModule(func, config, encounter);
@@ -356,7 +362,11 @@ export class IndicatorDrilldownComponent
 
   onOpenNonPatient(nonPatient: SmarTrackCompileNonPatient): void {
     const modules = this.availableModulesCache();
-    if (modules.length === 0) return;
+    if (modules.length === 0) {
+      // Module is configured but not available (no security, no config, or not web-supported)
+      this.toastService.genericToast('Cannot Open. Only available on desktop app.', '', 'warning');
+      return;
+    }
 
     const { func } = modules[0];
     this.navigateToModule(func, 0, 0, nonPatient.ModuleLFN || 0, nonPatient.Name || '');
@@ -401,6 +411,16 @@ export class IndicatorDrilldownComponent
   private checkAndNavigate(cmFunction: CMFunction, moduleConfig: CMModuleFunction, patientOID: number, encounterOID: number): void {
     if (!moduleConfig) {
       this.toastService.genericToast('Module not supported', '', 'warning');
+      return;
+    }
+
+    // Check if module is implemented in web (same check as navigation.ts:194)
+    const globref = moduleConfig?.GlobalReference?.length > 0 ? moduleConfig?.GlobalReference[0] : null;
+    if (
+      (globref === null || !this.authenticationService.isFunctionSupported(cmFunction.FunctionCode)) &&
+      cmFunction.FunctionCode !== MidasFunctions.NAV
+    ) {
+      this.toastService.genericToast('Available in desktop application only', '', 'warning');
       return;
     }
 

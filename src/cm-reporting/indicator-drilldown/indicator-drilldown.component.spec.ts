@@ -131,10 +131,12 @@ describe('IndicatorDrilldownComponent', () => {
       getFunctionFromFunctionCode: jasmine.createSpy('getFunctionFromFunctionCode').and.returnValue({
         FunctionCode: MidasFunctions.CI,
         FeatureLevel: 'ENC',
+        GlobalReference: ['MIDCM'],
       }),
       editFunctions: [MidasFunctions.CME, MidasFunctions.DC],
     },
     hasFunctionOrWorklistFunctionSecurity: jasmine.createSpy('hasFunctionOrWorklistFunctionSecurity').and.returnValue(true),
+    isFunctionSupported: jasmine.createSpy('isFunctionSupported').and.returnValue(true),
     getUser: jasmine.createSpy('getUser').and.returnValue({ OID: 999, Name: 'Test User' }),
   };
 
@@ -619,6 +621,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     beforeEach(() => {
       toastNotificationServiceMock.genericToast.calls.reset();
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true);
     });
 
     it('should show warning when module config is null', () => {
@@ -630,6 +633,7 @@ describe('IndicatorDrilldownComponent', () => {
       const moduleConfig = {
         FunctionCode: MidasFunctions.CI,
         FeatureLevel: 'EPI',
+        GlobalReference: ['MIDCM'],
       };
       spyOn<any>(component, 'handleEpisodeSelection');
       (component as any).checkAndNavigate(cmFunction, moduleConfig, 456, 123);
@@ -644,6 +648,7 @@ describe('IndicatorDrilldownComponent', () => {
       const moduleConfig = {
         FunctionCode: MidasFunctions.DC,
         FeatureLevel: 'ENC',
+        GlobalReference: ['MIDUR'],
       };
       spyOn<any>(component, 'checkDischargeOutpatient');
       (component as any).checkAndNavigate(dcFunction, moduleConfig, 456, 123);
@@ -654,6 +659,7 @@ describe('IndicatorDrilldownComponent', () => {
       const moduleConfig = {
         FunctionCode: MidasFunctions.CI,
         FeatureLevel: 'ENC',
+        GlobalReference: ['MIDCM'],
       };
       (component as any).navigation = {
         navigate: jasmine.createSpy('navigate'),
@@ -670,6 +676,55 @@ describe('IndicatorDrilldownComponent', () => {
         {},
         0
       );
+    });
+
+    it('should show "Available in desktop application only" when GlobalReference is null', () => {
+      const moduleConfig = {
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'ENC',
+        GlobalReference: null,
+      };
+      (component as any).checkAndNavigate(cmFunction, moduleConfig, 456, 123);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
+    });
+
+    it('should show "Available in desktop application only" when GlobalReference is empty', () => {
+      const moduleConfig = {
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'ENC',
+        GlobalReference: [],
+      };
+      (component as any).checkAndNavigate(cmFunction, moduleConfig, 456, 123);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
+    });
+
+    it('should show "Available in desktop application only" when function is not supported', () => {
+      const moduleConfig = {
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'ENC',
+        GlobalReference: ['MIDCM'],
+      };
+      authenticationServiceMock.isFunctionSupported.and.returnValue(false);
+      (component as any).checkAndNavigate(cmFunction, moduleConfig, 456, 123);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true); // Reset for other tests
+    });
+
+    it('should not show warning for NAV function code even if not supported', () => {
+      const navFunction: CMFunction = {
+        FunctionCode: MidasFunctions.NAV,
+        DisplayName: 'Navigation',
+      } as CMFunction;
+      const moduleConfig = {
+        FunctionCode: MidasFunctions.NAV,
+        FeatureLevel: 'ENC',
+        GlobalReference: null,
+      };
+      (component as any).navigation = {
+        navigate: jasmine.createSpy('navigate'),
+      };
+      (component as any).checkAndNavigate(navFunction, moduleConfig, 456, 123);
+      expect(toastNotificationServiceMock.genericToast).not.toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
     });
   });
 
@@ -937,6 +992,7 @@ describe('IndicatorDrilldownComponent', () => {
       authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
         FunctionCode: MidasFunctions.CI,
         FeatureLevel: 'ENC',
+        GlobalReference: ['MIDCM'],
       });
       authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
       authenticationServiceMock.cmFunctions.editFunctions = [MidasFunctions.CME];
@@ -979,6 +1035,45 @@ describe('IndicatorDrilldownComponent', () => {
       fixture.detectChanges();
       const cached = (component as any).availableModulesCache();
       expect(cached.length).toBe(0);
+    });
+  });
+
+  describe('hasConfiguredModules computed signal', () => {
+    it('should return false when modules are still loading', () => {
+      component.isLoadingModules.set(true);
+      component.allowedModules.set('CI');
+      fixture.detectChanges();
+      expect(component.hasConfiguredModules()).toBe(false);
+    });
+
+    it('should return false when allowedModules is empty', () => {
+      component.isLoadingModules.set(false);
+      component.allowedModules.set('');
+      fixture.detectChanges();
+      expect(component.hasConfiguredModules()).toBe(false);
+    });
+
+    it('should return false when allowedModules is whitespace only', () => {
+      component.isLoadingModules.set(false);
+      component.allowedModules.set('   ');
+      fixture.detectChanges();
+      expect(component.hasConfiguredModules()).toBe(false);
+    });
+
+    it('should return true when modules finished loading and allowedModules is set', () => {
+      component.isLoadingModules.set(false);
+      component.allowedModules.set('CI');
+      fixture.detectChanges();
+      expect(component.hasConfiguredModules()).toBe(true);
+    });
+
+    it('should return true even if module is not in availableModulesCache', () => {
+      component.isLoadingModules.set(false);
+      component.allowedModules.set('INVALID');
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue(null);
+      fixture.detectChanges();
+      expect(component.hasConfiguredModules()).toBe(true);
+      expect((component as any).availableModulesCache().length).toBe(0);
     });
   });
 
@@ -1685,6 +1780,7 @@ describe('IndicatorDrilldownComponent', () => {
     };
 
     beforeEach(() => {
+      toastNotificationServiceMock.genericToast.calls.reset();
       component.allowedModules.set('CI');
       authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
         FunctionCode: MidasFunctions.CI,
@@ -1692,7 +1788,9 @@ describe('IndicatorDrilldownComponent', () => {
       authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
         FunctionCode: MidasFunctions.CI,
         FeatureLevel: 'ENC',
+        GlobalReference: ['MIDCM'],
       });
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
     });
 
     it('should open module with first available module', () => {
@@ -1703,6 +1801,27 @@ describe('IndicatorDrilldownComponent', () => {
         jasmine.objectContaining({ FunctionCode: MidasFunctions.CI }),
         encounter
       );
+    });
+
+    it('should show warning when no module is available in cache for encounter', () => {
+      component.allowedModules.set('');
+      fixture.detectChanges();
+      (component as any).onOpenEncounter(encounter);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
+    });
+
+    it('should show warning when module has no security for encounter', () => {
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      fixture.detectChanges();
+      (component as any).onOpenEncounter(encounter);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
+    });
+
+    it('should show warning when module config is null for encounter', () => {
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue(null);
+      fixture.detectChanges();
+      (component as any).onOpenEncounter(encounter);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
     });
   });
 
@@ -1719,6 +1838,7 @@ describe('IndicatorDrilldownComponent', () => {
     };
 
     beforeEach(() => {
+      toastNotificationServiceMock.genericToast.calls.reset();
       component.allowedModules.set('CI');
       authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
         FunctionCode: MidasFunctions.CI,
@@ -1727,8 +1847,10 @@ describe('IndicatorDrilldownComponent', () => {
       authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
         FunctionCode: MidasFunctions.CI,
         FeatureLevel: 'EPI',
+        GlobalReference: ['MIDCM'],
       });
       authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true);
       fixture.detectChanges();
     });
 
@@ -1744,11 +1866,11 @@ describe('IndicatorDrilldownComponent', () => {
       );
     });
 
-    it('should show warning when no module is configured', () => {
+    it('should show warning when no module is available in cache', () => {
       component.allowedModules.set('');
       fixture.detectChanges();
       (component as any).onOpenNonPatient(nonPatient);
-      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('No module configured', '', 'warning');
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
     });
 
     it('should handle missing ModuleLFN', () => {
@@ -1762,6 +1884,55 @@ describe('IndicatorDrilldownComponent', () => {
         0,
         'Test Name'
       );
+    });
+
+    it('should show "Available in desktop application only" when GlobalReference is null for non-patient', () => {
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'EPI',
+        GlobalReference: null,
+      });
+      fixture.detectChanges();
+      (component as any).onOpenNonPatient(nonPatient);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
+    });
+
+    it('should show "Available in desktop application only" when GlobalReference is empty for non-patient', () => {
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'EPI',
+        GlobalReference: [],
+      });
+      fixture.detectChanges();
+      (component as any).onOpenNonPatient(nonPatient);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
+    });
+
+    it('should show "Available in desktop application only" when function is not supported for non-patient', () => {
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'EPI',
+        GlobalReference: ['MIDCM'],
+      });
+      authenticationServiceMock.isFunctionSupported.and.returnValue(false);
+      fixture.detectChanges();
+      (component as any).onOpenNonPatient(nonPatient);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true); // Reset for other tests
+    });
+
+    it('should show warning when module has no security for non-patient', () => {
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      fixture.detectChanges();
+      (component as any).onOpenNonPatient(nonPatient);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
+    });
+
+    it('should show warning when module config is null for non-patient', () => {
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue(null);
+      fixture.detectChanges();
+      (component as any).onOpenNonPatient(nonPatient);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Available in desktop application only', '', 'warning');
     });
   });
 
