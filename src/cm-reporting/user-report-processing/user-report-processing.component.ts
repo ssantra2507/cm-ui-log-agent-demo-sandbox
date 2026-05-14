@@ -466,6 +466,7 @@ export class UserReportProcessComponent
                 }
               });
             this.addSelectionCriteriaControls();
+            this.restoreLookupControlValues(fields);
           },
         });
     }
@@ -981,8 +982,6 @@ export class UserReportProcessComponent
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
 
-      console.log('ReporTrack Report compile payload:', compileData);
-
       const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
       localStorage.setItem(storageKey, JSON.stringify(compileData));
 
@@ -1014,8 +1013,6 @@ export class UserReportProcessComponent
         ...(allParameters.length > 0 && { selectionCriteria: allParameters }),
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
-
-      console.log('ReporTrack Document compile payload:', documentCompileData);
 
       localStorage.setItem('document-compile-data', JSON.stringify(documentCompileData));
 
@@ -1078,16 +1075,6 @@ export class UserReportProcessComponent
         ...(includeSelectionCriteria ? gItem.predefinedSelectionCriteria : []),
       ];
       const mergedCriteria = allParameters.length > 0 ? { Parameters: allParameters } : null;
-
-      console.log('Group item compile payload:', {
-        reportName: gItem.item.ReportName,
-        isDocumentType: gItem.isDocumentType,
-        functionCode: this.groupFunctionCode() || gItem.item.FunctionCode?.toString() || '',
-        output,
-        skipPatients,
-        selectedPatients: !skipPatients ? this.selectedPatients : null,
-        selectionCriteria: mergedCriteria,
-      });
 
       if (gItem.isDocumentType) {
         this.compileDocumentInNewTab(
@@ -1316,9 +1303,12 @@ export class UserReportProcessComponent
         };
       }
 
-      if (this.parameterProcessor.isLookupCandidate(param)) {
-        const lookupVal = this.selectionCriteriaModel[paramKey] as { id: number; displayName: string; encounterOID?: number } | null;
-        if (!lookupVal?.id) return null;
+      const modelValue = this.selectionCriteriaModel[paramKey];
+      if (!modelValue) return null;
+
+      if (typeof modelValue === 'object' && 'id' in (modelValue as object)) {
+        const lookupVal = modelValue as { id: number; displayName: string; encounterOID?: number };
+        if (!lookupVal.id) return null;
         return {
           ...rest,
           PredicateValues: [{ OID: 0, Name: lookupVal.displayName || '' }],
@@ -1326,8 +1316,6 @@ export class UserReportProcessComponent
         };
       }
 
-      const modelValue = this.selectionCriteriaModel[paramKey];
-      if (!modelValue) return null;
       return {
         ...rest,
         PredicateValues: [{ OID: 0, Name: String(modelValue) }],
@@ -1398,9 +1386,12 @@ export class UserReportProcessComponent
         };
       }
 
-      if (this.parameterProcessor.isLookupCandidate(param)) {
-        const lookupVal = gItem.selectionCriteriaModel[paramKey] as { id: number; displayName: string; encounterOID?: number } | null;
-        if (!lookupVal?.id) return null;
+      const modelValue = gItem.selectionCriteriaModel[paramKey];
+      if (!modelValue) return null;
+
+      if (typeof modelValue === 'object' && 'id' in (modelValue as object)) {
+        const lookupVal = modelValue as { id: number; displayName: string; encounterOID?: number };
+        if (!lookupVal.id) return null;
         return {
           ...rest,
           PredicateValues: [{ OID: 0, Name: lookupVal.displayName || '' }],
@@ -1408,8 +1399,6 @@ export class UserReportProcessComponent
         };
       }
 
-      const modelValue = gItem.selectionCriteriaModel[paramKey];
-      if (!modelValue) return null;
       return {
         ...rest,
         PredicateValues: [{ OID: 0, Name: String(modelValue) }],
@@ -1514,6 +1503,19 @@ export class UserReportProcessComponent
     this.selectionCriteriaFields().forEach((field) => addControl(field));
   }
 
+  private restoreLookupControlValues(fields: FormlyFieldConfig[]): void {
+    const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
+    for (const field of fields) {
+      if (!this.isLookupField(field)) continue;
+      const key = field.key?.toString();
+      if (!key) continue;
+      const modelVal = this.selectionCriteriaModel[key] as { id: number; displayName: string } | null;
+      if (modelVal?.id) {
+        criteriaGroup.get(key)?.setValue({ OID: modelVal.id, Name: modelVal.displayName, Code: '' }, { emitEvent: false });
+      }
+    }
+  }
+
   private removeSelectionCriteriaControls(): void {
     const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
     const baseControls: (keyof ReportCriteriaForm)[] = [
@@ -1580,18 +1582,19 @@ export class UserReportProcessComponent
 
   openSelectionCriteriaLookup(field: FormlyFieldConfig): void {
     if (this.lookupFieldActive) return;
-    const lookupType = (field as ExtendedFormlyFieldConfig).data?.lookupType;
+    const lookupType = (field as ExtendedFormlyFieldConfig).data?.lookupType as string;
     const fieldKey = field.key?.toString();
     if (!fieldKey || !lookupType) return;
 
-    if (lookupType === 'Patient') {
+    if (lookupType === 'Patient' || lookupType === 'Encounter') {
       this.lookupFieldActive = fieldKey;
+      const isEncounterLookup = lookupType === 'Encounter';
       const cmFunction: CMFunction = {
         FunctionCode: 'CMDL' as MidasFunctions,
         ClickAction: 'reportEncounterLookup',
-        DisplayName: 'Patient',
+        DisplayName: isEncounterLookup ? 'Encounter' : 'Patient',
         LookupOptions: {
-          FormLevel: 'Patient',
+          FormLevel: isEncounterLookup ? 'Encounter' : 'Patient',
           ReadOnly: true,
           HideOptionOnlyFieldsWithData: true,
         },
@@ -1612,7 +1615,7 @@ export class UserReportProcessComponent
           sub?.unsubscribe();
           this.selectionCriteriaModel = {
             ...this.selectionCriteriaModel,
-            [fieldKey]: { id: details.OID, displayName: details.Name, encounterOID: details.SelectedEncounter?.OID || 0 },
+            [fieldKey]: { id: details.OID, displayName: details.Name, encounterOID: isEncounterLookup ? (details.SelectedEncounter?.OID || 0) : 0 },
           };
           const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
           criteriaGroup.get(fieldKey)?.setValue({ OID: details.OID, Name: details.Name, Code: '' });
@@ -2028,18 +2031,19 @@ export class UserReportProcessComponent
 
   openGroupItemSelectionCriteriaLookup(gItem: GroupItemData, field: FormlyFieldConfig): void {
     if (this.lookupFieldActive) return;
-    const lookupType = (field as ExtendedFormlyFieldConfig).data?.lookupType;
+    const lookupType = (field as ExtendedFormlyFieldConfig).data?.lookupType as string;
     const fieldKey = field.key?.toString();
     if (!fieldKey || !lookupType) return;
 
-    if (lookupType === 'Patient') {
+    if (lookupType === 'Patient' || lookupType === 'Encounter') {
       this.lookupFieldActive = fieldKey;
+      const isEncounterLookup = lookupType === 'Encounter';
       const cmFunction: CMFunction = {
         FunctionCode: 'CMDL' as MidasFunctions,
         ClickAction: 'reportEncounterLookup',
-        DisplayName: 'Patient',
+        DisplayName: isEncounterLookup ? 'Encounter' : 'Patient',
         LookupOptions: {
-          FormLevel: 'Patient',
+          FormLevel: isEncounterLookup ? 'Encounter' : 'Patient',
           ReadOnly: true,
           HideOptionOnlyFieldsWithData: true,
         },
@@ -2065,7 +2069,7 @@ export class UserReportProcessComponent
                     ...item,
                     selectionCriteriaModel: {
                       ...item.selectionCriteriaModel,
-                      [fieldKey]: { id: details.OID, displayName: details.Name, encounterOID: details.SelectedEncounter?.OID || 0 },
+                      [fieldKey]: { id: details.OID, displayName: details.Name, encounterOID: isEncounterLookup ? (details.SelectedEncounter?.OID || 0) : 0 },
                     },
                   }
                 : item

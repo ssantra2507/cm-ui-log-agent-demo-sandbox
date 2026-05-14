@@ -37,19 +37,20 @@ export class ParameterProcessorService {
     }
 
     // Build API calls for dictionary params
-    const apiCalls: Record<string, Observable<string>> = {};
+    const apiCalls: Record<string, Observable<{ dictionary: string; lookupType: string }>> = {};
     for (const param of dictionaryParams) {
       const lastField = param.DataSourceFields[param.DataSourceFields.length - 1];
       const paramKey = param.OID?.toString() || param.DisplayName;
       apiCalls[paramKey] = this.reportTrackService.reporTrackDataSourceFieldGet(lastField).pipe(
         map(result => {
           const lookupDictionary = result?.LookupDictionary;
+          const lt = result?.LookupType || '';
           if (lookupDictionary && lookupDictionary !== 'None') {
-            return this.dictionaryValueToKey.get(lookupDictionary) || lookupDictionary;
+            return { dictionary: this.dictionaryValueToKey.get(lookupDictionary) || lookupDictionary, lookupType: lt };
           }
-          return '';
+          return { dictionary: '', lookupType: lt };
         }),
-        catchError(() => of(''))
+        catchError(() => of({ dictionary: '', lookupType: '' }))
       );
     }
 
@@ -64,12 +65,18 @@ export class ParameterProcessorService {
       );
     }
 
-    return forkJoin({ dictionaries: Object.keys(apiCalls).length > 0 ? forkJoin(apiCalls) : of({}), lookupTypes: Object.keys(lookupTypeCalls).length > 0 ? forkJoin(lookupTypeCalls) : of({}) }).pipe(
-      map(({ dictionaries, lookupTypes }) => {
+    return forkJoin({ dictResults: Object.keys(apiCalls).length > 0 ? forkJoin(apiCalls) : of({}), lookupTypes: Object.keys(lookupTypeCalls).length > 0 ? forkJoin(lookupTypeCalls) : of({}) }).pipe(
+      map(({ dictResults, lookupTypes }) => {
         return filtered.map(param => {
           const paramKey = param.OID?.toString() || param.DisplayName;
-          if (this.isDictionaryParam(param) && dictionaries[paramKey]) {
-            return this.buildFieldConfig(param, dictionaries[paramKey]);
+          if (this.isDictionaryParam(param) && dictResults[paramKey]) {
+            const { dictionary, lookupType: lt } = dictResults[paramKey];
+            if (dictionary) {
+              return this.buildFieldConfig(param, dictionary);
+            }
+            if (lt && this.isSupportedLookupType(lt)) {
+              return this.buildFieldConfig(param, undefined, lt);
+            }
           }
           if (this.isLookupCandidate(param) && lookupTypes[paramKey]) {
             return this.buildFieldConfig(param, undefined, lookupTypes[paramKey]);

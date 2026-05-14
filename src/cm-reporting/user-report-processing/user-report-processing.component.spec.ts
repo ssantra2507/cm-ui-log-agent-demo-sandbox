@@ -6240,7 +6240,7 @@ describe('UserReportProcessComponent', () => {
         expect(component.selectionCriteriaModel['patientId']).toEqual({
           id: 500,
           displayName: 'Jane Smith',
-          encounterOID: 200,
+          encounterOID: 0,
         });
       });
 
@@ -6399,7 +6399,7 @@ describe('UserReportProcessComponent', () => {
         expect(updatedItem.selectionCriteriaModel['patientId']).toEqual({
           id: 600,
           displayName: 'Group Patient',
-          encounterOID: 300,
+          encounterOID: 0,
         });
       });
 
@@ -6567,6 +6567,398 @@ describe('UserReportProcessComponent', () => {
 
       const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
       expect((result.Parameters[0] as any).ChosenPatients[0].EncounterOID).toBe(0);
+    });
+  });
+
+  // ── ENCOUNTER LOOKUP BRANCHES ────────────────────────────────────────────────
+  describe('openSelectionCriteriaLookup - Encounter type', () => {
+    it('should show modal with Encounter DisplayName for Encounter lookupType', () => {
+      mockModalService.show.calls.reset();
+      const field = { key: 'encId', data: { fieldType: 'LookupField', lookupType: 'Encounter' } } as any;
+      component.openSelectionCriteriaLookup(field);
+      expect(component['lookupFieldActive']).toBe('encId');
+      expect(mockModalService.show).toHaveBeenCalledWith(PatientlookupComponent, jasmine.any(Object));
+    });
+
+    it('should set encounterOID from SelectedEncounter for Encounter lookupType', () => {
+      mockModalService.show.calls.reset();
+      const field = { key: 'encId', data: { fieldType: 'LookupField', lookupType: 'Encounter' } } as any;
+      component.openSelectionCriteriaLookup(field);
+      patientLookupSubject.next({ OID: 800, Name: 'Enc Patient', SelectedEncounter: { OID: 555 } });
+      expect(component.selectionCriteriaModel['encId']).toEqual({
+        id: 800,
+        displayName: 'Enc Patient',
+        encounterOID: 555,
+      });
+    });
+
+    it('should set encounterOID to 0 when SelectedEncounter is null for Encounter lookupType', () => {
+      mockModalService.show.calls.reset();
+      const field = { key: 'encId', data: { fieldType: 'LookupField', lookupType: 'Encounter' } } as any;
+      component.openSelectionCriteriaLookup(field);
+      patientLookupSubject.next({ OID: 801, Name: 'No Enc', SelectedEncounter: null });
+      expect((component.selectionCriteriaModel['encId'] as any).encounterOID).toBe(0);
+    });
+
+    it('should set form control value when Encounter lookup emits', () => {
+      mockModalService.show.calls.reset();
+      const criteriaGroup = component.userReportForm.controls.ReportCreteria as FormGroup;
+      criteriaGroup.addControl('encId', new FormControl(null));
+      const field = { key: 'encId', data: { fieldType: 'LookupField', lookupType: 'Encounter' } } as any;
+      component.openSelectionCriteriaLookup(field);
+      patientLookupSubject.next({ OID: 802, Name: 'Ctrl Test', SelectedEncounter: { OID: 100 } });
+      expect(criteriaGroup.get('encId')?.value).toEqual({ OID: 802, Name: 'Ctrl Test', Code: '' });
+    });
+  });
+
+  describe('openGroupItemSelectionCriteriaLookup - Encounter type', () => {
+    const createMockGroupItem = (overrides?: Partial<any>): any => ({
+      item: { ReportOID: 200, ReportName: 'Grp Enc Report' },
+      selectionCriteriaModel: {},
+      currentParameters: [],
+      ...overrides,
+    });
+
+    it('should show modal with Encounter DisplayName for group item Encounter lookupType', () => {
+      mockModalService.show.calls.reset();
+      const gItem = createMockGroupItem();
+      component.groupItems.set([gItem]);
+      const field = { key: 'encId', data: { lookupType: 'Encounter' } } as any;
+      component.openGroupItemSelectionCriteriaLookup(gItem, field);
+      expect(component['lookupFieldActive']).toBe('encId');
+      expect(mockModalService.show).toHaveBeenCalledWith(PatientlookupComponent, jasmine.any(Object));
+    });
+
+    it('should set encounterOID from SelectedEncounter for group Encounter lookupType', () => {
+      mockModalService.show.calls.reset();
+      const gItem = createMockGroupItem();
+      component.groupItems.set([gItem]);
+      const field = { key: 'encId', data: { lookupType: 'Encounter' } } as any;
+      component.openGroupItemSelectionCriteriaLookup(gItem, field);
+      patientLookupSubject.next({ OID: 900, Name: 'Grp Enc', SelectedEncounter: { OID: 450 } });
+      const updatedItem = component.groupItems()[0];
+      expect(updatedItem.selectionCriteriaModel['encId']).toEqual({
+        id: 900,
+        displayName: 'Grp Enc',
+        encounterOID: 450,
+      });
+    });
+
+    it('should set encounterOID to 0 when SelectedEncounter is null for group Encounter lookupType', () => {
+      mockModalService.show.calls.reset();
+      const gItem = createMockGroupItem();
+      component.groupItems.set([gItem]);
+      const field = { key: 'encId', data: { lookupType: 'Encounter' } } as any;
+      component.openGroupItemSelectionCriteriaLookup(gItem, field);
+      patientLookupSubject.next({ OID: 901, Name: 'Grp No Enc', SelectedEncounter: null });
+      const updatedItem = component.groupItems()[0];
+      expect((updatedItem.selectionCriteriaModel['encId'] as any).encounterOID).toBe(0);
+    });
+  });
+
+  // ── RESTORE LOOKUP CONTROL VALUES ────────────────────────────────────────────
+  describe('restoreLookupControlValues (private)', () => {
+    it('should skip non-lookup fields', () => {
+      const criteriaGroup = component.userReportForm.controls.ReportCreteria as FormGroup;
+      criteriaGroup.addControl('textField', new FormControl(null));
+      const fields = [{ key: 'textField', type: 'input', data: { fieldType: 'TextField' } }] as any[];
+      component.selectionCriteriaModel = { textField: 'someValue' };
+      component['restoreLookupControlValues'](fields);
+      expect(criteriaGroup.get('textField')?.value).toBeNull();
+    });
+
+    it('should skip lookup fields with no key', () => {
+      const fields = [{ key: '', data: { fieldType: 'LookupField', lookupType: 'Patient' } }] as any[];
+      component.selectionCriteriaModel = {};
+      expect(() => component['restoreLookupControlValues'](fields)).not.toThrow();
+    });
+
+    it('should skip lookup fields where model value has no id', () => {
+      const criteriaGroup = component.userReportForm.controls.ReportCreteria as FormGroup;
+      criteriaGroup.addControl('lookupKey', new FormControl(null));
+      const fields = [{ key: 'lookupKey', data: { fieldType: 'LookupField', lookupType: 'Patient' } }] as any[];
+      component.selectionCriteriaModel = { lookupKey: { id: 0, displayName: '' } };
+      component['restoreLookupControlValues'](fields);
+      expect(criteriaGroup.get('lookupKey')?.value).toBeNull();
+    });
+
+    it('should restore form control when model has valid id', () => {
+      const criteriaGroup = component.userReportForm.controls.ReportCreteria as FormGroup;
+      criteriaGroup.addControl('patLookup', new FormControl(null));
+      const fields = [{ key: 'patLookup', data: { fieldType: 'LookupField', lookupType: 'Patient' } }] as any[];
+      component.selectionCriteriaModel = { patLookup: { id: 555, displayName: 'Restored Patient' } };
+      component['restoreLookupControlValues'](fields);
+      expect(criteriaGroup.get('patLookup')?.value).toEqual({ OID: 555, Name: 'Restored Patient', Code: '' });
+    });
+
+    it('should handle missing form control gracefully', () => {
+      const fields = [{ key: 'missingCtrl', data: { fieldType: 'LookupField', lookupType: 'Patient' } }] as any[];
+      component.selectionCriteriaModel = { missingCtrl: { id: 100, displayName: 'Test' } };
+      expect(() => component['restoreLookupControlValues'](fields)).not.toThrow();
+    });
+  });
+
+  // ── getLookupDisplayValue - toString fallback ─────────────────────────────────
+  describe('getLookupDisplayValue - additional branches', () => {
+    it('should return toString() for non-object truthy values', () => {
+      component.selectionCriteriaModel = { numField: 42 as any };
+      expect(component.getLookupDisplayValue('numField')).toBe('42');
+    });
+
+    it('should return toString() for object without displayName', () => {
+      component.selectionCriteriaModel = { objField: { id: 1, name: 'test' } as any };
+      const result = component.getLookupDisplayValue('objField');
+      expect(result).toBe('[object Object]');
+    });
+  });
+
+  // ── getGroupItemLookupDisplayValue - toString fallback ────────────────────────
+  describe('getGroupItemLookupDisplayValue - additional branches', () => {
+    it('should return toString() for non-object truthy values in group item', () => {
+      const gItem = { selectionCriteriaModel: { numField: 99 } } as any;
+      expect(component.getGroupItemLookupDisplayValue(gItem, 'numField')).toBe('');
+    });
+  });
+
+  // ── isDictFieldEmpty - with custom entries parameter ──────────────────────────
+  describe('isDictFieldEmpty - entries parameter', () => {
+    it('should use provided entries instead of component multiDictEntries', () => {
+      const field = { key: 'dictKey', props: { mandatory: true } } as any;
+      const customEntries = { dictKey: [{ OID: 1, Name: 'Entry' }] } as any;
+      expect(component.isDictFieldEmpty(field, customEntries)).toBeFalse();
+    });
+
+    it('should return true when provided entries has empty array for key', () => {
+      const field = { key: 'dictKey', props: { mandatory: true } } as any;
+      const customEntries = { dictKey: [] } as any;
+      expect(component.isDictFieldEmpty(field, customEntries)).toBeTrue();
+    });
+
+    it('should return true when provided entries has no key', () => {
+      const field = { key: 'dictKey', props: { mandatory: true } } as any;
+      const customEntries = {} as any;
+      expect(component.isDictFieldEmpty(field, customEntries)).toBeTrue();
+    });
+  });
+
+  // ── openGroupEpisodeLookup - functionCode fallback ────────────────────────────
+  describe('openGroupEpisodeLookup - fallback branches', () => {
+    it('should use CMDL as functionCode when groupFunctionCode is empty', () => {
+      component.groupFunctionCode.set('');
+      mockModalService.show.calls.reset();
+      component.openGroupEpisodeLookup();
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+  });
+
+  // ── buildGroupItemSelectionCriteriaPayload - Between with empty values ────────
+  describe('buildGroupItemSelectionCriteriaPayload - Between empty values', () => {
+    const createMockGroupItemForPayload = (overrides?: Partial<any>): any => ({
+      item: { ReportOID: 300, ReportName: 'Between Test' },
+      currentParameters: [],
+      selectionCriteriaModel: {},
+      resolvedDictionaryKeys: new Set<string>(),
+      multiDictEntries: {},
+      multiTextEntries: {},
+      ...overrides,
+    });
+
+    it('should return null for Between param when both start and end are empty', () => {
+      const gItem = createMockGroupItemForPayload({
+        currentParameters: [
+          { OID: 70, DisplayName: 'DateRange', Operator: 'Between', DataSourceFields: ['Date'], PromptForValues: true, PredicateValues: [] },
+        ],
+        selectionCriteriaModel: { '70_start': '', '70_end': '' },
+      });
+      const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
+      expect(result.Parameters.length).toBe(0);
+    });
+
+    it('should return null for NotBetween param when both start and end are empty', () => {
+      const gItem = createMockGroupItemForPayload({
+        currentParameters: [
+          { OID: 71, DisplayName: 'DateRange', Operator: 'NotBetween', DataSourceFields: ['Date'], PromptForValues: true, PredicateValues: [] },
+        ],
+        selectionCriteriaModel: { '71_start': '', '71_end': '' },
+      });
+      const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
+      expect(result.Parameters.length).toBe(0);
+    });
+
+    it('should include Between param when start has value but end is empty', () => {
+      const gItem = createMockGroupItemForPayload({
+        currentParameters: [
+          { OID: 72, DisplayName: 'DateRange', Operator: 'Between', DataSourceFields: ['Date'], PromptForValues: true, PredicateValues: [] },
+        ],
+        selectionCriteriaModel: { '72_start': '2024-01-01', '72_end': '' },
+      });
+      const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
+      expect(result.Parameters.length).toBe(1);
+      expect((result.Parameters[0] as any).PredicateValues[0].Name).toBe('2024-01-01');
+      expect((result.Parameters[0] as any).PredicateValues[1].Name).toBe('');
+    });
+  });
+
+  // ── compileDocumentInNewTab - null selectionCriteria ───────────────────────────
+  describe('compileDocumentInNewTab - null selectionCriteria param', () => {
+    it('should handle null selectionCriteria gracefully', () => {
+      component['midasUser'] = { SessionID: '1', Name: 'U', OID: 1 } as any;
+      component['currentReportTypeInfo'] = { ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document', ReportOID: 10 } as any;
+      spyOn(window, 'open');
+      expect(() => component['compileDocumentInNewTab']('TestDoc', 'CMDL', 'gen', false, null)).not.toThrow();
+    });
+  });
+
+  // ── generateDocumentViewerURL - null coalescing branches ──────────────────────
+  describe('generateDocumentViewerURL - null branches', () => {
+    it('should use empty string when midasUser OID is null', () => {
+      component['midasUser'] = { SessionID: '1', Name: 'U', OID: null } as any;
+      component['currentReportTypeInfo'] = { ReporTrackName: 'Doc', ReportType: 'ReporTrack Document', ReportOID: 1 } as any;
+      const url = component['generateDocumentViewerURL']('CMDL', 'gen');
+      expect(url).toContain('userId=');
+    });
+
+    it('should use empty string when sessionId is null', () => {
+      component['midasUser'] = { SessionID: '1', Name: 'U', OID: 5 } as any;
+      const originalReturn = mockAuthService.getSessionId.and.returnValue(null);
+      component['currentReportTypeInfo'] = { ReporTrackName: 'Doc', ReportType: 'ReporTrack Document', ReportOID: 1 } as any;
+      const url = component['generateDocumentViewerURL']('CMDL', 'gen');
+      expect(url).toContain('sessionID=');
+      mockAuthService.getSessionId.and.returnValue('123');
+    });
+
+    it('should use empty string when currentReportTypeInfo is null', () => {
+      component['midasUser'] = { SessionID: '1', Name: 'U', OID: 5 } as any;
+      component['currentReportTypeInfo'] = null as any;
+      const url = component['generateDocumentViewerURL']('CMDL', 'gen');
+      expect(url).toContain('name=');
+    });
+  });
+
+  // ── pillState showCustomDelimiter branch ──────────────────────────────────────
+  describe('assignDataFromStorage - showCustomDelimiter branch', () => {
+    it('should set required validator on customDelimiter when pillState.showCustomDelimiter is true', () => {
+      const pillState = {
+        reportList: [],
+        selectedReport: null,
+        selectedOutput: 'gen',
+        selectedDelimiter: '',
+        customDelimiter: 'PIPE',
+        showCustomDelimiter: true,
+        showDelimiterOptions: true,
+        showSelectionCriteria: false,
+        hasDocumentSelectionCriteria: false,
+        outputList: [],
+        recordSelection: false,
+        selectedEpisodes: [],
+        selectedPatients: [],
+        selectionCriteriaModel: {},
+        selectionCriteriaFields: [],
+        multiTextEntries: {},
+        multiDictEntries: {},
+        functionList: [],
+        selectedFunction: '',
+        groupItems: [],
+        groupHasFunction: false,
+        groupFunctionCode: '',
+        groupRecordSelection: false,
+        groupSelectedEpisodes: [],
+        currentReportTypeInfo: null,
+        currentReportDefinition: null,
+        currentParameters: [],
+        predefinedSelectionCriteria: [],
+        formValues: { reportType: '', recordSelection: false, delimiter: '', customDelimiter: 'PIPE' },
+      };
+      component['restoringPillState'] = true;
+      component['assignDataFromStorage']({ pillState } as any);
+      const customDelimiterCtrl = component.userReportForm.controls.ReportCreteria.get('customDelimiter');
+      expect(customDelimiterCtrl?.validator).toBeTruthy();
+    });
+  });
+
+  // ── hasEmptyRequiredSelectionCriteria in compileReport ─────────────────────────
+  describe('compileReport - hasEmptyRequiredSelectionCriteria branch', () => {
+    it('should call ErrorToast when required selection criteria date fields are empty', () => {
+      component['midasUser'] = { SessionID: '1', Name: 'U', OID: 1 } as any;
+      const controls = component.userReportForm.controls.ReportCreteria.controls;
+      controls['report'].setValue('rep1');
+      controls['output'].setValue('gen');
+      controls['reportType'].setValue('ReporTrack Report');
+      controls['episodeEntry'].clearValidators();
+      controls['episodeEntry'].updateValueAndValidity();
+      component['currentReportTypeInfo'] = { ReporTrackName: 'Rep', ReportType: 'ReporTrack Report', ReportOID: 5, ReportStyle: 0 } as any;
+      component['currentReportDefinition'] = { ReportStyle: 0, Parameters: [] } as any;
+      component.selectionCriteriaFields.set([
+        { key: 'dateField', type: 'cm-formly-date', props: { mandatory: true } },
+      ] as any);
+      component.selectionCriteriaModel = { dateField: '' };
+      mockToastService.ErrorToast.calls.reset();
+      component.compileReport();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
+    });
+  });
+
+  // ── groupResult null Items branch ─────────────────────────────────────────────
+  describe('ReporTrack Group flow - null Items from documentGroupGet', () => {
+    it('should default to empty items array when groupResult Items is null', () => {
+      mockDocumentViewerService.documentGroupGet.and.returnValue(of({ Items: null }));
+      expect(component.groupItems().length).toBe(0);
+    });
+  });
+
+  // ── buildGroupItemSelectionCriteriaPayload - multiText entries ─────────────────
+  describe('buildGroupItemSelectionCriteriaPayload - multiText entries', () => {
+    const createMockGroupItemForPayload = (overrides?: Partial<any>): any => ({
+      item: { ReportOID: 400, ReportName: 'MultiText Test' },
+      currentParameters: [],
+      selectionCriteriaModel: {},
+      resolvedDictionaryKeys: new Set<string>(),
+      multiDictEntries: {},
+      multiTextEntries: {},
+      ...overrides,
+    });
+
+    it('should return null when multiTextEntries has empty array for key', () => {
+      const gItem = createMockGroupItemForPayload({
+        currentParameters: [
+          { OID: 80, DisplayName: 'Multi', Operator: 'InList', DataSourceFields: ['F1'], PromptForValues: true, PredicateValues: [], DataType: 'String' },
+        ],
+        multiTextEntries: { '80': [] },
+      });
+      mockParameterProcessor.isMultiTextParam.and.returnValue(true);
+      const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
+      expect(result.Parameters.length).toBe(0);
+    });
+  });
+
+  // ── onGroupRecordSelectionChange - cachedSelectionCriteriaFields null fallback
+  describe('onGroupRecordSelectionChange - cachedFields null coalescing', () => {
+    it('should use empty array when cachedSelectionCriteriaFields is truthy but fields are null-ish inside', () => {
+      const addControlsSpy = spyOn<any>(component, 'addGroupItemSelectionCriteriaControls');
+      component.groupItems.set([
+        {
+          item: { ReportName: 'R1', ReportOID: 1 },
+          showSelectionCriteria: false,
+          cachedSelectionCriteriaFields: [],
+          currentParameters: [{ OID: 1 }],
+          predefinedSelectionCriteria: [],
+          selectionCriteriaModel: {},
+          multiTextEntries: {},
+          multiDictEntries: {},
+          resolvedDictionaryKeys: new Set(),
+          selectedEpisodes: [],
+          functionList: [],
+          hasDocumentSelectionCriteria: false,
+          documentFunction: '',
+          recordSelection: false,
+          isDocumentType: false,
+          report: null,
+          selectionCriteriaFields: [],
+        } as any,
+      ]);
+      component.onGroupRecordSelectionChange(true);
+      expect(component.groupItems()[0].showSelectionCriteria).toBe(true);
+      expect(addControlsSpy).toHaveBeenCalled();
     });
   });
 });

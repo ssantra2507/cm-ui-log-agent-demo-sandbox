@@ -1267,6 +1267,27 @@ describe('ParameterProcessorService', () => {
       expect(result[0].data!['lookupType']).toBe('Encounter');
     });
 
+    it('should build lookup field when DataSourceFields > 1, no dictionary resolves, but LookupType is supported', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None', LookupType: 'Patient' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 120, DisplayName: 'Patient (Patient ID)', Operator: 'EqualTo', DataSourceFields: ['CSQL.Encounter.Patient', 'CSQL.Patient.LFN'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].data!['fieldType']).toBe('LookupField');
+      expect(result[0].data!['lookupType']).toBe('Patient');
+      expect(result[0].className).toBe('d-none');
+    });
+
+    it('should build lookup field when DataSourceFields > 1, empty dictionary, and LookupType is Encounter', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: '', LookupType: 'Encounter' } as any));
+      const params: ReporTrackReportParameter[] = [
+        { OID: 121, DisplayName: '(Encounter ID)', Operator: 'EqualTo', DataSourceFields: ['CSQL.Encounter.Patient', 'CSQL.Encounter.LFN'], Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].data!['fieldType']).toBe('LookupField');
+      expect(result[0].data!['lookupType']).toBe('Encounter');
+    });
+
     it('should build lookup field for SeekerProvider lookupType', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupType: 'SeekerProvider' } as any));
       const params: ReporTrackReportParameter[] = [
