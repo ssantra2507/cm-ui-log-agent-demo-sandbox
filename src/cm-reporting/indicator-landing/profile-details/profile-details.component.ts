@@ -15,9 +15,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { forkJoin } from 'rxjs';
+import { formatDate } from '@angular/common';
+import { forkJoin, take } from 'rxjs';
 import {
   ConfidentialityStatement,
+  DashboardService as DashboardServiceAPI,
   IndicatorProfiles,
   IndicatorProfileService,
   MidasFunctions,
@@ -41,10 +43,17 @@ import {
   AccessLogService,
   AuthenticationService,
   CoreService,
+  HomeService,
   LockingService,
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -132,6 +141,8 @@ export class ProfileDetailsComponent
   private currentTs: string;
   private indicatorService = inject(IndicatorProfileService);
   private dashboardService = inject(DashboardService);
+  private dashboardServiceApi = inject(DashboardServiceAPI);
+  private homeService = inject(HomeService);
 
   private menuOpen = false;
   private readonly spinnerOpts = { color: 'var(--alloy-alias-color-graphic-brand)' };
@@ -953,6 +964,23 @@ export class ProfileDetailsComponent
   private openIndicatorDetails(row: ProfileTableRow): void {
     if (!row.indicatorOID) return;
 
+    this.subSink.sink = this.dashboardServiceApi.getIndicatorGraph(row.indicatorOID, 'body', true).subscribe({
+      next: (response: unknown) => {
+        const indicatorDef = response as { SystemIndicator?: boolean; Code?: string };
+
+        if (indicatorDef?.SystemIndicator) {
+          this.handleSystemIndicator(indicatorDef.Code || row.indicatorCode || '');
+        } else {
+          this.showIndicatorDetailsModal(row);
+        }
+      },
+      error: () => {
+        this.showIndicatorDetailsModal(row);
+      },
+    });
+  }
+
+  private showIndicatorDetailsModal(row: ProfileTableRow): void {
     const modalOptions = Utilities.getModalOptions<IndicatordetailsComponent>(
       {
         indicatorName: row.indicator,
@@ -963,6 +991,91 @@ export class ProfileDetailsComponent
       false
     );
     this.modalService.show(IndicatordetailsComponent, modalOptions);
+  }
+
+  private handleSystemIndicator(indicatorCode: string): void {
+    const user = this.authenticationService.getUser();
+    const dvrLevel = (user?.AuthFunctionsObj as Record<string, number>)?.DVR ?? -1;
+    const hasDVR = dvrLevel >= 0 && dvrLevel <= 2;
+
+    if (hasDVR) {
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'System Indicator',
+          message:
+            'This is a system defined measure. The definition can only be viewed from the Clients Only Web Site.\n\n' +
+            'Do you wish to go to the Clients Only Web Site?',
+          icon: MessageIcon.info,
+          responseButtons: [
+            { text: 'Yes', value: 'yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+            { text: 'No', value: 'no', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          ],
+        },
+        'message-dialog'
+      );
+      const modalRef = this.modalService.show(MessageComponent, modalOptions);
+
+      this.subSink.sink = this.modalService.onHidden.pipe(take(1)).subscribe(() => {
+        if (modalRef.content.formsaved && modalRef.content.value === 'yes') {
+          this.openClientsOnlyWebsite(indicatorCode);
+        }
+      });
+    } else {
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'System Indicator',
+          message:
+            'This is a system defined measure. The definition can only be viewed from the Clients Only Web Site.\n\n' +
+            'You do not have security to view the Clients Only Web Site.',
+          icon: MessageIcon.info,
+          responseButtons: [
+            { text: 'OK', value: 'ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          ],
+        },
+        'message-dialog'
+      );
+      this.modalService.show(MessageComponent, modalOptions);
+    }
+  }
+
+  private async openClientsOnlyWebsite(indicatorCode: string): Promise<void> {
+    try {
+      const user = this.authenticationService.getUser();
+      if (!user) return;
+
+      const dvServer = await this.coreService.getSiteParameter('DV-WEB SERVER NAME').toPromise();
+      if (!dvServer) {
+        this.toastService.genericToast('Configuration', 'No DataVision web server name has been defined.', 'warning');
+        return;
+      }
+
+      const systemInfo = await this.homeService.getSystemInfo().toPromise();
+      const today = formatDate(new Date(), 'MM/dd/yyyy', 'en');
+      let token = await this.authenticationService.encryptString(today).toPromise();
+      token = token.replace(/[+&]/g, '');
+
+      const dest = this.resolveCMECode(indicatorCode);
+      const url =
+        `${dvServer}?Site=Document` +
+        `&file=` +
+        `&Option=Doc` +
+        `&Dest=${encodeURIComponent(dest)}` +
+        `&Mid=${encodeURIComponent(user.Code || '')}` +
+        `&Token=${encodeURIComponent(token)}` +
+        `&SiteCode=${encodeURIComponent(systemInfo?.SiteCode || '')}` +
+        `&NS=${encodeURIComponent(systemInfo?.Namespace || '')}`;
+
+      window.open(url, '_blank');
+    } catch {
+      this.toastService.genericToast('Error', 'Unable to open the Clients Only Web Site.', 'error');
+    }
+  }
+
+  private resolveCMECode(code: string): string {
+    if (!code?.startsWith('CME')) return code;
+    const suffix = code.slice(-1);
+    const cmeMap: Record<string, string> = { F: 'CME:FREQ', A: 'CME:ALOS', H: 'CME:HOME', R: 'CME:READ', L: 'CME:LOS' };
+    return cmeMap[suffix] || code;
   }
 
   private viewGraphForIndicator(row: ProfileTableRow): void {
