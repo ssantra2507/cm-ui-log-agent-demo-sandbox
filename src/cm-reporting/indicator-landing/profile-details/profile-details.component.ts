@@ -16,10 +16,11 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { formatDate } from '@angular/common';
-import { EMPTY, forkJoin, map, switchMap, take } from 'rxjs';
+import { EMPTY, forkJoin, map, Observable, of, switchMap, take } from 'rxjs';
 import {
   ConfidentialityStatement,
   DashboardService as DashboardServiceAPI,
+  DVNavNode,
   IndicatorProfiles,
   IndicatorProfileService,
   MidasFunctions,
@@ -966,7 +967,13 @@ export class ProfileDetailsComponent
 
     this.subSink.sink = this.dashboardServiceApi.getIndicatorGraph(row.indicatorOID, 'body', true).subscribe({
       next: (response: unknown) => {
-        const indicatorDef = response as { SystemIndicator?: boolean; Code?: string };
+        const indicatorDef = response as { SystemIndicator?: boolean; Code?: string; TypeOfRule?: string };
+
+        // Don't allow details for Rate or Worklist indicator types (matches legacy behavior)
+        const typeOfRule = (indicatorDef?.TypeOfRule || '').toLowerCase();
+        if (typeOfRule === 'rate' || typeOfRule === 'worklist') {
+          return;
+        }
 
         if (indicatorDef?.SystemIndicator) {
           this.handleSystemIndicator(indicatorDef.Code || row.indicatorCode || '');
@@ -1027,7 +1034,7 @@ export class ProfileDetailsComponent
           message:
             'This is a system defined measure. The definition can only be viewed from the Clients Only Web Site.\n\n' +
             'You do not have security to view the Clients Only Web Site.',
-          icon: MessageIcon.info,
+          icon: MessageIcon.warning,
           responseButtons: [
             { text: 'OK', value: 'ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
           ],
@@ -1042,9 +1049,32 @@ export class ProfileDetailsComponent
     const user = this.authenticationService.getUser();
     if (!user) return;
 
-    const today = formatDate(new Date(), 'MM/dd/yyyy', 'en');
+    // Legacy: find indicator in ^DVTREE to get DocumentName and parent rate code
+    this.subSink.sink = this.dvNavNodeFind(indicatorCode).pipe(
+      switchMap(navResult => {
+        if (!navResult?.documentName) {
+          this.showHelpNotFoundMessage();
+          return EMPTY;
+        }
+        return this.buildWebUrl(navResult.documentName, navResult.indicatorCode, user);
+      }),
+    ).subscribe({
+      next: (url) => {
+        if (url) {
+          window.open(url, '_blank');
+        }
+      },
+      error: () => {
+        this.showHelpNotFoundMessage();
+      },
+    });
+  }
 
-    this.subSink.sink = this.coreService.getSiteParameter('DV-WEB SERVER NAME').pipe(
+  private buildWebUrl(documentName: string, dest: string, user: { Code?: string }): Observable<string> {
+    const today = formatDate(new Date(), 'MM/dd/yyyy', 'en');
+    const resolvedDest = this.resolveCMECode(dest);
+
+    return this.coreService.getSiteParameter('DV-WEB SERVER NAME').pipe(
       switchMap(dvServer => {
         if (!dvServer) {
           this.toastService.genericToast('Configuration', 'No DataVision web server name has been defined.', 'warning');
@@ -1055,26 +1085,70 @@ export class ProfileDetailsComponent
           token: this.authenticationService.encryptString(today),
         }).pipe(map(result => ({ ...result, dvServer })));
       }),
-    ).subscribe({
-      next: ({ dvServer, systemInfo, token }) => {
+      map(({ dvServer, systemInfo, token }) => {
         const cleanToken = token.replace(/[+&]/g, '');
-        const dest = this.resolveCMECode(indicatorCode);
-        const url =
+        return (
           `${dvServer}?Site=Document` +
-          `&file=` +
+          `&file=${documentName}` +
           `&Option=Doc` +
-          `&Dest=${encodeURIComponent(dest)}` +
-          `&Mid=${encodeURIComponent(user.Code || '')}` +
-          `&Token=${encodeURIComponent(cleanToken)}` +
-          `&SiteCode=${encodeURIComponent(systemInfo?.SiteCode || '')}` +
-          `&NS=${encodeURIComponent(systemInfo?.Namespace || '')}`;
+          `&Dest=${resolvedDest}` +
+          `&Mid=${user.Code || ''}` +
+          `&Token=${cleanToken}` +
+          `&SiteCode=${systemInfo?.SiteCode || ''}` +
+          `&NS=${systemInfo?.Namespace || ''}`
+        );
+      }),
+    );
+  }
 
-        window.open(url, '_blank');
+  private dvNavNodeFind(indicatorCode: string): Observable<{ documentName: string; indicatorCode: string } | null> {
+    // Step 1: Find the key for the indicator code in ^DVTREE
+    return (this.indicatorService.dVNavNodeFind('N', indicatorCode) as Observable<string>).pipe(
+      switchMap((sKey: string) => {
+        // Legacy: If sKey = String.Empty → "Help information not found"
+        if (!sKey) {
+          return of<{ documentName: string; indicatorCode: string } | null>(null);
+        }
+        // Legacy: If Len(sKey) <= 4 → "Help information not found"
+        if (sKey.length <= 4) {
+          return of<{ documentName: string; indicatorCode: string } | null>(null);
+        }
+        // Remove last 4 chars to get parent rate key
+        const sRateKey = sKey.substring(0, sKey.length - 4);
+        // Extract node index from positions (length-4, length-2), subtract 1 for zero-based
+        const sRateNode = sKey.substring(sKey.length - 4, sKey.length - 2);
+        const nRateNode = parseInt(sRateNode, 10) - 1;
+
+        if (isNaN(nRateNode) || nRateNode < 0) {
+          return of<{ documentName: string; indicatorCode: string } | null>(null);
+        }
+
+        // Step 2: Get the node using "N" + sRateKey
+        return (this.indicatorService.dVNavNodeGet('N' + sRateKey) as Observable<DVNavNode>).pipe(
+          map((objNAV: DVNavNode) => {
+            if (!objNAV?.Nodes?.length || nRateNode >= objNAV.Nodes.length) return null;
+            const objNode = objNAV.Nodes[nRateNode];
+            if (!objNode?.DocumentName) return null;
+            return { documentName: objNode.DocumentName, indicatorCode: objNode.Indicator?.Code || '' };
+          }),
+        );
+      }),
+    );
+  }
+
+  private showHelpNotFoundMessage(): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Midas',
+        message: 'Help information for this definition was not found.',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'OK', value: 'ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        ],
       },
-      error: () => {
-        this.toastService.genericToast('Error', 'Unable to open the Clients Only Web Site.', 'error');
-      },
-    });
+      'message-dialog'
+    );
+    this.modalService.show(MessageComponent, modalOptions);
   }
 
   private resolveCMECode(code: string): string {
