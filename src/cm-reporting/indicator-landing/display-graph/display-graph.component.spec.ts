@@ -186,12 +186,16 @@ describe('DisplayGraphComponent', () => {
       buildDataForCommonChart: jasmine.createSpy('buildDataForCommonChart'),
       buildCommonChartData: jasmine.createSpy('buildCommonChartData').and.returnValue({ data: [], graphYears: [] }),
       buildPieChartData: jasmine.createSpy('buildPieChartData').and.returnValue([]),
-      buildPolarChartData: jasmine.createSpy('buildPolarChartData').and.returnValue([]),
+      buildPolarChartData: jasmine.createSpy('buildPolarChartData').and.returnValue({ data: [], graphYears: [] }),
       getSeriesName: jasmine.createSpy('getSeriesName').and.returnValue('Test Indicator - Test Facility'),
       getSeriesOid: jasmine.createSpy('getSeriesOid').and.returnValue('1-10'),
       getSeriesOidAggregated: jasmine.createSpy('getSeriesOidAggregated').and.returnValue('1-all'),
-      getSeriesNameWithYear: jasmine.createSpy('getSeriesNameWithYear').and.returnValue('Test Indicator - Test Facility (2025)'),
-      getSeriesNameAggregated: jasmine.createSpy('getSeriesNameAggregated').and.returnValue('Test Indicator - All Facilities'),
+      getSeriesNameWithYear: jasmine
+        .createSpy('getSeriesNameWithYear')
+        .and.returnValue('Test Indicator - Test Facility (2025)'),
+      getSeriesNameAggregated: jasmine
+        .createSpy('getSeriesNameAggregated')
+        .and.returnValue('Test Indicator - All Facilities'),
     };
 
     mockGraphAxisConfigService = {
@@ -218,9 +222,9 @@ describe('DisplayGraphComponent', () => {
     };
 
     mockIndicatorProfileService = {
-      smarTrackCompileDrillDown: jasmine.createSpy('smarTrackCompileDrillDown').and.returnValue(
-        of({ Encounters: [{ OID: 1 }], DrillDownType: 'D' })
-      ),
+      smarTrackCompileDrillDown: jasmine
+        .createSpy('smarTrackCompileDrillDown')
+        .and.returnValue(of({ Encounters: [{ OID: 1 }], DrillDownType: 'D' })),
     };
 
     await TestBed.configureTestingModule({
@@ -582,7 +586,11 @@ describe('DisplayGraphComponent', () => {
 
       const seriesName = component.getSeriesName(indicator, facility);
 
-      expect(mockGraphDataTransformService.getSeriesName).toHaveBeenCalledWith(indicator, facility, component['options']);
+      expect(mockGraphDataTransformService.getSeriesName).toHaveBeenCalledWith(
+        indicator,
+        facility,
+        component['options']
+      );
       expect(seriesName).toBe('Test Indicator - Test Facility');
     });
   });
@@ -1076,7 +1084,9 @@ describe('DisplayGraphComponent', () => {
 
         component.onPointClick(mockEvent);
         expect(mockToastService.genericToast).toHaveBeenCalledWith(
-          'Drill Down', 'Cannot "Drill Down" on a manual indicator.', 'warning'
+          'Drill Down',
+          'Cannot "Drill Down" on a manual indicator.',
+          'warning'
         );
         expect(mockRouter.navigate).not.toHaveBeenCalled();
       });
@@ -1094,7 +1104,9 @@ describe('DisplayGraphComponent', () => {
 
         component.onPointClick(mockEvent);
         expect(mockToastService.genericToast).toHaveBeenCalledWith(
-          'Drill Down', 'Drill Down not available by registrant.', 'warning'
+          'Drill Down',
+          'Drill Down not available by registrant.',
+          'warning'
         );
         expect(mockRouter.navigate).not.toHaveBeenCalled();
       });
@@ -1112,7 +1124,9 @@ describe('DisplayGraphComponent', () => {
 
         component.onPointClick(mockEvent);
         expect(mockToastService.genericToast).toHaveBeenCalledWith(
-          'Drill Down', 'Drill Down not available.', 'warning'
+          'Drill Down',
+          'Drill Down not available.',
+          'warning'
         );
         expect(mockRouter.navigate).not.toHaveBeenCalled();
       });
@@ -1130,7 +1144,10 @@ describe('DisplayGraphComponent', () => {
 
         component.onPointClick(mockEvent);
         expect(mockToastService.genericToast).toHaveBeenCalledWith(
-          'No data', jasmine.stringContaining('No data found for "Drill Down"'), 'warning', jasmine.any(String)
+          'No data',
+          jasmine.stringContaining('No data found for "Drill Down"'),
+          'warning',
+          jasmine.any(String)
         );
         expect(mockRouter.navigate).not.toHaveBeenCalled();
       });
@@ -1138,9 +1155,7 @@ describe('DisplayGraphComponent', () => {
       it('should show error toast when API call fails', () => {
         const mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
         component['toastService'] = mockToastService;
-        mockIndicatorProfileService.smarTrackCompileDrillDown.and.returnValue(
-          throwError(() => new Error('API error'))
-        );
+        mockIndicatorProfileService.smarTrackCompileDrillDown.and.returnValue(throwError(() => new Error('API error')));
 
         const mockEvent = {
           target: { originalValue: 10 },
@@ -1148,7 +1163,9 @@ describe('DisplayGraphComponent', () => {
 
         component.onPointClick(mockEvent);
         expect(mockToastService.genericToast).toHaveBeenCalledWith(
-          'Error', 'Failed to retrieve drill down data.', 'error'
+          'Error',
+          'Failed to retrieve drill down data.',
+          'error'
         );
       });
     });
@@ -2336,7 +2353,6 @@ describe('DisplayGraphComponent', () => {
     });
   });
 
-
   // ========== CLOSE FORM ==========
   describe('closeForm', () => {
     it('should call purgeSelf and navigate to return route', () => {
@@ -2529,7 +2545,11 @@ describe('DisplayGraphComponent', () => {
 
       component.getSeriesName(indicator, facility);
 
-      expect(mockGraphDataTransformService.getSeriesName).toHaveBeenCalledWith(indicator, facility, component['options']);
+      expect(mockGraphDataTransformService.getSeriesName).toHaveBeenCalledWith(
+        indicator,
+        facility,
+        component['options']
+      );
     });
 
     it('hasComaprisonYearandNotPeriod should return true when has comparison and not Period', () => {
@@ -2708,7 +2728,7 @@ describe('DisplayGraphComponent', () => {
       component['options'] = { Facilities: { Facilities: [] } } as any;
       mockGraphDataTransformService.buildPolarChartData = jasmine
         .createSpy('buildPolarChartData')
-        .and.returnValue([{ angle: 0, radius: 10 }]);
+        .and.returnValue({ data: [{ angle: 0, radius: 10 }], graphYears: ['2024'] });
       spyOn(component as any, 'createAndLoadDataSource');
 
       component['loadPolarDataSource']();
@@ -2721,7 +2741,10 @@ describe('DisplayGraphComponent', () => {
   // ========== createAndLoadDataSource ==========
   describe('createAndLoadDataSource', () => {
     it('should create DataSource with CustomStore', () => {
-      const testData = [{ x: 1, y: 10 }, { x: 2, y: 20 }];
+      const testData = [
+        { x: 1, y: 10 },
+        { x: 2, y: 20 },
+      ];
 
       component['createAndLoadDataSource'](testData);
 

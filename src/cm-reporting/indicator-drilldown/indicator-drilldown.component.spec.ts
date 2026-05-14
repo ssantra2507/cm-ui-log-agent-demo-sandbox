@@ -1764,4 +1764,24 @@ describe('IndicatorDrilldownComponent', () => {
       );
     });
   });
+
+  describe('getTruncateLimit', () => {
+    it('should return 18 for MRN column', () => {
+      expect(component.getTruncateLimit('MRN')).toBe(18);
+    });
+
+    it('should return 18 for Name column', () => {
+      expect(component.getTruncateLimit('Name')).toBe(18);
+    });
+
+    it('should return 25 for Facility column', () => {
+      expect(component.getTruncateLimit('Facility')).toBe(25);
+    });
+
+    it('should return 0 for columns not in truncateColumns', () => {
+      expect(component.getTruncateLimit('Acct No.')).toBe(0);
+      expect(component.getTruncateLimit('Type')).toBe(0);
+      expect(component.getTruncateLimit('Enc Start')).toBe(0);
+    });
+  });
 });

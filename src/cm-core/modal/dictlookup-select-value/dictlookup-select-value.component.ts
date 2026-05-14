@@ -324,6 +324,9 @@ export class DictlookupSelectValueComponent
 
     this.rowData = filteredData ?? [];
 
+    // Restore selection state from cross-page Map
+    this.restorePageSelections();
+
     this.isLoaded = true;
     this.updateGridHeight();
   }
