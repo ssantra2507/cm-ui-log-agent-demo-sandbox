@@ -46,6 +46,8 @@ export * from './dateOrders';
 export * from './dayFormats';
 export * from './dayofWeekPositions';
 export * from './dayofWeekTypes';
+export * from './dVNavNode';
+export * from './dVNavigatorLevel';
 export * from './dashboard';
 export * from './dashboardWidget';
 export * from './dictDefn';
