@@ -16,7 +16,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { formatDate } from '@angular/common';
-import { forkJoin, take } from 'rxjs';
+import { EMPTY, forkJoin, map, switchMap, take } from 'rxjs';
 import {
   ConfidentialityStatement,
   DashboardService as DashboardServiceAPI,
@@ -1038,37 +1038,43 @@ export class ProfileDetailsComponent
     }
   }
 
-  private async openClientsOnlyWebsite(indicatorCode: string): Promise<void> {
-    try {
-      const user = this.authenticationService.getUser();
-      if (!user) return;
+  private openClientsOnlyWebsite(indicatorCode: string): void {
+    const user = this.authenticationService.getUser();
+    if (!user) return;
 
-      const dvServer = await this.coreService.getSiteParameter('DV-WEB SERVER NAME').toPromise();
-      if (!dvServer) {
-        this.toastService.genericToast('Configuration', 'No DataVision web server name has been defined.', 'warning');
-        return;
-      }
+    const today = formatDate(new Date(), 'MM/dd/yyyy', 'en');
 
-      const systemInfo = await this.homeService.getSystemInfo().toPromise();
-      const today = formatDate(new Date(), 'MM/dd/yyyy', 'en');
-      let token = await this.authenticationService.encryptString(today).toPromise();
-      token = token.replace(/[+&]/g, '');
+    this.subSink.sink = this.coreService.getSiteParameter('DV-WEB SERVER NAME').pipe(
+      switchMap(dvServer => {
+        if (!dvServer) {
+          this.toastService.genericToast('Configuration', 'No DataVision web server name has been defined.', 'warning');
+          return EMPTY;
+        }
+        return forkJoin({
+          systemInfo: this.homeService.getSystemInfo(),
+          token: this.authenticationService.encryptString(today),
+        }).pipe(map(result => ({ ...result, dvServer })));
+      }),
+    ).subscribe({
+      next: ({ dvServer, systemInfo, token }) => {
+        const cleanToken = token.replace(/[+&]/g, '');
+        const dest = this.resolveCMECode(indicatorCode);
+        const url =
+          `${dvServer}?Site=Document` +
+          `&file=` +
+          `&Option=Doc` +
+          `&Dest=${encodeURIComponent(dest)}` +
+          `&Mid=${encodeURIComponent(user.Code || '')}` +
+          `&Token=${encodeURIComponent(cleanToken)}` +
+          `&SiteCode=${encodeURIComponent(systemInfo?.SiteCode || '')}` +
+          `&NS=${encodeURIComponent(systemInfo?.Namespace || '')}`;
 
-      const dest = this.resolveCMECode(indicatorCode);
-      const url =
-        `${dvServer}?Site=Document` +
-        `&file=` +
-        `&Option=Doc` +
-        `&Dest=${encodeURIComponent(dest)}` +
-        `&Mid=${encodeURIComponent(user.Code || '')}` +
-        `&Token=${encodeURIComponent(token)}` +
-        `&SiteCode=${encodeURIComponent(systemInfo?.SiteCode || '')}` +
-        `&NS=${encodeURIComponent(systemInfo?.Namespace || '')}`;
-
-      window.open(url, '_blank');
-    } catch {
-      this.toastService.genericToast('Error', 'Unable to open the Clients Only Web Site.', 'error');
-    }
+        window.open(url, '_blank');
+      },
+      error: () => {
+        this.toastService.genericToast('Error', 'Unable to open the Clients Only Web Site.', 'error');
+      },
+    });
   }
 
   private resolveCMECode(code: string): string {
