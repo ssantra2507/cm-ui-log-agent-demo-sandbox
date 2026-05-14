@@ -60,6 +60,7 @@ import {
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
+import { take } from 'rxjs/operators';
 
 @Component({
   selector: 'cm-app-indicator-drilldown',
@@ -107,6 +108,16 @@ export class IndicatorDrilldownComponent
       width: label.Width,
     }))
   );
+
+  private readonly truncateColumns: Record<string, number> = {
+    MRN: 18,
+    Name: 18,
+    Facility: 25,
+  };
+
+  getTruncateLimit(header: string): number {
+    return this.truncateColumns[header] || 0;
+  }
 
   summary = signal<DrilldownSummary>({
     indicatorName: '',
@@ -771,11 +782,11 @@ export class IndicatorDrilldownComponent
       const text = [...summaryLines, header, ...dataRows].join('\n');
       navigator.clipboard.writeText(text).then(
         () => {
-          this.toastService.genericToast('Data copied to clipboard', '', 'success');
+          this.toastService.genericToast('Data copied as text', 'You can now paste it anywhere you need.', 'success');
         },
         (err) => {
           console.error('Failed to copy data:', err);
-          this.toastService.genericToast('Failed to copy data', '', 'error');
+          this.toastService.genericToast('Failed to copy data as text', 'Please try again.', 'error');
         }
       );
     });
@@ -901,7 +912,7 @@ export class IndicatorDrilldownComponent
       }
     }, 0);
 
-    this.subSink.sink = this.modalService.onHidden.subscribe(() => {
+    this.subSink.sink = this.modalService.onHidden.pipe(take(1)).subscribe(() => {
       if (this.modalRef?.content?.selectedData && !this.modalRef.content.isClosedByXButton) {
         const newSelections = this.modalRef.content.selectedData as DictTerm[];
         this.applyIdTypeSelection(newSelections);

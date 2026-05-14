@@ -1102,11 +1102,11 @@ export class ProfileDetailsComponent
     const text = [header, ...dataRows].join('\n');
     navigator.clipboard.writeText(text).then(
       () => {
-        this.toastService.genericToast('Data copied to clipboard', '', 'success');
+        this.toastService.genericToast('Data copied as text', 'You can now paste it anywhere you need.', 'success');
       },
       (err) => {
         console.error('Failed to copy data:', err);
-        this.toastService.genericToast('Failed to copy data', '', 'error');
+        this.toastService.genericToast('Failed to copy data as text', 'Please try again.', 'error');
       }
     );
   }
