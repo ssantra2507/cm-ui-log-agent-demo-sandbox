@@ -34,6 +34,7 @@ export class ReportTimelineComponent implements OnInit {
   currentDate: Date = new Date(2026, 3, 13); // April 13, 2026
   headerLabel: string = 'April 2026';
   expandedRecipients: Set<number> = new Set();
+  activeTab: 'user' | 'scheduled' = 'scheduled';
 
   ngOnInit(): void {
     this.loadMockData();
@@ -46,12 +47,14 @@ export class ReportTimelineComponent implements OnInit {
   }
 
   toggleRecipient(recipientId: number): void {
+    console.log('Toggle recipient:', recipientId, 'Currently expanded:', this.expandedRecipients.has(recipientId));
     if (this.expandedRecipients.has(recipientId)) {
       this.expandedRecipients.delete(recipientId);
     } else {
       this.expandedRecipients.add(recipientId);
     }
     this.generateDataSource();
+    console.log('After toggle, expanded recipients:', Array.from(this.expandedRecipients));
   }
 
   isExpanded(recipientId: number): boolean {
@@ -137,7 +140,7 @@ export class ReportTimelineComponent implements OnInit {
         this.columns.push({
           dataField: `day_${day}`,
           caption: day.toString(),
-          width: 40,
+          minWidth: 35,
           alignment: 'center',
           cssClass: isToday ? 'today-column' : ''
         });
@@ -155,7 +158,7 @@ export class ReportTimelineComponent implements OnInit {
         this.columns.push({
           dataField: `day_${i}`,
           caption: `${dayNames[i]} ${colDate.getDate()}`,
-          width: 60,
+          minWidth: 50,
           alignment: 'center'
         });
       }
@@ -163,6 +166,40 @@ export class ReportTimelineComponent implements OnInit {
       const weekEnd = new Date(monday);
       weekEnd.setDate(monday.getDate() + 6);
       this.headerLabel = `${monday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${weekEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+    } else if (this.viewMode === 'quarter') {
+      // Generate quarter view: 13 weeks grouped by months
+      const quarterStart = this.getQuarterStart(this.currentDate);
+      const quarterEnd = new Date(quarterStart);
+      quarterEnd.setMonth(quarterEnd.getMonth() + 3);
+      quarterEnd.setDate(quarterEnd.getDate() - 1);
+
+      const today = new Date();
+      const currentWeekStart = this.getMonday(today);
+
+      // Generate week columns
+      let weekCounter = 1;
+      const currentWeek = quarterStart;
+
+      while (currentWeek < quarterEnd) {
+        const weekStart = this.getMonday(new Date(currentWeek));
+        const isCurrentWeek = this.isSameDay(weekStart, currentWeekStart);
+
+        this.columns.push({
+          dataField: `week_${weekCounter}`,
+          caption: `W${weekCounter}`,
+          minWidth: 35,
+          alignment: 'center',
+          cssClass: isCurrentWeek ? 'today-column' : '',
+          monthName: weekStart.toLocaleString('default', { month: 'long' }),
+          weekStartDate: new Date(weekStart)
+        });
+
+        currentWeek.setDate(currentWeek.getDate() + 7);
+        weekCounter++;
+      }
+
+      const quarter = Math.floor(quarterStart.getMonth() / 3) + 1;
+      this.headerLabel = `Q${quarter} ${quarterStart.getFullYear()}`;
     }
   }
 
@@ -227,6 +264,26 @@ export class ReportTimelineComponent implements OnInit {
         const count = reports.filter(r => this.isSameDay(r.date, colDate)).length;
         row[`day_${i}`] = count > 0 ? count : null;
       }
+    } else if (this.viewMode === 'quarter') {
+      const quarterStart = this.getQuarterStart(this.currentDate);
+      const quarterEnd = new Date(quarterStart);
+      quarterEnd.setMonth(quarterEnd.getMonth() + 3);
+      quarterEnd.setDate(quarterEnd.getDate() - 1);
+
+      let weekCounter = 1;
+      const currentWeek = new Date(quarterStart);
+
+      while (currentWeek < quarterEnd) {
+        const weekStart = this.getMonday(new Date(currentWeek));
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekEnd.getDate() + 6);
+
+        const count = reports.filter(r => r.date >= weekStart && r.date <= weekEnd).length;
+        row[`week_${weekCounter}`] = count > 0 ? count : null;
+
+        currentWeek.setDate(currentWeek.getDate() + 7);
+        weekCounter++;
+      }
     }
   }
 
@@ -252,6 +309,28 @@ export class ReportTimelineComponent implements OnInit {
     return date1.getFullYear() === date2.getFullYear() &&
            date1.getMonth() === date2.getMonth() &&
            date1.getDate() === date2.getDate();
+  }
+
+  private getQuarterStart(date: Date): Date {
+    const quarter = Math.floor(date.getMonth() / 3);
+    return new Date(date.getFullYear(), quarter * 3, 1);
+  }
+
+  getMonthColumns(): { month: string; columns: any[] }[] {
+    if (this.viewMode !== 'quarter') return [];
+
+    const grouped = new Map<string, any[]>();
+    this.columns.forEach(col => {
+      const monthName = (col as any).monthName;
+      if (monthName) {
+        if (!grouped.has(monthName)) {
+          grouped.set(monthName, []);
+        }
+        grouped.get(monthName)!.push(col);
+      }
+    });
+
+    return Array.from(grouped.entries()).map(([month, columns]) => ({ month, columns }));
   }
 
   getCellTemplate(container: any, options: any): void {
