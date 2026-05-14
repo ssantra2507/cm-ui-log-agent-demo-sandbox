@@ -161,6 +161,8 @@ export class IndicatorDrilldownComponent
   hasNonPatients = computed(() => this.showNonPatientTab());
   isLoadingModules = signal(true); // Start as true to disable buttons on initial render
   hasAvailableModules = computed(() => !this.isLoadingModules() && this.availableModulesCache().length > 0);
+  // Enable buttons if modules are configured (even if not web-supported) so toast can display
+  hasConfiguredModules = computed(() => !this.isLoadingModules() && !!this.allowedModules()?.trim());
   totalEncounterPages = computed(() => this.drillDownResults()?.PageCountEncounters || 0);
   totalNonPatientPages = computed(() => this.drillDownResults()?.PageCountNonPatients || 0);
   activeTotal = computed(() => {
@@ -348,7 +350,11 @@ export class IndicatorDrilldownComponent
 
   onOpenEncounter(encounter: SmarTrackCompileEncounterItem): void {
     const modules = this.availableModulesCache();
-    if (modules.length === 0) return;
+    if (modules.length === 0) {
+      // Module is configured but not available (no security, no config, or not web-supported)
+      this.toastService.genericToast('Cannot Open. Only available on desktop app.', '', 'warning');
+      return;
+    }
 
     const { func, config } = modules[0];
     this.openModule(func, config, encounter);
@@ -356,7 +362,11 @@ export class IndicatorDrilldownComponent
 
   onOpenNonPatient(nonPatient: SmarTrackCompileNonPatient): void {
     const modules = this.availableModulesCache();
-    if (modules.length === 0) return;
+    if (modules.length === 0) {
+      // Module is configured but not available (no security, no config, or not web-supported)
+      this.toastService.genericToast('Cannot Open. Only available on desktop app.', '', 'warning');
+      return;
+    }
 
     const { func } = modules[0];
     this.navigateToModule(func, 0, 0, nonPatient.ModuleLFN || 0, nonPatient.Name || '');
@@ -878,7 +888,7 @@ export class IndicatorDrilldownComponent
     const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
       {
         title: 'Select ID Type',
-        fieldLabelText: 'ID Type',
+        fieldLabelText: 'Choose ID Types to Display',
         selectionMode: 'multiple',
         searchSelectors: ['Code', 'Description'],
         localDataSearch: true,
