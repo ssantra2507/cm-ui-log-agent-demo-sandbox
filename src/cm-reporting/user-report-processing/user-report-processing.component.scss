@@ -148,14 +148,21 @@
     display: inline-block;
   }
 
-  // Text fields full width in report form
-  formly-field-custom-text .row.flex-nowrap {
-    width: 101% !important;
+  // Selection criteria text/date fields: match dictionary control width
+  formly-field-custom-text .row.flex-nowrap,
+  app-user-fields-date .row.flex-nowrap {
+    margin: 0 !important;
   }
 
-  // Date fields full width in report form
-  app-user-fields-date .row.flex-nowrap {
-    width: 102% !important;
+  formly-field-custom-text .col.form-icon-wrapper,
+  app-user-fields-date .col-6.form-icon-wrapper {
+    flex: 1 1 0% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  app-user-fields-date .col-3 {
+    display: none !important;
   }
 
 }
