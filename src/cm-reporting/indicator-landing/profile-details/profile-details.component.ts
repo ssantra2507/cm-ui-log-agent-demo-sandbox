@@ -970,13 +970,13 @@ export class ProfileDetailsComponent
         const indicatorDef = response as { SystemIndicator?: boolean; Code?: string; TypeOfRule?: string };
 
         if (indicatorDef?.SystemIndicator) {
-          // Rate/Worklist system indicators cannot show COW details (legacy: silently returns)
+          this.handleSystemIndicator(indicatorDef.Code || row.indicatorCode || '');
+        } else {
+          // Rate/Worklist non-system indicators cannot show details (legacy: silently returns)
           const typeOfRule = (indicatorDef?.TypeOfRule || '').toLowerCase();
           if (typeOfRule === 'rate' || typeOfRule === 'worklist') {
             return;
           }
-          this.handleSystemIndicator(indicatorDef.Code || row.indicatorCode || '');
-        } else {
           this.showIndicatorDetailsModal(row);
         }
       },
@@ -1071,7 +1071,11 @@ export class ProfileDetailsComponent
       });
   }
 
-  private buildWebUrl(documentName: string, dest: string, user: { Code?: string; Preferences?: { ClientsOnlyUsername?: string } }): Observable<string> {
+  private buildWebUrl(
+    documentName: string,
+    dest: string,
+    user: { Code?: string; Preferences?: { ClientsOnlyUsername?: string } }
+  ): Observable<string> {
     const today = formatDate(new Date(), 'MM/dd/yyyy', 'en');
     const resolvedDest = this.resolveCMECode(dest);
     const cowUsername = user?.Preferences?.ClientsOnlyUsername || '';

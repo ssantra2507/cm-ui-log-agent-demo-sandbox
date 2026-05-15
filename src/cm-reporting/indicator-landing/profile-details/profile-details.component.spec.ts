@@ -1351,32 +1351,38 @@ describe('ProfileDetailsComponent', () => {
       expect(modalServiceMock.show).toHaveBeenCalled();
     });
 
-    it('should silently return for Rate type system indicators', () => {
+    it('should show COW dialog for Rate type system indicators', () => {
       dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: true, Code: 'IND1', TypeOfRule: 'Rate' }));
+      spyOn(component as any, 'handleSystemIndicator');
       const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
       component['openIndicatorDetails'](row);
-      expect(modalServiceMock.show).not.toHaveBeenCalled();
+      expect(component['handleSystemIndicator']).toHaveBeenCalledWith('IND1');
     });
 
-    it('should silently return for Worklist type system indicators', () => {
-      dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: true, Code: 'IND1', TypeOfRule: 'Worklist' }));
-      const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
-      component['openIndicatorDetails'](row);
-      expect(modalServiceMock.show).not.toHaveBeenCalled();
-    });
-
-    it('should still show details modal for non-system Rate indicators', () => {
+    it('should silently return for non-system Rate type indicators', () => {
       dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: false, Code: 'IND1', TypeOfRule: 'Rate' }));
+      spyOn(component as any, 'showIndicatorDetailsModal');
       const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
       component['openIndicatorDetails'](row);
-      expect(modalServiceMock.show).toHaveBeenCalled();
+      expect(component['showIndicatorDetailsModal']).not.toHaveBeenCalled();
+      expect(modalServiceMock.show).not.toHaveBeenCalled();
     });
 
-    it('should handle Rate type case-insensitively for system indicators', () => {
-      dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: true, Code: 'IND1', TypeOfRule: 'rate' }));
+    it('should silently return for non-system Worklist type indicators', () => {
+      dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: false, Code: 'IND1', TypeOfRule: 'Worklist' }));
+      spyOn(component as any, 'showIndicatorDetailsModal');
       const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
       component['openIndicatorDetails'](row);
+      expect(component['showIndicatorDetailsModal']).not.toHaveBeenCalled();
       expect(modalServiceMock.show).not.toHaveBeenCalled();
+    });
+
+    it('should silently return for case-insensitive rate type (non-system)', () => {
+      dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: false, Code: 'IND1', TypeOfRule: 'rate' }));
+      spyOn(component as any, 'showIndicatorDetailsModal');
+      const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
+      component['openIndicatorDetails'](row);
+      expect(component['showIndicatorDetailsModal']).not.toHaveBeenCalled();
     });
   });
 
