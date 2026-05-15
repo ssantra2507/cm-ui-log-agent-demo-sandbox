@@ -1050,32 +1050,35 @@ export class ProfileDetailsComponent
     if (!user) return;
 
     // Legacy: find indicator in ^DVTREE to get DocumentName and parent rate code
-    this.subSink.sink = this.dvNavNodeFind(indicatorCode).pipe(
-      switchMap(navResult => {
-        if (!navResult?.documentName) {
+    this.subSink.sink = this.dvNavNodeFind(indicatorCode)
+      .pipe(
+        switchMap((navResult) => {
+          if (!navResult?.documentName) {
+            this.showHelpNotFoundMessage();
+            return EMPTY;
+          }
+          return this.buildWebUrl(navResult.documentName, navResult.indicatorCode, user);
+        })
+      )
+      .subscribe({
+        next: (url) => {
+          if (url) {
+            window.open(url, '_blank');
+          }
+        },
+        error: () => {
           this.showHelpNotFoundMessage();
-          return EMPTY;
-        }
-        return this.buildWebUrl(navResult.documentName, navResult.indicatorCode, user);
-      }),
-    ).subscribe({
-      next: (url) => {
-        if (url) {
-          window.open(url, '_blank');
-        }
-      },
-      error: () => {
-        this.showHelpNotFoundMessage();
-      },
-    });
+        },
+      });
   }
 
-  private buildWebUrl(documentName: string, dest: string, user: { Code?: string }): Observable<string> {
+  private buildWebUrl(documentName: string, dest: string, user: { Code?: string; Preferences?: { ClientsOnlyUsername?: string } }): Observable<string> {
     const today = formatDate(new Date(), 'MM/dd/yyyy', 'en');
     const resolvedDest = this.resolveCMECode(dest);
+    const cowUsername = user?.Preferences?.ClientsOnlyUsername || '';
 
     return this.coreService.getSiteParameter('DV-WEB SERVER NAME').pipe(
-      switchMap(dvServer => {
+      switchMap((dvServer) => {
         if (!dvServer) {
           this.toastService.genericToast('Configuration', 'No DataVision web server name has been defined.', 'warning');
           return EMPTY;
@@ -1083,7 +1086,7 @@ export class ProfileDetailsComponent
         return forkJoin({
           systemInfo: this.homeService.getSystemInfo(),
           token: this.authenticationService.encryptString(today),
-        }).pipe(map(result => ({ ...result, dvServer })));
+        }).pipe(map((result) => ({ ...result, dvServer })));
       }),
       map(({ dvServer, systemInfo, token }) => {
         const cleanToken = token.replace(/[+&]/g, '');
@@ -1093,11 +1096,13 @@ export class ProfileDetailsComponent
           `&Option=Doc` +
           `&Dest=${resolvedDest}` +
           `&Mid=${user.Code || ''}` +
+          `&Wid=${cowUsername || ''}` +
           `&Token=${cleanToken}` +
           `&SiteCode=${systemInfo?.SiteCode || ''}` +
-          `&NS=${systemInfo?.Namespace || ''}`
+          `&NS=${systemInfo?.Namespace || ''}` +
+          `&Machine=${window.location.hostname || ''}`
         );
-      }),
+      })
     );
   }
 
@@ -1130,9 +1135,9 @@ export class ProfileDetailsComponent
             const objNode = objNAV.Nodes[nRateNode];
             if (!objNode?.DocumentName) return null;
             return { documentName: objNode.DocumentName, indicatorCode: objNode.Indicator?.Code || '' };
-          }),
+          })
         );
-      }),
+      })
     );
   }
 
