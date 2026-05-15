@@ -1011,7 +1011,7 @@ export class ProfileDetailsComponent
           message:
             'This is a system defined measure. The definition can only be viewed from the Clients Only Web Site.\n\n' +
             'Do you wish to go to the Clients Only Web Site?',
-          icon: MessageIcon.info,
+          iconDisplay: false,
           responseButtons: [
             { text: 'Yes', value: 'yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
             { text: 'No', value: 'no', buttonType: MessageButtonType.secondary, action: MessageAction.close },
