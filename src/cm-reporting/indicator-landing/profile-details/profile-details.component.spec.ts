@@ -1351,22 +1351,29 @@ describe('ProfileDetailsComponent', () => {
       expect(modalServiceMock.show).toHaveBeenCalled();
     });
 
-    it('should silently return for Rate type indicators without showing modal', () => {
+    it('should silently return for Rate type system indicators', () => {
+      dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: true, Code: 'IND1', TypeOfRule: 'Rate' }));
+      const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
+      component['openIndicatorDetails'](row);
+      expect(modalServiceMock.show).not.toHaveBeenCalled();
+    });
+
+    it('should silently return for Worklist type system indicators', () => {
+      dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: true, Code: 'IND1', TypeOfRule: 'Worklist' }));
+      const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
+      component['openIndicatorDetails'](row);
+      expect(modalServiceMock.show).not.toHaveBeenCalled();
+    });
+
+    it('should still show details modal for non-system Rate indicators', () => {
       dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: false, Code: 'IND1', TypeOfRule: 'Rate' }));
       const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
       component['openIndicatorDetails'](row);
-      expect(modalServiceMock.show).not.toHaveBeenCalled();
+      expect(modalServiceMock.show).toHaveBeenCalled();
     });
 
-    it('should silently return for Worklist type indicators without showing modal', () => {
-      dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: false, Code: 'IND1', TypeOfRule: 'Worklist' }));
-      const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
-      component['openIndicatorDetails'](row);
-      expect(modalServiceMock.show).not.toHaveBeenCalled();
-    });
-
-    it('should handle Rate type case-insensitively', () => {
-      dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: false, Code: 'IND1', TypeOfRule: 'rate' }));
+    it('should handle Rate type case-insensitively for system indicators', () => {
+      dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: true, Code: 'IND1', TypeOfRule: 'rate' }));
       const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
       component['openIndicatorDetails'](row);
       expect(modalServiceMock.show).not.toHaveBeenCalled();

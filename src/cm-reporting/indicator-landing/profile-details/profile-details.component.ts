@@ -969,13 +969,12 @@ export class ProfileDetailsComponent
       next: (response: unknown) => {
         const indicatorDef = response as { SystemIndicator?: boolean; Code?: string; TypeOfRule?: string };
 
-        // Don't allow details for Rate or Worklist indicator types (matches legacy behavior)
-        const typeOfRule = (indicatorDef?.TypeOfRule || '').toLowerCase();
-        if (typeOfRule === 'rate' || typeOfRule === 'worklist') {
-          return;
-        }
-
         if (indicatorDef?.SystemIndicator) {
+          // Rate/Worklist system indicators cannot show COW details (legacy: silently returns)
+          const typeOfRule = (indicatorDef?.TypeOfRule || '').toLowerCase();
+          if (typeOfRule === 'rate' || typeOfRule === 'worklist') {
+            return;
+          }
           this.handleSystemIndicator(indicatorDef.Code || row.indicatorCode || '');
         } else {
           this.showIndicatorDetailsModal(row);
