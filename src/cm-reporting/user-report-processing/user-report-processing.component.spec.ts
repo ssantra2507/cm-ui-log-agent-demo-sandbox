@@ -5622,6 +5622,7 @@ describe('UserReportProcessComponent', () => {
       component['midasUser'] = { SessionID: '1', Name: 'U', OID: 1 } as any;
       component['userReportForm'].controls.ReportCreteria.controls['output'].setValue('gen');
       component.selectedEpisodes.set([]);
+      mockAccessLogService.addAuditLog.and.returnValue(of(1));
     });
 
     it('should pass null selectionCriteria when isDocumentType and params empty and no predefined', () => {
@@ -6888,6 +6889,9 @@ describe('UserReportProcessComponent', () => {
       controls['episodeEntry'].updateValueAndValidity();
       component['currentReportTypeInfo'] = { ReporTrackName: 'Rep', ReportType: 'ReporTrack Report', ReportOID: 5, ReportStyle: 0 } as any;
       component['currentReportDefinition'] = { ReportStyle: 0, Parameters: [] } as any;
+      component['currentParameters'] = [
+        { OID: null, DisplayName: 'dateField', DataType: 'Date', Operator: 'Equal', DataSourceFields: [], PromptForValues: true, PredicateValues: [] },
+      ] as any;
       component.selectionCriteriaFields.set([
         { key: 'dateField', type: 'cm-formly-date', props: { mandatory: true } },
       ] as any);
