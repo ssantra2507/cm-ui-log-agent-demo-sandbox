@@ -267,6 +267,22 @@ export class UserReportProcessComponent
   public copyright = toSignal(this.cptCopyright$ ?? EMPTY, { initialValue: '' });
   public selectedPatients: ReportChosenPatient[] = [];
 
+  // Tab selection
+  public activeTab = signal<string>('User reports');
+
+  // Scheduled reports tab
+  public scheduledDateRange = signal<string>('');
+  public includeAllReports = signal<boolean>(false);
+  public dateRangeOptions: ISymplDropdownOption[] = [
+    { key: 'Last 7 days', text: 'Last 7 days' },
+    { key: 'Last 15 days', text: 'Last 15 days' },
+    { key: 'Last 30 days', text: 'Last 30 days' },
+    { key: 'Last 90 days', text: 'Last 90 days' },
+    { key: 'Last 6 months', text: 'Last 6 months' },
+    { key: 'Last year', text: 'Last year' },
+    { key: 'Custom range', text: 'Custom range' },
+  ];
+
   constructor() {
     super(
       inject(AuthenticationService),
@@ -308,6 +324,26 @@ export class UserReportProcessComponent
 
   ngOnDestroy() {
     super.ngOnDestroy();
+  }
+
+  onTabSelect(tab: string): void {
+    if (this.activeTab() === tab) return;
+    this.activeTab.set(tab);
+    const displayName = this.careManagementFunctions.getFavoriteListDataForItem(this.functionCode)?.DisplayName || 'Reports';
+    if (tab === 'Scheduled reports') {
+      this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Scheduled reports');
+      this.openItemsService.setItemDescription(this.footerItemIndex, '');
+    } else {
+      this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - User reports');
+    }
+  }
+
+  onScheduledDateRangeChange(value: string): void {
+    this.scheduledDateRange.set(value);
+  }
+
+  onIncludeAllReportsChange(checked: boolean): void {
+    this.includeAllReports.set(checked);
   }
 
   initializePageTracking(parameters): boolean {
