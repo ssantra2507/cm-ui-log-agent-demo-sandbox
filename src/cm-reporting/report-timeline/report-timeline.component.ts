@@ -1,6 +1,6 @@
-import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { DxDataGridModule } from 'devextreme-angular';
+import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
 
 interface TimelineRow {
   id: number;
@@ -22,18 +22,19 @@ interface ReportItem {
 @Component({
   selector: 'cm-report-timeline',
   standalone: true,
-  imports: [CommonModule, DxDataGridModule],
+  imports: [CommonModule, DxTreeListModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './report-timeline.component.html',
   styleUrl: './report-timeline.component.scss'
 })
 export class ReportTimelineComponent implements OnInit {
+  @ViewChild(DxTreeListComponent) treeList!: DxTreeListComponent;
+
   dataSource: TimelineRow[] = [];
   columns: any[] = [];
   viewMode: 'week' | 'month' | 'quarter' = 'month';
   currentDate: Date = new Date(2026, 3, 13); // April 13, 2026
   headerLabel: string = 'April 2026';
-  expandedRecipients: Set<number> = new Set();
   activeTab: 'user' | 'scheduled' = 'scheduled';
 
   ngOnInit(): void {
@@ -46,25 +47,24 @@ export class ReportTimelineComponent implements OnInit {
     return this.mockReports.length;
   }
 
-  toggleRecipient(recipientId: number): void {
-    console.log('Toggle recipient:', recipientId, 'Currently expanded:', this.expandedRecipients.has(recipientId));
-    if (this.expandedRecipients.has(recipientId)) {
-      this.expandedRecipients.delete(recipientId);
-    } else {
-      this.expandedRecipients.add(recipientId);
+  getRecipientCellValue = (rowData: TimelineRow): string => {
+    if (rowData.isRecipient) {
+      return `${rowData.recipientName} (${rowData.reportCount})`;
     }
-    this.generateDataSource();
-    console.log('After toggle, expanded recipients:', Array.from(this.expandedRecipients));
-  }
-
-  isExpanded(recipientId: number): boolean {
-    return this.expandedRecipients.has(recipientId);
+    return `  ${rowData.reportName}`;
   }
 
   onViewModeChange(mode: 'week' | 'month' | 'quarter'): void {
     this.viewMode = mode;
     this.generateColumns();
     this.generateDataSource();
+
+    // Force TreeList refresh
+    setTimeout(() => {
+      if (this.treeList && this.treeList.instance) {
+        this.treeList.instance.refresh();
+      }
+    }, 0);
   }
 
   navigateToday(): void {
@@ -85,6 +85,13 @@ export class ReportTimelineComponent implements OnInit {
     this.currentDate = newDate;
     this.generateColumns();
     this.generateDataSource();
+
+    // Force TreeList refresh
+    setTimeout(() => {
+      if (this.treeList && this.treeList.instance) {
+        this.treeList.instance.refresh();
+      }
+    }, 0);
   }
 
   navigateNext(): void {
@@ -99,21 +106,37 @@ export class ReportTimelineComponent implements OnInit {
     this.currentDate = newDate;
     this.generateColumns();
     this.generateDataSource();
+
+    // Force TreeList refresh
+    setTimeout(() => {
+      if (this.treeList && this.treeList.instance) {
+        this.treeList.instance.refresh();
+      }
+    }, 0);
   }
 
   private mockReports: ReportItem[] = [];
 
   private loadMockData(): void {
     this.mockReports = [
+      // Dubey, Sakshi - 3 report types
       { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'DENIAL_LETTER', date: new Date(2026, 3, 3) },
       { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'DENIAL_LETTER', date: new Date(2026, 3, 7) },
       { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'DENIAL_LETTER', date: new Date(2026, 3, 10) },
-      { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'DENIAL_LETTER', date: new Date(2026, 3, 11) },
+      { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'APPEAL_LETTER', date: new Date(2026, 3, 11) },
       { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'DENIAL_LETTER', date: new Date(2026, 3, 19) },
+      { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'CASE_SUMMARY', date: new Date(2026, 3, 25) },
+      { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'CASE_SUMMARY', date: new Date(2026, 3, 28) },
+
+      // Kushwaha, Ravi - 2 report types
       { recipientId: 2, recipientName: 'Kushwaha, Ravi', reportName: 'FOCUS DEFINITION - Care...', date: new Date(2026, 3, 4) },
       { recipientId: 2, recipientName: 'Kushwaha, Ravi', reportName: 'FOCUS DEFINITION - Care...', date: new Date(2026, 3, 7) },
-      { recipientId: 2, recipientName: 'Kushwaha, Ravi', reportName: 'FOCUS DEFINITION - Care...', date: new Date(2026, 3, 8) },
+      { recipientId: 2, recipientName: 'Kushwaha, Ravi', reportName: 'QUALITY_METRICS', date: new Date(2026, 3, 8) },
       { recipientId: 2, recipientName: 'Kushwaha, Ravi', reportName: 'FOCUS DEFINITION - Care...', date: new Date(2026, 3, 10) },
+      { recipientId: 2, recipientName: 'Kushwaha, Ravi', reportName: 'QUALITY_METRICS', date: new Date(2026, 3, 15) },
+      { recipientId: 2, recipientName: 'Kushwaha, Ravi', reportName: 'QUALITY_METRICS', date: new Date(2026, 3, 22) },
+
+      // Martinez, Laura - 4 report types
       { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'HCM_DENIED_DAYS', date: new Date(2026, 3, 9) },
       { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'HCM_AVOIDABLE_DAY', date: new Date(2026, 3, 11) },
       { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'INFECTION_SUMMARY', date: new Date(2026, 3, 14) },
@@ -122,6 +145,41 @@ export class ReportTimelineComponent implements OnInit {
       { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'HCM_DENIED_DAYS', date: new Date(2026, 3, 20) },
       { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'INFECTION_SUMMARY', date: new Date(2026, 3, 22) },
       { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'BB_REACTION_NOTIFICATION', date: new Date(2026, 3, 24) },
+
+      // Chen, Michael - 5 report types
+      { recipientId: 4, recipientName: 'Chen, Michael', reportName: 'UTILIZATION_REVIEW', date: new Date(2026, 3, 1) },
+      { recipientId: 4, recipientName: 'Chen, Michael', reportName: 'UTILIZATION_REVIEW', date: new Date(2026, 3, 5) },
+      { recipientId: 4, recipientName: 'Chen, Michael', reportName: 'DISCHARGE_PLANNING', date: new Date(2026, 3, 8) },
+      { recipientId: 4, recipientName: 'Chen, Michael', reportName: 'CASE_MANAGEMENT', date: new Date(2026, 3, 12) },
+      { recipientId: 4, recipientName: 'Chen, Michael', reportName: 'UTILIZATION_REVIEW', date: new Date(2026, 3, 15) },
+      { recipientId: 4, recipientName: 'Chen, Michael', reportName: 'PEER_REVIEW', date: new Date(2026, 3, 17) },
+      { recipientId: 4, recipientName: 'Chen, Michael', reportName: 'DISCHARGE_PLANNING', date: new Date(2026, 3, 21) },
+      { recipientId: 4, recipientName: 'Chen, Michael', reportName: 'READMISSION_REPORT', date: new Date(2026, 3, 26) },
+      { recipientId: 4, recipientName: 'Chen, Michael', reportName: 'CASE_MANAGEMENT', date: new Date(2026, 3, 29) },
+
+      // Anderson, Sarah - 3 report types
+      { recipientId: 5, recipientName: 'Anderson, Sarah', reportName: 'PATIENT_SAFETY', date: new Date(2026, 3, 2) },
+      { recipientId: 5, recipientName: 'Anderson, Sarah', reportName: 'INCIDENT_REPORT', date: new Date(2026, 3, 6) },
+      { recipientId: 5, recipientName: 'Anderson, Sarah', reportName: 'PATIENT_SAFETY', date: new Date(2026, 3, 13) },
+      { recipientId: 5, recipientName: 'Anderson, Sarah', reportName: 'MEDICATION_ERROR', date: new Date(2026, 3, 16) },
+      { recipientId: 5, recipientName: 'Anderson, Sarah', reportName: 'INCIDENT_REPORT', date: new Date(2026, 3, 19) },
+      { recipientId: 5, recipientName: 'Anderson, Sarah', reportName: 'PATIENT_SAFETY', date: new Date(2026, 3, 27) },
+
+      // Patel, Priya - 2 report types
+      { recipientId: 6, recipientName: 'Patel, Priya', reportName: 'CLINICAL_OUTCOMES', date: new Date(2026, 3, 4) },
+      { recipientId: 6, recipientName: 'Patel, Priya', reportName: 'CLINICAL_OUTCOMES', date: new Date(2026, 3, 11) },
+      { recipientId: 6, recipientName: 'Patel, Priya', reportName: 'PERFORMANCE_METRICS', date: new Date(2026, 3, 18) },
+      { recipientId: 6, recipientName: 'Patel, Priya', reportName: 'CLINICAL_OUTCOMES', date: new Date(2026, 3, 23) },
+      { recipientId: 6, recipientName: 'Patel, Priya', reportName: 'PERFORMANCE_METRICS', date: new Date(2026, 3, 30) },
+
+      // Johnson, David - 4 report types
+      { recipientId: 7, recipientName: 'Johnson, David', reportName: 'AUTHORIZATION_REPORT', date: new Date(2026, 3, 3) },
+      { recipientId: 7, recipientName: 'Johnson, David', reportName: 'AUTHORIZATION_REPORT', date: new Date(2026, 3, 9) },
+      { recipientId: 7, recipientName: 'Johnson, David', reportName: 'CONCURRENT_REVIEW', date: new Date(2026, 3, 12) },
+      { recipientId: 7, recipientName: 'Johnson, David', reportName: 'LENGTH_OF_STAY', date: new Date(2026, 3, 15) },
+      { recipientId: 7, recipientName: 'Johnson, David', reportName: 'AUTHORIZATION_REPORT', date: new Date(2026, 3, 20) },
+      { recipientId: 7, recipientName: 'Johnson, David', reportName: 'CONCURRENT_REVIEW', date: new Date(2026, 3, 24) },
+      { recipientId: 7, recipientName: 'Johnson, David', reportName: 'PAYER_COMMUNICATION', date: new Date(2026, 3, 28) },
     ];
   }
 
@@ -212,34 +270,36 @@ export class ReportTimelineComponent implements OnInit {
       const recipientReports = this.mockReports.filter(r => r.recipientId === recipientId);
       const recipientName = recipientReports[0].recipientName;
 
+      // Count distinct report types for this recipient
+      const distinctReportTypes = [...new Set(recipientReports.map(r => r.reportName))].length;
+
       // Recipient row
       const recipientRow: TimelineRow = {
         id: rowId,
-        recipientName: recipientName,
-        reportCount: recipientReports.length,
+        recipientName,
+        reportCount: distinctReportTypes,
         isRecipient: true
       };
 
       // Add counts for each day
       this.addDayCounts(recipientRow, recipientReports);
       rows.push(recipientRow);
+      const parentRowId = rowId;
       rowId++;
 
-      // Report rows (only if expanded)
-      if (this.expandedRecipients.has(recipientRow.id)) {
-        const reportGroups = this.groupByReport(recipientReports);
-        reportGroups.forEach(reportGroup => {
-          const reportRow: TimelineRow = {
-            id: rowId++,
-            recipientName: '',
-            reportName: reportGroup.reportName,
-            parentId: recipientRow.id,
-            isRecipient: false
-          };
-          this.addDayCounts(reportRow, reportGroup.reports);
-          rows.push(reportRow);
-        });
-      }
+      // Report rows (always generate, TreeList will handle expand/collapse)
+      const reportGroups = this.groupByReport(recipientReports);
+      reportGroups.forEach(reportGroup => {
+        const reportRow: TimelineRow = {
+          id: rowId++,
+          recipientName: '',
+          reportName: reportGroup.reportName,
+          parentId: parentRowId,
+          isRecipient: false
+        };
+        this.addDayCounts(reportRow, reportGroup.reports);
+        rows.push(reportRow);
+      });
     });
 
     this.dataSource = rows;

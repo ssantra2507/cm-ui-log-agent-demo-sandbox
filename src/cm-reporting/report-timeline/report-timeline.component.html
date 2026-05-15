@@ -2,9 +2,6 @@
   <!-- Main Header -->
   <div class="main-header">
     <h2 class="page-title">Reports</h2>
-    <button class="help-btn">
-      <i class="dx-icon-help"></i> Help
-    </button>
   </div>
 
   <!-- Timeline View Container -->
@@ -55,16 +52,13 @@
           </button>
         </div>
         <button class="action-btn">
-          <i class="dx-icon-filter"></i> Filters
-        </button>
-        <button class="action-btn">
           <i class="dx-icon-group"></i> Group by
         </button>
       </div>
     </div>
 
-    <!-- DevExtreme DataGrid -->
-    <dx-data-grid
+    <!-- DevExtreme TreeList -->
+    <dx-tree-list
       [dataSource]="dataSource"
       [showBorders]="true"
       [showRowLines]="true"
@@ -72,15 +66,16 @@
       [columnAutoWidth]="true"
       [allowColumnResizing]="true"
       keyExpr="id"
+      parentIdExpr="parentId"
+      [autoExpandAll]="false"
+      [rootValue]="undefined"
       height="100%"
       width="100%">
 
       <dxo-scrolling
         mode="standard"
         [useNative]="false"
-        showScrollbar="always"
-        columnRenderingMode="standard"
-        rowRenderingMode="standard">
+        showScrollbar="always">
       </dxo-scrolling>
       <dxo-selection mode="none"></dxo-selection>
       <dxo-editing [allowUpdating]="false" [allowAdding]="false" [allowDeleting]="false"></dxo-editing>
@@ -93,7 +88,7 @@
         caption="Recipient"
         [width]="200"
         [fixed]="true"
-        cellTemplate="recipientCell">
+        [calculateCellValue]="getRecipientCellValue">
       </dxi-column>
 
       <!-- Month Header for Month View -->
@@ -111,23 +106,16 @@
         </dxi-column>
       </ng-container>
 
-      <!-- Quarter View: Month-grouped columns -->
+      <!-- Quarter View: Flat columns with month headers -->
       <ng-container *ngIf="viewMode === 'quarter'">
-        <dxi-column [caption]="headerLabel" [alignment]="'center'">
-          <dxi-column
-            *ngFor="let monthGroup of getMonthColumns()"
-            [caption]="monthGroup.month"
-            [alignment]="'center'">
-            <dxi-column
-              *ngFor="let col of monthGroup.columns"
-              [dataField]="col.dataField"
-              [caption]="col.caption"
-              [width]="col.width"
-              [alignment]="col.alignment"
-              [cssClass]="col.cssClass"
-              cellTemplate="dayCell">
-            </dxi-column>
-          </dxi-column>
+        <dxi-column
+          *ngFor="let col of columns"
+          [dataField]="col.dataField"
+          [caption]="col.caption"
+          [width]="col.width"
+          [alignment]="col.alignment"
+          [cssClass]="col.cssClass"
+          cellTemplate="dayCell">
         </dxi-column>
       </ng-container>
 
@@ -144,17 +132,6 @@
         </dxi-column>
       </ng-container>
 
-      <!-- Recipient Cell Template -->
-      <div *dxTemplate="let data of 'recipientCell'">
-        <div class="recipient-cell" [class.report-row]="!data.data.isRecipient">
-          <span *ngIf="data.data.isRecipient" class="expand-icon" (click)="toggleRecipient(data.data.id); $event.stopPropagation()">
-            <i class="dx-icon" [class.dx-icon-chevrondown]="isExpanded(data.data.id)" [class.dx-icon-chevronright]="!isExpanded(data.data.id)"></i>
-          </span>
-          <span class="recipient-name">{{ data.data.isRecipient ? data.data.recipientName : data.data.reportName }}</span>
-          <span *ngIf="data.data.isRecipient" class="report-badge">{{ data.data.reportCount }}</span>
-        </div>
-      </div>
-
       <!-- Day Cell Template -->
       <div *dxTemplate="let data of 'dayCell'">
         <div *ngIf="data.value && data.value > 0"
@@ -165,6 +142,6 @@
         </div>
       </div>
 
-    </dx-data-grid>
+    </dx-tree-list>
   </div>
 </div>
