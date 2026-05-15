@@ -106,16 +106,23 @@
         </dxi-column>
       </ng-container>
 
-      <!-- Quarter View: Flat columns with month headers -->
+      <!-- Quarter View: Month-grouped columns -->
       <ng-container *ngIf="viewMode === 'quarter'">
-        <dxi-column
-          *ngFor="let col of columns"
-          [dataField]="col.dataField"
-          [caption]="col.caption"
-          [width]="col.width"
-          [alignment]="col.alignment"
-          [cssClass]="col.cssClass"
-          cellTemplate="dayCell">
+        <dxi-column [caption]="headerLabel" [alignment]="'center'">
+          <dxi-column
+            *ngFor="let monthGroup of getMonthColumns()"
+            [caption]="monthGroup.month"
+            [alignment]="'center'">
+            <dxi-column
+              *ngFor="let col of monthGroup.columns"
+              [dataField]="col.dataField"
+              [caption]="col.caption"
+              [minWidth]="35"
+              [alignment]="col.alignment"
+              [cssClass]="col.cssClass"
+              cellTemplate="dayCell">
+            </dxi-column>
+          </dxi-column>
         </dxi-column>
       </ng-container>
 

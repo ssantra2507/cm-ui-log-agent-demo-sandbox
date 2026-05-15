@@ -63,8 +63,9 @@ export class ReportTimelineComponent implements OnInit {
     setTimeout(() => {
       if (this.treeList && this.treeList.instance) {
         this.treeList.instance.refresh();
+        this.treeList.instance.repaint();
       }
-    }, 0);
+    }, 100);
   }
 
   navigateToday(): void {
