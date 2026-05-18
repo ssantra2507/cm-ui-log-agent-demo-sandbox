@@ -25,35 +25,37 @@
     <!-- Navigation and View Mode Controls -->
     <div class="timeline-controls">
       <div class="left-controls">
-        <button class="nav-btn today-btn" (click)="navigateToday()">Today</button>
-        <button class="nav-btn arrow-btn" (click)="navigatePrevious()">&lt;</button>
-        <button class="nav-btn arrow-btn" (click)="navigateNext()">&gt;</button>
+        <sympl-secondary-button text="Today" size="sm" (click)="navigateToday()"></sympl-secondary-button>
+        <sympl-secondary-button icon="si-chevron-left" size="sm" (click)="navigatePrevious()"></sympl-secondary-button>
+        <sympl-secondary-button icon="si-chevron-right" size="sm" (click)="navigateNext()"></sympl-secondary-button>
         <span class="current-period">{{ headerLabel }}</span>
       </div>
       <div class="right-controls">
         <div class="view-mode-controls">
-          <button
-            class="view-mode-btn"
-            [class.active]="viewMode === 'week'"
+          <sympl-secondary-button
+            text="Week"
+            size="sm"
+            [attr.data-active]="viewMode === 'week' ? 'true' : null"
             (click)="onViewModeChange('week')">
-            Week
-          </button>
-          <button
-            class="view-mode-btn"
-            [class.active]="viewMode === 'month'"
+          </sympl-secondary-button>
+          <sympl-secondary-button
+            text="Month"
+            size="sm"
+            [attr.data-active]="viewMode === 'month' ? 'true' : null"
             (click)="onViewModeChange('month')">
-            Month
-          </button>
-          <button
-            class="view-mode-btn"
-            [class.active]="viewMode === 'quarter'"
+          </sympl-secondary-button>
+          <sympl-secondary-button
+            text="Quarter"
+            size="sm"
+            [attr.data-active]="viewMode === 'quarter' ? 'true' : null"
             (click)="onViewModeChange('quarter')">
-            Quarter
-          </button>
+          </sympl-secondary-button>
         </div>
-        <button class="action-btn">
-          <i class="dx-icon-group"></i> Group by
-        </button>
+        <sympl-secondary-button
+          icon="si-group"
+          text="Group by"
+          size="sm">
+        </sympl-secondary-button>
       </div>
     </div>
 
