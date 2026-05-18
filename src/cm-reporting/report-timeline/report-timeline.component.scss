@@ -3,14 +3,14 @@
 :host {
   display: block;
   height: 100%;
-  background: $offwhite;
+  background: var(--alloy-alias-color-background-subtle);
 }
 
 .reports-container {
   height: 100%;
   display: flex;
   flex-direction: column;
-  background:  var(--alloy-alias-color-background-default);;
+  background: var(--alloy-alias-color-background-default);
   padding: 1.5rem;
 }
 
@@ -24,26 +24,8 @@
   .page-title {
     font-size: 1.5rem;
     font-weight: 600;
-    color: $table-header-color;
+    color: var(--alloy-alias-color-text-default);
     margin: 0;
-  }
-
-  .help-btn {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 0.375rem 0.875rem;
-    border: 1px solid $border-color;
-    border-radius: 4px;
-    background:  var(--alloy-alias-color-background-default);;
-    color: $conduentblue;
-    font-size: 0.875rem;
-    cursor: pointer;
-    transition: all 0.2s ease;
-
-    &:hover {
-      background: $offwhite;
-    }
   }
 }
 
@@ -53,7 +35,7 @@
   display: flex;
   flex-direction: column;
   background: var(--alloy-alias-color-background-default);
-  border: 1px solid $border-color;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
   border-radius: 6px;
   overflow: hidden;
   min-height: 0; // Allow flex child to shrink
@@ -65,12 +47,12 @@
   justify-content: space-between;
   align-items: center;
   padding: 1rem;
-  border-bottom: 1px solid $border-color;
-  background:  var(--alloy-alias-color-background-default);;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  background: var(--alloy-alias-color-background-default);
 
   .report-count {
     font-size: 0.875rem;
-    color: $lightgrey;
+    color: var(--alloy-alias-color-text-subtle);
     font-weight: 500;
   }
 
@@ -83,22 +65,22 @@
       align-items: center;
       gap: 0.375rem;
       padding: 0.375rem 0.875rem;
-      border: 1px solid $border-color;
+      border: 1px solid var(--alloy-alias-color-border-subtle);
       border-radius: 4px;
       background:  var(--alloy-alias-color-background-default);;
-      color: $lightgrey;
+      color: var(--alloy-alias-color-text-subtle);
       font-size: 0.875rem;
       cursor: pointer;
       transition: all 0.2s ease;
 
       &:hover:not(.active) {
-        background: $offwhite;
+        background: var(--alloy-alias-color-background-subtle);
       }
 
       &.active {
-        background: $table-header-color;
+        background: var(--alloy-alias-color-text-default);
         color:  var(--alloy-alias-color-background-default);;
-        border-color: $table-header-color;
+        border-color: var(--alloy-alias-color-text-default);
       }
 
       i {
@@ -114,8 +96,8 @@
   justify-content: space-between;
   align-items: center;
   padding: 0.75rem 1rem;
-  background:  var(--alloy-alias-color-background-default);;
-  border-bottom: 1px solid $border-color;
+  background: var(--alloy-alias-color-background-default);
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
 
   .left-controls {
     display: flex;
@@ -132,7 +114,7 @@
       font-weight: 600;
       line-height: 24px;
       letter-spacing: 0;
-      color: $table-header-color;
+      color: var(--alloy-alias-color-text-default);
       margin-left: 1rem;
     }
   }
@@ -165,14 +147,24 @@
         &:last-child::part(button) {
           border-top-right-radius: 4px;
           border-bottom-right-radius: 4px;
-          border-right: 1px solid var(--alloy-alias-color-border-default);
+          border-right: 1px solid var(--alloy-alias-color-border-subtle);
         }
 
         &[data-active="true"]::part(button) {
-          background: rgb(64, 86, 112);
-          color: var(--alloy-alias-color-text-light);
-          border-color: rgb(64, 86, 112);
+          background: rgb(64, 86, 112) !important;
+          background-color: rgb(64, 86, 112) !important;
+          color: #ffffff !important;
+          border-color: rgb(64, 86, 112) !important;
           z-index: 1;
+
+          &:hover,
+          &:active,
+          &:focus {
+            background: rgb(64, 86, 112) !important;
+            background-color: rgb(64, 86, 112) !important;
+            color: #ffffff !important;
+            border-color: rgb(64, 86, 112) !important;
+          }
         }
       }
     }
@@ -183,35 +175,81 @@
   }
 }
 
+// View mode button active state override
+::ng-deep {
+  .view-mode-controls {
+    sympl-secondary-button[data-active="true"] {
+      button,
+      .sympl-secondary-button,
+      .sympl-secondary-button--sm {
+        background: rgb(64, 86, 112) !important;
+        background-color: rgb(64, 86, 112) !important;
+        color: #ffffff !important;
+        border-color: rgb(64, 86, 112) !important;
+
+        &:hover,
+        &:active,
+        &:focus {
+          background: rgb(64, 86, 112) !important;
+          background-color: rgb(64, 86, 112) !important;
+          color: #ffffff !important;
+          border-color: rgb(64, 86, 112) !important;
+        }
+      }
+    }
+  }
+}
+
 // DevExtreme TreeList customization
 ::ng-deep {
   .dx-treelist {
-    background:  var(--alloy-alias-color-background-default);;
+    background: var(--alloy-alias-color-background-default);
     border: none;
     height: 100%;
     display: flex;
     flex-direction: column;
 
     .dx-treelist-headers {
-      background: $table-header-bg-color;
-      border-bottom: 1px solid $border-color;
+      background:  var(--alloy-comp-color-table-background-subtle);;
+      border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
 
       .dx-header-row {
-        background: $table-header-bg-color;
+        background:  var(--alloy-comp-color-table-background-subtle);;
         height: 35px;
 
+        // Second and third header rows (month names, day numbers) - white background
+        &:nth-child(2),
+        &:nth-child(3) {
+          background: var(--alloy-alias-color-background-default) !important;
+
+          td {
+            background: var(--alloy-alias-color-background-default) !important;
+
+            &.today-column {
+              background: var(--alloy-alias-color-text-default) !important;
+              color: var(--alloy-alias-color-background-default);
+            }
+
+            // Empty white cell for recipient column position
+            &:first-child {
+              background: var(--alloy-alias-color-background-default) !important;
+              border-right: 1px solid var(--alloy-alias-color-border-subtle);
+            }
+          }
+        }
+
         td {
-          border-right: 1px solid $table-row-border-color;
+          border-right: 1px solid var(--alloy-alias-color-border-subtle);
           padding: 0.25rem 0.25rem;
           font-size: 0.6875rem;
           font-weight: 600;
-          color: $table-header-color;
+          color: var(--alloy-alias-color-text-default);
           text-align: center;
           height: 35px;
           min-width: 35px;
 
           &.today-column {
-            background: $table-header-color;
+            background: var(--alloy-alias-color-text-default);
             color:  var(--alloy-alias-color-background-default);;
           }
         }
@@ -220,26 +258,41 @@
         &:first-child td {
           font-size: 0.8125rem;
           font-weight: 600;
-          color: $table-header-color;
-          background: $table-header-bg-color;
+          color: var(--alloy-alias-color-text-default);
+          background:  var(--alloy-comp-color-table-background-subtle);;
           padding: 0.25rem;
-          border-bottom: 1px solid $border-color;
+          border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
           height: 35px;
+
+          // Recipient column header (rowspan) - split background:
+          // top half = subtle (matches top-level header bg)
+          // bottom half = white (matches second/third row bg)
+          &:first-child {
+            background: linear-gradient(
+              to bottom,
+              var(--alloy-comp-color-table-background-subtle) 0%,
+              var(--alloy-comp-color-table-background-subtle) 50%,
+              var(--alloy-alias-color-background-default) 50%,
+              var(--alloy-alias-color-background-default) 100%
+            ) !important;
+            vertical-align: top;
+            padding-top: 0.5rem;
+          }
         }
       }
     }
 
     .dx-treelist-rowsview {
       .dx-row {
-        border-bottom: 1px solid $table-row-border-color;
+        border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
         height: 35px;
 
         &:hover {
-          background: $table-hover-color;
+          background: var(--alloy-comp-color-table-background-light);
         }
 
         td {
-          border-right: 1px solid $table-row-border-color;
+          border-right: 1px solid var(--alloy-alias-color-border-subtle);
           padding: 0.25rem 0.25rem;
           font-family: 'Lato', sans-serif;
           font-size: 10px;
@@ -249,15 +302,41 @@
           vertical-align: middle;
           height: 35px;
           min-width: 35px;
+          text-align: center;
 
           &.today-column {
-            background: $breadCrumbBackgroundColor;
+            background: var(--alloy-alias-color-background-info-subtle);
+          }
+
+          // Body/Small - Bold typography for column cells
+          &.dx-treelist-column-no-border.dx-cell-focus-disabled,
+          &.dx-cell-focus-disabled {
+            font-family: 'Lato', sans-serif !important;
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            font-style: normal;
+            line-height: 20px !important;
+            letter-spacing: 0 !important;
+            text-align: center !important;
           }
         }
 
-        // Alternate row background
-        &:nth-child(even) {
-          background: $offwhite;
+        // Highlight recipient (parent) rows
+        &.recipient-row-highlight {
+          background: var(--alloy-comp-color-table-background-light) !important;
+
+          td {
+            background: var(--alloy-comp-color-table-background-light) !important;
+            font-weight: 600;
+          }
+
+          &:hover {
+            background: var(--alloy-comp-color-table-background-light) !important;
+
+            td {
+              background: var(--alloy-comp-color-table-background-light) !important;
+            }
+          }
         }
       }
     }
@@ -270,13 +349,13 @@
     // Scrollbar styling
     .dx-scrollable-scrollbar {
       .dx-scrollable-scroll {
-        background: $border-color;
+        background: var(--alloy-alias-color-border-subtle);
         border-radius: 4px;
       }
 
       &.dx-scrollbar-horizontal {
         height: 10px;
-        background: $offwhite;
+        background: var(--alloy-alias-color-background-subtle);
 
         .dx-scrollable-scroll {
           height: 8px;
@@ -285,7 +364,7 @@
 
       &.dx-scrollbar-vertical {
         width: 10px;
-        background: $offwhite;
+        background: var(--alloy-alias-color-background-subtle);
 
         .dx-scrollable-scroll {
           width: 8px;
@@ -300,15 +379,15 @@
     }
 
     .dx-scrollable-container::-webkit-scrollbar-track {
-      background: $offwhite;
+      background: var(--alloy-alias-color-background-subtle);
     }
 
     .dx-scrollable-container::-webkit-scrollbar-thumb {
-      background: $border-color;
+      background: var(--alloy-alias-color-border-subtle);
       border-radius: 4px;
 
       &:hover {
-        background: $lightgrey;
+        background: var(--alloy-alias-color-text-subtle);
       }
     }
   }
@@ -325,17 +404,17 @@
     letter-spacing: 0;
 
     &.report-row {
-      color: $lightgrey;
+      color: var(--alloy-alias-color-text-subtle);
 
       .recipient-name {
         font-weight: 400;
-        color: $lightgrey;
+        color: var(--alloy-alias-color-text-subtle);
       }
     }
 
     .recipient-name {
       font-weight: 400;
-      color: $table-content-color;
+      color: var(--alloy-alias-color-text-default);
       font-family: 'Lato', sans-serif;
       font-size: 10px;
       line-height: 16px;
@@ -344,8 +423,8 @@
     }
 
     .report-badge {
-      background: $table-header-bg-color;
-      color: $table-header-color;
+      background:  var(--alloy-comp-color-table-background-subtle);;
+      color: var(--alloy-alias-color-text-default);
       border-radius: 12px;
       padding: 0.125rem 0.5rem;
       font-family: 'Lato', sans-serif;
@@ -361,27 +440,56 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 28px;
-    height: 28px;
-    padding: 0 8px;
-    border-radius: 14px;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
     font-family: 'Lato', sans-serif;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 400;
     line-height: 16px;
     letter-spacing: 0;
     margin: 0 auto;
+    background: var(--alloy-alias-color-background-default);
+    color: var(--alloy-alias-color-text-default);
+    border: 1px solid var(--alloy-alias-color-border-subtle);
 
     &.recipient-indicator {
-      background: $table-header-color;
-      color:  var(--alloy-alias-color-background-default);;
-      border: none;
+      background: var(--alloy-alias-color-background-default);
+      color: var(--alloy-alias-color-text-default);
+      border: 1px solid var(--alloy-alias-color-border-subtle);
     }
 
     &.report-indicator {
-      background:  var(--alloy-alias-color-background-default);;
-      color: $table-header-color;
-      border: 1px solid $table-header-color;
+      background: var(--alloy-alias-color-background-default);
+      color: var(--alloy-alias-color-text-default);
+      border: 1px solid var(--alloy-alias-color-border-subtle);
+    }
+  }
+
+  .recipient-cell-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+
+    .recipient-name-text {
+      font-family: 'Lato', sans-serif;
+      font-size: 10px;
+      font-weight: 400;
+      line-height: 16px;
+      letter-spacing: 0;
+      color: var(--alloy-alias-color-text-default);
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .recipient-count-pill {
+      flex-shrink: 0;
+      margin: 0;
     }
   }
 
@@ -398,48 +506,6 @@
 
   .dx-treelist .dx-row > td:first-child {
     padding-left: 0.5rem !important;
-  }
-
-  // TreeList expand icon styling
-  .dx-treelist-icon-container {
-    margin-right: 0.375rem;
-
-    .dx-treelist-collapsed-icon,
-    .dx-treelist-expanded-icon {
-      color: $lightgrey;
-      font-size: 0.75rem;
-
-      &:hover {
-        color: $table-header-color;
-      }
-
-      // Hide default icons
-      &::before {
-        display: none;
-      }
-    }
-
-    // Replace with Alloy icons
-    .dx-treelist-collapsed-icon::after {
-      font-family: 'symplr-icons' !important;
-      content: '\e92b'; // si-chevron-right
-      font-size: 0.75rem;
-      color: $lightgrey;
-    }
-
-    .dx-treelist-expanded-icon::after {
-      font-family: 'symplr-icons' !important;
-      content: '\e929'; // si-chevron-down
-      font-size: 0.75rem;
-      color: $lightgrey;
-    }
-
-    &:hover {
-      .dx-treelist-collapsed-icon::after,
-      .dx-treelist-expanded-icon::after {
-        color: $table-header-color;
-      }
-    }
   }
 
   // Indent child rows

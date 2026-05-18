@@ -49,9 +49,15 @@ export class ReportTimelineComponent implements OnInit {
 
   getRecipientCellValue = (rowData: TimelineRow): string => {
     if (rowData.isRecipient) {
-      return `${rowData.recipientName} (${rowData.reportCount})`;
+      return rowData.recipientName;
     }
     return `  ${rowData.reportName}`;
+  }
+
+  onRowPrepared(e: any): void {
+    if (e.rowType === 'data' && e.data && e.data.isRecipient) {
+      e.rowElement.classList.add('recipient-row-highlight');
+    }
   }
 
   onViewModeChange(mode: 'week' | 'month' | 'quarter'): void {
@@ -209,16 +215,22 @@ export class ReportTimelineComponent implements OnInit {
     } else if (this.viewMode === 'week') {
       const monday = this.getMonday(this.currentDate);
       const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const today = new Date();
 
       for (let i = 0; i < 7; i++) {
         const colDate = new Date(monday);
         colDate.setDate(monday.getDate() + i);
 
+        const isToday = colDate.getDate() === today.getDate() &&
+                       colDate.getMonth() === today.getMonth() &&
+                       colDate.getFullYear() === today.getFullYear();
+
         this.columns.push({
           dataField: `day_${i}`,
           caption: `${dayNames[i]} ${colDate.getDate()}`,
           minWidth: 50,
-          alignment: 'center'
+          alignment: 'center',
+          cssClass: isToday ? 'today-column' : ''
         });
       }
 
@@ -271,19 +283,28 @@ export class ReportTimelineComponent implements OnInit {
       const recipientReports = this.mockReports.filter(r => r.recipientId === recipientId);
       const recipientName = recipientReports[0].recipientName;
 
-      // Count distinct report types for this recipient
-      const distinctReportTypes = [...new Set(recipientReports.map(r => r.reportName))].length;
-
       // Recipient row
       const recipientRow: TimelineRow = {
         id: rowId,
         recipientName,
-        reportCount: distinctReportTypes,
+        reportCount: 0,
         isRecipient: true
       };
 
       // Add counts for each day
       this.addDayCounts(recipientRow, recipientReports);
+
+      // Count total pills (cells with reports) in current view
+      let totalPills = 0;
+      Object.keys(recipientRow).forEach(key => {
+        if (key.startsWith('day_') || key.startsWith('week_')) {
+          if (recipientRow[key] && recipientRow[key] > 0) {
+            totalPills++;
+          }
+        }
+      });
+      recipientRow.reportCount = totalPills;
+
       rows.push(recipientRow);
       const parentRowId = rowId;
       rowId++;
