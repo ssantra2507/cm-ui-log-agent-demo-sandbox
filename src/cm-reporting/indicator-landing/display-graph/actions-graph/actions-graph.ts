@@ -257,7 +257,8 @@ export class ActionsGraphComponent implements OnChanges {
     // - If data has NO Facility property: All facilities aggregated → use Facility header + Indicator column only
     // - If single indicator with single facility OR single indicator with all facilities: Use simplified format with "Indicator: X" header
     const hasMultipleFacilities = this.rawIndicatorData[0]?.Facility !== undefined;
-    const useSimplifiedFormat = this.indicators?.length === 1 && (this.facilities?.length === 1 || this.shouldAggregate);
+    const hasBothAllAndIndividual = this.shouldAggregate && this.facilities?.length > 0;
+    const useSimplifiedFormat = this.indicators?.length === 1 && !hasMultipleFacilities && !hasBothAllAndIndividual && (this.facilities?.length === 1 || this.shouldAggregate);
 
     if (useSimplifiedFormat) {
       // SIMPLIFIED FORMAT - Single indicator with single/all facilities
@@ -269,8 +270,11 @@ export class ActionsGraphComponent implements OnChanges {
       csvData.push({ col0: `Indicator: ${indicatorName}` });
 
       // Facility row (NOT bold)
-      const facilityName = this.shouldAggregate ? 'All Facilities' : this.facilities?.[0]?.Name || 'All Facilities';
-      csvData.push({ col0: `Facility: ${facilityName}` });
+      let facilityLabel = this.shouldAggregate ? 'All Facilities' : this.facilities?.[0]?.Name || 'All Facilities';
+      if (this.shouldAggregate && this.facilities?.length > 0) {
+        facilityLabel = `All Facilities, ${this.facilities.map(f => f.Name).join(', ')}`;
+      }
+      csvData.push({ col0: `Facility: ${facilityLabel}` });
 
       // Empty row
       csvData.push({ col0: '' });
@@ -297,8 +301,9 @@ export class ActionsGraphComponent implements OnChanges {
         boldRows.push(csvData.length - 1); // Mark label row as bold
         csvData.push(valueRow);
       });
-    } else if ((this.indicators?.length === 1 && this.facilities?.length > 1) ||
-               (this.facilities?.length === 1 && this.indicators?.length > 1)) {
+    } else if (!hasBothAllAndIndividual &&
+               ((this.indicators?.length === 1 && this.facilities?.length > 1) ||
+               (this.facilities?.length === 1 && this.indicators?.length > 1))) {
       // SINGLE INDICATOR WITH MULTIPLE FACILITIES OR SINGLE FACILITY WITH MULTIPLE INDICATORS FORMAT
       const isSingleIndicator = this.indicators?.length === 1;
 
@@ -434,26 +439,70 @@ export class ActionsGraphComponent implements OnChanges {
             });
           });
         });
-      } else {
-        // ALL FACILITIES + MULTIPLE INDICATORS - Table format with Facility header and Indicator column only
-        // Add facility header (NOT bold)
-        csvData.push({ col0: 'Facility: All Facilities' });
-        csvData.push({ col0: '' }); // Empty row
+      } else if (this.shouldAggregate && this.facilities?.length > 0) {
+        // ALL FACILITIES + INDIVIDUAL FACILITIES SELECTED - Table format with Indicator and Facility columns
+        const allFacilityNames = ['All Facilities', ...this.facilities.map(f => f.Name)];
+        const facilityCount = allFacilityNames.length;
 
         sortedYears.forEach((year) => {
           const yearData = dataByYear.get(year);
           const labels = yearData[0].Labels.map((l) => l.Label);
 
-          // Create header row with only Indicator column (no Facility column)
+          const headerRow = {
+            col0: 'Indicator',
+            col1: 'Facility',
+          };
+          labels.forEach((label, idx) => {
+            headerRow[`col${idx + 2}`] = `'${label}`;
+          });
+          csvData.push(headerRow);
+          boldRows.push(csvData.length - 1);
+
+          // Group items by indicator name — each indicator has N items (one per facility)
+          const groupedByIndicator = new Map<string, typeof yearData>();
+          yearData.forEach((item) => {
+            const name = this.getIndicatorDescriptionFromResponse(item) || '';
+            if (!groupedByIndicator.has(name)) {
+              groupedByIndicator.set(name, []);
+            }
+            groupedByIndicator.get(name).push(item);
+          });
+
+          const sortedIndicatorNames = Array.from(groupedByIndicator.keys()).sort();
+          sortedIndicatorNames.forEach((indicatorName) => {
+            const items = groupedByIndicator.get(indicatorName);
+            items.forEach((item, idx) => {
+              const facilityName = idx < facilityCount ? allFacilityNames[idx] : `Facility ${idx + 1}`;
+              const dataRow = {
+                col0: indicatorName,
+                col1: facilityName,
+              };
+
+              item.Values.forEach((val, valIdx) => {
+                const value = val.Value || '0';
+                dataRow[`col${valIdx + 2}`] = value === '' ? '0' : value;
+              });
+
+              csvData.push(dataRow);
+            });
+          });
+        });
+      } else {
+        // ALL FACILITIES ONLY (no individual facilities) - Table format with Indicator column only
+        csvData.push({ col0: 'Facility: All Facilities' });
+        csvData.push({ col0: '' });
+
+        sortedYears.forEach((year) => {
+          const yearData = dataByYear.get(year);
+          const labels = yearData[0].Labels.map((l) => l.Label);
+
           const headerRow = { col0: 'Indicator' };
           labels.forEach((label, idx) => {
-            // Prepend with single quote to force Excel to treat as text
             headerRow[`col${idx + 1}`] = `'${label}`;
           });
           csvData.push(headerRow);
-          boldRows.push(csvData.length - 1); // Mark header row as bold
+          boldRows.push(csvData.length - 1);
 
-          // Sort indicators and create rows
           const sortedIndicators = yearData
             .map((item) => ({
               name: this.getIndicatorDescriptionFromResponse(item) || '',
@@ -765,8 +814,10 @@ export class ActionsGraphComponent implements OnChanges {
     const isSingleFacility = this.facilities?.length === 1 && !this.shouldAggregate;
     const isAllFacilities = this.shouldAggregate || this.facilities?.length === 0;
 
-    // CASE 1: Single indicator + All facilities
-    if (isSingleIndicator && isAllFacilities) {
+    const hasBothAllAndIndividualFacilities = this.shouldAggregate && this.facilities?.length > 0;
+
+    // CASE 1: Single indicator + All facilities (only when no individual facilities also selected)
+    if (isSingleIndicator && isAllFacilities && !hasBothAllAndIndividualFacilities) {
       const firstIndicator = this.rawIndicatorData[0];
       const indicatorName = this.getIndicatorDescriptionFromResponse(firstIndicator) || 'Graph Data';
 
@@ -837,8 +888,8 @@ export class ActionsGraphComponent implements OnChanges {
         });
       });
     }
-    // CASE 2: Multiple indicators + All facilities (Screenshot 2 format)
-    else if (!isSingleIndicator && isAllFacilities) {
+    // CASE 2: Multiple indicators + All facilities only (no individual facilities)
+    else if (!isSingleIndicator && isAllFacilities && !hasBothAllAndIndividualFacilities) {
       textContent += this.centerString('Graph Data', 120) + '\n';
       textContent += `Facility: All Facilities\n\n`;
 
@@ -1272,7 +1323,100 @@ export class ActionsGraphComponent implements OnChanges {
         });
       });
     }
-    // CASE 6: Single indicator + Single facility
+    // CASE 6: All Facilities + Individual Facilities selected (Indicator | Facility table format)
+    else if (hasBothAllAndIndividualFacilities) {
+      textContent += this.centerString('Graph Data', 120) + '\n\n';
+
+      const allFacilityNames = ['All Facilities', ...this.facilities.map(f => f.Name)];
+      const facilityCount = allFacilityNames.length;
+
+      // Get all labels from first item
+      const firstItem = this.rawIndicatorData[0];
+      const allLabels: string[] = [];
+      if (firstItem && firstItem.Labels) {
+        firstItem.Labels.forEach(l => allLabels.push(l.Label));
+      }
+
+      // Calculate column widths
+      const maxIndicatorNameLength = Math.max(...this.rawIndicatorData.map(item =>
+        (this.getIndicatorDescriptionFromResponse(item) || '').length
+      ));
+      const maxIndicatorWidth = Math.max(30, Math.min(50, maxIndicatorNameLength + 2));
+      const maxFacilityNameLength = Math.max(...allFacilityNames.map(n => n.length));
+      const maxFacilityWidth = Math.max(25, Math.min(50, maxFacilityNameLength + 2));
+      const maxLineWidth = 160;
+      const baseWidth = maxIndicatorWidth + maxFacilityWidth;
+      const availableWidth = maxLineWidth - baseWidth;
+
+      // Split labels into chunks
+      const labelChunks: Array<{ labels: string[]; startIndex: number }> = [];
+      let currentChunk: string[] = [];
+      let currentWidth = 0;
+      let startIndex = 0;
+
+      allLabels.forEach((label, index) => {
+        const labelWidth = Math.max(9, label.length + 1);
+
+        if (currentWidth + labelWidth > availableWidth && currentChunk.length > 0) {
+          labelChunks.push({ labels: currentChunk, startIndex });
+          currentChunk = [label];
+          currentWidth = labelWidth;
+          startIndex = index;
+        } else {
+          currentChunk.push(label);
+          currentWidth += labelWidth;
+        }
+      });
+
+      if (currentChunk.length > 0) {
+        labelChunks.push({ labels: currentChunk, startIndex });
+      }
+
+      // Group items by indicator name
+      const groupedByIndicator = new Map<string, typeof this.rawIndicatorData>();
+      this.rawIndicatorData.forEach((item) => {
+        const name = this.getIndicatorDescriptionFromResponse(item) || '';
+        if (!groupedByIndicator.has(name)) {
+          groupedByIndicator.set(name, []);
+        }
+        groupedByIndicator.get(name).push(item);
+      });
+
+      const sortedIndicatorNames = Array.from(groupedByIndicator.keys()).sort();
+
+      // Output each table chunk
+      labelChunks.forEach((chunk, chunkIndex) => {
+        if (chunkIndex > 0) textContent += '\n';
+
+        // Header row
+        let headerRow = this.padString('Indicator', maxIndicatorWidth) +
+                       this.padString('Facility', maxFacilityWidth);
+        chunk.labels.forEach(label => {
+          const labelWidth = Math.max(9, label.length + 1);
+          headerRow += this.centerString(label, labelWidth);
+        });
+        textContent += headerRow + '\n';
+
+        // Data rows
+        sortedIndicatorNames.forEach((indicatorName) => {
+          const items = groupedByIndicator.get(indicatorName);
+          items.forEach((item, idx) => {
+            const facilityName = idx < facilityCount ? allFacilityNames[idx] : `Facility ${idx + 1}`;
+            let dataRow = this.padString(indicatorName, maxIndicatorWidth) +
+                         this.padString(facilityName, maxFacilityWidth);
+
+            for (let i = 0; i < chunk.labels.length; i++) {
+              const valueIndex = chunk.startIndex + i;
+              const value = item.Values[valueIndex]?.Value || '0';
+              const labelWidth = Math.max(9, chunk.labels[i].length + 1);
+              dataRow += this.centerString(value, labelWidth);
+            }
+            textContent += dataRow + '\n';
+          });
+        });
+      });
+    }
+    // CASE 7: Single indicator + Single facility
     else if (isSingleIndicator && isSingleFacility) {
       const firstIndicator = this.rawIndicatorData[0];
       const indicatorName = this.getIndicatorDescriptionFromResponse(firstIndicator) || 'Graph Data';
