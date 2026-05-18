@@ -244,7 +244,7 @@
                   (onDrawn)="onChartDrawn()"
                   (onPointClick)="onPointClick($event)"
                   (onSeriesClick)="onSeriesClick($event)"
-                  (onLegendClick)="onLegendClick()"
+                  (onLegendClick)="onLegendClick($event)"
                   class="responsive-chart px-2"
                 >
                   <dxo-loading-indicator [enabled]="false"></dxo-loading-indicator>
@@ -381,7 +381,7 @@
                   #dxChartComponent
                   (onDrawn)="onChartDrawn()"
                   (onPointClick)="onPointClick($event)"
-                  (onLegendClick)="onLegendClick()"
+                  (onLegendClick)="onLegendClick($event)"
                 >
                   @if (hasMixedFacilityData) {
                   <!-- Mixed mode: both aggregated "All Facilities" AND specific facilities -->
@@ -450,7 +450,7 @@
                   #dxChartComponent
                   (onDrawn)="onChartDrawn()"
                   (onPointClick)="onPointClick($event)"
-                  (onLegendClick)="onLegendClick()"
+                  (onLegendClick)="onLegendClick($event)"
                 >
                   <dxo-loading-indicator [enabled]="false"></dxo-loading-indicator>
                   @if (shouldAggregate || hasMixedFacilityData) {

@@ -32,7 +32,7 @@ import { CoreService } from 'src/cm-services/public-api';
 import { AccessLogService, AuthenticationService, LockingService, PatientService } from 'src/cm-services/public-api';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DxChartComponent, DxChartModule, DxPieChartModule, DxPolarChartModule } from 'devextreme-angular';
-import { PointClickEvent, SeriesClickEvent } from 'devextreme/viz/chart';
+import { PointClickEvent, SeriesClickEvent, LegendClickEvent } from 'devextreme/viz/chart';
 import { FormsModule, ReactiveFormsModule, UntypedFormBuilder } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -955,10 +955,26 @@ export class DisplayGraphComponent
 
   /**
    * Handle legend click events to prevent navigation to drill-down page.
-   * Legend clicks should only toggle series visibility.
+   * This handler toggles series visibility and sets a flag to prevent drill-down navigation.
    */
-  onLegendClick(): void {
+  onLegendClick(e: LegendClickEvent): void {
+    // Set flag to prevent subsequent onSeriesClick from navigating
     this.legendClickHandled = true;
+
+    // Manually toggle the series visibility since we're handling the event
+    const target = e.target;
+    if (target) {
+      if (target.isVisible()) {
+        target.hide();
+      } else {
+        target.show();
+      }
+    }
+
+    // Reset flag after a short delay (onSeriesClick should fire before this)
+    setTimeout(() => {
+      this.legendClickHandled = false;
+    }, 100);
   }
 
   /**
