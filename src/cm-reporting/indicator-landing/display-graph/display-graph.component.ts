@@ -962,14 +962,7 @@ export class DisplayGraphComponent
     this.legendClickHandled = true;
 
     // Manually toggle the series visibility since we're handling the event
-    const target = e.target;
-    if (target) {
-      if (target.isVisible()) {
-        target.hide();
-      } else {
-        target.show();
-      }
-    }
+    e.target?.isVisible() ? e.target.hide() : e.target?.show();
 
     // Reset flag after a short delay (onSeriesClick should fire before this)
     setTimeout(() => {
