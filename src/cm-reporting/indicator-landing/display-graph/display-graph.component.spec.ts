@@ -1238,6 +1238,55 @@ describe('DisplayGraphComponent', () => {
         component.onSeriesClick(mockEvent);
         expect(mockToastService.genericToast).toHaveBeenCalled();
       });
+
+      it('should skip navigation when legendClickHandled is true', () => {
+        component['pointClickHandled'] = false;
+        component['legendClickHandled'] = true;
+
+        const mockEvent = {
+          target: {
+            getAllPoints: () => [{ originalValue: 10 }],
+          },
+        } as any;
+
+        component.onSeriesClick(mockEvent);
+        expect(component['legendClickHandled']).toBe(false);
+        expect(mockRouter.navigate).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('onLegendClick', () => {
+      it('should set legendClickHandled to true', () => {
+        component['legendClickHandled'] = false;
+
+        component.onLegendClick();
+
+        expect(component['legendClickHandled']).toBe(true);
+      });
+
+      it('should be defined', () => {
+        expect(component.onLegendClick).toBeDefined();
+      });
+
+      it('should prevent navigation to drill-down when legend is clicked', () => {
+        // Simulate legend click
+        component.onLegendClick();
+        expect(component['legendClickHandled']).toBe(true);
+
+        // Simulate subsequent series click (which fires after legend click)
+        const mockEvent = {
+          target: {
+            getAllPoints: () => [{ originalValue: 10 }],
+          },
+        } as any;
+
+        component.onSeriesClick(mockEvent);
+
+        // Should not navigate because legendClickHandled was set
+        expect(mockRouter.navigate).not.toHaveBeenCalled();
+        // Flag should be reset
+        expect(component['legendClickHandled']).toBe(false);
+      });
     });
 
     describe('onChartDrawn', () => {

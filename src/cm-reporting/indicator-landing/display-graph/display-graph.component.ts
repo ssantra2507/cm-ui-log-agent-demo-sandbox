@@ -175,6 +175,7 @@ export class DisplayGraphComponent
     overlappingBehavior: 'hide',
   };
   private pointClickHandled = false;
+  private legendClickHandled = false;
   // Argument axis (X-axis) properties for template binding
   protected argumentAxisLabelRotationAngle = 0;
   protected argumentAxisLabelDisplayMode: 'rotate' | 'stagger' | 'standard' = 'stagger';
@@ -933,6 +934,12 @@ export class DisplayGraphComponent
       return;
     }
 
+    // Check if click originated from legend - if so, don't navigate to drill down
+    if (this.legendClickHandled) {
+      this.legendClickHandled = false;
+      return;
+    }
+
     // For area-type charts (area, stackedArea, stepArea), onPointClick doesn't fire
     // when clicking the filled region. Grab the first point for its name, data and value.
     const series = e.target;
@@ -944,6 +951,14 @@ export class DisplayGraphComponent
     }
 
     this.drillDownFromPoint(point);
+  }
+
+  /**
+   * Handle legend click events to prevent navigation to drill-down page.
+   * Legend clicks should only toggle series visibility.
+   */
+  onLegendClick(): void {
+    this.legendClickHandled = true;
   }
 
   /**
