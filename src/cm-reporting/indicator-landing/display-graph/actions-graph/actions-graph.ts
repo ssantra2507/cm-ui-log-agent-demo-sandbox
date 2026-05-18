@@ -180,15 +180,8 @@ export class ActionsGraphComponent implements OnChanges {
         csvData.push(headerRow);
         boldRows.push(csvData.length - 1); // Mark header row as bold
 
-        // Sort providers alphabetically by Facility.Name
-        const sortedData = [...this.rawIndicatorData].sort((a, b) => {
-          const nameA = a.Facility?.Name || '';
-          const nameB = b.Facility?.Name || '';
-          return nameA.localeCompare(nameB);
-        });
-
         // Data rows: Provider Name | value1 | value2 | ...
-        sortedData.forEach((indicatorData) => {
+        this.rawIndicatorData.forEach((indicatorData) => {
           let providerName = indicatorData.Facility?.Name || '';
           // Remove suffix like (1), (2), etc. from provider name
           providerName = providerName.replace(/\s*\(\d+\)$/, '');
@@ -218,15 +211,8 @@ export class ActionsGraphComponent implements OnChanges {
         csvData.push(headerRow);
         boldRows.push(csvData.length - 1); // Mark header row as bold
 
-        // Sort crosstab values alphabetically by Facility.Name
-        const sortedData = [...this.rawIndicatorData].sort((a, b) => {
-          const nameA = a.Facility?.Name || '';
-          const nameB = b.Facility?.Name || '';
-          return nameA.localeCompare(nameB);
-        });
-
         // Data rows: Crosstab Value Name | value1 | value2 | ...
-        sortedData.forEach((indicatorData) => {
+        this.rawIndicatorData.forEach((indicatorData) => {
           let crosstabValue = indicatorData.Facility?.Name || '';
           // Remove suffix like (1), (2), etc. from crosstab value
           crosstabValue = crosstabValue.replace(/\s*\(\d+\)$/, '');
@@ -640,13 +626,6 @@ export class ActionsGraphComponent implements OnChanges {
           labelChunks.push({ labels: currentChunk, startIndex });
         }
 
-        // Sort providers alphabetically
-        const sortedData = [...this.rawIndicatorData].sort((a, b) => {
-          const nameA = a.Facility?.Name || '';
-          const nameB = b.Facility?.Name || '';
-          return nameA.localeCompare(nameB);
-        });
-
         // Output each table chunk
         labelChunks.forEach((chunk, chunkIndex) => {
           if (chunkIndex > 0) textContent += '\n';
@@ -660,7 +639,7 @@ export class ActionsGraphComponent implements OnChanges {
           textContent += headerRow + '\n';
 
           // Data rows: Provider Name | value1 | value2 | ...
-          sortedData.forEach((item) => {
+          this.rawIndicatorData.forEach((item) => {
             let providerName = item.Facility?.Name || '';
             // Remove suffix like (1), (2), etc. from provider name
             providerName = providerName.replace(/\s*\(\d+\)$/, '');
@@ -720,13 +699,6 @@ export class ActionsGraphComponent implements OnChanges {
           labelChunks.push({ labels: currentChunk, startIndex });
         }
 
-        // Sort crosstab values alphabetically
-        const sortedData = [...this.rawIndicatorData].sort((a, b) => {
-          const nameA = a.Facility?.Name || '';
-          const nameB = b.Facility?.Name || '';
-          return nameA.localeCompare(nameB);
-        });
-
         // Output each table chunk
         labelChunks.forEach((chunk, chunkIndex) => {
           if (chunkIndex > 0) textContent += '\n';
@@ -740,7 +712,7 @@ export class ActionsGraphComponent implements OnChanges {
           textContent += headerRow + '\n';
 
           // Data rows: Crosstab Value Name | value1 | value2 | ...
-          sortedData.forEach((item) => {
+          this.rawIndicatorData.forEach((item) => {
             let crosstabValue = item.Facility?.Name || '';
             // Remove suffix like (1), (2), etc. from crosstab value
             crosstabValue = crosstabValue.replace(/\s*\(\d+\)$/, '');

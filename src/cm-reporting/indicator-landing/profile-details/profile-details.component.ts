@@ -15,9 +15,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { forkJoin } from 'rxjs';
+import { formatDate } from '@angular/common';
+import { EMPTY, forkJoin, map, Observable, of, switchMap, take } from 'rxjs';
 import {
   ConfidentialityStatement,
+  DashboardService as DashboardServiceAPI,
+  DVNavNode,
   IndicatorProfiles,
   IndicatorProfileService,
   MidasFunctions,
@@ -41,10 +44,17 @@ import {
   AccessLogService,
   AuthenticationService,
   CoreService,
+  HomeService,
   LockingService,
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -132,6 +142,8 @@ export class ProfileDetailsComponent
   private currentTs: string;
   private indicatorService = inject(IndicatorProfileService);
   private dashboardService = inject(DashboardService);
+  private dashboardServiceApi = inject(DashboardServiceAPI);
+  private homeService = inject(HomeService);
 
   private menuOpen = false;
   private readonly spinnerOpts = { color: 'var(--alloy-alias-color-graphic-brand)' };
@@ -953,6 +965,28 @@ export class ProfileDetailsComponent
   private openIndicatorDetails(row: ProfileTableRow): void {
     if (!row.indicatorOID) return;
 
+    this.subSink.sink = this.dashboardServiceApi.getIndicatorGraph(row.indicatorOID, 'body', true).subscribe({
+      next: (response: unknown) => {
+        const indicatorDef = response as { SystemIndicator?: boolean; Code?: string; TypeOfRule?: string };
+
+        if (indicatorDef?.SystemIndicator) {
+          this.handleSystemIndicator(indicatorDef.Code || row.indicatorCode || '');
+        } else {
+          // Rate/Worklist non-system indicators cannot show details (legacy: silently returns)
+          const typeOfRule = (indicatorDef?.TypeOfRule || '').toLowerCase();
+          if (typeOfRule === 'rate' || typeOfRule === 'worklist') {
+            return;
+          }
+          this.showIndicatorDetailsModal(row);
+        }
+      },
+      error: () => {
+        this.showIndicatorDetailsModal(row);
+      },
+    });
+  }
+
+  private showIndicatorDetailsModal(row: ProfileTableRow): void {
     const modalOptions = Utilities.getModalOptions<IndicatordetailsComponent>(
       {
         indicatorName: row.indicator,
@@ -963,6 +997,173 @@ export class ProfileDetailsComponent
       false
     );
     this.modalService.show(IndicatordetailsComponent, modalOptions);
+  }
+
+  private handleSystemIndicator(indicatorCode: string): void {
+    const user = this.authenticationService.getUser();
+    const dvrLevel = (user?.AuthFunctionsObj as Record<string, number>)?.DVR ?? -1;
+    const hasDVR = dvrLevel >= 0 && dvrLevel <= 2;
+
+    if (hasDVR) {
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'System Indicator',
+          message:
+            'This is a system defined measure. The definition can only be viewed from the Clients Only Web Site.\n\n' +
+            'Do you wish to go to the Clients Only Web Site?',
+          iconDisplay: false,
+          responseButtons: [
+            { text: 'Yes', value: 'yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+            { text: 'No', value: 'no', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          ],
+        },
+        'message-dialog'
+      );
+      const modalRef = this.modalService.show(MessageComponent, modalOptions);
+
+      this.subSink.sink = this.modalService.onHidden.pipe(take(1)).subscribe(() => {
+        if (modalRef.content.formsaved && modalRef.content.value === 'yes') {
+          this.openClientsOnlyWebsite(indicatorCode);
+        }
+      });
+    } else {
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'System Indicator',
+          message:
+            'This is a system defined measure. The definition can only be viewed from the Clients Only Web Site.\n\n' +
+            'You do not have security to view the Clients Only Web Site.',
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'OK', value: 'ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          ],
+        },
+        'message-dialog'
+      );
+      this.modalService.show(MessageComponent, modalOptions);
+    }
+  }
+
+  private openClientsOnlyWebsite(indicatorCode: string): void {
+    const user = this.authenticationService.getUser();
+    if (!user) return;
+
+    // Legacy: find indicator in ^DVTREE to get DocumentName and parent rate code
+    this.subSink.sink = this.dvNavNodeFind(indicatorCode)
+      .pipe(
+        switchMap((navResult) => {
+          if (!navResult?.documentName) {
+            this.showHelpNotFoundMessage();
+            return EMPTY;
+          }
+          return this.buildWebUrl(navResult.documentName, navResult.indicatorCode, user);
+        })
+      )
+      .subscribe({
+        next: (url) => {
+          if (url) {
+            window.open(url, '_blank');
+          }
+        },
+        error: () => {
+          this.showHelpNotFoundMessage();
+        },
+      });
+  }
+
+  private buildWebUrl(
+    documentName: string,
+    dest: string,
+    user: { Code?: string; Preferences?: { ClientsOnlyUsername?: string } }
+  ): Observable<string> {
+    const today = formatDate(new Date(), 'MM/dd/yyyy', 'en');
+    const resolvedDest = this.resolveCMECode(dest);
+    const cowUsername = user?.Preferences?.ClientsOnlyUsername || '';
+
+    return this.coreService.getSiteParameter('DV-WEB SERVER NAME').pipe(
+      switchMap((dvServer) => {
+        if (!dvServer) {
+          this.toastService.genericToast('Configuration', 'No DataVision web server name has been defined.', 'warning');
+          return EMPTY;
+        }
+        return forkJoin({
+          systemInfo: this.homeService.getSystemInfo(),
+          token: this.authenticationService.encryptString(today),
+        }).pipe(map((result) => ({ ...result, dvServer })));
+      }),
+      map(({ dvServer, systemInfo, token }) => {
+        const cleanToken = token.replace(/[+&]/g, '');
+        return (
+          `${dvServer}?Site=Document` +
+          `&file=${documentName}` +
+          `&Option=Doc` +
+          `&Dest=${resolvedDest}` +
+          `&Mid=${user.Code || ''}` +
+          `&Wid=${cowUsername || ''}` +
+          `&Token=${cleanToken}` +
+          `&SiteCode=${systemInfo?.SiteCode || ''}` +
+          `&NS=${systemInfo?.Namespace || ''}` +
+          `&Machine=${window.location.hostname || ''}`
+        );
+      })
+    );
+  }
+
+  private dvNavNodeFind(indicatorCode: string): Observable<{ documentName: string; indicatorCode: string } | null> {
+    // Step 1: Find the key for the indicator code in ^DVTREE
+    return (this.indicatorService.dVNavNodeFind('N', indicatorCode) as Observable<string>).pipe(
+      switchMap((sKey: string) => {
+        // Legacy: If sKey = String.Empty → "Help information not found"
+        if (!sKey) {
+          return of<{ documentName: string; indicatorCode: string } | null>(null);
+        }
+        // Legacy: If Len(sKey) <= 4 → "Help information not found"
+        if (sKey.length <= 4) {
+          return of<{ documentName: string; indicatorCode: string } | null>(null);
+        }
+        // Remove last 4 chars to get parent rate key
+        const sRateKey = sKey.substring(0, sKey.length - 4);
+        // Extract node index from positions (length-4, length-2), subtract 1 for zero-based
+        const sRateNode = sKey.substring(sKey.length - 4, sKey.length - 2);
+        const nRateNode = parseInt(sRateNode, 10) - 1;
+
+        if (isNaN(nRateNode) || nRateNode < 0) {
+          return of<{ documentName: string; indicatorCode: string } | null>(null);
+        }
+
+        // Step 2: Get the node using "N" + sRateKey
+        return (this.indicatorService.dVNavNodeGet('N' + sRateKey) as Observable<DVNavNode>).pipe(
+          map((objNAV: DVNavNode) => {
+            if (!objNAV?.Nodes?.length || nRateNode >= objNAV.Nodes.length) return null;
+            const objNode = objNAV.Nodes[nRateNode];
+            if (!objNode?.DocumentName) return null;
+            return { documentName: objNode.DocumentName, indicatorCode: objNode.Indicator?.Code || '' };
+          })
+        );
+      })
+    );
+  }
+
+  private showHelpNotFoundMessage(): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Midas',
+        message: 'Help information for this definition was not found.',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'OK', value: 'ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+    this.modalService.show(MessageComponent, modalOptions);
+  }
+
+  private resolveCMECode(code: string): string {
+    if (!code?.startsWith('CME')) return code;
+    const suffix = code.slice(-1);
+    const cmeMap: Record<string, string> = { F: 'CME:FREQ', A: 'CME:ALOS', H: 'CME:HOME', R: 'CME:READ', L: 'CME:LOS' };
+    return cmeMap[suffix] || code;
   }
 
   private viewGraphForIndicator(row: ProfileTableRow): void {
@@ -1100,7 +1301,15 @@ export class ProfileDetailsComponent
       });
 
     const text = [header, ...dataRows].join('\n');
-    navigator.clipboard.writeText(text);
+    navigator.clipboard.writeText(text).then(
+      () => {
+        this.toastService.genericToast('Data copied as text', 'You can now paste it anywhere you need.', 'success');
+      },
+      (err) => {
+        console.error('Failed to copy data:', err);
+        this.toastService.genericToast('Failed to copy data as text', 'Please try again.', 'error');
+      }
+    );
   }
 
   closeForm(): void {

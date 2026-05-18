@@ -131,10 +131,12 @@ describe('IndicatorDrilldownComponent', () => {
       getFunctionFromFunctionCode: jasmine.createSpy('getFunctionFromFunctionCode').and.returnValue({
         FunctionCode: MidasFunctions.CI,
         FeatureLevel: 'ENC',
+        GlobalReference: ['MIDCM'],
       }),
       editFunctions: [MidasFunctions.CME, MidasFunctions.DC],
     },
     hasFunctionOrWorklistFunctionSecurity: jasmine.createSpy('hasFunctionOrWorklistFunctionSecurity').and.returnValue(true),
+    isFunctionSupported: jasmine.createSpy('isFunctionSupported').and.returnValue(true),
     getUser: jasmine.createSpy('getUser').and.returnValue({ OID: 999, Name: 'Test User' }),
   };
 
@@ -619,6 +621,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     beforeEach(() => {
       toastNotificationServiceMock.genericToast.calls.reset();
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true);
     });
 
     it('should show warning when module config is null', () => {
@@ -630,6 +633,7 @@ describe('IndicatorDrilldownComponent', () => {
       const moduleConfig = {
         FunctionCode: MidasFunctions.CI,
         FeatureLevel: 'EPI',
+        GlobalReference: ['MIDCM'],
       };
       spyOn<any>(component, 'handleEpisodeSelection');
       (component as any).checkAndNavigate(cmFunction, moduleConfig, 456, 123);
@@ -644,6 +648,7 @@ describe('IndicatorDrilldownComponent', () => {
       const moduleConfig = {
         FunctionCode: MidasFunctions.DC,
         FeatureLevel: 'ENC',
+        GlobalReference: ['MIDUR'],
       };
       spyOn<any>(component, 'checkDischargeOutpatient');
       (component as any).checkAndNavigate(dcFunction, moduleConfig, 456, 123);
@@ -654,6 +659,7 @@ describe('IndicatorDrilldownComponent', () => {
       const moduleConfig = {
         FunctionCode: MidasFunctions.CI,
         FeatureLevel: 'ENC',
+        GlobalReference: ['MIDCM'],
       };
       (component as any).navigation = {
         navigate: jasmine.createSpy('navigate'),
@@ -937,6 +943,7 @@ describe('IndicatorDrilldownComponent', () => {
       authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
         FunctionCode: MidasFunctions.CI,
         FeatureLevel: 'ENC',
+        GlobalReference: ['MIDCM'],
       });
       authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
       authenticationServiceMock.cmFunctions.editFunctions = [MidasFunctions.CME];
@@ -979,6 +986,45 @@ describe('IndicatorDrilldownComponent', () => {
       fixture.detectChanges();
       const cached = (component as any).availableModulesCache();
       expect(cached.length).toBe(0);
+    });
+  });
+
+  describe('hasConfiguredModules computed signal', () => {
+    it('should return false when modules are still loading', () => {
+      component.isLoadingModules.set(true);
+      component.allowedModules.set('CI');
+      fixture.detectChanges();
+      expect(component.hasConfiguredModules()).toBe(false);
+    });
+
+    it('should return false when allowedModules is empty', () => {
+      component.isLoadingModules.set(false);
+      component.allowedModules.set('');
+      fixture.detectChanges();
+      expect(component.hasConfiguredModules()).toBe(false);
+    });
+
+    it('should return false when allowedModules is whitespace only', () => {
+      component.isLoadingModules.set(false);
+      component.allowedModules.set('   ');
+      fixture.detectChanges();
+      expect(component.hasConfiguredModules()).toBe(false);
+    });
+
+    it('should return true when modules finished loading and allowedModules is set', () => {
+      component.isLoadingModules.set(false);
+      component.allowedModules.set('CI');
+      fixture.detectChanges();
+      expect(component.hasConfiguredModules()).toBe(true);
+    });
+
+    it('should return true even if module is not in availableModulesCache', () => {
+      component.isLoadingModules.set(false);
+      component.allowedModules.set('INVALID');
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue(null);
+      fixture.detectChanges();
+      expect(component.hasConfiguredModules()).toBe(true);
+      expect((component as any).availableModulesCache().length).toBe(0);
     });
   });
 
@@ -1505,6 +1551,7 @@ describe('IndicatorDrilldownComponent', () => {
 
   describe('copyEncountersAsText', () => {
     beforeEach(() => {
+      toastNotificationServiceMock.genericToast.calls.reset();
       component.encounterItems.set(mockEncounterItems.EncounterItems);
       component.encounterLabels.set(mockEncounterItems.Labels);
       component.summary.set({
@@ -1556,21 +1603,29 @@ describe('IndicatorDrilldownComponent', () => {
       expect(lines[summaryEndIndex + 1]).toBe('');
     });
 
-    it('should log success message when copy succeeds', (done) => {
-      spyOn(console, 'log');
+    it('should show success toast when copy succeeds', (done) => {
       (component as any).copyEncountersAsText();
       setTimeout(() => {
-        expect(console.log).toHaveBeenCalledWith('Encounters copied to clipboard');
+        expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+          'Data copied as text',
+          'You can now paste it anywhere you need.',
+          'success'
+        );
         done();
       }, 0);
     });
 
-    it('should log error when copy fails', (done) => {
+    it('should show error toast and log error when copy fails', (done) => {
       spyOn(console, 'error');
       (navigator.clipboard.writeText as jasmine.Spy).and.returnValue(Promise.reject('Copy failed'));
       (component as any).copyEncountersAsText();
       setTimeout(() => {
-        expect(console.error).toHaveBeenCalledWith('Failed to copy encounters:', 'Copy failed');
+        expect(console.error).toHaveBeenCalledWith('Failed to copy data:', 'Copy failed');
+        expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+          'Failed to copy data as text',
+          'Please try again.',
+          'error'
+        );
         done();
       }, 0);
     });
@@ -1578,6 +1633,7 @@ describe('IndicatorDrilldownComponent', () => {
 
   describe('copyNonPatientsAsText', () => {
     beforeEach(() => {
+      toastNotificationServiceMock.genericToast.calls.reset();
       component.nonPatients.set([
         { NonPatientID: 'NP-001', Name: 'Test Name', EventDate: '01/2024', DateOfBirth: '01/1990', Age: '34', Sex: 'M', HomePhone: '555-1234' },
       ]);
@@ -1621,21 +1677,29 @@ describe('IndicatorDrilldownComponent', () => {
       expect(copiedText).toContain('NP-001\tTest Name\t01/2024\t01/1990\t34\tM\t555-1234');
     });
 
-    it('should log success message when copy succeeds', (done) => {
-      spyOn(console, 'log');
+    it('should show success toast when copy succeeds', (done) => {
       (component as any).copyNonPatientsAsText();
       setTimeout(() => {
-        expect(console.log).toHaveBeenCalledWith('Non-patients copied to clipboard');
+        expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+          'Data copied as text',
+          'You can now paste it anywhere you need.',
+          'success'
+        );
         done();
       }, 0);
     });
 
-    it('should log error when copy fails', (done) => {
+    it('should show error toast and log error when copy fails', (done) => {
       spyOn(console, 'error');
       (navigator.clipboard.writeText as jasmine.Spy).and.returnValue(Promise.reject('Copy failed'));
       (component as any).copyNonPatientsAsText();
       setTimeout(() => {
-        expect(console.error).toHaveBeenCalledWith('Failed to copy non-patients:', 'Copy failed');
+        expect(console.error).toHaveBeenCalledWith('Failed to copy data:', 'Copy failed');
+        expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+          'Failed to copy data as text',
+          'Please try again.',
+          'error'
+        );
         done();
       }, 0);
     });
@@ -1685,6 +1749,7 @@ describe('IndicatorDrilldownComponent', () => {
     };
 
     beforeEach(() => {
+      toastNotificationServiceMock.genericToast.calls.reset();
       component.allowedModules.set('CI');
       authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
         FunctionCode: MidasFunctions.CI,
@@ -1692,7 +1757,9 @@ describe('IndicatorDrilldownComponent', () => {
       authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
         FunctionCode: MidasFunctions.CI,
         FeatureLevel: 'ENC',
+        GlobalReference: ['MIDCM'],
       });
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
     });
 
     it('should open module with first available module', () => {
@@ -1703,6 +1770,27 @@ describe('IndicatorDrilldownComponent', () => {
         jasmine.objectContaining({ FunctionCode: MidasFunctions.CI }),
         encounter
       );
+    });
+
+    it('should show warning when no module is available in cache for encounter', () => {
+      component.allowedModules.set('');
+      fixture.detectChanges();
+      (component as any).onOpenEncounter(encounter);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Cannot Open. Only available on desktop app.', '', 'warning');
+    });
+
+    it('should show warning when module has no security for encounter', () => {
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      fixture.detectChanges();
+      (component as any).onOpenEncounter(encounter);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Cannot Open. Only available on desktop app.', '', 'warning');
+    });
+
+    it('should show warning when module config is null for encounter', () => {
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue(null);
+      fixture.detectChanges();
+      (component as any).onOpenEncounter(encounter);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Cannot Open. Only available on desktop app.', '', 'warning');
     });
   });
 
@@ -1719,6 +1807,7 @@ describe('IndicatorDrilldownComponent', () => {
     };
 
     beforeEach(() => {
+      toastNotificationServiceMock.genericToast.calls.reset();
       component.allowedModules.set('CI');
       authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
         FunctionCode: MidasFunctions.CI,
@@ -1727,8 +1816,10 @@ describe('IndicatorDrilldownComponent', () => {
       authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
         FunctionCode: MidasFunctions.CI,
         FeatureLevel: 'EPI',
+        GlobalReference: ['MIDCM'],
       });
       authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true);
       fixture.detectChanges();
     });
 
@@ -1744,11 +1835,11 @@ describe('IndicatorDrilldownComponent', () => {
       );
     });
 
-    it('should show warning when no module is configured', () => {
+    it('should show warning when no module is available in cache', () => {
       component.allowedModules.set('');
       fixture.detectChanges();
       (component as any).onOpenNonPatient(nonPatient);
-      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('No module configured', '', 'warning');
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Cannot Open. Only available on desktop app.', '', 'warning');
     });
 
     it('should handle missing ModuleLFN', () => {
@@ -1762,6 +1853,40 @@ describe('IndicatorDrilldownComponent', () => {
         0,
         'Test Name'
       );
+    });
+
+    it('should show warning when module has no security for non-patient', () => {
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      fixture.detectChanges();
+      (component as any).onOpenNonPatient(nonPatient);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Cannot Open. Only available on desktop app.', '', 'warning');
+    });
+
+    it('should show warning when module config is null for non-patient', () => {
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue(null);
+      fixture.detectChanges();
+      (component as any).onOpenNonPatient(nonPatient);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Cannot Open. Only available on desktop app.', '', 'warning');
+    });
+  });
+
+  describe('getTruncateLimit', () => {
+    it('should return 18 for MRN column', () => {
+      expect(component.getTruncateLimit('MRN')).toBe(18);
+    });
+
+    it('should return 18 for Name column', () => {
+      expect(component.getTruncateLimit('Name')).toBe(18);
+    });
+
+    it('should return 25 for Facility column', () => {
+      expect(component.getTruncateLimit('Facility')).toBe(25);
+    });
+
+    it('should return 0 for columns not in truncateColumns', () => {
+      expect(component.getTruncateLimit('Acct No.')).toBe(0);
+      expect(component.getTruncateLimit('Type')).toBe(0);
+      expect(component.getTruncateLimit('Enc Start')).toBe(0);
     });
   });
 });

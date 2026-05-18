@@ -23,11 +23,13 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import {
   CoreService as ApiCoreService,
+  DashboardService as DashboardServiceAPI,
   DocumentListService,
   IndicatorProfileService,
   SmarTrackCompileProfileType,
 } from 'projects/cm-midas-api';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { HomeService } from 'src/cm-services/public-api';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ProfileTableRow } from 'src/cm-model/indicator';
@@ -45,6 +47,10 @@ describe('ProfileDetailsComponent', () => {
   let patientServiceMock: any;
   let modalServiceMock: any;
   let dashboardServiceMock: any;
+  let dashboardServiceApiMock: any;
+  let homeServiceMock: any;
+  let authenticationServiceMock: any;
+  let coreServiceMock: any;
   let activatedRouteMock: any;
 
   beforeEach(() => {
@@ -161,10 +167,36 @@ describe('ProfileDetailsComponent', () => {
       confidentialityStatementGet: jasmine.createSpy('confidentialityStatementGet').and.returnValue(
         of({ Facilities: [{ ConfidentialityStatement: 'Test Statement' }] })
       ),
+      dVNavNodeFind: jasmine.createSpy('dVNavNodeFind').and.returnValue(of('N1234560100')),
+      dVNavNodeGet: jasmine.createSpy('dVNavNodeGet').and.returnValue(
+        of({ Nodes: [{ DocumentName: 'TestDoc.htm', Indicator: { Code: 'IND1' } }] })
+      ),
     };
 
     dashboardServiceMock = {
       graphPayload$: new Subject(),
+    };
+
+    dashboardServiceApiMock = {
+      getIndicatorGraph: jasmine.createSpy('getIndicatorGraph').and.returnValue(of({ SystemIndicator: false, Code: 'IND1' })),
+    };
+
+    homeServiceMock = {
+      getSystemInfo: jasmine.createSpy('getSystemInfo').and.returnValue(of({ SiteCode: 'SITE1', Namespace: 'NS1' })),
+    };
+
+    authenticationServiceMock = {
+      getUser: () => ({ OID: 1, Name: 'Test', Code: 'USR1', AuthFunctionsObj: { DVR: 0 } }),
+      isUserLoggedIn: () => false,
+      encryptString: jasmine.createSpy('encryptString').and.returnValue(of('encryptedToken123')),
+    };
+
+    coreServiceMock = {
+      listOfDocument: signal(false),
+      context$: new BehaviorSubject({}),
+      moduleContext$: new BehaviorSubject({}),
+      userContext$: new BehaviorSubject({}),
+      getSiteParameter: jasmine.createSpy('getSiteParameter').and.returnValue(of('https://dvserver.example.com')),
     };
 
     helpServiceMock = {
@@ -178,14 +210,14 @@ describe('ProfileDetailsComponent', () => {
         UntypedFormBuilder,
         { provide: Router, useValue: routerMock },
         { provide: ActivatedRoute, useValue: activatedRouteMock },
-        { provide: AuthenticationService, useValue: { getUser: () => ({ OID: 1, Name: 'Test' }), isUserLoggedIn: () => false } },
+        { provide: AuthenticationService, useValue: authenticationServiceMock },
         { provide: PatientService, useValue: patientServiceMock },
         { provide: OpenitemsService, useValue: openItemsServiceMock },
         { provide: BsModalService, useValue: modalServiceMock },
         { provide: ToastrService, useValue: { success: jasmine.createSpy(), error: jasmine.createSpy() } },
         { provide: CMValidators, useValue: {} },
         { provide: LockingService, useValue: { checkForLock: () => of(true) } },
-        { provide: CoreService, useValue: { listOfDocument: signal(false), context$: new BehaviorSubject({}), moduleContext$: new BehaviorSubject({}), userContext$: new BehaviorSubject({}) } },
+        { provide: CoreService, useValue: coreServiceMock },
         { provide: AccessLogService, useValue: { setAccessLogAction: jasmine.createSpy('setAccessLogAction').and.returnValue({}), addAccessLog: jasmine.createSpy().and.returnValue(of({})), addAuditLog: jasmine.createSpy().and.returnValue(of({})) } },
         { provide: FieldRulesService, useValue: { showRules$: new BehaviorSubject(false), setShowRules: jasmine.createSpy('setShowRules') } },
         { provide: LoaderService, useValue: { isLoading: new BehaviorSubject(false) } },
@@ -195,6 +227,8 @@ describe('ProfileDetailsComponent', () => {
         { provide: ToastNotificationService, useValue: toastServiceMock },
         { provide: IndicatorProfileService, useValue: indicatorProfileServiceMock },
         { provide: DashboardService, useValue: dashboardServiceMock },
+        { provide: DashboardServiceAPI, useValue: dashboardServiceApiMock },
+        { provide: HomeService, useValue: homeServiceMock },
         { provide: ApiCoreService, useValue: { documentCMDocListGetCount: () => of(0), getDocumentList: () => of([]) } },
         { provide: DocumentListService, useValue: {} },
         { provide: DocumentService, useValue: { countOfList: () => {} } },
@@ -1275,16 +1309,380 @@ describe('ProfileDetailsComponent', () => {
   });
 
   describe('openIndicatorDetails', () => {
-    it('should show modal with indicator details', () => {
+    it('should not proceed when indicatorOID is missing', () => {
+      component['openIndicatorDetails']({ indicatorOID: null } as any);
+      expect(dashboardServiceApiMock.getIndicatorGraph).not.toHaveBeenCalled();
+    });
+
+    it('should call getIndicatorGraph API with the indicator OID', () => {
+      dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: false, Code: 'IND1' }));
+      const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
+      component['openIndicatorDetails'](row);
+      expect(dashboardServiceApiMock.getIndicatorGraph).toHaveBeenCalledWith(5, 'body', true);
+    });
+
+    it('should show indicator details modal when SystemIndicator is false', () => {
+      dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: false, Code: 'IND1' }));
       const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
       component['openIndicatorDetails'](row);
       expect(modalServiceMock.show).toHaveBeenCalled();
     });
 
-    it('should not show modal when indicatorOID is missing', () => {
-      component['openIndicatorDetails']({ indicatorOID: null } as any);
+    it('should call handleSystemIndicator when SystemIndicator is true', () => {
+      dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: true, Code: 'CME_F' }));
+      spyOn(component as any, 'handleSystemIndicator');
+      const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
+      component['openIndicatorDetails'](row);
+      expect(component['handleSystemIndicator']).toHaveBeenCalledWith('CME_F');
+    });
+
+    it('should use row indicatorCode as fallback when API response has no Code', () => {
+      dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: true }));
+      spyOn(component as any, 'handleSystemIndicator');
+      const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'FALLBACK' } as any;
+      component['openIndicatorDetails'](row);
+      expect(component['handleSystemIndicator']).toHaveBeenCalledWith('FALLBACK');
+    });
+
+    it('should show indicator details modal on API error', () => {
+      dashboardServiceApiMock.getIndicatorGraph.and.returnValue(throwError(() => new Error('API error')));
+      const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
+      component['openIndicatorDetails'](row);
+      expect(modalServiceMock.show).toHaveBeenCalled();
+    });
+
+    it('should show COW dialog for Rate type system indicators', () => {
+      dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: true, Code: 'IND1', TypeOfRule: 'Rate' }));
+      spyOn(component as any, 'handleSystemIndicator');
+      const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
+      component['openIndicatorDetails'](row);
+      expect(component['handleSystemIndicator']).toHaveBeenCalledWith('IND1');
+    });
+
+    it('should silently return for non-system Rate type indicators', () => {
+      dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: false, Code: 'IND1', TypeOfRule: 'Rate' }));
+      spyOn(component as any, 'showIndicatorDetailsModal');
+      const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
+      component['openIndicatorDetails'](row);
+      expect(component['showIndicatorDetailsModal']).not.toHaveBeenCalled();
       expect(modalServiceMock.show).not.toHaveBeenCalled();
     });
+
+    it('should silently return for non-system Worklist type indicators', () => {
+      dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: false, Code: 'IND1', TypeOfRule: 'Worklist' }));
+      spyOn(component as any, 'showIndicatorDetailsModal');
+      const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
+      component['openIndicatorDetails'](row);
+      expect(component['showIndicatorDetailsModal']).not.toHaveBeenCalled();
+      expect(modalServiceMock.show).not.toHaveBeenCalled();
+    });
+
+    it('should silently return for case-insensitive rate type (non-system)', () => {
+      dashboardServiceApiMock.getIndicatorGraph.and.returnValue(of({ SystemIndicator: false, Code: 'IND1', TypeOfRule: 'rate' }));
+      spyOn(component as any, 'showIndicatorDetailsModal');
+      const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
+      component['openIndicatorDetails'](row);
+      expect(component['showIndicatorDetailsModal']).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('showIndicatorDetailsModal', () => {
+    it('should show modal with correct indicator data', () => {
+      const row = { indicatorOID: 5, indicator: 'Test Ind', indicatorCode: 'TI' } as any;
+      component['showIndicatorDetailsModal'](row);
+      expect(modalServiceMock.show).toHaveBeenCalled();
+    });
+  });
+
+  describe('handleSystemIndicator', () => {
+    it('should show confirmation dialog when user has DVR access (level 0)', () => {
+      authenticationServiceMock.getUser = () => ({ OID: 1, Code: 'USR1', AuthFunctionsObj: { DVR: 0 } });
+      component['handleSystemIndicator']('IND1');
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      const callArgs = modalServiceMock.show.calls.mostRecent().args[1];
+      expect(callArgs.initialState.message).toContain('Do you wish to go to the Clients Only Web Site?');
+    });
+
+    it('should show confirmation dialog when user has DVR access (level 1)', () => {
+      authenticationServiceMock.getUser = () => ({ OID: 1, Code: 'USR1', AuthFunctionsObj: { DVR: 1 } });
+      component['handleSystemIndicator']('IND1');
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      const callArgs = modalServiceMock.show.calls.mostRecent().args[1];
+      expect(callArgs.initialState.message).toContain('Do you wish to go to the Clients Only Web Site?');
+    });
+
+    it('should show confirmation dialog when user has DVR access (level 2)', () => {
+      authenticationServiceMock.getUser = () => ({ OID: 1, Code: 'USR1', AuthFunctionsObj: { DVR: 2 } });
+      component['handleSystemIndicator']('IND1');
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      const callArgs = modalServiceMock.show.calls.mostRecent().args[1];
+      expect(callArgs.initialState.message).toContain('Do you wish to go to the Clients Only Web Site?');
+    });
+
+    it('should show no-access message when user lacks DVR access (level 3)', () => {
+      authenticationServiceMock.getUser = () => ({ OID: 1, Code: 'USR1', AuthFunctionsObj: { DVR: 3 } });
+      component['handleSystemIndicator']('IND1');
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      const callArgs = modalServiceMock.show.calls.mostRecent().args[1];
+      expect(callArgs.initialState.message).toContain('You do not have security to view the Clients Only Web Site.');
+    });
+
+    it('should show no-access message when user has no DVR entry', () => {
+      authenticationServiceMock.getUser = () => ({ OID: 1, Code: 'USR1', AuthFunctionsObj: {} });
+      component['handleSystemIndicator']('IND1');
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      const callArgs = modalServiceMock.show.calls.mostRecent().args[1];
+      expect(callArgs.initialState.message).toContain('You do not have security to view the Clients Only Web Site.');
+    });
+
+    it('should show no-access message when AuthFunctionsObj is null', () => {
+      authenticationServiceMock.getUser = () => ({ OID: 1, Code: 'USR1', AuthFunctionsObj: null });
+      component['handleSystemIndicator']('IND1');
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      const callArgs = modalServiceMock.show.calls.mostRecent().args[1];
+      expect(callArgs.initialState.message).toContain('You do not have security to view the Clients Only Web Site.');
+    });
+
+    it('should call openClientsOnlyWebsite when user confirms Yes in modal', () => {
+      authenticationServiceMock.getUser = () => ({ OID: 1, Code: 'USR1', AuthFunctionsObj: { DVR: 0 } });
+      const onHiddenSubject = new Subject<void>();
+      modalServiceMock.show.and.returnValue({ content: { formsaved: true, value: 'yes' } });
+      modalServiceMock.onHidden = onHiddenSubject.asObservable();
+      spyOn(component as any, 'openClientsOnlyWebsite');
+
+      component['handleSystemIndicator']('IND1');
+      onHiddenSubject.next();
+
+      expect(component['openClientsOnlyWebsite']).toHaveBeenCalledWith('IND1');
+    });
+
+    it('should not call openClientsOnlyWebsite when user selects No', () => {
+      authenticationServiceMock.getUser = () => ({ OID: 1, Code: 'USR1', AuthFunctionsObj: { DVR: 0 } });
+      const onHiddenSubject = new Subject<void>();
+      modalServiceMock.show.and.returnValue({ content: { formsaved: false, value: 'no' } });
+      modalServiceMock.onHidden = onHiddenSubject.asObservable();
+      spyOn(component as any, 'openClientsOnlyWebsite');
+
+      component['handleSystemIndicator']('IND1');
+      onHiddenSubject.next();
+
+      expect(component['openClientsOnlyWebsite']).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('openClientsOnlyWebsite', () => {
+    beforeEach(() => {
+      authenticationServiceMock.getUser = () => ({ OID: 1, Code: 'USR1', AuthFunctionsObj: { DVR: 0 } });
+      spyOn(window, 'open');
+    });
+
+    it('should open window with constructed URL on success', fakeAsync(() => {
+      component['openClientsOnlyWebsite']('IND1');
+      tick();
+      expect(window.open).toHaveBeenCalledWith(jasmine.stringContaining('https://dvserver.example.com'), '_blank');
+    }));
+
+    it('should include user code in URL', fakeAsync(() => {
+      component['openClientsOnlyWebsite']('IND1');
+      tick();
+      expect(window.open).toHaveBeenCalledWith(jasmine.stringContaining('Mid=USR1'), '_blank');
+    }));
+
+    it('should include site code in URL', fakeAsync(() => {
+      component['openClientsOnlyWebsite']('IND1');
+      tick();
+      expect(window.open).toHaveBeenCalledWith(jasmine.stringContaining('SiteCode=SITE1'), '_blank');
+    }));
+
+    it('should include namespace in URL', fakeAsync(() => {
+      component['openClientsOnlyWebsite']('IND1');
+      tick();
+      expect(window.open).toHaveBeenCalledWith(jasmine.stringContaining('NS=NS1'), '_blank');
+    }));
+
+    it('should show warning toast when no DV server is configured', fakeAsync(() => {
+      coreServiceMock.getSiteParameter.and.returnValue(of(null));
+      component['openClientsOnlyWebsite']('IND1');
+      tick();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Configuration', 'No DataVision web server name has been defined.', 'warning');
+      expect(window.open).not.toHaveBeenCalled();
+    }));
+
+    it('should not open window when user is null', fakeAsync(() => {
+      authenticationServiceMock.getUser = () => null;
+      component['openClientsOnlyWebsite']('IND1');
+      tick();
+      expect(window.open).not.toHaveBeenCalled();
+    }));
+
+    it('should show help not found modal on exception', fakeAsync(() => {
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(throwError(() => new Error('fail')));
+      component['openClientsOnlyWebsite']('IND1');
+      tick();
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      const callArgs = modalServiceMock.show.calls.mostRecent().args[1];
+      expect(callArgs.initialState.message).toContain('Help information for this definition was not found.');
+    }));
+
+    it('should strip + and & characters from encrypted token', fakeAsync(() => {
+      authenticationServiceMock.encryptString.and.returnValue(of('abc+def&ghi'));
+      component['openClientsOnlyWebsite']('IND1');
+      tick();
+      expect(window.open).toHaveBeenCalledWith(jasmine.stringContaining('Token=abcdefghi'), '_blank');
+    }));
+
+    it('should include Wid parameter from user Preferences.ClientsOnlyUsername', fakeAsync(() => {
+      authenticationServiceMock.getUser = () => ({
+        OID: 1, Code: 'USR1', AuthFunctionsObj: { DVR: 0 },
+        Preferences: { ClientsOnlyUsername: 'cowUser123' },
+      });
+      component['openClientsOnlyWebsite']('IND1');
+      tick();
+      expect(window.open).toHaveBeenCalledWith(jasmine.stringContaining('Wid=cowUser123'), '_blank');
+    }));
+
+    it('should include Machine parameter as window.location.hostname', fakeAsync(() => {
+      component['openClientsOnlyWebsite']('IND1');
+      tick();
+      expect(window.open).toHaveBeenCalledWith(jasmine.stringContaining(`Machine=${window.location.hostname}`), '_blank');
+    }));
+
+    it('should pass empty Wid when Preferences.ClientsOnlyUsername is not set', fakeAsync(() => {
+      authenticationServiceMock.getUser = () => ({ OID: 1, Code: 'USR1', AuthFunctionsObj: { DVR: 0 } });
+      component['openClientsOnlyWebsite']('IND1');
+      tick();
+      expect(window.open).toHaveBeenCalledWith(jasmine.stringContaining('Wid=&'), '_blank');
+    }));
+
+    it('should show help not found modal when dvNavNodeFind returns null documentName', fakeAsync(() => {
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of(''));
+      component['openClientsOnlyWebsite']('IND1');
+      tick();
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      const callArgs = modalServiceMock.show.calls.mostRecent().args[1];
+      expect(callArgs.initialState.message).toContain('Help information for this definition was not found.');
+      expect(window.open).not.toHaveBeenCalled();
+    }));
+
+    it('should resolve CME code in Dest parameter', fakeAsync(() => {
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('N1234560100'));
+      indicatorProfileServiceMock.dVNavNodeGet.and.returnValue(
+        of({ Nodes: [{ DocumentName: 'Doc.htm', Indicator: { Code: 'CMEF' } }] })
+      );
+      component['openClientsOnlyWebsite']('CMEF');
+      tick();
+      expect(window.open).toHaveBeenCalledWith(jasmine.stringContaining('Dest=CME:FREQ'), '_blank');
+    }));
+  });
+
+  describe('resolveCMECode', () => {
+    it('should return CME:FREQ for code ending in F', () => {
+      expect(component['resolveCMECode']('CMEF')).toBe('CME:FREQ');
+    });
+
+    it('should return CME:ALOS for code ending in A', () => {
+      expect(component['resolveCMECode']('CMEA')).toBe('CME:ALOS');
+    });
+
+    it('should return CME:HOME for code ending in H', () => {
+      expect(component['resolveCMECode']('CMEH')).toBe('CME:HOME');
+    });
+
+    it('should return CME:READ for code ending in R', () => {
+      expect(component['resolveCMECode']('CMER')).toBe('CME:READ');
+    });
+
+    it('should return CME:LOS for code ending in L', () => {
+      expect(component['resolveCMECode']('CMEL')).toBe('CME:LOS');
+    });
+
+    it('should return original code for CME with unmapped suffix', () => {
+      expect(component['resolveCMECode']('CMEX')).toBe('CMEX');
+    });
+
+    it('should return original code when not starting with CME', () => {
+      expect(component['resolveCMECode']('IND123')).toBe('IND123');
+    });
+
+    it('should return code as-is when empty', () => {
+      expect(component['resolveCMECode']('')).toBe('');
+    });
+  });
+
+  describe('dvNavNodeFind', () => {
+    it('should return null when dVNavNodeFind returns empty string', fakeAsync(() => {
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of(''));
+      let result: any;
+      component['dvNavNodeFind']('IND1').subscribe(r => result = r);
+      tick();
+      expect(result).toBeNull();
+    }));
+
+    it('should return null when key length is 4 or less', fakeAsync(() => {
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('ABCD'));
+      let result: any;
+      component['dvNavNodeFind']('IND1').subscribe(r => result = r);
+      tick();
+      expect(result).toBeNull();
+    }));
+
+    it('should return null when parsed node index is negative', fakeAsync(() => {
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('N12345600XX'));
+      let result: any;
+      component['dvNavNodeFind']('IND1').subscribe(r => result = r);
+      tick();
+      expect(result).toBeNull();
+    }));
+
+    it('should return null when node index exceeds Nodes array length', fakeAsync(() => {
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('N1234560500'));
+      indicatorProfileServiceMock.dVNavNodeGet.and.returnValue(of({ Nodes: [{ DocumentName: 'Doc.htm' }] }));
+      let result: any;
+      component['dvNavNodeFind']('IND1').subscribe(r => result = r);
+      tick();
+      expect(result).toBeNull();
+    }));
+
+    it('should return null when node has no DocumentName', fakeAsync(() => {
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('N1234560100'));
+      indicatorProfileServiceMock.dVNavNodeGet.and.returnValue(of({ Nodes: [{ DocumentName: '' }] }));
+      let result: any;
+      component['dvNavNodeFind']('IND1').subscribe(r => result = r);
+      tick();
+      expect(result).toBeNull();
+    }));
+
+    it('should return documentName and indicatorCode on success', fakeAsync(() => {
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('N1234560100'));
+      indicatorProfileServiceMock.dVNavNodeGet.and.returnValue(
+        of({ Nodes: [{ DocumentName: 'MyDoc.htm', Indicator: { Code: 'RESOLVED_CODE' } }] })
+      );
+      let result: any;
+      component['dvNavNodeFind']('IND1').subscribe(r => result = r);
+      tick();
+      expect(result).toEqual({ documentName: 'MyDoc.htm', indicatorCode: 'RESOLVED_CODE' });
+    }));
+
+    it('should call dVNavNodeGet with "N" + sRateKey', fakeAsync(() => {
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('NABC0100'));
+      indicatorProfileServiceMock.dVNavNodeGet.and.returnValue(
+        of({ Nodes: [{ DocumentName: 'Doc.htm', Indicator: { Code: 'X' } }] })
+      );
+      component['dvNavNodeFind']('IND1').subscribe();
+      tick();
+      expect(indicatorProfileServiceMock.dVNavNodeGet).toHaveBeenCalledWith('NABC');
+    }));
+
+    it('should return empty indicatorCode when Indicator is null on node', fakeAsync(() => {
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('N1234560100'));
+      indicatorProfileServiceMock.dVNavNodeGet.and.returnValue(
+        of({ Nodes: [{ DocumentName: 'Doc.htm', Indicator: null }] })
+      );
+      let result: any;
+      component['dvNavNodeFind']('IND1').subscribe(r => result = r);
+      tick();
+      expect(result).toEqual({ documentName: 'Doc.htm', indicatorCode: '' });
+    }));
   });
 
   describe('viewGraphForIndicator', () => {
@@ -1431,10 +1829,10 @@ describe('ProfileDetailsComponent', () => {
 
   describe('copyAsText', () => {
     beforeEach(() => {
-      spyOn(navigator.clipboard, 'writeText');
+      spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
     });
 
-    it('should copy tab-separated text to clipboard', () => {
+    it('should copy tab-separated text to clipboard and show success toast', fakeAsync(() => {
       component.columns.set([{ Label: 'Jan 2024' }] as any[]);
       component.rows.set([
         { indicator: 'Ind1', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { 'Jan 2024': '10' } } as any,
@@ -1443,9 +1841,11 @@ describe('ProfileDetailsComponent', () => {
       component.showBenchMark.set(false);
       component.copyAsText();
       expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Indicator\tJan 2024\nInd1\t10');
-    });
+      tick();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Data copied as text', 'You can now paste it anywhere you need.', 'success');
+    }));
 
-    it('should include Facility header when showFacilityColumn is true', () => {
+    it('should include Facility header when showFacilityColumn is true', fakeAsync(() => {
       component.columns.set([{ Label: 'Jan' }] as any[]);
       component.rows.set([
         { indicator: 'Ind', facility: 'Fac', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { Jan: '5' } } as any,
@@ -1456,9 +1856,10 @@ describe('ProfileDetailsComponent', () => {
       const text = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
       expect(text).toContain('Facility');
       expect(text).toContain('Fac');
-    });
+      tick();
+    }));
 
-    it('should include Bench Mark header when showBenchMark is true', () => {
+    it('should include Bench Mark header when showBenchMark is true', fakeAsync(() => {
       component.columns.set([{ Label: 'Jan' }] as any[]);
       component.rows.set([
         { indicator: 'Ind', benchMark: '80%', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { Jan: '5' } } as any,
@@ -1469,7 +1870,8 @@ describe('ProfileDetailsComponent', () => {
       const text = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
       expect(text).toContain('Bench Mark');
       expect(text).toContain('80%');
-    });
+      tick();
+    }));
 
     it('should not copy when no rows', () => {
       component.rows.set([]);
@@ -1485,7 +1887,7 @@ describe('ProfileDetailsComponent', () => {
       expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
     });
 
-    it('should handle missing values gracefully with empty string', () => {
+    it('should handle missing values gracefully with empty string', fakeAsync(() => {
       component.columns.set([{ Label: 'Jan' }, { Label: 'Feb' }] as any[]);
       component.rows.set([
         { indicator: 'Ind', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { Jan: '5' } } as any,
@@ -1494,7 +1896,23 @@ describe('ProfileDetailsComponent', () => {
       component.copyAsText();
       const text = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
       expect(text).toContain('5\t');
-    });
+      tick();
+    }));
+
+    it('should show error toast on clipboard failure', fakeAsync(() => {
+      (navigator.clipboard.writeText as jasmine.Spy).and.returnValue(Promise.reject(new Error('Clipboard error')));
+      spyOn(console, 'error');
+      component.columns.set([{ Label: 'Jan' }] as any[]);
+      component.rows.set([
+        { indicator: 'Ind1', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { Jan: '10' } } as any,
+      ]);
+      component['payload'] = { Facilities: { AllFacilities: true, Facilities: [] } } as any;
+      component.showBenchMark.set(false);
+      component.copyAsText();
+      tick();
+      expect(console.error).toHaveBeenCalledWith('Failed to copy data:', jasmine.any(Error));
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Failed to copy data as text', 'Please try again.', 'error');
+    }));
   });
 
   describe('closeForm', () => {

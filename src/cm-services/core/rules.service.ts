@@ -121,6 +121,7 @@ export interface FieldData {
   inGroup?: boolean;
   field: UserFormField;
   gridFields?: string[];
+  lookupType?: string;
 }
 /** custom Type to check the grid field visibility */
 export type gridFieldVisibility = {

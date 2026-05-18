@@ -28,34 +28,58 @@ export class ParameterProcessorService {
 
     // Identify dictionary params that need API resolution
     const dictionaryParams = filtered.filter(p => this.isDictionaryParam(p));
+    // Identify lookup params (EqualTo with single DataSourceField) that need LookupType resolution
+    const lookupParams = filtered.filter(p => this.isLookupCandidate(p));
 
-    if (dictionaryParams.length === 0) {
+    const needsApiCalls = dictionaryParams.length > 0 || lookupParams.length > 0;
+    if (!needsApiCalls) {
       return of(filtered.map(param => this.buildFieldConfig(param)));
     }
 
-    // Build API calls for each dictionary param in parallel
-    const apiCalls: Record<string, Observable<string>> = {};
+    // Build API calls for dictionary params
+    const apiCalls: Record<string, Observable<{ dictionary: string; lookupType: string }>> = {};
     for (const param of dictionaryParams) {
       const lastField = param.DataSourceFields[param.DataSourceFields.length - 1];
       const paramKey = param.OID?.toString() || param.DisplayName;
       apiCalls[paramKey] = this.reportTrackService.reporTrackDataSourceFieldGet(lastField).pipe(
         map(result => {
           const lookupDictionary = result?.LookupDictionary;
+          const lt = result?.LookupType || '';
           if (lookupDictionary && lookupDictionary !== 'None') {
-            return this.dictionaryValueToKey.get(lookupDictionary) || lookupDictionary;
+            return { dictionary: this.dictionaryValueToKey.get(lookupDictionary) || lookupDictionary, lookupType: lt };
           }
-          return '';
+          return { dictionary: '', lookupType: lt };
         }),
+        catchError(() => of({ dictionary: '', lookupType: '' }))
+      );
+    }
+
+    // Build API calls for lookup type resolution
+    const lookupTypeCalls: Record<string, Observable<string>> = {};
+    for (const param of lookupParams) {
+      const field = param.DataSourceFields[0];
+      const paramKey = param.OID?.toString() || param.DisplayName;
+      lookupTypeCalls[paramKey] = this.reportTrackService.reporTrackDataSourceFieldGet(field).pipe(
+        map(result => result?.LookupType || ''),
         catchError(() => of(''))
       );
     }
 
-    return forkJoin(apiCalls).pipe(
-      map(resolvedDictionaries => {
+    return forkJoin({ dictResults: Object.keys(apiCalls).length > 0 ? forkJoin(apiCalls) : of({}), lookupTypes: Object.keys(lookupTypeCalls).length > 0 ? forkJoin(lookupTypeCalls) : of({}) }).pipe(
+      map(({ dictResults, lookupTypes }) => {
         return filtered.map(param => {
           const paramKey = param.OID?.toString() || param.DisplayName;
-          if (this.isDictionaryParam(param) && resolvedDictionaries[paramKey]) {
-            return this.buildFieldConfig(param, resolvedDictionaries[paramKey]);
+          if (this.isDictionaryParam(param) && dictResults[paramKey]) {
+            const { dictionary, lookupType: lt } = dictResults[paramKey];
+            if (dictionary) {
+              return this.buildFieldConfig(param, dictionary);
+            }
+            if (lt && this.isSupportedLookupType(lt)) {
+              return this.buildFieldConfig(param, undefined, lt);
+            }
+          }
+          if (this.isLookupCandidate(param) && lookupTypes[paramKey]) {
+            return this.buildFieldConfig(param, undefined, lookupTypes[paramKey]);
           }
           return this.buildFieldConfig(param);
         });
@@ -67,7 +91,13 @@ export class ParameterProcessorService {
     return param.DataSourceFields?.length > 1;
   }
 
-  private buildFieldConfig(param: ReporTrackReportParameter, resolvedDictionary?: string): ExtendedFormlyFieldConfig {
+  isLookupCandidate(param: ReporTrackReportParameter): boolean {
+    return param.Operator === 'EqualTo'
+      && param.DataSourceFields?.length === 1
+      && param.PromptForValues;
+  }
+
+  private buildFieldConfig(param: ReporTrackReportParameter, resolvedDictionary?: string, lookupType?: string): ExtendedFormlyFieldConfig {
     const displayName = param.DisplayName?.replace('...', ' ').replace(/\s+/g, ' ').trim();
     const isBetween = param.Operator === 'Between' || param.Operator === 'NotBetween';
     const label = displayName && param.Operator && !isBetween ? `${displayName} is ${param.Operator}` : displayName;
@@ -90,13 +120,14 @@ export class ParameterProcessorService {
     };
 
     // Determine field type based on operator and lookup configuration
-    return this.applyFieldType(baseConfig, param, resolvedDictionary);
+    return this.applyFieldType(baseConfig, param, resolvedDictionary, lookupType);
   }
 
   private applyFieldType(
     config: ExtendedFormlyFieldConfig,
     param: ReporTrackReportParameter,
-    resolvedDictionary?: string
+    resolvedDictionary?: string,
+    lookupType?: string
   ): ExtendedFormlyFieldConfig {
     const operator = param.Operator;
     const isDate = param.DataType === 'Date';
@@ -114,6 +145,11 @@ export class ParameterProcessorService {
     // Dictionary Lookup (DataSourceFields > 1 with resolved dictionary key — highest priority after range)
     if (param.DataSourceFields?.length > 1 && resolvedDictionary) {
       return this.buildDictionaryField(config, param, resolvedDictionary);
+    }
+
+    // Entity Lookup (Patient/Encounter/SeekerProvider resolved from DataSourceField)
+    if (lookupType && this.isSupportedLookupType(lookupType)) {
+      return this.buildLookupField(config, param, lookupType);
     }
 
     // List Selection (InList/NotInList with PredicateValues)
@@ -432,6 +468,36 @@ export class ParameterProcessorService {
     config.templateOptions = {
       ...config.templateOptions,
       type: inputType,
+    };
+    return config;
+  }
+
+  private isSupportedLookupType(lookupType: string): boolean {
+    return lookupType === 'Patient' || lookupType === 'Encounter' || lookupType === 'SeekerProvider';
+  }
+
+  private buildLookupField(
+    config: ExtendedFormlyFieldConfig,
+    param: ReporTrackReportParameter,
+    lookupType: string
+  ): ExtendedFormlyFieldConfig {
+    config.className = 'd-none';
+    config.data = {
+      fieldID: param.OID?.toString() || param.DisplayName || '',
+      field: null,
+      model: null,
+      fieldType: 'LookupField',
+      lookupType,
+    };
+    config.props = {
+      ...config.props,
+      label: config.props.label,
+      lookupType,
+    };
+    config.templateOptions = {
+      ...config.templateOptions,
+      label: config.templateOptions.label,
+      lookupType,
     };
     return config;
   }

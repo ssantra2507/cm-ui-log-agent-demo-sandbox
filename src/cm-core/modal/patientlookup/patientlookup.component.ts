@@ -2745,12 +2745,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           undefined,
           this.messageRef,
           undefined,
-          true
+          true,
+          this.modalRef
         );
-        if (this.modalRef) {
-          this.modalRef.hide();
-        }
-        this.toastr.clear();
       } else {
         nv.navigate(
           fc,
