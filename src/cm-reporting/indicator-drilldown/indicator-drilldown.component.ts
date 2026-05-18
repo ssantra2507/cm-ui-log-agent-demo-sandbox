@@ -115,6 +115,12 @@ export class IndicatorDrilldownComponent
     Facility: 25,
   };
 
+  // Known web-supported HCM functions
+  private readonly webSupportedFunctions = [
+    MidasFunctions.URSH, // Support Service History
+    MidasFunctions.URH,  // Concurrent Review History
+  ];
+
   getTruncateLimit(header: string): number {
     return this.truncateColumns[header] || 0;
   }
@@ -348,12 +354,40 @@ export class IndicatorDrilldownComponent
     return String(nonPatient[fieldKey] || '—');
   }
 
-  onOpenEncounter(encounter: SmarTrackCompileEncounterItem): void {
-    const modules = this.availableModulesCache();
-    if (modules.length === 0) {
-      // Module is configured but not available (no security, no config, or not web-supported)
+  /**
+   * Attempts to get module for web-supported functions that aren't in cache
+   * @returns Module if web-supported and configured, null if desktop-only or not configured
+   */
+  private getModuleForWebSupportedFunction(): { func: CMFunction; config: CMModuleFunction } | null {
+    const allowedFunctions = this.allowedModules();
+    const functionCodes = allowedFunctions?.split(',').map((f) => f.trim()) || [];
+
+    if (functionCodes.length === 0) return null;
+
+    const functionCode = functionCodes[0] as MidasFunctions;
+    const isWebSupported = this.webSupportedFunctions.includes(functionCode) ||
+                           this.authenticationService.isFunctionSupported(functionCode);
+
+    if (!isWebSupported) {
       this.toastService.genericToast('Cannot Open. Only available on desktop app.', '', 'warning');
-      return;
+      return null;
+    }
+
+    // Get function and config directly for web-supported functions
+    const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(functionCode);
+    const config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(functionCode);
+
+    return (func && config) ? { func, config } : null;
+  }
+
+  onOpenEncounter(encounter: SmarTrackCompileEncounterItem): void {
+    let modules = this.availableModulesCache();
+
+    // If no modules in cache, try to get web-supported function
+    if (modules.length === 0) {
+      const module = this.getModuleForWebSupportedFunction();
+      if (!module) return;
+      modules = [module];
     }
 
     const { func, config } = modules[0];
@@ -361,11 +395,13 @@ export class IndicatorDrilldownComponent
   }
 
   onOpenNonPatient(nonPatient: SmarTrackCompileNonPatient): void {
-    const modules = this.availableModulesCache();
+    let modules = this.availableModulesCache();
+
+    // If no modules in cache, try to get web-supported function
     if (modules.length === 0) {
-      // Module is configured but not available (no security, no config, or not web-supported)
-      this.toastService.genericToast('Cannot Open. Only available on desktop app.', '', 'warning');
-      return;
+      const module = this.getModuleForWebSupportedFunction();
+      if (!module) return;
+      modules = [module];
     }
 
     const { func } = modules[0];
