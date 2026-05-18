@@ -1,6 +1,18 @@
 import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
+import mockScheduledReports from './mock-scheduled-reports.json';
+
+interface SchedReportApi {
+  OID: string;
+  ProcessingStarted: string;
+  Recipient: { OID: string; Name: string };
+  RecurrencePatternOID: string;
+  ReportName: string;
+  ReportType: string;
+  ScheduledStart: string;
+  UserReportName: string;
+}
 
 interface TimelineRow {
   id: number;
@@ -125,69 +137,37 @@ export class ReportTimelineComponent implements OnInit {
   private mockReports: ReportItem[] = [];
 
   private loadMockData(): void {
-    this.mockReports = [
-      // Dubey, Sakshi - 3 report types
-      { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'DENIAL_LETTER', date: new Date(2026, 3, 3) },
-      { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'DENIAL_LETTER', date: new Date(2026, 3, 7) },
-      { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'DENIAL_LETTER', date: new Date(2026, 3, 10) },
-      { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'APPEAL_LETTER', date: new Date(2026, 3, 11) },
-      { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'DENIAL_LETTER', date: new Date(2026, 3, 19) },
-      { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'CASE_SUMMARY', date: new Date(2026, 3, 25) },
-      { recipientId: 1, recipientName: 'Dubey, Sakshi', reportName: 'CASE_SUMMARY', date: new Date(2026, 3, 28) },
+    // Replace this with API call later: e.g. this.reportingService.getScheduledReports().subscribe(data => this.mockReports = this.mapApiResponse(data));
+    const apiResponse = mockScheduledReports as any;
+    const schedReports: SchedReportApi[] = apiResponse?.SchedReportsGet?.ReturnType?.SchedReport || [];
+    this.mockReports = this.mapApiResponse(schedReports);
+  }
 
-      // Kushwaha, Ravi - 2 report types
-      { recipientId: 2, recipientName: 'Kushwaha, Ravi', reportName: 'FOCUS DEFINITION - Care...', date: new Date(2026, 3, 4) },
-      { recipientId: 2, recipientName: 'Kushwaha, Ravi', reportName: 'FOCUS DEFINITION - Care...', date: new Date(2026, 3, 7) },
-      { recipientId: 2, recipientName: 'Kushwaha, Ravi', reportName: 'QUALITY_METRICS', date: new Date(2026, 3, 8) },
-      { recipientId: 2, recipientName: 'Kushwaha, Ravi', reportName: 'FOCUS DEFINITION - Care...', date: new Date(2026, 3, 10) },
-      { recipientId: 2, recipientName: 'Kushwaha, Ravi', reportName: 'QUALITY_METRICS', date: new Date(2026, 3, 15) },
-      { recipientId: 2, recipientName: 'Kushwaha, Ravi', reportName: 'QUALITY_METRICS', date: new Date(2026, 3, 22) },
+  private mapApiResponse(schedReports: SchedReportApi[]): ReportItem[] {
+    return schedReports.map(r => ({
+      recipientId: parseInt(r.Recipient.OID, 10),
+      recipientName: r.Recipient.Name,
+      reportName: r.UserReportName || r.ReportName,
+      date: this.parseApiDate(r.ScheduledStart)
+    }));
+  }
 
-      // Martinez, Laura - 4 report types
-      { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'HCM_DENIED_DAYS', date: new Date(2026, 3, 9) },
-      { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'HCM_AVOIDABLE_DAY', date: new Date(2026, 3, 11) },
-      { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'INFECTION_SUMMARY', date: new Date(2026, 3, 14) },
-      { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'BB_REACTION_NOTIFICATION', date: new Date(2026, 3, 16) },
-      { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'HCM_DENIED_DAYS', date: new Date(2026, 3, 18) },
-      { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'HCM_DENIED_DAYS', date: new Date(2026, 3, 20) },
-      { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'INFECTION_SUMMARY', date: new Date(2026, 3, 22) },
-      { recipientId: 3, recipientName: 'Martinez, Laura', reportName: 'BB_REACTION_NOTIFICATION', date: new Date(2026, 3, 24) },
-
-      // Chen, Michael - 5 report types
-      { recipientId: 4, recipientName: 'Chen, Michael', reportName: 'UTILIZATION_REVIEW', date: new Date(2026, 3, 1) },
-      { recipientId: 4, recipientName: 'Chen, Michael', reportName: 'UTILIZATION_REVIEW', date: new Date(2026, 3, 5) },
-      { recipientId: 4, recipientName: 'Chen, Michael', reportName: 'DISCHARGE_PLANNING', date: new Date(2026, 3, 8) },
-      { recipientId: 4, recipientName: 'Chen, Michael', reportName: 'CASE_MANAGEMENT', date: new Date(2026, 3, 12) },
-      { recipientId: 4, recipientName: 'Chen, Michael', reportName: 'UTILIZATION_REVIEW', date: new Date(2026, 3, 15) },
-      { recipientId: 4, recipientName: 'Chen, Michael', reportName: 'PEER_REVIEW', date: new Date(2026, 3, 17) },
-      { recipientId: 4, recipientName: 'Chen, Michael', reportName: 'DISCHARGE_PLANNING', date: new Date(2026, 3, 21) },
-      { recipientId: 4, recipientName: 'Chen, Michael', reportName: 'READMISSION_REPORT', date: new Date(2026, 3, 26) },
-      { recipientId: 4, recipientName: 'Chen, Michael', reportName: 'CASE_MANAGEMENT', date: new Date(2026, 3, 29) },
-
-      // Anderson, Sarah - 3 report types
-      { recipientId: 5, recipientName: 'Anderson, Sarah', reportName: 'PATIENT_SAFETY', date: new Date(2026, 3, 2) },
-      { recipientId: 5, recipientName: 'Anderson, Sarah', reportName: 'INCIDENT_REPORT', date: new Date(2026, 3, 6) },
-      { recipientId: 5, recipientName: 'Anderson, Sarah', reportName: 'PATIENT_SAFETY', date: new Date(2026, 3, 13) },
-      { recipientId: 5, recipientName: 'Anderson, Sarah', reportName: 'MEDICATION_ERROR', date: new Date(2026, 3, 16) },
-      { recipientId: 5, recipientName: 'Anderson, Sarah', reportName: 'INCIDENT_REPORT', date: new Date(2026, 3, 19) },
-      { recipientId: 5, recipientName: 'Anderson, Sarah', reportName: 'PATIENT_SAFETY', date: new Date(2026, 3, 27) },
-
-      // Patel, Priya - 2 report types
-      { recipientId: 6, recipientName: 'Patel, Priya', reportName: 'CLINICAL_OUTCOMES', date: new Date(2026, 3, 4) },
-      { recipientId: 6, recipientName: 'Patel, Priya', reportName: 'CLINICAL_OUTCOMES', date: new Date(2026, 3, 11) },
-      { recipientId: 6, recipientName: 'Patel, Priya', reportName: 'PERFORMANCE_METRICS', date: new Date(2026, 3, 18) },
-      { recipientId: 6, recipientName: 'Patel, Priya', reportName: 'CLINICAL_OUTCOMES', date: new Date(2026, 3, 23) },
-      { recipientId: 6, recipientName: 'Patel, Priya', reportName: 'PERFORMANCE_METRICS', date: new Date(2026, 3, 30) },
-
-      // Johnson, David - 4 report types
-      { recipientId: 7, recipientName: 'Johnson, David', reportName: 'AUTHORIZATION_REPORT', date: new Date(2026, 3, 3) },
-      { recipientId: 7, recipientName: 'Johnson, David', reportName: 'AUTHORIZATION_REPORT', date: new Date(2026, 3, 9) },
-      { recipientId: 7, recipientName: 'Johnson, David', reportName: 'CONCURRENT_REVIEW', date: new Date(2026, 3, 12) },
-      { recipientId: 7, recipientName: 'Johnson, David', reportName: 'LENGTH_OF_STAY', date: new Date(2026, 3, 15) },
-      { recipientId: 7, recipientName: 'Johnson, David', reportName: 'AUTHORIZATION_REPORT', date: new Date(2026, 3, 20) },
-      { recipientId: 7, recipientName: 'Johnson, David', reportName: 'CONCURRENT_REVIEW', date: new Date(2026, 3, 24) },
-      { recipientId: 7, recipientName: 'Johnson, David', reportName: 'PAYER_COMMUNICATION', date: new Date(2026, 3, 28) },
-    ];
+  private parseApiDate(dateStr: string): Date {
+    // Format: "4/24/2026,3:54 PM" -> Date
+    const [datePart, timePart] = dateStr.split(',');
+    const [month, day, year] = datePart.split('/').map(s => parseInt(s, 10));
+    let hours = 0;
+    let minutes = 0;
+    if (timePart) {
+      const trimmed = timePart.trim();
+      const isPm = trimmed.toUpperCase().includes('PM');
+      const cleanTime = trimmed.replace(/\s*(AM|PM)/i, '');
+      const [h, m] = cleanTime.split(':').map(s => parseInt(s, 10));
+      hours = h % 12;
+      if (isPm) hours += 12;
+      minutes = m || 0;
+    }
+    return new Date(year, month - 1, day, hours, minutes);
   }
 
   private generateColumns(): void {
