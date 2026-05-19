@@ -47,7 +47,6 @@
   justify-content: space-between;
   align-items: center;
   padding: 1rem;
-  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
   background: var(--alloy-alias-color-background-default);
 
   .report-count {
@@ -97,7 +96,6 @@
   align-items: center;
   padding: 0.75rem 1rem;
   background: var(--alloy-alias-color-background-default);
-  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
 
   .left-controls {
     display: flex;
@@ -147,23 +145,22 @@
         &:last-child::part(button) {
           border-top-right-radius: 4px;
           border-bottom-right-radius: 4px;
-          border-right: 1px solid var(--alloy-alias-color-border-subtle);
         }
 
         &[data-active="true"]::part(button) {
-          background: rgb(64, 86, 112) !important;
-          background-color: rgb(64, 86, 112) !important;
-          color: #ffffff !important;
-          border-color: rgb(64, 86, 112) !important;
+          background: var(--alloy-alias-color-text-default) !important;
+          background-color: var(--alloy-alias-color-text-default) !important;
+          color: var(--alloy-alias-color-background-default) !important;
+          border-color: var(--alloy-alias-color-text-default) !important;
           z-index: 1;
 
           &:hover,
           &:active,
           &:focus {
-            background: rgb(64, 86, 112) !important;
-            background-color: rgb(64, 86, 112) !important;
-            color: #ffffff !important;
-            border-color: rgb(64, 86, 112) !important;
+            background: var(--alloy-alias-color-text-default) !important;
+            background-color: var(--alloy-alias-color-text-default) !important;
+            color: var(--alloy-alias-color-background-default) !important;
+            border-color: var(--alloy-alias-color-text-default) !important;
           }
         }
       }
@@ -182,18 +179,18 @@
       button,
       .sympl-secondary-button,
       .sympl-secondary-button--sm {
-        background: rgb(64, 86, 112) !important;
-        background-color: rgb(64, 86, 112) !important;
-        color: #ffffff !important;
-        border-color: rgb(64, 86, 112) !important;
+        background: var(--alloy-alias-color-text-default) !important;
+        background-color: var(--alloy-alias-color-text-default) !important;
+        color: var(--alloy-alias-color-background-default) !important;
+        border-color: var(--alloy-alias-color-text-default) !important;
 
         &:hover,
         &:active,
         &:focus {
-          background: rgb(64, 86, 112) !important;
-          background-color: rgb(64, 86, 112) !important;
-          color: #ffffff !important;
-          border-color: rgb(64, 86, 112) !important;
+          background: var(--alloy-alias-color-text-default) !important;
+          background-color: var(--alloy-alias-color-text-default) !important;
+          color: var(--alloy-alias-color-background-default) !important;
+          border-color: var(--alloy-alias-color-text-default) !important;
         }
       }
     }
@@ -210,20 +207,19 @@
     flex-direction: column;
 
     .dx-treelist-headers {
-      background:  var(--alloy-comp-color-table-background-subtle);;
-      border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
-
+      background:  var(--alloy-comp-color-table-background-subtle);
+  
       .dx-header-row {
-        background:  var(--alloy-comp-color-table-background-subtle);;
+        background:  var(--alloy-alias-color-background-light);
         height: 35px;
 
         // Second and third header rows (month names, day numbers) - white background
         &:nth-child(2),
         &:nth-child(3) {
-          background: var(--alloy-alias-color-background-default) !important;
+          background: var(--alloy-alias-color-background-light) !important;
 
           td {
-            background: var(--alloy-alias-color-background-default) !important;
+            background: var(--alloy-alias-color-background-light) !important;
 
             &.today-column {
               background: var(--alloy-alias-color-text-default) !important;
@@ -232,14 +228,12 @@
 
             // Empty white cell for recipient column position
             &:first-child {
-              background: var(--alloy-alias-color-background-default) !important;
-              border-right: 1px solid var(--alloy-alias-color-border-subtle);
+              background: var(--alloy-alias-color-background-light) !important;
             }
           }
         }
 
         td {
-          border-right: 1px solid var(--alloy-alias-color-border-subtle);
           padding: 0.25rem 0.25rem;
           font-size: 0.6875rem;
           font-weight: 600;
@@ -250,7 +244,7 @@
 
           &.today-column {
             background: var(--alloy-alias-color-text-default);
-            color:  var(--alloy-alias-color-background-default);;
+            color:  var(--alloy-alias-color-background-default);
           }
         }
 
@@ -259,24 +253,34 @@
           font-size: 0.8125rem;
           font-weight: 600;
           color: var(--alloy-alias-color-text-default);
-          background:  var(--alloy-comp-color-table-background-subtle);;
+          background:  var(--alloy-comp-color-table-background-subtle);
           padding: 0.25rem;
-          border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
           height: 35px;
 
-          // Recipient column header (rowspan) - split background:
-          // top half = subtle (matches top-level header bg)
-          // bottom half = white (matches second/third row bg)
+          // Recipient column header (rowspan) - first row colored, rest white
+          // Use fixed 35px (one row height) so it works for 2-row (week/month) and 3-row (quarter) headers
           &:first-child {
             background: linear-gradient(
               to bottom,
-              var(--alloy-comp-color-table-background-subtle) 0%,
-              var(--alloy-comp-color-table-background-subtle) 50%,
-              var(--alloy-alias-color-background-default) 50%,
-              var(--alloy-alias-color-background-default) 100%
+              var(--alloy-comp-color-table-background-subtle) 0,
+              var(--alloy-comp-color-table-background-subtle) 35px,
+              var(--alloy-alias-color-background-light) 35px,
+              var(--alloy-alias-color-background-light) 100%
             ) !important;
             vertical-align: top;
             padding-top: 0.5rem;
+            position: relative;
+
+            // Horizontal divider after first row
+            &::after {
+              content: '';
+              position: absolute;
+              top: 35px;
+              left: 0;
+              right: 0;
+              height: 1px;
+              background: var(--alloy-alias-color-border-subtle);
+            }
           }
         }
       }
@@ -284,7 +288,6 @@
 
     .dx-treelist-rowsview {
       .dx-row {
-        border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
         height: 35px;
 
         &:hover {
@@ -292,7 +295,6 @@
         }
 
         td {
-          border-right: 1px solid var(--alloy-alias-color-border-subtle);
           padding: 0.25rem 0.25rem;
           font-family: 'Lato', sans-serif;
           font-size: 10px;
@@ -305,7 +307,7 @@
           text-align: center;
 
           &.today-column {
-            background: var(--alloy-alias-color-background-info-subtle);
+            background: var(--alloy-alias-color-background-default);
           }
 
           // Body/Small - Bold typography for column cells
@@ -423,7 +425,7 @@
     }
 
     .report-badge {
-      background:  var(--alloy-comp-color-table-background-subtle);;
+      background:  var(--alloy-comp-color-table-background-subtle);
       color: var(--alloy-alias-color-text-default);
       border-radius: 12px;
       padding: 0.125rem 0.5rem;
