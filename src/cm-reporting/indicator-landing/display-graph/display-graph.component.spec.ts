@@ -1238,6 +1238,119 @@ describe('DisplayGraphComponent', () => {
         component.onSeriesClick(mockEvent);
         expect(mockToastService.genericToast).toHaveBeenCalled();
       });
+
+      it('should skip navigation when legendClickHandled is true', () => {
+        component['pointClickHandled'] = false;
+        component['legendClickHandled'] = true;
+
+        const mockEvent = {
+          target: {
+            getAllPoints: () => [{ originalValue: 10 }],
+          },
+        } as any;
+
+        component.onSeriesClick(mockEvent);
+        expect(component['legendClickHandled']).toBe(false);
+        expect(mockRouter.navigate).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('onLegendClick', () => {
+      it('should set legendClickHandled to true', () => {
+        component['legendClickHandled'] = false;
+
+        const mockEvent = {
+          target: {
+            isVisible: () => true,
+            hide: jasmine.createSpy('hide'),
+            show: jasmine.createSpy('show'),
+          },
+        } as any;
+
+        component.onLegendClick(mockEvent);
+
+        expect(component['legendClickHandled']).toBe(true);
+      });
+
+      it('should be defined', () => {
+        expect(component.onLegendClick).toBeDefined();
+      });
+
+      it('should hide series when currently visible', () => {
+        const mockEvent = {
+          target: {
+            isVisible: () => true,
+            hide: jasmine.createSpy('hide'),
+            show: jasmine.createSpy('show'),
+          },
+        } as any;
+
+        component.onLegendClick(mockEvent);
+
+        expect(mockEvent.target.hide).toHaveBeenCalled();
+        expect(mockEvent.target.show).not.toHaveBeenCalled();
+      });
+
+      it('should show series when currently hidden', () => {
+        const mockEvent = {
+          target: {
+            isVisible: () => false,
+            hide: jasmine.createSpy('hide'),
+            show: jasmine.createSpy('show'),
+          },
+        } as any;
+
+        component.onLegendClick(mockEvent);
+
+        expect(mockEvent.target.show).toHaveBeenCalled();
+        expect(mockEvent.target.hide).not.toHaveBeenCalled();
+      });
+
+      it('should reset legendClickHandled flag after timeout', (done) => {
+        const mockEvent = {
+          target: {
+            isVisible: () => true,
+            hide: jasmine.createSpy('hide'),
+            show: jasmine.createSpy('show'),
+          },
+        } as any;
+
+        component.onLegendClick(mockEvent);
+        expect(component['legendClickHandled']).toBe(true);
+
+        setTimeout(() => {
+          expect(component['legendClickHandled']).toBe(false);
+          done();
+        }, 150);
+      });
+
+      it('should prevent navigation to drill-down when legend is clicked', () => {
+        // Simulate legend click
+        const mockLegendEvent = {
+          target: {
+            isVisible: () => true,
+            hide: jasmine.createSpy('hide'),
+            show: jasmine.createSpy('show'),
+          },
+        } as any;
+
+        component.onLegendClick(mockLegendEvent);
+        expect(component['legendClickHandled']).toBe(true);
+
+        // Simulate subsequent series click (which fires after legend click)
+        const mockSeriesEvent = {
+          target: {
+            getAllPoints: () => [{ originalValue: 10 }],
+          },
+        } as any;
+
+        component.onSeriesClick(mockSeriesEvent);
+
+        // Should not navigate because legendClickHandled was set
+        expect(mockRouter.navigate).not.toHaveBeenCalled();
+        // Flag should be reset by onSeriesClick
+        expect(component['legendClickHandled']).toBe(false);
+      });
     });
 
     describe('onChartDrawn', () => {

@@ -32,7 +32,7 @@ import { CoreService } from 'src/cm-services/public-api';
 import { AccessLogService, AuthenticationService, LockingService, PatientService } from 'src/cm-services/public-api';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DxChartComponent, DxChartModule, DxPieChartModule, DxPolarChartModule } from 'devextreme-angular';
-import { PointClickEvent, SeriesClickEvent } from 'devextreme/viz/chart';
+import { PointClickEvent, SeriesClickEvent, LegendClickEvent } from 'devextreme/viz/chart';
 import { FormsModule, ReactiveFormsModule, UntypedFormBuilder } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -175,6 +175,7 @@ export class DisplayGraphComponent
     overlappingBehavior: 'hide',
   };
   private pointClickHandled = false;
+  private legendClickHandled = false;
   // Argument axis (X-axis) properties for template binding
   protected argumentAxisLabelRotationAngle = 0;
   protected argumentAxisLabelDisplayMode: 'rotate' | 'stagger' | 'standard' = 'stagger';
@@ -933,6 +934,12 @@ export class DisplayGraphComponent
       return;
     }
 
+    // Check if click originated from legend - if so, don't navigate to drill down
+    if (this.legendClickHandled) {
+      this.legendClickHandled = false;
+      return;
+    }
+
     // For area-type charts (area, stackedArea, stepArea), onPointClick doesn't fire
     // when clicking the filled region. Grab the first point for its name, data and value.
     const series = e.target;
@@ -944,6 +951,27 @@ export class DisplayGraphComponent
     }
 
     this.drillDownFromPoint(point);
+  }
+
+  /**
+   * Handle legend click events to prevent navigation to drill-down page.
+   * This handler toggles series visibility and sets a flag to prevent drill-down navigation.
+   */
+  onLegendClick(e: LegendClickEvent): void {
+    // Set flag to prevent subsequent onSeriesClick from navigating
+    this.legendClickHandled = true;
+
+    // Manually toggle the series visibility since we're handling the event
+    if (e.target?.isVisible()) {
+      e.target.hide();
+    } else {
+      e.target?.show();
+    }
+
+    // Reset flag after a short delay (onSeriesClick should fire before this)
+    setTimeout(() => {
+      this.legendClickHandled = false;
+    }, 100);
   }
 
   /**
