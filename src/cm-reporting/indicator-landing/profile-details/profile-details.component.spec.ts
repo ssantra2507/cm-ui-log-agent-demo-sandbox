@@ -189,6 +189,7 @@ describe('ProfileDetailsComponent', () => {
       getUser: () => ({ OID: 1, Name: 'Test', Code: 'USR1', AuthFunctionsObj: { DVR: 0 } }),
       isUserLoggedIn: () => false,
       encryptString: jasmine.createSpy('encryptString').and.returnValue(of('encryptedToken123')),
+      encryptCOWString: jasmine.createSpy('encryptCOWString').and.returnValue(of('encryptedToken123')),
     };
 
     coreServiceMock = {
@@ -1525,7 +1526,7 @@ describe('ProfileDetailsComponent', () => {
     }));
 
     it('should strip + and & characters from encrypted token', fakeAsync(() => {
-      authenticationServiceMock.encryptString.and.returnValue(of('abc+def&ghi'));
+      authenticationServiceMock.encryptCOWString.and.returnValue(of('abc+def&ghi'));
       component['openClientsOnlyWebsite']('IND1');
       tick();
       expect(window.open).toHaveBeenCalledWith(jasmine.stringContaining('Token=abcdefghi'), '_blank');
