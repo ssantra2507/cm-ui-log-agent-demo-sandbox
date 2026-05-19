@@ -189,12 +189,11 @@ export class ActionsGraphComponent implements OnChanges {
         csvData.push({ col0: `Facility: ${this.graphSecondaryTitle}` });
       }
 
-      // Row 3: Crosstab/Provider info (from graphTertiaryTitle)
+      // Row 3: Crosstab/Provider info - remove count in parentheses
       if (this.graphTertiaryTitle) {
         const label = this.isCrosstabGraph ? 'Crosstab:' : 'Provider Reference:';
-        // Trim everything after " - " (e.g., "RISK-EVENT TYPES - Ancillary..." -> "RISK-EVENT TYPES")
-        const trimmedTitle = this.graphTertiaryTitle.split(' - ')[0];
-        csvData.push({ col0: `${label} ${trimmedTitle}` });
+        const titleWithoutCount = this.graphTertiaryTitle.replace(/\s*\(\d+\)$/, '');
+        csvData.push({ col0: `${label} ${titleWithoutCount}` });
       }
 
       // Empty row
@@ -658,12 +657,11 @@ export class ActionsGraphComponent implements OnChanges {
         textContent += this.centerString(`Facility: ${this.graphSecondaryTitle}`, 120) + '\n';
       }
 
-      // Line 3: Crosstab/Provider info
+      // Line 3: Crosstab/Provider info - remove count in parentheses
       if (this.graphTertiaryTitle) {
         const label = this.isCrosstabGraph ? 'Crosstab:' : 'Provider Reference:';
-        // Trim everything after " - " (e.g., "RISK-EVENT TYPES - Ancillary..." -> "RISK-EVENT TYPES")
-        const trimmedTitle = this.graphTertiaryTitle.split(' - ')[0];
-        textContent += this.centerString(`${label} ${trimmedTitle}`, 120) + '\n\n\n';
+        const titleWithoutCount = this.graphTertiaryTitle.replace(/\s*\(\d+\)$/, '');
+        textContent += this.centerString(`${label} ${titleWithoutCount}`, 120) + '\n\n\n';
       }
 
       // For Provider graphs, show provider names with their data in table format
