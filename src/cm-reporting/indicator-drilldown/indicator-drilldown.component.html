@@ -161,11 +161,11 @@
           <tr>
             @for (col of nonPatientColumns(); track col.field; let i = $index) {
             <td>
-              @if (getTruncateLimit(col.header) && (nonPatient.DisplayData?.[col.field]?.DisplayText || '').length > getTruncateLimit(col.header)) {
-                {{ nonPatient.DisplayData?.[col.field]?.DisplayText | slice:0:getTruncateLimit(col.header) }}...
-                <sympl-tooltip direction="top" [text]="nonPatient.DisplayData?.[col.field]?.DisplayText"></sympl-tooltip>
+              @if (getTruncateLimit(col.header) && (getNonPatientFieldValue(nonPatient, i) || '').length > getTruncateLimit(col.header)) {
+                {{ getNonPatientFieldValue(nonPatient, i) | slice:0:getTruncateLimit(col.header) }}...
+                <sympl-tooltip direction="top" [text]="getNonPatientFieldValue(nonPatient, i)"></sympl-tooltip>
               } @else {
-                {{ nonPatient.DisplayData?.[col.field]?.DisplayText || '—' }}
+                {{ getNonPatientFieldValue(nonPatient, i) || '—' }}
               }
             </td>
             }
