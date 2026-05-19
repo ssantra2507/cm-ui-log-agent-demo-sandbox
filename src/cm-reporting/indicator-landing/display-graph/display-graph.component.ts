@@ -1694,9 +1694,14 @@ export class DisplayGraphComponent
     this.detailTrend = payload?.Trend ?? '';
     this.detailIndicators = payload?.Indicators?.map((i: DictTerm) => i.Name).join(', ') ?? '';
     const fac = payload?.Facilities;
-    this.detailFacilities = fac?.AllFacilities
-      ? 'All facilities'
-      : fac?.Facilities?.map((f: DictTerm) => f.Name).join(', ') ?? '';
+    const facilityNames = fac?.Facilities?.map((f: DictTerm) => f.Name).join(', ') ?? '';
+    if (fac?.AllFacilities && facilityNames) {
+      this.detailFacilities = `All facilities, ${facilityNames}`;
+    } else if (fac?.AllFacilities) {
+      this.detailFacilities = 'All facilities';
+    } else {
+      this.detailFacilities = facilityNames;
+    }
   }
 
   applyTheme(paletteName: string): void {
