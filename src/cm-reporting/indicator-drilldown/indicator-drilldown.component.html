@@ -161,7 +161,7 @@
           <tr>
             @for (col of nonPatientColumns(); track col.field; let i = $index) {
             <td>
-              @if (getTruncateLimit(col.header) && getNonPatientFieldValue(nonPatient, i).length > getTruncateLimit(col.header)) {
+              @if (getTruncateLimit(col.header) && (getNonPatientFieldValue(nonPatient, i) || '').length > getTruncateLimit(col.header)) {
                 {{ getNonPatientFieldValue(nonPatient, i) | slice:0:getTruncateLimit(col.header) }}...
                 <sympl-tooltip direction="top" [text]="getNonPatientFieldValue(nonPatient, i)"></sympl-tooltip>
               } @else {
