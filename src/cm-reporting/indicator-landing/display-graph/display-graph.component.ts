@@ -955,18 +955,14 @@ export class DisplayGraphComponent
 
   /**
    * Handle legend click events to prevent navigation to drill-down page.
-   * This handler toggles series visibility and sets a flag to prevent drill-down navigation.
+   * Legends are display-only and do not toggle series visibility.
    */
   onLegendClick(e: LegendClickEvent): void {
+    // Cancel the default behavior (no visibility toggle)
+    e.cancel = true;
+
     // Set flag to prevent subsequent onSeriesClick from navigating
     this.legendClickHandled = true;
-
-    // Manually toggle the series visibility since we're handling the event
-    if (e.target?.isVisible()) {
-      e.target.hide();
-    } else {
-      e.target?.show();
-    }
 
     // Reset flag after a short delay (onSeriesClick should fire before this)
     setTimeout(() => {
