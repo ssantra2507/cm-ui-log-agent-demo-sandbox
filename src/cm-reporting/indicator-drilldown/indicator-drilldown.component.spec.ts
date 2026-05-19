@@ -1889,4 +1889,675 @@ describe('IndicatorDrilldownComponent', () => {
       expect(component.getTruncateLimit('Enc Start')).toBe(0);
     });
   });
+
+  // NEW TESTS FOR WEB-SUPPORTED FUNCTION HANDLING
+  describe('getModuleForWebSupportedFunction', () => {
+    beforeEach(() => {
+      toastNotificationServiceMock.genericToast.calls.reset();
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true);
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
+        FunctionCode: MidasFunctions.URSH,
+        DisplayName: 'Support Service History',
+      } as CMFunction);
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+        FunctionCode: MidasFunctions.URSH,
+        FeatureLevel: 'ENC',
+        GlobalReference: ['MIDHCM'],
+      });
+    });
+
+    it('should return null when allowedModules is empty', () => {
+      component.allowedModules.set('');
+      const result = (component as any).getModuleForWebSupportedFunction();
+      expect(result).toBeNull();
+    });
+
+    it('should return null when allowedModules is whitespace', () => {
+      component.allowedModules.set('   ');
+      const result = (component as any).getModuleForWebSupportedFunction();
+      expect(result).toBeNull();
+    });
+
+    it('should return module for web-supported function in webSupportedFunctions array', () => {
+      component.allowedModules.set('URSH');
+      const result = (component as any).getModuleForWebSupportedFunction();
+      expect(result).not.toBeNull();
+      expect(result.func.FunctionCode).toBe(MidasFunctions.URSH);
+      expect(result.config.FunctionCode).toBe(MidasFunctions.URSH);
+    });
+
+    it('should return module for web-supported function via isFunctionSupported', () => {
+      component.allowedModules.set('CI');
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true);
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        DisplayName: 'Case Management Inquiry',
+      } as CMFunction);
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'ENC',
+      });
+      const result = (component as any).getModuleForWebSupportedFunction();
+      expect(result).not.toBeNull();
+      expect(result.func.FunctionCode).toBe(MidasFunctions.CI);
+    });
+
+    it('should show toast and return null for desktop-only function', () => {
+      component.allowedModules.set('DESKTOP_ONLY');
+      authenticationServiceMock.isFunctionSupported.and.returnValue(false);
+      const result = (component as any).getModuleForWebSupportedFunction();
+      expect(result).toBeNull();
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+        'Cannot Open. Only available on desktop app.',
+        '',
+        'warning'
+      );
+    });
+
+    it('should return null when function config is not found', () => {
+      component.allowedModules.set('URSH');
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue(null);
+      const result = (component as any).getModuleForWebSupportedFunction();
+      expect(result).toBeNull();
+    });
+
+    it('should return null when function data is not found', () => {
+      component.allowedModules.set('URSH');
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue(null);
+      const result = (component as any).getModuleForWebSupportedFunction();
+      expect(result).toBeNull();
+    });
+
+    it('should use first function code when multiple are provided', () => {
+      component.allowedModules.set('URSH,URH,CI');
+      const result = (component as any).getModuleForWebSupportedFunction();
+      expect(result).not.toBeNull();
+      expect(result.func.FunctionCode).toBe(MidasFunctions.URSH);
+    });
+  });
+
+  describe('onOpenEncounter with web-supported function handling', () => {
+    const encounter: SmarTrackCompileEncounterItem = {
+      EncounterLFN: 123,
+      PatientLFN: 456,
+      DisplayData: [],
+    };
+
+    beforeEach(() => {
+      toastNotificationServiceMock.genericToast.calls.reset();
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true);
+    });
+
+    it('should use availableModulesCache when modules are available', () => {
+      component.allowedModules.set('CI');
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+      } as CMFunction);
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'ENC',
+      });
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      fixture.detectChanges();
+
+      spyOn<any>(component, 'openModule');
+      spyOn<any>(component, 'getModuleForWebSupportedFunction');
+
+      (component as any).onOpenEncounter(encounter);
+
+      expect((component as any).getModuleForWebSupportedFunction).not.toHaveBeenCalled();
+      expect((component as any).openModule).toHaveBeenCalled();
+    });
+
+    it('should call getModuleForWebSupportedFunction when cache is empty', () => {
+      component.allowedModules.set('URSH');
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      fixture.detectChanges();
+
+      spyOn<any>(component, 'getModuleForWebSupportedFunction').and.returnValue({
+        func: { FunctionCode: MidasFunctions.URSH } as CMFunction,
+        config: { FunctionCode: MidasFunctions.URSH, FeatureLevel: 'ENC' },
+      });
+      spyOn<any>(component, 'openModule');
+
+      (component as any).onOpenEncounter(encounter);
+
+      expect((component as any).getModuleForWebSupportedFunction).toHaveBeenCalled();
+      expect((component as any).openModule).toHaveBeenCalled();
+    });
+
+    it('should return early when getModuleForWebSupportedFunction returns null', () => {
+      component.allowedModules.set('DESKTOP_ONLY');
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      authenticationServiceMock.isFunctionSupported.and.returnValue(false);
+      fixture.detectChanges();
+
+      spyOn<any>(component, 'openModule');
+
+      (component as any).onOpenEncounter(encounter);
+
+      expect((component as any).openModule).not.toHaveBeenCalled();
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+        'Cannot Open. Only available on desktop app.',
+        '',
+        'warning'
+      );
+    });
+  });
+
+  describe('onOpenNonPatient with web-supported function handling', () => {
+    const nonPatient = {
+      ModuleLFN: 789,
+      NonPatientID: 'NP-001',
+      Name: 'Test Name',
+      EventDate: '01/2024',
+      DateOfBirth: '',
+      Age: '',
+      Sex: '',
+      HomePhone: '',
+    };
+
+    beforeEach(() => {
+      toastNotificationServiceMock.genericToast.calls.reset();
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true);
+    });
+
+    it('should call getModuleForWebSupportedFunction when cache is empty', () => {
+      component.allowedModules.set('URH');
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      fixture.detectChanges();
+
+      spyOn<any>(component, 'getModuleForWebSupportedFunction').and.returnValue({
+        func: { FunctionCode: MidasFunctions.URH } as CMFunction,
+        config: { FunctionCode: MidasFunctions.URH, FeatureLevel: 'EPI' },
+      });
+      spyOn<any>(component, 'navigateToModule');
+
+      (component as any).onOpenNonPatient(nonPatient);
+
+      expect((component as any).getModuleForWebSupportedFunction).toHaveBeenCalled();
+      expect((component as any).navigateToModule).toHaveBeenCalled();
+    });
+
+    it('should return early when getModuleForWebSupportedFunction returns null', () => {
+      component.allowedModules.set('DESKTOP_ONLY');
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      authenticationServiceMock.isFunctionSupported.and.returnValue(false);
+      fixture.detectChanges();
+
+      spyOn<any>(component, 'navigateToModule');
+
+      (component as any).onOpenNonPatient(nonPatient);
+
+      expect((component as any).navigateToModule).not.toHaveBeenCalled();
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+        'Cannot Open. Only available on desktop app.',
+        '',
+        'warning'
+      );
+    });
+  });
+ describe(' checkFunctionAccessAndDowngrade', () => {
+    beforeEach(() => {
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.CI);
+      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('CME');
+    });
+
+    it('should return exact access when user has requested function', () => {
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.CI, FuncText: 'CM Inquiry' }],
+      }));
+
+      const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.CI);
+
+      expect(result.navigationCode).toBe(MidasFunctions.CI);
+      expect(result.securityCode).toBe(MidasFunctions.CI);
+    });
+
+    it('should upgrade inquiry to entry rights when user has entry access', () => {
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.CME, FuncText: 'CM Entry' }],
+      }));
+
+      const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.CI);
+
+      expect(result.navigationCode).toBe(MidasFunctions.CI);
+      expect(result.securityCode).toBe(MidasFunctions.CME);
+    });
+
+    it('should downgrade entry to inquiry when user only has inquiry access', () => {
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.CI, FuncText: 'CM Inquiry' }],
+      }));
+
+      const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.CME);
+
+      expect(result.navigationCode).toBe(MidasFunctions.CI);
+      expect(result.securityCode).toBe(MidasFunctions.CI);
+    });
+
+    it('should handle comma-separated entry function codes', () => {
+      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('CME,CM');
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.CME, FuncText: 'CM Entry' }],
+      }));
+
+      const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.CI);
+
+      expect(result.securityCode).toBe(MidasFunctions.CME);
+    });
+
+    it('should handle null MidasUser in session storage', () => {
+      spyOn(sessionStorage, 'getItem').and.returnValue(null);
+
+      const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.CI);
+
+      expect(result.navigationCode).toBe(MidasFunctions.CI);
+      expect(result.securityCode).toBe(MidasFunctions.CI);
+    });
+
+    it('should handle null AuthFunctions array', () => {
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: null,
+      }));
+
+      const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.CI);
+
+      expect(result.navigationCode).toBe(MidasFunctions.CI);
+      expect(result.securityCode).toBe(MidasFunctions.CI);
+    });
+  });
+
+  describe(' openNonPatientModule', () => {
+    const nonPatient = {
+      ModuleLFN: 789,
+      NonPatientID: 'NP-001',
+      Name: 'Test Name',
+      EventDate: '01/2024',
+      DateOfBirth: '',
+      Age: '',
+      Sex: '',
+      HomePhone: '',
+    };
+
+    const cmFunction: CMFunction = {
+      FunctionCode: MidasFunctions.CI,
+      DisplayName: 'Case Management Inquiry',
+    } as CMFunction;
+
+    const moduleConfig = {
+      FunctionCode: MidasFunctions.CI,
+      FeatureLevel: 'EPI',
+    };
+
+    beforeEach(() => {
+      coreServiceMock.userHasSecurityForEncounter.calls.reset();
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.CI);
+    });
+
+    it('should check security with encounterOID 0 for non-patient records', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+
+      (component as any).openNonPatientModule(cmFunction, moduleConfig, nonPatient);
+
+      expect(coreServiceMock.userHasSecurityForEncounter).toHaveBeenCalledWith(
+        MidasFunctions.CI,
+        0,
+        '0'
+      );
+    });
+
+    it('should show security warning ONLY when Message exists AND inquiry function available', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({ Message: 'Access denied' }));
+      spyOn<any>(component, 'showSecurityWarning');
+      spyOn<any>(component, 'checkAndNavigateNonPatient');
+
+      (component as any).openNonPatientModule(cmFunction, moduleConfig, nonPatient);
+
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith(
+        'You do not have security to open this encounter'
+      );
+      expect((component as any).checkAndNavigateNonPatient).not.toHaveBeenCalled();
+    });
+
+    it('should NOT show warning when Message exists but NO inquiry function', () => {
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(null);
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({ Message: 'Access denied' }));
+      spyOn<any>(component, 'showSecurityWarning');
+      spyOn<any>(component, 'checkAndNavigateNonPatient');
+
+      (component as any).openNonPatientModule(cmFunction, moduleConfig, nonPatient);
+
+      expect((component as any).showSecurityWarning).not.toHaveBeenCalled();
+      expect((component as any).checkAndNavigateNonPatient).toHaveBeenCalled();
+    });
+
+    it('should use securityCode parameter when provided', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+
+      (component as any).openNonPatientModule(cmFunction, moduleConfig, nonPatient, MidasFunctions.CME);
+
+      expect(coreServiceMock.userHasSecurityForEncounter).toHaveBeenCalledWith(
+        MidasFunctions.CME,
+        0,
+        '0'
+      );
+    });
+
+    it('should navigate when security check passes', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+      spyOn<any>(component, 'checkAndNavigateNonPatient');
+
+      (component as any).openNonPatientModule(cmFunction, moduleConfig, nonPatient);
+
+      expect((component as any).checkAndNavigateNonPatient).toHaveBeenCalledWith(
+        cmFunction,
+        moduleConfig,
+        789,
+        'Test Name'
+      );
+    });
+
+    it('should handle missing Name property', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+      const nonPatientNoName = { ...nonPatient, Name: undefined };
+      spyOn<any>(component, 'checkAndNavigateNonPatient');
+
+      (component as any).openNonPatientModule(cmFunction, moduleConfig, nonPatientNoName);
+
+      expect((component as any).checkAndNavigateNonPatient).toHaveBeenCalledWith(
+        cmFunction,
+        moduleConfig,
+        789,
+        ''
+      );
+    });
+  });
+
+  describe('checkAndNavigateNonPatient', () => {
+    const cmFunction: CMFunction = {
+      FunctionCode: MidasFunctions.CI,
+      DisplayName: 'Case Management Inquiry',
+    } as CMFunction;
+
+    const moduleConfig = {
+      FunctionCode: MidasFunctions.CI,
+      FeatureLevel: 'EPI',
+    };
+
+    it('should show warning when moduleConfig is null', () => {
+      (component as any).checkAndNavigateNonPatient(cmFunction, null, 789, 'Test');
+
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+        'Module not supported',
+        '',
+        'warning'
+      );
+    });
+
+    it('should navigate with correct parameters when valid', () => {
+      spyOn<any>(component, 'navigateToModule');
+
+      (component as any).checkAndNavigateNonPatient(cmFunction, moduleConfig, 789, 'Test Name');
+
+      expect((component as any).navigateToModule).toHaveBeenCalledWith(
+        cmFunction,
+        0,
+        0,
+        789,
+        'Test Name'
+      );
+    });
+
+    it('should handle episodeOID 0 when ModuleLFN is missing', () => {
+      spyOn<any>(component, 'navigateToModule');
+
+      (component as any).checkAndNavigateNonPatient(cmFunction, moduleConfig, 0, 'Test');
+
+      expect((component as any).navigateToModule).toHaveBeenCalledWith(
+        cmFunction,
+        0,
+        0,
+        0,
+        'Test'
+      );
+    });
+  });
+
+  describe(' availableModulesCache with entry access', () => {
+    beforeEach(() => {
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        DisplayName: 'Case Management Inquiry',
+      } as CMFunction);
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        FeatureLevel: 'ENC',
+      });
+      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('CME');
+    });
+
+    it('should include module when user has entry access (entry includes inquiry)', () => {
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.callFake((code) => {
+        if (code === MidasFunctions.CI) return false; // No exact access
+        if (code === MidasFunctions.CME) return true; // Has entry access
+        return false;
+      });
+
+      component.allowedModules.set('CI');
+      fixture.detectChanges();
+
+      const cached = (component as any).availableModulesCache();
+      expect(cached.length).toBe(1);
+      expect(cached[0].func.FunctionCode).toBe(MidasFunctions.CI);
+    });
+
+    it('should exclude module when user has neither exact nor entry access', () => {
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+
+      component.allowedModules.set('CI');
+      fixture.detectChanges();
+
+      const cached = (component as any).availableModulesCache();
+      expect(cached.length).toBe(0);
+    });
+
+    it('should handle comma-separated entry codes in getEditFromView', () => {
+      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('CME,CM');
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.callFake((code) => {
+        return code === MidasFunctions.CME;
+      });
+
+      component.allowedModules.set('CI');
+      fixture.detectChanges();
+
+      const cached = (component as any).availableModulesCache();
+      expect(cached.length).toBe(1);
+    });
+  });
+
+  describe('openModule with securityCode', () => {
+    const encounter: SmarTrackCompileEncounterItem = {
+      EncounterLFN: 123,
+      PatientLFN: 456,
+      DisplayData: [],
+    };
+
+    const cmFunction: CMFunction = {
+      FunctionCode: MidasFunctions.CI,
+      DisplayName: 'Case Management Inquiry',
+    } as CMFunction;
+
+    const moduleConfig = {
+      FunctionCode: MidasFunctions.CI,
+      FeatureLevel: 'ENC',
+    };
+
+    it('should use function code when securityCode not provided', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+
+      (component as any).openModule(cmFunction, moduleConfig, encounter);
+
+      expect(coreServiceMock.userHasSecurityForEncounter).toHaveBeenCalledWith(
+        MidasFunctions.CI,
+        123,
+        '0'
+      );
+    });
+
+    it('should use securityCode when provided', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+
+      (component as any).openModule(cmFunction, moduleConfig, encounter, MidasFunctions.CME);
+
+      expect(coreServiceMock.userHasSecurityForEncounter).toHaveBeenCalledWith(
+        MidasFunctions.CME,
+        123,
+        '0'
+      );
+    });
+  });
+
+  describe('onOpenNonPatient with access adjustment', () => {
+    const nonPatient = {
+      ModuleLFN: 789,
+      NonPatientID: 'NP-001',
+      Name: 'Test Name',
+      EventDate: '01/2024',
+      DateOfBirth: '',
+      Age: '',
+      Sex: '',
+      HomePhone: '',
+    };
+
+    beforeEach(() => {
+      component.allowedModules.set('CME');
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.callFake((code) => {
+        if (code === MidasFunctions.CI) {
+          return { FunctionCode: MidasFunctions.CI, DisplayName: 'CM Inquiry' } as CMFunction;
+        }
+        if (code === MidasFunctions.CME) {
+          return { FunctionCode: MidasFunctions.CME, DisplayName: 'CM Entry' } as CMFunction;
+        }
+        return null;
+      });
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.callFake((code) => {
+        if (code === MidasFunctions.CI) {
+          return { FunctionCode: MidasFunctions.CI, FeatureLevel: 'EPI' };
+        }
+        if (code === MidasFunctions.CME) {
+          return { FunctionCode: MidasFunctions.CME, FeatureLevel: 'EPI' };
+        }
+        return null;
+      });
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.CI);
+      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('CME');
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+      fixture.detectChanges();
+    });
+
+    it('should downgrade to inquiry when user only has inquiry access', () => {
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.CI, FuncText: 'CM Inquiry' }],
+      }));
+
+      spyOn<any>(component, 'openNonPatientModule');
+
+      component.onOpenNonPatient(nonPatient);
+
+      expect((component as any).openNonPatientModule).toHaveBeenCalledWith(
+        jasmine.objectContaining({ FunctionCode: MidasFunctions.CI }),
+        jasmine.objectContaining({ FunctionCode: MidasFunctions.CI }),
+        nonPatient,
+        MidasFunctions.CI
+      );
+    });
+
+    it('should use entry for security when user has entry and indicator is inquiry', () => {
+      component.allowedModules.set('CI');
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.CME, FuncText: 'CM Entry' }],
+      }));
+
+      spyOn<any>(component, 'openNonPatientModule');
+
+      component.onOpenNonPatient(nonPatient);
+
+      expect((component as any).openNonPatientModule).toHaveBeenCalledWith(
+        jasmine.objectContaining({ FunctionCode: MidasFunctions.CI }),
+        jasmine.objectContaining({ FunctionCode: MidasFunctions.CI }),
+        nonPatient,
+        MidasFunctions.CME
+      );
+    });
+  });
+
+  describe('onOpenEncounter with access adjustment', () => {
+    const encounter: SmarTrackCompileEncounterItem = {
+      EncounterLFN: 123,
+      PatientLFN: 456,
+      DisplayData: [],
+    };
+
+    beforeEach(() => {
+      component.allowedModules.set('CME');
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.callFake((code) => {
+        if (code === MidasFunctions.CI) {
+          return { FunctionCode: MidasFunctions.CI, DisplayName: 'CM Inquiry' } as CMFunction;
+        }
+        if (code === MidasFunctions.CME) {
+          return { FunctionCode: MidasFunctions.CME, DisplayName: 'CM Entry' } as CMFunction;
+        }
+        return null;
+      });
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.callFake((code) => {
+        if (code === MidasFunctions.CI) {
+          return { FunctionCode: MidasFunctions.CI, FeatureLevel: 'ENC' };
+        }
+        if (code === MidasFunctions.CME) {
+          return { FunctionCode: MidasFunctions.CME, FeatureLevel: 'ENC' };
+        }
+        return null;
+      });
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.CI);
+      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('CME');
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+      fixture.detectChanges();
+    });
+
+    it('should pass securityCode when downgrade occurs', () => {
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.CI, FuncText: 'CM Inquiry' }],
+      }));
+
+      spyOn<any>(component, 'openModule');
+
+      component.onOpenEncounter(encounter);
+
+      expect((component as any).openModule).toHaveBeenCalledWith(
+        jasmine.objectContaining({ FunctionCode: MidasFunctions.CI }),
+        jasmine.objectContaining({ FunctionCode: MidasFunctions.CI }),
+        encounter,
+        MidasFunctions.CI
+      );
+    });
+  });
 });

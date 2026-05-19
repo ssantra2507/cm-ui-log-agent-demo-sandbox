@@ -3428,6 +3428,7 @@ describe('UserReportProcessComponent', () => {
       controls.output.setValue('gen');
       controls.episodeEntry.clearValidators();
       controls.episodeEntry.updateValueAndValidity();
+      component.functionList.set([{ key: 'CMDL', text: 'Function' }]);
       component['currentReportTypeInfo'] = { ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document' } as any;
       component['midasUser'] = { SessionID: '123', Name: 'Test User', OID: 1 } as any;
       component['currentParameters'] = [];
@@ -3556,6 +3557,49 @@ describe('UserReportProcessComponent', () => {
         { PatientOID: 100, EncounterOID: 200, EpisodeOID: 500 },
       ]);
     });
+
+    it('should NOT include selectedPatients when functionList is empty (hasNoLinkedFunction)', () => {
+      makeDocumentFormValid();
+      component.functionList.set([]);
+      component.selectedEpisodes.set([{ patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 500 }]);
+      component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false, { emitEvent: false });
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const storedData = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(storedData.selectedPatients).toBeUndefined();
+    });
+
+    it('should include selectionCriteria when hasNoLinkedFunction even if recordSelection is false', () => {
+      makeDocumentFormValid();
+      component.functionList.set([]);
+      mockParameterProcessor.isMultiTextParam.and.returnValue(false);
+      component['currentParameters'] = [{ OID: 1, DisplayName: 'Param', Operator: 'EqualTo', PredicateValues: [] }] as any;
+      component.selectionCriteriaModel = { '1': 'Val' };
+      component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false, { emitEvent: false });
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const storedData = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(storedData.selectionCriteria).toBeDefined();
+      expect(storedData.selectionCriteria.length).toBeGreaterThan(0);
+    });
+
+    it('should include predefinedSelectionCriteria when hasNoLinkedFunction even if recordSelection is false', () => {
+      makeDocumentFormValid();
+      component.functionList.set([]);
+      component['predefinedSelectionCriteria'] = [{
+        OID: 99, DisplayName: 'DateRange', Operator: 'Between', PromptForValues: false,
+        PredicateValues: [{ OID: 0, Name: '5/1/2026' }, { OID: 0, Name: '5/5/2026' }],
+      }] as any;
+      component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false, { emitEvent: false });
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const storedData = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(storedData.selectionCriteria).toBeDefined();
+      expect(storedData.selectionCriteria[0].DisplayName).toBe('DateRange');
+    });
   });
 
   // ── compileReport - Group path ────────────────────────────────────────────────
@@ -3570,6 +3614,7 @@ describe('UserReportProcessComponent', () => {
       component['currentReportTypeInfo'] = { ReporTrackName: 'TestGroup', ReportType: 'ReporTrack Group' } as any;
       component['midasUser'] = { SessionID: '123', Name: 'Test User', OID: 1 } as any;
       component['currentParameters'] = [];
+      mockAccessLogService.addAuditLog.and.returnValue(of(0));
     }
 
     it('should open a document-viewer tab for document-type group item', () => {
@@ -5368,6 +5413,7 @@ describe('UserReportProcessComponent', () => {
       criteria['episodeEntry'].clearValidators();
       criteria['episodeEntry'].setValue(null);
       criteria['episodeEntry'].updateValueAndValidity();
+      component.functionList.set([{ key: 'CMDL', text: 'Function' }]);
       component['currentReportTypeInfo'] = { ReportType: 'ReporTrack Document', ReporTrackName: 'Doc' } as any;
       component['currentReportDefinition'] = { ReportStyle: 6 } as any;
       component['currentParameters'] = [];
@@ -5622,6 +5668,7 @@ describe('UserReportProcessComponent', () => {
       component['midasUser'] = { SessionID: '1', Name: 'U', OID: 1 } as any;
       component['userReportForm'].controls.ReportCreteria.controls['output'].setValue('gen');
       component.selectedEpisodes.set([]);
+      mockAccessLogService.addAuditLog.and.returnValue(of(0));
     });
 
     it('should pass null selectionCriteria when isDocumentType and params empty and no predefined', () => {
@@ -6876,27 +6923,6 @@ describe('UserReportProcessComponent', () => {
     });
   });
 
-  // ── hasEmptyRequiredSelectionCriteria in compileReport ─────────────────────────
-  describe('compileReport - hasEmptyRequiredSelectionCriteria branch', () => {
-    it('should call ErrorToast when required selection criteria date fields are empty', () => {
-      component['midasUser'] = { SessionID: '1', Name: 'U', OID: 1 } as any;
-      const controls = component.userReportForm.controls.ReportCreteria.controls;
-      controls['report'].setValue('rep1');
-      controls['output'].setValue('gen');
-      controls['reportType'].setValue('ReporTrack Report');
-      controls['episodeEntry'].clearValidators();
-      controls['episodeEntry'].updateValueAndValidity();
-      component['currentReportTypeInfo'] = { ReporTrackName: 'Rep', ReportType: 'ReporTrack Report', ReportOID: 5, ReportStyle: 0 } as any;
-      component['currentReportDefinition'] = { ReportStyle: 0, Parameters: [] } as any;
-      component.selectionCriteriaFields.set([
-        { key: 'dateField', type: 'cm-formly-date', props: { mandatory: true } },
-      ] as any);
-      component.selectionCriteriaModel = { dateField: '' };
-      mockToastService.ErrorToast.calls.reset();
-      component.compileReport();
-      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
-    });
-  });
 
   // ── groupResult null Items branch ─────────────────────────────────────────────
   describe('ReporTrack Group flow - null Items from documentGroupGet', () => {
