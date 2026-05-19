@@ -165,7 +165,7 @@
                 {{ getNonPatientFieldValue(nonPatient, i) | slice:0:getTruncateLimit(col.header) }}...
                 <sympl-tooltip direction="top" [text]="getNonPatientFieldValue(nonPatient, i)"></sympl-tooltip>
               } @else {
-                {{ getNonPatientFieldValue(nonPatient, i) }}
+                {{ getNonPatientFieldValue(nonPatient, i) || '—' }}
               }
             </td>
             }
