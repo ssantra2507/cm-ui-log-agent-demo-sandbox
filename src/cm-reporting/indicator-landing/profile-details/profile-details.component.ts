@@ -1088,7 +1088,7 @@ export class ProfileDetailsComponent
         }
         return forkJoin({
           systemInfo: this.homeService.getSystemInfo(),
-          token: this.authenticationService.encryptString(today),
+          token: this.authenticationService.encryptCOWString(today),
         }).pipe(map((result) => ({ ...result, dvServer })));
       }),
       map(({ dvServer, systemInfo, token }) => {
@@ -1117,14 +1117,12 @@ export class ProfileDetailsComponent
         if (!sKey) {
           return of<{ documentName: string; indicatorCode: string } | null>(null);
         }
-        // Legacy: If Len(sKey) <= 4 → "Help information not found"
-        if (sKey.length <= 4) {
+        if (sKey.length <= 2) {
           return of<{ documentName: string; indicatorCode: string } | null>(null);
         }
-        // Remove last 4 chars to get parent rate key
-        const sRateKey = sKey.substring(0, sKey.length - 4);
-        // Extract node index from positions (length-4, length-2), subtract 1 for zero-based
-        const sRateNode = sKey.substring(sKey.length - 4, sKey.length - 2);
+        // Remove last 2 chars to get parent key, last 2 chars are the node index
+        const sRateKey = sKey.substring(0, sKey.length - 2);
+        const sRateNode = sKey.substring(sKey.length - 2);
         const nRateNode = parseInt(sRateNode, 10) - 1;
 
         if (isNaN(nRateNode) || nRateNode < 0) {
