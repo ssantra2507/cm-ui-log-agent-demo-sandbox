@@ -866,7 +866,7 @@ export class ActionsGraphComponent implements OnChanges {
         let startIndex = 0;
 
         allLabels.forEach((label, index) => {
-          const labelWidth = Math.max(10, label.length + 1);
+          const labelWidth = Math.max(9, label.length + 1);
 
           if (currentWidth + labelWidth > maxLineWidth && currentChunk.length > 0) {
             // Save current chunk and start new one
@@ -898,7 +898,7 @@ export class ActionsGraphComponent implements OnChanges {
           // Header row with center-aligned labels
           let headerRow = '';
           chunk.labels.forEach((label) => {
-            const columnWidth = Math.max(10, label.length + 1);
+            const columnWidth = Math.max(9, label.length + 1);
             headerRow += this.centerString(label, columnWidth);
           });
           textContent += headerRow + '\n';
@@ -943,7 +943,7 @@ export class ActionsGraphComponent implements OnChanges {
         const maxIndicatorNameLength = Math.max(
           ...yearData.map((item) => (this.getIndicatorDescriptionFromResponse(item) || '').length)
         );
-        const maxIndicatorWidth = Math.max(50, Math.min(70, maxIndicatorNameLength + 2));
+        const maxIndicatorWidth = Math.max(50, maxIndicatorNameLength + 2);
         const maxLineWidth = 160;
         const availableWidth = maxLineWidth - maxIndicatorWidth;
 
@@ -1047,7 +1047,7 @@ export class ActionsGraphComponent implements OnChanges {
         const maxIndicatorNameLength = Math.max(
           ...yearData.map((item) => (this.getIndicatorDescriptionFromResponse(item) || '').length)
         );
-        const maxIndicatorWidth = Math.max(50, Math.min(70, maxIndicatorNameLength + 2));
+        const maxIndicatorWidth = Math.max(50, maxIndicatorNameLength + 2);
         const maxLineWidth = 160;
         const availableWidth = maxLineWidth - maxIndicatorWidth;
 
@@ -1138,7 +1138,7 @@ export class ActionsGraphComponent implements OnChanges {
         const maxIndicatorNameLength = Math.max(
           ...yearData.map((item) => (this.getIndicatorDescriptionFromResponse(item) || '').length)
         );
-        const maxIndicatorWidth = Math.max(30, Math.min(50, maxIndicatorNameLength + 2));
+        const maxIndicatorWidth = Math.max(30, maxIndicatorNameLength + 2);
         const maxFacilityNameLength = Math.max(...yearData.map((item) => (item.Facility?.Name || '').length));
         const maxFacilityWidth = Math.max(25, Math.min(50, maxFacilityNameLength + 2));
         const maxLineWidth = 160;
@@ -1359,7 +1359,7 @@ export class ActionsGraphComponent implements OnChanges {
         const maxIndicatorNameLength = Math.max(
           ...yearData.map((item) => (this.getIndicatorDescriptionFromResponse(item) || '').length)
         );
-        const maxIndicatorWidth = Math.max(30, Math.min(50, maxIndicatorNameLength + 2));
+        const maxIndicatorWidth = Math.max(30, maxIndicatorNameLength + 2);
         const maxFacilityNameLength = Math.max(...allFacilityNames.map((n) => n.length));
         const maxFacilityWidth = Math.max(25, Math.min(50, maxFacilityNameLength + 2));
         const maxLineWidth = 160;
@@ -1460,7 +1460,7 @@ export class ActionsGraphComponent implements OnChanges {
         let startIndex = 0;
 
         allLabels.forEach((label, index) => {
-          const labelWidth = Math.max(10, label.length + 1);
+          const labelWidth = Math.max(9, label.length + 1);
 
           if (currentWidth + labelWidth > maxLineWidth && currentChunk.length > 0) {
             // Save current chunk and start new one
@@ -1492,7 +1492,7 @@ export class ActionsGraphComponent implements OnChanges {
           // Header row with center-aligned labels
           let headerRow = '';
           chunk.labels.forEach((label) => {
-            const columnWidth = Math.max(10, label.length + 1);
+            const columnWidth = Math.max(9, label.length + 1);
             headerRow += this.centerString(label, columnWidth);
           });
           textContent += headerRow + '\n';
