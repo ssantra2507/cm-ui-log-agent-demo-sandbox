@@ -1256,10 +1256,30 @@ describe('DisplayGraphComponent', () => {
     });
 
     describe('onLegendClick', () => {
+      it('should be defined', () => {
+        expect(component.onLegendClick).toBeDefined();
+      });
+
+      it('should cancel the event to prevent default behavior', () => {
+        const mockEvent = {
+          cancel: false,
+          target: {
+            isVisible: () => true,
+            hide: jasmine.createSpy('hide'),
+            show: jasmine.createSpy('show'),
+          },
+        } as any;
+
+        component.onLegendClick(mockEvent);
+
+        expect(mockEvent.cancel).toBe(true);
+      });
+
       it('should set legendClickHandled to true', () => {
         component['legendClickHandled'] = false;
 
         const mockEvent = {
+          cancel: false,
           target: {
             isVisible: () => true,
             hide: jasmine.createSpy('hide'),
@@ -1272,12 +1292,9 @@ describe('DisplayGraphComponent', () => {
         expect(component['legendClickHandled']).toBe(true);
       });
 
-      it('should be defined', () => {
-        expect(component.onLegendClick).toBeDefined();
-      });
-
-      it('should hide series when currently visible', () => {
+      it('should not toggle series visibility', () => {
         const mockEvent = {
+          cancel: false,
           target: {
             isVisible: () => true,
             hide: jasmine.createSpy('hide'),
@@ -1287,27 +1304,14 @@ describe('DisplayGraphComponent', () => {
 
         component.onLegendClick(mockEvent);
 
-        expect(mockEvent.target.hide).toHaveBeenCalled();
-        expect(mockEvent.target.show).not.toHaveBeenCalled();
-      });
-
-      it('should show series when currently hidden', () => {
-        const mockEvent = {
-          target: {
-            isVisible: () => false,
-            hide: jasmine.createSpy('hide'),
-            show: jasmine.createSpy('show'),
-          },
-        } as any;
-
-        component.onLegendClick(mockEvent);
-
-        expect(mockEvent.target.show).toHaveBeenCalled();
+        // Legends are display-only, should not call hide or show
         expect(mockEvent.target.hide).not.toHaveBeenCalled();
+        expect(mockEvent.target.show).not.toHaveBeenCalled();
       });
 
       it('should reset legendClickHandled flag after timeout', (done) => {
         const mockEvent = {
+          cancel: false,
           target: {
             isVisible: () => true,
             hide: jasmine.createSpy('hide'),
@@ -1327,6 +1331,7 @@ describe('DisplayGraphComponent', () => {
       it('should prevent navigation to drill-down when legend is clicked', () => {
         // Simulate legend click
         const mockLegendEvent = {
+          cancel: false,
           target: {
             isVisible: () => true,
             hide: jasmine.createSpy('hide'),
