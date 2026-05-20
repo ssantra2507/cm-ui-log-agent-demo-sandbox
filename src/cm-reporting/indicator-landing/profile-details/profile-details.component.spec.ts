@@ -1526,7 +1526,7 @@ describe('ProfileDetailsComponent', () => {
     }));
 
     it('should strip + and & characters from encrypted token', fakeAsync(() => {
-      authenticationServiceMock.encryptCOWString.and.returnValue(of('abc+def&ghi'));
+      authenticationServiceMock.encryptString.and.returnValue(of('abc+def&ghi'));
       component['openClientsOnlyWebsite']('IND1');
       tick();
       expect(window.open).toHaveBeenCalledWith(jasmine.stringContaining('Token=abcdefghi'), '_blank');
