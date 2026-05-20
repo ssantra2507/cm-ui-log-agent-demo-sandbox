@@ -1088,7 +1088,7 @@ export class ProfileDetailsComponent
         }
         return forkJoin({
           systemInfo: this.homeService.getSystemInfo(),
-          token: this.authenticationService.encryptCOWString(today),
+          token: this.authenticationService.encryptString(today),
         }).pipe(map((result) => ({ ...result, dvServer })));
       }),
       map(({ dvServer, systemInfo, token }) => {
