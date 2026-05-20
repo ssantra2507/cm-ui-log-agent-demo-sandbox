@@ -1619,24 +1619,32 @@ describe('ProfileDetailsComponent', () => {
       expect(result).toBeNull();
     }));
 
-    it('should return null when key length is 4 or less', fakeAsync(() => {
-      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('ABCD'));
+    it('should return null when key length is 2 or less', fakeAsync(() => {
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('AB'));
       let result: any;
       component['dvNavNodeFind']('IND1').subscribe(r => result = r);
       tick();
       expect(result).toBeNull();
     }));
 
-    it('should return null when parsed node index is negative', fakeAsync(() => {
-      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('N12345600XX'));
+    it('should return null when parsed node index is NaN (indicator-level key)', fakeAsync(() => {
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('123456XX01'));
       let result: any;
       component['dvNavNodeFind']('IND1').subscribe(r => result = r);
       tick();
       expect(result).toBeNull();
     }));
 
-    it('should return null when node index exceeds Nodes array length', fakeAsync(() => {
-      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('N1234560500'));
+    it('should return null when parsed node index is negative (indicator-level key)', fakeAsync(() => {
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('1234560001'));
+      let result: any;
+      component['dvNavNodeFind']('IND1').subscribe(r => result = r);
+      tick();
+      expect(result).toBeNull();
+    }));
+
+    it('should return null when node index exceeds Nodes array length (indicator-level key)', fakeAsync(() => {
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('0204010501'));
       indicatorProfileServiceMock.dVNavNodeGet.and.returnValue(of({ Nodes: [{ DocumentName: 'Doc.htm' }] }));
       let result: any;
       component['dvNavNodeFind']('IND1').subscribe(r => result = r);
@@ -1644,8 +1652,8 @@ describe('ProfileDetailsComponent', () => {
       expect(result).toBeNull();
     }));
 
-    it('should return null when node has no DocumentName', fakeAsync(() => {
-      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('N1234560100'));
+    it('should return null when node has no DocumentName (indicator-level key)', fakeAsync(() => {
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('0204010101'));
       indicatorProfileServiceMock.dVNavNodeGet.and.returnValue(of({ Nodes: [{ DocumentName: '' }] }));
       let result: any;
       component['dvNavNodeFind']('IND1').subscribe(r => result = r);
@@ -1653,29 +1661,32 @@ describe('ProfileDetailsComponent', () => {
       expect(result).toBeNull();
     }));
 
-    it('should return documentName and indicatorCode on success', fakeAsync(() => {
-      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('N1234560100'));
+    it('should strip 4 chars for indicator-level keys (>8 chars) and return result', fakeAsync(() => {
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('0204010101'));
       indicatorProfileServiceMock.dVNavNodeGet.and.returnValue(
-        of({ Nodes: [{ DocumentName: 'MyDoc.htm', Indicator: { Code: 'RESOLVED_CODE' } }] })
+        of({ Nodes: [{ DocumentName: 'Behavioral_Health.pdf', Indicator: { Code: 'CDBR:701' } }] })
       );
       let result: any;
-      component['dvNavNodeFind']('IND1').subscribe(r => result = r);
+      component['dvNavNodeFind']('CDB:701N').subscribe(r => result = r);
       tick();
-      expect(result).toEqual({ documentName: 'MyDoc.htm', indicatorCode: 'RESOLVED_CODE' });
+      expect(indicatorProfileServiceMock.dVNavNodeGet).toHaveBeenCalledWith('N020401');
+      expect(result).toEqual({ documentName: 'Behavioral_Health.pdf', indicatorCode: 'CDBR:701' });
     }));
 
-    it('should call dVNavNodeGet with "N" + sRateKey', fakeAsync(() => {
-      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('NABC0100'));
+    it('should strip 2 chars for rate-level keys (<=8 chars) and return result', fakeAsync(() => {
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('02040101'));
       indicatorProfileServiceMock.dVNavNodeGet.and.returnValue(
-        of({ Nodes: [{ DocumentName: 'Doc.htm', Indicator: { Code: 'X' } }] })
+        of({ Nodes: [{ DocumentName: 'Behavioral_Health.pdf', Indicator: { Code: 'CDBR:701' } }] })
       );
-      component['dvNavNodeFind']('IND1').subscribe();
+      let result: any;
+      component['dvNavNodeFind']('CDBR:701').subscribe(r => result = r);
       tick();
-      expect(indicatorProfileServiceMock.dVNavNodeGet).toHaveBeenCalledWith('NABC');
+      expect(indicatorProfileServiceMock.dVNavNodeGet).toHaveBeenCalledWith('N020401');
+      expect(result).toEqual({ documentName: 'Behavioral_Health.pdf', indicatorCode: 'CDBR:701' });
     }));
 
     it('should return empty indicatorCode when Indicator is null on node', fakeAsync(() => {
-      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('N1234560100'));
+      indicatorProfileServiceMock.dVNavNodeFind.and.returnValue(of('0204010101'));
       indicatorProfileServiceMock.dVNavNodeGet.and.returnValue(
         of({ Nodes: [{ DocumentName: 'Doc.htm', Indicator: null }] })
       );
