@@ -2283,6 +2283,8 @@ describe('DisplayGraphComponent', () => {
       component['includeLegendToggle'] = false;
       const result = component.customizeLegendItems([{ text: 'Item', visible: true }]);
       expect(result).toEqual([]);
+      expect(component['hasOverflowLegends']).toBeFalse();
+      expect(component['totalLegendCount']).toBe(0);
     });
 
     it('customizeLegendItems should return items when toggle on', () => {
@@ -2290,6 +2292,41 @@ describe('DisplayGraphComponent', () => {
       const items = [{ text: 'Item', visible: true }];
       const result = component.customizeLegendItems(items);
       expect(result).toBe(items);
+    });
+
+    it('customizeLegendItems should cap regular graphs at LEGEND_COLUMNS * LEGEND_ROWS and flag overflow', () => {
+      component['includeLegendToggle'] = true;
+      component['isCrosstabGraph'] = false;
+      component['isProviderGraph'] = false;
+      const items = Array.from({ length: 13 }, (_, i) => ({ text: `Item ${i}`, visible: true }));
+      const result = component.customizeLegendItems(items);
+      expect(result.length).toBe(8);
+      expect(component['hasOverflowLegends']).toBeTrue();
+      expect(component['totalLegendCount']).toBe(13);
+    });
+
+    it('customizeLegendItems should return all items for crosstab graphs without overflow flag', () => {
+      component['includeLegendToggle'] = true;
+      component['isCrosstabGraph'] = true;
+      component['isProviderGraph'] = false;
+      const items = Array.from({ length: 13 }, (_, i) => ({ text: `Item ${i}`, visible: true }));
+      const result = component.customizeLegendItems(items);
+      expect(result).toBe(items);
+      expect(result.length).toBe(13);
+      expect(component['hasOverflowLegends']).toBeFalse();
+      expect(component['totalLegendCount']).toBe(13);
+    });
+
+    it('customizeLegendItems should return all items for provider graphs without overflow flag', () => {
+      component['includeLegendToggle'] = true;
+      component['isCrosstabGraph'] = false;
+      component['isProviderGraph'] = true;
+      const items = Array.from({ length: 13 }, (_, i) => ({ text: `Item ${i}`, visible: true }));
+      const result = component.customizeLegendItems(items);
+      expect(result).toBe(items);
+      expect(result.length).toBe(13);
+      expect(component['hasOverflowLegends']).toBeFalse();
+      expect(component['totalLegendCount']).toBe(13);
     });
 
     it('onResize should reset chartMargin', () => {
