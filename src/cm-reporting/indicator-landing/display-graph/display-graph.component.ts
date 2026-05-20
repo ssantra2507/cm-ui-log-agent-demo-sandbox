@@ -1737,6 +1737,10 @@ export class DisplayGraphComponent
       return [];
     }
     this.totalLegendCount = items.length;
+    if (this.isProviderGraph || this.isCrosstabGraph) {
+      this.hasOverflowLegends = false;
+      return items;
+    }
     const maxVisible = this.LEGEND_COLUMNS * this.LEGEND_ROWS;
     if (items.length > maxVisible) {
       this.hasOverflowLegends = true;
