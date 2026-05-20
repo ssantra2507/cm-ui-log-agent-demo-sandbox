@@ -169,7 +169,14 @@ export class IndicatorDrilldownComponent
   isLoadingModules = signal(true); // Start as true to disable buttons on initial render
   hasAvailableModules = computed(() => !this.isLoadingModules() && this.availableModulesCache().length > 0);
   // Enable buttons if modules are configured (even if not web-supported) so toast can display
-  hasConfiguredModules = computed(() => !this.isLoadingModules() && !!this.allowedModules()?.trim());
+  hasConfiguredModules = computed(() => {
+    if (this.isLoadingModules() || !this.allowedModules()?.trim()) {
+      return false;
+    }
+    const functionCode = this.allowedModules().split(',')[0].trim() as MidasFunctions;
+    return this.userHasAnyAccessToFunction(functionCode);
+  });
+
   totalEncounterPages = computed(() => this.drillDownResults()?.PageCountEncounters || 0);
   totalNonPatientPages = computed(() => this.drillDownResults()?.PageCountNonPatients || 0);
   activeTotal = computed(() => {
@@ -188,24 +195,24 @@ export class IndicatorDrilldownComponent
     const functionCodes = allowedFunctions.split(',').map((f) => f.trim());
 
     for (const code of functionCodes) {
-      const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(code as MidasFunctions);
-      const config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(code as MidasFunctions);
-
-      if (func && config) {
-        // Check if user has exact access
-        const hasExactAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(code as MidasFunctions, true, true);
-
-        // Check if user has entry access (entry includes inquiry rights)
-        const entryCode = this.authenticationService.cmFunctions.getEditFromView(code as MidasFunctions);
-        const hasEntryAccess = entryCode
-          ? this.authenticationService.hasFunctionOrWorklistFunctionSecurity(entryCode.split(',')[0] as MidasFunctions, true, true)
-          : false;
-
-        // Include module if user has exact access OR entry access
-        if (hasExactAccess || hasEntryAccess) {
-          modules.push({ func, config });
-        }
+      if (!this.userHasAnyAccessToFunction(code as MidasFunctions)) {
+        continue; // User has no access to this function
       }
+
+      // Try to get config with the indicator's code first
+      const config = this.getModuleConfig(code as MidasFunctions);
+
+      if (!config) {
+        continue;
+      }
+
+      // Create a CMFunction object with the indicator's configured function code
+      // This ensures navigation logic uses the correct mode (indicator's requirement, not user's access)
+      const func: CMFunction = {
+        FunctionCode: code as MidasFunctions,
+      };
+
+      modules.push({ func, config });
     }
 
     return modules;
@@ -385,11 +392,67 @@ export class IndicatorDrilldownComponent
 
     // Get function and config directly for web-supported functions
     const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(functionCode);
-    const config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(functionCode);
+    const config = this.getModuleConfig(functionCode);
 
     return (func && config) ? { func, config } : null;
   }
 
+  /**
+   * Gets module configuration for a function code, with fallback to entry code lookup
+   * @param functionCode The function code to get config for
+   * @returns Module config or null if not found
+   */
+  private getModuleConfig(functionCode: MidasFunctions): CMModuleFunction | null {
+    // Try direct lookup first
+    let config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(functionCode);
+
+    // If no config found, try getting via entry code
+    if (!config) {
+      const entryCode = this.authenticationService.cmFunctions.getEditFromView(functionCode);
+      if (entryCode) {
+        const entryCodeSplit = entryCode.split(',')[0] as MidasFunctions;
+        config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(entryCodeSplit);
+      }
+    }
+
+    return config || null;
+  }
+
+  /**
+   * Checks if user has any access (exact, entry, or inquiry) to a function
+   * @param funcCode The function code to check
+   * @returns True if user has at least one type of access
+   */
+  private userHasAnyAccessToFunction(funcCode: MidasFunctions): boolean {
+    const midasUserString = sessionStorage.getItem('MidasUser');
+    if (!midasUserString) {
+      return false;
+    }
+
+    let midasUser: MidasUser;
+    try {
+      midasUser = JSON.parse(midasUserString) as MidasUser;
+    } catch {
+      return false;
+    }
+
+    if (!midasUser?.AuthFunctions) {
+      return false;
+    }
+
+    const inquiryCode = this.authenticationService.cmFunctions.getViewFromEdit(funcCode);
+    const entryCode = this.authenticationService.cmFunctions.getEditFromView(funcCode);
+
+    const hasExactAccess = midasUser.AuthFunctions.some(f => f?.FuncCode === funcCode);
+    const hasInquiryAccess = inquiryCode
+      ? midasUser.AuthFunctions.some(f => f?.FuncCode === inquiryCode)
+      : false;
+    const hasEntryAccess = entryCode
+      ? midasUser.AuthFunctions.some(f => f?.FuncCode === entryCode.split(',')[0])
+      : false;
+
+    return hasExactAccess || hasEntryAccess || hasInquiryAccess;
+  }
   /**
    * Checks user's access level and adjusts function code based on permissions
    * Handles both downgrade (entry→inquiry) and upgrade (inquiry→entry rights)
@@ -397,7 +460,17 @@ export class IndicatorDrilldownComponent
    * @returns Object with navigationCode (mode to open) and securityCode (permission to validate)
    */
   private checkFunctionAccessAndDowngrade(funcCode: MidasFunctions): { navigationCode: MidasFunctions; securityCode: MidasFunctions } {
-    const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+    const midasUserString = sessionStorage.getItem('MidasUser');
+    let midasUser: MidasUser | null = null;
+
+    if (midasUserString) {
+      try {
+        midasUser = JSON.parse(midasUserString) as MidasUser;
+      } catch {
+        midasUser = null;
+      }
+    }
+
     const inquiryFunctionCode = this.authenticationService.cmFunctions.getViewFromEdit(funcCode);
     const entryFunctionCode = this.authenticationService.cmFunctions.getEditFromView(funcCode);
 
@@ -415,9 +488,20 @@ export class IndicatorDrilldownComponent
     }
 
     // If indicator requires inquiry but user has entry access, allow (entry includes inquiry rights)
+    if (!hasRequestedAccess && entryFunctionCode && hasEntryAccess) {
+      // Navigate in inquiry mode, validate security with entry code (the permission user actually has)
+      return {
+        navigationCode: funcCode,
+        securityCode: entryFunctionCode.split(',')[0] as MidasFunctions
+      };
+    }
+
+    // If indicator requires entry but user has entry access and inquiry code exists
     if (!hasRequestedAccess && hasEntryAccess && inquiryFunctionCode) {
-      // Navigate in inquiry mode, but validate security with entry code (the permission user actually has)
-      return { navigationCode: inquiryFunctionCode, securityCode: entryFunctionCode.split(',')[0] as MidasFunctions };
+      return {
+        navigationCode: inquiryFunctionCode,
+        securityCode: entryFunctionCode.split(',')[0] as MidasFunctions
+      };
     }
 
     // If indicator requires entry but user only has inquiry access, downgrade to inquiry
@@ -446,7 +530,7 @@ export class IndicatorDrilldownComponent
     if (navigationCode !== func.FunctionCode) {
       // User needs different mode - get adjusted function
       func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(navigationCode);
-      config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(navigationCode);
+      config = this.getModuleConfig(navigationCode);
     }
 
     this.openModule(func, config, encounter, securityCode);
@@ -465,39 +549,24 @@ export class IndicatorDrilldownComponent
     let { func, config } = modules[0];
 
     // Check if user needs downgrade to inquiry or access adjustment
-    const { navigationCode, securityCode } = this.checkFunctionAccessAndDowngrade(func.FunctionCode);
+    const { navigationCode } = this.checkFunctionAccessAndDowngrade(func.FunctionCode);
     if (navigationCode !== func.FunctionCode) {
       // User needs different mode - get adjusted function
       func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(navigationCode);
-      config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(navigationCode);
+      config = this.getModuleConfig(navigationCode);
     }
 
-    this.openNonPatientModule(func, config, nonPatient, securityCode);
+    this.openNonPatientModule(func, config, nonPatient);
   }
 
-  private openNonPatientModule(cmFunction: CMFunction, moduleConfig: CMModuleFunction, nonPatient: SmarTrackCompileNonPatient, securityCode?: MidasFunctions): void {
+  private openNonPatientModule(cmFunction: CMFunction, moduleConfig: CMModuleFunction, nonPatient: SmarTrackCompileNonPatient): void {
     const episodeOID = nonPatient.ModuleLFN || 0;
     const nonPatientName = nonPatient.Name || '';
 
-    // Use securityCode for validation (the permission user actually has) or fallback to navigation code
-    const codeForSecurity = securityCode || cmFunction.FunctionCode;
-
-    // Check facility and user security (includes payer restrictions)
-    // For non-patient events, encounterOID and patientOID are 0
-    this.subSink.sink = this.coreService
-      .userHasSecurityForEncounter(codeForSecurity, 0, '0')
-      .subscribe({
-        next: (securityResponse) => {
-          if (securityResponse?.Message && this.authenticationService.cmFunctions.getViewFromEdit(cmFunction.FunctionCode)) {
-            this.showSecurityWarning('You do not have security to open this encounter');
-          }   else {
-            this.checkAndNavigateNonPatient(cmFunction, moduleConfig, episodeOID, nonPatientName);
-          }
-        },
-        error: () => {
-          this.toastService.genericToast('Failed to check security', '', 'error');
-        },
-      });
+    // Skip security check for non-patients (same pattern as worklist)
+    // Non-patient records don't have encounter-level restrictions
+    // Function-level security already validated via access matrix logic
+    this.checkAndNavigateNonPatient(cmFunction, moduleConfig, episodeOID, nonPatientName);
   }
 
   private checkAndNavigateNonPatient(cmFunction: CMFunction, moduleConfig: CMModuleFunction, episodeOID: number, nonPatientName: string): void {

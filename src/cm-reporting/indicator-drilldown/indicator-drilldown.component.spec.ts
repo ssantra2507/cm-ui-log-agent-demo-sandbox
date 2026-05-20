@@ -2560,4 +2560,387 @@ describe('IndicatorDrilldownComponent', () => {
       );
     });
   });
+
+  describe('Risk Management Access Matrix - checkFunctionAccessAndDowngrade', () => {
+    beforeEach(() => {
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.callFake((code) => {
+        if (code === MidasFunctions.RE) return MidasFunctions.RI;
+        return null;
+      });
+      authenticationServiceMock.cmFunctions.getEditFromView.and.callFake((code) => {
+        if (code === MidasFunctions.RI) return MidasFunctions.RE;
+        return null;
+      });
+    });
+
+    describe('Scenario 1: User has RE (Entry), Indicator requires RI (Inquiry)', () => {
+      it('should navigate in RI mode and validate with RE security', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          SessionID: 'test',
+          OID: 999,
+          AuthFunctions: [{ FuncCode: MidasFunctions.RE, FuncText: 'Risk Management Entry' }],
+        }));
+
+        const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.RI);
+
+        expect(result.navigationCode).toBe(MidasFunctions.RI);
+        expect(result.securityCode).toBe(MidasFunctions.RE);
+      });
+    });
+
+    describe('Scenario 2: User has RI (Inquiry), Indicator requires RI (Inquiry)', () => {
+      it('should use exact match - navigate and validate with RI', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          SessionID: 'test',
+          OID: 999,
+          AuthFunctions: [{ FuncCode: MidasFunctions.RI, FuncText: 'Risk Management Inquiry' }],
+        }));
+
+        const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.RI);
+
+        expect(result.navigationCode).toBe(MidasFunctions.RI);
+        expect(result.securityCode).toBe(MidasFunctions.RI);
+      });
+    });
+
+    describe('Scenario 3: User has All Access (RE+RI), Indicator requires RE (Entry)', () => {
+      it('should use exact match - navigate and validate with RE', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          SessionID: 'test',
+          OID: 999,
+          AuthFunctions: [
+            { FuncCode: MidasFunctions.RE, FuncText: 'Risk Management Entry' },
+            { FuncCode: MidasFunctions.RI, FuncText: 'Risk Management Inquiry' }
+          ],
+        }));
+
+        const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.RE);
+
+        expect(result.navigationCode).toBe(MidasFunctions.RE);
+        expect(result.securityCode).toBe(MidasFunctions.RE);
+      });
+    });
+
+    describe('Scenario 4: User has RE (Entry), Indicator requires RE (Entry)', () => {
+      it('should use exact match - navigate and validate with RE', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          SessionID: 'test',
+          OID: 999,
+          AuthFunctions: [{ FuncCode: MidasFunctions.RE, FuncText: 'Risk Management Entry' }],
+        }));
+
+        const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.RE);
+
+        expect(result.navigationCode).toBe(MidasFunctions.RE);
+        expect(result.securityCode).toBe(MidasFunctions.RE);
+      });
+    });
+
+    describe('Scenario 5: User has All Access (RE+RI), Indicator requires RI (Inquiry)', () => {
+      it('should use exact match - navigate and validate with RI', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          SessionID: 'test',
+          OID: 999,
+          AuthFunctions: [
+            { FuncCode: MidasFunctions.RE, FuncText: 'Risk Management Entry' },
+            { FuncCode: MidasFunctions.RI, FuncText: 'Risk Management Inquiry' }
+          ],
+        }));
+
+        const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.RI);
+
+        expect(result.navigationCode).toBe(MidasFunctions.RI);
+        expect(result.securityCode).toBe(MidasFunctions.RI);
+      });
+    });
+
+    describe('Scenario 6: User has No Access, Indicator requires RE (Entry)', () => {
+      it('should return original code - will fail security check', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          SessionID: 'test',
+          OID: 999,
+          AuthFunctions: [],
+        }));
+
+        const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.RE);
+
+        expect(result.navigationCode).toBe(MidasFunctions.RE);
+        expect(result.securityCode).toBe(MidasFunctions.RE);
+      });
+    });
+
+    describe('Scenario 7: User has No Access, Indicator requires RI (Inquiry)', () => {
+      it('should return original code - will fail security check', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          SessionID: 'test',
+          OID: 999,
+          AuthFunctions: [],
+        }));
+
+        const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.RI);
+
+        expect(result.navigationCode).toBe(MidasFunctions.RI);
+        expect(result.securityCode).toBe(MidasFunctions.RI);
+      });
+    });
+
+    describe('Scenario 8: User has RI (Inquiry), Indicator requires RE (Entry)', () => {
+      it('should downgrade to RI - navigate and validate with RI', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          SessionID: 'test',
+          OID: 999,
+          AuthFunctions: [{ FuncCode: MidasFunctions.RI, FuncText: 'Risk Management Inquiry' }],
+        }));
+
+        const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.RE);
+
+        expect(result.navigationCode).toBe(MidasFunctions.RI);
+        expect(result.securityCode).toBe(MidasFunctions.RI);
+      });
+    });
+  });
+
+  describe('Risk Management - onOpenEncounter', () => {
+    const encounter: SmarTrackCompileEncounterItem = {
+      EncounterLFN: 123,
+      PatientLFN: 456,
+      DisplayData: [],
+    };
+
+    beforeEach(() => {
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.callFake((code) => {
+        if (code === MidasFunctions.RE) return MidasFunctions.RI;
+        return null;
+      });
+      authenticationServiceMock.cmFunctions.getEditFromView.and.callFake((code) => {
+        if (code === MidasFunctions.RI) return MidasFunctions.RE;
+        return null;
+      });
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.callFake((code) => {
+        if (code === MidasFunctions.RE) {
+          return { FunctionCode: MidasFunctions.RE, DisplayName: 'Risk Management Entry' } as CMFunction;
+        }
+        if (code === MidasFunctions.RI) {
+          return { FunctionCode: MidasFunctions.RI, DisplayName: 'Risk Management Inquiry' } as CMFunction;
+        }
+        return null;
+      });
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.callFake((code) => {
+        if (code === MidasFunctions.RE) {
+          return { IDEdit: MidasFunctions.RE, IDView: MidasFunctions.RI, FeatureLevel: 'EPI', DefaultRoute: '/risk-mgmt/event' };
+        }
+        if (code === MidasFunctions.RI) {
+          return { IDEdit: MidasFunctions.RE, IDView: MidasFunctions.RI, FeatureLevel: 'EPI', DefaultRoute: '/risk-mgmt/event' };
+        }
+        return null;
+      });
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+      fixture.detectChanges();
+    });
+
+    it('should open RI mode with RE security when user has RE and indicator requires RI', () => {
+      component.allowedModules.set('RI');
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.RE, FuncText: 'Risk Management Entry' }],
+      }));
+
+      spyOn<any>(component, 'openModule');
+
+      component.onOpenEncounter(encounter);
+
+      expect((component as any).openModule).toHaveBeenCalledWith(
+        jasmine.objectContaining({ FunctionCode: MidasFunctions.RI }),
+        jasmine.objectContaining({ IDEdit: MidasFunctions.RE, IDView: MidasFunctions.RI }),
+        encounter,
+        MidasFunctions.RE
+      );
+    });
+
+    it('should open RE mode when user has RE and indicator requires RE', () => {
+      component.allowedModules.set('RE');
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.RE, FuncText: 'Risk Management Entry' }],
+      }));
+
+      spyOn<any>(component, 'openModule');
+
+      component.onOpenEncounter(encounter);
+
+      expect((component as any).openModule).toHaveBeenCalledWith(
+        jasmine.objectContaining({ FunctionCode: MidasFunctions.RE }),
+        jasmine.objectContaining({ IDEdit: MidasFunctions.RE, IDView: MidasFunctions.RI }),
+        encounter,
+        MidasFunctions.RE
+      );
+    });
+
+    it('should downgrade to RI when user has RI and indicator requires RE', () => {
+      component.allowedModules.set('RE');
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.RI, FuncText: 'Risk Management Inquiry' }],
+      }));
+
+      spyOn<any>(component, 'openModule');
+
+      component.onOpenEncounter(encounter);
+
+      expect((component as any).openModule).toHaveBeenCalledWith(
+        jasmine.objectContaining({ FunctionCode: MidasFunctions.RI }),
+        jasmine.objectContaining({ IDEdit: MidasFunctions.RE, IDView: MidasFunctions.RI }),
+        encounter,
+        MidasFunctions.RI
+      );
+    });
+  });
+
+  describe('Risk Management - onOpenNonPatient', () => {
+    const nonPatient = {
+      ModuleLFN: 789,
+      NonPatientID: 'NP-001',
+      Name: 'Test Risk Event',
+      EventDate: '01/2024',
+      DateOfBirth: '',
+      Age: '',
+      Sex: '',
+      HomePhone: '',
+    };
+
+    beforeEach(() => {
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.callFake((code) => {
+        if (code === MidasFunctions.RE) return MidasFunctions.RI;
+        return null;
+      });
+      authenticationServiceMock.cmFunctions.getEditFromView.and.callFake((code) => {
+        if (code === MidasFunctions.RI) return MidasFunctions.RE;
+        return null;
+      });
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.callFake((code) => {
+        if (code === MidasFunctions.RE) {
+          return { FunctionCode: MidasFunctions.RE, DisplayName: 'Risk Management Entry' } as CMFunction;
+        }
+        if (code === MidasFunctions.RI) {
+          return { FunctionCode: MidasFunctions.RI, DisplayName: 'Risk Management Inquiry' } as CMFunction;
+        }
+        return null;
+      });
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.callFake((code) => {
+        if (code === MidasFunctions.RE || code === MidasFunctions.RI) {
+          return { IDEdit: MidasFunctions.RE, IDView: MidasFunctions.RI, FeatureLevel: 'EPI', DefaultRoute: '/risk-mgmt/event' };
+        }
+        return null;
+      });
+      fixture.detectChanges();
+    });
+
+    it('should open RI mode for non-patient when user has RE and indicator requires RI', () => {
+      component.allowedModules.set('RI');
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.RE, FuncText: 'Risk Management Entry' }],
+      }));
+
+      spyOn<any>(component, 'openNonPatientModule');
+
+      component.onOpenNonPatient(nonPatient);
+
+      expect((component as any).openNonPatientModule).toHaveBeenCalledWith(
+        jasmine.objectContaining({ FunctionCode: MidasFunctions.RI }),
+        jasmine.objectContaining({ IDEdit: MidasFunctions.RE, IDView: MidasFunctions.RI }),
+        nonPatient
+      );
+    });
+
+    it('should open RE mode for non-patient when user has RE and indicator requires RE', () => {
+      component.allowedModules.set('RE');
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.RE, FuncText: 'Risk Management Entry' }],
+      }));
+
+      spyOn<any>(component, 'openNonPatientModule');
+
+      component.onOpenNonPatient(nonPatient);
+
+      expect((component as any).openNonPatientModule).toHaveBeenCalledWith(
+        jasmine.objectContaining({ FunctionCode: MidasFunctions.RE }),
+        jasmine.objectContaining({ IDEdit: MidasFunctions.RE, IDView: MidasFunctions.RI }),
+        nonPatient
+      );
+    });
+
+    it('should downgrade to RI for non-patient when user has RI and indicator requires RE', () => {
+      component.allowedModules.set('RE');
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.RI, FuncText: 'Risk Management Inquiry' }],
+      }));
+
+      spyOn<any>(component, 'openNonPatientModule');
+
+      component.onOpenNonPatient(nonPatient);
+
+      expect((component as any).openNonPatientModule).toHaveBeenCalledWith(
+        jasmine.objectContaining({ FunctionCode: MidasFunctions.RI }),
+        jasmine.objectContaining({ IDEdit: MidasFunctions.RE, IDView: MidasFunctions.RI }),
+        nonPatient
+      );
+    });
+  });
+
+  describe('Risk Management - hasConfiguredModules', () => {
+    it('should enable buttons when user has RE access for RI indicator', () => {
+      component.allowedModules.set('RI');
+      component.isLoadingModules.set(false);
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.RE, FuncText: 'Risk Management Entry' }],
+      }));
+      authenticationServiceMock.cmFunctions.getEditFromView.and.callFake((code) => {
+        if (code === MidasFunctions.RI) return MidasFunctions.RE;
+        return null;
+      });
+
+      const result = component.hasConfiguredModules();
+
+      expect(result).toBe(true);
+    });
+
+    it('should enable buttons when user has RI access for RI indicator', () => {
+      component.allowedModules.set('RI');
+      component.isLoadingModules.set(false);
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.RI, FuncText: 'Risk Management Inquiry' }],
+      }));
+
+      const result = component.hasConfiguredModules();
+
+      expect(result).toBe(true);
+    });
+
+    it('should disable buttons when user has no RE or RI access', () => {
+      component.allowedModules.set('RE');
+      component.isLoadingModules.set(false);
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.CI, FuncText: 'Case Management Inquiry' }],
+      }));
+
+      const result = component.hasConfiguredModules();
+
+      expect(result).toBe(false);
+    });
+  });
 });
