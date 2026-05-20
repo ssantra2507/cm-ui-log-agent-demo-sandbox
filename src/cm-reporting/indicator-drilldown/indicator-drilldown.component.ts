@@ -29,6 +29,11 @@ import {
   DictTerm,
   DictLookupResults,
   EpisodeLUResults,
+  HCMService,
+  HCMSupportHCMExtendSupportScreen,
+  PatLUParams,
+  PatLUResultsPatient,
+  PatLUResultsEncounter,
 } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
@@ -61,6 +66,7 @@ import {
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
+import { SupportSiteEpisodeselectComponent } from 'src/cm-core/modal/support-site-episode/supportSiteEpisode.component';
 import { take } from 'rxjs/operators';
 
 @Component({
@@ -160,6 +166,7 @@ export class IndicatorDrilldownComponent
   private encounterService = inject(EncounterService);
   private toastr = inject(ToastrService);
   private toastService = inject(ToastNotificationService);
+  private hcmService = inject(HCMService);
 
   facilitiesDisplay = computed(() => this.summary().facilities.join(', '));
   showEncountersTab = signal(false);
@@ -174,7 +181,35 @@ export class IndicatorDrilldownComponent
       return false;
     }
     const functionCode = this.allowedModules().split(',')[0].trim() as MidasFunctions;
-    return this.userHasAnyAccessToFunction(functionCode);
+    // Check if user has any access to the function
+    if (!this.userHasAnyAccessToFunction(functionCode)) {
+      return false;
+    }
+
+    // For History indicators, check access matrix rules
+    const isHistoryIndicator = functionCode === MidasFunctions.URSH || functionCode === MidasFunctions.URH;
+
+    if (isHistoryIndicator) {
+      const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+      const hasHistoryAccess = midasUser?.AuthFunctions?.some(f => f?.FuncCode === functionCode) ?? false;
+      // If user has History access, check for combined access (disable button)
+      if (hasHistoryAccess) {
+        const entryCode = functionCode === MidasFunctions.URSH ? MidasFunctions.URSE : MidasFunctions.URE;
+        const inquiryCode = functionCode === MidasFunctions.URSH ? MidasFunctions.URSI : MidasFunctions.URI;
+        const hasEntryAccess = midasUser?.AuthFunctions?.some(f => f?.FuncCode === entryCode) ?? false;
+        const hasInquiryAccess = midasUser?.AuthFunctions?.some(f => f?.FuncCode === inquiryCode) ?? false;
+        // Disable if user has History + (Entry or Inquiry) = All Access
+        if (hasEntryAccess || hasInquiryAccess) {
+          return false;
+        }
+        // Disable if user has History-only access
+        return false;
+      }
+      // User doesn't have History access - enable if they have Entry or Inquiry
+      return true;
+    }
+
+    return true;
   });
 
   totalEncounterPages = computed(() => this.drillDownResults()?.PageCountEncounters || 0);
@@ -419,58 +454,126 @@ export class IndicatorDrilldownComponent
   }
 
   /**
-   * Checks if user has any access (exact, entry, or inquiry) to a function
+   * Checks if user has access to a function using worklist pattern
+   * Matches the worklist implementation with fallback logic
+   * @param funcCode The function code to check
+   * @returns The function code user has access to, or null if no access
+   */
+  private getFunctionCodeWithAccess(funcCode: MidasFunctions): MidasFunctions | null {
+    // Pattern from worklist: Check exact function, then view, then edit
+    if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(funcCode, true, true)) {
+      return funcCode;
+    }
+
+    const viewFunc = this.authenticationService.cmFunctions.getViewFromEdit(funcCode);
+    if (viewFunc && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(viewFunc as MidasFunctions, true, true)) {
+      return viewFunc as MidasFunctions;
+    }
+
+    const editFunc = this.authenticationService.cmFunctions.getEditFromView(funcCode);
+    if (editFunc) {
+      const editFuncSplit = editFunc.split(',')[0] as MidasFunctions;
+      if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(editFuncSplit, true, true)) {
+        return editFuncSplit;
+      }
+    }
+
+    return null;
+  }
+
+  /**
+   * Checks if user has any access to a function (exact, entry, or inquiry)
+   * For History indicators, also checks Entry/Inquiry access
    * @param funcCode The function code to check
    * @returns True if user has at least one type of access
    */
   private userHasAnyAccessToFunction(funcCode: MidasFunctions): boolean {
-    const midasUserString = sessionStorage.getItem('MidasUser');
-    if (!midasUserString) {
-      return false;
+    // Try standard access check first
+    if (this.getFunctionCodeWithAccess(funcCode) !== null) {
+      return true;
     }
 
-    let midasUser: MidasUser;
-    try {
-      midasUser = JSON.parse(midasUserString) as MidasUser;
-    } catch {
-      return false;
+    // Special handling for History indicators - check if user has Entry/Inquiry access
+    const isHistoryIndicator = funcCode === MidasFunctions.URSH || funcCode === MidasFunctions.URH;
+
+    if (isHistoryIndicator) {
+      // Check Entry version (URSH → URSE, URH → URE)
+      const entryCode = funcCode === MidasFunctions.URSH ? MidasFunctions.URSE : MidasFunctions.URE;
+      if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(entryCode, true, true)) {
+        return true;
+      }
+
+      // Check Inquiry version (URSH → URSI, URH → URI)
+      const inquiryCode = funcCode === MidasFunctions.URSH ? MidasFunctions.URSI : MidasFunctions.URI;
+      if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode, true, true)) {
+        return true;
+      }
     }
 
-    if (!midasUser?.AuthFunctions) {
-      return false;
-    }
-
-    const inquiryCode = this.authenticationService.cmFunctions.getViewFromEdit(funcCode);
-    const entryCode = this.authenticationService.cmFunctions.getEditFromView(funcCode);
-
-    const hasExactAccess = midasUser.AuthFunctions.some(f => f?.FuncCode === funcCode);
-    const hasInquiryAccess = inquiryCode
-      ? midasUser.AuthFunctions.some(f => f?.FuncCode === inquiryCode)
-      : false;
-    const hasEntryAccess = entryCode
-      ? midasUser.AuthFunctions.some(f => f?.FuncCode === entryCode.split(',')[0])
-      : false;
-
-    return hasExactAccess || hasEntryAccess || hasInquiryAccess;
+    return false;
   }
   /**
    * Checks user's access level and adjusts function code based on permissions
    * Handles both downgrade (entry→inquiry) and upgrade (inquiry→entry rights)
-   * @param funcCode The function code to check
-   * @returns Object with navigationCode (mode to open) and securityCode (permission to validate)
+   * Special handling for History indicators per access matrix requirements
+   * @param originalFuncCode The original function code from the indicator
+   * @param accessibleFuncCode The function code the user actually has access to (from getFunctionCodeWithAccess)
+   * @returns Object with navigationCode (mode to open), securityCode (permission to validate), canOpen flag, and optional reason
    */
-  private checkFunctionAccessAndDowngrade(funcCode: MidasFunctions): { navigationCode: MidasFunctions; securityCode: MidasFunctions } {
-    const midasUserString = sessionStorage.getItem('MidasUser');
-    let midasUser: MidasUser | null = null;
+  private checkFunctionAccessAndDowngrade(
+    originalFuncCode: MidasFunctions,
+    accessibleFuncCode: MidasFunctions
+  ): {
+    navigationCode: MidasFunctions;
+    securityCode: MidasFunctions;
+    canOpen: boolean;
+    reason?: string
+  } {
+    const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
 
-    if (midasUserString) {
-      try {
-        midasUser = JSON.parse(midasUserString) as MidasUser;
-      } catch {
-        midasUser = null;
+    // Special handling for History indicators (URSH, URH)
+    const isHistoryIndicator = originalFuncCode === MidasFunctions.URSH || originalFuncCode === MidasFunctions.URH;
+
+    if (isHistoryIndicator) {
+      const hasHistoryAccess = midasUser?.AuthFunctions?.some(f => f?.FuncCode === originalFuncCode) ?? false;
+
+      // If user has History access, check if button should be disabled
+      if (hasHistoryAccess) {
+        const historyInquiryCode = this.authenticationService.cmFunctions.getViewFromEdit(originalFuncCode);
+        const historyEntryCode = this.authenticationService.cmFunctions.getEditFromView(originalFuncCode);
+
+        const hasHistoryInquiry = historyInquiryCode
+          ? midasUser?.AuthFunctions?.some(f => f?.FuncCode === historyInquiryCode) ?? false
+          : false;
+        const hasHistoryEntry = historyEntryCode
+          ? midasUser?.AuthFunctions?.some(f => f?.FuncCode === historyEntryCode.split(',')[0]) ?? false
+          : false;
+
+        // Disable if user has All Access (History + Entry or Inquiry)
+        if (hasHistoryEntry || hasHistoryInquiry) {
+          return {
+            navigationCode: originalFuncCode,
+            securityCode: originalFuncCode,
+            canOpen: false,
+            reason: 'History indicators cannot be opened when user has all access levels'
+          };
+        }
+
+        // Disable if user has History-only access
+        return {
+          navigationCode: originalFuncCode,
+          securityCode: originalFuncCode,
+          canOpen: false,
+          reason: 'History indicators cannot be opened with History-only access'
+        };
       }
+
+      // User doesn't have History access - proceed with their Entry/Inquiry access normally
+      // Fall through to standard logic below
     }
 
+    // Standard logic for non-History indicators (or History indicator with no History access)
+    const funcCode = accessibleFuncCode;
     const inquiryFunctionCode = this.authenticationService.cmFunctions.getViewFromEdit(funcCode);
     const entryFunctionCode = this.authenticationService.cmFunctions.getEditFromView(funcCode);
 
@@ -484,15 +587,15 @@ export class IndicatorDrilldownComponent
 
     // If user has the exact access requested, use it
     if (hasRequestedAccess) {
-      return { navigationCode: funcCode, securityCode: funcCode };
+      return { navigationCode: funcCode, securityCode: funcCode, canOpen: true };
     }
 
     // If indicator requires inquiry but user has entry access, allow (entry includes inquiry rights)
     if (!hasRequestedAccess && entryFunctionCode && hasEntryAccess) {
-      // Navigate in inquiry mode, validate security with entry code (the permission user actually has)
       return {
         navigationCode: funcCode,
-        securityCode: entryFunctionCode.split(',')[0] as MidasFunctions
+        securityCode: entryFunctionCode.split(',')[0] as MidasFunctions,
+        canOpen: true
       };
     }
 
@@ -500,60 +603,155 @@ export class IndicatorDrilldownComponent
     if (!hasRequestedAccess && hasEntryAccess && inquiryFunctionCode) {
       return {
         navigationCode: inquiryFunctionCode,
-        securityCode: entryFunctionCode.split(',')[0] as MidasFunctions
+        securityCode: entryFunctionCode.split(',')[0] as MidasFunctions,
+        canOpen: true
       };
     }
 
     // If indicator requires entry but user only has inquiry access, downgrade to inquiry
     if (!hasRequestedAccess && hasInquiryAccess && inquiryFunctionCode) {
-      return { navigationCode: inquiryFunctionCode, securityCode: inquiryFunctionCode };
+      return { navigationCode: inquiryFunctionCode, securityCode: inquiryFunctionCode, canOpen: true };
     }
 
     // Return original code (will fail security check)
-    return { navigationCode: funcCode, securityCode: funcCode };
+    return { navigationCode: funcCode, securityCode: funcCode, canOpen: true };
   }
 
   onOpenEncounter(encounter: SmarTrackCompileEncounterItem): void {
-    let modules = this.availableModulesCache();
+    // Get the original function code from allowedModules (the indicator's code)
+    const originalFuncCode = this.allowedModules()?.split(',')[0].trim() as MidasFunctions;
 
-    // If no modules in cache, try to get web-supported function
-    if (modules.length === 0) {
-      const module = this.getModuleForWebSupportedFunction();
-      if (!module) return;
-      modules = [module];
+    // Special handling for History indicators - determine accessible code FIRST
+    const isHistoryIndicator = originalFuncCode === MidasFunctions.URSH || originalFuncCode === MidasFunctions.URH;
+    let accessibleFuncCode = this.getFunctionCodeWithAccess(originalFuncCode);
+
+    // If History indicator and no direct access, check Entry/Inquiry versions
+    if (isHistoryIndicator && !accessibleFuncCode) {
+      const entryCode = originalFuncCode === MidasFunctions.URSH ? MidasFunctions.URSE : MidasFunctions.URE;
+      if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(entryCode, true, true)) {
+        accessibleFuncCode = entryCode;
+      } else {
+        const inquiryCode = originalFuncCode === MidasFunctions.URSH ? MidasFunctions.URSI : MidasFunctions.URI;
+        if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode, true, true)) {
+          accessibleFuncCode = inquiryCode;
+        }
+      }
     }
 
-    let { func, config } = modules[0];
+    if (!accessibleFuncCode) {
+      this.showSecurityWarning('You do not have security to open this encounter.');
+      return;
+    }
+
+    // Get modules using the accessible function code (not the original History code)
+    const funcCodeForModules = isHistoryIndicator ? accessibleFuncCode : originalFuncCode;
+
+    // Get function and config using the accessible code
+    let func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(funcCodeForModules);
+    let config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(funcCodeForModules);
+
+    // Fallback if not found
+    if (!func) {
+      func = { FunctionCode: funcCodeForModules } as CMFunction;
+    }
+
+    if (!config) {
+      const entryCode = this.authenticationService.cmFunctions.getEditFromView(funcCodeForModules);
+      if (entryCode) {
+        const entryCodeSplit = entryCode.split(',')[0] as MidasFunctions;
+        config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(entryCodeSplit);
+      }
+    }
 
     // Check if user needs downgrade to inquiry or access adjustment
-    const { navigationCode, securityCode } = this.checkFunctionAccessAndDowngrade(func.FunctionCode);
-    if (navigationCode !== func.FunctionCode) {
-      // User needs different mode - get adjusted function
-      func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(navigationCode);
-      config = this.getModuleConfig(navigationCode);
+    // Pass both original indicator function code and what user has access to
+    const { navigationCode, securityCode, canOpen, reason } = this.checkFunctionAccessAndDowngrade(originalFuncCode, accessibleFuncCode);
+
+    // Check if opening is allowed (History indicator access matrix logic)
+    if (!canOpen) {
+      this.showSecurityWarning(reason || 'You do not have the required access to open this indicator.');
+      return;
     }
 
+    // Ensure func has the correct FunctionCode
+    if (func.FunctionCode !== navigationCode) {
+      // Update function to use the navigation code
+      func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(navigationCode);
+      if (!func || func.FunctionCode !== navigationCode) {
+        func = { FunctionCode: navigationCode } as CMFunction;
+      }
+
+      // Get config for navigation code if needed
+      if (!config || navigationCode !== accessibleFuncCode) {
+        config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(navigationCode);
+
+        if (!config) {
+          const entryCode = this.authenticationService.cmFunctions.getEditFromView(navigationCode);
+          if (entryCode) {
+            const entryCodeSplit = entryCode.split(',')[0] as MidasFunctions;
+            config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(entryCodeSplit);
+          }
+        }
+      }
+    }
+
+    // Pass the resolved function code (securityCode) to security validation and navigation
     this.openModule(func, config, encounter, securityCode);
   }
 
   onOpenNonPatient(nonPatient: SmarTrackCompileNonPatient): void {
-    let modules = this.availableModulesCache();
+    // 🔑 Get the original function code from allowedModules (the indicator's code)
+    const originalFuncCode = this.allowedModules()?.split(',')[0].trim() as MidasFunctions;
 
-    // If no modules in cache, try to get web-supported function
-    if (modules.length === 0) {
-      const module = this.getModuleForWebSupportedFunction();
-      if (!module) return;
-      modules = [module];
+    // 🔑 Special handling for History indicators - determine accessible code FIRST
+    const isHistoryIndicator = originalFuncCode === MidasFunctions.URSH || originalFuncCode === MidasFunctions.URH;
+    let accessibleFuncCode = this.getFunctionCodeWithAccess(originalFuncCode);
+
+    // If History indicator and no direct access, check Entry/Inquiry versions
+    if (isHistoryIndicator && !accessibleFuncCode) {
+      const entryCode = originalFuncCode === MidasFunctions.URSH ? MidasFunctions.URSE : MidasFunctions.URE;
+      if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(entryCode, true, true)) {
+        accessibleFuncCode = entryCode;
+      } else {
+        const inquiryCode = originalFuncCode === MidasFunctions.URSH ? MidasFunctions.URSI : MidasFunctions.URI;
+        if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode, true, true)) {
+          accessibleFuncCode = inquiryCode;
+        }
+      }
     }
 
-    let { func, config } = modules[0];
+    if (!accessibleFuncCode) {
+      this.showSecurityWarning('You do not have security to open this non-patient record.');
+      return;
+    }
+    const funcCodeForModules = isHistoryIndicator ? accessibleFuncCode : originalFuncCode;
+    let func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(funcCodeForModules);
+    let config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(funcCodeForModules);
 
-    // Check if user needs downgrade to inquiry or access adjustment
-    const { navigationCode } = this.checkFunctionAccessAndDowngrade(func.FunctionCode);
+    if (!func) {
+      func = { FunctionCode: funcCodeForModules } as CMFunction;
+    }
+
+    if (!config) {
+      const entryCode = this.authenticationService.cmFunctions.getEditFromView(funcCodeForModules);
+      if (entryCode) {
+        const entryCodeSplit = entryCode.split(',')[0] as MidasFunctions;
+        config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(entryCodeSplit);
+      }
+    }
+    const { navigationCode, canOpen, reason } = this.checkFunctionAccessAndDowngrade(originalFuncCode, accessibleFuncCode);
+    if (!canOpen) {
+      this.showSecurityWarning(reason || 'You do not have the required access to open this indicator.');
+      return;
+    }
+
     if (navigationCode !== func.FunctionCode) {
       // User needs different mode - get adjusted function
       func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(navigationCode);
       config = this.getModuleConfig(navigationCode);
+      if (!func || func.FunctionCode !== navigationCode) {
+        func = { FunctionCode: navigationCode } as CMFunction;
+      }
     }
 
     this.openNonPatientModule(func, config, nonPatient);
@@ -594,7 +792,7 @@ export class IndicatorDrilldownComponent
           if (securityResponse?.Message) {
             this.showSecurityWarning(securityResponse.Message);
           } else {
-            this.checkAndNavigate(cmFunction, moduleConfig, patientOID, encounterOID);
+            this.checkAndNavigate(cmFunction, moduleConfig, patientOID, encounterOID, securityCode);
           }
         },
         error: () => {
@@ -618,7 +816,7 @@ export class IndicatorDrilldownComponent
     this.messageRef = this.modalService.show(MessageComponent, modalOptions);
   }
 
-  private checkAndNavigate(cmFunction: CMFunction, moduleConfig: CMModuleFunction, patientOID: number, encounterOID: number): void {
+  private checkAndNavigate(cmFunction: CMFunction, moduleConfig: CMModuleFunction, patientOID: number, encounterOID: number, wlFuncCode?: MidasFunctions): void {
     if (!moduleConfig) {
       this.toastService.genericToast('Module not supported', '', 'warning');
       return;
@@ -626,7 +824,8 @@ export class IndicatorDrilldownComponent
 
     // Handle episode-level modules
     if (moduleConfig.FeatureLevel === 'EPI') {
-      this.handleEpisodeSelection(cmFunction, patientOID, encounterOID);
+      // Pass the resolved function code (wlFuncCode) for episode operations
+      this.handleEpisodeSelection(cmFunction, patientOID, encounterOID, wlFuncCode);
     } else if (cmFunction.FunctionCode === MidasFunctions.DC || cmFunction.FunctionCode === MidasFunctions.DI) {
       // Check if it's an outpatient encounter
       this.checkDischargeOutpatient(cmFunction, patientOID, encounterOID);
@@ -636,12 +835,23 @@ export class IndicatorDrilldownComponent
     }
   }
 
-  private handleEpisodeSelection(cmFunction: CMFunction, patientOID: number, encounterOID: number): void {
+  private handleEpisodeSelection(cmFunction: CMFunction, patientOID: number, encounterOID: number, wlFuncCode?: MidasFunctions): void {
+    const funcCodeForEpisodes = wlFuncCode || cmFunction.FunctionCode;
+    const isSupportService =
+      funcCodeForEpisodes === MidasFunctions.URSE ||
+      funcCodeForEpisodes === MidasFunctions.URSI ||
+      funcCodeForEpisodes === MidasFunctions.URSH;
+
+    if (isSupportService) {
+      this.handleSupportServiceEpisodeSelection(cmFunction, patientOID, encounterOID);
+      return;
+    }
+
     this.showSpinner();
 
     this.subSink.sink = this.coreService
       .getEpisodes(
-        cmFunction.FunctionCode,
+        funcCodeForEpisodes,
         encounterOID,
         patientOID,
         this.authenticationService.getUser().OID,
@@ -651,14 +861,37 @@ export class IndicatorDrilldownComponent
       )
       .subscribe({
         next: (response: EpisodeLUResults) => {
-          this.spinner.hide();
           const enrichedResult = this.enrichEpisodesForIndicator(response);
 
           if (enrichedResult.Episodes?.length > 0) {
-            // Show episode selection modal
-            this.showEpisodeSelectionModal(enrichedResult, cmFunction, patientOID, encounterOID, '');
+            // Fetch patient/encounter data for modal (matching worklist pattern)
+            const payload: PatLUParams = {
+              FunctionCode: funcCodeForEpisodes,
+              MaxToReturn: 100,
+              PatientOID: patientOID,
+              UserOID: this.authenticationService.getUser().OID,
+            };
+
+            this.subSink.sink = this.patientService.lookUp(payload).subscribe({
+              next: (patientResponse) => {
+                this.spinner.hide();
+                const patient = patientResponse.Patients?.[0] ?? null;
+                const encounter = patient?.Encounters?.find((enc) => enc.OID === encounterOID) ?? null;
+
+                // Override episodeResult.FunctionCode to match the resolved function code
+                const episodeResultWithCorrectCode = { ...enrichedResult, FunctionCode: cmFunction.FunctionCode };
+
+                // Show episode selection modal with full patient and encounter objects
+                this.showEpisodeSelectionModal(episodeResultWithCorrectCode, cmFunction, patientOID, encounterOID, '', patient, encounter);
+              },
+              error: () => {
+                this.spinner.hide();
+                this.toastService.genericToast('Failed to fetch patient data', '', 'error');
+              },
+            });
           } else {
             // No episodes - open with episodeOID = 0
+            this.spinner.hide();
             this.navigateToModule(cmFunction, patientOID, encounterOID, 0);
           }
         },
@@ -669,29 +902,94 @@ export class IndicatorDrilldownComponent
       });
   }
 
+  private handleSupportServiceEpisodeSelection(cmFunction: CMFunction, patientOID: number, encounterOID: number): void {
+    this.showSpinner();
+
+    // Fetch HCM Support Services for this encounter (matching worklist pattern)
+    this.subSink.sink = this.hcmService
+      .getHCMSupport(encounterOID, 0, false)
+      .subscribe({
+        next: (response: HCMSupportHCMExtendSupportScreen) => {
+          if (response?.Data?.PatientSupportServices && response.Data.PatientSupportServices.length > 0) {
+            // Has existing support services - fetch patient/encounter for modal, then show selection
+            const payload: PatLUParams = {
+              FunctionCode: cmFunction.FunctionCode,
+              MaxToReturn: 100,
+              PatientOID: patientOID,
+              UserOID: this.authenticationService.getUser().OID,
+            };
+
+            this.subSink.sink = this.patientService.lookUp(payload).subscribe({
+              next: (patientResponse) => {
+                this.spinner.hide();
+                const patient = patientResponse.Patients?.[0] ?? null;
+                const encounter = patient?.Encounters?.find((enc) => enc.OID === encounterOID) ?? null;
+                const lockID = response.Data?.LockID ?? 0;
+
+                // Show Support Services episode selection modal (indicator-specific styling)
+                const modalOptions = Utilities.getModalOptions<SupportSiteEpisodeselectComponent>(
+                  {
+                    functionCode: cmFunction.FunctionCode,
+                    episoderesult: response.Data?.PatientSupportServices,
+                    patient,
+                    encounter,
+                  },
+                  'indicator-support-service-modal'
+                );
+
+                const episodeSelectRef = this.modalService.show(SupportSiteEpisodeselectComponent, modalOptions);
+                const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+                  finishedSubscriber.unsubscribe();
+
+                  if (episodeSelectRef?.content?.formResult) {
+                    // Release lock after selection (matching worklist pattern)
+                    if (lockID) {
+                      this.lockingService.removeLock(lockID);
+                    }
+
+                    if (episodeSelectRef.content.formResult === 'NEW') {
+                      // User clicked "New" button - navigate without navParams (matching worklist)
+                      this.navigateToModule(cmFunction, patientOID, encounterOID, 0);
+                    } else if (typeof episodeSelectRef.content.formResult !== 'string') {
+                      // User selected an existing support service entry - pass episodeOID in navParams
+                      const selectedEpisodeOID = episodeSelectRef.content.formResult?.OID ?? 0;
+                      this.navigateToSupportServiceModule(cmFunction, patientOID, encounterOID, selectedEpisodeOID);
+                    }
+                  }
+                });
+              }
+            });
+          } else {
+            // No existing support services - open directly without navParams (matching worklist)
+            this.spinner.hide();
+            this.navigateToModule(cmFunction, patientOID, encounterOID, 0);
+          }
+        }
+      });
+  }
+
   private showEpisodeSelectionModal(
     episodeResult: EpisodeLUResults,
     cmFunction: CMFunction,
     patientOID: number,
     encounterOID: number,
-    nonpatientName: string
+    nonpatientName: string,
+    patient?: PatLUResultsPatient,
+    encounter?: PatLUResultsEncounter
   ): void {
     const isNonPatient = !!nonpatientName;
 
-    // Construct patient and encounter objects from episodeResult data (similar to worklist pattern)
-    // Use OIDs from episodeResult if available, otherwise fall back to parameters
-    const patient = episodeResult.PatientOID || patientOID ? { OID: episodeResult.PatientOID || patientOID } : null;
-    const encounter = episodeResult.EncounterOID || encounterOID ? { OID: episodeResult.EncounterOID || encounterOID } : null;
-
+    // From indicator drilldown: Add button disabled except for Concurrent Review Entry mode
+    // Use full patient and encounter objects fetched from API (worklist pattern)
     const modalOptions = Utilities.getModalOptions<EpisodeselectComponent>(
       {
         episoderesult: episodeResult,
-        encounter,
-        patient,
+        encounter: encounter ?? null,
+        patient: patient ?? null,
         nonpatient: isNonPatient ? { NonPatientName: nonpatientName } : null,
         toggleformsflag: isNonPatient,
         isSearchyByQMNo: false,
-        hideAddButton: true,
+        fromIndicatorDrilldown: true, // Flag to apply indicator drilldown Add button rules
       },
       'episode-search-form'
     );
@@ -741,7 +1039,7 @@ export class IndicatorDrilldownComponent
 
     // Use Set for O(1) lookup instead of Array.includes O(n)
     const indicatorOIDSet = new Set<number>(
-      encounter.Episodes.map((ep) => ep.EpisodeLFN).filter((oid): oid is number => oid != null)
+      encounter.Episodes.map((ep) => ep.EpisodeLFN).filter((oid): oid is number => oid != null && oid !== 0)
     );
 
     if (indicatorOIDSet.size === 0) {
@@ -790,6 +1088,27 @@ export class IndicatorDrilldownComponent
       null, // messageRef
       null, // modalRef
       {}, // navParams
+      0 // formOID
+    );
+  }
+
+  private navigateToSupportServiceModule(
+    cmFunction: CMFunction,
+    patientOID: number,
+    encounterOID: number,
+    episodeOID: number
+  ): void {
+    // For Support Services (URSE), pass episodeOID in navParams (matching worklist pattern)
+    const navParams = episodeOID ? { episodeOID } : {};
+    this.navigation.navigate(
+      cmFunction.FunctionCode,
+      patientOID,
+      encounterOID,
+      0, // episodeOID parameter is 0 for URSE
+      '', // nonpatientName
+      null, // messageRef
+      null, // modalRef
+      navParams,
       0 // formOID
     );
   }
