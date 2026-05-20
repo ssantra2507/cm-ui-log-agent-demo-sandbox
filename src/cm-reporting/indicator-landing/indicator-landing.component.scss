@@ -33,9 +33,10 @@
   transition: width 0.3s ease, opacity 0.3s ease;
 
   &.visible {
-    display: block;
+    display: flex;
+    flex-direction: column;
     width: 30%;
-    overflow-y: auto;
+    overflow: hidden;
     background-color: #f8f9fa;
     border-left: 1px solid #dee2e6;
     opacity: 1;

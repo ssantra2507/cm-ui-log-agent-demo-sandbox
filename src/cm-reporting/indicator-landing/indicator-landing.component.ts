@@ -68,6 +68,7 @@ import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
+import { CmScheduleReportComponent } from '../cm-schedule-report/cm-schedule-report.component';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 import { CrosstabSidebarComponent } from './crosstab-sidebar/crosstab-sidebar.component';
@@ -83,6 +84,7 @@ type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'provide
     ReactiveFormsModule,
     CmCoreModule,
     NgxSpinnerModule,
+    CmScheduleReportComponent,
     IndicatorGraphComponent,
     ProfileTabComponent,
     CrosstabSidebarComponent,
@@ -280,6 +282,7 @@ export class IndicatorLandingComponent
   };
 
   public showCrossTabSidebar: boolean = false;
+  public showScheduleSidebar: boolean = false;
 
   // Backward compatibility getters for template access
   get disableFacilityLookup() {
@@ -725,6 +728,47 @@ export class IndicatorLandingComponent
           this.toastService.genericToast('Error', 'Failed to load profile data.', 'error');
         },
       });
+  }
+
+  openScheduleSidebar(): void {
+    console.log('openScheduleSidebar called');
+
+    // Close crosstab sidebar if open
+    if (this.showCrossTabSidebar) {
+      this.sidebarService.setCrossTabSidebarStatus(false);
+    }
+
+    // Toggle schedule sidebar
+    this.showScheduleSidebar = !this.showScheduleSidebar;
+    this.cd.detectChanges();
+  }
+
+  // New method for schedule validation
+  isProfileFormValid(): boolean {
+    const profileTab = this.theForm.get('ProfileTab');
+    if (!profileTab) {
+      return false;
+    }
+
+    const startMonth = profileTab.get('startMonth')?.value as string | null | undefined;
+    const endMonth = profileTab.get('endMonth')?.value as string | null | undefined;
+    const trend = profileTab.get('trend')?.value as string | null | undefined;
+    const profileType = profileTab.get('profileType')?.value as string | null | undefined;
+    const profile = profileTab.get('profile')?.value as string | null | undefined;
+    const facilities = profileTab.get('facilities')?.value as unknown[];
+    const selectAllFacilities = profileTab.get('selectAllFacilitiesCheckBox')?.value as boolean;
+
+    // Check all mandatory fields
+    const hasStartMonth = !!startMonth;
+    const hasEndMonth = !!endMonth;
+    const hasTrend = !!trend;
+    const hasProfileType = !!profileType;
+    const hasProfile = !!profile;
+    const hasFacilities = Boolean(selectAllFacilities) || (Array.isArray(facilities) && facilities.length > 0);
+
+    return Boolean(
+      hasStartMonth && hasEndMonth && hasTrend && hasProfileType && hasProfile && hasFacilities
+    );
   }
 
   /**

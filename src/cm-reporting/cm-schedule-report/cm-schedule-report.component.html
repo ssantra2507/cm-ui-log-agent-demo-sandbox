@@ -1,0 +1,135 @@
+<div class="schedule-sidebar-container" *ngIf="showSidebar">
+  <div class="sidebar-header">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <div class="d-flex align-items-center gap-2">
+        <i class="si si-calendar"></i>
+        <h3 class="sidebar-title mb-0">Schedule Report</h3>
+      </div>
+      <i class="si si-x cursor-pointer" (click)="onClose()"></i>
+    </div>
+    <hr />
+    <p class="sidebar-subtitle mt-3 mb-0">Vital Signs Monitoring</p>
+  </div>
+
+  <div class="sidebar-body">
+    <div class="step-indicator">
+      <span class="step-active">Step 1: Report Parameters</span>
+      <span class="step-divider">></span>
+      <span class="step-inactive">Step 2: Schedule Settings</span>
+    </div>
+
+    <form [formGroup]="scheduleForm">
+      <div class="general-container">
+        <h4 class="section-heading">SELECTION CRITERIA</h4>
+
+        <!-- Date Range Section -->
+        <div class="form-section">
+          <label class="section-label">
+            <span class="required">*</span>
+            Date Range
+          </label>
+
+          <div class="radio-group mb-3">
+            <div class="radio-item">
+              <input
+                type="radio"
+                id="fixed-dates"
+                name="criteria"
+                value="fixed"
+                [checked]="selectedCriteria === 'fixed'"
+                (change)="onCriteriaChange('fixed')"
+              />
+              <label for="fixed-dates">Fixed dates</label>
+            </div>
+
+            <div class="radio-item">
+              <input
+                type="radio"
+                id="last-days"
+                name="criteria"
+                value="last"
+                [checked]="selectedCriteria === 'last'"
+                (change)="onCriteriaChange('last')"
+              />
+              <label for="last-days">Last</label>
+              <input
+                type="number"
+                class="days-input mx-2"
+                [value]="lastDaysValue"
+                min="1"
+                (input)="onLastDaysChange($event)"
+              />
+              <span>days</span>
+            </div>
+
+            <p class="radio-description ms-4" *ngIf="selectedCriteria === 'last'">
+              Dynamic rolling window from report run date
+            </p>
+
+            <div class="radio-item">
+              <input
+                type="radio"
+                id="monthly"
+                name="criteria"
+                value="monthly"
+                [checked]="selectedCriteria === 'monthly'"
+                (change)="onCriteriaChange('monthly')"
+              />
+              <label for="monthly">Monthly</label>
+            </div>
+
+            <p class="radio-description ms-4" *ngIf="selectedCriteria === 'monthly'">
+              Previous full calendar month from report run date
+            </p>
+          </div>
+
+          <!-- Date inputs for Fixed dates -->
+          <div class="row g-3" *ngIf="selectedCriteria === 'fixed'">
+            <div class="col-6">
+              <div class="form-icon-wrapper">
+                <label class="pb-1 required">Start month</label>
+                <cm-date
+                  formControlName="fromDate"
+                  [dpConfig]="baseDpConfig"
+                  [cmclass]="'form-icon-field'"
+                  placeholder="mm/dd/yyyy"
+                ></cm-date>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="form-icon-wrapper">
+                <label class="pb-1 required">End month</label>
+                <cm-date
+                  formControlName="toDate"
+                  [dpConfig]="baseDpConfig"
+                  [cmclass]="'form-icon-field'"
+                  placeholder="mm/dd/yyyy"
+                ></cm-date>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Facility Section -->
+        <div class="form-section mt-3">
+          <div class="form-icon-wrapper">
+            <label class="pb-1 required">Facility</label>
+            <select class="form-select form-icon-field" formControlName="facility">
+              <option value="">Select a facility...</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="footer-buttons">
+      <button type="button" class="btn btn-tertiary" (click)="onCancel()">Cancel</button>
+      <button type="button" class="btn btn-primary" (click)="onScheduleSettings()">
+        Next: Schedule Settings
+        <i class="si si-chevron-right"></i>
+      </button>
+    </div>
+  </div>
+</div>

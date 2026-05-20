@@ -1,0 +1,308 @@
+@import 'src/cm-app/commonmixins.scss';
+
+.schedule-sidebar-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  background-color: #fff;
+  position: relative;
+  animation: slideIn 0.3s ease;
+
+  @keyframes slideIn {
+    from {
+      opacity: 0;
+      transform: translateX(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  .sidebar-header {
+    padding: 1rem 1.5rem;
+    background-color: #fff;
+    flex-shrink: 0;
+
+    .sidebar-title {
+      @include typography-content('headingxs', --alloy-alias-color-text-strong);
+    }
+
+    .sidebar-subtitle {
+      @include typography-content('bodymd', --alloy-alias-color-text-default);
+      color: #6c757d;
+    }
+
+    .si-calendar,
+    .si-x {
+      font-size: 1.25rem;
+      color: #6c757d;
+    }
+
+    .si-x {
+      cursor: pointer;
+
+      &:hover {
+        color: #212529;
+      }
+    }
+
+    hr {
+      margin: 0;
+      border: none;
+      border-top: 1px solid var(--alloy-alias-color-border-subtle, #dee2e6);
+    }
+  }
+
+  .sidebar-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0 1.5rem 1rem 1.5rem;
+    -webkit-overflow-scrolling: touch;
+    min-height: 0;
+
+    .step-indicator {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 0;
+      margin-bottom: 1rem;
+
+      .step-active {
+        @include typography-content('bodymd', --alloy-alias-color-text-strong);
+        font-weight: 600;
+      }
+
+      .step-divider {
+        color: #6c757d;
+        margin: 0 0.25rem;
+      }
+
+      .step-inactive {
+        @include typography-content('bodymd', --alloy-alias-color-text-midtone);
+      }
+    }
+
+    .general-container {
+      .section-heading {
+        @include typography-content('bodymd', --alloy-alias-color-text-strong);
+        font-weight: 700;
+        font-size: 0.875rem;
+        letter-spacing: 0.5px;
+        margin-bottom: 1rem;
+      }
+
+      .form-section {
+        margin-bottom: 1.5rem;
+
+        .section-label {
+          @include typography-content('bodymd', --alloy-alias-color-text-strong);
+          display: flex;
+          align-items: baseline;
+          margin-bottom: 0.75rem;
+          font-weight: 600;
+          gap: 0.25rem;
+
+          .required {
+            color: #d32f2f;
+            flex-shrink: 0;
+            order: -1;
+          }
+        }
+
+        .radio-group {
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+
+          .radio-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+
+            input[type='radio'] {
+              margin: 0;
+              cursor: pointer;
+              width: 1rem;
+              height: 1rem;
+              flex-shrink: 0;
+            }
+
+            label {
+              @include typography-content('bodymd', --alloy-alias-color-text-default);
+              margin: 0;
+              cursor: pointer;
+            }
+
+            .days-input {
+              width: 70px;
+              padding: 0.375rem 0.5rem;
+              border: 1px solid #c0c7cf;
+              border-radius: 4px;
+              font-size: 0.875rem;
+              text-align: center;
+
+              &:focus {
+                outline: none;
+                border-color: #0066cc;
+                box-shadow: 0 0 0 0.2rem rgba(0, 102, 204, 0.25);
+              }
+            }
+          }
+
+          .radio-description {
+            @include typography-content('bodysm', --alloy-alias-color-text-midtone);
+            margin: 0;
+            font-style: italic;
+          }
+        }
+
+        .form-icon-wrapper {
+          position: relative;
+
+          label.required::before {
+            content: '*';
+            color: #d32f2f;
+            margin-right: 0.25rem;
+          }
+
+          ::ng-deep {
+            cm-date {
+              width: 100%;
+              display: block;
+              position: relative;
+
+              > div {
+                position: relative;
+                width: 100%;
+              }
+            }
+
+            input.date-input,
+            input.form-control {
+              width: 100%;
+              padding: 0.5rem 2.75rem 0.5rem 0.75rem;
+              border: 1px solid #c0c7cf;
+              border-radius: 4px;
+              font-size: 0.875rem;
+              height: 38px;
+
+              &:focus {
+                outline: none;
+                border-color: #0066cc;
+                box-shadow: 0 0 0 0.2rem rgba(0, 102, 204, 0.25);
+              }
+            }
+
+            button.fa-calendar-alt.form-icon {
+              position: absolute;
+              right: 0.5rem;
+              top: 50%;
+              transform: translateY(-50%);
+              color: #6c757d;
+              font-size: 1.125rem;
+              background: transparent;
+              border: none;
+              cursor: pointer;
+              padding: 0.25rem;
+              z-index: 10;
+              margin-top: 0 !important;
+
+              &:hover {
+                color: #495057;
+              }
+            }
+
+            button.fa-times.form-icon-sub-x {
+              position: absolute;
+              right: 2.25rem;
+              top: 50%;
+              transform: translateY(-50%);
+              color: #6c757d;
+              font-size: 1rem;
+              background: transparent;
+              border: none;
+              cursor: pointer;
+              padding: 0.25rem;
+              z-index: 10;
+              margin-top: 0 !important;
+
+              &:hover {
+                color: #dc3545;
+              }
+            }
+          }
+
+          .form-select {
+            width: 100%;
+            padding: 0.5rem 2.5rem 0.5rem 0.75rem;
+            border: 1px solid #c0c7cf;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            background-color: #fff;
+            height: 38px;
+
+            &:focus {
+              outline: none;
+              border-color: #0066cc;
+              box-shadow: 0 0 0 0.2rem rgba(0, 102, 204, 0.25);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  .sidebar-footer {
+    padding: 1rem 1.5rem;
+    border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    background: var(--alloy-alias-color-background-default);
+    flex: 0 0 auto;
+    flex-shrink: 0;
+
+    .footer-buttons {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: space-between;
+      align-items: center;
+
+      .btn {
+        padding: 0.5rem 1rem;
+        border-radius: 4px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        border: none;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.15s ease;
+
+        &.btn-tertiary {
+          background-color: transparent;
+          color: #0066cc;
+          border: 1px solid transparent;
+
+          &:hover {
+            background-color: #f8f9fa;
+          }
+        }
+
+        &.btn-primary {
+          background-color: #0066cc;
+          color: white;
+
+          &:hover {
+            background-color: #0052a3;
+          }
+
+          .si-chevron-right {
+            font-size: 0.875rem;
+          }
+        }
+      }
+    }
+  }
+}
