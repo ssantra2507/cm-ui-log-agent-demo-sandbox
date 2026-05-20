@@ -200,16 +200,7 @@ export class IndicatorDrilldownComponent
       }
 
       // Try to get config with the indicator's code first
-      let config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(code as MidasFunctions);
-
-      // If no config found, try getting the entry code (module configs are registered with entry codes)
-      if (!config) {
-        const entryCode = this.authenticationService.cmFunctions.getEditFromView(code as MidasFunctions);
-        if (entryCode) {
-          const entryCodeSplit = entryCode.split(',')[0] as MidasFunctions;
-          config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(entryCodeSplit);
-        }
-      }
+      const config = this.getModuleConfig(code as MidasFunctions);
 
       if (!config) {
         continue;
@@ -401,9 +392,21 @@ export class IndicatorDrilldownComponent
 
     // Get function and config directly for web-supported functions
     const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(functionCode);
+    const config = this.getModuleConfig(functionCode);
+
+    return (func && config) ? { func, config } : null;
+  }
+
+  /**
+   * Gets module configuration for a function code, with fallback to entry code lookup
+   * @param functionCode The function code to get config for
+   * @returns Module config or null if not found
+   */
+  private getModuleConfig(functionCode: MidasFunctions): CMModuleFunction | null {
+    // Try direct lookup first
     let config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(functionCode);
 
-    // If no config found for inquiry code, try getting via entry code
+    // If no config found, try getting via entry code
     if (!config) {
       const entryCode = this.authenticationService.cmFunctions.getEditFromView(functionCode);
       if (entryCode) {
@@ -412,7 +415,7 @@ export class IndicatorDrilldownComponent
       }
     }
 
-    return (func && config) ? { func, config } : null;
+    return config || null;
   }
 
   /**
@@ -421,7 +424,18 @@ export class IndicatorDrilldownComponent
    * @returns True if user has at least one type of access
    */
   private userHasAnyAccessToFunction(funcCode: MidasFunctions): boolean {
-    const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+    const midasUserString = sessionStorage.getItem('MidasUser');
+    if (!midasUserString) {
+      return false;
+    }
+
+    let midasUser: MidasUser;
+    try {
+      midasUser = JSON.parse(midasUserString) as MidasUser;
+    } catch {
+      return false;
+    }
+
     if (!midasUser?.AuthFunctions) {
       return false;
     }
@@ -446,7 +460,17 @@ export class IndicatorDrilldownComponent
    * @returns Object with navigationCode (mode to open) and securityCode (permission to validate)
    */
   private checkFunctionAccessAndDowngrade(funcCode: MidasFunctions): { navigationCode: MidasFunctions; securityCode: MidasFunctions } {
-    const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+    const midasUserString = sessionStorage.getItem('MidasUser');
+    let midasUser: MidasUser | null = null;
+
+    if (midasUserString) {
+      try {
+        midasUser = JSON.parse(midasUserString) as MidasUser;
+      } catch {
+        midasUser = null;
+      }
+    }
+
     const inquiryFunctionCode = this.authenticationService.cmFunctions.getViewFromEdit(funcCode);
     const entryFunctionCode = this.authenticationService.cmFunctions.getEditFromView(funcCode);
 
@@ -506,16 +530,7 @@ export class IndicatorDrilldownComponent
     if (navigationCode !== func.FunctionCode) {
       // User needs different mode - get adjusted function
       func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(navigationCode);
-      config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(navigationCode);
-
-      // 🔑 FIX: If no config found for navigation code, try getting via entry code
-      if (!config) {
-        const entryCode = this.authenticationService.cmFunctions.getEditFromView(navigationCode);
-        if (entryCode) {
-          const entryCodeSplit = entryCode.split(',')[0] as MidasFunctions;
-          config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(entryCodeSplit);
-        }
-      }
+      config = this.getModuleConfig(navigationCode);
     }
 
     this.openModule(func, config, encounter, securityCode);
@@ -538,16 +553,7 @@ export class IndicatorDrilldownComponent
     if (navigationCode !== func.FunctionCode) {
       // User needs different mode - get adjusted function
       func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(navigationCode);
-      config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(navigationCode);
-
-      // 🔑 FIX: If no config found for navigation code, try getting via entry code
-      if (!config) {
-        const entryCode = this.authenticationService.cmFunctions.getEditFromView(navigationCode);
-        if (entryCode) {
-          const entryCodeSplit = entryCode.split(',')[0] as MidasFunctions;
-          config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(entryCodeSplit);
-        }
-      }
+      config = this.getModuleConfig(navigationCode);
     }
 
     this.openNonPatientModule(func, config, nonPatient);
