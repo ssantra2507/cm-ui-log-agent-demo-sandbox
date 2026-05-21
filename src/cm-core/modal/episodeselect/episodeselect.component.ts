@@ -65,8 +65,8 @@ export class EpisodeselectComponent implements OnInit {
   public isSearchyByQMNo: boolean = false;
   /** Flag to indicate if we are opening a concurrent review */
   public isConcurrentReviewModule: boolean = false;
-  /** Flag to hide the Add button (e.g., when opened from indicator drilldown) */
-  public hideAddButton: boolean = false;
+  /** Flag to indicate this modal is opened from indicator drilldown (applies special Add button rules) */
+  public fromIndicatorDrilldown: boolean = false;
 
   /** grid wrapper view child used for the div to wrap the grid in */
   @ViewChild('episodes') episodesTableWrapper: Table;

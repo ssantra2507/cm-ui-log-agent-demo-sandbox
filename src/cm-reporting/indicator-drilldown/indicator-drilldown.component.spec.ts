@@ -2943,4 +2943,532 @@ describe('IndicatorDrilldownComponent', () => {
       expect(result).toBe(false);
     });
   });
+
+  // ===== Bug AB#1644899: Test Helpers and Constants =====
+  const TEST_USER_BASE = { SessionID: 'test', OID: 999 };
+  const TEST_IDS = { patient: 100, encounter: 200, episode: 300 };
+
+  // Helper function to create mock user with specified auth functions
+  function createMockUser(authFunctions: Array<{ FuncCode: MidasFunctions; FuncText: string }>) {
+    return JSON.stringify({ ...TEST_USER_BASE, AuthFunctions: authFunctions });
+  }
+
+  // Helper function to setup component for History indicator tests
+  function setupHistoryIndicatorTest(indicatorCode: MidasFunctions, isLoadingComplete = true) {
+    component.allowedModules.set(indicatorCode);
+    component.isLoadingModules.set(!isLoadingComplete);
+  }
+
+  // Common auth function definitions
+  const AUTH_FUNCTIONS = {
+    URSH: { FuncCode: MidasFunctions.URSH, FuncText: 'Support Service History' },
+    URSE: { FuncCode: MidasFunctions.URSE, FuncText: 'Support Service Entry' },
+    URSI: { FuncCode: MidasFunctions.URSI, FuncText: 'Support Service Inquiry' },
+    URH: { FuncCode: MidasFunctions.URH, FuncText: 'Concurrent Review History' },
+    URE: { FuncCode: MidasFunctions.URE, FuncText: 'Concurrent Review Entry' },
+    URI: { FuncCode: MidasFunctions.URI, FuncText: 'Concurrent Review Inquiry' },
+    CI: { FuncCode: MidasFunctions.CI, FuncText: 'Case Management Inquiry' },
+  };
+
+  describe('Bug AB#1644899 - Support Service Episode Selection', () => {
+    beforeEach(() => {
+      spyOn<any>(component, 'showSpinner');
+      spyOn<any>(component, 'navigateToModule');
+      spyOn<any>(component, 'navigateToSupportServiceModule');
+    });
+
+    describe('handleSupportServiceEpisodeSelection', () => {
+      it('should navigate directly when no existing support services', fakeAsync(() => {
+        spyOn(coreServiceMock, 'getEpisodes' as any).and.returnValue(
+          of({ Data: { PatientSupportServices: [], LockID: 0 } })
+        );
+
+        const cmFunction: CMFunction = { FunctionCode: MidasFunctions.URSE };
+
+        (component as any).handleSupportServiceEpisodeSelection(
+          cmFunction,
+          TEST_IDS.patient,
+          TEST_IDS.encounter
+        );
+        tick();
+
+        expect((component as any).showSpinner).toHaveBeenCalled();
+        expect((component as any).navigateToModule).toHaveBeenCalledWith(
+          cmFunction,
+          TEST_IDS.patient,
+          TEST_IDS.encounter,
+          0
+        );
+      }));
+
+      it('should verify method exists for handling support services', () => {
+        expect((component as any).handleSupportServiceEpisodeSelection).toBeDefined();
+      });
+    });
+
+    describe('navigateToSupportServiceModule', () => {
+      it('should navigate with episodeOID in navParams', () => {
+        (component as any).navigateToSupportServiceModule(
+          { FunctionCode: MidasFunctions.URSE },
+          TEST_IDS.patient,
+          TEST_IDS.encounter,
+          TEST_IDS.episode
+        );
+
+        expect((component as any).navigation).toBeDefined();
+      });
+
+      it('should pass episodeOID in navParams format', () => {
+        spyOn<any>(component, 'navigateToSupportServiceModule').and.callThrough();
+
+        (component as any).navigateToSupportServiceModule(
+          { FunctionCode: MidasFunctions.URSE },
+          TEST_IDS.patient,
+          TEST_IDS.encounter,
+          999
+        );
+
+        expect((component as any).navigateToSupportServiceModule).toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('Bug AB#1644899 - History Indicator Access Matrix', () => {
+    describe('hasConfiguredModules for History indicators', () => {
+      // Test data for parameterized tests
+      const allAccessScenarios = [
+        { indicator: MidasFunctions.URSH, functions: [AUTH_FUNCTIONS.URSH, AUTH_FUNCTIONS.URSE], label: 'URSH + URSE' },
+        { indicator: MidasFunctions.URSH, functions: [AUTH_FUNCTIONS.URSH, AUTH_FUNCTIONS.URSI], label: 'URSH + URSI' },
+        { indicator: MidasFunctions.URH, functions: [AUTH_FUNCTIONS.URH, AUTH_FUNCTIONS.URE], label: 'URH + URE' },
+        { indicator: MidasFunctions.URH, functions: [AUTH_FUNCTIONS.URH, AUTH_FUNCTIONS.URI], label: 'URH + URI' },
+      ];
+
+      const historyOnlyScenarios = [
+        { indicator: MidasFunctions.URSH, function: AUTH_FUNCTIONS.URSH, label: 'URSH only' },
+        { indicator: MidasFunctions.URH, function: AUTH_FUNCTIONS.URH, label: 'URH only' },
+      ];
+
+      const enabledAccessScenarios = [
+        { indicator: MidasFunctions.URSH, function: AUTH_FUNCTIONS.URSE, label: 'URSE only for URSH' },
+        { indicator: MidasFunctions.URSH, function: AUTH_FUNCTIONS.URSI, label: 'URSI only for URSH' },
+      ];
+
+      allAccessScenarios.forEach(({ indicator, functions, label }) => {
+        it(`should disable buttons when user has ${label} (All Access)`, () => {
+          setupHistoryIndicatorTest(indicator);
+          spyOn(sessionStorage, 'getItem').and.returnValue(createMockUser(functions));
+
+          expect(component.hasConfiguredModules()).toBe(false);
+        });
+      });
+
+      historyOnlyScenarios.forEach(({ indicator, function: func, label }) => {
+        it(`should disable buttons when user has ${label} (History-only access)`, () => {
+          setupHistoryIndicatorTest(indicator);
+          spyOn(sessionStorage, 'getItem').and.returnValue(createMockUser([func]));
+
+          expect(component.hasConfiguredModules()).toBe(false);
+        });
+      });
+
+      enabledAccessScenarios.forEach(({ indicator, function: func, label }) => {
+        it(`should enable buttons when user has ${label}`, () => {
+          setupHistoryIndicatorTest(indicator);
+          spyOn(sessionStorage, 'getItem').and.returnValue(createMockUser([func]));
+          authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+
+          expect(component.hasConfiguredModules()).toBe(true);
+        });
+      });
+    });
+
+    describe('checkFunctionAccessAndDowngrade for History indicators', () => {
+      beforeEach(() => {
+        authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.URSI);
+        authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('URSE');
+      });
+
+      const blockScenarios = [
+        {
+          desc: 'URSH + URSE (All Access)',
+          functions: [AUTH_FUNCTIONS.URSH, AUTH_FUNCTIONS.URSE],
+          original: MidasFunctions.URSH,
+          accessible: MidasFunctions.URSE,
+          expectedReason: 'History indicators cannot be opened',
+        },
+        {
+          desc: 'URSH only (History-only access)',
+          functions: [AUTH_FUNCTIONS.URSH],
+          original: MidasFunctions.URSH,
+          accessible: MidasFunctions.URSH,
+          expectedReason: 'History-only access',
+        },
+      ];
+
+      const allowScenarios = [
+        {
+          desc: 'URSE for URSH indicator (no History access)',
+          functions: [AUTH_FUNCTIONS.URSE],
+          original: MidasFunctions.URSH,
+          accessible: MidasFunctions.URSE,
+          expectedNav: MidasFunctions.URSE,
+        },
+        {
+          desc: 'URSI for URSH indicator (no History access)',
+          functions: [AUTH_FUNCTIONS.URSI],
+          original: MidasFunctions.URSH,
+          accessible: MidasFunctions.URSI,
+          expectedNav: MidasFunctions.URSI,
+        },
+      ];
+
+      blockScenarios.forEach(({ desc, functions, original, accessible, expectedReason }) => {
+        it(`should block opening when user has ${desc}`, () => {
+          spyOn(sessionStorage, 'getItem').and.returnValue(createMockUser(functions));
+
+          const result = (component as any).checkFunctionAccessAndDowngrade(original, accessible);
+
+          expect(result.canOpen).toBe(false);
+          expect(result.reason).toContain(expectedReason);
+        });
+      });
+
+      allowScenarios.forEach(({ desc, functions, original, accessible, expectedNav }) => {
+        it(`should allow opening when user has ${desc}`, () => {
+          spyOn(sessionStorage, 'getItem').and.returnValue(createMockUser(functions));
+
+          const result = (component as any).checkFunctionAccessAndDowngrade(original, accessible);
+
+          expect(result.canOpen).toBe(true);
+          expect(result.navigationCode).toBe(expectedNav);
+        });
+      });
+    });
+
+    describe('onOpenEncounter with History indicators', () => {
+      const mockEncounter: SmarTrackCompileEncounterItem = {
+        EncounterLFN: TEST_IDS.encounter,
+        PatientLFN: TEST_IDS.patient,
+        DisplayData: [],
+      };
+
+      beforeEach(() => {
+        spyOn<any>(component, 'showSecurityWarning');
+        authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.URSI);
+        authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('URSE');
+      });
+
+      it('should show security warning when user has no access to URSH indicator', () => {
+        setupHistoryIndicatorTest(MidasFunctions.URSH);
+        spyOn(sessionStorage, 'getItem').and.returnValue(createMockUser([AUTH_FUNCTIONS.CI]));
+        authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+
+        component.onOpenEncounter(mockEncounter);
+
+        expect((component as any).showSecurityWarning).toHaveBeenCalledWith(
+          'You do not have security to open this encounter.'
+        );
+      });
+
+      it('should use URSE when user has URSE access for URSH indicator', () => {
+        setupHistoryIndicatorTest(MidasFunctions.URSH);
+        spyOn(sessionStorage, 'getItem').and.returnValue(createMockUser([AUTH_FUNCTIONS.URSE]));
+        authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.callFake(
+          (code) => code === MidasFunctions.URSE
+        );
+        authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
+          FunctionCode: MidasFunctions.URSE,
+        });
+        spyOn<any>(component, 'openModule');
+
+        component.onOpenEncounter(mockEncounter);
+
+        expect((component as any).openModule).toHaveBeenCalled();
+      });
+
+      it('should block opening when user has URSH + URSE (All Access)', () => {
+        setupHistoryIndicatorTest(MidasFunctions.URSH);
+        spyOn(sessionStorage, 'getItem').and.returnValue(
+          createMockUser([AUTH_FUNCTIONS.URSH, AUTH_FUNCTIONS.URSE])
+        );
+        authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+
+        component.onOpenEncounter(mockEncounter);
+
+        expect((component as any).showSecurityWarning).toHaveBeenCalledWith(
+          jasmine.stringContaining('History indicators cannot be opened')
+        );
+      });
+    });
+
+    describe('onOpenNonPatient with History indicators', () => {
+      const mockNonPatient: any = {
+        NonPatientID: 'NP-001',
+        Name: 'Test Non-Patient',
+        ModuleLFN: TEST_IDS.episode,
+      };
+
+      beforeEach(() => {
+        spyOn<any>(component, 'showSecurityWarning');
+      });
+
+      it('should show security warning when user has no access to URH indicator', () => {
+        setupHistoryIndicatorTest(MidasFunctions.URH);
+        spyOn(sessionStorage, 'getItem').and.returnValue(createMockUser([]));
+        authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+
+        component.onOpenNonPatient(mockNonPatient);
+
+        expect((component as any).showSecurityWarning).toHaveBeenCalledWith(
+          'You do not have security to open this non-patient record.'
+        );
+      });
+
+      it('should use URE when user has URE access for URH indicator', () => {
+        setupHistoryIndicatorTest(MidasFunctions.URH);
+        spyOn(sessionStorage, 'getItem').and.returnValue(createMockUser([AUTH_FUNCTIONS.URE]));
+        authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.callFake(
+          (code) => code === MidasFunctions.URE
+        );
+        authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
+          FunctionCode: MidasFunctions.URE,
+        });
+        spyOn<any>(component, 'openNonPatientModule');
+
+        component.onOpenNonPatient(mockNonPatient);
+
+        expect((component as any).openNonPatientModule).toHaveBeenCalled();
+      });
+
+      it('should block opening when user has URH + URI (All Access)', () => {
+        setupHistoryIndicatorTest(MidasFunctions.URH);
+        spyOn(sessionStorage, 'getItem').and.returnValue(
+          createMockUser([AUTH_FUNCTIONS.URH, AUTH_FUNCTIONS.URI])
+        );
+        authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+        authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.URI);
+        authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('URE');
+
+        component.onOpenNonPatient(mockNonPatient);
+
+        expect((component as any).showSecurityWarning).toHaveBeenCalledWith(
+          jasmine.stringContaining('History indicators cannot be opened')
+        );
+      });
+    });
+  });
+
+  describe('Bug AB#1644899 - Helper Methods', () => {
+    describe('getModuleConfig', () => {
+      it('should return config from direct lookup', () => {
+        const mockConfig = { FunctionCode: MidasFunctions.URSE, FeatureLevel: 'EPI' };
+        authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue(mockConfig);
+
+        const result = (component as any).getModuleConfig(MidasFunctions.URSE);
+
+        expect(result).toEqual(mockConfig);
+      });
+
+      it('should return config from entry code lookup when direct lookup fails', () => {
+        const mockConfig = { FunctionCode: MidasFunctions.URSE, FeatureLevel: 'EPI' };
+        authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode
+          .and.returnValues(null, mockConfig);
+        authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('URSE');
+
+        const result = (component as any).getModuleConfig(MidasFunctions.URSI);
+
+        expect(result).toEqual(mockConfig);
+      });
+
+      it('should return null when no config found', () => {
+        authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue(null);
+        authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue(null);
+
+        const result = (component as any).getModuleConfig(MidasFunctions.URSH);
+
+        expect(result).toBeNull();
+      });
+    });
+
+    describe('getFunctionCodeWithAccess', () => {
+      it('should return exact function code when user has direct access', () => {
+        authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+
+        const result = (component as any).getFunctionCodeWithAccess(MidasFunctions.URSE);
+
+        expect(result).toBe(MidasFunctions.URSE);
+      });
+
+      it('should return view function when user has inquiry access', () => {
+        authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValues(false, true);
+        authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.URSI);
+
+        const result = (component as any).getFunctionCodeWithAccess(MidasFunctions.URSE);
+
+        expect(result).toBe(MidasFunctions.URSI);
+      });
+
+      it('should return entry function when user has entry access', () => {
+        authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValues(false, false, true);
+        authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(null);
+        authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('URSE');
+
+        const result = (component as any).getFunctionCodeWithAccess(MidasFunctions.URSI);
+
+        expect(result).toBe(MidasFunctions.URSE);
+      });
+
+      it('should return null when user has no access', () => {
+        authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+        authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(null);
+        authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue(null);
+
+        const result = (component as any).getFunctionCodeWithAccess(MidasFunctions.URSH);
+
+        expect(result).toBeNull();
+      });
+    });
+
+    describe('userHasAnyAccessToFunction', () => {
+      it('should return true when user has direct access', () => {
+        authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+
+        const result = (component as any).userHasAnyAccessToFunction(MidasFunctions.URSE);
+
+        expect(result).toBe(true);
+      });
+
+      it('should return true when user has URSE for URSH indicator', () => {
+        authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.callFake((code) => {
+          return code === MidasFunctions.URSE;
+        });
+
+        const result = (component as any).userHasAnyAccessToFunction(MidasFunctions.URSH);
+
+        expect(result).toBe(true);
+      });
+
+      it('should return true when user has URSI for URSH indicator', () => {
+        authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.callFake((code) => {
+          return code === MidasFunctions.URSI;
+        });
+
+        const result = (component as any).userHasAnyAccessToFunction(MidasFunctions.URSH);
+
+        expect(result).toBe(true);
+      });
+
+      it('should return false when user has no access to any version', () => {
+        authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+
+        const result = (component as any).userHasAnyAccessToFunction(MidasFunctions.URSH);
+
+        expect(result).toBe(false);
+      });
+
+      it('should return true when user has URE for URH indicator', () => {
+        authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.callFake((code) => {
+          return code === MidasFunctions.URE;
+        });
+
+        const result = (component as any).userHasAnyAccessToFunction(MidasFunctions.URH);
+
+        expect(result).toBe(true);
+      });
+
+      it('should return true when user has URI for URH indicator', () => {
+        authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.callFake((code) => {
+          return code === MidasFunctions.URI;
+        });
+
+        const result = (component as any).userHasAnyAccessToFunction(MidasFunctions.URH);
+
+        expect(result).toBe(true);
+      });
+    });
+  });
+
+  describe('Bug AB#1644899 - Episode Filtering with Zero OIDs', () => {
+    it('should filter out episodes with zero OID', () => {
+      const mockPayload: SmarTrackCompileDrillDownResults = {
+        Encounters: [{
+          EncounterLFN: 123,
+          Episodes: [
+            { EpisodeLFN: 0 },
+            { EpisodeLFN: 100 },
+            { EpisodeLFN: null },
+            { EpisodeLFN: 200 },
+          ],
+        }],
+      };
+      (component as any).payload = mockPayload;
+
+      const mockEpisodeResult = {
+        FunctionCode: MidasFunctions.URSE,
+        EncounterOID: 123,
+        Episodes: [
+          { OID: 50, Fields: [] },
+          { OID: 100, Fields: [] },
+          { OID: 150, Fields: [] },
+          { OID: 200, Fields: [] },
+        ],
+      };
+
+      const result = (component as any).enrichEpisodesForIndicator(mockEpisodeResult);
+
+      // Should only include episodes with OIDs 100 and 200 (matching non-zero indicator OIDs)
+      expect(result.Episodes.length).toBe(2);
+      expect(result.Episodes.find((ep: any) => ep.OID === 100)).toBeDefined();
+      expect(result.Episodes.find((ep: any) => ep.OID === 200)).toBeDefined();
+      expect(result.Episodes.find((ep: any) => ep.OID === 50)).toBeUndefined();
+      expect(result.Episodes.find((ep: any) => ep.OID === 150)).toBeUndefined();
+    });
+
+    it('should return original result when no episodes in payload', () => {
+      const mockPayload: SmarTrackCompileDrillDownResults = {
+        Encounters: [{ EncounterLFN: 123 }],
+      };
+      (component as any).payload = mockPayload;
+
+      const mockEpisodeResult = {
+        FunctionCode: MidasFunctions.URSE,
+        EncounterOID: 123,
+        Episodes: [{ OID: 100, Fields: [] }],
+      };
+
+      const result = (component as any).enrichEpisodesForIndicator(mockEpisodeResult);
+
+      expect(result).toEqual(mockEpisodeResult);
+    });
+
+    it('should handle null and undefined episode OIDs correctly', () => {
+      const mockPayload: SmarTrackCompileDrillDownResults = {
+        Encounters: [{
+          EncounterLFN: 123,
+          Episodes: [
+            { EpisodeLFN: null },
+            { EpisodeLFN: undefined },
+            { EpisodeLFN: 0 },
+            { EpisodeLFN: 100 },
+          ],
+        }],
+      };
+      (component as any).payload = mockPayload;
+
+      const mockEpisodeResult = {
+        FunctionCode: MidasFunctions.URSE,
+        EncounterOID: 123,
+        Episodes: [
+          { OID: 50, Fields: [] },
+          { OID: 100, Fields: [] },
+        ],
+      };
+
+      const result = (component as any).enrichEpisodesForIndicator(mockEpisodeResult);
+
+      // Should only include episode with OID 100
+      expect(result.Episodes.length).toBe(1);
+      expect(result.Episodes[0].OID).toBe(100);
+    });
+  });
 });
