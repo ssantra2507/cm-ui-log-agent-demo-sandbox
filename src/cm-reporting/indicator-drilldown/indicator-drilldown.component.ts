@@ -29,6 +29,7 @@ import {
   DictTerm,
   DictLookupResults,
   EpisodeLUResults,
+  FocusDefnType,
   FunctionLevel,
   HCMService,
   HCMSupportHCMExtendSupportScreen,
@@ -852,9 +853,16 @@ export class IndicatorDrilldownComponent
     const userOID = this.authenticationService.getUser().OID;
     const isInquiry = functionCode === MidasFunctions.FCI || functionCode === MidasFunctions.FPRI;
 
+    const focusType = this.authenticationService.isAFocusRule(functionCode);
+    const focusToLevelMap: Record<string, FunctionLevel> = {
+      [FocusDefnType.Process]: FunctionLevel.Process,
+      [FocusDefnType.Encounter]: FunctionLevel.Encounter,
+      [FocusDefnType.Patient]: FunctionLevel.Patient,
+    };
+
     const addlParams = {
       MatchString: '',
-      Level: this.authenticationService.isAFocusRule(functionCode) as unknown as FunctionLevel,
+      Level: focusToLevelMap[focusType] ?? FunctionLevel.None,
       InquiryMode: isInquiry,
     };
 
