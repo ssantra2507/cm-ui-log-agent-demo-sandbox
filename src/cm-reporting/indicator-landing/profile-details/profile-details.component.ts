@@ -1117,14 +1117,13 @@ export class ProfileDetailsComponent
         if (!sKey) {
           return of<{ documentName: string; indicatorCode: string } | null>(null);
         }
-        // Legacy: If Len(sKey) <= 4 → "Help information not found"
-        if (sKey.length <= 4) {
+        if (sKey.length <= 2) {
           return of<{ documentName: string; indicatorCode: string } | null>(null);
         }
-        // Remove last 4 chars to get parent rate key
-        const sRateKey = sKey.substring(0, sKey.length - 4);
-        // Extract node index from positions (length-4, length-2), subtract 1 for zero-based
-        const sRateNode = sKey.substring(sKey.length - 4, sKey.length - 2);
+        // Indicator-level keys are 10 digits (strip 4), Rate-level keys are 8 digits (strip 2)
+        const stripChars = sKey.length > 8 ? 4 : 2;
+        const sRateKey = sKey.substring(0, sKey.length - stripChars);
+        const sRateNode = sKey.substring(sKey.length - stripChars, sKey.length - stripChars + 2);
         const nRateNode = parseInt(sRateNode, 10) - 1;
 
         if (isNaN(nRateNode) || nRateNode < 0) {

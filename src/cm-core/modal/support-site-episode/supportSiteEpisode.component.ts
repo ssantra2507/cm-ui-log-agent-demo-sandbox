@@ -52,6 +52,8 @@ export class SupportSiteEpisodeselectComponent implements OnInit {
 
   /** flag to identify if user is allowed to launch lookup in place of entry given sub-level securities */
   allowLookup: boolean;
+  /** Flag to disable the Add button (e.g., when in inquiry mode or other restricted scenarios) */
+  public disableAddButton: boolean = false;
   /** formResult is the result of the saved form, it is either an episode JSON object, null if not closed,
    * false if closed without saving or 'NEW' if a new event is chosen.
    */
@@ -75,6 +77,9 @@ export class SupportSiteEpisodeselectComponent implements OnInit {
     this.selectTitle = this.isInquiryMode
       ? 'Open an existing support entry'
       : 'Open an existing support entry or add new entry.';
+
+    // Set disableAddButton flag: disable when in inquiry mode
+    this.disableAddButton = this.isInquiryMode;
   }
 
   /**  closes the form without saving  */

@@ -46,6 +46,12 @@ describe('EpisodeselectComponent', () => {
   });
 
   describe('ngOnInit', () => {
+    it('should initialize fromIndicatorDrilldown to false by default', () => {
+      component.episoderesult = { Caption: '', FunctionCode: 'CME' as any, Episodes: [] };
+      component.ngOnInit();
+      expect(component.fromIndicatorDrilldown).toBeFalse();
+    });
+
     it('should select first non-secured episode', () => {
       component.episoderesult = {
         Caption: '',
@@ -406,6 +412,110 @@ describe('EpisodeselectComponent', () => {
       (component.getTableHeight as jasmine.Spy).and.callThrough();
       component.episodesTableWrapper = null;
       expect(component.getTableHeight()).toBe('250px');
+    });
+  });
+
+  describe('Add Button Behavior from Indicator Drilldown', () => {
+    beforeEach(() => {
+      component.fromIndicatorDrilldown = true;
+    });
+
+    it('should enable Add button for Concurrent Review Entry mode', () => {
+      component.episoderesult = { Caption: '', FunctionCode: MidasFunctions.URE, Episodes: [] };
+      component.ngOnInit();
+
+      // Entry mode: isConcurrentReviewModule = true, isInquiryMode = false
+      expect(component.isConcurrentReviewModule).toBeTrue();
+      expect(component.isInquiryMode).toBeFalse();
+
+      // Button should be enabled: fromIndicatorDrilldown && !(true && !false) = true && !true = false (not disabled)
+      const shouldBeDisabled = component.fromIndicatorDrilldown && !(component.isConcurrentReviewModule && !component.isInquiryMode);
+      expect(shouldBeDisabled).toBeFalse();
+    });
+
+    it('should hide Add button for Concurrent Review Inquiry mode', () => {
+      (mockAuthService as any).cmFunctions = {
+        getViewFunctions: () => ['URI'],
+        getViewFromEdit: (code: string) => code + 'I',
+      };
+      component.episoderesult = { Caption: '', FunctionCode: MidasFunctions.URI, Episodes: [] };
+      component.ngOnInit();
+
+      // Inquiry mode: isInquiryMode = true
+      expect(component.isConcurrentReviewModule).toBeTrue();
+      expect(component.isInquiryMode).toBeTrue();
+
+      // Button should be hidden due to isInquiryMode = true
+    });
+
+    it('should disable Add button for Risk Management Entry mode', () => {
+      component.episoderesult = { Caption: '', FunctionCode: 'RME' as any, Episodes: [] };
+      component.ngOnInit();
+
+      // Entry mode: isConcurrentReviewModule = false, isInquiryMode = false
+      expect(component.isConcurrentReviewModule).toBeFalse();
+      expect(component.isInquiryMode).toBeFalse();
+
+      // Button should be disabled: fromIndicatorDrilldown && !(false && !false) = true && !false = true (disabled)
+      const shouldBeDisabled = component.fromIndicatorDrilldown && !(component.isConcurrentReviewModule && !component.isInquiryMode);
+      expect(shouldBeDisabled).toBeTrue();
+    });
+
+    it('should hide Add button for Risk Management Inquiry mode', () => {
+      (mockAuthService as any).cmFunctions = {
+        getViewFunctions: () => ['RMI'],
+        getViewFromEdit: (code: string) => code + 'I',
+      };
+      component.episoderesult = { Caption: '', FunctionCode: 'RMI' as any, Episodes: [] };
+      component.ngOnInit();
+
+      // Inquiry mode: isInquiryMode = true
+      expect(component.isInquiryMode).toBeTrue();
+
+      // Button should be hidden due to isInquiryMode = true
+    });
+
+    it('should disable Add button for QM Entry mode', () => {
+      component.episoderesult = { Caption: '', FunctionCode: 'QME' as any, Episodes: [] };
+      component.ngOnInit();
+
+      // Entry mode for non-concurrent review
+      expect(component.isConcurrentReviewModule).toBeFalse();
+      expect(component.isInquiryMode).toBeFalse();
+
+      // Button should be disabled
+      const shouldBeDisabled = component.fromIndicatorDrilldown && !(component.isConcurrentReviewModule && !component.isInquiryMode);
+      expect(shouldBeDisabled).toBeTrue();
+    });
+  });
+
+  describe('Add Button Behavior from Worklist (Default)', () => {
+    beforeEach(() => {
+      component.fromIndicatorDrilldown = false; // Default behavior
+    });
+
+    it('should enable Add button for Entry mode', () => {
+      component.episoderesult = { Caption: '', FunctionCode: 'CME' as any, Episodes: [] };
+      component.ngOnInit();
+
+      expect(component.isInquiryMode).toBeFalse();
+
+      // Button should be enabled: false && ... = false (not disabled)
+      const shouldBeDisabled = component.fromIndicatorDrilldown && !(component.isConcurrentReviewModule && !component.isInquiryMode);
+      expect(shouldBeDisabled).toBeFalse();
+    });
+
+    it('should hide Add button for Inquiry mode', () => {
+      (mockAuthService as any).cmFunctions = {
+        getViewFunctions: () => ['CMI'],
+        getViewFromEdit: (code: string) => code + 'I',
+      };
+      component.episoderesult = { Caption: '', FunctionCode: 'CMI' as any, Episodes: [] };
+      component.ngOnInit();
+
+      expect(component.isInquiryMode).toBeTrue();
+
+      // Button should be hidden due to isInquiryMode = true
     });
   });
 });

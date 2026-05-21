@@ -731,6 +731,7 @@ export class DisplayGraphComponent
       const stored = this.getStoredData();
       if (stored) {
         this.assignDataFromStorage(stored);
+        this.updateDetailProperties(this.graphPayload);
         // Restore sidebar state after data is loaded
         setTimeout(() => {
           this.restoreSidebarState();
@@ -955,14 +956,14 @@ export class DisplayGraphComponent
 
   /**
    * Handle legend click events to prevent navigation to drill-down page.
-   * This handler toggles series visibility and sets a flag to prevent drill-down navigation.
+   * Legends are display-only and do not toggle series visibility.
    */
   onLegendClick(e: LegendClickEvent): void {
+    // Cancel the default behavior (no visibility toggle)
+    e.cancel = true;
+
     // Set flag to prevent subsequent onSeriesClick from navigating
     this.legendClickHandled = true;
-
-    // Manually toggle the series visibility since we're handling the event
-    e.target?.isVisible() ? e.target.hide() : e.target?.show();
 
     // Reset flag after a short delay (onSeriesClick should fire before this)
     setTimeout(() => {
@@ -1651,6 +1652,10 @@ export class DisplayGraphComponent
   }
 
   toggleDetailsPopup(): void {
+    // Update facilities for crosstab/provider before showing
+    if (this.isCrosstabGraph || this.isProviderGraph) {
+      this.detailFacilities = this.graphSecondaryTitle || 'All Facilities';
+    }
     this.showDetailsPopup.set(!this.showDetailsPopup());
   }
 
@@ -1689,10 +1694,21 @@ export class DisplayGraphComponent
     this.detailEndDate = payload?.EndDate ?? '';
     this.detailTrend = payload?.Trend ?? '';
     this.detailIndicators = payload?.Indicators?.map((i: DictTerm) => i.Name).join(', ') ?? '';
-    const fac = payload?.Facilities;
-    this.detailFacilities = fac?.AllFacilities
-      ? 'All facilities'
-      : fac?.Facilities?.map((f: DictTerm) => f.Name).join(', ') ?? '';
+
+    if (this.isCrosstabGraph || this.isProviderGraph) {
+      // For crosstab/provider graphs, facility comes from the selected indicator's facility
+      this.detailFacilities = this.graphSecondaryTitle || 'All Facilities';
+    } else {
+      const fac = payload?.Facilities;
+      const facilityNames = fac?.Facilities?.map((f: DictTerm) => f.Name).join(', ') ?? '';
+      if (fac?.AllFacilities && facilityNames) {
+        this.detailFacilities = `All facilities, ${facilityNames}`;
+      } else if (fac?.AllFacilities) {
+        this.detailFacilities = 'All facilities';
+      } else {
+        this.detailFacilities = facilityNames;
+      }
+    }
   }
 
   applyTheme(paletteName: string): void {
@@ -1721,6 +1737,10 @@ export class DisplayGraphComponent
       return [];
     }
     this.totalLegendCount = items.length;
+    if (this.isProviderGraph || this.isCrosstabGraph) {
+      this.hasOverflowLegends = false;
+      return items;
+    }
     const maxVisible = this.LEGEND_COLUMNS * this.LEGEND_ROWS;
     if (items.length > maxVisible) {
       this.hasOverflowLegends = true;
