@@ -1120,9 +1120,10 @@ export class ProfileDetailsComponent
         if (sKey.length <= 2) {
           return of<{ documentName: string; indicatorCode: string } | null>(null);
         }
-        // Remove last 2 chars to get parent key, last 2 chars are the node index
-        const sRateKey = sKey.substring(0, sKey.length - 2);
-        const sRateNode = sKey.substring(sKey.length - 2);
+        // Indicator-level keys are 10 digits (strip 4), Rate-level keys are 8 digits (strip 2)
+        const stripChars = sKey.length > 8 ? 4 : 2;
+        const sRateKey = sKey.substring(0, sKey.length - stripChars);
+        const sRateNode = sKey.substring(sKey.length - stripChars, sKey.length - stripChars + 2);
         const nRateNode = parseInt(sRateNode, 10) - 1;
 
         if (isNaN(nRateNode) || nRateNode < 0) {
