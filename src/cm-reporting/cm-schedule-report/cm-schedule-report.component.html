@@ -1,135 +1,232 @@
 <div class="schedule-sidebar-container" *ngIf="showSidebar">
-  <div class="sidebar-header">
-    <div class="d-flex align-items-center justify-content-between mb-3">
-      <div class="d-flex align-items-center gap-2">
-        <i class="si si-calendar"></i>
-        <h3 class="sidebar-title mb-0">Schedule Report</h3>
+  <!-- View 1: General Settings -->
+  <div *ngIf="currentView === 'general'">
+    <div class="sidebar-header">
+      <div class="d-flex align-items-center justify-content-between">
+        <h3 class="sidebar-title mb-0">Schedule indicator graph</h3>
+        <i class="si si-x cursor-pointer" (click)="onClose()"></i>
       </div>
-      <i class="si si-x cursor-pointer" (click)="onClose()"></i>
     </div>
-    <hr />
-    <p class="sidebar-subtitle mt-3 mb-0">Vital Signs Monitoring</p>
+
+    <div class="sidebar-body">
+      <form [formGroup]="scheduleForm">
+        <!-- Report Name -->
+        <div class="form-group mb-3">
+          <label class="field-label mb-2">
+            <span class="required-asterisk">*</span> Report name
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="reportName"
+            placeholder="Maximum 25 characters"
+            maxlength="25"
+          />
+          <small class="help-text d-block mt-1" *ngIf="scheduleForm.get('reportName')?.value.length > 0">
+            {{ scheduleForm.get('reportName')?.value.length }}/25 characters
+          </small>
+        </div>
+
+        <!-- Date Settings -->
+        <div class="form-group">
+          <label class="field-label mb-2">
+            <span class="required-asterisk">*</span> Date settings
+          </label>
+          <p class="help-description mb-3">
+            Choose whether the selected months stay the same or update automatically relative to the report date.
+          </p>
+
+          <div class="radio-options">
+            <div class="radio-option-item mb-2">
+              <input
+                type="radio"
+                id="keep-months"
+                name="dateSettings"
+                value="keep"
+                formControlName="dateSettings"
+                class="radio-input"
+              />
+              <label for="keep-months" class="radio-text mb-0">
+                Keep selected months: March 2025 - March 2026
+              </label>
+            </div>
+
+            <div class="radio-option-item">
+              <input
+                type="radio"
+                id="auto-update"
+                name="dateSettings"
+                value="auto"
+                formControlName="dateSettings"
+                class="radio-input"
+              />
+              <label for="auto-update" class="radio-text mb-0">
+                Update months automatically: 12-month range
+              </label>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="footer-actions">
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          size="sm"
+          (click)="onCancel()"
+        ></sympl-tertiary-button>
+        <sympl-primary-button
+          type="button"
+          text="Schedule Settings"
+          icon="si-chevron-right"
+          icon-position="right"
+          size="sm"
+          [disabled]="!isScheduleFormValid()"
+          (click)="onScheduleSettings()"
+        ></sympl-primary-button>
+      </div>
+    </div>
   </div>
 
-  <div class="sidebar-body">
-    <div class="step-indicator">
-      <span class="step-active">Step 1: Report Parameters</span>
-      <span class="step-divider">></span>
-      <span class="step-inactive">Step 2: Schedule Settings</span>
+  <!-- View 2: Schedule Settings -->
+  <div *ngIf="currentView === 'settings'">
+    <div class="sidebar-header">
+      <div class="d-flex align-items-center justify-content-between">
+        <h3 class="sidebar-title mb-0">Schedule Indicator graph</h3>
+        <i class="si si-x cursor-pointer" (click)="onClose()"></i>
+      </div>
+      <p class="sidebar-subtitle mt-2 mb-0">Key Performance Summary</p>
     </div>
 
-    <form [formGroup]="scheduleForm">
-      <div class="general-container">
-        <h4 class="section-heading">SELECTION CRITERIA</h4>
+    <div class="sidebar-body">
+      <form [formGroup]="settingsForm">
+        <!-- Date and Time Row -->
+        <div class="row g-3 mb-3">
+          <!-- Start Date -->
+          <div class="col-6">
+            <label class="field-label mb-2">
+              <span class="required-asterisk">*</span> Start date
+            </label>
+            <div class="date-field-wrapper">
+              <cm-date
+                formControlName="startDate"
+                [dpConfig]="baseDpConfig"
+                [cmclass]="'form-icon-field'"
+              ></cm-date>
+            </div>
+            <small class="server-text d-block mt-1">Server: 07/04/2026</small>
+          </div>
 
-        <!-- Date Range Section -->
-        <div class="form-section">
-          <label class="section-label">
-            <span class="required">*</span>
-            Date Range
+          <!-- Start Time -->
+          <div class="col-6">
+            <label class="field-label mb-2">
+              <span class="required-asterisk">*</span> Start time
+            </label>
+            <input
+              type="text"
+              class="form-control"
+              formControlName="startTime"
+              placeholder="10:30 a.m."
+            />
+            <small class="server-text d-block mt-1">Server: 2:00 p.m.</small>
+          </div>
+        </div>
+
+        <!-- Set up recurrence -->
+        <div class="form-group mb-3">
+          <div class="checkbox-wrapper d-flex align-items-center">
+            <i class="si si-refresh recurrence-icon me-2"></i>
+            <input
+              type="checkbox"
+              class="checkbox-input me-2"
+              id="recurrence"
+              formControlName="setupRecurrence"
+            />
+            <label class="checkbox-label mb-0" for="recurrence">
+              Set up recurrence
+            </label>
+          </div>
+        </div>
+
+        <!-- Recipients -->
+        <div class="form-group">
+          <label class="field-label mb-2">
+            <span class="required-asterisk">*</span> Recipients
           </label>
 
-          <div class="radio-group mb-3">
-            <div class="radio-item">
-              <input
-                type="radio"
-                id="fixed-dates"
-                name="criteria"
-                value="fixed"
-                [checked]="selectedCriteria === 'fixed'"
-                (change)="onCriteriaChange('fixed')"
-              />
-              <label for="fixed-dates">Fixed dates</label>
-            </div>
-
-            <div class="radio-item">
-              <input
-                type="radio"
-                id="last-days"
-                name="criteria"
-                value="last"
-                [checked]="selectedCriteria === 'last'"
-                (change)="onCriteriaChange('last')"
-              />
-              <label for="last-days">Last</label>
-              <input
-                type="number"
-                class="days-input mx-2"
-                [value]="lastDaysValue"
-                min="1"
-                (input)="onLastDaysChange($event)"
-              />
-              <span>days</span>
-            </div>
-
-            <p class="radio-description ms-4" *ngIf="selectedCriteria === 'last'">
-              Dynamic rolling window from report run date
-            </p>
-
-            <div class="radio-item">
-              <input
-                type="radio"
-                id="monthly"
-                name="criteria"
-                value="monthly"
-                [checked]="selectedCriteria === 'monthly'"
-                (change)="onCriteriaChange('monthly')"
-              />
-              <label for="monthly">Monthly</label>
-            </div>
-
-            <p class="radio-description ms-4" *ngIf="selectedCriteria === 'monthly'">
-              Previous full calendar month from report run date
-            </p>
+          <div class="search-field-wrapper position-relative mb-1">
+            <input
+              type="text"
+              class="form-control search-field"
+              placeholder=""
+              [(ngModel)]="recipientSearchText"
+              [ngModelOptions]="{ standalone: true }"
+            />
+            <button type="button" class="search-button" (click)="onBrowseRecipients()">
+              <i class="si si-search"></i>
+            </button>
           </div>
 
-          <!-- Date inputs for Fixed dates -->
-          <div class="row g-3" *ngIf="selectedCriteria === 'fixed'">
-            <div class="col-6">
-              <div class="form-icon-wrapper">
-                <label class="pb-1 required">Start month</label>
-                <cm-date
-                  formControlName="fromDate"
-                  [dpConfig]="baseDpConfig"
-                  [cmclass]="'form-icon-field'"
-                  placeholder="mm/dd/yyyy"
-                ></cm-date>
+          <div class="d-flex justify-content-end mb-2">
+            <span class="count-text">{{ selectedRecipients.length }} selected</span>
+          </div>
+
+          <div class="recipients-list" *ngIf="selectedRecipients.length > 0">
+            @for (recipient of selectedRecipients; track recipient.id) {
+            <div class="recipient-card d-flex align-items-center justify-content-between mb-2">
+              <div class="d-flex align-items-center gap-2 flex-grow-1">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="recipient.sendEmail"
+                  [ngModelOptions]="{ standalone: true }"
+                  [disabled]="!recipient.hasEmail"
+                  class="checkbox-input"
+                />
+                <span class="recipient-text">{{ recipient.name }}</span>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                @if (recipient.sendEmail && recipient.hasEmail) {
+                <span class="send-email-badge">
+                  <i class="si si-check"></i> Send email
+                </span>
+                }
+                @if (!recipient.hasEmail) {
+                <span class="no-email-badge">NO EMAIL ON FILE</span>
+                }
+                <i class="si si-x cursor-pointer delete-icon" (click)="onRemoveRecipient(recipient.id)"></i>
               </div>
             </div>
-            <div class="col-6">
-              <div class="form-icon-wrapper">
-                <label class="pb-1 required">End month</label>
-                <cm-date
-                  formControlName="toDate"
-                  [dpConfig]="baseDpConfig"
-                  [cmclass]="'form-icon-field'"
-                  placeholder="mm/dd/yyyy"
-                ></cm-date>
-              </div>
-            </div>
+            }
           </div>
         </div>
+      </form>
+    </div>
 
-        <!-- Facility Section -->
-        <div class="form-section mt-3">
-          <div class="form-icon-wrapper">
-            <label class="pb-1 required">Facility</label>
-            <select class="form-select form-icon-field" formControlName="facility">
-              <option value="">Select a facility...</option>
-            </select>
-          </div>
-        </div>
+    <div class="sidebar-footer">
+      <div class="footer-actions">
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          size="sm"
+          (click)="onCancel()"
+        ></sympl-tertiary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Back"
+          icon="si-chevron-left"
+          icon-position="left"
+          size="sm"
+          (click)="onBack()"
+        ></sympl-secondary-button>
+        <sympl-primary-button
+          type="button"
+          text="Schedule graph"
+          size="sm"
+          (click)="onScheduleGraph()"
+        ></sympl-primary-button>
       </div>
-    </form>
-  </div>
-
-  <div class="sidebar-footer">
-    <div class="footer-buttons">
-      <button type="button" class="btn btn-tertiary" (click)="onCancel()">Cancel</button>
-      <button type="button" class="btn btn-primary" (click)="onScheduleSettings()">
-        Next: Schedule Settings
-        <i class="si si-chevron-right"></i>
-      </button>
     </div>
   </div>
 </div>
