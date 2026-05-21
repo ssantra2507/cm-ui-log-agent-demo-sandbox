@@ -29,6 +29,7 @@ import {
   DictTerm,
   DictLookupResults,
   EpisodeLUResults,
+  FunctionLevel,
 } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
@@ -60,6 +61,7 @@ import {
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
+import { SelectfocusComponent } from 'src/cm-core/modal/selectfocus/selectfocus.component';
 import { take } from 'rxjs/operators';
 
 @Component({
@@ -169,6 +171,7 @@ export class IndicatorDrilldownComponent
   hasAvailableModules = computed(() => !this.isLoadingModules() && this.availableModulesCache().length > 0);
   // Enable buttons if modules are configured (even if not web-supported) so toast can display
   hasConfiguredModules = computed(() => !this.isLoadingModules() && !!this.allowedModules()?.trim());
+
   totalEncounterPages = computed(() => this.drillDownResults()?.PageCountEncounters || 0);
   totalNonPatientPages = computed(() => this.drillDownResults()?.PageCountNonPatients || 0);
   activeTotal = computed(() => {
@@ -450,6 +453,17 @@ export class IndicatorDrilldownComponent
       return;
     }
 
+    // Handle focus study modules
+    const isFocusStudy = this.authenticationService.isAFocusRule(cmFunction.FunctionCode as MidasFunctions);
+    if (isFocusStudy && moduleConfig.GlobalReference?.includes('MIDFOC')) {
+      const functionCode = cmFunction.FunctionCode as MidasFunctions;
+      if (functionCode === MidasFunctions.FCI || functionCode === MidasFunctions.FPRI) {
+        return;
+      }
+      this.openFocusStudy(functionCode, patientOID, encounterOID);
+      return;
+    }
+
     // Handle episode-level modules
     if (moduleConfig.FeatureLevel === 'EPI') {
       this.handleEpisodeSelection(cmFunction, patientOID, encounterOID);
@@ -460,6 +474,100 @@ export class IndicatorDrilldownComponent
       // Navigate directly
       this.navigateToModule(cmFunction, patientOID, encounterOID, 0);
     }
+  }
+
+  private openFocusStudy(functionCode: MidasFunctions, patientOID: number, encounterOID: number): void {
+    const userOID = this.authenticationService.getUser().OID;
+    const isInquiry = functionCode === MidasFunctions.FCI || functionCode === MidasFunctions.FPRI;
+
+    const addlParams = {
+      MatchString: '',
+      Level: this.authenticationService.isAFocusRule(functionCode) as unknown as FunctionLevel,
+      InquiryMode: isInquiry,
+    };
+
+    this.showSpinner();
+
+    const patLookupPayload = {
+      FunctionCode: functionCode,
+      MaxToReturn: 100,
+      PatientOID: patientOID,
+      UserOID: userOID,
+    };
+
+    this.subSink.sink = this.patientService.lookUp(patLookupPayload).subscribe({
+      next: (patResponse) => {
+        const selectedPatient = patResponse?.Patients?.[0];
+        const selectedEncounter = selectedPatient?.Encounters?.find((enc) => enc.OID === encounterOID) || null;
+
+        this.subSink.sink = this.coreService
+          .getEpisodes(functionCode, encounterOID, patientOID, userOID, 0, false, addlParams)
+          .subscribe({
+            next: (response: EpisodeLUResults) => {
+              this.spinner.hide();
+              const firstEpisodeFocusOID = response.Episodes?.[0]?.FocusOID || 0;
+              const focusDefn: DictTerm = { OID: firstEpisodeFocusOID, Name: '' };
+
+              const modalOptions = Utilities.getModalOptions<SelectfocusComponent>(
+                {
+                  functioncode: functionCode,
+                  focusDefn,
+                  focusResults: response,
+                  selectedPatient,
+                  selectedEncounter: functionCode === MidasFunctions.FEE ? selectedEncounter : null,
+                },
+                'select-focus-modal'
+              );
+              this.modalRef = this.modalService.show(SelectfocusComponent, modalOptions);
+
+              const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+                finishedSubscriber.unsubscribe();
+                if (this.modalRef?.content?.formResult && this.modalRef.content.formResult !== 'locked') {
+                  const episodeOID = this.modalRef.content.formResult.initParams?.EpisodeOID || 0;
+                  this.loadFeature(
+                    patientOID,
+                    encounterOID,
+                    episodeOID,
+                    focusDefn,
+                    functionCode,
+                    this.modalRef.content.formResult
+                  );
+                }
+              });
+            },
+            error: () => {
+              this.spinner.hide();
+              this.toastService.genericToast('Failed to fetch focus episodes', '', 'error');
+            },
+          });
+      },
+      error: () => {
+        this.spinner.hide();
+        this.toastService.genericToast('Failed to look up patient', '', 'error');
+      },
+    });
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private loadFeature(
+    patientOID: number,
+    encounterOID: number,
+    episodeOID: number,
+    focusDefn: DictTerm,
+    functionCode: MidasFunctions,
+    initializedFocusForm: any
+  ): void {
+    this.navigation.navigate(
+      functionCode,
+      patientOID,
+      encounterOID,
+      episodeOID,
+      '',
+      null,
+      null,
+      initializedFocusForm,
+      focusDefn?.OID || 0
+    );
   }
 
   private handleEpisodeSelection(cmFunction: CMFunction, patientOID: number, encounterOID: number): void {
