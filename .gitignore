@@ -53,4 +53,4 @@ Thumbs.db
 .mcp-servers/*/package-lock.json
 
 # Claude Code local settings
-.claude/settings.local.json
+**/settings.local.json
