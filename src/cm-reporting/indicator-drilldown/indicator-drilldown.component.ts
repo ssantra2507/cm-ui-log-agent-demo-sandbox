@@ -918,14 +918,13 @@ export class IndicatorDrilldownComponent
     });
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private loadFeature(
     patientOID: number,
     encounterOID: number,
     episodeOID: number,
     focusDefn: DictTerm,
     functionCode: MidasFunctions,
-    initializedFocusForm: any
+    initializedFocusForm: Record<string, unknown>
   ): void {
     this.navigation.navigate(
       functionCode,
