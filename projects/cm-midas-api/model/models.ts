@@ -269,7 +269,6 @@ export * from './patientRelationsReferralsActions';
 export * from './patientRelationsTypes';
 export * from './payerRequirements';
 export * from './predefinedPeriods';
-export * from './problemDetails';
 export * from './processFocusLUParams';
 export * from './processFocusLUResults';
 export * from './processFocusUserLookupFields';
