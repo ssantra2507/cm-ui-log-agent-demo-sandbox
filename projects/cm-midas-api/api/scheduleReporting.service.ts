@@ -163,4 +163,55 @@ export class ScheduleReportingService {
         );
     }
 
+    /**
+     * 
+     * 
+     * @param UserOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public userDefnCheckMailID(UserOID?: number, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public userDefnCheckMailID(UserOID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public userDefnCheckMailID(UserOID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public userDefnCheckMailID(UserOID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (UserOID !== undefined && UserOID !== null) {
+            queryParameters = queryParameters.set('UserOID', <any>UserOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<boolean>('get',`${this.basePath}/api/ScheduleReporting/UserDefnCheckMailID`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
 }
