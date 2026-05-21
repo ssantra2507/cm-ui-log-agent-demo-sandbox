@@ -1,13 +1,21 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
-import { SubSink } from 'subsink';
+import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
+import { SubSink } from 'subsink';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+
+interface Recipient {
+  id: number;
+  name: string;
+  sendEmail: boolean;
+  hasEmail: boolean;
+}
 
 @Component({
   selector: 'cm-schedule-report',
   standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, ReactiveFormsModule, FormsModule, CmCoreModule],
   templateUrl: './cm-schedule-report.component.html',
@@ -15,14 +23,14 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 })
 export class CmScheduleReportComponent implements OnInit, OnDestroy {
   private subSink = new SubSink();
-  public showSidebar: boolean = false;
+  public showSidebar = false;
+  public currentView: 'general' | 'settings' = 'general';
   public scheduleForm!: UntypedFormGroup;
-  public selectedCriteria: 'fixed' | 'last' | 'monthly' = 'fixed';
-  public lastDaysValue: number = 30;
-  public selectAllFacilities: boolean = false;
-  public facilitySearchText: string = '';
+  public settingsForm!: UntypedFormGroup;
+  public recipientSearchText = '';
+  public selectedRecipients: Recipient[] = [];
 
-  baseDpConfig: Partial<BsDatepickerConfig> = {
+  readonly baseDpConfig: Partial<BsDatepickerConfig> = {
     containerClass: 'theme-default',
     showWeekNumbers: false,
     returnFocusToInput: true,
@@ -30,12 +38,14 @@ export class CmScheduleReportComponent implements OnInit, OnDestroy {
     dateInputFormat: 'MM/DD/YYYY',
   };
 
-  constructor(private fb: UntypedFormBuilder, private cdRef: ChangeDetectorRef) {
+  constructor(
+    private fb: UntypedFormBuilder,
+    private cdRef: ChangeDetectorRef
+  ) {
     this.initializeForm();
   }
 
   ngOnInit(): void {
-    console.log('CmScheduleReportComponent initialized');
     this.showSidebar = true;
   }
 
@@ -45,51 +55,58 @@ export class CmScheduleReportComponent implements OnInit, OnDestroy {
 
   private initializeForm(): void {
     this.scheduleForm = this.fb.group({
-      criteria: ['fixed', Validators.required],
-      fromDate: [null],
-      toDate: [null],
-      lastDays: [30, [Validators.required, Validators.min(1)]],
-      facility: [null, Validators.required],
+      reportName: ['', [Validators.required, Validators.maxLength(25)]],
+      dateSettings: ['keep', Validators.required],
     });
+
+    this.settingsForm = this.fb.group({
+      startDate: ['07/04/2026', Validators.required],
+      startTime: ['10:30 a.m.', Validators.required],
+      setupRecurrence: [false],
+    });
+
+    // Initialize with sample recipients
+    this.selectedRecipients = [
+      { id: 1, name: 'Sarah Connor', sendEmail: true, hasEmail: true },
+      { id: 2, name: 'Bob Wilson', sendEmail: true, hasEmail: true },
+      { id: 3, name: 'Emily Davis', sendEmail: false, hasEmail: false },
+    ];
   }
 
-  onCriteriaChange(value: 'fixed' | 'last' | 'monthly'): void {
-    this.selectedCriteria = value;
-    this.scheduleForm.patchValue({ criteria: value });
-  }
-
-  onLastDaysChange(event: Event): void {
-    const value = parseInt((event.target as HTMLInputElement).value, 10);
-    if (!isNaN(value) && value > 0) {
-      this.lastDaysValue = value;
-      this.scheduleForm.patchValue({ lastDays: value });
-    }
-  }
-
-  onSelectAllChange(event: Event): void {
-    const checked = (event.target as HTMLInputElement).checked;
-    this.selectAllFacilities = checked;
-    this.scheduleForm.patchValue({ selectAll: checked });
-  }
-
-  onFacilitySearchChange(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    this.facilitySearchText = value;
-    this.scheduleForm.patchValue({ facilitySearch: value });
-  }
-
-  onClose(): void {
-    console.log('Close clicked');
+  public closeSidebar(): void {
     this.showSidebar = false;
   }
 
-  onCancel(): void {
-    console.log('Cancel clicked');
-    this.showSidebar = false;
+  public onCancel(): void {
+    this.closeSidebar();
   }
 
-  onScheduleSettings(): void {
-    console.log('Schedule Settings clicked');
-    // TODO: Navigate to schedule settings
+  public onScheduleSettings(): void {
+    if (!this.scheduleForm.valid) return;
+
+    this.currentView = 'settings';
+    this.cdRef.markForCheck();
+  }
+
+  public isScheduleFormValid(): boolean {
+    return this.scheduleForm.valid;
+  }
+
+  public onBack(): void {
+    this.currentView = 'general';
+    this.cdRef.markForCheck();
+  }
+
+  public onBrowseRecipients(): void {
+    // TODO: Open dictionary modal to select recipients
+  }
+
+  public onRemoveRecipient(id: number): void {
+    this.selectedRecipients = this.selectedRecipients.filter(r => r.id !== id);
+    this.cdRef.markForCheck();
+  }
+
+  public onScheduleGraph(): void {
+    // TODO: Save and close
   }
 }
