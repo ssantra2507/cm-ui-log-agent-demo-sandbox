@@ -909,13 +909,11 @@ export class IndicatorDrilldownComponent
             },
             error: () => {
               this.spinner.hide();
-              this.toastService.genericToast('Failed to fetch focus episodes', '', 'error');
             },
           });
       },
       error: () => {
         this.spinner.hide();
-        this.toastService.genericToast('Failed to look up patient', '', 'error');
       },
     });
   }
