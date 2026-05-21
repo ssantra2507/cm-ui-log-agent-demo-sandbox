@@ -1,8 +1,8 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
-import { SubSink } from 'subsink';
+import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
+import { SubSink } from 'subsink';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 interface Recipient {
@@ -23,14 +23,14 @@ interface Recipient {
 })
 export class CmScheduleReportComponent implements OnInit, OnDestroy {
   private subSink = new SubSink();
-  public showSidebar: boolean = false;
+  public showSidebar = false;
   public currentView: 'general' | 'settings' = 'general';
   public scheduleForm!: UntypedFormGroup;
   public settingsForm!: UntypedFormGroup;
-  public recipientSearchText: string = '';
+  public recipientSearchText = '';
   public selectedRecipients: Recipient[] = [];
 
-  baseDpConfig: Partial<BsDatepickerConfig> = {
+  readonly baseDpConfig: Partial<BsDatepickerConfig> = {
     containerClass: 'theme-default',
     showWeekNumbers: false,
     returnFocusToInput: true,
@@ -38,7 +38,10 @@ export class CmScheduleReportComponent implements OnInit, OnDestroy {
     dateInputFormat: 'MM/DD/YYYY',
   };
 
-  constructor(private fb: UntypedFormBuilder, private cdRef: ChangeDetectorRef) {
+  constructor(
+    private fb: UntypedFormBuilder,
+    private cdRef: ChangeDetectorRef
+  ) {
     this.initializeForm();
   }
 
@@ -70,43 +73,40 @@ export class CmScheduleReportComponent implements OnInit, OnDestroy {
     ];
   }
 
-  onClose(): void {
+  public closeSidebar(): void {
     this.showSidebar = false;
   }
 
-  onCancel(): void {
-    this.showSidebar = false;
+  public onCancel(): void {
+    this.closeSidebar();
   }
 
-  onScheduleSettings(): void {
-    if (this.scheduleForm.valid) {
-      this.currentView = 'settings';
-      this.cdRef.markForCheck();
-    }
+  public onScheduleSettings(): void {
+    if (!this.scheduleForm.valid) return;
+
+    this.currentView = 'settings';
+    this.cdRef.markForCheck();
   }
 
-  isScheduleFormValid(): boolean {
+  public isScheduleFormValid(): boolean {
     return this.scheduleForm.valid;
   }
 
-  onBack(): void {
+  public onBack(): void {
     this.currentView = 'general';
     this.cdRef.markForCheck();
   }
 
-  onBrowseRecipients(): void {
-    console.log('Browse recipients clicked');
+  public onBrowseRecipients(): void {
     // TODO: Open dictionary modal to select recipients
   }
 
-  onRemoveRecipient(id: number): void {
+  public onRemoveRecipient(id: number): void {
     this.selectedRecipients = this.selectedRecipients.filter(r => r.id !== id);
     this.cdRef.markForCheck();
   }
 
-  onScheduleGraph(): void {
-    console.log('Schedule graph clicked');
-    console.log('Recipients:', this.selectedRecipients);
+  public onScheduleGraph(): void {
     // TODO: Save and close
   }
 }
