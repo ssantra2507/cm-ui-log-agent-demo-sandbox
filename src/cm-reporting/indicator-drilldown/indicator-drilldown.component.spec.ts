@@ -27,6 +27,8 @@ import {
   DictTerm,
   EpisodeLUResults,
   FunctionLevel,
+  HCMService,
+  HCMSupportHCMExtendSupportScreen,
 } from 'projects/cm-midas-api';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 
@@ -3863,6 +3865,610 @@ describe('IndicatorDrilldownComponent', () => {
         formResult,
         0
       );
+    });
+  });
+
+  describe('handleEpisodeSelection', () => {
+    let cmFunction: CMFunction;
+    const patientOID = 456;
+    const encounterOID = 123;
+
+    beforeEach(() => {
+      cmFunction = { FunctionCode: MidasFunctions.QAE };
+      component['payload'] = mockDrillDownResults;
+      spyOn(component as any, 'showSpinner');
+      spyOn(component as any, 'enrichEpisodesForIndicator').and.callThrough();
+      spyOn(component as any, 'showEpisodeSelectionModal');
+      spyOn(component as any, 'navigateToModule');
+      spyOn(component as any, 'handleSupportServiceEpisodeSelection');
+    });
+
+    it('should delegate to handleSupportServiceEpisodeSelection for URSE function', () => {
+      cmFunction = { FunctionCode: MidasFunctions.URSE };
+
+      (component as any).handleEpisodeSelection(cmFunction, patientOID, encounterOID);
+
+      expect((component as any).handleSupportServiceEpisodeSelection).toHaveBeenCalledWith(
+        cmFunction,
+        patientOID,
+        encounterOID
+      );
+      expect(coreServiceMock.getEpisodes).not.toHaveBeenCalled();
+    });
+
+    it('should delegate to handleSupportServiceEpisodeSelection for URSI function', () => {
+      cmFunction = { FunctionCode: MidasFunctions.URSI };
+
+      (component as any).handleEpisodeSelection(cmFunction, patientOID, encounterOID);
+
+      expect((component as any).handleSupportServiceEpisodeSelection).toHaveBeenCalledWith(
+        cmFunction,
+        patientOID,
+        encounterOID
+      );
+    });
+
+    it('should delegate to handleSupportServiceEpisodeSelection for URSH function', () => {
+      cmFunction = { FunctionCode: MidasFunctions.URSH };
+
+      (component as any).handleEpisodeSelection(cmFunction, patientOID, encounterOID);
+
+      expect((component as any).handleSupportServiceEpisodeSelection).toHaveBeenCalledWith(
+        cmFunction,
+        patientOID,
+        encounterOID
+      );
+    });
+
+    it('should show spinner when fetching episodes', () => {
+      (component as any).handleEpisodeSelection(cmFunction, patientOID, encounterOID);
+
+      expect((component as any).showSpinner).toHaveBeenCalled();
+    });
+
+    it('should call getEpisodes with correct parameters', () => {
+      (component as any).handleEpisodeSelection(cmFunction, patientOID, encounterOID);
+
+      expect(coreServiceMock.getEpisodes).toHaveBeenCalledWith(
+        MidasFunctions.QAE,
+        encounterOID,
+        patientOID,
+        999, // User OID from authenticationServiceMock
+        0,
+        false,
+        {}
+      );
+    });
+
+    it('should enrich episodes for non-concurrent-review functions', fakeAsync(() => {
+      const mockEpisodes: EpisodeLUResults = {
+        FunctionCode: MidasFunctions.QAE,
+        PatientOID: patientOID,
+        EncounterOID: encounterOID,
+        Episodes: [{ OID: 1 }, { OID: 2 }],
+      };
+      coreServiceMock.getEpisodes.and.returnValue(of(mockEpisodes));
+
+      (component as any).handleEpisodeSelection(cmFunction, patientOID, encounterOID);
+      tick();
+
+      expect((component as any).enrichEpisodesForIndicator).toHaveBeenCalledWith(mockEpisodes);
+    }));
+
+    it('should show episode selection modal when episodes exist', fakeAsync(() => {
+      const mockEpisodes: EpisodeLUResults = {
+        FunctionCode: MidasFunctions.QAE,
+        PatientOID: patientOID,
+        EncounterOID: encounterOID,
+        Episodes: [{ OID: 1 }, { OID: 2 }],
+      };
+      coreServiceMock.getEpisodes.and.returnValue(of(mockEpisodes));
+
+      (component as any).handleEpisodeSelection(cmFunction, patientOID, encounterOID);
+      tick();
+
+      expect((component as any).showEpisodeSelectionModal).toHaveBeenCalled();
+      expect(spinnerServiceMock.hide).toHaveBeenCalled();
+    }));
+
+    it('should navigate directly when no episodes exist', fakeAsync(() => {
+      const mockEpisodes: EpisodeLUResults = {
+        FunctionCode: MidasFunctions.QAE,
+        PatientOID: patientOID,
+        EncounterOID: encounterOID,
+        Episodes: [],
+      };
+      coreServiceMock.getEpisodes.and.returnValue(of(mockEpisodes));
+
+      (component as any).handleEpisodeSelection(cmFunction, patientOID, encounterOID);
+      tick();
+
+      expect((component as any).navigateToModule).toHaveBeenCalledWith(cmFunction, patientOID, encounterOID, 0);
+      expect(spinnerServiceMock.hide).toHaveBeenCalled();
+    }));
+
+    it('should handle getEpisodes error', fakeAsync(() => {
+      coreServiceMock.getEpisodes.and.returnValue(throwError({ message: 'API Error' }));
+
+      (component as any).handleEpisodeSelection(cmFunction, patientOID, encounterOID);
+      tick();
+
+      expect(spinnerServiceMock.hide).toHaveBeenCalled();
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Failed to fetch episodes', '', 'error');
+    }));
+
+    it('should use wlFuncCode when provided', () => {
+      const wlFuncCode = MidasFunctions.QAI;
+
+      (component as any).handleEpisodeSelection(cmFunction, patientOID, encounterOID, wlFuncCode);
+
+      expect(coreServiceMock.getEpisodes).toHaveBeenCalledWith(
+        wlFuncCode,
+        encounterOID,
+        patientOID,
+        999,
+        0,
+        false,
+        {}
+      );
+    });
+
+    it('should fetch patient data before showing modal', fakeAsync(() => {
+      const mockEpisodes: EpisodeLUResults = {
+        FunctionCode: MidasFunctions.QAE,
+        PatientOID: patientOID,
+        EncounterOID: encounterOID,
+        Episodes: [{ OID: 1 }],
+      };
+      coreServiceMock.getEpisodes.and.returnValue(of(mockEpisodes));
+
+      (component as any).handleEpisodeSelection(cmFunction, patientOID, encounterOID);
+      tick();
+
+      expect(patientServiceMock.lookUp).toHaveBeenCalledWith({
+        FunctionCode: MidasFunctions.QAE,
+        MaxToReturn: 100,
+        PatientOID: patientOID,
+        UserOID: 999,
+      });
+    }));
+
+    it('should handle patient lookup error', fakeAsync(() => {
+      const mockEpisodes: EpisodeLUResults = {
+        FunctionCode: MidasFunctions.QAE,
+        PatientOID: patientOID,
+        EncounterOID: encounterOID,
+        Episodes: [{ OID: 1 }],
+      };
+      coreServiceMock.getEpisodes.and.returnValue(of(mockEpisodes));
+      patientServiceMock.lookUp.and.returnValue(throwError({ message: 'Patient lookup failed' }));
+
+      (component as any).handleEpisodeSelection(cmFunction, patientOID, encounterOID);
+      tick();
+
+      expect(spinnerServiceMock.hide).toHaveBeenCalled();
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Failed to fetch patient data', '', 'error');
+    }));
+  });
+
+  describe('handleSupportServiceEpisodeSelection', () => {
+    let cmFunction: CMFunction;
+    const patientOID = 456;
+    const encounterOID = 123;
+    let hcmServiceMock: any;
+
+    beforeEach(() => {
+      cmFunction = { FunctionCode: MidasFunctions.URSE };
+      component['payload'] = {
+        Encounters: [
+          {
+            EncounterLFN: encounterOID,
+            Episodes: [
+              { EpisodeLFN: encounterOID, SubLFN1: 10, SubLFN2: 0 },
+              { EpisodeLFN: encounterOID, SubLFN1: 11, SubLFN2: 0 },
+            ],
+          },
+        ],
+      };
+
+      hcmServiceMock = {
+        getHCMSupport: jasmine.createSpy('getHCMSupport').and.returnValue(
+          of({
+            Data: {
+              PatientSupportServices: [
+                { OID: 9 },
+                { OID: 10 },
+                { OID: 11 },
+                { OID: 12 },
+              ],
+              LockID: 500,
+            },
+          })
+        ),
+      };
+
+      component['hcmService'] = hcmServiceMock;
+      spyOn(component as any, 'showSpinner');
+      spyOn(component as any, 'enrichSupportServicesForIndicator').and.callThrough();
+      spyOn(component as any, 'navigateToModule');
+      spyOn(component as any, 'navigateToSupportServiceModule');
+    });
+
+    it('should show spinner when fetching support services', () => {
+      (component as any).handleSupportServiceEpisodeSelection(cmFunction, patientOID, encounterOID);
+
+      expect((component as any).showSpinner).toHaveBeenCalled();
+    });
+
+    it('should call getHCMSupport in inquiry mode to avoid acquiring a lock', () => {
+      (component as any).handleSupportServiceEpisodeSelection(cmFunction, patientOID, encounterOID);
+
+      expect(hcmServiceMock.getHCMSupport).toHaveBeenCalledWith(encounterOID, 0, true);
+    });
+
+    it('should filter support services based on indicator episodes', fakeAsync(() => {
+      (component as any).handleSupportServiceEpisodeSelection(cmFunction, patientOID, encounterOID);
+      tick();
+
+      expect((component as any).enrichSupportServicesForIndicator).toHaveBeenCalledWith(
+        [{ OID: 9 }, { OID: 10 }, { OID: 11 }, { OID: 12 }],
+        encounterOID
+      );
+    }));
+
+    it('should show modal with filtered support services', fakeAsync(() => {
+      (component as any).handleSupportServiceEpisodeSelection(cmFunction, patientOID, encounterOID);
+      tick();
+
+      // Modal should receive only OID 10 and 11 (filtered from 4 episodes)
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      const modalCall = modalServiceMock.show.calls.mostRecent();
+      const modalOptions = modalCall.args[1];
+
+      // The filtered list should only have 2 episodes (OIDs 10 and 11)
+      expect(modalOptions.initialState.episoderesult.length).toBe(2);
+      expect(spinnerServiceMock.hide).toHaveBeenCalled();
+    }));
+
+    it('should navigate directly when no matching support services exist', fakeAsync(() => {
+      // Override payload to have episodes that don't match any support services
+      component['payload'] = {
+        Encounters: [
+          {
+            EncounterLFN: encounterOID,
+            Episodes: [
+              { EpisodeLFN: encounterOID, SubLFN1: 999, SubLFN2: 0 },
+            ],
+          },
+        ],
+      };
+
+      (component as any).handleSupportServiceEpisodeSelection(cmFunction, patientOID, encounterOID);
+      tick();
+
+      expect((component as any).navigateToModule).toHaveBeenCalledWith(cmFunction, patientOID, encounterOID, 0);
+      expect(spinnerServiceMock.hide).toHaveBeenCalled();
+    }));
+
+    it('should navigate directly when no support services exist', fakeAsync(() => {
+      hcmServiceMock.getHCMSupport.and.returnValue(
+        of({
+          Data: {
+            PatientSupportServices: [],
+          },
+        })
+      );
+
+      (component as any).handleSupportServiceEpisodeSelection(cmFunction, patientOID, encounterOID);
+      tick();
+
+      expect((component as any).navigateToModule).toHaveBeenCalledWith(cmFunction, patientOID, encounterOID, 0);
+      expect(spinnerServiceMock.hide).toHaveBeenCalled();
+    }));
+
+    it('should fetch patient data before showing modal', fakeAsync(() => {
+      (component as any).handleSupportServiceEpisodeSelection(cmFunction, patientOID, encounterOID);
+      tick();
+
+      expect(patientServiceMock.lookUp).toHaveBeenCalledWith({
+        FunctionCode: MidasFunctions.URSE,
+        MaxToReturn: 100,
+        PatientOID: patientOID,
+        UserOID: 999,
+      });
+    }));
+
+    it('should release lock when user selects NEW', fakeAsync(() => {
+      const lockingServiceMock = {
+        removeLock: jasmine.createSpy('removeLock'),
+      };
+      component['lockingService'] = lockingServiceMock as any;
+
+      const mockModalRef = {
+        content: {
+          formResult: 'NEW',
+        },
+      };
+      modalServiceMock.show.and.returnValue(mockModalRef as any);
+
+      (component as any).handleSupportServiceEpisodeSelection(cmFunction, patientOID, encounterOID);
+      tick();
+
+      (modalServiceMock.onHidden as Subject<void>).next();
+      tick();
+
+      expect(lockingServiceMock.removeLock).toHaveBeenCalledWith(500);
+      expect((component as any).navigateToModule).toHaveBeenCalledWith(cmFunction, patientOID, encounterOID, 0);
+    }));
+
+    it('should navigate to support service module when episode selected', fakeAsync(() => {
+      const lockingServiceMock = {
+        removeLock: jasmine.createSpy('removeLock'),
+      };
+      component['lockingService'] = lockingServiceMock as any;
+
+      const mockModalRef = {
+        content: {
+          formResult: { OID: 10 },
+        },
+      };
+      modalServiceMock.show.and.returnValue(mockModalRef as any);
+
+      (component as any).handleSupportServiceEpisodeSelection(cmFunction, patientOID, encounterOID);
+      tick();
+
+      (modalServiceMock.onHidden as Subject<void>).next();
+      tick();
+
+      expect(lockingServiceMock.removeLock).toHaveBeenCalledWith(500);
+      expect((component as any).navigateToSupportServiceModule).toHaveBeenCalledWith(
+        cmFunction,
+        patientOID,
+        encounterOID,
+        10
+      );
+    }));
+  });
+
+  describe('enrichSupportServicesForIndicator', () => {
+    const encounterOID = 123;
+
+    beforeEach(() => {
+      component['payload'] = {
+        Encounters: [
+          {
+            EncounterLFN: encounterOID,
+            Episodes: [
+              { EpisodeLFN: encounterOID, SubLFN1: 10, SubLFN2: 0 },
+              { EpisodeLFN: encounterOID, SubLFN1: 11, SubLFN2: 0 },
+              { EpisodeLFN: encounterOID, SubLFN1: 12, SubLFN2: 0 },
+            ],
+          },
+        ],
+      };
+    });
+
+    it('should filter support services based on SubLFN1 values', () => {
+      const supportServices = [
+        { OID: 9, Name: 'Service 9' },
+        { OID: 10, Name: 'Service 10' },
+        { OID: 11, Name: 'Service 11' },
+        { OID: 12, Name: 'Service 12' },
+        { OID: 13, Name: 'Service 13' },
+      ];
+
+      const result = (component as any).enrichSupportServicesForIndicator(supportServices, encounterOID);
+
+      expect(result.length).toBe(3);
+      expect(result.map((s: any) => s.OID)).toEqual([10, 11, 12]);
+    });
+
+    it('should return empty array when support services is null', () => {
+      const result = (component as any).enrichSupportServicesForIndicator(null, encounterOID);
+
+      expect(result).toEqual([]);
+    });
+
+    it('should return empty array when support services is empty', () => {
+      const result = (component as any).enrichSupportServicesForIndicator([], encounterOID);
+
+      expect(result).toEqual([]);
+    });
+
+    it('should return all services when encounter not found in payload', () => {
+      const supportServices = [{ OID: 10 }, { OID: 11 }];
+
+      const result = (component as any).enrichSupportServicesForIndicator(supportServices, 999);
+
+      expect(result).toEqual(supportServices);
+    });
+
+    it('should return all services when encounter has no episodes', () => {
+      component['payload'] = {
+        Encounters: [
+          {
+            EncounterLFN: encounterOID,
+            Episodes: [],
+          },
+        ],
+      };
+      const supportServices = [{ OID: 10 }, { OID: 11 }];
+
+      const result = (component as any).enrichSupportServicesForIndicator(supportServices, encounterOID);
+
+      expect(result).toEqual(supportServices);
+    });
+
+    it('should filter out episodes with null or zero SubLFN1', () => {
+      component['payload'] = {
+        Encounters: [
+          {
+            EncounterLFN: encounterOID,
+            Episodes: [
+              { EpisodeLFN: encounterOID, SubLFN1: 10, SubLFN2: 0 },
+              { EpisodeLFN: encounterOID, SubLFN1: null, SubLFN2: 0 },
+              { EpisodeLFN: encounterOID, SubLFN1: 0, SubLFN2: 0 },
+              { EpisodeLFN: encounterOID, SubLFN1: 11, SubLFN2: 0 },
+            ],
+          },
+        ],
+      };
+      const supportServices = [
+        { OID: 10 },
+        { OID: 11 },
+        { OID: 12 },
+      ];
+
+      const result = (component as any).enrichSupportServicesForIndicator(supportServices, encounterOID);
+
+      expect(result.length).toBe(2);
+      expect(result.map((s: any) => s.OID)).toEqual([10, 11]);
+    });
+
+    it('should return empty array when no services match indicator episodes', () => {
+      const supportServices = [
+        { OID: 1 },
+        { OID: 2 },
+        { OID: 3 },
+      ];
+
+      const result = (component as any).enrichSupportServicesForIndicator(supportServices, encounterOID);
+
+      expect(result).toEqual([]);
+    });
+
+    it('should handle services without OID property', () => {
+      component['payload'] = {
+        Encounters: [
+          {
+            EncounterLFN: encounterOID,
+            Episodes: [
+              { EpisodeLFN: encounterOID, SubLFN1: 10, SubLFN2: 0 },
+            ],
+          },
+        ],
+      };
+      const supportServices = [
+        { OID: 10 },
+        { Name: 'No OID service' }, // Missing OID
+        { OID: null }, // Null OID
+      ];
+
+      const result = (component as any).enrichSupportServicesForIndicator(supportServices, encounterOID);
+
+      expect(result.length).toBe(1);
+      expect(result[0].OID).toBe(10);
+    });
+
+    it('should use Set for O(1) lookup performance', () => {
+      // Create large dataset to test performance
+      const largeEpisodeList = Array.from({ length: 100 }, (_, i) => ({
+        EpisodeLFN: encounterOID,
+        SubLFN1: i + 1,
+        SubLFN2: 0,
+      }));
+      component['payload'] = {
+        Encounters: [
+          {
+            EncounterLFN: encounterOID,
+            Episodes: largeEpisodeList,
+          },
+        ],
+      };
+
+      const largeSupportServices = Array.from({ length: 200 }, (_, i) => ({
+        OID: i + 1,
+      }));
+
+      const startTime = performance.now();
+      const result = (component as any).enrichSupportServicesForIndicator(largeSupportServices, encounterOID);
+      const endTime = performance.now();
+
+      // Should complete in less than 10ms even with large dataset (Set vs Array.includes)
+      expect(endTime - startTime).toBeLessThan(10);
+      expect(result.length).toBe(100); // First 100 services match
+    });
+  });
+
+  describe('enrichEpisodesForIndicator', () => {
+    const encounterOID = 123;
+
+    beforeEach(() => {
+      component['payload'] = {
+        Encounters: [
+          {
+            EncounterLFN: encounterOID,
+            Episodes: [
+              { EpisodeLFN: 1, SubLFN1: 0, SubLFN2: 0 },
+              { EpisodeLFN: 2, SubLFN1: 0, SubLFN2: 0 },
+              { EpisodeLFN: 3, SubLFN1: 0, SubLFN2: 0 },
+            ],
+          },
+        ],
+      };
+    });
+
+    it('should filter episodes based on EpisodeLFN values', () => {
+      const episodeResult: EpisodeLUResults = {
+        FunctionCode: MidasFunctions.QAE,
+        PatientOID: 456,
+        EncounterOID: encounterOID,
+        Episodes: [
+          { OID: 1 },
+          { OID: 2 },
+          { OID: 3 },
+          { OID: 4 },
+          { OID: 5 },
+        ],
+      };
+
+      const result = (component as any).enrichEpisodesForIndicator(episodeResult);
+
+      expect(result.Episodes.length).toBe(3);
+      expect(result.Episodes.map((ep: any) => ep.OID)).toEqual([1, 2, 3]);
+    });
+
+    it('should return original result when no episodes to filter', () => {
+      const episodeResult: EpisodeLUResults = {
+        FunctionCode: MidasFunctions.QAE,
+        PatientOID: 456,
+        EncounterOID: encounterOID,
+        Episodes: [],
+      };
+
+      const result = (component as any).enrichEpisodesForIndicator(episodeResult);
+
+      expect(result).toBe(episodeResult);
+    });
+
+    it('should return original result when encounter not found', () => {
+      const episodeResult: EpisodeLUResults = {
+        FunctionCode: MidasFunctions.QAE,
+        PatientOID: 456,
+        EncounterOID: 999,
+        Episodes: [{ OID: 1 }],
+      };
+
+      const result = (component as any).enrichEpisodesForIndicator(episodeResult);
+
+      expect(result).toBe(episodeResult);
+    });
+
+    it('should return original result when all episodes match', () => {
+      const episodeResult: EpisodeLUResults = {
+        FunctionCode: MidasFunctions.QAE,
+        PatientOID: 456,
+        EncounterOID: encounterOID,
+        Episodes: [
+          { OID: 1 },
+          { OID: 2 },
+          { OID: 3 },
+        ],
+      };
+
+      const result = (component as any).enrichEpisodesForIndicator(episodeResult);
+
+      expect(result).toBe(episodeResult); // Should return same reference if no filtering needed
     });
   });
 });
