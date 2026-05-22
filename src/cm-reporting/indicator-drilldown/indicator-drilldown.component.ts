@@ -1017,9 +1017,10 @@ export class IndicatorDrilldownComponent
   private handleSupportServiceEpisodeSelection(cmFunction: CMFunction, patientOID: number, encounterOID: number): void {
     this.showSpinner();
 
-    // Fetch HCM Support Services for this encounter (matching worklist pattern)
+    // Fetch HCM Support Services for this encounter in inquiry mode to avoid acquiring a lock
+    // The navigation will acquire its own lock when actually opening the form
     this.subSink.sink = this.hcmService
-      .getHCMSupport(encounterOID, 0, false)
+      .getHCMSupport(encounterOID, 0, true)
       .subscribe({
         next: (response: HCMSupportHCMExtendSupportScreen) => {
           if (response?.Data?.PatientSupportServices && response.Data.PatientSupportServices.length > 0) {
@@ -1036,8 +1037,6 @@ export class IndicatorDrilldownComponent
                 this.spinner.hide();
                 const patient = patientResponse.Patients?.[0] ?? null;
                 const encounter = patient?.Encounters?.find((enc) => enc.OID === encounterOID) ?? null;
-                const lockID = response.Data?.LockID ?? 0;
-
                 // Show Support Services episode selection modal (indicator-specific styling)
                 const modalOptions = Utilities.getModalOptions<SupportSiteEpisodeselectComponent>(
                   {
@@ -1054,11 +1053,6 @@ export class IndicatorDrilldownComponent
                   finishedSubscriber.unsubscribe();
 
                   if (episodeSelectRef?.content?.formResult) {
-                    // Release lock after selection (matching worklist pattern)
-                    if (lockID) {
-                      this.lockingService.removeLock(lockID);
-                    }
-
                     if (episodeSelectRef.content.formResult === 'NEW') {
                       // User clicked "New" button - navigate without navParams (matching worklist)
                       this.navigateToModule(cmFunction, patientOID, encounterOID, 0);
