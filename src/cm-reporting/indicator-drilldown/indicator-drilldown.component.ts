@@ -1101,7 +1101,6 @@ export class IndicatorDrilldownComponent
         nonpatient: isNonPatient ? { NonPatientName: nonpatientName } : null,
         toggleformsflag: isNonPatient,
         isSearchyByQMNo: false,
-        fromIndicatorDrilldown: true, // Flag to apply indicator drilldown Add button rules
       },
       'episode-search-form'
     );

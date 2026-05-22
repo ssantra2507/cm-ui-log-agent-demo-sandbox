@@ -83,26 +83,6 @@ describe('SupportSiteEpisodeselectComponent', () => {
       expect(component.isInquiryMode).toBeFalse();
       expect(component.selectTitle).toBe('Open an existing support entry or add new entry.');
     });
-
-    it('should set disableAddButton to true when isInquiryMode is true', () => {
-      spyOn(authService.cmFunctions, 'getViewFunctions').and.returnValue(['URSI'] as any);
-      component.functionCode = 'URSI';
-
-      component.ngOnInit();
-
-      expect(component.isInquiryMode).toBeTrue();
-      expect(component.disableAddButton).toBeTrue();
-    });
-
-    it('should set disableAddButton to false when isInquiryMode is false', () => {
-      spyOn(authService.cmFunctions, 'getViewFunctions').and.returnValue([]);
-      component.functionCode = 'URSE';
-
-      component.ngOnInit();
-
-      expect(component.isInquiryMode).toBeFalse();
-      expect(component.disableAddButton).toBeFalse();
-    });
   });
 
   describe('close', () => {
