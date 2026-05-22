@@ -33,6 +33,7 @@ import {
   FunctionLevel,
   HCMService,
   HCMSupportHCMExtendSupportScreen,
+  HCMSupportPatientSupportServices,
   PatLUParams,
   PatLUResultsPatient,
   PatLUResultsEncounter,
@@ -959,6 +960,13 @@ export class IndicatorDrilldownComponent
       return;
     }
 
+    // Concurrent review functions use SubLFN1 and should trust API response
+    const isConcurrentReview =
+      funcCodeForEpisodes === MidasFunctions.URE ||
+      funcCodeForEpisodes === MidasFunctions.URI ||
+      funcCodeForEpisodes === MidasFunctions.CDIE ||
+      funcCodeForEpisodes === MidasFunctions.CDII;
+
     this.showSpinner();
 
     this.subSink.sink = this.coreService
@@ -973,7 +981,8 @@ export class IndicatorDrilldownComponent
       )
       .subscribe({
         next: (response: EpisodeLUResults) => {
-          const enrichedResult = this.enrichEpisodesForIndicator(response);
+          // For concurrent review, trust the API response and skip enrichment filtering
+          const enrichedResult = isConcurrentReview ? response : this.enrichEpisodesForIndicator(response);
 
           if (enrichedResult.Episodes?.length > 0) {
             // Fetch patient/encounter data for modal (matching worklist pattern)
@@ -1024,29 +1033,36 @@ export class IndicatorDrilldownComponent
       .subscribe({
         next: (response: HCMSupportHCMExtendSupportScreen) => {
           if (response?.Data?.PatientSupportServices && response.Data.PatientSupportServices.length > 0) {
-            // Has existing support services - fetch patient/encounter for modal, then show selection
-            const payload: PatLUParams = {
-              FunctionCode: cmFunction.FunctionCode,
-              MaxToReturn: 100,
-              PatientOID: patientOID,
-              UserOID: this.authenticationService.getUser().OID,
-            };
+            // Filter support services based on indicator's episode list
+            const filteredSupportServices = this.enrichSupportServicesForIndicator(
+              response.Data.PatientSupportServices,
+              encounterOID
+            );
 
-            this.subSink.sink = this.patientService.lookUp(payload).subscribe({
-              next: (patientResponse) => {
-                this.spinner.hide();
-                const patient = patientResponse.Patients?.[0] ?? null;
-                const encounter = patient?.Encounters?.find((enc) => enc.OID === encounterOID) ?? null;
-                // Show Support Services episode selection modal (indicator-specific styling)
-                const modalOptions = Utilities.getModalOptions<SupportSiteEpisodeselectComponent>(
-                  {
-                    functionCode: cmFunction.FunctionCode,
-                    episoderesult: response.Data?.PatientSupportServices,
-                    patient,
-                    encounter,
-                  },
-                  'indicator-support-service-modal'
-                );
+            if (filteredSupportServices.length > 0) {
+              // Has existing support services - fetch patient/encounter for modal, then show selection
+              const payload: PatLUParams = {
+                FunctionCode: cmFunction.FunctionCode,
+                MaxToReturn: 100,
+                PatientOID: patientOID,
+                UserOID: this.authenticationService.getUser().OID,
+              };
+
+              this.subSink.sink = this.patientService.lookUp(payload).subscribe({
+                next: (patientResponse) => {
+                  this.spinner.hide();
+                  const patient = patientResponse.Patients?.[0] ?? null;
+                  const encounter = patient?.Encounters?.find((enc) => enc.OID === encounterOID) ?? null;
+                  // Show Support Services episode selection modal with filtered episodes
+                  const modalOptions = Utilities.getModalOptions<SupportSiteEpisodeselectComponent>(
+                    {
+                      functionCode: cmFunction.FunctionCode,
+                      episoderesult: filteredSupportServices,
+                      patient,
+                      encounter,
+                    },
+                    'indicator-support-service-modal'
+                  );
 
                 const episodeSelectRef = this.modalService.show(SupportSiteEpisodeselectComponent, modalOptions);
                 const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
@@ -1065,6 +1081,11 @@ export class IndicatorDrilldownComponent
                 });
               }
             });
+            } else {
+              // No matching support services for this indicator - open directly to create new
+              this.spinner.hide();
+              this.navigateToModule(cmFunction, patientOID, encounterOID, 0);
+            }
           } else {
             // No existing support services - open directly without navParams (matching worklist)
             this.spinner.hide();
@@ -1131,23 +1152,32 @@ export class IndicatorDrilldownComponent
     });
   }
 
+  /**
+   * Generic method to filter items based on indicator's episode list
+   * @param encounterOID The encounter OID to match against indicator data
+   * @param indicatorFieldKey The field key to extract from indicator episodes ('EpisodeLFN' or 'SubLFN1')
+   * @returns Set of episode OIDs from the indicator payload
+   */
+  private getIndicatorEpisodeOIDSet(encounterOID: number, indicatorFieldKey: 'EpisodeLFN' | 'SubLFN1'): Set<number> | null {
+    const encounter = this.payload?.Encounters?.find((enc) => enc.EncounterLFN === encounterOID);
+    if (!encounter?.Episodes?.length) {
+      return null;
+    }
+
+    const indicatorOIDSet = new Set<number>(
+      encounter.Episodes.map((ep) => ep[indicatorFieldKey]).filter((oid): oid is number => oid != null && oid !== 0)
+    );
+
+    return indicatorOIDSet.size > 0 ? indicatorOIDSet : null;
+  }
+
   private enrichEpisodesForIndicator(episodeResult: EpisodeLUResults): EpisodeLUResults {
     if (!episodeResult.Episodes?.length || !episodeResult.EncounterOID) {
       return episodeResult;
     }
 
-    // Find encounter and extract episode OIDs in one pass
-    const encounter = this.payload?.Encounters?.find((enc) => enc.EncounterLFN === episodeResult.EncounterOID);
-    if (!encounter?.Episodes?.length) {
-      return episodeResult;
-    }
-
-    // Use Set for O(1) lookup instead of Array.includes O(n)
-    const indicatorOIDSet = new Set<number>(
-      encounter.Episodes.map((ep) => ep.EpisodeLFN).filter((oid): oid is number => oid != null && oid !== 0)
-    );
-
-    if (indicatorOIDSet.size === 0) {
+    const indicatorOIDSet = this.getIndicatorEpisodeOIDSet(episodeResult.EncounterOID, 'EpisodeLFN');
+    if (!indicatorOIDSet) {
       return episodeResult;
     }
 
@@ -1160,6 +1190,27 @@ export class IndicatorDrilldownComponent
     }
 
     return { ...episodeResult, Episodes: filteredEpisodes };
+  }
+
+  /**
+   * Filters Support Services episodes based on indicator's episode list
+   * Support Services store episode OID in SubLFN1 field of the indicator payload
+   * @param supportServices Array of support service episodes from HCM API
+   * @param encounterOID The encounter OID to match against indicator data
+   * @returns Filtered array of support services that match the indicator's episodes
+   */
+  private enrichSupportServicesForIndicator(supportServices: HCMSupportPatientSupportServices[], encounterOID: number): HCMSupportPatientSupportServices[] {
+    if (!supportServices?.length || !encounterOID) {
+      return supportServices || [];
+    }
+
+    const indicatorOIDSet = this.getIndicatorEpisodeOIDSet(encounterOID, 'SubLFN1');
+    if (!indicatorOIDSet) {
+      return supportServices;
+    }
+
+    // Filter support services to only those matching indicator's episode list
+    return supportServices.filter((service) => service?.OID && indicatorOIDSet.has(service.OID));
   }
 
   private checkDischargeOutpatient(cmFunction: CMFunction, patientOID: number, encounterOID: number): void {
