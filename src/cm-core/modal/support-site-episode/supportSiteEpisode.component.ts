@@ -81,7 +81,7 @@ export class SupportSiteEpisodeselectComponent implements OnInit, AfterViewInit 
   ngAfterViewInit() {
     // Auto-select the first episode if available after view is initialized
     if (this.episoderesult && this.episoderesult.length > 0) {
-      this.selectedepisode = this.episoderesult[0] as any;
+      this.selectedepisode = this.episoderesult[0] as unknown as EpisodeLUResultsEpisode;
     }
   }
 
