@@ -185,6 +185,10 @@ export class IndicatorDrilldownComponent
       return false;
     }
     const functionCode = this.allowedModules().split(',')[0].trim() as MidasFunctions;
+
+    if (!this.isModuleWebSupported(functionCode)) {
+      return true;
+    }
     // Check if user has any access to the function
     if (!this.userHasAnyAccessToFunction(functionCode)) {
       return false;
@@ -410,31 +414,6 @@ export class IndicatorDrilldownComponent
     return String(nonPatient[fieldKey] || '—');
   }
 
-  /**
-   * Attempts to get module for web-supported functions that aren't in cache
-   * @returns Module if web-supported and configured, null if desktop-only or not configured
-   */
-  private getModuleForWebSupportedFunction(): { func: CMFunction; config: CMModuleFunction } | null {
-    const allowedFunctions = this.allowedModules();
-    const functionCodes = allowedFunctions?.split(',').map((f) => f.trim()) || [];
-
-    if (functionCodes.length === 0) return null;
-
-    const functionCode = functionCodes[0] as MidasFunctions;
-    const isWebSupported = this.webSupportedFunctions.includes(functionCode) ||
-                           this.authenticationService.isFunctionSupported(functionCode);
-
-    if (!isWebSupported) {
-      this.toastService.genericToast('Cannot Open. Only available on desktop app.', '', 'warning');
-      return null;
-    }
-
-    // Get function and config directly for web-supported functions
-    const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(functionCode);
-    const config = this.getModuleConfig(functionCode);
-
-    return (func && config) ? { func, config } : null;
-  }
 
   /**
    * Gets module configuration for a function code, with fallback to entry code lookup
@@ -455,6 +434,16 @@ export class IndicatorDrilldownComponent
     }
 
     return config || null;
+  }
+
+  /**
+   * Checks if a module is supported in the web application
+   * @param funcCode The function code to check
+   * @returns True if module is web-supported, false if desktop-only
+   */
+  private isModuleWebSupported(funcCode: MidasFunctions): boolean {
+    return this.webSupportedFunctions.includes(funcCode) ||
+           this.authenticationService.isFunctionSupported(funcCode);
   }
 
   /**
@@ -625,7 +614,11 @@ export class IndicatorDrilldownComponent
     // Get the original function code from allowedModules (the indicator's code)
     const originalFuncCode = this.allowedModules()?.split(',')[0].trim() as MidasFunctions;
 
-    // Special handling for History indicators - determine accessible code FIRST
+    // Desktop-only check: show toast and exit early
+    if (!this.isModuleWebSupported(originalFuncCode)) {
+      this.toastService.genericToast('Cannot Open. Only available on desktop app.', '', 'warning');
+      return;
+    }
     const isHistoryIndicator = originalFuncCode === MidasFunctions.URSH || originalFuncCode === MidasFunctions.URH;
     let accessibleFuncCode = this.getFunctionCodeWithAccess(originalFuncCode);
 
@@ -707,7 +700,13 @@ export class IndicatorDrilldownComponent
     // 🔑 Get the original function code from allowedModules (the indicator's code)
     const originalFuncCode = this.allowedModules()?.split(',')[0].trim() as MidasFunctions;
 
-    // 🔑 Special handling for History indicators - determine accessible code FIRST
+    // Desktop-only check: show toast and exit early
+    if (!this.isModuleWebSupported(originalFuncCode)) {
+      this.toastService.genericToast('Cannot Open. Only available on desktop app.', '', 'warning');
+      return;
+    }
+
+    // 🔑 Special handling for History indicators - determine accessible code
     const isHistoryIndicator = originalFuncCode === MidasFunctions.URSH || originalFuncCode === MidasFunctions.URH;
     let accessibleFuncCode = this.getFunctionCodeWithAccess(originalFuncCode);
 

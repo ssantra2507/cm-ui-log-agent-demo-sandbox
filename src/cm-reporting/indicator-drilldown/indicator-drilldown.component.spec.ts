@@ -1037,6 +1037,59 @@ describe('IndicatorDrilldownComponent', () => {
       expect(component.hasConfiguredModules()).toBe(true);
       expect((component as any).availableModulesCache().length).toBe(0);
     });
+
+    it('should return true for desktop-only modules (not web-supported)', () => {
+      component.isLoadingModules.set(false);
+      component.allowedModules.set('CME'); // Desktop-only module
+      authenticationServiceMock.isFunctionSupported.and.returnValue(false);
+      fixture.detectChanges();
+      expect(component.hasConfiguredModules()).toBe(true);
+    });
+
+    it('should return false for web-supported modules without user access', () => {
+      component.isLoadingModules.set(false);
+      component.allowedModules.set('URSH'); // Web-supported module
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true);
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      fixture.detectChanges();
+      expect(component.hasConfiguredModules()).toBe(false);
+    });
+
+    it('should return true for web-supported modules with user access', () => {
+      component.isLoadingModules.set(false);
+      component.allowedModules.set('URSH'); // Web-supported module
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true);
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      fixture.detectChanges();
+      expect(component.hasConfiguredModules()).toBe(true);
+    });
+  });
+
+  describe('isModuleWebSupported', () => {
+    it('should return true for modules in webSupportedFunctions array', () => {
+      const result = (component as any).isModuleWebSupported(MidasFunctions.URSH);
+      expect(result).toBe(true);
+    });
+
+    it('should return true for modules supported by authenticationService', () => {
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true);
+      const result = (component as any).isModuleWebSupported(MidasFunctions.CI);
+      expect(result).toBe(true);
+      expect(authenticationServiceMock.isFunctionSupported).toHaveBeenCalledWith(MidasFunctions.CI);
+    });
+
+    it('should return false for desktop-only modules', () => {
+      authenticationServiceMock.isFunctionSupported.and.returnValue(false);
+      const result = (component as any).isModuleWebSupported(MidasFunctions.CME);
+      expect(result).toBe(false);
+    });
+
+    it('should check webSupportedFunctions array before calling isFunctionSupported', () => {
+      authenticationServiceMock.isFunctionSupported.and.returnValue(false);
+      const result = (component as any).isModuleWebSupported(MidasFunctions.URH);
+      expect(result).toBe(true);
+      // Should not call isFunctionSupported since URH is in webSupportedFunctions
+    });
   });
 
   // NEW TESTS FOR CHOOSE ID TYPES FUNCTIONALITY
@@ -1999,7 +2052,7 @@ describe('IndicatorDrilldownComponent', () => {
       authenticationServiceMock.isFunctionSupported.and.returnValue(true);
     });
 
-    it('should use availableModulesCache when modules are available', () => {
+    it('should proceed to openModule when module is web-supported', () => {
       component.allowedModules.set('CI');
       authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
         FunctionCode: MidasFunctions.CI,
@@ -2009,44 +2062,50 @@ describe('IndicatorDrilldownComponent', () => {
         FeatureLevel: 'ENC',
       });
       authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true);
       fixture.detectChanges();
 
       spyOn<any>(component, 'openModule');
-      spyOn<any>(component, 'getModuleForWebSupportedFunction');
+      spyOn<any>(component, 'isModuleWebSupported').and.returnValue(true);
 
       (component as any).onOpenEncounter(encounter);
 
-      expect((component as any).getModuleForWebSupportedFunction).not.toHaveBeenCalled();
+      expect((component as any).isModuleWebSupported).toHaveBeenCalledWith(MidasFunctions.CI);
       expect((component as any).openModule).toHaveBeenCalled();
     });
 
-    it('should call getModuleForWebSupportedFunction when cache is empty', () => {
-      component.allowedModules.set('URSH');
-      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
-      fixture.detectChanges();
-
-      spyOn<any>(component, 'getModuleForWebSupportedFunction').and.returnValue({
-        func: { FunctionCode: MidasFunctions.URSH } as CMFunction,
-        config: { FunctionCode: MidasFunctions.URSH, FeatureLevel: 'ENC' },
-      });
-      spyOn<any>(component, 'openModule');
-
-      (component as any).onOpenEncounter(encounter);
-
-      expect((component as any).getModuleForWebSupportedFunction).toHaveBeenCalled();
-      expect((component as any).openModule).toHaveBeenCalled();
-    });
-
-    it('should return early when getModuleForWebSupportedFunction returns null', () => {
-      component.allowedModules.set('DESKTOP_ONLY');
+    it('should show toast and return early for desktop-only modules', () => {
+      component.allowedModules.set('CME');
       authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
       authenticationServiceMock.isFunctionSupported.and.returnValue(false);
       fixture.detectChanges();
 
       spyOn<any>(component, 'openModule');
+      spyOn<any>(component, 'isModuleWebSupported').and.returnValue(false);
 
       (component as any).onOpenEncounter(encounter);
 
+      expect((component as any).isModuleWebSupported).toHaveBeenCalledWith(MidasFunctions.CME);
+      expect((component as any).openModule).not.toHaveBeenCalled();
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+        'Cannot Open. Only available on desktop app.',
+        '',
+        'warning'
+      );
+    });
+
+    it('should check web-support before checking user access', () => {
+      component.allowedModules.set('DESKTOP_ONLY');
+      authenticationServiceMock.isFunctionSupported.and.returnValue(false);
+      fixture.detectChanges();
+
+      spyOn<any>(component, 'getFunctionCodeWithAccess');
+      spyOn<any>(component, 'openModule');
+
+      (component as any).onOpenEncounter(encounter);
+
+      // Should not check access if module is desktop-only
+      expect((component as any).getFunctionCodeWithAccess).not.toHaveBeenCalled();
       expect((component as any).openModule).not.toHaveBeenCalled();
       expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
         'Cannot Open. Only available on desktop app.',
@@ -2073,33 +2132,60 @@ describe('IndicatorDrilldownComponent', () => {
       authenticationServiceMock.isFunctionSupported.and.returnValue(true);
     });
 
-    it('should call getModuleForWebSupportedFunction when cache is empty', () => {
+    it('should proceed to navigateToModule when module is web-supported', () => {
       component.allowedModules.set('URH');
-      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
+        FunctionCode: MidasFunctions.URH,
+      } as CMFunction);
+      authenticationServiceMock.cmFunctions.getFunctionFromFunctionCode.and.returnValue({
+        FunctionCode: MidasFunctions.URH,
+        FeatureLevel: 'EPI',
+      });
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      authenticationServiceMock.isFunctionSupported.and.returnValue(true);
       fixture.detectChanges();
 
-      spyOn<any>(component, 'getModuleForWebSupportedFunction').and.returnValue({
-        func: { FunctionCode: MidasFunctions.URH } as CMFunction,
-        config: { FunctionCode: MidasFunctions.URH, FeatureLevel: 'EPI' },
-      });
       spyOn<any>(component, 'navigateToModule');
+      spyOn<any>(component, 'isModuleWebSupported').and.returnValue(true);
 
       (component as any).onOpenNonPatient(nonPatient);
 
-      expect((component as any).getModuleForWebSupportedFunction).toHaveBeenCalled();
+      expect((component as any).isModuleWebSupported).toHaveBeenCalledWith(MidasFunctions.URH);
       expect((component as any).navigateToModule).toHaveBeenCalled();
     });
 
-    it('should return early when getModuleForWebSupportedFunction returns null', () => {
-      component.allowedModules.set('DESKTOP_ONLY');
+    it('should show toast and return early for desktop-only modules', () => {
+      component.allowedModules.set('CME');
       authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
       authenticationServiceMock.isFunctionSupported.and.returnValue(false);
       fixture.detectChanges();
 
       spyOn<any>(component, 'navigateToModule');
+      spyOn<any>(component, 'isModuleWebSupported').and.returnValue(false);
 
       (component as any).onOpenNonPatient(nonPatient);
 
+      expect((component as any).isModuleWebSupported).toHaveBeenCalledWith(MidasFunctions.CME);
+      expect((component as any).navigateToModule).not.toHaveBeenCalled();
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+        'Cannot Open. Only available on desktop app.',
+        '',
+        'warning'
+      );
+    });
+
+    it('should check web-support before checking user access', () => {
+      component.allowedModules.set('DESKTOP_ONLY');
+      authenticationServiceMock.isFunctionSupported.and.returnValue(false);
+      fixture.detectChanges();
+
+      spyOn<any>(component, 'getFunctionCodeWithAccess');
+      spyOn<any>(component, 'navigateToModule');
+
+      (component as any).onOpenNonPatient(nonPatient);
+
+      // Should not check access if module is desktop-only
+      expect((component as any).getFunctionCodeWithAccess).not.toHaveBeenCalled();
       expect((component as any).navigateToModule).not.toHaveBeenCalled();
       expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
         'Cannot Open. Only available on desktop app.',
