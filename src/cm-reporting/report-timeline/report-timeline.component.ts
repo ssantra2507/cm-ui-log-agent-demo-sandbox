@@ -2,14 +2,13 @@ import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA, ViewChild } from '@angular/c
 import { CommonModule } from '@angular/common';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
 import {
-  SchedReportApi,
   TimelineRow,
   ReportItem,
   TimelineColumn,
   RowPreparedEvent,
   CellTemplateOptions,
 } from 'src/cm-model/report-timeline';
-import mockScheduledReports from './mock-scheduled-reports.json';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 
 @Component({
   selector: 'cm-report-timeline',
@@ -17,26 +16,27 @@ import mockScheduledReports from './mock-scheduled-reports.json';
   imports: [CommonModule, DxTreeListModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './report-timeline.component.html',
-  styleUrl: './report-timeline.component.scss'
+  styleUrl: './report-timeline.component.scss',
 })
 export class ReportTimelineComponent implements OnInit {
   @ViewChild(DxTreeListComponent) treeList!: DxTreeListComponent;
 
   dataSource: TimelineRow[] = [];
   columns: TimelineColumn[] = [];
+  monthColumns: { month: string; columns: TimelineColumn[] }[] = [];
   viewMode: 'week' | 'month' | 'quarter' = 'month';
   currentDate: Date = new Date();
   headerLabel: string = '';
   activeTab: 'user' | 'scheduled' = 'scheduled';
 
+  constructor(private scheduledReportService: ScheduledReportService) {}
+
   ngOnInit(): void {
-    this.loadMockData();
-    this.generateColumns();
-    this.generateDataSource();
+    this.loadScheduledReports();
   }
 
   getTotalReportCount(): number {
-    return this.mockReports.length;
+    return this.reports.length;
   }
 
   getRecipientCellValue = (rowData: TimelineRow): string => {
@@ -44,7 +44,7 @@ export class ReportTimelineComponent implements OnInit {
       return rowData.recipientName;
     }
     return `  ${rowData.reportName}`;
-  }
+  };
 
   onRowPrepared(e: RowPreparedEvent): void {
     if (e.rowType === 'data' && e.data && e.data.isRecipient) {
@@ -114,40 +114,34 @@ export class ReportTimelineComponent implements OnInit {
     }, 0);
   }
 
-  private mockReports: ReportItem[] = [];
+  private reports: ReportItem[] = [];
 
-  private loadMockData(): void {
-    // Replace this with API call later: e.g. this.reportingService.getScheduledReports().subscribe(data => this.mockReports = this.mapApiResponse(data));
-    const apiResponse = mockScheduledReports as { SchedReportsGet?: { ReturnType?: { SchedReport?: SchedReportApi[] } } };
-    const schedReports: SchedReportApi[] = apiResponse?.SchedReportsGet?.ReturnType?.SchedReport || [];
-    this.mockReports = this.mapApiResponse(schedReports);
-  }
+  private loadScheduledReports(): void {
+    this.scheduledReportService.getScheduledReports().subscribe({
+      next: (reports) => {
+        const recipientIdMap = new Map<string, number>();
+        let nextId = 1;
 
-  private mapApiResponse(schedReports: SchedReportApi[]): ReportItem[] {
-    return schedReports.map(r => ({
-      recipientId: parseInt(r.Recipient.OID, 10),
-      recipientName: r.Recipient.Name,
-      reportName: r.UserReportName || r.ReportName,
-      date: this.parseApiDate(r.ScheduledStart)
-    }));
-  }
+        this.reports = reports.map((r) => {
+          const recipientKey = r.recipientOID;
+          if (!recipientIdMap.has(recipientKey)) {
+            recipientIdMap.set(recipientKey, nextId++);
+          }
+          return {
+            recipientId: recipientIdMap.get(recipientKey) || 0,
+            recipientName: r.recipientName,
+            reportName: r.reportName,
+            date: r.scheduledStart,
+          };
+        });
 
-  private parseApiDate(dateStr: string): Date {
-    // Format: "4/24/2026,3:54 PM" -> Date
-    const [datePart, timePart] = dateStr.split(',');
-    const [month, day, year] = datePart.split('/').map(s => parseInt(s, 10));
-    let hours = 0;
-    let minutes = 0;
-    if (timePart) {
-      const trimmed = timePart.trim();
-      const isPm = trimmed.toUpperCase().includes('PM');
-      const cleanTime = trimmed.replace(/\s*(AM|PM)/i, '');
-      const [h, m] = cleanTime.split(':').map(s => parseInt(s, 10));
-      hours = h % 12;
-      if (isPm) hours += 12;
-      minutes = m || 0;
-    }
-    return new Date(year, month - 1, day, hours, minutes);
+        this.generateColumns();
+        this.generateDataSource();
+      },
+      error: (err) => {
+        console.error('Failed to load scheduled reports:', err);
+      },
+    });
   }
 
   private generateColumns(): void {
@@ -158,16 +152,17 @@ export class ReportTimelineComponent implements OnInit {
       const today = new Date();
 
       for (let day = 1; day <= daysInMonth; day++) {
-        const isToday = day === today.getDate() &&
-                       this.currentDate.getMonth() === today.getMonth() &&
-                       this.currentDate.getFullYear() === today.getFullYear();
+        const isToday =
+          day === today.getDate() &&
+          this.currentDate.getMonth() === today.getMonth() &&
+          this.currentDate.getFullYear() === today.getFullYear();
 
         this.columns.push({
           dataField: `day_${day}`,
           caption: day.toString(),
           minWidth: 35,
           alignment: 'center',
-          cssClass: isToday ? 'today-column' : ''
+          cssClass: isToday ? 'today-column' : '',
         });
       }
 
@@ -181,22 +176,26 @@ export class ReportTimelineComponent implements OnInit {
         const colDate = new Date(monday);
         colDate.setDate(monday.getDate() + i);
 
-        const isToday = colDate.getDate() === today.getDate() &&
-                       colDate.getMonth() === today.getMonth() &&
-                       colDate.getFullYear() === today.getFullYear();
+        const isToday =
+          colDate.getDate() === today.getDate() &&
+          colDate.getMonth() === today.getMonth() &&
+          colDate.getFullYear() === today.getFullYear();
 
         this.columns.push({
           dataField: `day_${i}`,
           caption: `${dayNames[i]} ${colDate.getDate()}`,
           minWidth: 50,
           alignment: 'center',
-          cssClass: isToday ? 'today-column' : ''
+          cssClass: isToday ? 'today-column' : '',
         });
       }
 
       const weekEnd = new Date(monday);
       weekEnd.setDate(monday.getDate() + 6);
-      this.headerLabel = `${monday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${weekEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+      this.headerLabel = `${monday.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+      })} - ${weekEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
     } else if (this.viewMode === 'quarter') {
       const quarterStart = this.getQuarterStart(this.currentDate);
       const quarterEnd = new Date(quarterStart);
@@ -221,7 +220,7 @@ export class ReportTimelineComponent implements OnInit {
           alignment: 'center',
           cssClass: isCurrentWeek ? 'today-column' : '',
           monthName: weekStart.toLocaleString('default', { month: 'long' }),
-          weekStartDate: new Date(weekStart)
+          weekStartDate: new Date(weekStart),
         });
 
         currentWeek.setDate(currentWeek.getDate() + 7);
@@ -231,15 +230,17 @@ export class ReportTimelineComponent implements OnInit {
       const quarter = Math.floor(quarterStart.getMonth() / 3) + 1;
       this.headerLabel = `Q${quarter} ${quarterStart.getFullYear()}`;
     }
+
+    this.monthColumns = this.buildMonthColumns();
   }
 
   private generateDataSource(): void {
-    const recipients = [...new Set(this.mockReports.map(r => r.recipientId))];
+    const recipients = [...new Set(this.reports.map((r) => r.recipientId))];
     const rows: TimelineRow[] = [];
     let rowId = 1;
 
-    recipients.forEach(recipientId => {
-      const recipientReports = this.mockReports.filter(r => r.recipientId === recipientId);
+    recipients.forEach((recipientId) => {
+      const recipientReports = this.reports.filter((r) => r.recipientId === recipientId);
       const recipientName = recipientReports[0].recipientName;
 
       // Recipient row
@@ -247,7 +248,7 @@ export class ReportTimelineComponent implements OnInit {
         id: rowId,
         recipientName,
         reportCount: 0,
-        isRecipient: true
+        isRecipient: true,
       };
 
       // Add counts for each day
@@ -255,7 +256,7 @@ export class ReportTimelineComponent implements OnInit {
 
       // Count total pills (cells with reports) in current view
       let totalPills = 0;
-      Object.keys(recipientRow).forEach(key => {
+      Object.keys(recipientRow).forEach((key) => {
         if (key.startsWith('day_') || key.startsWith('week_')) {
           const value = recipientRow[key];
           if (typeof value === 'number' && value > 0) {
@@ -271,13 +272,13 @@ export class ReportTimelineComponent implements OnInit {
 
       // Report rows (always generate, TreeList will handle expand/collapse)
       const reportGroups = this.groupByReport(recipientReports);
-      reportGroups.forEach(reportGroup => {
+      reportGroups.forEach((reportGroup) => {
         const reportRow: TimelineRow = {
           id: rowId++,
           recipientName: '',
           reportName: reportGroup.reportName,
           parentId: parentRowId,
-          isRecipient: false
+          isRecipient: false,
         };
         this.addDayCounts(reportRow, reportGroup.reports);
         rows.push(reportRow);
@@ -291,10 +292,12 @@ export class ReportTimelineComponent implements OnInit {
     if (this.viewMode === 'month') {
       const daysInMonth = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth() + 1, 0).getDate();
       for (let day = 1; day <= daysInMonth; day++) {
-        const count = reports.filter(r => {
-          return r.date.getDate() === day &&
-                 r.date.getMonth() === this.currentDate.getMonth() &&
-                 r.date.getFullYear() === this.currentDate.getFullYear();
+        const count = reports.filter((r) => {
+          return (
+            r.date.getDate() === day &&
+            r.date.getMonth() === this.currentDate.getMonth() &&
+            r.date.getFullYear() === this.currentDate.getFullYear()
+          );
         }).length;
         row[`day_${day}`] = count > 0 ? count : null;
       }
@@ -303,7 +306,7 @@ export class ReportTimelineComponent implements OnInit {
       for (let i = 0; i < 7; i++) {
         const colDate = new Date(monday);
         colDate.setDate(monday.getDate() + i);
-        const count = reports.filter(r => this.isSameDay(r.date, colDate)).length;
+        const count = reports.filter((r) => this.isSameDay(r.date, colDate)).length;
         row[`day_${i}`] = count > 0 ? count : null;
       }
     } else if (this.viewMode === 'quarter') {
@@ -320,7 +323,7 @@ export class ReportTimelineComponent implements OnInit {
         const weekEnd = new Date(weekStart);
         weekEnd.setDate(weekEnd.getDate() + 6);
 
-        const count = reports.filter(r => r.date >= weekStart && r.date <= weekEnd).length;
+        const count = reports.filter((r) => r.date >= weekStart && r.date <= weekEnd).length;
         row[`week_${weekCounter}`] = count > 0 ? count : null;
 
         currentWeek.setDate(currentWeek.getDate() + 7);
@@ -331,7 +334,7 @@ export class ReportTimelineComponent implements OnInit {
 
   private groupByReport(reports: ReportItem[]): { reportName: string; reports: ReportItem[] }[] {
     const groups = new Map<string, ReportItem[]>();
-    reports.forEach(report => {
+    reports.forEach((report) => {
       const existing = groups.get(report.reportName);
       if (existing) {
         existing.push(report);
@@ -350,9 +353,11 @@ export class ReportTimelineComponent implements OnInit {
   }
 
   private isSameDay(date1: Date, date2: Date): boolean {
-    return date1.getFullYear() === date2.getFullYear() &&
-           date1.getMonth() === date2.getMonth() &&
-           date1.getDate() === date2.getDate();
+    return (
+      date1.getFullYear() === date2.getFullYear() &&
+      date1.getMonth() === date2.getMonth() &&
+      date1.getDate() === date2.getDate()
+    );
   }
 
   private getQuarterStart(date: Date): Date {
@@ -360,11 +365,11 @@ export class ReportTimelineComponent implements OnInit {
     return new Date(date.getFullYear(), quarter * 3, 1);
   }
 
-  getMonthColumns(): { month: string; columns: TimelineColumn[] }[] {
+  private buildMonthColumns(): { month: string; columns: TimelineColumn[] }[] {
     if (this.viewMode !== 'quarter') return [];
 
     const grouped = new Map<string, TimelineColumn[]>();
-    this.columns.forEach(col => {
+    this.columns.forEach((col) => {
       const monthName = col.monthName;
       if (monthName) {
         const existing = grouped.get(monthName);

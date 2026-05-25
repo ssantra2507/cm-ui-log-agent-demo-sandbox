@@ -124,7 +124,7 @@
       <ng-container *ngIf="viewMode === 'quarter'">
         <dxi-column [caption]="headerLabel" [alignment]="'center'">
           <dxi-column
-            *ngFor="let monthGroup of getMonthColumns()"
+            *ngFor="let monthGroup of monthColumns"
             [caption]="monthGroup.month"
             [alignment]="'center'">
             <dxi-column
