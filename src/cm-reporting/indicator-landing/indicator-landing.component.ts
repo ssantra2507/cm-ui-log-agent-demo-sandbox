@@ -782,7 +782,7 @@ export class IndicatorLandingComponent
     const hasTrend = !!trend;
     const hasProfileType = !!profileType;
     const hasProfile = !!profile;
-    const hasFacilities = Boolean(selectAllFacilities) || (Array.isArray(facilities) && facilities.some((f: any) => f?.facility?.OID > 0));
+    const hasFacilities = Boolean(selectAllFacilities) || (Array.isArray(facilities) && facilities.some((f: Record<string, { OID?: number }>) => f?.facility?.OID > 0));
 
     return Boolean(
       hasStartMonth && hasEndMonth && hasTrend && hasProfileType && hasProfile && hasFacilities
@@ -805,8 +805,8 @@ export class IndicatorLandingComponent
     const hasStartMonth = !!startMonth;
     const hasEndMonth = !!endMonth;
     const hasTrend = !!trend;
-    const hasIndicators = Array.isArray(indicators) && indicators.some((i: any) => i?.SmarTrackRules?.OID > 0);
-    const hasFacilities = Boolean(selectAllFacilities) || (Array.isArray(facilities) && facilities.some((f: any) => f?.facility?.OID > 0));
+    const hasIndicators = Array.isArray(indicators) && indicators.some((i: Record<string, { OID?: number }>) => i?.SmarTrackRules?.OID > 0);
+    const hasFacilities = Boolean(selectAllFacilities) || (Array.isArray(facilities) && facilities.some((f: Record<string, { OID?: number }>) => f?.facility?.OID > 0));
 
     return Boolean(
       hasStartMonth && hasEndMonth && hasTrend && hasIndicators && hasFacilities
