@@ -41,6 +41,11 @@
     border-left: 1px solid #dee2e6;
     opacity: 1;
     animation: fadeIn 0.3s ease;
+
+    schedule-report {
+      flex: 1;
+      min-height: 0;
+    }
   }
 
   @keyframes fadeIn {

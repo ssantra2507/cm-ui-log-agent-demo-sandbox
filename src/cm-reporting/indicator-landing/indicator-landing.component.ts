@@ -68,7 +68,7 @@ import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
-import { CmScheduleReportComponent } from '../cm-schedule-report/cm-schedule-report.component';
+import { ScheduleReportComponent } from './schedule-report/schedule-report.component';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 import { CrosstabSidebarComponent } from './crosstab-sidebar/crosstab-sidebar.component';
@@ -84,7 +84,7 @@ type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'provide
     ReactiveFormsModule,
     CmCoreModule,
     NgxSpinnerModule,
-    CmScheduleReportComponent,
+    ScheduleReportComponent,
     IndicatorGraphComponent,
     ProfileTabComponent,
     CrosstabSidebarComponent,
@@ -284,6 +284,13 @@ export class IndicatorLandingComponent
   public showCrossTabSidebar: boolean = false;
   public showScheduleSidebar: boolean = false;
 
+  get showWithSidebar(): boolean {
+    return (
+      (this.showCrossTabSidebar && this.activeTab === 'ProfileTab') ||
+      (this.showScheduleSidebar && (this.activeTab === 'ProfileTab' || this.activeTab === 'GraphTab'))
+    );
+  }
+
   // Backward compatibility getters for template access
   get disableFacilityLookup() {
     return {
@@ -368,6 +375,9 @@ export class IndicatorLandingComponent
     // Subscribe to crosstab sidebar visibility
     this.subSink.sink = this.sidebarService.getCrossTabSidebarStatus().subscribe((status) => {
       this.showCrossTabSidebar = status;
+      if (status) {
+        this.showScheduleSidebar = false;
+      }
       this.cd.markForCheck();
     });
     this.restoreFromStorageIfExists();
@@ -487,14 +497,21 @@ export class IndicatorLandingComponent
       }
     });
 
-    // Close sidebar when switching pills
+    // Close sidebars when switching pills
     this.subSink.sink = this.openItemsService.notifyPillEvent.subscribe(() => {
       this.sidebarService.requestCloseCrossTabSidebar();
       this.sidebarService.setCrossTabSidebarStatus(false);
       this.sidebarService.setCrossTabDetails(null);
       this.sidebarService.crossTabCheckedCount.set(0);
       this.showCrossTabSidebar = false;
+      this.showScheduleSidebar = false;
+      this.sidebarService.setScheduleSidebarStatus(false);
       this.cd.detectChanges();
+    });
+
+    // Close schedule sidebar when requested (e.g. from favourites toggle)
+    this.subSink.sink = this.sidebarService.scheduleCloseRequest$.subscribe(() => {
+      this.closeScheduleSidebar();
     });
   }
   ngAfterViewInit(): void {
@@ -731,19 +748,21 @@ export class IndicatorLandingComponent
   }
 
   openScheduleSidebar(): void {
-    console.log('openScheduleSidebar called');
-
-    // Close crosstab sidebar if open
     if (this.showCrossTabSidebar) {
       this.sidebarService.setCrossTabSidebarStatus(false);
     }
 
-    // Toggle schedule sidebar
     this.showScheduleSidebar = !this.showScheduleSidebar;
+    this.sidebarService.setScheduleSidebarStatus(this.showScheduleSidebar);
     this.cd.detectChanges();
   }
 
-  // New method for schedule validation
+  closeScheduleSidebar(): void {
+    this.showScheduleSidebar = false;
+    this.sidebarService.setScheduleSidebarStatus(false);
+    this.cd.detectChanges();
+  }
+
   isProfileFormValid(): boolean {
     const profileTab = this.theForm.get('ProfileTab');
     if (!profileTab) {
@@ -758,16 +777,39 @@ export class IndicatorLandingComponent
     const facilities = profileTab.get('facilities')?.value as unknown[];
     const selectAllFacilities = profileTab.get('selectAllFacilitiesCheckBox')?.value as boolean;
 
-    // Check all mandatory fields
     const hasStartMonth = !!startMonth;
     const hasEndMonth = !!endMonth;
     const hasTrend = !!trend;
     const hasProfileType = !!profileType;
     const hasProfile = !!profile;
-    const hasFacilities = Boolean(selectAllFacilities) || (Array.isArray(facilities) && facilities.length > 0);
+    const hasFacilities = Boolean(selectAllFacilities) || (Array.isArray(facilities) && facilities.some((f: any) => f?.facility?.OID > 0));
 
     return Boolean(
       hasStartMonth && hasEndMonth && hasTrend && hasProfileType && hasProfile && hasFacilities
+    );
+  }
+
+  isGraphFormValid(): boolean {
+    const graphTab = this.theForm.get('GraphTab');
+    if (!graphTab) {
+      return false;
+    }
+
+    const startMonth = graphTab.get('startMonth')?.value as string | null | undefined;
+    const endMonth = graphTab.get('endMonth')?.value as string | null | undefined;
+    const trend = graphTab.get('trend')?.value as string | null | undefined;
+    const indicators = graphTab.get('indicators')?.value as unknown[];
+    const facilities = graphTab.get('facilities')?.value as unknown[];
+    const selectAllFacilities = graphTab.get('selectAllFacilitiesCheckBox')?.value as boolean;
+
+    const hasStartMonth = !!startMonth;
+    const hasEndMonth = !!endMonth;
+    const hasTrend = !!trend;
+    const hasIndicators = Array.isArray(indicators) && indicators.some((i: any) => i?.SmarTrackRules?.OID > 0);
+    const hasFacilities = Boolean(selectAllFacilities) || (Array.isArray(facilities) && facilities.some((f: any) => f?.facility?.OID > 0));
+
+    return Boolean(
+      hasStartMonth && hasEndMonth && hasTrend && hasIndicators && hasFacilities
     );
   }
 
