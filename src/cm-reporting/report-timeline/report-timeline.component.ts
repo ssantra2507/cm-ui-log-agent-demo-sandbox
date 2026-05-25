@@ -2,56 +2,14 @@ import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA, ViewChild } from '@angular/c
 import { CommonModule } from '@angular/common';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
 import mockScheduledReports from './mock-scheduled-reports.json';
-
-interface SchedReportApi {
-  OID: string;
-  ProcessingStarted: string;
-  Recipient: { OID: string; Name: string };
-  RecurrencePatternOID: string;
-  ReportName: string;
-  ReportType: string;
-  ScheduledStart: string;
-  UserReportName: string;
-}
-
-interface TimelineRow {
-  id: number;
-  recipientName: string;
-  reportName?: string;
-  reportCount?: number;
-  parentId?: number;
-  isRecipient: boolean;
-  [key: string]: number | string | boolean | null | undefined;
-}
-
-interface ReportItem {
-  recipientId: number;
-  recipientName: string;
-  reportName: string;
-  date: Date;
-}
-
-interface TimelineColumn {
-  dataField: string;
-  caption: string;
-  minWidth?: number;
-  width?: number;
-  alignment: string;
-  cssClass?: string;
-  monthName?: string;
-  weekStartDate?: Date;
-}
-
-interface RowPreparedEvent {
-  rowType: string;
-  data?: TimelineRow;
-  rowElement: HTMLElement;
-}
-
-interface CellTemplateOptions {
-  value: number | null;
-  data: TimelineRow;
-}
+import {
+  SchedReportApi,
+  TimelineRow,
+  ReportItem,
+  TimelineColumn,
+  RowPreparedEvent,
+  CellTemplateOptions,
+} from 'src/cm-model/report-timeline';
 
 @Component({
   selector: 'cm-report-timeline',
