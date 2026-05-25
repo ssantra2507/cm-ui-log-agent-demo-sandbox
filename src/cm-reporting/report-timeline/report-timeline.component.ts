@@ -1,7 +1,6 @@
 import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
-import mockScheduledReports from './mock-scheduled-reports.json';
 import {
   SchedReportApi,
   TimelineRow,
@@ -10,6 +9,7 @@ import {
   RowPreparedEvent,
   CellTemplateOptions,
 } from 'src/cm-model/report-timeline';
+import mockScheduledReports from './mock-scheduled-reports.json';
 
 @Component({
   selector: 'cm-report-timeline',
