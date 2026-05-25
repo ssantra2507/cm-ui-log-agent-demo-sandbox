@@ -21,7 +21,7 @@ import {
   User,
   UserLoginStatus,
 } from 'projects/cm-midas-api';
-import { BehaviorSubject, Observable, expand, first, lastValueFrom, of, switchMap, timer } from 'rxjs';
+import { BehaviorSubject, Observable, lastValueFrom } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions, CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
