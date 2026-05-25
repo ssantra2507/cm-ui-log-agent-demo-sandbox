@@ -700,12 +700,8 @@ export class IndicatorDrilldownComponent
     // 🔑 Get the original function code from allowedModules (the indicator's code)
     const originalFuncCode = this.allowedModules()?.split(',')[0].trim() as MidasFunctions;
 
-    // Check if module is web-supported FIRST (before access checks)
-    // This provides clearer feedback - if module isn't on web, that's the primary blocker
-    const isWebSupported = this.webSupportedFunctions.includes(originalFuncCode) ||
-                           this.authenticationService.isFunctionSupported(originalFuncCode);
-
-    if (!isWebSupported) {
+    // Desktop-only check: show toast and exit early
+    if (!this.isModuleWebSupported(originalFuncCode)) {
       this.toastService.genericToast('Cannot Open. Only available on desktop app.', '', 'warning');
       return;
     }
