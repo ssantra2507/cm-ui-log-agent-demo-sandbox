@@ -72,13 +72,14 @@
       [autoExpandAll]="false"
       [rootValue]="undefined"
       (onRowPrepared)="onRowPrepared($event)"
-      height="100%"
+      [height]="'100%'"
       width="100%">
 
       <dxo-scrolling
         mode="standard"
-        [useNative]="false"
-        showScrollbar="always">
+        [useNative]="true"
+        showScrollbar="always"
+        columnRenderingMode="virtual">
       </dxo-scrolling>
       <dxo-selection mode="none"></dxo-selection>
       <dxo-editing [allowUpdating]="false" [allowAdding]="false" [allowDeleting]="false"></dxo-editing>

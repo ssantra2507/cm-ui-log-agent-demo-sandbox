@@ -122,7 +122,8 @@ export class ReportTimelineComponent implements OnInit {
         const recipientIdMap = new Map<string, number>();
         let nextId = 1;
 
-        this.reports = reports.map((r) => {
+        const sorted = [...reports].sort((a, b) => a.recipientName.localeCompare(b.recipientName));
+        this.reports = sorted.map((r) => {
           const recipientKey = r.recipientOID;
           if (!recipientIdMap.has(recipientKey)) {
             recipientIdMap.set(recipientKey, nextId++);
@@ -343,7 +344,9 @@ export class ReportTimelineComponent implements OnInit {
       }
     });
 
-    return Array.from(groups.entries()).map(([reportName, groupReports]) => ({ reportName, reports: groupReports }));
+    return Array.from(groups.entries())
+      .map(([reportName, groupReports]) => ({ reportName, reports: groupReports }))
+      .sort((a, b) => a.reportName.localeCompare(b.reportName));
   }
 
   private getMonday(date: Date): Date {
