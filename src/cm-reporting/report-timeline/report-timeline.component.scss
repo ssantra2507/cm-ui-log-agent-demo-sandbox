@@ -100,10 +100,17 @@
   .left-controls {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 1.5rem;
 
     sympl-secondary-button {
       margin: 0;
+    }
+
+    sympl-secondary-button[icon="si-chevron-left"]::part(button),
+    sympl-secondary-button[icon="si-chevron-right"]::part(button) {
+      min-width: 28px !important;
+      width: 28px !important;
+      padding: 0 !important;
     }
 
     .current-period {
@@ -172,8 +179,23 @@
   }
 }
 
-// View mode button active state override
 ::ng-deep {
+  // Compact chevron nav buttons - remove inner padding from sympl secondary button shadow DOM
+  .left-controls {
+    sympl-secondary-button[icon="si-chevron-left"],
+    sympl-secondary-button[icon="si-chevron-right"] {
+      button,
+      .sympl-secondary-button,
+      .sympl-secondary-button--sm {
+        min-width: 28px !important;
+        width: 28px !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+    }
+  }
+
+  // View mode button active state override
   .view-mode-controls {
     sympl-secondary-button[data-active="true"] {
       button,
@@ -195,10 +217,8 @@
       }
     }
   }
-}
 
-// DevExtreme TreeList customization
-::ng-deep {
+  // DevExtreme TreeList customization
   .dx-treelist {
     background: var(--alloy-alias-color-background-default);
     border: none;
