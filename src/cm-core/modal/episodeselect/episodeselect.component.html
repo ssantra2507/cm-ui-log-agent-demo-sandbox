@@ -45,7 +45,6 @@
         text="Add"
         icon="si-plus"
         [hidden]="isInquiryMode || isQualityReviewMode"
-        [disabled]="fromIndicatorDrilldown && !(isConcurrentReviewModule && !isInquiryMode)"
         (click)="newEpisode()"
       ></sympl-secondary-button>
     </div>

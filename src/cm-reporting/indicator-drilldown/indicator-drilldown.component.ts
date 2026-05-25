@@ -29,8 +29,11 @@ import {
   DictTerm,
   DictLookupResults,
   EpisodeLUResults,
+  FocusDefnType,
+  FunctionLevel,
   HCMService,
   HCMSupportHCMExtendSupportScreen,
+  HCMSupportPatientSupportServices,
   PatLUParams,
   PatLUResultsPatient,
   PatLUResultsEncounter,
@@ -66,6 +69,7 @@ import {
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
+import { SelectfocusComponent } from 'src/cm-core/modal/selectfocus/selectfocus.component';
 import { SupportSiteEpisodeselectComponent } from 'src/cm-core/modal/support-site-episode/supportSiteEpisode.component';
 import { take } from 'rxjs/operators';
 
@@ -181,6 +185,10 @@ export class IndicatorDrilldownComponent
       return false;
     }
     const functionCode = this.allowedModules().split(',')[0].trim() as MidasFunctions;
+
+    if (!this.isModuleWebSupported(functionCode)) {
+      return true;
+    }
     // Check if user has any access to the function
     if (!this.userHasAnyAccessToFunction(functionCode)) {
       return false;
@@ -406,31 +414,6 @@ export class IndicatorDrilldownComponent
     return String(nonPatient[fieldKey] || '—');
   }
 
-  /**
-   * Attempts to get module for web-supported functions that aren't in cache
-   * @returns Module if web-supported and configured, null if desktop-only or not configured
-   */
-  private getModuleForWebSupportedFunction(): { func: CMFunction; config: CMModuleFunction } | null {
-    const allowedFunctions = this.allowedModules();
-    const functionCodes = allowedFunctions?.split(',').map((f) => f.trim()) || [];
-
-    if (functionCodes.length === 0) return null;
-
-    const functionCode = functionCodes[0] as MidasFunctions;
-    const isWebSupported = this.webSupportedFunctions.includes(functionCode) ||
-                           this.authenticationService.isFunctionSupported(functionCode);
-
-    if (!isWebSupported) {
-      this.toastService.genericToast('Cannot Open. Only available on desktop app.', '', 'warning');
-      return null;
-    }
-
-    // Get function and config directly for web-supported functions
-    const func = this.authenticationService.cmFunctions.getFavoriteListDataForItem(functionCode);
-    const config = this.getModuleConfig(functionCode);
-
-    return (func && config) ? { func, config } : null;
-  }
 
   /**
    * Gets module configuration for a function code, with fallback to entry code lookup
@@ -451,6 +434,16 @@ export class IndicatorDrilldownComponent
     }
 
     return config || null;
+  }
+
+  /**
+   * Checks if a module is supported in the web application
+   * @param funcCode The function code to check
+   * @returns True if module is web-supported, false if desktop-only
+   */
+  private isModuleWebSupported(funcCode: MidasFunctions): boolean {
+    return this.webSupportedFunctions.includes(funcCode) ||
+           this.authenticationService.isFunctionSupported(funcCode);
   }
 
   /**
@@ -621,7 +614,11 @@ export class IndicatorDrilldownComponent
     // Get the original function code from allowedModules (the indicator's code)
     const originalFuncCode = this.allowedModules()?.split(',')[0].trim() as MidasFunctions;
 
-    // Special handling for History indicators - determine accessible code FIRST
+    // Desktop-only check: show toast and exit early
+    if (!this.isModuleWebSupported(originalFuncCode)) {
+      this.toastService.genericToast('Cannot Open. Only available on desktop app.', '', 'warning');
+      return;
+    }
     const isHistoryIndicator = originalFuncCode === MidasFunctions.URSH || originalFuncCode === MidasFunctions.URH;
     let accessibleFuncCode = this.getFunctionCodeWithAccess(originalFuncCode);
 
@@ -703,7 +700,13 @@ export class IndicatorDrilldownComponent
     // 🔑 Get the original function code from allowedModules (the indicator's code)
     const originalFuncCode = this.allowedModules()?.split(',')[0].trim() as MidasFunctions;
 
-    // 🔑 Special handling for History indicators - determine accessible code FIRST
+    // Desktop-only check: show toast and exit early
+    if (!this.isModuleWebSupported(originalFuncCode)) {
+      this.toastService.genericToast('Cannot Open. Only available on desktop app.', '', 'warning');
+      return;
+    }
+
+    // 🔑 Special handling for History indicators - determine accessible code
     const isHistoryIndicator = originalFuncCode === MidasFunctions.URSH || originalFuncCode === MidasFunctions.URH;
     let accessibleFuncCode = this.getFunctionCodeWithAccess(originalFuncCode);
 
@@ -822,6 +825,17 @@ export class IndicatorDrilldownComponent
       return;
     }
 
+    // Handle focus study modules
+    const isFocusStudy = this.authenticationService.isAFocusRule(cmFunction.FunctionCode as MidasFunctions);
+    if (isFocusStudy && moduleConfig.GlobalReference?.includes('MIDFOC')) {
+      const functionCode = cmFunction.FunctionCode as MidasFunctions;
+      if (functionCode === MidasFunctions.FCI || functionCode === MidasFunctions.FPRI) {
+        return;
+      }
+      this.openFocusStudy(functionCode, patientOID, encounterOID);
+      return;
+    }
+
     // Handle episode-level modules
     if (moduleConfig.FeatureLevel === 'EPI') {
       // Pass the resolved function code (wlFuncCode) for episode operations
@@ -835,6 +849,104 @@ export class IndicatorDrilldownComponent
     }
   }
 
+  private openFocusStudy(functionCode: MidasFunctions, patientOID: number, encounterOID: number): void {
+    const userOID = this.authenticationService.getUser().OID;
+    const isInquiry = functionCode === MidasFunctions.FCI || functionCode === MidasFunctions.FPRI;
+
+    const focusType = this.authenticationService.isAFocusRule(functionCode);
+    const focusToLevelMap: Record<string, FunctionLevel> = {
+      [FocusDefnType.Process]: FunctionLevel.Process,
+      [FocusDefnType.Encounter]: FunctionLevel.Encounter,
+      [FocusDefnType.Patient]: FunctionLevel.Patient,
+    };
+
+    const addlParams = {
+      MatchString: '',
+      Level: focusToLevelMap[focusType] ?? FunctionLevel.None,
+      InquiryMode: isInquiry,
+    };
+
+    this.showSpinner();
+
+    const patLookupPayload = {
+      FunctionCode: functionCode,
+      MaxToReturn: 100,
+      PatientOID: patientOID,
+      UserOID: userOID,
+    };
+
+    this.subSink.sink = this.patientService.lookUp(patLookupPayload).subscribe({
+      next: (patResponse) => {
+        const selectedPatient = patResponse?.Patients?.[0];
+        const selectedEncounter = selectedPatient?.Encounters?.find((enc) => enc.OID === encounterOID) || null;
+
+        this.subSink.sink = this.coreService
+          .getEpisodes(functionCode, encounterOID, patientOID, userOID, 0, false, addlParams)
+          .subscribe({
+            next: (response: EpisodeLUResults) => {
+              this.spinner.hide();
+              const firstEpisodeFocusOID = response.Episodes?.[0]?.FocusOID || 0;
+              const focusDefn: DictTerm = { OID: firstEpisodeFocusOID, Name: '' };
+
+              const modalOptions = Utilities.getModalOptions<SelectfocusComponent>(
+                {
+                  functioncode: functionCode,
+                  focusDefn,
+                  focusResults: response,
+                  selectedPatient,
+                  selectedEncounter: functionCode === MidasFunctions.FEE ? selectedEncounter : null,
+                },
+                'select-focus-modal'
+              );
+              this.modalRef = this.modalService.show(SelectfocusComponent, modalOptions);
+
+              const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+                finishedSubscriber.unsubscribe();
+                if (this.modalRef?.content?.formResult && this.modalRef.content.formResult !== 'locked') {
+                  const episodeOID = this.modalRef.content.formResult.initParams?.EpisodeOID || 0;
+                  this.loadFeature(
+                    patientOID,
+                    encounterOID,
+                    episodeOID,
+                    focusDefn,
+                    functionCode,
+                    this.modalRef.content.formResult
+                  );
+                }
+              });
+            },
+            error: () => {
+              this.spinner.hide();
+            },
+          });
+      },
+      error: () => {
+        this.spinner.hide();
+      },
+    });
+  }
+
+  private loadFeature(
+    patientOID: number,
+    encounterOID: number,
+    episodeOID: number,
+    focusDefn: DictTerm,
+    functionCode: MidasFunctions,
+    initializedFocusForm: Record<string, unknown>
+  ): void {
+    this.navigation.navigate(
+      functionCode,
+      patientOID,
+      encounterOID,
+      episodeOID,
+      '',
+      null,
+      null,
+      initializedFocusForm,
+      focusDefn?.OID || 0
+    );
+  }
+
   private handleEpisodeSelection(cmFunction: CMFunction, patientOID: number, encounterOID: number, wlFuncCode?: MidasFunctions): void {
     const funcCodeForEpisodes = wlFuncCode || cmFunction.FunctionCode;
     const isSupportService =
@@ -846,6 +958,13 @@ export class IndicatorDrilldownComponent
       this.handleSupportServiceEpisodeSelection(cmFunction, patientOID, encounterOID);
       return;
     }
+
+    // Concurrent review functions use SubLFN1 and should trust API response
+    const isConcurrentReview =
+      funcCodeForEpisodes === MidasFunctions.URE ||
+      funcCodeForEpisodes === MidasFunctions.URI ||
+      funcCodeForEpisodes === MidasFunctions.CDIE ||
+      funcCodeForEpisodes === MidasFunctions.CDII;
 
     this.showSpinner();
 
@@ -861,7 +980,8 @@ export class IndicatorDrilldownComponent
       )
       .subscribe({
         next: (response: EpisodeLUResults) => {
-          const enrichedResult = this.enrichEpisodesForIndicator(response);
+          // For concurrent review, trust the API response and skip enrichment filtering
+          const enrichedResult = isConcurrentReview ? response : this.enrichEpisodesForIndicator(response);
 
           if (enrichedResult.Episodes?.length > 0) {
             // Fetch patient/encounter data for modal (matching worklist pattern)
@@ -905,48 +1025,49 @@ export class IndicatorDrilldownComponent
   private handleSupportServiceEpisodeSelection(cmFunction: CMFunction, patientOID: number, encounterOID: number): void {
     this.showSpinner();
 
-    // Fetch HCM Support Services for this encounter (matching worklist pattern)
+    // Fetch HCM Support Services for this encounter in inquiry mode to avoid acquiring a lock
+    // The navigation will acquire its own lock when actually opening the form
     this.subSink.sink = this.hcmService
-      .getHCMSupport(encounterOID, 0, false)
+      .getHCMSupport(encounterOID, 0, true)
       .subscribe({
         next: (response: HCMSupportHCMExtendSupportScreen) => {
           if (response?.Data?.PatientSupportServices && response.Data.PatientSupportServices.length > 0) {
-            // Has existing support services - fetch patient/encounter for modal, then show selection
-            const payload: PatLUParams = {
-              FunctionCode: cmFunction.FunctionCode,
-              MaxToReturn: 100,
-              PatientOID: patientOID,
-              UserOID: this.authenticationService.getUser().OID,
-            };
+            // Filter support services based on indicator's episode list
+            const filteredSupportServices = this.enrichSupportServicesForIndicator(
+              response.Data.PatientSupportServices,
+              encounterOID
+            );
 
-            this.subSink.sink = this.patientService.lookUp(payload).subscribe({
-              next: (patientResponse) => {
-                this.spinner.hide();
-                const patient = patientResponse.Patients?.[0] ?? null;
-                const encounter = patient?.Encounters?.find((enc) => enc.OID === encounterOID) ?? null;
-                const lockID = response.Data?.LockID ?? 0;
+            if (filteredSupportServices.length > 0) {
+              // Has existing support services - fetch patient/encounter for modal, then show selection
+              const payload: PatLUParams = {
+                FunctionCode: cmFunction.FunctionCode,
+                MaxToReturn: 100,
+                PatientOID: patientOID,
+                UserOID: this.authenticationService.getUser().OID,
+              };
 
-                // Show Support Services episode selection modal (indicator-specific styling)
-                const modalOptions = Utilities.getModalOptions<SupportSiteEpisodeselectComponent>(
-                  {
-                    functionCode: cmFunction.FunctionCode,
-                    episoderesult: response.Data?.PatientSupportServices,
-                    patient,
-                    encounter,
-                  },
-                  'indicator-support-service-modal'
-                );
+              this.subSink.sink = this.patientService.lookUp(payload).subscribe({
+                next: (patientResponse) => {
+                  this.spinner.hide();
+                  const patient = patientResponse.Patients?.[0] ?? null;
+                  const encounter = patient?.Encounters?.find((enc) => enc.OID === encounterOID) ?? null;
+                  // Show Support Services episode selection modal with filtered episodes
+                  const modalOptions = Utilities.getModalOptions<SupportSiteEpisodeselectComponent>(
+                    {
+                      functionCode: cmFunction.FunctionCode,
+                      episoderesult: filteredSupportServices,
+                      patient,
+                      encounter,
+                    },
+                    'indicator-support-service-modal'
+                  );
 
                 const episodeSelectRef = this.modalService.show(SupportSiteEpisodeselectComponent, modalOptions);
                 const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
                   finishedSubscriber.unsubscribe();
 
                   if (episodeSelectRef?.content?.formResult) {
-                    // Release lock after selection (matching worklist pattern)
-                    if (lockID) {
-                      this.lockingService.removeLock(lockID);
-                    }
-
                     if (episodeSelectRef.content.formResult === 'NEW') {
                       // User clicked "New" button - navigate without navParams (matching worklist)
                       this.navigateToModule(cmFunction, patientOID, encounterOID, 0);
@@ -959,6 +1080,11 @@ export class IndicatorDrilldownComponent
                 });
               }
             });
+            } else {
+              // No matching support services for this indicator - open directly to create new
+              this.spinner.hide();
+              this.navigateToModule(cmFunction, patientOID, encounterOID, 0);
+            }
           } else {
             // No existing support services - open directly without navParams (matching worklist)
             this.spinner.hide();
@@ -989,7 +1115,6 @@ export class IndicatorDrilldownComponent
         nonpatient: isNonPatient ? { NonPatientName: nonpatientName } : null,
         toggleformsflag: isNonPatient,
         isSearchyByQMNo: false,
-        fromIndicatorDrilldown: true, // Flag to apply indicator drilldown Add button rules
       },
       'episode-search-form'
     );
@@ -1026,23 +1151,32 @@ export class IndicatorDrilldownComponent
     });
   }
 
+  /**
+   * Generic method to filter items based on indicator's episode list
+   * @param encounterOID The encounter OID to match against indicator data
+   * @param indicatorFieldKey The field key to extract from indicator episodes ('EpisodeLFN' or 'SubLFN1')
+   * @returns Set of episode OIDs from the indicator payload
+   */
+  private getIndicatorEpisodeOIDSet(encounterOID: number, indicatorFieldKey: 'EpisodeLFN' | 'SubLFN1'): Set<number> | null {
+    const encounter = this.payload?.Encounters?.find((enc) => enc.EncounterLFN === encounterOID);
+    if (!encounter?.Episodes?.length) {
+      return null;
+    }
+
+    const indicatorOIDSet = new Set<number>(
+      encounter.Episodes.map((ep) => ep[indicatorFieldKey]).filter((oid): oid is number => oid != null && oid !== 0)
+    );
+
+    return indicatorOIDSet.size > 0 ? indicatorOIDSet : null;
+  }
+
   private enrichEpisodesForIndicator(episodeResult: EpisodeLUResults): EpisodeLUResults {
     if (!episodeResult.Episodes?.length || !episodeResult.EncounterOID) {
       return episodeResult;
     }
 
-    // Find encounter and extract episode OIDs in one pass
-    const encounter = this.payload?.Encounters?.find((enc) => enc.EncounterLFN === episodeResult.EncounterOID);
-    if (!encounter?.Episodes?.length) {
-      return episodeResult;
-    }
-
-    // Use Set for O(1) lookup instead of Array.includes O(n)
-    const indicatorOIDSet = new Set<number>(
-      encounter.Episodes.map((ep) => ep.EpisodeLFN).filter((oid): oid is number => oid != null && oid !== 0)
-    );
-
-    if (indicatorOIDSet.size === 0) {
+    const indicatorOIDSet = this.getIndicatorEpisodeOIDSet(episodeResult.EncounterOID, 'EpisodeLFN');
+    if (!indicatorOIDSet) {
       return episodeResult;
     }
 
@@ -1055,6 +1189,27 @@ export class IndicatorDrilldownComponent
     }
 
     return { ...episodeResult, Episodes: filteredEpisodes };
+  }
+
+  /**
+   * Filters Support Services episodes based on indicator's episode list
+   * Support Services store episode OID in SubLFN1 field of the indicator payload
+   * @param supportServices Array of support service episodes from HCM API
+   * @param encounterOID The encounter OID to match against indicator data
+   * @returns Filtered array of support services that match the indicator's episodes
+   */
+  private enrichSupportServicesForIndicator(supportServices: HCMSupportPatientSupportServices[], encounterOID: number): HCMSupportPatientSupportServices[] {
+    if (!supportServices?.length || !encounterOID) {
+      return supportServices || [];
+    }
+
+    const indicatorOIDSet = this.getIndicatorEpisodeOIDSet(encounterOID, 'SubLFN1');
+    if (!indicatorOIDSet) {
+      return supportServices;
+    }
+
+    // Filter support services to only those matching indicator's episode list
+    return supportServices.filter((service) => service?.OID && indicatorOIDSet.has(service.OID));
   }
 
   private checkDischargeOutpatient(cmFunction: CMFunction, patientOID: number, encounterOID: number): void {

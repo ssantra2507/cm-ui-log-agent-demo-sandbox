@@ -42,7 +42,7 @@
         type="button"
         text="Add"
         icon="si-plus"
-        [disabled]="disableAddButton"
+        [hidden]="isInquiryMode"
         (click)="newEpisode()"
       ></sympl-secondary-button>
     </div>
