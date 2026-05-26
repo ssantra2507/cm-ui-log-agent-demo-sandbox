@@ -1,0 +1,50 @@
+<div class="recipient-multiselect">
+  <label class="field-label" [class.required]="required()">{{ label() }}</label>
+
+  <!-- Search Input - matches cm-dictionary icon pattern -->
+  <div class="form-icon-wrapper">
+    <input
+      type="text"
+      class="form-control form-icon-field"
+      [(ngModel)]="searchText"
+      (keydown.enter)="onBrowseRecipients()"
+    />
+    <button
+      type="button"
+      class="fa fa-search form-icon"
+      (click)="onBrowseRecipients()"
+    ></button>
+  </div>
+
+  <!-- Selected Count -->
+  @if (selectedRecipients().length > 0) {
+  <div class="count-text">{{ selectedRecipients().length }} selected</div>
+  }
+
+  <!-- Recipients List -->
+  @if (selectedRecipients().length > 0) {
+  <div class="recipients-list">
+    @for (recipient of selectedRecipients(); track recipient.id) {
+    <div class="recipient-card">
+      <span class="recipient-name">{{ recipient.name }}</span>
+      <div class="recipient-actions">
+        @if (recipient.hasEmail) {
+        <label class="send-email-badge">
+          <input
+            type="checkbox"
+            [checked]="recipient.sendEmail"
+            (change)="onSendEmailToggle(recipient.id)"
+            class="email-checkbox"
+          />
+          <span class="badge-text">Send email</span>
+        </label>
+        } @else {
+        <span class="no-email-badge">NO EMAIL ON FILE</span>
+        }
+        <i class="si si-x remove-icon" (click)="onRemoveRecipient(recipient.id)"></i>
+      </div>
+    </div>
+    }
+  </div>
+  }
+</div>

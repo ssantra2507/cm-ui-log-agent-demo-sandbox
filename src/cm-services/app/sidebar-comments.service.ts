@@ -53,6 +53,11 @@ export class SidebarCommentsService {
   readonly #crossTabCloseRequest = new Subject<void>();
   readonly crossTabCloseRequest$ = this.#crossTabCloseRequest.asObservable();
 
+  showScheduleSidebar = new BehaviorSubject<boolean>(false);
+
+  readonly #scheduleCloseRequest = new Subject<void>();
+  readonly scheduleCloseRequest$ = this.#scheduleCloseRequest.asObservable();
+
   readonly #indicatorSelected = new Subject<number>();
   readonly indicatorSelected$ = this.#indicatorSelected.asObservable();
 
@@ -114,6 +119,18 @@ export class SidebarCommentsService {
 
   requestCloseCrossTabSidebar(): void {
     this.#crossTabCloseRequest.next();
+  }
+
+  getScheduleSidebarStatus(): Observable<boolean> {
+    return this.showScheduleSidebar.asObservable();
+  }
+
+  setScheduleSidebarStatus(state: boolean): void {
+    this.showScheduleSidebar.next(state);
+  }
+
+  requestCloseScheduleSidebar(): void {
+    this.#scheduleCloseRequest.next();
   }
 
   selectIndicatorForCrosstab(indicatorOID: number): void {

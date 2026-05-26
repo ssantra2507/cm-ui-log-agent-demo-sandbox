@@ -38,6 +38,8 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   public crossTabEnabled: boolean = false;
 
+  private scheduleEnabled: boolean = false;
+
   private pendingFavouritesOpen: boolean = false;
 
   public isQualityManagementRoute: boolean = false;
@@ -155,6 +157,31 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       )
       .subscribe();
 
+    this.subSink.sink = this.sidebarCommentService
+      ?.getScheduleSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.scheduleEnabled = status;
+
+          if (status) {
+            if (this.authenticationService.getSideBarState()) {
+              this.authenticationService.setSideBarState(false, false);
+              this.sidebarPrevEnabled = false;
+            }
+          } else {
+            if (this.pendingFavouritesOpen) {
+              this.pendingFavouritesOpen = false;
+              this.sidebarPrevEnabled = true;
+              this.authenticationService.setSideBarState(true, false);
+            } else if (!this.sidebarPrevEnabled) {
+              this.authenticationService.setSideBarState(false, false);
+            }
+          }
+          return status;
+        })
+      )
+      .subscribe();
+
     this.updateRouteFlags();
 
     this.subSink.add(
@@ -235,6 +262,9 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     } else if (this.crossTabEnabled) {
       this.pendingFavouritesOpen = true;
       this.sidebarCommentService.requestCloseCrossTabSidebar();
+    } else if (this.scheduleEnabled) {
+      this.pendingFavouritesOpen = true;
+      this.sidebarCommentService.requestCloseScheduleSidebar();
     } else {
       this.toggleSideNav();
       this.sidebarPrevEnabled = !this.sidebarPrevEnabled;
