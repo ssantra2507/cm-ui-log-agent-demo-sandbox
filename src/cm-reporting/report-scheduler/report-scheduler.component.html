@@ -1,0 +1,85 @@
+<div class="report-scheduler-container">
+  <!-- Custom Toolbar -->
+  <div class="scheduler-toolbar">
+    <div class="toolbar-left">
+      <button class="btn-today" (click)="goToToday()">Today</button>
+      <button class="btn-nav" (click)="navigatePrevious()">&lt;</button>
+      <button class="btn-nav" (click)="navigateNext()">&gt;</button>
+      <span class="month-title">{{ currentMonthYear() }}</span>
+    </div>
+    <div class="toolbar-right">
+      <button class="btn-filters">Filters</button>
+    </div>
+  </div>
+
+  <!-- Scheduler -->
+  <dx-scheduler
+    [dataSource]="pastAppointments"
+    [currentDate]="currentDate()"
+    [views]="['month']"
+    currentView="month"
+    height="100%"
+    [maxAppointmentsPerCell]="maxAppointmentsPerCell"
+    [showAllDayPanel]="false"
+    [editing]="false"
+    (onAppointmentClick)="onAppointmentClick($event)"
+    (onCellClick)="onCellClick($event)"
+    (onContentReady)="onContentReady($event)"
+    appointmentTemplate="appointmentTpl">
+    <div *dxTemplate="let appointment of 'appointmentTpl'">
+      <div class="custom-appointment">
+        <div class="appointment-title">{{ appointment.appointmentData.text }}</div>
+        <div class="appointment-meta">
+          <span>{{ appointment.appointmentData.scheduledTime }}</span>
+          <span class="separator">&nbsp;&nbsp;</span>
+          @if (appointment.appointmentData.recipients === 1) {
+            <span>{{ appointment.appointmentData.recipientName }}</span>
+          } @else {
+            <span>{{ appointment.appointmentData.recipients }} Recipients</span>
+          }
+        </div>
+      </div>
+    </div>
+  </dx-scheduler>
+</div>
+
+<!-- Slide Panel -->
+<div class="panel-overlay" [class.open]="panelOpen()" (click)="closePanel()"></div>
+<div class="slide-panel" [class.open]="panelOpen()">
+  @if (selectedReport(); as report) {
+    <div class="panel-header">
+      <h4>Report Details</h4>
+      <button class="btn-close" (click)="closePanel()">&times;</button>
+    </div>
+    <div class="panel-body">
+      <div class="detail-row">
+        <label>Report Name</label>
+        <span>{{ report.text }}</span>
+      </div>
+      <div class="detail-row">
+        <label>Report Type</label>
+        <span>{{ report.reportType }}</span>
+      </div>
+      <div class="detail-row">
+        <label>Recurrence</label>
+        <span>{{ report.recurrence }}</span>
+      </div>
+      <div class="detail-row">
+        <label>Scheduled Time</label>
+        <span>{{ report.startDate | date:'medium' }} - {{ report.endDate | date:'shortTime' }}</span>
+      </div>
+      <div class="detail-row">
+        <label>Recipients</label>
+        @if (report.recipients === 1) {
+          <span>{{ report.recipientName }}</span>
+        } @else {
+          <span>{{ report.recipients }} Recipients</span>
+        }
+      </div>
+      <div class="detail-row">
+        <label>Description</label>
+        <p>{{ report.description }}</p>
+      </div>
+    </div>
+  }
+</div>

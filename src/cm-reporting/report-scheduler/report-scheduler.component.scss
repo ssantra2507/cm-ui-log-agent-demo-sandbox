@@ -1,0 +1,286 @@
+@import 'src/cm-app/variables.scss';
+
+.report-scheduler-container {
+  padding-top: 1rem;
+  height: calc(100vh - 2rem);
+  display: flex;
+  flex-direction: column;
+}
+
+// Toolbar
+.scheduler-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+  flex-shrink: 0;
+}
+
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-today,
+.btn-filters {
+  padding: 0.375rem 0.875rem;
+  border: 0.063rem solid $border-color;
+  border-radius: 0.25rem;
+  background: $bg-white;
+  font-size: $font-size-base;
+  cursor: pointer;
+
+  &:hover {
+    background: $offwhite;
+  }
+}
+
+.btn-nav {
+  width: 1.875rem;
+  height: 1.875rem;
+  border: 0.063rem solid $border-color;
+  border-radius: 0.25rem;
+  background: $bg-white;
+  font-size: 0.875rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    background: $offwhite;
+  }
+}
+
+.month-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-left: 0.5rem;
+  color: $table-contest-reponse-color;
+}
+
+.toolbar-right {
+  display: flex;
+  align-items: center;
+}
+
+// Custom Appointment Template
+.custom-appointment {
+  padding: 0.375rem;
+  font-size: 0.656rem;
+  line-height: 1.25;
+  overflow: hidden;
+}
+
+.appointment-title {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: $table-contest-reponse-color;
+}
+
+.appointment-meta {
+  color: $tab-ul-color;
+  font-size: 0.656rem;
+  margin-top: 0.188rem;
+  white-space: nowrap;
+}
+
+@media (max-height: 899px) {
+  .custom-appointment {
+    padding: 0.25rem 0.313rem;
+    font-size: 0.625rem;
+    line-height: 1.2;
+  }
+
+  .appointment-meta {
+    font-size: 0.625rem;
+  }
+}
+
+// Scheduler overrides
+::ng-deep {
+  .dx-scheduler-header {
+    display: none !important;
+  }
+
+  .dx-scheduler {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .dx-scheduler-appointment {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+
+    &::before {
+      content: none !important;
+    }
+  }
+
+  .dx-scheduler .dx-scheduler-date-table-cell {
+    &.dx-state-focused,
+    &.dx-state-active {
+      background: none !important;
+      box-shadow: none !important;
+      outline: none !important;
+    }
+
+    &::after {
+      content: none !important;
+    }
+  }
+
+  .dx-scheduler-appointment-content {
+    border: 0.063rem solid var(--Alias-Border-subtle, $border-color) !important;
+    border-radius: 0.25rem !important;
+    margin: 0.063rem 1rem !important;
+    padding: 0 !important;
+    height: unset !important;
+  }
+
+  .dx-scheduler-appointment-collector {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: $tab-ul-color !important;
+    font-size: 0.688rem !important;
+    font-weight: 500 !important;
+    pointer-events: none !important;
+    cursor: default !important;
+  }
+
+  .dx-scheduler-date-table-cell-text {
+    text-align: left !important;
+    padding-left: 0.375rem !important;
+    font-size: 0.688rem !important;
+  }
+
+  .dx-scheduler-header-panel-cell {
+    text-align: center !important;                                                                              
+    padding-left: 0 !important;                                                                                 
+    border-top: 0.063rem solid $border-color !important;  
+  }
+
+  .future-date-disabled {
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  .dx-scheduler-date-table-other-month,
+  .future-date-disabled {
+    background-color: $offwhite !important;
+  }
+
+  .dx-scheduler-date-table-current-date .dx-scheduler-date-table-cell-text {
+    background-color: $table-contest-reponse-color !important;
+    color: $bg-white !important;
+    border-radius: 50% !important;
+    min-width: 1.375rem !important;
+    width: 1.375rem !important;
+    height: 1.375rem !important;
+    line-height: 1.375rem !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-weight: 600 !important;
+    font-size: 0.688rem !important;
+    padding: 0 !important;
+    text-align: left !important;
+    float: left !important;
+  }
+}
+
+// Slide Panel
+.panel-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba($black-color, 0.4);
+  z-index: 1040;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+
+  &.open {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+.slide-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 25rem;
+  height: 100%;
+  background: $bg-white;
+  z-index: 1050;
+  box-shadow: -0.125rem 0 0.5rem rgba($black-color, 0.15);
+  transform: translateX(100%);
+  transition: transform 0.3s ease;
+  display: flex;
+  flex-direction: column;
+
+  &.open {
+    transform: translateX(0);
+  }
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 0.063rem solid $border-color;
+
+  h4 {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+
+  .btn-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: $grey;
+    line-height: 1;
+
+    &:hover {
+      color: $table-contest-reponse-color;
+    }
+  }
+}
+
+.panel-body {
+  padding: 1.25rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.detail-row {
+  margin-bottom: 1rem;
+
+  label {
+    display: block;
+    font-size: $font-size-base;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: $grey;
+    margin-bottom: 0.25rem;
+  }
+
+  span,
+  p {
+    font-size: 0.875rem;
+    color: $table-contest-reponse-color;
+    margin: 0;
+  }
+}

@@ -59,6 +59,7 @@ import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { extReporTrackDocument } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
 import { CommonModule } from '@angular/common';
+import { ReportSchedulerComponent } from '../report-scheduler/report-scheduler.component';
 
 enum ReportType {
   Tabular = 0,
@@ -170,6 +171,7 @@ const OUTPUT_OPTIONS_BY_TYPE: Record<string, string[]> = {
     FormlyBootstrapModule,
     NgxSpinnerModule,
     CmCoreModule,
+    ReportSchedulerComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './user-report-processing.component.html',
