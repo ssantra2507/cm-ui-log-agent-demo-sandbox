@@ -578,10 +578,28 @@
                   </label>
                 </div>
               </div>
-              <div class="scheduled-empty-state">
-                <sympl-icon name="si-calendar-clock" size="lg"></sympl-icon>
-                <p>Select a date range to view scheduled reports</p>
+              <div class="view-controls-header py-2 d-flex align-items-center justify-content-between">
+                <div class="report-count-badge" aria-live="polite" aria-atomic="true">
+                  <span class="count">{{ reportTimeline?.getTotalReportCount() ?? 0 }}</span>
+                  <span class="label">reports</span>
+                </div>
+
+                <div class="view-type-tabs" role="tablist" aria-label="View type tabs">
+                  <button type="button" class="view-tab" aria-pressed="false">
+                    <i class="dx-icon-table"></i>
+                    <span class="tab-text">Table</span>
+                  </button>
+                  <button type="button" class="view-tab" aria-pressed="false">
+                    <i class="dx-icon-event"></i>
+                    <span class="tab-text">Calendar</span>
+                  </button>
+                  <button type="button" class="view-tab active" aria-pressed="true">
+                    <i class="dx-icon-clock"></i>
+                    <span class="tab-text">Timeline</span>
+                  </button>
+                </div>
               </div>
+              <cm-report-timeline #reportTimeline></cm-report-timeline>
             </sympl-tab>
           </sympl-tabs>
         </form>
