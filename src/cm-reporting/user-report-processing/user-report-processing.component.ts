@@ -310,6 +310,12 @@ export class UserReportProcessComponent
     );
   }
 
+  viewMode: 'table' | 'calendar' | 'timeline' = 'timeline';
+
+  onViewModeChange(mode: 'table' | 'calendar' | 'timeline'): void {
+    this.viewMode = mode;
+  }
+
   ngOnInit() {
     this.midasUser = this.authenticationService.getUser();
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;

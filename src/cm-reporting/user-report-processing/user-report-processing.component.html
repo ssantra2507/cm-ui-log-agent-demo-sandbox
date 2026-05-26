@@ -579,24 +579,30 @@
                 </div>
               </div>
               <div class="view-controls-header py-2 d-flex align-items-center justify-content-between">
-                <div class="report-count-badge" aria-live="polite" aria-atomic="true">
+                <div class="report-count-badge">
                   <span class="count">{{ reportTimeline?.getTotalReportCount() ?? 0 }}</span>
                   <span class="label">reports</span>
                 </div>
 
                 <div class="view-type-tabs" role="tablist" aria-label="View type tabs">
-                  <button type="button" class="view-tab" aria-pressed="false">
-                    <i class="dx-icon-table"></i>
-                    <span class="tab-text">Table</span>
-                  </button>
-                  <button type="button" class="view-tab" aria-pressed="false">
-                    <i class="dx-icon-event"></i>
-                    <span class="tab-text">Calendar</span>
-                  </button>
-                  <button type="button" class="view-tab active" aria-pressed="true">
-                    <i class="dx-icon-clock"></i>
-                    <span class="tab-text">Timeline</span>
-                  </button>
+                  <sympl-secondary-button
+                    text="Table"
+                    size="sm"
+                    [attr.data-active]="viewMode === 'table' ? 'true' : null"
+                    (click)="onViewModeChange('table')">
+                  </sympl-secondary-button>
+                  <sympl-secondary-button
+                    text="Calendar"
+                    size="sm"
+                    [attr.data-active]="viewMode === 'calendar' ? 'true' : null"
+                    (click)="onViewModeChange('calendar')">
+                  </sympl-secondary-button>
+                  <sympl-secondary-button
+                    text="Timeline"
+                    size="sm"
+                    [attr.data-active]="viewMode === 'timeline' ? 'true' : null"
+                    (click)="onViewModeChange('timeline')">
+                  </sympl-secondary-button>
                 </div>
               </div>
               <cm-report-timeline #reportTimeline></cm-report-timeline>

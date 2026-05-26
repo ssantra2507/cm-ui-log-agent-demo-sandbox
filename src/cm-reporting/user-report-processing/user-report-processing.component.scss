@@ -313,14 +313,14 @@ fieldset.mb-3 {
 }
 
 .report-count-badge {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 0.5rem;
-  background: #f1f7ff;
-  border: 1px solid #d7e9ff;
+  flex: 1;
+  background: var(--alloy-alias-color-background-subtle, #f1f7ff);
+  border: 1px solid var(--alloy-alias-color-border-subtle, #d7e9ff);
   padding: 0.25rem 0.6rem;
-  border-radius: 20px;
-  color: var(--Alias-Text-strong, #2D4460);
+  color: var(--alloy-alias-color-text-strong, #2D4460);
   font-weight: 700;
   font-size: 14px;
 }
@@ -329,8 +329,6 @@ fieldset.mb-3 {
   display: inline-block;
   min-width: 28px;
   padding: 0.15rem 0.45rem;
-  border-radius: 999px;
-  background: #dceffd;
   color: var(--alloy-alias-color-text-default, #0b5ed7);
   text-align: center;
   font-weight: 700;
@@ -338,13 +336,13 @@ fieldset.mb-3 {
 
 .report-count-badge .label {
   font-weight: 600;
-  color: var(--Alias-Text-strong, #2D4460);
+  color: var(--alloy-alias-color-text-strong, #2D4460);
   font-size: 13px;
 }
 
 /* View controls header: count + view-type tabs */
 .view-controls-header {
-  gap: 1rem;
+  gap: 0;
 }
 
 .view-type-tabs {
