@@ -43,7 +43,7 @@ export class ScheduledReportService {
     };
 
     return this.http
-      .post<SchedReportApiResponse>(`${baseUrl}/api/ReporTrack/SchedReportsPost`, payload)
+      .post<SchedReportApiResponse>(`${baseUrl}/api/ScheduleReporting/SchedReportsPost`, payload)
       .pipe(map((response) => this.mapResponse(response)));
   }
 
