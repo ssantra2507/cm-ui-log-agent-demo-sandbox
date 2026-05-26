@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
@@ -8,13 +8,16 @@ export interface ScheduledReport {
   recipientOID: string;
   recipientName: string;
   reportName: string;
+  userReportName: string;
   scheduledStart: Date;
+  processingStarted: Date | null;
   reportType: string;
   recurrencePatternOID: string;
 }
 
 interface SchedReportApiItem {
   OID: string;
+  ProcessingStarted: string;
   Recipient: { OID: number; Name: string };
   RecurrencePatternOID: number;
   ReportName: string;
@@ -53,8 +56,10 @@ export class ScheduledReportService {
     return reportsArray.map((r: SchedReportApiItem) => ({
       recipientOID: String(r.Recipient?.OID || ''),
       recipientName: r.Recipient?.Name || '',
-      reportName: r.UserReportName || r.ReportName,
+      reportName: r.ReportName || '',
+      userReportName: r.UserReportName || '',
       scheduledStart: this.parseApiDate(r.ScheduledStart),
+      processingStarted: r.ProcessingStarted ? this.parseApiDate(r.ProcessingStarted) : null,
       reportType: r.ReportType,
       recurrencePatternOID: String(r.RecurrencePatternOID),
     }));

@@ -23,7 +23,22 @@ export interface ReportItem {
   recipientId: number;
   recipientName: string;
   reportName: string;
+  userReportName: string;
   date: Date;
+  scheduledStart: Date;
+  processingStarted: Date | null;
+  reportType: string;
+  recurrencePatternOID: string;
+}
+
+export interface SidebarReportDetail {
+  reportName: string;
+  userReportName: string;
+  recipientName: string;
+  scheduledStart: Date;
+  processingStarted: Date | null;
+  reportType: string;
+  recurrencePatternOID: string;
 }
 
 export interface TimelineColumn {

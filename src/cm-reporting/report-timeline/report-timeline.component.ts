@@ -8,13 +8,15 @@ import {
   TimelineColumn,
   RowPreparedEvent,
   CellTemplateOptions,
+  SidebarReportDetail,
 } from 'src/cm-model/report-timeline';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
+import { ScheduledReportsSidebarComponent } from './scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 
 @Component({
   selector: 'cm-report-timeline',
   standalone: true,
-  imports: [CommonModule, DxTreeListModule],
+  imports: [CommonModule, DxTreeListModule, ScheduledReportsSidebarComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './report-timeline.component.html',
   styleUrl: './report-timeline.component.scss',
@@ -29,6 +31,11 @@ export class ReportTimelineComponent implements OnInit {
   currentDate: Date = new Date();
   headerLabel: string = '';
   activeTab: 'user' | 'scheduled' = 'scheduled';
+
+  showSidebar = false;
+  sidebarDate: Date | null = null;
+  sidebarReports: SidebarReportDetail[] = [];
+  private lastClickedCellKey: string | null = null;
 
   constructor(private scheduledReportService: ScheduledReportService) {}
 
@@ -65,6 +72,91 @@ export class ReportTimelineComponent implements OnInit {
         this.treeList.instance.repaint();
       }
     }, 100);
+  }
+
+  onCellClick(e: { data?: TimelineRow; column?: { dataField?: string } }): void {
+    if (!e.data || !e.column?.dataField) return;
+    const field = e.column.dataField;
+    if (!field.startsWith('day_') && !field.startsWith('week_')) return;
+
+    const cellValue = e.data[field];
+    if (!cellValue || (typeof cellValue === 'number' && cellValue <= 0)) return;
+
+    const cellKey = `${e.data.id}_${field}`;
+    if (this.showSidebar && this.lastClickedCellKey === cellKey) {
+      this.closeSidebar();
+      return;
+    }
+
+    const targetDate = this.getDateFromField(field);
+    if (!targetDate) return;
+
+    const recipientName = e.data.isRecipient ? e.data.recipientName : undefined;
+    const reportName = !e.data.isRecipient ? e.data.reportName : undefined;
+
+    let matchingReports: ReportItem[];
+    if (this.viewMode === 'quarter') {
+      const weekStart = this.getMonday(targetDate);
+      const weekEnd = new Date(weekStart);
+      weekEnd.setDate(weekEnd.getDate() + 6);
+      matchingReports = this.reports.filter((r) => r.date >= weekStart && r.date <= weekEnd);
+    } else {
+      matchingReports = this.reports.filter((r) => this.isSameDay(r.date, targetDate));
+    }
+
+    if (recipientName) {
+      matchingReports = matchingReports.filter((r) => r.recipientName === recipientName);
+    }
+    if (reportName) {
+      matchingReports = matchingReports.filter((r) => (r.userReportName || r.reportName) === reportName);
+    }
+
+    if (matchingReports.length === 0) return;
+
+    this.lastClickedCellKey = cellKey;
+    this.sidebarDate = targetDate;
+    this.sidebarReports = matchingReports.map((r) => ({
+      reportName: r.reportName,
+      userReportName: r.userReportName,
+      recipientName: r.recipientName,
+      scheduledStart: r.scheduledStart,
+      processingStarted: r.processingStarted,
+      reportType: r.reportType,
+      recurrencePatternOID: r.recurrencePatternOID,
+    }));
+    this.showSidebar = true;
+    document.body.classList.add('timeline-sidebar-open');
+  }
+
+  closeSidebar(): void {
+    this.showSidebar = false;
+    this.sidebarReports = [];
+    this.sidebarDate = null;
+    this.lastClickedCellKey = null;
+    document.body.classList.remove('timeline-sidebar-open');
+  }
+
+
+  private getDateFromField(field: string): Date | null {
+    if (this.viewMode === 'month') {
+      const day = parseInt(field.replace('day_', ''), 10);
+      return new Date(this.currentDate.getFullYear(), this.currentDate.getMonth(), day);
+    } else if (this.viewMode === 'week') {
+      const index = parseInt(field.replace('day_', ''), 10);
+      const monday = this.getMonday(this.currentDate);
+      const date = new Date(monday);
+      date.setDate(monday.getDate() + index);
+      return date;
+    } else if (this.viewMode === 'quarter') {
+      const weekNum = parseInt(field.replace('week_', ''), 10);
+      const col = this.columns.find((c) => c.dataField === field);
+      if (col?.weekStartDate) return new Date(col.weekStartDate);
+      const quarterStart = this.getQuarterStart(this.currentDate);
+      const date = new Date(quarterStart);
+      date.setDate(date.getDate() + (weekNum - 1) * 7);
+      return this.getMonday(date);
+    }
+    return null;
   }
 
   navigateToday(): void {
@@ -133,7 +225,12 @@ export class ReportTimelineComponent implements OnInit {
             recipientId: recipientIdMap.get(recipientKey) || 0,
             recipientName: r.recipientName,
             reportName: r.reportName,
+            userReportName: r.userReportName,
             date: r.scheduledStart,
+            scheduledStart: r.scheduledStart,
+            processingStarted: r.processingStarted,
+            reportType: r.reportType,
+            recurrencePatternOID: r.recurrencePatternOID,
           };
         });
 
@@ -162,6 +259,7 @@ export class ReportTimelineComponent implements OnInit {
         this.columns.push({
           dataField: `day_${day}`,
           caption: day.toString(),
+          width: 45,
           minWidth: 35,
           alignment: 'center',
           cssClass: isToday ? 'today-column' : '',
@@ -186,6 +284,7 @@ export class ReportTimelineComponent implements OnInit {
         this.columns.push({
           dataField: `day_${i}`,
           caption: `${dayNames[i]} ${colDate.getDate()}`,
+          width: 80,
           minWidth: 50,
           alignment: 'center',
           cssClass: isToday ? 'today-column' : '',
@@ -218,6 +317,7 @@ export class ReportTimelineComponent implements OnInit {
         this.columns.push({
           dataField: `week_${weekCounter}`,
           caption: `W${weekCounter}`,
+          width: 45,
           minWidth: 35,
           alignment: 'center',
           cssClass: isCurrentWeek ? 'today-column' : '',
@@ -337,11 +437,12 @@ export class ReportTimelineComponent implements OnInit {
   private groupByReport(reports: ReportItem[]): { reportName: string; reports: ReportItem[] }[] {
     const groups = new Map<string, ReportItem[]>();
     reports.forEach((report) => {
-      const existing = groups.get(report.reportName);
+      const key = report.userReportName || report.reportName;
+      const existing = groups.get(key);
       if (existing) {
         existing.push(report);
       } else {
-        groups.set(report.reportName, [report]);
+        groups.set(key, [report]);
       }
     });
 
