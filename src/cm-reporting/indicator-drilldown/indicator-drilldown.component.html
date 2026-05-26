@@ -126,7 +126,7 @@
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td [attr.colspan]="encounterColumns().length + (hasConfiguredModules() ? 1 : 0)" class="text-center">No encounters found.</td>
+            <td [attr.colspan]="encounterColumns().length + 1" class="text-center">No encounters found.</td>
           </tr>
         </ng-template>
       </p-table>
@@ -190,7 +190,7 @@
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td [attr.colspan]="nonPatientColumns().length + (hasConfiguredModules() ? 1 : 0)" class="text-center">No non-patient records found.</td>
+            <td [attr.colspan]="nonPatientColumns().length + 1" class="text-center">No non-patient records found.</td>
           </tr>
         </ng-template>
       </p-table>
