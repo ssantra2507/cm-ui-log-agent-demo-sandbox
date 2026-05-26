@@ -2,7 +2,6 @@ import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA, ViewChild } from '@angular/c
 import { CommonModule } from '@angular/common';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
 import {
-  SchedReportApi,
   TimelineRow,
   ReportItem,
   TimelineColumn,
@@ -135,7 +134,6 @@ export class ReportTimelineComponent implements OnInit {
     this.lastClickedCellKey = null;
     document.body.classList.remove('timeline-sidebar-open');
   }
-
 
   private getDateFromField(field: string): Date | null {
     if (this.viewMode === 'month') {
