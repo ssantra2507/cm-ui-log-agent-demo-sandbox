@@ -1,27 +1,6 @@
-<div class="reports-container">
-  <!-- Main Header -->
-  <div class="main-header">
-    <h2 class="page-title">Reports</h2>
-  </div>
-
+<div>
   <!-- Timeline View Container -->
   <div class="timeline-view">
-    <!-- View Controls Header -->
-    <div class="view-controls-header">
-      <div class="report-count">{{ getTotalReportCount() }} reports</div>
-      <div class="view-type-tabs">
-        <button class="view-tab">
-          <i class="dx-icon-table"></i> Table
-        </button>
-        <button class="view-tab">
-          <i class="dx-icon-event"></i> Calendar
-        </button>
-        <button class="view-tab active">
-          <i class="dx-icon-clock"></i> Timeline
-        </button>
-      </div>
-    </div>
-
     <!-- Navigation and View Mode Controls -->
     <div class="timeline-controls">
       <div class="left-controls">
@@ -36,26 +15,25 @@
             text="Week"
             size="sm"
             [attr.data-active]="viewMode === 'week' ? 'true' : null"
-            (click)="onViewModeChange('week')">
+            (click)="onViewModeChange('week')"
+          >
           </sympl-secondary-button>
           <sympl-secondary-button
             text="Month"
             size="sm"
             [attr.data-active]="viewMode === 'month' ? 'true' : null"
-            (click)="onViewModeChange('month')">
+            (click)="onViewModeChange('month')"
+          >
           </sympl-secondary-button>
           <sympl-secondary-button
             text="Quarter"
             size="sm"
             [attr.data-active]="viewMode === 'quarter' ? 'true' : null"
-            (click)="onViewModeChange('quarter')">
+            (click)="onViewModeChange('quarter')"
+          >
           </sympl-secondary-button>
         </div>
-        <sympl-secondary-button
-          icon="si-layers"
-          text="Group by"
-          size="sm">
-        </sympl-secondary-button>
+        <sympl-secondary-button icon="si-layers" text="Group by" size="sm"> </sympl-secondary-button>
       </div>
     </div>
 
@@ -73,13 +51,9 @@
       [rootValue]="undefined"
       (onRowPrepared)="onRowPrepared($event)"
       [height]="'100%'"
-      width="100%">
-
-      <dxo-scrolling
-        mode="standard"
-        [useNative]="true"
-        showScrollbar="always"
-        columnRenderingMode="virtual">
+      width="100%"
+    >
+      <dxo-scrolling mode="standard" [useNative]="true" showScrollbar="always" columnRenderingMode="virtual">
       </dxo-scrolling>
       <dxo-selection mode="none"></dxo-selection>
       <dxo-editing [allowUpdating]="false" [allowAdding]="false" [allowDeleting]="false"></dxo-editing>
@@ -94,14 +68,14 @@
         [width]="200"
         [fixed]="true"
         [calculateCellValue]="getRecipientCellValue"
-        cellTemplate="recipientCell">
+        cellTemplate="recipientCell"
+      >
       </dxi-column>
 
       <!-- Recipient Cell Template -->
       <div *dxTemplate="let data of 'recipientCell'" class="recipient-cell-content">
         <span class="recipient-name-text">{{ data.value }}</span>
-        <span *ngIf="data.data.isRecipient && data.data.reportCount > 0"
-              class="day-indicator recipient-count-pill">
+        <span *ngIf="data.data.isRecipient && data.data.reportCount > 0" class="day-indicator recipient-count-pill">
           {{ data.data.reportCount }}
         </span>
       </div>
@@ -116,7 +90,8 @@
             [width]="col.width"
             [alignment]="col.alignment"
             [cssClass]="col.cssClass"
-            cellTemplate="dayCell">
+            cellTemplate="dayCell"
+          >
           </dxi-column>
         </dxi-column>
       </ng-container>
@@ -124,10 +99,7 @@
       <!-- Quarter View: Month-grouped columns -->
       <ng-container *ngIf="viewMode === 'quarter'">
         <dxi-column [caption]="headerLabel" [alignment]="'center'">
-          <dxi-column
-            *ngFor="let monthGroup of monthColumns"
-            [caption]="monthGroup.month"
-            [alignment]="'center'">
+          <dxi-column *ngFor="let monthGroup of monthColumns" [caption]="monthGroup.month" [alignment]="'center'">
             <dxi-column
               *ngFor="let col of monthGroup.columns"
               [dataField]="col.dataField"
@@ -135,7 +107,8 @@
               [minWidth]="35"
               [alignment]="col.alignment"
               [cssClass]="col.cssClass"
-              cellTemplate="dayCell">
+              cellTemplate="dayCell"
+            >
             </dxi-column>
           </dxi-column>
         </dxi-column>
@@ -151,21 +124,23 @@
             [width]="col.width"
             [alignment]="col.alignment"
             [cssClass]="col.cssClass"
-            cellTemplate="dayCell">
+            cellTemplate="dayCell"
+          >
           </dxi-column>
         </dxi-column>
       </ng-container>
 
       <!-- Day Cell Template -->
       <div *dxTemplate="let data of 'dayCell'">
-        <div *ngIf="data.value && data.value > 0"
-             class="day-indicator"
-             [class.recipient-indicator]="data.data.isRecipient"
-             [class.report-indicator]="!data.data.isRecipient">
+        <div
+          *ngIf="data.value && data.value > 0"
+          class="day-indicator"
+          [class.recipient-indicator]="data.data.isRecipient"
+          [class.report-indicator]="!data.data.isRecipient"
+        >
           {{ data.value }}
         </div>
       </div>
-
     </dx-tree-list>
   </div>
 </div>

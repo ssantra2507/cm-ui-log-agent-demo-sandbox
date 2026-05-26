@@ -2,6 +2,7 @@ import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA, ViewChild } from '@angular/c
 import { CommonModule } from '@angular/common';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
 import {
+  SchedReportApi,
   TimelineRow,
   ReportItem,
   TimelineColumn,
