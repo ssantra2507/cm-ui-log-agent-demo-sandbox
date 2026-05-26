@@ -596,10 +596,61 @@ describe('IndicatorDrilldownComponent', () => {
       expect(coreServiceMock.userHasSecurityForEncounter).toHaveBeenCalledWith(MidasFunctions.CI, 123, '0');
     });
 
-    it('should show security warning when security check returns message', () => {
+    it('should show security warning when security check returns message and no inquiry fallback available', () => {
       coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({ Message: 'Access denied' }));
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(null);
       spyOn<any>(component, 'showSecurityWarning');
       (component as any).openModule(cmFunction, moduleConfig, encounter);
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('Access denied');
+    });
+
+    it('should fallback to inquiry when entry security check fails and user has inquiry access', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValues(
+        of({ Message: 'Access denied' }),
+        of({})
+      );
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.CI);
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
+        FunctionCode: MidasFunctions.CI,
+        DisplayName: 'Case Management Inquiry',
+      } as CMFunction);
+      spyOn<any>(component, 'checkAndNavigate');
+
+      (component as any).openModule(cmFunction, moduleConfig, encounter, MidasFunctions.CME);
+
+      expect(coreServiceMock.userHasSecurityForEncounter).toHaveBeenCalledWith(MidasFunctions.CI, 123, '0');
+      expect((component as any).checkAndNavigate).toHaveBeenCalledWith(
+        jasmine.objectContaining({ FunctionCode: MidasFunctions.CI }),
+        moduleConfig,
+        456,
+        123,
+        MidasFunctions.CI
+      );
+    });
+
+    it('should show security warning when both entry and inquiry security checks fail', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValues(
+        of({ Message: 'Access denied' }),
+        of({ Message: 'Inquiry access denied' })
+      );
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.CI);
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      spyOn<any>(component, 'showSecurityWarning');
+
+      (component as any).openModule(cmFunction, moduleConfig, encounter);
+
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('Inquiry access denied');
+    });
+
+    it('should show security warning when inquiry function exists but user has no inquiry access', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({ Message: 'Access denied' }));
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.CI);
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      spyOn<any>(component, 'showSecurityWarning');
+
+      (component as any).openModule(cmFunction, moduleConfig, encounter);
+
       expect((component as any).showSecurityWarning).toHaveBeenCalledWith('Access denied');
     });
 
@@ -607,7 +658,7 @@ describe('IndicatorDrilldownComponent', () => {
       coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
       spyOn<any>(component, 'checkAndNavigate');
       (component as any).openModule(cmFunction, moduleConfig, encounter);
-      expect((component as any).checkAndNavigate).toHaveBeenCalledWith(cmFunction, moduleConfig, 456, 123);
+      expect((component as any).checkAndNavigate).toHaveBeenCalledWith(cmFunction, moduleConfig, 456, 123, undefined);
     });
 
     it('should show error toast when security check fails', () => {

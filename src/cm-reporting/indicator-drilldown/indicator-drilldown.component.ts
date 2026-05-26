@@ -625,13 +625,11 @@ export class IndicatorDrilldownComponent
     // If History indicator and no direct access, check Entry/Inquiry versions
     if (isHistoryIndicator && !accessibleFuncCode) {
       const entryCode = originalFuncCode === MidasFunctions.URSH ? MidasFunctions.URSE : MidasFunctions.URE;
+      const inquiryCode = originalFuncCode === MidasFunctions.URSH ? MidasFunctions.URSI : MidasFunctions.URI;
       if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(entryCode, true, true)) {
         accessibleFuncCode = entryCode;
-      } else {
-        const inquiryCode = originalFuncCode === MidasFunctions.URSH ? MidasFunctions.URSI : MidasFunctions.URI;
-        if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode, true, true)) {
-          accessibleFuncCode = inquiryCode;
-        }
+      } else if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode, true, true)) {
+        accessibleFuncCode = inquiryCode;
       }
     }
 
@@ -793,7 +791,29 @@ export class IndicatorDrilldownComponent
       .subscribe({
         next: (securityResponse) => {
           if (securityResponse?.Message) {
-            this.showSecurityWarning(securityResponse.Message);
+            // If entry check failed, try inquiry fallback for the same module
+            const inquiryCode = this.authenticationService.cmFunctions.getViewFromEdit(codeForSecurity);
+            if (inquiryCode && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode as MidasFunctions, true, true)) {
+              this.subSink.sink = this.coreService
+                .userHasSecurityForEncounter(inquiryCode, encounterOID, '0')
+                .subscribe({
+                  next: (inquirySecurityResponse) => {
+                    if (inquirySecurityResponse?.Message) {
+                      this.showSecurityWarning(inquirySecurityResponse.Message);
+                    } else {
+                      // Open in inquiry mode
+                      const inquiryFunc = this.authenticationService.cmFunctions.getFavoriteListDataForItem(inquiryCode as MidasFunctions)
+                        || { FunctionCode: inquiryCode } as CMFunction;
+                      this.checkAndNavigate(inquiryFunc, moduleConfig, patientOID, encounterOID, inquiryCode as MidasFunctions);
+                    }
+                  },
+                  error: () => {
+                    this.toastService.genericToast('Failed to check security', '', 'error');
+                  },
+                });
+            } else {
+              this.showSecurityWarning(securityResponse.Message);
+            }
           } else {
             this.checkAndNavigate(cmFunction, moduleConfig, patientOID, encounterOID, securityCode);
           }
