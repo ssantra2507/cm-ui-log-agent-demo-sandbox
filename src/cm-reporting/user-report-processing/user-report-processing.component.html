@@ -27,8 +27,8 @@
         >
           @let criteria = userReportForm.controls.ReportCreteria;
           @let controls = criteria.controls;
-          <sympl-tabs has-separator="false" has-extended-separator="false" class="hydrated">
-            <sympl-tab name="User reports" formGroupName="ReportCreteria" icon="si-file-bar-chart-2" [selected]="true">
+          <sympl-tabs has-separator="false" has-extended-separator="false" class="hydrated" (selectedTabWithInfo)="onTabSelect($event.detail.name)">
+            <sympl-tab name="User reports" formGroupName="ReportCreteria" icon="si-file-bar-chart-2" [selected]="activeTab() === 'User reports'">
               <div class="row g-3">
                 <div class="col-lg-9 col-md-9">
                   <sympl-dropdown lang="en" [label]="'Choose a report'" required [value]="controls.report.value"
@@ -564,6 +564,25 @@
                 }
               </div>
             </sympl-tab>
+            <sympl-tab name="Scheduled reports" icon="si-calendar-clock" [selected]="activeTab() === 'Scheduled reports'">
+              <div class="row g-3" formGroupName="ReportCreteria">
+                <div class="col-lg-3 col-md-3 scheduled-date-range">
+                  <sympl-dropdown lang="en" [label]="'Date range'" placeholder="select range" [value]="scheduledDateRange()"
+                    [options]="dateRangeOptions" (symplvalue)="onScheduledDateRangeChange($event.detail)">
+                  </sympl-dropdown>
+                </div>
+                <div class="col-auto d-flex align-items-end include-all-reports">
+                  <label class="form-check d-inline-flex align-items-center mb-0">
+                    <input type="checkbox" class="form-check-input mt-0" [checked]="includeAllReports()" (change)="onIncludeAllReportsChange($any($event.target).checked)">
+                    <span class="form-check-label">Include all reports</span>
+                  </label>
+                </div>
+              </div>
+              <div class="scheduled-empty-state">
+                <sympl-icon name="si-calendar-clock" size="lg"></sympl-icon>
+                <p>Select a date range to view scheduled reports</p>
+              </div>
+            </sympl-tab>
           </sympl-tabs>
         </form>
       </div>
@@ -581,22 +600,24 @@
     <div class="col">
       <div class="row">
         <div class="col-md-12 lower-btn-row form-lower-button-row px-0">
-          <div class="button-section float-end lower-btn-section padding-right mr-6">
-            <sympl-primary-button
-              type="button"
-              text="Compile"
-              class="text-nowrap button-pad float-end"
-              [disabled]="false"
-              (click)="compileReport()"
-            ></sympl-primary-button>
-            <sympl-tertiary-button
-              type="button"
-              text="Clear"
-              class="text-nowrap button-pad float-end"
-              [disabled]="false"
-              (click)="cleanUpForm()"
-            ></sympl-tertiary-button>
-          </div>
+          @if (activeTab() === 'User reports') {
+            <div class="button-section float-end lower-btn-section padding-right mr-6">
+              <sympl-primary-button
+                type="button"
+                text="Compile"
+                class="text-nowrap button-pad float-end"
+                [disabled]="false"
+                (click)="compileReport()"
+              ></sympl-primary-button>
+              <sympl-tertiary-button
+                type="button"
+                text="Clear"
+                class="text-nowrap button-pad float-end"
+                [disabled]="false"
+                (click)="cleanUpForm()"
+              ></sympl-tertiary-button>
+            </div>
+          }
         </div>
       </div>
     </div>
