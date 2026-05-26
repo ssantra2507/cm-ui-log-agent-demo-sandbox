@@ -1,0 +1,564 @@
+@import 'src/cm-app/variables';
+
+:host {
+  display: block;
+  height: 100%;
+  background: var(--alloy-alias-color-background-subtle);
+}
+
+.reports-container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--alloy-alias-color-background-default);
+  padding: 1.5rem;
+}
+
+// Main Header
+.main-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+
+  .page-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--alloy-alias-color-text-default);
+    margin: 0;
+  }
+}
+
+// Timeline View
+.timeline-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--alloy-alias-color-background-default);
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 6px;
+  overflow: hidden;
+  min-height: 0; // Allow flex child to shrink
+}
+
+// View Controls Header
+.view-controls-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  background: var(--alloy-alias-color-background-default);
+  gap: 1rem;
+
+  .report-count-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: #f1f7ff;
+    border: 1px solid #d7e9ff;
+    padding: 0.25rem 0.6rem;
+    border-radius: 20px;
+    color: var(--Alias-Text-strong, #2D4460);
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .report-count-badge .count {
+    display: inline-block;
+    min-width: 28px;
+    padding: 0.15rem 0.45rem;
+    border-radius: 999px;
+    background: #dceffd;
+    color: var(--alloy-alias-color-text-default, #0b5ed7);
+    text-align: center;
+    font-weight: 700;
+  }
+
+  .report-count-badge .label {
+    font-weight: 600;
+    color: var(--Alias-Text-strong, #2D4460);
+    font-size: 13px;
+  }
+
+  .view-type-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+
+    .view-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--Alias-Text-default, #292E35);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .view-tab i {
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .view-tab.active {
+      background: var(--alloy-alias-color-brand-primary, #0b5ed7);
+      color: #fff;
+      border-color: var(--alloy-alias-color-brand-primary, #0b5ed7);
+    }
+
+    .view-tab.active i {
+      color: #fff;
+    }
+  }
+}
+
+// Timeline Controls
+.timeline-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  background: var(--alloy-alias-color-background-default);
+
+  .left-controls {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+
+    sympl-secondary-button {
+      margin: 0;
+    }
+
+    sympl-secondary-button[icon="si-chevron-left"]::part(button),
+    sympl-secondary-button[icon="si-chevron-right"]::part(button) {
+      min-width: 28px !important;
+      width: 28px !important;
+      padding: 0 !important;
+    }
+
+    .current-period {
+      font-family: 'Lato', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 24px;
+      letter-spacing: 0;
+      color: var(--alloy-alias-color-text-default);
+      margin-left: 1rem;
+    }
+  }
+
+  .right-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    .view-mode-controls {
+      display: flex;
+      gap: 0;
+      border-radius: 4px;
+      overflow: hidden;
+
+      sympl-secondary-button {
+        margin: 0;
+        border-radius: 0;
+
+        &::part(button) {
+          border-radius: 0;
+          border-right: none;
+        }
+
+        &:first-child::part(button) {
+          border-top-left-radius: 4px;
+          border-bottom-left-radius: 4px;
+        }
+
+        &:last-child::part(button) {
+          border-top-right-radius: 4px;
+          border-bottom-right-radius: 4px;
+        }
+
+        &[data-active="true"]::part(button) {
+          background: var(--alloy-alias-color-text-default) !important;
+          background-color: var(--alloy-alias-color-text-default) !important;
+          color: var(--alloy-alias-color-background-default) !important;
+          border-color: var(--alloy-alias-color-text-default) !important;
+          z-index: 1;
+
+          &:hover,
+          &:active,
+          &:focus {
+            background: var(--alloy-alias-color-text-default) !important;
+            background-color: var(--alloy-alias-color-text-default) !important;
+            color: var(--alloy-alias-color-background-default) !important;
+            border-color: var(--alloy-alias-color-text-default) !important;
+          }
+        }
+      }
+    }
+
+    sympl-secondary-button {
+      margin: 0;
+    }
+  }
+}
+
+::ng-deep {
+  // Compact chevron nav buttons - remove inner padding from sympl secondary button shadow DOM
+  .left-controls {
+    sympl-secondary-button[icon="si-chevron-left"],
+    sympl-secondary-button[icon="si-chevron-right"] {
+      button,
+      .sympl-secondary-button,
+      .sympl-secondary-button--sm {
+        min-width: 28px !important;
+        width: 28px !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+    }
+  }
+
+  // View mode button active state override
+  .view-mode-controls {
+    sympl-secondary-button[data-active="true"] {
+      button,
+      .sympl-secondary-button,
+      .sympl-secondary-button--sm {
+        background: var(--alloy-alias-color-text-default) !important;
+        background-color: var(--alloy-alias-color-text-default) !important;
+        color: var(--alloy-alias-color-background-default) !important;
+        border-color: var(--alloy-alias-color-text-default) !important;
+
+        &:hover,
+        &:active,
+        &:focus {
+          background: var(--alloy-alias-color-text-default) !important;
+          background-color: var(--alloy-alias-color-text-default) !important;
+          color: var(--alloy-alias-color-background-default) !important;
+          border-color: var(--alloy-alias-color-text-default) !important;
+        }
+      }
+    }
+  }
+
+  // DevExtreme TreeList customization
+  .dx-treelist {
+    background: var(--alloy-alias-color-background-default);
+    border: none;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+
+    .dx-treelist-headers {
+      background:  var(--alloy-comp-color-table-background-subtle);
+  
+      .dx-header-row {
+        background:  var(--alloy-alias-color-background-light);
+        height: 35px;
+
+        // Second and third header rows (month names, day numbers) - white background
+        &:nth-child(2),
+        &:nth-child(3) {
+          background: var(--alloy-alias-color-background-light) !important;
+
+          td {
+            background: var(--alloy-alias-color-background-light) !important;
+
+            &.today-column {
+              background: var(--alloy-alias-color-text-default) !important;
+              color: var(--alloy-alias-color-background-default);
+            }
+
+            // Empty white cell for recipient column position
+            &:first-child {
+              background: var(--alloy-alias-color-background-light) !important;
+            }
+          }
+        }
+
+        td {
+          padding: 0.25rem 0.25rem;
+          font-size: 0.6875rem;
+          font-weight: 600;
+          color: var(--alloy-alias-color-text-default);
+          text-align: center;
+          height: 35px;
+          min-width: 35px;
+
+          &.today-column {
+            background: var(--alloy-alias-color-text-default);
+            color:  var(--alloy-alias-color-background-default);
+          }
+        }
+
+        // Top-level headers (April 2026, Q2 2026, month names)
+        &:first-child td {
+          font-size: 0.8125rem;
+          font-weight: 600;
+          color: var(--alloy-alias-color-text-default);
+          background:  var(--alloy-comp-color-table-background-subtle);
+          padding: 0.25rem;
+          height: 35px;
+
+          // Recipient column header (rowspan) - first row colored, rest white
+          // Use fixed 35px (one row height) so it works for 2-row (week/month) and 3-row (quarter) headers
+          &:first-child {
+            background: linear-gradient(
+              to bottom,
+              var(--alloy-comp-color-table-background-subtle) 0,
+              var(--alloy-comp-color-table-background-subtle) 35px,
+              var(--alloy-alias-color-background-light) 35px,
+              var(--alloy-alias-color-background-light) 100%
+            ) !important;
+            vertical-align: top;
+            padding-top: 0.5rem;
+            position: relative;
+
+            // Horizontal divider after first row
+            &::after {
+              content: '';
+              position: absolute;
+              top: 35px;
+              left: 0;
+              right: 0;
+              height: 1px;
+              background: var(--alloy-alias-color-border-subtle);
+            }
+          }
+        }
+      }
+    }
+
+    .dx-treelist-rowsview {
+      .dx-row {
+        height: 35px;
+
+        &:hover {
+          background: var(--alloy-comp-color-table-background-light);
+        }
+
+        td {
+          padding: 0.25rem 0.25rem;
+          font-family: 'Lato', sans-serif;
+          font-size: 10px;
+          font-weight: 400;
+          line-height: 16px;
+          letter-spacing: 0;
+          vertical-align: middle;
+          height: 35px;
+          min-width: 35px;
+          text-align: center;
+
+          &.today-column {
+            background: var(--alloy-alias-color-background-default);
+          }
+
+          // Body/Small - Bold typography for column cells
+          &.dx-treelist-column-no-border.dx-cell-focus-disabled,
+          &.dx-cell-focus-disabled {
+            font-family: 'Lato', sans-serif !important;
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            font-style: normal;
+            line-height: 20px !important;
+            letter-spacing: 0 !important;
+            text-align: center !important;
+          }
+        }
+
+        // Highlight recipient (parent) rows
+        &.recipient-row-highlight {
+          background: var(--alloy-comp-color-table-background-light) !important;
+
+          td {
+            background: var(--alloy-comp-color-table-background-light) !important;
+            font-weight: 600;
+          }
+
+          &:hover {
+            background: var(--alloy-comp-color-table-background-light) !important;
+
+            td {
+              background: var(--alloy-comp-color-table-background-light) !important;
+            }
+          }
+        }
+      }
+    }
+
+    .dx-scrollable-content {
+      overflow-x: auto;
+      overflow-y: auto;
+    }
+
+    // Scrollbar styling
+    .dx-scrollable-scrollbar {
+      .dx-scrollable-scroll {
+        background: var(--alloy-alias-color-border-subtle);
+        border-radius: 4px;
+      }
+
+      &.dx-scrollbar-horizontal {
+        height: 10px;
+        background: var(--alloy-alias-color-background-subtle);
+
+        .dx-scrollable-scroll {
+          height: 8px;
+        }
+      }
+
+      &.dx-scrollbar-vertical {
+        width: 10px;
+        background: var(--alloy-alias-color-background-subtle);
+
+        .dx-scrollable-scroll {
+          width: 8px;
+        }
+      }
+    }
+
+    // Custom scrollbar for webkit browsers
+    .dx-scrollable-container::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+
+    .dx-scrollable-container::-webkit-scrollbar-track {
+      background: var(--alloy-alias-color-background-subtle);
+    }
+
+    .dx-scrollable-container::-webkit-scrollbar-thumb {
+      background: var(--alloy-alias-color-border-subtle);
+      border-radius: 4px;
+
+      &:hover {
+        background: var(--alloy-alias-color-text-subtle);
+      }
+    }
+  }
+
+  .recipient-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.125rem 0;
+    font-family: 'Lato', sans-serif;
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 16px;
+    letter-spacing: 0;
+
+    &.report-row {
+      color: var(--alloy-alias-color-text-subtle);
+
+      .recipient-name {
+        font-weight: 400;
+        color: var(--alloy-alias-color-text-subtle);
+      }
+    }
+
+    .recipient-name {
+      font-weight: 400;
+      color: var(--alloy-alias-color-text-default);
+      font-family: 'Lato', sans-serif;
+      font-size: 10px;
+      line-height: 16px;
+      letter-spacing: 0;
+      flex: 1;
+    }
+
+    .report-badge {
+      background:  var(--alloy-comp-color-table-background-subtle);
+      color: var(--alloy-alias-color-text-default);
+      border-radius: 12px;
+      padding: 0.125rem 0.5rem;
+      font-family: 'Lato', sans-serif;
+      font-size: 10px;
+      font-weight: 400;
+      line-height: 16px;
+      letter-spacing: 0;
+      flex-shrink: 0;
+    }
+  }
+
+  .day-indicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    font-family: 'Lato', sans-serif;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 16px;
+    letter-spacing: 0;
+    margin: 0 auto;
+    background: var(--alloy-alias-color-background-default);
+    color: var(--alloy-alias-color-text-default);
+    border: 1px solid var(--alloy-alias-color-border-subtle);
+
+    &.recipient-indicator {
+      background: var(--alloy-alias-color-background-default);
+      color: var(--alloy-alias-color-text-default);
+      border: 1px solid var(--alloy-alias-color-border-subtle);
+    }
+
+    &.report-indicator {
+      background: var(--alloy-alias-color-background-default);
+      color: var(--alloy-alias-color-text-default);
+      border: 1px solid var(--alloy-alias-color-border-subtle);
+    }
+  }
+
+  .recipient-cell-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+
+    .recipient-name-text {
+      font-family: 'Lato', sans-serif;
+      font-size: 10px;
+      font-weight: 400;
+      line-height: 16px;
+      letter-spacing: 0;
+      color: var(--alloy-alias-color-text-default);
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .recipient-count-pill {
+      flex-shrink: 0;
+      margin: 0;
+    }
+  }
+
+  // Cell padding adjustments
+  .dx-treelist-rowsview .dx-row > td {
+    padding: 0.25rem 0.25rem !important;
+    height: 35px !important;
+  }
+
+  .dx-treelist-headers .dx-header-row > td {
+    height: 35px !important;
+    min-width: 35px !important;
+  }
+
+  .dx-treelist .dx-row > td:first-child {
+    padding-left: 0.5rem !important;
+  }
+
+  // Indent child rows
+  .dx-treelist .dx-treelist-cell-expandable {
+    padding-left: 0.5rem !important;
+  }
+}
