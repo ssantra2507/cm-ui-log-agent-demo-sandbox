@@ -42,8 +42,8 @@
     animation: fadeIn 0.3s ease;
 
     schedule-report {
-      flex: 1;
-      min-height: 0;
+      display: block;
+      height: 100%;
     }
   }
 
