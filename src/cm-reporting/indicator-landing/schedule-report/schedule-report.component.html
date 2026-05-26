@@ -3,7 +3,7 @@
   @if (currentView() === 'general') {
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
-      <h3 class="sidebar-title mb-0">Schedule report</h3>
+      <h3 class="sidebar-title mb-0">Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}</h3>
       <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
     </div>
     <sympl-separator type="horizontal"></sympl-separator>
@@ -15,13 +15,11 @@
         <!-- Report Name -->
         <div class="form-group mb-3">
           <label class="field-label required mb-2">Report name</label>
-          <input
-            type="text"
-            class="form-control"
+          <cm-text
             formControlName="reportName"
+            [maxlength]="25"
             placeholder="Maximum 25 characters"
-            maxlength="25"
-          />
+          ></cm-text>
           @if (scheduleForm.get('reportName')?.value.length > 0) {
           <small class="help-text d-block mt-1">
             {{ scheduleForm.get('reportName')?.value.length }}/25 characters
@@ -66,6 +64,7 @@
     </div>
 
     <div class="sidebar-footer">
+      <sympl-separator type="horizontal"></sympl-separator>
       <div class="footer-actions">
         <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="onCancel()"></sympl-tertiary-button>
         <sympl-primary-button
@@ -86,7 +85,7 @@
   @if (currentView() === 'settings') {
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
-      <h3 class="sidebar-title mb-0">Schedule report</h3>
+      <h3 class="sidebar-title mb-0">Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}</h3>
       <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
     </div>
     <sympl-separator type="horizontal"></sympl-separator>
@@ -100,16 +99,16 @@
         <div class="row g-3 mb-3">
           <!-- Start Date -->
           <div class="col-6">
-            <label class="field-label required-after mb-2">Start date</label>
+            <label class="field-label required mb-2">Start date</label>
             <cm-date formControlName="startDate" [dpConfig]="baseDpConfig" [cmclass]="'form-icon-field'"></cm-date>
-            <small class="server-text d-block mt-1">Server: {{ serverDate || '' }}</small>
+            <small class="server-text d-block mt-1">Server: {{ serverDate() }}</small>
           </div>
 
           <!-- Start Time -->
           <div class="col-6">
-            <label class="field-label required-after mb-2">Start time</label>
+            <label class="field-label required mb-2">Start time</label>
             <cm-time formControlName="startTime" [cmclass]="'form-icon-field'"></cm-time>
-            <small class="server-text d-block mt-1">Server: {{ serverTime || '' }}</small>
+            <small class="server-text d-block mt-1">Server: {{ serverTime() }}</small>
           </div>
         </div>
 
@@ -139,6 +138,7 @@
     </div>
 
     <div class="sidebar-footer">
+      <sympl-separator type="horizontal"></sympl-separator>
       <div class="footer-actions">
         <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="onCancel()"></sympl-tertiary-button>
         <div class="d-flex align-items-center gap-2">
@@ -152,7 +152,7 @@
           ></sympl-secondary-button>
           <sympl-primary-button
             type="button"
-            text="Schedule report"
+            [text]="scheduleType() === 'profile' ? 'Schedule profile' : 'Schedule graph'"
             size="sm"
             (click)="onScheduleGraph()"
           ></sympl-primary-button>
