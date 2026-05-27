@@ -58,6 +58,7 @@ import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-p
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { extReporTrackDocument } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+import { ReportTimelineComponent } from 'src/cm-reporting/report-timeline/report-timeline.component';
 import { CommonModule } from '@angular/common';
 
 enum ReportType {
@@ -170,6 +171,7 @@ const OUTPUT_OPTIONS_BY_TYPE: Record<string, string[]> = {
     FormlyBootstrapModule,
     NgxSpinnerModule,
     CmCoreModule,
+    ReportTimelineComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './user-report-processing.component.html',
@@ -306,6 +308,12 @@ export class UserReportProcessComponent
       inject(HelpService),
       inject(ToastNotificationService)
     );
+  }
+
+  viewMode: 'table' | 'calendar' | 'timeline' = 'timeline';
+
+  onViewModeChange(mode: 'table' | 'calendar' | 'timeline'): void {
+    this.viewMode = mode;
   }
 
   ngOnInit() {
