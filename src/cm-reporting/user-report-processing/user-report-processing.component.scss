@@ -266,79 +266,7 @@ fieldset.mb-3 {
   line-height: 20px;
 }
 
-// Scheduled reports tab - empty state
-.scheduled-empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 4rem 0;
-  gap: 8px;
-  flex-shrink: 0;
-  align-self: stretch;
-  height: 418px;
 
-  p {
-    margin-top: 0.75rem;
-    color: var(--Alias-Text-subtle, #627388);
-    font-feature-settings: 'liga' off;
-    font-family: Lato;
-    font-size: 14px;
-    font-style: normal;
-    font-weight: 400;
-    line-height: 20px;
-  }
-}
-
-// Scheduled reports tab - Include all reports checkbox
-.include-all-reports .form-check {
-  gap: 3px;
-}
-
-.include-all-reports .form-check-label {
-  color: var(--Alias-Text-default, #292e35);
-  font-feature-settings: 'liga' off;
-  font-family: Lato;
-  font-size: 14px;
-  font-style: normal;
-  font-weight: 400;
-  line-height: 20px;
-}
-
-/* Report count badge styles */
-.report-count-container {
-  display: flex;
-  align-items: center;
-}
-
-.report-count-badge {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex: 1;
-  // background: var(--alloy-alias-color-background-subtle, #f1f7ff);
-  // border: 1px solid var(--alloy-alias-color-border-subtle, #d7e9ff);
-  background: var(--alloy-alias-color-background-default);
-  padding: 0.25rem 0.6rem;
-  color: var(--alloy-alias-color-text-strong, #2d4460);
-  font-weight: 700;
-  font-size: 14px;
-}
-
-.report-count-badge .count {
-  display: inline-block;
-  min-width: 28px;
-  padding: 0.15rem 0.45rem;
-  color: var(--alloy-alias-color-text-default, #0b5ed7);
-  text-align: center;
-  font-weight: 700;
-}
-
-.report-count-badge .label {
-  font-weight: 600;
-  color: var(--alloy-alias-color-text-strong, #2d4460);
-  font-size: 13px;
-}
 
 /* View controls header: count + view-type tabs */
 .view-controls-header {
