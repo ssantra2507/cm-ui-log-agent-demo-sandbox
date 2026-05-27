@@ -71,7 +71,8 @@ import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-sel
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
 import { SelectfocusComponent } from 'src/cm-core/modal/selectfocus/selectfocus.component';
 import { SupportSiteEpisodeselectComponent } from 'src/cm-core/modal/support-site-episode/supportSiteEpisode.component';
-import { take } from 'rxjs/operators';
+import { of } from 'rxjs';
+import { switchMap, take } from 'rxjs/operators';
 
 @Component({
   selector: 'cm-app-indicator-drilldown',
@@ -625,13 +626,11 @@ export class IndicatorDrilldownComponent
     // If History indicator and no direct access, check Entry/Inquiry versions
     if (isHistoryIndicator && !accessibleFuncCode) {
       const entryCode = originalFuncCode === MidasFunctions.URSH ? MidasFunctions.URSE : MidasFunctions.URE;
+      const inquiryCode = originalFuncCode === MidasFunctions.URSH ? MidasFunctions.URSI : MidasFunctions.URI;
       if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(entryCode, true, true)) {
         accessibleFuncCode = entryCode;
-      } else {
-        const inquiryCode = originalFuncCode === MidasFunctions.URSH ? MidasFunctions.URSI : MidasFunctions.URI;
-        if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode, true, true)) {
-          accessibleFuncCode = inquiryCode;
-        }
+      } else if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode, true, true)) {
+        accessibleFuncCode = inquiryCode;
       }
     }
 
@@ -790,12 +789,33 @@ export class IndicatorDrilldownComponent
     // Check facility and user security (includes payer restrictions)
     this.subSink.sink = this.coreService
       .userHasSecurityForEncounter(codeForSecurity, encounterOID, '0')
-      .subscribe({
-        next: (securityResponse) => {
-          if (securityResponse?.Message) {
-            this.showSecurityWarning(securityResponse.Message);
-          } else {
+      .pipe(
+        switchMap((securityResponse) => {
+          if (!securityResponse?.Message) {
             this.checkAndNavigate(cmFunction, moduleConfig, patientOID, encounterOID, securityCode);
+            return of(null);
+          }
+
+          // Entry check failed - try inquiry fallback
+          const inquiryCode = this.authenticationService.cmFunctions.getViewFromEdit(codeForSecurity);
+          if (inquiryCode && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode as MidasFunctions, true, true)) {
+            return this.coreService.userHasSecurityForEncounter(inquiryCode, encounterOID, '0');
+          }
+
+          this.showSecurityWarning(securityResponse.Message);
+          return of(null);
+        })
+      )
+      .subscribe({
+        next: (inquiryResponse) => {
+          if (!inquiryResponse) return;
+          if (inquiryResponse.Message) {
+            this.showSecurityWarning(inquiryResponse.Message);
+          } else {
+            const inquiryCode = this.authenticationService.cmFunctions.getViewFromEdit(codeForSecurity) as MidasFunctions;
+            const inquiryFunc = this.authenticationService.cmFunctions.getFavoriteListDataForItem(inquiryCode)
+              || { FunctionCode: inquiryCode } as CMFunction;
+            this.checkAndNavigate(inquiryFunc, moduleConfig, patientOID, encounterOID, inquiryCode);
           }
         },
         error: () => {
