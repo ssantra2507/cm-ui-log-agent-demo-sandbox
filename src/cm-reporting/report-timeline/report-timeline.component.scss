@@ -1,17 +1,44 @@
 @import 'src/cm-app/variables';
+@import 'src/cm-app/commonmixins.scss';
 
 :host {
   display: block;
-  height: 100%;
-  background: var(--alloy-alias-color-background-subtle);
+  background: var(--Background-light, #fff);
 }
 
-.reports-container {
-  height: 100%;
+// Top-level layout
+.timeline-layout-container {
   display: flex;
   flex-direction: column;
-  background: var(--alloy-alias-color-background-default);
-  padding: 1.5rem;
+  width: 100%;
+}
+
+// Main content area
+.timeline-content-area {
+  width: 100%;
+}
+
+// Sidebar component host - fixed position from nav to footer
+cm-scheduled-reports-sidebar {
+  position: fixed;
+  top: 48px;
+  right: 0;
+  bottom: 38px;
+  width: 0;
+  display: none;
+  z-index: 100;
+  transition: width 0.3s ease;
+
+  &.sidebar-visible {
+    display: block;
+    width: 30%;
+  }
+}
+
+// Inner reports container
+.reports-container {
+  display: flex;
+  flex-direction: column;
 }
 
 // Main Header
@@ -31,14 +58,20 @@
 
 // Timeline View
 .timeline-view {
-  flex: 1;
   display: flex;
   flex-direction: column;
-  background: var(--alloy-alias-color-background-default);
+  background: var(--Background-light, #fff);
   border: 1px solid var(--alloy-alias-color-border-subtle);
   border-radius: 6px;
   overflow: hidden;
-  min-height: 0; // Allow flex child to shrink
+  max-height: calc(100vh - 320px);
+  min-height: 200px;
+
+  dx-tree-list {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
 }
 
 // View Controls Header
@@ -47,71 +80,44 @@
   justify-content: space-between;
   align-items: center;
   padding: 1rem;
-  background: var(--alloy-alias-color-background-default);
-  gap: 1rem;
+  background: var(--Background-light, #fff);
 
-  .report-count-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    background: #f1f7ff;
-    border: 1px solid #d7e9ff;
-    padding: 0.25rem 0.6rem;
-    border-radius: 20px;
-    color: var(--Alias-Text-strong, #2D4460);
-    font-weight: 700;
-    font-size: 14px;
-  }
-
-  .report-count-badge .count {
-    display: inline-block;
-    min-width: 28px;
-    padding: 0.15rem 0.45rem;
-    border-radius: 999px;
-    background: #dceffd;
-    color: var(--alloy-alias-color-text-default, #0b5ed7);
-    text-align: center;
-    font-weight: 700;
-  }
-
-  .report-count-badge .label {
-    font-weight: 600;
-    color: var(--Alias-Text-strong, #2D4460);
-    font-size: 13px;
+  .report-count {
+    font-size: 0.875rem;
+    color: var(--alloy-alias-color-text-subtle);
+    font-weight: 500;
   }
 
   .view-type-tabs {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
+    display: flex;
+    gap: 0.5rem;
 
     .view-tab {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 0.5rem;
-      padding: 0.35rem 0.6rem;
-      border-radius: 6px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--Alias-Text-default, #292E35);
-      font-size: 13px;
-      font-weight: 600;
+      gap: 0.375rem;
+      padding: 0.375rem 0.875rem;
+      border: 1px solid var(--alloy-alias-color-border-subtle);
+      border-radius: 4px;
+      background: var(--alloy-alias-color-background-default);
+      color: var(--alloy-alias-color-text-subtle);
+      font-size: 0.875rem;
       cursor: pointer;
-    }
+      transition: all 0.2s ease;
 
-    .view-tab i {
-      font-size: 16px;
-      line-height: 1;
-    }
+      &:hover:not(.active) {
+        background: var(--alloy-alias-color-background-subtle);
+      }
 
-    .view-tab.active {
-      background: var(--alloy-alias-color-brand-primary, #0b5ed7);
-      color: #fff;
-      border-color: var(--alloy-alias-color-brand-primary, #0b5ed7);
-    }
+      &.active {
+        background: var(--alloy-alias-color-text-default);
+        color: var(--alloy-alias-color-background-default);
+        border-color: var(--alloy-alias-color-text-default);
+      }
 
-    .view-tab.active i {
-      color: #fff;
+      i {
+        font-size: 0.875rem;
+      }
     }
   }
 }
@@ -122,7 +128,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 0.75rem 1rem;
-  background: var(--alloy-alias-color-background-default);
+  background: var(--Background-light, #fff);
 
   .left-controls {
     display: flex;
@@ -133,8 +139,8 @@
       margin: 0;
     }
 
-    sympl-secondary-button[icon="si-chevron-left"]::part(button),
-    sympl-secondary-button[icon="si-chevron-right"]::part(button) {
+    sympl-secondary-button[icon='si-chevron-left']::part(button),
+    sympl-secondary-button[icon='si-chevron-right']::part(button) {
       min-width: 28px !important;
       width: 28px !important;
       padding: 0 !important;
@@ -179,22 +185,23 @@
         &:last-child::part(button) {
           border-top-right-radius: 4px;
           border-bottom-right-radius: 4px;
+          border-right: 1px solid var(--alloy-alias-color-border-default, #c0c7cf) !important;
         }
 
-        &[data-active="true"]::part(button) {
-          background: var(--alloy-alias-color-text-default) !important;
-          background-color: var(--alloy-alias-color-text-default) !important;
-          color: var(--alloy-alias-color-background-default) !important;
-          border-color: var(--alloy-alias-color-text-default) !important;
+        &[data-active='true']::part(button) {
+          background: var(--alloy-alias-color-background-strong) !important;
+          background-color: var(--alloy-alias-color-background-strong) !important;
+          color: var(--alloy-alias-color-text-light) !important;
+          border-color: var(--alloy-alias-color-background-strong) !important;
           z-index: 1;
 
           &:hover,
           &:active,
           &:focus {
-            background: var(--alloy-alias-color-text-default) !important;
-            background-color: var(--alloy-alias-color-text-default) !important;
-            color: var(--alloy-alias-color-background-default) !important;
-            border-color: var(--alloy-alias-color-text-default) !important;
+            background: var(--alloy-alias-color-background-strong) !important;
+            background-color: var(--alloy-alias-color-background-strong) !important;
+            color: var(--alloy-alias-color-text-light) !important;
+            border-color: var(--alloy-alias-color-background-strong) !important;
           }
         }
       }
@@ -207,10 +214,10 @@
 }
 
 ::ng-deep {
-  // Compact chevron nav buttons - remove inner padding from sympl secondary button shadow DOM
+  // Compact chevron nav buttons
   .left-controls {
-    sympl-secondary-button[icon="si-chevron-left"],
-    sympl-secondary-button[icon="si-chevron-right"] {
+    sympl-secondary-button[icon='si-chevron-left'],
+    sympl-secondary-button[icon='si-chevron-right'] {
       button,
       .sympl-secondary-button,
       .sympl-secondary-button--sm {
@@ -222,24 +229,52 @@
     }
   }
 
-  // View mode button active state override
+  // View mode button group: joined with shared borders
   .view-mode-controls {
-    sympl-secondary-button[data-active="true"] {
+    sympl-secondary-button {
       button,
       .sympl-secondary-button,
       .sympl-secondary-button--sm {
-        background: var(--alloy-alias-color-text-default) !important;
-        background-color: var(--alloy-alias-color-text-default) !important;
-        color: var(--alloy-alias-color-background-default) !important;
-        border-color: var(--alloy-alias-color-text-default) !important;
+        border-radius: 0 !important;
+        border-right: none !important;
+      }
+    }
+
+    sympl-secondary-button:first-child {
+      button,
+      .sympl-secondary-button,
+      .sympl-secondary-button--sm {
+        border-top-left-radius: 4px !important;
+        border-bottom-left-radius: 4px !important;
+      }
+    }
+
+    sympl-secondary-button:last-child {
+      button,
+      .sympl-secondary-button,
+      .sympl-secondary-button--sm {
+        border-top-right-radius: 4px !important;
+        border-bottom-right-radius: 4px !important;
+        border-right: 1px solid var(--alloy-alias-color-border-default, #c0c7cf) !important;
+      }
+    }
+
+    sympl-secondary-button[data-active='true'] {
+      button,
+      .sympl-secondary-button,
+      .sympl-secondary-button--sm {
+        background: var(--alloy-alias-color-background-strong) !important;
+        background-color: var(--alloy-alias-color-background-strong) !important;
+        color: var(--alloy-alias-color-text-light) !important;
+        border-color: var(--alloy-alias-color-background-strong) !important;
 
         &:hover,
         &:active,
         &:focus {
-          background: var(--alloy-alias-color-text-default) !important;
-          background-color: var(--alloy-alias-color-text-default) !important;
-          color: var(--alloy-alias-color-background-default) !important;
-          border-color: var(--alloy-alias-color-text-default) !important;
+          background: var(--alloy-alias-color-background-strong) !important;
+          background-color: var(--alloy-alias-color-background-strong) !important;
+          color: var(--alloy-alias-color-text-light) !important;
+          border-color: var(--alloy-alias-color-background-strong) !important;
         }
       }
     }
@@ -247,20 +282,19 @@
 
   // DevExtreme TreeList customization
   .dx-treelist {
-    background: var(--alloy-alias-color-background-default);
+    background: var(--Background-light, #fff);
     border: none;
     height: 100%;
     display: flex;
     flex-direction: column;
 
     .dx-treelist-headers {
-      background:  var(--alloy-comp-color-table-background-subtle);
-  
+      background: var(--alloy-comp-color-table-background-subtle);
+
       .dx-header-row {
-        background:  var(--alloy-alias-color-background-light);
+        background: var(--alloy-alias-color-background-light);
         height: 35px;
 
-        // Second and third header rows (month names, day numbers) - white background
         &:nth-child(2),
         &:nth-child(3) {
           background: var(--alloy-alias-color-background-light) !important;
@@ -269,11 +303,10 @@
             background: var(--alloy-alias-color-background-light) !important;
 
             &.today-column {
-              background: var(--alloy-alias-color-text-default) !important;
-              color: var(--alloy-alias-color-background-default);
+              background: var(--alloy-alias-color-background-strong) !important;
+              color: var(--alloy-alias-color-text-light);
             }
 
-            // Empty white cell for recipient column position
             &:first-child {
               background: var(--alloy-alias-color-background-light) !important;
             }
@@ -290,22 +323,19 @@
           min-width: 35px;
 
           &.today-column {
-            background: var(--alloy-alias-color-text-default);
-            color:  var(--alloy-alias-color-background-default);
+            background: var(--alloy-alias-color-background-strong);
+            color: var(--alloy-alias-color-text-light);
           }
         }
 
-        // Top-level headers (April 2026, Q2 2026, month names)
         &:first-child td {
           font-size: 0.8125rem;
           font-weight: 600;
           color: var(--alloy-alias-color-text-default);
-          background:  var(--alloy-comp-color-table-background-subtle);
+          background: var(--alloy-comp-color-table-background-subtle);
           padding: 0.25rem;
           height: 35px;
 
-          // Recipient column header (rowspan) - first row colored, rest white
-          // Use fixed 35px (one row height) so it works for 2-row (week/month) and 3-row (quarter) headers
           &:first-child {
             background: linear-gradient(
               to bottom,
@@ -318,7 +348,6 @@
             padding-top: 0.5rem;
             position: relative;
 
-            // Horizontal divider after first row
             &::after {
               content: '';
               position: absolute;
@@ -357,7 +386,6 @@
             background: var(--alloy-alias-color-background-default);
           }
 
-          // Body/Small - Bold typography for column cells
           &.dx-treelist-column-no-border.dx-cell-focus-disabled,
           &.dx-cell-focus-disabled {
             font-family: 'Lato', sans-serif !important;
@@ -370,20 +398,19 @@
           }
         }
 
-        // Highlight recipient (parent) rows
         &.recipient-row-highlight {
-          background: var(--alloy-comp-color-table-background-light) !important;
+          background: var(--alloy-alias-color-background-default) !important;
 
           td {
-            background: var(--alloy-comp-color-table-background-light) !important;
+            background: var(--alloy-alias-color-background-default) !important;
             font-weight: 600;
           }
 
           &:hover {
-            background: var(--alloy-comp-color-table-background-light) !important;
+            background: var(--alloy-alias-color-background-default) !important;
 
             td {
-              background: var(--alloy-comp-color-table-background-light) !important;
+              background: var(--alloy-alias-color-background-default) !important;
             }
           }
         }
@@ -395,7 +422,6 @@
       overflow-y: auto;
     }
 
-    // Scrollbar styling
     .dx-scrollable-scrollbar {
       .dx-scrollable-scroll {
         background: var(--alloy-alias-color-border-subtle);
@@ -421,7 +447,6 @@
       }
     }
 
-    // Custom scrollbar for webkit browsers
     .dx-scrollable-container::-webkit-scrollbar {
       width: 10px;
       height: 10px;
@@ -472,7 +497,7 @@
     }
 
     .report-badge {
-      background:  var(--alloy-comp-color-table-background-subtle);
+      background: var(--alloy-comp-color-table-background-subtle);
       color: var(--alloy-alias-color-text-default);
       border-radius: 12px;
       padding: 0.125rem 0.5rem;
@@ -502,6 +527,11 @@
     background: var(--alloy-alias-color-background-default);
     color: var(--alloy-alias-color-text-default);
     border: 1px solid var(--alloy-alias-color-border-subtle);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--alloy-alias-color-background-subtle);
+    }
 
     &.recipient-indicator {
       background: var(--alloy-alias-color-background-default);
@@ -557,7 +587,6 @@
     padding-left: 0.5rem !important;
   }
 
-  // Indent child rows
   .dx-treelist .dx-treelist-cell-expandable {
     padding-left: 0.5rem !important;
   }

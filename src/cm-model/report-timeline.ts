@@ -1,22 +1,12 @@
 export interface SchedReportApi {
   OID: string;
   ProcessingStarted: string;
-  Recipient: {
-    OID: string;
-    Name: string;
-  };
+  Recipient: { OID: string; Name: string };
   RecurrencePatternOID: string;
   ReportName: string;
   ReportType: string;
   ScheduledStart: string;
-  UserReportName?: string;
-}
-
-export interface ReportItem {
-  recipientId: number;
-  recipientName: string;
-  reportName: string;
-  date: Date;
+  UserReportName: string;
 }
 
 export interface TimelineRow {
@@ -24,17 +14,39 @@ export interface TimelineRow {
   recipientName: string;
   reportName?: string;
   reportCount?: number;
-  isRecipient: boolean;
   parentId?: number;
-  [key: string]: unknown;
+  isRecipient: boolean;
+  [key: string]: number | string | boolean | null | undefined;
+}
+
+export interface ReportItem {
+  recipientId: number;
+  recipientName: string;
+  reportName: string;
+  userReportName: string;
+  date: Date;
+  scheduledStart: Date;
+  processingStarted: Date | null;
+  reportType: string;
+  recurrencePatternOID: string;
+}
+
+export interface SidebarReportDetail {
+  reportName: string;
+  userReportName: string;
+  recipientName: string;
+  scheduledStart: Date;
+  processingStarted: Date | null;
+  reportType: string;
+  recurrencePatternOID: string;
 }
 
 export interface TimelineColumn {
   dataField: string;
   caption: string;
-  width?: number;
   minWidth?: number;
-  alignment?: string;
+  width?: number;
+  alignment: string;
   cssClass?: string;
   monthName?: string;
   weekStartDate?: Date;
