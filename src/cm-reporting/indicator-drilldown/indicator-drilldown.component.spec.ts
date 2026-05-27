@@ -4089,7 +4089,23 @@ describe('IndicatorDrilldownComponent', () => {
       (component as any).handleEpisodeSelection(cmFunction, patientOID, encounterOID);
       tick();
 
-      expect((component as any).enrichEpisodesForIndicator).toHaveBeenCalledWith(mockEpisodes);
+      expect((component as any).enrichEpisodesForIndicator).toHaveBeenCalledWith(mockEpisodes, 'EpisodeLFN');
+    }));
+
+    it('should enrich episodes with SubLFN1 for concurrent review functions', fakeAsync(() => {
+      cmFunction = { FunctionCode: MidasFunctions.URE };
+      const mockEpisodes: EpisodeLUResults = {
+        FunctionCode: MidasFunctions.URE,
+        PatientOID: patientOID,
+        EncounterOID: encounterOID,
+        Episodes: [{ OID: 1 }, { OID: 2 }],
+      };
+      coreServiceMock.getEpisodes.and.returnValue(of(mockEpisodes));
+
+      (component as any).handleEpisodeSelection(cmFunction, patientOID, encounterOID);
+      tick();
+
+      expect((component as any).enrichEpisodesForIndicator).toHaveBeenCalledWith(mockEpisodes, 'SubLFN1');
     }));
 
     it('should show episode selection modal when episodes exist', fakeAsync(() => {
@@ -4606,6 +4622,36 @@ describe('IndicatorDrilldownComponent', () => {
       const result = (component as any).enrichEpisodesForIndicator(episodeResult);
 
       expect(result).toBe(episodeResult); // Should return same reference if no filtering needed
+    });
+
+    it('should filter episodes based on SubLFN1 when indicatorFieldKey is SubLFN1', () => {
+      component['payload'] = {
+        Encounters: [
+          {
+            EncounterLFN: encounterOID,
+            Episodes: [
+              { EpisodeLFN: 99, SubLFN1: 10, SubLFN2: 0 },
+              { EpisodeLFN: 98, SubLFN1: 20, SubLFN2: 0 },
+            ],
+          },
+        ],
+      };
+
+      const episodeResult: EpisodeLUResults = {
+        FunctionCode: MidasFunctions.URE,
+        PatientOID: 456,
+        EncounterOID: encounterOID,
+        Episodes: [
+          { OID: 10 },
+          { OID: 20 },
+          { OID: 30 },
+        ],
+      };
+
+      const result = (component as any).enrichEpisodesForIndicator(episodeResult, 'SubLFN1');
+
+      expect(result.Episodes.length).toBe(2);
+      expect(result.Episodes.map((ep: any) => ep.OID)).toEqual([10, 20]);
     });
   });
 });

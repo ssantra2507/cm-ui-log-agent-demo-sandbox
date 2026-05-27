@@ -979,7 +979,6 @@ export class IndicatorDrilldownComponent
       return;
     }
 
-    // Concurrent review functions use SubLFN1 and should trust API response
     const isConcurrentReview =
       funcCodeForEpisodes === MidasFunctions.URE ||
       funcCodeForEpisodes === MidasFunctions.URI ||
@@ -1000,8 +999,7 @@ export class IndicatorDrilldownComponent
       )
       .subscribe({
         next: (response: EpisodeLUResults) => {
-          // For concurrent review, trust the API response and skip enrichment filtering
-          const enrichedResult = isConcurrentReview ? response : this.enrichEpisodesForIndicator(response);
+          const enrichedResult = this.enrichEpisodesForIndicator(response, isConcurrentReview ? 'SubLFN1' : 'EpisodeLFN');
 
           if (enrichedResult.Episodes?.length > 0) {
             // Fetch patient/encounter data for modal (matching worklist pattern)
@@ -1190,12 +1188,12 @@ export class IndicatorDrilldownComponent
     return indicatorOIDSet.size > 0 ? indicatorOIDSet : null;
   }
 
-  private enrichEpisodesForIndicator(episodeResult: EpisodeLUResults): EpisodeLUResults {
+  private enrichEpisodesForIndicator(episodeResult: EpisodeLUResults, indicatorFieldKey: 'EpisodeLFN' | 'SubLFN1' = 'EpisodeLFN'): EpisodeLUResults {
     if (!episodeResult.Episodes?.length || !episodeResult.EncounterOID) {
       return episodeResult;
     }
 
-    const indicatorOIDSet = this.getIndicatorEpisodeOIDSet(episodeResult.EncounterOID, 'EpisodeLFN');
+    const indicatorOIDSet = this.getIndicatorEpisodeOIDSet(episodeResult.EncounterOID, indicatorFieldKey);
     if (!indicatorOIDSet) {
       return episodeResult;
     }
