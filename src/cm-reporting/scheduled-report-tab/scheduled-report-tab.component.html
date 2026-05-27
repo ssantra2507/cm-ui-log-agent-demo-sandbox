@@ -1,0 +1,71 @@
+<form [formGroup]="scheduledForm" autocomplete="off">
+  <div class="row g-3">
+    <div class="col-lg-3 col-md-3 scheduled-date-range">
+      <sympl-dropdown
+        lang="en"
+        [label]="'Date range'"
+        placeholder="select range"
+        [value]="scheduledDateRange()"
+        [options]="dateRangeOptions"
+        (symplvalue)="onScheduledDateRangeChange($event.detail)"
+      >
+      </sympl-dropdown>
+    </div>
+    <div class="col-auto d-flex align-items-end include-all-reports">
+      <label class="form-check d-inline-flex align-items-center mb-0">
+        <input
+          type="checkbox"
+          class="form-check-input mt-0"
+          formControlName="includeAllReports"
+          (change)="onIncludeAllReportsChange($any($event.target).checked)"
+        />
+        <span class="form-check-label">Include all reports</span>
+      </label>
+    </div>
+  </div>
+</form>
+@if (scheduledDateRange()) {
+<div class="view-controls-header py-2">
+  <div class="report-count-badge">
+    <span class="daterangedisplay"> Scheduled reports {{'1/4/2023-4/14/2026'}} </span>
+    <span class="count">{{ reportTimeline?.getTotalReportCount() ?? 0 }} reports</span>
+    <div class="view-type-tabs" role="tablist" aria-label="View type tabs">
+      <sympl-secondary-button
+        icon="si-table"
+        text="Table"
+        size="sm"
+        [attr.data-active]="viewMode === 'table' ? 'true' : null"
+        (click)="onViewModeChange('table')"
+      >
+      </sympl-secondary-button>
+      <sympl-secondary-button
+        icon="si-calendar"
+        text="Calendar"
+        size="sm"
+        [attr.data-active]="viewMode === 'calendar' ? 'true' : null"
+        (click)="onViewModeChange('calendar')"
+      >
+      </sympl-secondary-button>
+      <sympl-secondary-button
+        icon="si-clock"
+        text="Timeline"
+        size="sm"
+        [attr.data-active]="viewMode === 'timeline' ? 'true' : null"
+        (click)="onViewModeChange('timeline')"
+      >
+      </sympl-secondary-button>
+    </div>
+  </div>
+</div>
+}
+@if (viewMode === '') {
+  <div class="scheduled-empty-state">
+    <sympl-icon name="si-calendar-clock" size="lg"></sympl-icon>
+    <p>Select a date range to view scheduled reports</p>
+  </div>
+}
+<!-- you can display the screen as per viewmode selection  -->
+@if (viewMode === 'timeline') {
+  <cm-report-timeline #reportTimeline></cm-report-timeline>
+}
+
