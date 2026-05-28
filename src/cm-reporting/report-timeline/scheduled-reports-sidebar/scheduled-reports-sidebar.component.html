@@ -5,45 +5,31 @@
         <h3 class="sidebar-title mb-0">Reports on this day</h3>
         <sympl-icon name="si-x" size="sm" (click)="closeSidebar()"></sympl-icon>
       </div>
-      <sympl-separator type="horizontal" class="mt-3"></sympl-separator>
-      <div class="sidebar-date-header mt-3">
-        <span class="sidebar-date-label">{{ getSidebarDateLabel() }}</span>
-        <span class="sidebar-report-count"
-          >{{ sidebarReports.length }} {{ sidebarReports.length === 1 ? 'report' : 'reports' }}</span
-        >
-      </div>
+    </div>
+
+    <div class="sidebar-date-section">
+      <span class="sidebar-date-label">{{ getSidebarDateLabel() }}</span>
     </div>
 
     <div class="sidebar-body">
       <div class="sidebar-report-list">
         <div class="sidebar-report-card" *ngFor="let report of sidebarReports">
-          <div class="report-card-header">
-            <div class="report-card-title">
-              <span class="report-card-name">{{ report.userReportName || report.reportName }}</span>
-              <span *ngIf="report.reportName && report.reportName !== report.userReportName" class="report-card-user-name">{{ report.reportName }}</span>
-            </div>
-            <div class="report-card-actions">
-              <sympl-icon name="si-external-link" size="sm" class="action-icon"></sympl-icon>
-              <sympl-icon name="si-trash-2" size="sm" class="action-icon delete-icon"></sympl-icon>
-            </div>
+          <div class="report-card-top">
+            <span class="report-card-name">{{ report.userReportName || report.reportName }}</span>
+            <span class="report-type-badge">{{ report.reportType }}</span>
           </div>
-          <div class="report-card-details">
-            <div class="detail-row">
-              <span class="detail-label">Compile</span>
-              <span class="detail-value">{{ report.scheduledStart | date : 'M/d/yyyy h:mm a' }}</span>
-            </div>
-            <div class="detail-row">
-              <span class="detail-label">Scheduled</span>
-              <span class="detail-value">{{ report.processingStarted | date : 'M/d/yyyy h:mm a' }}</span>
-            </div>
-            <div class="detail-row">
-              <span class="detail-label">To</span>
-              <span class="detail-value">{{ report.recipientName }}</span>
-            </div>
-            <div class="detail-row">
-              <span class="detail-label">Type</span>
-              <span class="detail-value">{{ report.reportType }}</span>
-            </div>
+          <div class="report-card-meta">
+            <span class="report-card-id">{{ report.reportName }}</span>
+            <span class="report-card-compiled">Compiled on {{ report.scheduledStart | date : 'MM/dd/yyyy hh:mm a' }}</span>
+          </div>
+          <div class="report-card-recipients">
+            <span class="recipients-label">Recipients</span>
+            <span class="recipients-names">{{ report.recipientName }}</span>
+          </div>
+          <div class="report-card-actions">
+            <sympl-tertiary-button icon="si-edit-2" text="Edit" size="sm"></sympl-tertiary-button>
+            <sympl-tertiary-button icon="si-trash-2" text="Delete" size="sm" (click)="confirmDelete(report)"></sympl-tertiary-button>
+            <sympl-tertiary-button icon="si-external-link" text="Open" size="sm"></sympl-tertiary-button>
           </div>
         </div>
       </div>

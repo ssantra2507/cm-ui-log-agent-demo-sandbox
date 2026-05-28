@@ -55,9 +55,10 @@
   }
 
   .sidebar-header {
-    padding: 1rem 1rem 0.75rem;
+    padding: 1rem 1.25rem 0.75rem;
     background-color: #fff;
     flex-shrink: 0;
+    border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
 
     .sidebar-title {
       @include typography-content('headingxs', --alloy-alias-color-text-strong);
@@ -71,19 +72,15 @@
         color: var(--alloy-alias-color-text-default);
       }
     }
+  }
 
-    .sidebar-date-header {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
+  .sidebar-date-section {
+    padding: 0.75rem 1.25rem;
+    flex-shrink: 0;
 
-      .sidebar-date-label {
-        @include typography-content('bodymd', --alloy-alias-color-text-strong);
-      }
-
-      .sidebar-report-count {
-        @include typography-content('bodysm', --alloy-alias-color-text-midtone);
-      }
+    .sidebar-date-label {
+      @include typography-content('bodymd', --alloy-alias-color-text-strong);
+      font-weight: 600;
     }
   }
 
@@ -91,103 +88,118 @@
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 0.75rem 1rem 1rem;
+    padding: 0 1.25rem 4rem;
     -webkit-overflow-scrolling: touch;
   }
 
   .sidebar-report-list {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 1rem;
   }
 
   .sidebar-report-card {
     border: 1px solid var(--alloy-alias-color-border-subtle);
-    border-radius: 6px;
-    padding: 1rem;
+    border-radius: 4px;
+    padding: 1rem 1rem;
     background-color: #fff;
     transition: box-shadow 0.15s ease;
+    overflow: hidden;
+    min-width: 0;
 
     &:hover {
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
     }
 
-    .report-card-header {
+    .report-card-top {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 0.5rem;
-      margin-bottom: 0.75rem;
+      gap: 0.75rem;
+      margin-bottom: 0.25rem;
+    }
 
-      .report-card-title {
-        display: flex;
-        flex-direction: column;
-        gap: 0.125rem;
-        flex: 1;
-        min-width: 0;
-      }
+    .report-card-name {
+      @include typography-content('bodymd', --alloy-alias-color-text-strong);
+      font-weight: 700;
+      line-height: 1.4;
+      word-break: break-word;
+      overflow-wrap: break-word;
+      flex: 1;
+      min-width: 0;
+      text-transform: uppercase;
+    }
 
-      .report-card-name {
-        @include typography-content('bodymd', --alloy-alias-color-text-strong);
-        font-weight: 600;
-        line-height: 1.4;
+    .report-type-badge {
+      flex-shrink: 0;
+      font-family: Lato, sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      font-style: normal;
+      line-height: 16px;
+      padding: 0rem 0.5rem;
+      border-radius: 80px;
+      white-space: nowrap;
+      background: var(--Alias-Background-midtone, #d9e4f1);
+      color: var(--Alias-Text-strong, #2d4460);
+    }
+
+    .report-card-meta {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.5rem;
+      flex-wrap: wrap;
+
+      .report-card-id {
+        font-family: Lato, sans-serif;
+        font-size: 10px;
+        font-weight: 400;
+        line-height: 16px;
+        color: var(--Alias-Text-subtle, #627388);
         word-break: break-word;
         overflow-wrap: break-word;
       }
 
-      .report-card-user-name {
-        @include typography-content('bodysm', --alloy-alias-color-text-default);
-        color: var(--alloy-alias-color-status-info-strong, #2563eb);
-        font-size: 0.75rem;
-        line-height: 1.3;
+      .report-card-compiled {
+        font-family: Lato, sans-serif;
+        font-size: 10px;
+        font-weight: 400;
+        line-height: 16px;
+        color: var(--Alias-Text-subtle, #627388);
         word-break: break-word;
         overflow-wrap: break-word;
-      }
-
-      .report-card-actions {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        flex-shrink: 0;
-
-        .action-icon {
-          cursor: pointer;
-          color: var(--alloy-alias-color-text-subtle);
-          transition: color 0.15s ease;
-
-          &:hover {
-            color: var(--alloy-alias-color-text-default);
-          }
-
-          &.delete-icon:hover {
-            color: var(--alloy-alias-color-status-critical-strong);
-          }
-        }
       }
     }
 
-    .report-card-details {
+    .report-card-recipients {
+      .recipients-label {
+        display: block;
+        @include typography-content('bodysm', --alloy-alias-color-text-strong);
+        font-weight: 700;
+      }
+
+      .recipients-names {
+        @include typography-content('bodysm', --alloy-alias-color-text-default);
+
+        color: #364153;
+        word-break: break-word;
+        overflow-wrap: break-word;
+        line-height: 1.5;
+      }
+    }
+
+    .report-card-actions {
       display: flex;
-      flex-direction: column;
-      gap: 0.375rem;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      flex-wrap: wrap;
 
-      .detail-row {
-        display: flex;
-        align-items: baseline;
-        gap: 0.75rem;
-
-        .detail-label {
-          @include typography-content('bodysm', --alloy-alias-color-text-midtone);
-          min-width: 5rem;
-          flex-shrink: 0;
-        }
-
-        .detail-value {
-          @include typography-content('bodysm', --alloy-alias-color-text-default);
-          word-break: break-word;
-          overflow-wrap: break-word;
-          min-width: 0;
-          flex: 1;
+      sympl-tertiary-button {
+        ::ng-deep button {
+          padding: 0.25rem 0.75rem;
+          min-height: unset;
         }
       }
     }
