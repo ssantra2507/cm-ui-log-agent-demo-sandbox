@@ -3,14 +3,14 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { ReportTimelineComponent } from 'src/cm-reporting/report-timeline/report-timeline.component';
-import { ReportSchedulerComponent } from 'src/cm-reporting/report-scheduler/report-scheduler.component';
+import { ReportCalendarComponent } from 'src/cm-reporting/report-calendar/report-calendar.component';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { ReportItem } from 'src/cm-model/report-timeline';
 
 @Component({
   selector: 'cm-scheduled-report-tab',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ReportTimelineComponent, ReportSchedulerComponent],
+  imports: [CommonModule, ReactiveFormsModule, ReportTimelineComponent, ReportCalendarComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './scheduled-report-tab.component.html',
   styleUrl: './scheduled-report-tab.component.scss',

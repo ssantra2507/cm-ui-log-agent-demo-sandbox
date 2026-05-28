@@ -14,14 +14,14 @@ export interface ScheduledReport {
 }
 
 @Component({
-  selector: 'app-report-scheduler',
+  selector: 'app-report-calendar',
   imports: [CommonModule, DxSchedulerModule, DxTemplateModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  templateUrl: './report-scheduler.component.html',
-  styleUrls: ['./report-scheduler.component.scss'],
+  templateUrl: './report-calendar.component.html',
+  styleUrls: ['./report-calendar.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ReportSchedulerComponent {
+export class ReportCalendarComponent {
   currentDate = signal(new Date());
   today = new Date();
   private schedulerElement: HTMLElement | null = null;

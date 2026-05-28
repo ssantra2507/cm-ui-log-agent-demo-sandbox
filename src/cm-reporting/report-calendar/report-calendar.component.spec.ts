@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { ReportSchedulerComponent, ScheduledReport } from './report-scheduler.component';
+import { ReportCalendarComponent, ScheduledReport } from './report-calendar.component';
 
-describe('ReportSchedulerComponent', () => {
-  let component: ReportSchedulerComponent;
-  let fixture: ComponentFixture<ReportSchedulerComponent>;
+describe('ReportCalendarComponent', () => {
+  let component: ReportCalendarComponent;
+  let fixture: ComponentFixture<ReportCalendarComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ReportSchedulerComponent],
+      imports: [ReportCalendarComponent],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(ReportSchedulerComponent);
+    fixture = TestBed.createComponent(ReportCalendarComponent);
     component = fixture.componentInstance;
   });
 
