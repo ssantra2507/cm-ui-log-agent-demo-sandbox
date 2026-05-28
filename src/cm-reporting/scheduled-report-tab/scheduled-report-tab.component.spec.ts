@@ -9,6 +9,7 @@ import { ReportTimelineComponent } from 'src/cm-reporting/report-timeline/report
 
 const mockReports: ScheduledReport[] = [
   {
+    oid: '1001',
     recipientOID: '101',
     recipientName: 'John Smith',
     reportName: 'Monthly Summary',
@@ -19,6 +20,7 @@ const mockReports: ScheduledReport[] = [
     recurrencePatternOID: '1',
   },
   {
+    oid: '1002',
     recipientOID: '102',
     recipientName: 'Alice Johnson',
     reportName: 'Weekly Stats',
@@ -29,6 +31,7 @@ const mockReports: ScheduledReport[] = [
     recurrencePatternOID: '2',
   },
   {
+    oid: '1003',
     recipientOID: '101',
     recipientName: 'John Smith',
     reportName: 'Daily Check',
