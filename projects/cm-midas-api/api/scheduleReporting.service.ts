@@ -17,6 +17,8 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 
 import { Observable }                                        from 'rxjs';
 
+import { FileFolders } from '../model/fileFolders';
+import { FileItem } from '../model/fileItem';
 import { ReporTrackDataSource } from '../model/reporTrackDataSource';
 import { ReporTrackFormula } from '../model/reporTrackFormula';
 import { ReporTrackLinks } from '../model/reporTrackLinks';
@@ -28,6 +30,7 @@ import { SchedReportsRequest } from '../model/schedReportsRequest';
 import { SmarTrackCompileIndicators } from '../model/smarTrackCompileIndicators';
 import { SmarTrackCompileInput } from '../model/smarTrackCompileInput';
 import { StdReport } from '../model/stdReport';
+import { WordFieldList } from '../model/wordFieldList';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
@@ -64,6 +67,62 @@ export class ScheduleReportingService {
         return false;
     }
 
+
+    /**
+     * 
+     * 
+     * @param Filename 
+     * @param Folder 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public fileGet(Filename?: string, Folder?: FileFolders, observe?: 'body', reportProgress?: boolean): Observable<FileItem>;
+    public fileGet(Filename?: string, Folder?: FileFolders, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FileItem>>;
+    public fileGet(Filename?: string, Folder?: FileFolders, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FileItem>>;
+    public fileGet(Filename?: string, Folder?: FileFolders, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (Filename !== undefined && Filename !== null) {
+            queryParameters = queryParameters.set('Filename', <any>Filename);
+        }
+        if (Folder !== undefined && Folder !== null) {
+            queryParameters = queryParameters.set('Folder', <any>Folder);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<FileItem>('get',`${this.basePath}/api/ScheduleReporting/FileGet`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
 
     /**
      * 
@@ -779,6 +838,57 @@ export class ScheduleReportingService {
         ];
 
         return this.httpClient.request<boolean>('get',`${this.basePath}/api/ScheduleReporting/UserDefnCheckMailID`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param ReportName 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public wordFieldsGet(ReportName?: string, observe?: 'body', reportProgress?: boolean): Observable<WordFieldList>;
+    public wordFieldsGet(ReportName?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<WordFieldList>>;
+    public wordFieldsGet(ReportName?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<WordFieldList>>;
+    public wordFieldsGet(ReportName?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (ReportName !== undefined && ReportName !== null) {
+            queryParameters = queryParameters.set('ReportName', <any>ReportName);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<WordFieldList>('get',`${this.basePath}/api/ScheduleReporting/WordFieldsGet`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
