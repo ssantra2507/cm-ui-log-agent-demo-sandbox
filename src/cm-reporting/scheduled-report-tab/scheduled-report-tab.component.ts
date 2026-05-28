@@ -47,15 +47,18 @@ export class ScheduledReportTabComponent implements OnInit {
   }
 
   onViewModeChange(mode: 'table' | 'calendar' | 'timeline'): void {
+    this.reportTimeline?.closeSidebar();
     this.viewMode = mode;
   }
 
   onScheduledDateRangeChange(value: string): void {
+    this.reportTimeline?.closeSidebar();
     this.scheduledDateRange.set(value);
     this.scheduledForm.patchValue({ dateRange: value });
   }
 
   onIncludeAllReportsChange(checked: boolean): void {
+    this.reportTimeline?.closeSidebar();
     this.includeAllReports.set(checked);
     this.scheduledForm.patchValue({ includeAllReports: checked });
   }
@@ -77,6 +80,7 @@ export class ScheduledReportTabComponent implements OnInit {
             recipientIdMap.set(recipientKey, nextId++);
           }
           return {
+            oid: r.oid,
             recipientId: recipientIdMap.get(recipientKey) || 0,
             recipientName: r.recipientName,
             reportName: r.reportName,
