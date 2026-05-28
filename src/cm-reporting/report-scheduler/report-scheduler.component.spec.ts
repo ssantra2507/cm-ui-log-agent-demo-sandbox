@@ -118,7 +118,7 @@ describe('ReportSchedulerComponent', () => {
 
   describe('PUBLIC METHODS - onAppointmentClick', () => {
     it('should cancel the event', () => {
-      const event = { cancel: false };
+      const event = { cancel: false } as any;
       component.onAppointmentClick(event);
       expect(event.cancel).toBeTrue();
     });
@@ -127,7 +127,7 @@ describe('ReportSchedulerComponent', () => {
   describe('PUBLIC METHODS - onCellClick', () => {
     it('should cancel event and return early when cell date is in the future', () => {
       const futureDate = new Date(component.today.getFullYear() + 1, 0, 1);
-      const event = { cancel: false, cellData: { startDate: futureDate } };
+      const event = { cancel: false, cellData: { startDate: futureDate } } as any;
       component.onCellClick(event);
       expect(event.cancel).toBeTrue();
       expect(component['selectedDate']).toBeNull();
@@ -139,7 +139,7 @@ describe('ReportSchedulerComponent', () => {
       component['schedulerElement'] = mockElement;
       component.currentDate.set(new Date(2020, 0, 1));
 
-      const event = { cancel: false, cellData: { startDate: pastDate } };
+      const event = { cancel: false, cellData: { startDate: pastDate } } as any;
       component.onCellClick(event);
       tick();
 
@@ -154,7 +154,7 @@ describe('ReportSchedulerComponent', () => {
       component.currentDate.set(new Date(2020, 0, 1));
       spyOn<any>(component, 'applyCellStyling').and.callThrough();
 
-      const event = { cellData: { startDate: pastDate } };
+      const event = { cellData: { startDate: pastDate } } as any;
       component.onCellClick(event);
       tick();
 
@@ -165,7 +165,7 @@ describe('ReportSchedulerComponent', () => {
   describe('PUBLIC METHODS - onContentReady', () => {
     it('should store the scheduler element', () => {
       const mockElement = document.createElement('div');
-      const event = { element: mockElement };
+      const event = { element: mockElement } as any;
       component.onContentReady(event);
       expect(component['schedulerElement']).toBe(mockElement);
     });
@@ -175,7 +175,7 @@ describe('ReportSchedulerComponent', () => {
       component.currentDate.set(new Date(2026, 4, 1));
       spyOn<any>(component, 'applyCellStyling').and.callThrough();
 
-      const event = { element: mockElement };
+      const event = { element: mockElement } as any;
       component.onContentReady(event);
       tick();
 

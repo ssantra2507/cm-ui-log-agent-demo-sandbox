@@ -1,6 +1,7 @@
 import { Component, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DxSchedulerModule, DxTemplateModule } from 'devextreme-angular';
+import { AppointmentClickEvent, CellClickEvent, ContentReadyEvent } from 'devextreme/ui/scheduler';
 
 export interface ScheduledReport {
   text: string;
@@ -48,20 +49,21 @@ export class ReportSchedulerComponent {
     this.currentDate.set(new Date(current.getFullYear(), current.getMonth() + 1, 1));
   }
 
-  onAppointmentClick(e: any): void {
+  onAppointmentClick(e: AppointmentClickEvent): void {
     e.cancel = true;
   }
 
-  onCellClick(e: any): void {
-    if (e.cellData.startDate > this.today) {
+  onCellClick(e: CellClickEvent): void {
+    const cellDate = e.cellData?.startDate;
+    if (!cellDate || cellDate > this.today) {
       e.cancel = true;
       return;
     }
-    this.selectedDate = e.cellData.startDate;
+    this.selectedDate = cellDate as Date;
     setTimeout(() => this.applyCellStyling());
   }
 
-  onContentReady(e: any): void {
+  onContentReady(e: ContentReadyEvent): void {
     this.schedulerElement = e.element;
     setTimeout(() => this.applyCellStyling());
   }
