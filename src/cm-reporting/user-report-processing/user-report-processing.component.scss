@@ -310,6 +310,36 @@ fieldset.mb-3 {
 }
 
 ::ng-deep .view-type-tabs {
+  gap: 0 !important;
+
+  sympl-secondary-button {
+    button,
+    .sympl-secondary-button,
+    .sympl-secondary-button--sm {
+      border-radius: 0 !important;
+      border-right: none !important;
+    }
+  }
+
+  sympl-secondary-button:first-child {
+    button,
+    .sympl-secondary-button,
+    .sympl-secondary-button--sm {
+      border-top-left-radius: 4px !important;
+      border-bottom-left-radius: 4px !important;
+    }
+  }
+
+  sympl-secondary-button:last-child {
+    button,
+    .sympl-secondary-button,
+    .sympl-secondary-button--sm {
+      border-top-right-radius: 4px !important;
+      border-bottom-right-radius: 4px !important;
+      border-right: 1px solid var(--alloy-alias-color-border-default, #c0c7cf) !important;
+    }
+  }
+
   sympl-secondary-button[data-active='true'] {
     &::part(button) {
       background: var(--alloy-alias-color-background-strong) !important;
@@ -325,6 +355,15 @@ fieldset.mb-3 {
       background-color: var(--alloy-alias-color-background-strong) !important;
       color: var(--alloy-alias-color-text-light) !important;
       border-color: var(--alloy-alias-color-background-strong) !important;
+
+      &:hover,
+      &:active,
+      &:focus {
+        background: var(--alloy-alias-color-background-strong) !important;
+        background-color: var(--alloy-alias-color-background-strong) !important;
+        color: var(--alloy-alias-color-text-light) !important;
+        border-color: var(--alloy-alias-color-background-strong) !important;
+      }
     }
   }
 }

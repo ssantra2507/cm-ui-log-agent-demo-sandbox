@@ -60,6 +60,7 @@ export class ReportTimelineComponent implements OnInit {
   }
 
   onViewModeChange(mode: 'week' | 'month' | 'quarter'): void {
+    this.closeSidebar();
     this.viewMode = mode;
     this.generateColumns();
     this.generateDataSource();
@@ -115,6 +116,7 @@ export class ReportTimelineComponent implements OnInit {
     this.lastClickedCellKey = cellKey;
     this.sidebarDate = targetDate;
     this.sidebarReports = matchingReports.map((r) => ({
+      oid: r.oid,
       reportName: r.reportName,
       userReportName: r.userReportName,
       recipientName: r.recipientName,
@@ -133,6 +135,12 @@ export class ReportTimelineComponent implements OnInit {
     this.sidebarDate = null;
     this.lastClickedCellKey = null;
     document.body.classList.remove('timeline-sidebar-open');
+  }
+
+  onReportDeleted(report: SidebarReportDetail): void {
+    this.reports = this.reports.filter((r) => r.oid !== report.oid);
+    this.generateColumns();
+    this.generateDataSource();
   }
 
   private getDateFromField(field: string): Date | null {
@@ -158,12 +166,14 @@ export class ReportTimelineComponent implements OnInit {
   }
 
   navigateToday(): void {
+    this.closeSidebar();
     this.currentDate = new Date();
     this.generateColumns();
     this.generateDataSource();
   }
 
   navigatePrevious(): void {
+    this.closeSidebar();
     const newDate = new Date(this.currentDate);
     if (this.viewMode === 'week') {
       newDate.setDate(newDate.getDate() - 7);
@@ -185,6 +195,7 @@ export class ReportTimelineComponent implements OnInit {
   }
 
   navigateNext(): void {
+    this.closeSidebar();
     const newDate = new Date(this.currentDate);
     if (this.viewMode === 'week') {
       newDate.setDate(newDate.getDate() + 7);
@@ -220,6 +231,7 @@ export class ReportTimelineComponent implements OnInit {
             recipientIdMap.set(recipientKey, nextId++);
           }
           return {
+            oid: r.oid,
             recipientId: recipientIdMap.get(recipientKey) || 0,
             recipientName: r.recipientName,
             reportName: r.reportName,

@@ -103,10 +103,27 @@ line-height: 20px; /* 142.857% */
     border-radius: 0 4px 4px 0 !important;
   }
 
+  sympl-secondary-button[data-active='true'] {
+    --alloy-comp-color-action-secondarycta-text-default: var(--Comp-Action-PrimaryCTA-Text-default, #fff);
+    --alloy-alias-color-graphic-default: var(--Comp-Action-PrimaryCTA-Text-default, #fff);
+  }
+
   sympl-secondary-button[data-active='true']::part(button) {
     background: var(--Comp-Action-PrimaryCTA-Background-pressed, #2D4460);
-    color: #fff;
+    color: var(--Comp-Action-PrimaryCTA-Text-default, #fff);
     border-color: var(--Alias-Border-strong, #2D4460);
+    --sympl-icon-color: #fff;
+  }
+
+  sympl-secondary-button[data-active='true']::part(icon) {
+    color: #fff;
+    fill: #fff;
+  }
+
+  sympl-secondary-button[data-active='true'] {
+    --alloy-comp-color-icon-default: #fff;
+    --sympl-icon-color: #fff;
+    color: #fff;
   }
 }
 
