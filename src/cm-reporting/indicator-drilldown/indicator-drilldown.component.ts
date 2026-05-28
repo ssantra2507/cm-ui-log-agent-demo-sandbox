@@ -221,6 +221,8 @@ export class IndicatorDrilldownComponent
     return true;
   });
 
+  hasFunctionAccess = signal<boolean>(false);
+
   totalEncounterPages = computed(() => this.drillDownResults()?.PageCountEncounters || 0);
   totalNonPatientPages = computed(() => this.drillDownResults()?.PageCountNonPatients || 0);
   activeTotal = computed(() => {
@@ -345,6 +347,7 @@ export class IndicatorDrilldownComponent
           this.ddi = storedData.ddi || null;
           this.drilldownContext = storedData.drilldownContext || null;
           this.allowedModules.set(storedData.allowedModules || '');
+          this.hasFunctionAccess.set(this.checkEntryOrInquiryAccess(storedData.allowedModules || ''));
           this.isLoadingModules.set(false);
           this.drillDownResults.set(storedData.payload);
           this.nonPatients.set(storedData.nonPatients || []);
@@ -481,6 +484,20 @@ export class IndicatorDrilldownComponent
    * @param funcCode The function code to check
    * @returns True if user has at least one type of access
    */
+  private checkEntryOrInquiryAccess(allowFunction: string): boolean {
+    if (!allowFunction?.trim()) {
+      return false;
+    }
+    const funcCode = allowFunction.split(',')[0].trim() as MidasFunctions;
+    const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+    const hasEntryAccess = midasUser?.AuthFunctions?.some(f => f?.FuncCode === funcCode) ?? false;
+    const inquiryCode = this.authenticationService.cmFunctions.getViewFromEdit(funcCode);
+    const hasInquiryAccess = inquiryCode
+      ? midasUser?.AuthFunctions?.some(f => f?.FuncCode === inquiryCode) ?? false
+      : false;
+    return hasEntryAccess || hasInquiryAccess;
+  }
+
   private userHasAnyAccessToFunction(funcCode: MidasFunctions): boolean {
     // Try standard access check first
     if (this.getFunctionCodeWithAccess(funcCode) !== null) {
@@ -1764,17 +1781,20 @@ export class IndicatorDrilldownComponent
         next: (indicatorDef) => {
           const allowFunction = indicatorDef?.DefaultFunction?.Code || '';
           this.allowedModules.set(allowFunction);
+          this.hasFunctionAccess.set(this.checkEntryOrInquiryAccess(allowFunction));
           // Don't enable buttons yet - wait for encounter data to load
           this.loadEncountersIfAvailable();
         },
         error: () => {
           this.allowedModules.set('');
+          this.hasFunctionAccess.set(false);
           this.isLoadingModules.set(false);
           this.loadEncountersIfAvailable();
         },
       });
     } else {
       this.allowedModules.set('');
+      this.hasFunctionAccess.set(false);
       this.isLoadingModules.set(false);
       this.loadEncountersIfAvailable();
     }
