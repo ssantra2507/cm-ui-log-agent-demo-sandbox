@@ -604,13 +604,14 @@ describe('IndicatorDrilldownComponent', () => {
       expect((component as any).showSecurityWarning).toHaveBeenCalledWith('Access denied');
     });
 
-    it('should fallback to inquiry when entry security check fails and user has inquiry access', () => {
+    it('should fallback to inquiry when entry security check fails and user has inquiry access (non-Focus module)', () => {
       coreServiceMock.userHasSecurityForEncounter.and.returnValues(
         of({ Message: 'Access denied' }),
         of({})
       );
       authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.CI);
       authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      authenticationServiceMock.isAFocusRule.and.returnValue(false);
       authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
         FunctionCode: MidasFunctions.CI,
         DisplayName: 'Case Management Inquiry',
@@ -627,6 +628,39 @@ describe('IndicatorDrilldownComponent', () => {
         123,
         MidasFunctions.CI
       );
+    });
+
+    it('should NOT fallback to inquiry for Focus entry module when facility security check fails', () => {
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({ Message: 'Facility access denied' }));
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.FCI);
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      authenticationServiceMock.isAFocusRule.and.returnValue('FocusPatient');
+      spyOn<any>(component, 'showSecurityWarning');
+
+      (component as any).openModule(cmFunction, moduleConfig, encounter, MidasFunctions.FPE);
+
+      expect(coreServiceMock.userHasSecurityForEncounter).toHaveBeenCalledTimes(1);
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('Facility access denied');
+    });
+
+    it('should show security warning when Focus inquiry module has no access', () => {
+      const fciFunction: CMFunction = {
+        FunctionCode: MidasFunctions.FCI,
+        DisplayName: 'Focus Patient Inquiry',
+      } as CMFunction;
+      const fciModuleConfig = {
+        FunctionCode: MidasFunctions.FCI,
+        FeatureLevel: 'ENC',
+      };
+
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({ Message: 'No access' }));
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(null);
+      authenticationServiceMock.isAFocusRule.and.returnValue('FocusPatient');
+      spyOn<any>(component, 'showSecurityWarning');
+
+      (component as any).openModule(fciFunction, fciModuleConfig, encounter, MidasFunctions.FCI);
+
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('No access');
     });
 
     it('should show security warning when both entry and inquiry security checks fail', () => {
@@ -737,6 +771,66 @@ describe('IndicatorDrilldownComponent', () => {
         null,
         {},
         0
+      );
+    });
+
+    it('should call openFocusStudy for FCI (Focus Patient Inquiry)', () => {
+      const fciFunction: CMFunction = {
+        FunctionCode: MidasFunctions.FCI,
+        DisplayName: 'Focus Patient Inquiry',
+      } as CMFunction;
+      const fciModuleConfig = {
+        FunctionCode: MidasFunctions.FCI,
+        FeatureLevel: 'ENC',
+        GlobalReference: ['MIDFOCUS'],
+      };
+      spyOn<any>(component, 'openFocusStudy');
+      (component as any).checkAndNavigate(fciFunction, fciModuleConfig, 456, 123);
+      expect((component as any).openFocusStudy).toHaveBeenCalledWith(
+        fciFunction,
+        456,
+        123,
+        MidasFunctions.FCI
+      );
+    });
+
+    it('should call openFocusStudy for FPRI (Focus Process Inquiry)', () => {
+      const fpriFunction: CMFunction = {
+        FunctionCode: MidasFunctions.FPRI,
+        DisplayName: 'Focus Process Inquiry',
+      } as CMFunction;
+      const fpriModuleConfig = {
+        FunctionCode: MidasFunctions.FPRI,
+        FeatureLevel: 'ENC',
+        GlobalReference: ['MIDFOCUS'],
+      };
+      spyOn<any>(component, 'openFocusStudy');
+      (component as any).checkAndNavigate(fpriFunction, fpriModuleConfig, 456, 123);
+      expect((component as any).openFocusStudy).toHaveBeenCalledWith(
+        fpriFunction,
+        456,
+        123,
+        MidasFunctions.FPRI
+      );
+    });
+
+    it('should call openFocusStudy for FPE (Focus Patient Entry)', () => {
+      const fpeFunction: CMFunction = {
+        FunctionCode: MidasFunctions.FPE,
+        DisplayName: 'Focus Patient Entry',
+      } as CMFunction;
+      const fpeModuleConfig = {
+        FunctionCode: MidasFunctions.FPE,
+        FeatureLevel: 'ENC',
+        GlobalReference: ['MIDFOCUS'],
+      };
+      spyOn<any>(component, 'openFocusStudy');
+      (component as any).checkAndNavigate(fpeFunction, fpeModuleConfig, 456, 123);
+      expect((component as any).openFocusStudy).toHaveBeenCalledWith(
+        fpeFunction,
+        456,
+        123,
+        MidasFunctions.FPE
       );
     });
   });
@@ -1865,6 +1959,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     beforeEach(() => {
       toastNotificationServiceMock.genericToast.calls.reset();
+      modalServiceMock.show.calls.reset();
       component.allowedModules.set('CI');
       authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
         FunctionCode: MidasFunctions.CI,
@@ -1885,6 +1980,26 @@ describe('IndicatorDrilldownComponent', () => {
         jasmine.objectContaining({ FunctionCode: MidasFunctions.CI }),
         encounter
       );
+    });
+
+    it('should show security warning when encounter has no EncounterLFN', () => {
+      const invalidEncounter = { ...encounter, EncounterLFN: null };
+      spyOn<any>(component, 'showSecurityWarning');
+      (component as any).onOpenEncounter(invalidEncounter);
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('You do not have security to open this encounter.');
+    });
+
+    it('should show security warning when encounter has no PatientLFN', () => {
+      const invalidEncounter = { ...encounter, PatientLFN: null };
+      spyOn<any>(component, 'showSecurityWarning');
+      (component as any).onOpenEncounter(invalidEncounter);
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('You do not have security to open this encounter.');
+    });
+
+    it('should show security warning when encounter is null', () => {
+      spyOn<any>(component, 'showSecurityWarning');
+      (component as any).onOpenEncounter(null);
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('You do not have security to open this encounter.');
     });
 
     it('should show warning when no module is available in cache for encounter', () => {
@@ -2249,6 +2364,7 @@ describe('IndicatorDrilldownComponent', () => {
     beforeEach(() => {
       authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.CI);
       authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('CME');
+      authenticationServiceMock.isAFocusRule.and.returnValue(false);
     });
 
     it('should return exact access when user has requested function', () => {
@@ -2323,6 +2439,90 @@ describe('IndicatorDrilldownComponent', () => {
 
       expect(result.navigationCode).toBe(MidasFunctions.CI);
       expect(result.securityCode).toBe(MidasFunctions.CI);
+    });
+
+    it('should block access when Focus type mismatch detected (FEE requested but only FCI available)', () => {
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.FCI);
+      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('FPE');
+      authenticationServiceMock.isAFocusRule.and.callFake((code: string) => {
+        if (code === MidasFunctions.FEE) return 'FocusEncounter';
+        if (code === MidasFunctions.FCI) return 'FocusPatient';
+        return false;
+      });
+
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.FCI, FuncText: 'Focus Patient Inquiry' }],
+      }));
+
+      const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.FEE);
+
+      expect(result.canOpen).toBe(false);
+      expect(result.reason).toBe('You do not have security to open this encounter.');
+      expect(result.navigationCode).toBe(MidasFunctions.FEE);
+      expect(result.securityCode).toBe(MidasFunctions.FCI);
+    });
+
+    it('should allow downgrade when Focus types match (FPE to FCI)', () => {
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.FCI);
+      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('FPE');
+      authenticationServiceMock.isAFocusRule.and.callFake((code: string) => {
+        if (code === MidasFunctions.FPE) return 'FocusPatient';
+        if (code === MidasFunctions.FCI) return 'FocusPatient';
+        return false;
+      });
+
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.FCI, FuncText: 'Focus Patient Inquiry' }],
+      }));
+
+      const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.FPE);
+
+      expect(result.canOpen).toBeUndefined();
+      expect(result.navigationCode).toBe(MidasFunctions.FCI);
+      expect(result.securityCode).toBe(MidasFunctions.FCI);
+    });
+
+    it('should allow access when both are Focus modules of same type (user has same module access)', () => {
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.FCI);
+      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('FPE');
+      authenticationServiceMock.isAFocusRule.and.callFake((code: string) => {
+        if (code === MidasFunctions.FCI) return 'FocusPatient';
+        return false;
+      });
+
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.FCI, FuncText: 'Focus Patient Inquiry' }],
+      }));
+
+      const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.FCI);
+
+      expect(result.canOpen).toBeUndefined();
+      expect(result.navigationCode).toBe(MidasFunctions.FCI);
+      expect(result.securityCode).toBe(MidasFunctions.FCI);
+    });
+
+    it('should not block when accessible code is not a Focus module', () => {
+      authenticationServiceMock.isAFocusRule.and.callFake((code: string) => {
+        if (code === MidasFunctions.FPE) return 'FocusPatient';
+        if (code === MidasFunctions.CI) return false;
+        return false;
+      });
+
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        SessionID: 'test',
+        OID: 999,
+        AuthFunctions: [{ FuncCode: MidasFunctions.CI, FuncText: 'CM Inquiry' }],
+      }));
+
+      const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.FPE);
+
+      expect(result.canOpen).toBeUndefined();
     });
   });
 

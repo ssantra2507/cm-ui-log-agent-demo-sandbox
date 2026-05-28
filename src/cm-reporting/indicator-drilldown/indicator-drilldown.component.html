@@ -113,7 +113,6 @@
             @if (hasConfiguredModules() && hasFunctionAccess()) {
             <td class="actions-cell">
               <sympl-tertiary-button
-                [disabled]="!(encounter?.EncounterLFN && encounter?.PatientLFN)"
                 text="Open"
                 size="xs"
                 icon="si-chevron-right"

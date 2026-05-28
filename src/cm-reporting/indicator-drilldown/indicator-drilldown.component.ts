@@ -595,6 +595,19 @@ export class IndicatorDrilldownComponent
     }
 
     // Standard logic for non-History indicators (or History indicator with no History access)
+    // For Focus modules, validate that original and accessible are the same Focus type
+    const originalFocusType = this.authenticationService.isAFocusRule(originalFuncCode);
+    const accessibleFocusType = this.authenticationService.isAFocusRule(accessibleFuncCode);
+
+    if (originalFocusType && accessibleFocusType && originalFocusType !== accessibleFocusType) {
+      return {
+        navigationCode: originalFuncCode,
+        securityCode: accessibleFuncCode,
+        canOpen: false,
+        reason: 'You do not have security to open this encounter.'
+      };
+    }
+
     const funcCode = accessibleFuncCode;
     const inquiryFunctionCode = this.authenticationService.cmFunctions.getViewFromEdit(funcCode);
     const entryFunctionCode = this.authenticationService.cmFunctions.getEditFromView(funcCode);
@@ -621,11 +634,13 @@ export class IndicatorDrilldownComponent
       };
     }
 
-    // If indicator requires entry but user has entry access and inquiry code exists
-    if (!hasRequestedAccess && hasEntryAccess && inquiryFunctionCode) {
+    // If user has entry access, use entry mode (don't pre-downgrade to inquiry)
+    // Facility-level restrictions will be handled in openModule's inquiry fallback
+    if (hasEntryAccess) {
+      const entryCode = entryFunctionCode ? entryFunctionCode.split(',')[0] as MidasFunctions : funcCode;
       return {
-        navigationCode: inquiryFunctionCode,
-        securityCode: entryFunctionCode.split(',')[0] as MidasFunctions,
+        navigationCode: entryCode,
+        securityCode: entryCode,
         canOpen: true
       };
     }
@@ -640,6 +655,12 @@ export class IndicatorDrilldownComponent
   }
 
   onOpenEncounter(encounter: SmarTrackCompileEncounterItem): void {
+    // Validate encounter data
+    if (!encounter?.EncounterLFN || !encounter?.PatientLFN) {
+      this.showSecurityWarning('You do not have security to open this encounter.');
+      return;
+    }
+
     // Get the original function code from allowedModules (the indicator's code)
     const originalFuncCode = this.allowedModules()?.split(',')[0].trim() as MidasFunctions;
 
@@ -825,8 +846,16 @@ export class IndicatorDrilldownComponent
           }
 
           // Entry check failed - try inquiry fallback
+          // For Focus modules with entry access, don't downgrade to inquiry for facility restrictions
+          // For non-Focus modules, allow inquiry fallback regardless
+          const isEntryCode = codeForSecurity.endsWith('E');
+          const isFocusModule = this.authenticationService.isAFocusRule(codeForSecurity);
           const inquiryCode = this.authenticationService.cmFunctions.getViewFromEdit(codeForSecurity);
-          if (inquiryCode && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode as MidasFunctions, true, true)) {
+
+          // Skip inquiry fallback only for Focus modules with entry access
+          const shouldSkipInquiryFallback = isEntryCode && isFocusModule;
+
+          if (!shouldSkipInquiryFallback && inquiryCode && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode as MidasFunctions, true, true)) {
             return this.coreService.userHasSecurityForEncounter(inquiryCode, encounterOID, '0');
           }
 
@@ -877,7 +906,7 @@ export class IndicatorDrilldownComponent
     const isFocusStudy = this.authenticationService.isAFocusRule(cmFunction.FunctionCode as MidasFunctions);
     if (isFocusStudy && moduleConfig.GlobalReference?.includes('MIDFOC')) {
       const functionCode = cmFunction.FunctionCode as MidasFunctions;
-      if (functionCode === MidasFunctions.FCI || functionCode === MidasFunctions.FPRI) {
+      if (functionCode === MidasFunctions.FPRI) {
         return;
       }
       this.openFocusStudy(functionCode, patientOID, encounterOID);
