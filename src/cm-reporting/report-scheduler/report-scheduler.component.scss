@@ -2,7 +2,7 @@
 
 .report-scheduler-container {
   padding-top: 1rem;
-  height: calc(100vh - 2rem);
+  height: calc(100vh - 1rem);
   display: flex;
   flex-direction: column;
 }
@@ -24,39 +24,43 @@
 
 .btn-today,
 .btn-filters {
-  padding: 0.375rem 0.875rem;
-  border: 0.063rem solid $border-color;
+  padding: 0.5rem .75rem;;
+  border: 0.063rem solid var(--alloy-comp-color-action-secondarycta-border-default, $border-color);
   border-radius: 0.25rem;
-  background: $bg-white;
+  background: var(--alloy-comp-color-action-secondarycta-background-default, $bg-white);
   font-size: $font-size-base;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--alloy-comp-color-action-secondarycta-text-default, $table-contest-reponse-color);
 
   &:hover {
-    background: $offwhite;
+    background: var(--alloy-comp-color-action-secondarycta-background-hover, $offwhite);
   }
 }
 
 .btn-nav {
-  width: 1.875rem;
-  height: 1.875rem;
-  border: 0.063rem solid $border-color;
+  padding: 0.4rem .6rem;;
+  border: 0.063rem solid var(--alloy-comp-color-action-secondarycta-border-default, $border-color);
   border-radius: 0.25rem;
-  background: $bg-white;
+  background: var(--alloy-comp-color-action-secondarycta-background-default, $bg-white);
   font-size: 0.875rem;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
+  color: var(--alloy-comp-color-action-secondarycta-text-default, $table-contest-reponse-color);
 
   &:hover {
-    background: $offwhite;
+    background: var(--alloy-comp-color-action-secondarycta-background-hover, $offwhite);
   }
 }
 
 .month-title {
   font-size: 1.25rem;
   font-weight: 600;
-  margin-left: 0.5rem;
+  margin: 0 0 0 0.5rem;
   color: $table-contest-reponse-color;
 }
 
@@ -96,7 +100,7 @@
   }
 
   .appointment-meta {
-    font-size: 0.625rem;
+    font-size: 0.688rem;
   }
 }
 
@@ -157,7 +161,7 @@
   .dx-scheduler-date-table-cell-text {
     text-align: left !important;
     padding-left: 0.375rem !important;
-    font-size: 0.688rem !important;
+    font-size: 0.85rem !important;
   }
 
   .dx-scheduler-header-panel-cell {
@@ -193,94 +197,9 @@
     text-align: left !important;
     float: left !important;
   }
-}
 
-// Slide Panel
-.panel-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba($black-color, 0.4);
-  z-index: 1040;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.3s ease, visibility 0.3s ease;
-
-  &.open {
-    opacity: 1;
-    visibility: visible;
+  .dx-scheduler .dx-scheduler-date-table-cell.selected-date {
+    background-color: var(--alloy-comp-color-action-secondarycta-background-hover, $offwhite) !important;
   }
 }
 
-.slide-panel {
-  position: fixed;
-  top: 0;
-  right: 0;
-  width: 25rem;
-  height: 100%;
-  background: $bg-white;
-  z-index: 1050;
-  box-shadow: -0.125rem 0 0.5rem rgba($black-color, 0.15);
-  transform: translateX(100%);
-  transition: transform 0.3s ease;
-  display: flex;
-  flex-direction: column;
-
-  &.open {
-    transform: translateX(0);
-  }
-}
-
-.panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem 1.25rem;
-  border-bottom: 0.063rem solid $border-color;
-
-  h4 {
-    margin: 0;
-    font-size: 1.125rem;
-  }
-
-  .btn-close {
-    background: none;
-    border: none;
-    font-size: 1.5rem;
-    cursor: pointer;
-    color: $grey;
-    line-height: 1;
-
-    &:hover {
-      color: $table-contest-reponse-color;
-    }
-  }
-}
-
-.panel-body {
-  padding: 1.25rem;
-  overflow-y: auto;
-  flex: 1;
-}
-
-.detail-row {
-  margin-bottom: 1rem;
-
-  label {
-    display: block;
-    font-size: $font-size-base;
-    font-weight: 600;
-    text-transform: uppercase;
-    color: $grey;
-    margin-bottom: 0.25rem;
-  }
-
-  span,
-  p {
-    font-size: 0.875rem;
-    color: $table-contest-reponse-color;
-    margin: 0;
-  }
-}

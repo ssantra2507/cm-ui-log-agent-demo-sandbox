@@ -1,35 +1,34 @@
-<div class="report-scheduler-container">
-  <!-- Custom Toolbar -->
-  <div class="scheduler-toolbar">
+<section class="report-scheduler-container">
+  <nav class="scheduler-toolbar" aria-label="Scheduler navigation">
     <div class="toolbar-left">
       <button class="btn-today" (click)="goToToday()">Today</button>
-      <button class="btn-nav" (click)="navigatePrevious()">&lt;</button>
-      <button class="btn-nav" (click)="navigateNext()">&gt;</button>
-      <span class="month-title">{{ currentMonthYear() }}</span>
+      <button class="btn-nav" aria-label="Previous month" (click)="navigatePrevious()">&lt;</button>
+      <button class="btn-nav" aria-label="Next month" (click)="navigateNext()">&gt;</button>
+      <h2 class="month-title">{{ currentMonthYear() }}</h2>
     </div>
     <div class="toolbar-right">
-      <button class="btn-filters">Filters</button>
+      <button class="btn-filters"><sympl-icon name="si-filter" size="xs"></sympl-icon> Filters</button>
     </div>
-  </div>
+  </nav>
 
-  <!-- Scheduler -->
   <dx-scheduler
-    [dataSource]="pastAppointments"
+    [dataSource]="appointments"
     [currentDate]="currentDate()"
     [views]="['month']"
     currentView="month"
     height="100%"
     [maxAppointmentsPerCell]="maxAppointmentsPerCell"
     [showAllDayPanel]="false"
-    [editing]="false"
+    [editing]="{ allowAdding: false, allowDeleting: false, allowUpdating: false, allowResizing: false, allowDragging: false }"
     (onAppointmentClick)="onAppointmentClick($event)"
     (onCellClick)="onCellClick($event)"
     (onContentReady)="onContentReady($event)"
-    appointmentTemplate="appointmentTpl">
+    appointmentTemplate="appointmentTpl"
+    appointmentCollectorTemplate="collectorTpl">
     <div *dxTemplate="let appointment of 'appointmentTpl'">
-      <div class="custom-appointment">
-        <div class="appointment-title">{{ appointment.appointmentData.text }}</div>
-        <div class="appointment-meta">
+      <article class="custom-appointment">
+        <header class="appointment-title">{{ appointment.appointmentData.text }}</header>
+        <footer class="appointment-meta">
           <span>{{ appointment.appointmentData.scheduledTime }}</span>
           <span class="separator">&nbsp;&nbsp;</span>
           @if (appointment.appointmentData.recipients === 1) {
@@ -37,49 +36,17 @@
           } @else {
             <span>{{ appointment.appointmentData.recipients }} Recipients</span>
           }
-        </div>
-      </div>
+        </footer>
+      </article>
+    </div>
+    <div *dxTemplate="let data of 'collectorTpl'">
+      <span class="collector-text">
+        @if (data.appointmentCount === 1) {
+          1 more report
+        } @else {
+          {{ data.appointmentCount }} more reports
+        }
+      </span>
     </div>
   </dx-scheduler>
-</div>
-
-<!-- Slide Panel -->
-<div class="panel-overlay" [class.open]="panelOpen()" (click)="closePanel()"></div>
-<div class="slide-panel" [class.open]="panelOpen()">
-  @if (selectedReport(); as report) {
-    <div class="panel-header">
-      <h4>Report Details</h4>
-      <button class="btn-close" (click)="closePanel()">&times;</button>
-    </div>
-    <div class="panel-body">
-      <div class="detail-row">
-        <label>Report Name</label>
-        <span>{{ report.text }}</span>
-      </div>
-      <div class="detail-row">
-        <label>Report Type</label>
-        <span>{{ report.reportType }}</span>
-      </div>
-      <div class="detail-row">
-        <label>Recurrence</label>
-        <span>{{ report.recurrence }}</span>
-      </div>
-      <div class="detail-row">
-        <label>Scheduled Time</label>
-        <span>{{ report.startDate | date:'medium' }} - {{ report.endDate | date:'shortTime' }}</span>
-      </div>
-      <div class="detail-row">
-        <label>Recipients</label>
-        @if (report.recipients === 1) {
-          <span>{{ report.recipientName }}</span>
-        } @else {
-          <span>{{ report.recipients }} Recipients</span>
-        }
-      </div>
-      <div class="detail-row">
-        <label>Description</label>
-        <p>{{ report.description }}</p>
-      </div>
-    </div>
-  }
-</div>
+</section>
