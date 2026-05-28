@@ -65,6 +65,9 @@
   </div>
 }
 <!-- you can display the screen as per viewmode selection  -->
+@if (viewMode === 'calendar') {
+  <app-report-calendar></app-report-calendar>
+}
 @if (viewMode === 'timeline') {
   <cm-report-timeline #reportTimeline></cm-report-timeline>
 }
