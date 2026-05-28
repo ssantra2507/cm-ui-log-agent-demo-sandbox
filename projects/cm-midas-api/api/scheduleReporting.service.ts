@@ -18,6 +18,7 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 import { Observable }                                        from 'rxjs';
 
 import { ReporTrackDataSource } from '../model/reporTrackDataSource';
+import { ReporTrackFormula } from '../model/reporTrackFormula';
 import { ReporTrackLinks } from '../model/reporTrackLinks';
 import { ReporTrackReport } from '../model/reporTrackReport';
 import { ReportRecurrenceSet } from '../model/reportRecurrenceSet';
@@ -279,6 +280,62 @@ export class ScheduleReportingService {
         ];
 
         return this.httpClient.request<ReporTrackDataSource>('get',`${this.basePath}/api/ScheduleReporting/ReporTrackDataSourceGet`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param OID 
+     * @param InquiryMode 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public reporTrackFormulaGet(OID?: number, InquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<ReporTrackFormula>;
+    public reporTrackFormulaGet(OID?: number, InquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<ReporTrackFormula>>;
+    public reporTrackFormulaGet(OID?: number, InquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<ReporTrackFormula>>;
+    public reporTrackFormulaGet(OID?: number, InquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (OID !== undefined && OID !== null) {
+            queryParameters = queryParameters.set('OID', <any>OID);
+        }
+        if (InquiryMode !== undefined && InquiryMode !== null) {
+            queryParameters = queryParameters.set('InquiryMode', <any>InquiryMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<ReporTrackFormula>('get',`${this.basePath}/api/ScheduleReporting/ReporTrackFormulaGet`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
