@@ -309,6 +309,7 @@ export * from './reporTrackDocumentListQuery';
 export * from './reporTrackGroupItem';
 export * from './reporTrackGroupItemList';
 export * from './reporTrackLinkInfo';
+export * from './reporTrackLinks';
 export * from './reporTrackReport';
 export * from './reporTrackReportItem';
 export * from './reporTrackReportParameter';
