@@ -166,13 +166,10 @@
     }
 
     .report-card-recipients {
-      // margin-bottom: 0.5rem;
-
       .recipients-label {
         display: block;
         @include typography-content('bodysm', --alloy-alias-color-text-strong);
         font-weight: 700;
-        // margin-bottom: 0.25rem;
       }
 
       .recipients-names {
@@ -190,6 +187,7 @@
       align-items: center;
       justify-content: flex-end;
       gap: 0.5rem;
+      flex-wrap: wrap;
 
       sympl-tertiary-button {
         ::ng-deep button {
