@@ -130,7 +130,7 @@ export class IndicatorDrilldownComponent
   // Known web-supported HCM functions
   private readonly webSupportedFunctions = [
     MidasFunctions.URSH, // Support Service History
-    MidasFunctions.URH,  // Concurrent Review History
+    MidasFunctions.URH, // Concurrent Review History
   ];
 
   getTruncateLimit(header: string): number {
@@ -200,13 +200,13 @@ export class IndicatorDrilldownComponent
 
     if (isHistoryIndicator) {
       const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
-      const hasHistoryAccess = midasUser?.AuthFunctions?.some(f => f?.FuncCode === functionCode) ?? false;
+      const hasHistoryAccess = midasUser?.AuthFunctions?.some((f) => f?.FuncCode === functionCode) ?? false;
       // If user has History access, check for combined access (disable button)
       if (hasHistoryAccess) {
         const entryCode = functionCode === MidasFunctions.URSH ? MidasFunctions.URSE : MidasFunctions.URE;
         const inquiryCode = functionCode === MidasFunctions.URSH ? MidasFunctions.URSI : MidasFunctions.URI;
-        const hasEntryAccess = midasUser?.AuthFunctions?.some(f => f?.FuncCode === entryCode) ?? false;
-        const hasInquiryAccess = midasUser?.AuthFunctions?.some(f => f?.FuncCode === inquiryCode) ?? false;
+        const hasEntryAccess = midasUser?.AuthFunctions?.some((f) => f?.FuncCode === entryCode) ?? false;
+        const hasInquiryAccess = midasUser?.AuthFunctions?.some((f) => f?.FuncCode === inquiryCode) ?? false;
         // Disable if user has History + (Entry or Inquiry) = All Access
         if (hasEntryAccess || hasInquiryAccess) {
           return false;
@@ -418,7 +418,6 @@ export class IndicatorDrilldownComponent
     return String(nonPatient[fieldKey] || '—');
   }
 
-
   /**
    * Gets module configuration for a function code, with fallback to entry code lookup
    * @param functionCode The function code to get config for
@@ -446,8 +445,7 @@ export class IndicatorDrilldownComponent
    * @returns True if module is web-supported, false if desktop-only
    */
   private isModuleWebSupported(funcCode: MidasFunctions): boolean {
-    return this.webSupportedFunctions.includes(funcCode) ||
-           this.authenticationService.isFunctionSupported(funcCode);
+    return this.webSupportedFunctions.includes(funcCode) || this.authenticationService.isFunctionSupported(funcCode);
   }
 
   /**
@@ -463,7 +461,10 @@ export class IndicatorDrilldownComponent
     }
 
     const viewFunc = this.authenticationService.cmFunctions.getViewFromEdit(funcCode);
-    if (viewFunc && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(viewFunc as MidasFunctions, true, true)) {
+    if (
+      viewFunc &&
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(viewFunc as MidasFunctions, true, true)
+    ) {
       return viewFunc as MidasFunctions;
     }
 
@@ -490,10 +491,19 @@ export class IndicatorDrilldownComponent
     }
     const funcCode = allowFunction.split(',')[0].trim() as MidasFunctions;
     const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
-    const hasEntryAccess = midasUser?.AuthFunctions?.some(f => f?.FuncCode === funcCode) ?? false;
-    const inquiryCode = this.authenticationService.cmFunctions.getViewFromEdit(funcCode);
+
+    // If funcCode ends with 'I', it's an inquiry code - derive the entry code from it
+    const entryCode = funcCode.endsWith('I')
+      ? (this.authenticationService.cmFunctions.getEditFromView(funcCode)?.split(',')[0]?.trim() as MidasFunctions)
+      : funcCode;
+
+    const hasEntryAccess = entryCode
+      ? midasUser?.AuthFunctions?.some((f) => f?.FuncCode === entryCode) ?? false
+      : false;
+
+    const inquiryCode = entryCode ? this.authenticationService.cmFunctions.getViewFromEdit(entryCode) : funcCode;
     const hasInquiryAccess = inquiryCode
-      ? midasUser?.AuthFunctions?.some(f => f?.FuncCode === inquiryCode) ?? false
+      ? midasUser?.AuthFunctions?.some((f) => f?.FuncCode === inquiryCode) ?? false
       : false;
     return hasEntryAccess || hasInquiryAccess;
   }
@@ -538,7 +548,7 @@ export class IndicatorDrilldownComponent
     navigationCode: MidasFunctions;
     securityCode: MidasFunctions;
     canOpen: boolean;
-    reason?: string
+    reason?: string;
   } {
     const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
 
@@ -546,7 +556,7 @@ export class IndicatorDrilldownComponent
     const isHistoryIndicator = originalFuncCode === MidasFunctions.URSH || originalFuncCode === MidasFunctions.URH;
 
     if (isHistoryIndicator) {
-      const hasHistoryAccess = midasUser?.AuthFunctions?.some(f => f?.FuncCode === originalFuncCode) ?? false;
+      const hasHistoryAccess = midasUser?.AuthFunctions?.some((f) => f?.FuncCode === originalFuncCode) ?? false;
 
       // If user has History access, check if button should be disabled
       if (hasHistoryAccess) {
@@ -554,10 +564,10 @@ export class IndicatorDrilldownComponent
         const historyEntryCode = this.authenticationService.cmFunctions.getEditFromView(originalFuncCode);
 
         const hasHistoryInquiry = historyInquiryCode
-          ? midasUser?.AuthFunctions?.some(f => f?.FuncCode === historyInquiryCode) ?? false
+          ? midasUser?.AuthFunctions?.some((f) => f?.FuncCode === historyInquiryCode) ?? false
           : false;
         const hasHistoryEntry = historyEntryCode
-          ? midasUser?.AuthFunctions?.some(f => f?.FuncCode === historyEntryCode.split(',')[0]) ?? false
+          ? midasUser?.AuthFunctions?.some((f) => f?.FuncCode === historyEntryCode.split(',')[0]) ?? false
           : false;
 
         // Disable if user has All Access (History + Entry or Inquiry)
@@ -566,7 +576,7 @@ export class IndicatorDrilldownComponent
             navigationCode: originalFuncCode,
             securityCode: originalFuncCode,
             canOpen: false,
-            reason: 'History indicators cannot be opened when user has all access levels'
+            reason: 'History indicators cannot be opened when user has all access levels',
           };
         }
 
@@ -575,7 +585,7 @@ export class IndicatorDrilldownComponent
           navigationCode: originalFuncCode,
           securityCode: originalFuncCode,
           canOpen: false,
-          reason: 'History indicators cannot be opened with History-only access'
+          reason: 'History indicators cannot be opened with History-only access',
         };
       }
 
@@ -588,12 +598,12 @@ export class IndicatorDrilldownComponent
     const inquiryFunctionCode = this.authenticationService.cmFunctions.getViewFromEdit(funcCode);
     const entryFunctionCode = this.authenticationService.cmFunctions.getEditFromView(funcCode);
 
-    const hasRequestedAccess = midasUser?.AuthFunctions?.some(f => f?.FuncCode === funcCode) ?? false;
+    const hasRequestedAccess = midasUser?.AuthFunctions?.some((f) => f?.FuncCode === funcCode) ?? false;
     const hasInquiryAccess = inquiryFunctionCode
-      ? midasUser?.AuthFunctions?.some(f => f?.FuncCode === inquiryFunctionCode) ?? false
+      ? midasUser?.AuthFunctions?.some((f) => f?.FuncCode === inquiryFunctionCode) ?? false
       : false;
     const hasEntryAccess = entryFunctionCode
-      ? midasUser?.AuthFunctions?.some(f => f?.FuncCode === entryFunctionCode.split(',')[0]) ?? false
+      ? midasUser?.AuthFunctions?.some((f) => f?.FuncCode === entryFunctionCode.split(',')[0]) ?? false
       : false;
 
     // If user has the exact access requested, use it
@@ -606,7 +616,7 @@ export class IndicatorDrilldownComponent
       return {
         navigationCode: funcCode,
         securityCode: entryFunctionCode.split(',')[0] as MidasFunctions,
-        canOpen: true
+        canOpen: true,
       };
     }
 
@@ -615,7 +625,7 @@ export class IndicatorDrilldownComponent
       return {
         navigationCode: inquiryFunctionCode,
         securityCode: entryFunctionCode.split(',')[0] as MidasFunctions,
-        canOpen: true
+        canOpen: true,
       };
     }
 
@@ -678,7 +688,10 @@ export class IndicatorDrilldownComponent
 
     // Check if user needs downgrade to inquiry or access adjustment
     // Pass both original indicator function code and what user has access to
-    const { navigationCode, securityCode, canOpen, reason } = this.checkFunctionAccessAndDowngrade(originalFuncCode, accessibleFuncCode);
+    const { navigationCode, securityCode, canOpen, reason } = this.checkFunctionAccessAndDowngrade(
+      originalFuncCode,
+      accessibleFuncCode
+    );
 
     // Check if opening is allowed (History indicator access matrix logic)
     if (!canOpen) {
@@ -758,7 +771,10 @@ export class IndicatorDrilldownComponent
         config = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(entryCodeSplit);
       }
     }
-    const { navigationCode, canOpen, reason } = this.checkFunctionAccessAndDowngrade(originalFuncCode, accessibleFuncCode);
+    const { navigationCode, canOpen, reason } = this.checkFunctionAccessAndDowngrade(
+      originalFuncCode,
+      accessibleFuncCode
+    );
     if (!canOpen) {
       this.showSecurityWarning(reason || 'You do not have the required access to open this indicator.');
       return;
@@ -776,7 +792,11 @@ export class IndicatorDrilldownComponent
     this.openNonPatientModule(func, config, nonPatient);
   }
 
-  private openNonPatientModule(cmFunction: CMFunction, moduleConfig: CMModuleFunction, nonPatient: SmarTrackCompileNonPatient): void {
+  private openNonPatientModule(
+    cmFunction: CMFunction,
+    moduleConfig: CMModuleFunction,
+    nonPatient: SmarTrackCompileNonPatient
+  ): void {
     const episodeOID = nonPatient.ModuleLFN || 0;
     const nonPatientName = nonPatient.Name || '';
 
@@ -786,7 +806,12 @@ export class IndicatorDrilldownComponent
     this.checkAndNavigateNonPatient(cmFunction, moduleConfig, episodeOID, nonPatientName);
   }
 
-  private checkAndNavigateNonPatient(cmFunction: CMFunction, moduleConfig: CMModuleFunction, episodeOID: number, nonPatientName: string): void {
+  private checkAndNavigateNonPatient(
+    cmFunction: CMFunction,
+    moduleConfig: CMModuleFunction,
+    episodeOID: number,
+    nonPatientName: string
+  ): void {
     if (!moduleConfig) {
       this.toastService.genericToast('Module not supported', '', 'warning');
       return;
@@ -796,7 +821,12 @@ export class IndicatorDrilldownComponent
     this.navigateToModule(cmFunction, 0, 0, episodeOID, nonPatientName);
   }
 
-  private openModule(cmFunction: CMFunction, moduleConfig: CMModuleFunction, encounter: SmarTrackCompileEncounterItem, securityCode?: MidasFunctions): void {
+  private openModule(
+    cmFunction: CMFunction,
+    moduleConfig: CMModuleFunction,
+    encounter: SmarTrackCompileEncounterItem,
+    securityCode?: MidasFunctions
+  ): void {
     const encounterOID = encounter.EncounterLFN;
     const patientOID = encounter.PatientLFN;
 
@@ -815,7 +845,10 @@ export class IndicatorDrilldownComponent
 
           // Entry check failed - try inquiry fallback
           const inquiryCode = this.authenticationService.cmFunctions.getViewFromEdit(codeForSecurity);
-          if (inquiryCode && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode as MidasFunctions, true, true)) {
+          if (
+            inquiryCode &&
+            this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode as MidasFunctions, true, true)
+          ) {
             return this.coreService.userHasSecurityForEncounter(inquiryCode, encounterOID, '0');
           }
 
@@ -829,9 +862,12 @@ export class IndicatorDrilldownComponent
           if (inquiryResponse.Message) {
             this.showSecurityWarning(inquiryResponse.Message);
           } else {
-            const inquiryCode = this.authenticationService.cmFunctions.getViewFromEdit(codeForSecurity) as MidasFunctions;
-            const inquiryFunc = this.authenticationService.cmFunctions.getFavoriteListDataForItem(inquiryCode)
-              || { FunctionCode: inquiryCode } as CMFunction;
+            const inquiryCode = this.authenticationService.cmFunctions.getViewFromEdit(
+              codeForSecurity
+            ) as MidasFunctions;
+            const inquiryFunc =
+              this.authenticationService.cmFunctions.getFavoriteListDataForItem(inquiryCode) ||
+              ({ FunctionCode: inquiryCode } as CMFunction);
             this.checkAndNavigate(inquiryFunc, moduleConfig, patientOID, encounterOID, inquiryCode);
           }
         },
@@ -856,7 +892,13 @@ export class IndicatorDrilldownComponent
     this.messageRef = this.modalService.show(MessageComponent, modalOptions);
   }
 
-  private checkAndNavigate(cmFunction: CMFunction, moduleConfig: CMModuleFunction, patientOID: number, encounterOID: number, wlFuncCode?: MidasFunctions): void {
+  private checkAndNavigate(
+    cmFunction: CMFunction,
+    moduleConfig: CMModuleFunction,
+    patientOID: number,
+    encounterOID: number,
+    wlFuncCode?: MidasFunctions
+  ): void {
     if (!moduleConfig) {
       this.toastService.genericToast('Module not supported', '', 'warning');
       return;
@@ -984,7 +1026,12 @@ export class IndicatorDrilldownComponent
     );
   }
 
-  private handleEpisodeSelection(cmFunction: CMFunction, patientOID: number, encounterOID: number, wlFuncCode?: MidasFunctions): void {
+  private handleEpisodeSelection(
+    cmFunction: CMFunction,
+    patientOID: number,
+    encounterOID: number,
+    wlFuncCode?: MidasFunctions
+  ): void {
     const funcCodeForEpisodes = wlFuncCode || cmFunction.FunctionCode;
     const isSupportService =
       funcCodeForEpisodes === MidasFunctions.URSE ||
@@ -1016,7 +1063,10 @@ export class IndicatorDrilldownComponent
       )
       .subscribe({
         next: (response: EpisodeLUResults) => {
-          const enrichedResult = this.enrichEpisodesForIndicator(response, isConcurrentReview ? 'SubLFN1' : 'EpisodeLFN');
+          const enrichedResult = this.enrichEpisodesForIndicator(
+            response,
+            isConcurrentReview ? 'SubLFN1' : 'EpisodeLFN'
+          );
 
           if (enrichedResult.Episodes?.length > 0) {
             // Fetch patient/encounter data for modal (matching worklist pattern)
@@ -1037,7 +1087,15 @@ export class IndicatorDrilldownComponent
                 const episodeResultWithCorrectCode = { ...enrichedResult, FunctionCode: cmFunction.FunctionCode };
 
                 // Show episode selection modal with full patient and encounter objects
-                this.showEpisodeSelectionModal(episodeResultWithCorrectCode, cmFunction, patientOID, encounterOID, '', patient, encounter);
+                this.showEpisodeSelectionModal(
+                  episodeResultWithCorrectCode,
+                  cmFunction,
+                  patientOID,
+                  encounterOID,
+                  '',
+                  patient,
+                  encounter
+                );
               },
               error: () => {
                 this.spinner.hide();
@@ -1062,41 +1120,39 @@ export class IndicatorDrilldownComponent
 
     // Fetch HCM Support Services for this encounter in inquiry mode to avoid acquiring a lock
     // The navigation will acquire its own lock when actually opening the form
-    this.subSink.sink = this.hcmService
-      .getHCMSupport(encounterOID, 0, true)
-      .subscribe({
-        next: (response: HCMSupportHCMExtendSupportScreen) => {
-          if (response?.Data?.PatientSupportServices && response.Data.PatientSupportServices.length > 0) {
-            // Filter support services based on indicator's episode list
-            const filteredSupportServices = this.enrichSupportServicesForIndicator(
-              response.Data.PatientSupportServices,
-              encounterOID
-            );
+    this.subSink.sink = this.hcmService.getHCMSupport(encounterOID, 0, true).subscribe({
+      next: (response: HCMSupportHCMExtendSupportScreen) => {
+        if (response?.Data?.PatientSupportServices && response.Data.PatientSupportServices.length > 0) {
+          // Filter support services based on indicator's episode list
+          const filteredSupportServices = this.enrichSupportServicesForIndicator(
+            response.Data.PatientSupportServices,
+            encounterOID
+          );
 
-            if (filteredSupportServices.length > 0) {
-              // Has existing support services - fetch patient/encounter for modal, then show selection
-              const payload: PatLUParams = {
-                FunctionCode: cmFunction.FunctionCode,
-                MaxToReturn: 100,
-                PatientOID: patientOID,
-                UserOID: this.authenticationService.getUser().OID,
-              };
+          if (filteredSupportServices.length > 0) {
+            // Has existing support services - fetch patient/encounter for modal, then show selection
+            const payload: PatLUParams = {
+              FunctionCode: cmFunction.FunctionCode,
+              MaxToReturn: 100,
+              PatientOID: patientOID,
+              UserOID: this.authenticationService.getUser().OID,
+            };
 
-              this.subSink.sink = this.patientService.lookUp(payload).subscribe({
-                next: (patientResponse) => {
-                  this.spinner.hide();
-                  const patient = patientResponse.Patients?.[0] ?? null;
-                  const encounter = patient?.Encounters?.find((enc) => enc.OID === encounterOID) ?? null;
-                  // Show Support Services episode selection modal with filtered episodes
-                  const modalOptions = Utilities.getModalOptions<SupportSiteEpisodeselectComponent>(
-                    {
-                      functionCode: cmFunction.FunctionCode,
-                      episoderesult: filteredSupportServices,
-                      patient,
-                      encounter,
-                    },
-                    'indicator-support-service-modal'
-                  );
+            this.subSink.sink = this.patientService.lookUp(payload).subscribe({
+              next: (patientResponse) => {
+                this.spinner.hide();
+                const patient = patientResponse.Patients?.[0] ?? null;
+                const encounter = patient?.Encounters?.find((enc) => enc.OID === encounterOID) ?? null;
+                // Show Support Services episode selection modal with filtered episodes
+                const modalOptions = Utilities.getModalOptions<SupportSiteEpisodeselectComponent>(
+                  {
+                    functionCode: cmFunction.FunctionCode,
+                    episoderesult: filteredSupportServices,
+                    patient,
+                    encounter,
+                  },
+                  'indicator-support-service-modal'
+                );
 
                 const episodeSelectRef = this.modalService.show(SupportSiteEpisodeselectComponent, modalOptions);
                 const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
@@ -1113,20 +1169,20 @@ export class IndicatorDrilldownComponent
                     }
                   }
                 });
-              }
+              },
             });
-            } else {
-              // No matching support services for this indicator - open directly to create new
-              this.spinner.hide();
-              this.navigateToModule(cmFunction, patientOID, encounterOID, 0);
-            }
           } else {
-            // No existing support services - open directly without navParams (matching worklist)
+            // No matching support services for this indicator - open directly to create new
             this.spinner.hide();
             this.navigateToModule(cmFunction, patientOID, encounterOID, 0);
           }
+        } else {
+          // No existing support services - open directly without navParams (matching worklist)
+          this.spinner.hide();
+          this.navigateToModule(cmFunction, patientOID, encounterOID, 0);
         }
-      });
+      },
+    });
   }
 
   private showEpisodeSelectionModal(
@@ -1192,7 +1248,10 @@ export class IndicatorDrilldownComponent
    * @param indicatorFieldKey The field key to extract from indicator episodes ('EpisodeLFN' or 'SubLFN1')
    * @returns Set of episode OIDs from the indicator payload
    */
-  private getIndicatorEpisodeOIDSet(encounterOID: number, indicatorFieldKey: 'EpisodeLFN' | 'SubLFN1'): Set<number> | null {
+  private getIndicatorEpisodeOIDSet(
+    encounterOID: number,
+    indicatorFieldKey: 'EpisodeLFN' | 'SubLFN1'
+  ): Set<number> | null {
     const encounter = this.payload?.Encounters?.find((enc) => enc.EncounterLFN === encounterOID);
     if (!encounter?.Episodes?.length) {
       return null;
@@ -1205,7 +1264,10 @@ export class IndicatorDrilldownComponent
     return indicatorOIDSet.size > 0 ? indicatorOIDSet : null;
   }
 
-  private enrichEpisodesForIndicator(episodeResult: EpisodeLUResults, indicatorFieldKey: 'EpisodeLFN' | 'SubLFN1' = 'EpisodeLFN'): EpisodeLUResults {
+  private enrichEpisodesForIndicator(
+    episodeResult: EpisodeLUResults,
+    indicatorFieldKey: 'EpisodeLFN' | 'SubLFN1' = 'EpisodeLFN'
+  ): EpisodeLUResults {
     if (!episodeResult.Episodes?.length || !episodeResult.EncounterOID) {
       return episodeResult;
     }
@@ -1233,7 +1295,10 @@ export class IndicatorDrilldownComponent
    * @param encounterOID The encounter OID to match against indicator data
    * @returns Filtered array of support services that match the indicator's episodes
    */
-  private enrichSupportServicesForIndicator(supportServices: HCMSupportPatientSupportServices[], encounterOID: number): HCMSupportPatientSupportServices[] {
+  private enrichSupportServicesForIndicator(
+    supportServices: HCMSupportPatientSupportServices[],
+    encounterOID: number
+  ): HCMSupportPatientSupportServices[] {
     if (!supportServices?.length || !encounterOID) {
       return supportServices || [];
     }
@@ -1342,13 +1407,9 @@ export class IndicatorDrilldownComponent
         this.subSink.sink = this.drilldownService.getDrillDownResults(ddiWithPage).subscribe({
           next: (result: SmarTrackCompileDrillDownResults) => {
             if (result?.Encounters?.length) {
-              const objIDs = this.selectedIdTypes().length > 0
-                ? { Types: this.selectedIdTypes() }
-                : undefined;
+              const objIDs = this.selectedIdTypes().length > 0 ? { Types: this.selectedIdTypes() } : undefined;
 
-              const payload = objIDs
-                ? { objDD: result, objIDs }
-                : { objDD: result };
+              const payload = objIDs ? { objDD: result, objIDs } : { objDD: result };
 
               this.subSink.sink = this.drilldownService.getEncounters(payload).subscribe({
                 next: (encounterResults) => {
@@ -1594,7 +1655,7 @@ export class IndicatorDrilldownComponent
         this.isLoadingIdTypes.set(false);
         this.spinner.hide();
         console.error('Error fetching ID types:', error);
-      }
+      },
     });
   }
 
@@ -1607,7 +1668,7 @@ export class IndicatorDrilldownComponent
       PageCount: 0,
       NumResults: idTypes.length,
       CurrentPage: 1,
-      WorkID: null
+      WorkID: null,
     };
 
     const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
@@ -1618,7 +1679,7 @@ export class IndicatorDrilldownComponent
         searchSelectors: ['Code', 'Description'],
         localDataSearch: true,
         data: lookupData,
-        ignoreList: []  // Don't use ignoreList - it makes items unchangeable
+        ignoreList: [], // Don't use ignoreList - it makes items unchangeable
       },
       'dictionary-lookup-modal',
       false
@@ -1633,8 +1694,8 @@ export class IndicatorDrilldownComponent
         const currentSelections = this.selectedIdTypes();
 
         // Populate the modal's allPageSelections Map with current selections
-        currentSelections.forEach(idType => {
-          const matchingItem = idTypes.find(t => t.OID === idType.OID);
+        currentSelections.forEach((idType) => {
+          const matchingItem = idTypes.find((t) => t.OID === idType.OID);
           if (matchingItem) {
             modalContent.allPageSelections.set(matchingItem.OID, { ...matchingItem, selected: true });
           }
@@ -1664,30 +1725,32 @@ export class IndicatorDrilldownComponent
     this.selectedIdTypes.set(selectedTypes);
 
     const objIDs: SmarTrackCompileIDTypes = {
-      Types: selectedTypes
+      Types: selectedTypes,
     };
 
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
-    this.subSink.sink = this.drilldownService.getEncounters({
-      objDD: this.payload,
-      objIDs
-    }).subscribe({
-      next: (encounterResults: SmarTrackCompileDrillDownEncounterItems) => {
-        this.encounterItems.set(encounterResults?.EncounterItems || []);
-        this.encounterLabels.set(encounterResults?.Labels || []);
-        // Update stored ID types from API response
-        if (encounterResults?.IDTypes?.Types) {
-          this.selectedIdTypes.set(encounterResults.IDTypes.Types);
-        }
-        this.spinner.hide();
-        this.currentPage.set(1); // Reset to first page
-      },
-      error: (error) => {
-        this.spinner.hide();
-        console.error('Error loading encounters with ID types:', error);
-      }
-    });
+    this.subSink.sink = this.drilldownService
+      .getEncounters({
+        objDD: this.payload,
+        objIDs,
+      })
+      .subscribe({
+        next: (encounterResults: SmarTrackCompileDrillDownEncounterItems) => {
+          this.encounterItems.set(encounterResults?.EncounterItems || []);
+          this.encounterLabels.set(encounterResults?.Labels || []);
+          // Update stored ID types from API response
+          if (encounterResults?.IDTypes?.Types) {
+            this.selectedIdTypes.set(encounterResults.IDTypes.Types);
+          }
+          this.spinner.hide();
+          this.currentPage.set(1); // Reset to first page
+        },
+        error: (error) => {
+          this.spinner.hide();
+          console.error('Error loading encounters with ID types:', error);
+        },
+      });
   }
 
   loadHelpDocument(): void {
@@ -1768,8 +1831,8 @@ export class IndicatorDrilldownComponent
     this.buildSummaryFromDdi();
     this.drillDownResults.set(this.payload);
     this.nonPatients.set(this.payload?.NonPatients || []);
-    this.showEncountersTab.set(!!(this.payload?.Encounters?.length));
-    this.showNonPatientTab.set(!!(this.payload?.NonPatients?.length));
+    this.showEncountersTab.set(!!this.payload?.Encounters?.length);
+    this.showNonPatientTab.set(!!this.payload?.NonPatients?.length);
     this.updateMyFooter({ description: this.summary().indicatorName });
     this.autoSelectTab();
 
@@ -1803,9 +1866,7 @@ export class IndicatorDrilldownComponent
   private loadEncountersIfAvailable(): void {
     if (this.payload?.Encounters?.length) {
       // Pass selected ID types if available from session storage
-      const objIDs = this.selectedIdTypes().length > 0
-        ? { Types: this.selectedIdTypes() }
-        : undefined;
+      const objIDs = this.selectedIdTypes().length > 0 ? { Types: this.selectedIdTypes() } : undefined;
       this.loadEncounters(this.payload, objIDs);
     } else {
       this.isLoadingModules.set(false);
@@ -1832,24 +1893,20 @@ export class IndicatorDrilldownComponent
         this.nonPatients.set(result?.NonPatients || []);
         if (result?.Encounters?.length) {
           // Pass selected ID types if user has chosen custom columns
-          const objIDs = this.selectedIdTypes().length > 0
-            ? { Types: this.selectedIdTypes() }
-            : undefined;
+          const objIDs = this.selectedIdTypes().length > 0 ? { Types: this.selectedIdTypes() } : undefined;
           this.loadEncounters(result, objIDs);
         } else {
-         this.spinner.hide();
+          this.spinner.hide();
         }
       },
       error: () => {
-         this.spinner.hide();
+        this.spinner.hide();
       },
     });
   }
 
   private loadEncounters(payload: SmarTrackCompileDrillDownResults, objIDs?: SmarTrackCompileIDTypes): void {
-    const apiPayload = objIDs
-      ? { objDD: payload, objIDs }
-      : { objDD: payload };
+    const apiPayload = objIDs ? { objDD: payload, objIDs } : { objDD: payload };
 
     this.subSink.sink = this.drilldownService.getEncounters(apiPayload).subscribe({
       next: (encounterResults: SmarTrackCompileDrillDownEncounterItems) => {

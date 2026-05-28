@@ -3477,6 +3477,166 @@ describe('IndicatorDrilldownComponent', () => {
       });
     });
 
+    describe('checkEntryOrInquiryAccess', () => {
+      it('should return false when allowFunction is empty', () => {
+        const result = (component as any).checkEntryOrInquiryAccess('');
+        expect(result).toBe(false);
+      });
+
+      it('should return false when allowFunction is whitespace', () => {
+        const result = (component as any).checkEntryOrInquiryAccess('   ');
+        expect(result).toBe(false);
+      });
+
+      it('should return true when user has entry access (funcCode is entry)', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          AuthFunctions: [{ FuncCode: 'CI' }],
+        }));
+        authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue('CIV');
+
+        const result = (component as any).checkEntryOrInquiryAccess('CI');
+        expect(result).toBe(true);
+      });
+
+      it('should return true when user has inquiry access only (funcCode is entry)', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          AuthFunctions: [{ FuncCode: 'CIV' }],
+        }));
+        authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue('CIV');
+
+        const result = (component as any).checkEntryOrInquiryAccess('CI');
+        expect(result).toBe(true);
+      });
+
+      it('should return false when user has neither entry nor inquiry access', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          AuthFunctions: [{ FuncCode: 'OTHER' }],
+        }));
+        authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue('CIV');
+
+        const result = (component as any).checkEntryOrInquiryAccess('CI');
+        expect(result).toBe(false);
+      });
+
+      it('should return false when MidasUser is null in session storage', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(null);
+
+        const result = (component as any).checkEntryOrInquiryAccess('CI');
+        expect(result).toBe(false);
+      });
+
+      it('should return false when AuthFunctions is empty', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          AuthFunctions: [],
+        }));
+        authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue('CIV');
+
+        const result = (component as any).checkEntryOrInquiryAccess('CI');
+        expect(result).toBe(false);
+      });
+
+      it('should use first function code when allowFunction is comma-separated', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          AuthFunctions: [{ FuncCode: 'CI' }],
+        }));
+        authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue('CIV');
+
+        const result = (component as any).checkEntryOrInquiryAccess('CI,CM');
+        expect(result).toBe(true);
+      });
+
+      it('should return false when getViewFromEdit returns null and no entry access', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          AuthFunctions: [{ FuncCode: 'OTHER' }],
+        }));
+        authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(null);
+
+        const result = (component as any).checkEntryOrInquiryAccess('CI');
+        expect(result).toBe(false);
+      });
+
+      it('should convert inquiry funcCode (ending with I) to entry code using getEditFromView', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          AuthFunctions: [{ FuncCode: 'URSE' }],
+        }));
+        authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('URSE');
+        authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue('URSI');
+
+        const result = (component as any).checkEntryOrInquiryAccess('URSI');
+        expect(result).toBe(true);
+        expect(authenticationServiceMock.cmFunctions.getEditFromView).toHaveBeenCalledWith('URSI');
+        expect(authenticationServiceMock.cmFunctions.getViewFromEdit).toHaveBeenCalledWith('URSE');
+      });
+
+      it('should return true when funcCode ends with I and user has inquiry access only', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          AuthFunctions: [{ FuncCode: 'URSI' }],
+        }));
+        authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('URSE');
+        authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue('URSI');
+
+        const result = (component as any).checkEntryOrInquiryAccess('URSI');
+        expect(result).toBe(true);
+      });
+
+      it('should return false when funcCode ends with I and user has neither entry nor inquiry access', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          AuthFunctions: [{ FuncCode: 'OTHER' }],
+        }));
+        authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('URSE');
+        authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue('URSI');
+
+        const result = (component as any).checkEntryOrInquiryAccess('URSI');
+        expect(result).toBe(false);
+      });
+
+      it('should handle inquiry funcCode when getEditFromView returns null', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          AuthFunctions: [{ FuncCode: 'URSI' }],
+        }));
+        authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue(null);
+
+        const result = (component as any).checkEntryOrInquiryAccess('URSI');
+        expect(result).toBe(false);
+      });
+
+      it('should handle inquiry funcCode with comma-separated getEditFromView result', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          AuthFunctions: [{ FuncCode: 'URSE' }],
+        }));
+        authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('URSE,URS');
+        authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue('URSI');
+
+        const result = (component as any).checkEntryOrInquiryAccess('URSI');
+        expect(result).toBe(true);
+        expect(authenticationServiceMock.cmFunctions.getViewFromEdit).toHaveBeenCalledWith('URSE');
+      });
+
+      it('should set hasFunctionAccess to true when user has access', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          AuthFunctions: [{ FuncCode: 'CI' }],
+        }));
+        authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue('CIV');
+
+        component.allowedModules.set('CI');
+        component.hasFunctionAccess.set((component as any).checkEntryOrInquiryAccess('CI'));
+
+        expect(component.hasFunctionAccess()).toBe(true);
+      });
+
+      it('should set hasFunctionAccess to false when user has no access', () => {
+        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+          AuthFunctions: [{ FuncCode: 'OTHER' }],
+        }));
+        authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue('CIV');
+
+        component.allowedModules.set('CI');
+        component.hasFunctionAccess.set((component as any).checkEntryOrInquiryAccess('CI'));
+
+        expect(component.hasFunctionAccess()).toBe(false);
+      });
+    });
+
     describe('userHasAnyAccessToFunction', () => {
       it('should return true when user has direct access', () => {
         authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
