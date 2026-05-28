@@ -36,6 +36,7 @@ export class CMFunction {
   icon?: string;
   inDevelopmentStatus?: EnvironmentType;
   columnSection?: number;
+  AlternateFunctionCodes?: MidasFunctions[];
 }
 
 export enum FeatureLevel {
@@ -1048,6 +1049,12 @@ export class CareManagementFunctions {
       inDevelopmentStatus: EnvironmentType.QA,
     },
     {
+      FunctionCode: MidasFunctions.RSPRE,
+      DisplayName: 'Scheduled Reports',
+      ClickAction: 'openDefaultRouteFunction',
+      inDevelopmentStatus: EnvironmentType.QA,
+    },
+    {
       FunctionCode: MidasFunctions.GIND,
       DisplayName: 'Indicators',
       ClickAction: 'openDefaultRouteFunction',
@@ -1399,6 +1406,7 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.GRPT,
+            AlternateFunctionCodes: [MidasFunctions.RSPRE],
           },
           {
             FunctionCode: MidasFunctions.GIND,
