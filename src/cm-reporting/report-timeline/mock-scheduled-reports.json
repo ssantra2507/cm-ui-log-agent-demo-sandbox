@@ -1,0 +1,388 @@
+{
+  "SchedReportsGet": {
+    "ReturnType": {
+      "SchedReport": [
+        {
+          "OID": "6610||35445",
+          "ProcessingStarted": "4/24/2026,3:54 PM",
+          "Recipient": { "OID": "1436", "Name": "Ramireddy,pushpalatha" },
+          "RecurrencePatternOID": "6610",
+          "ReportName": "AUDIT LOG - CM",
+          "ReportType": "M",
+          "ScheduledStart": "4/24/2026,3:54 PM",
+          "UserReportName": "AUDIT LOG - CM"
+        },
+        {
+          "OID": "6610||35446",
+          "ProcessingStarted": "5/8/2026,3:54 PM",
+          "Recipient": { "OID": "1436", "Name": "Ramireddy,pushpalatha" },
+          "RecurrencePatternOID": "6610",
+          "ReportName": "AUDIT LOG - CM",
+          "ReportType": "M",
+          "ScheduledStart": "5/8/2026,3:54 PM",
+          "UserReportName": "AUDIT LOG - CM"
+        },
+        {
+          "OID": "6612||35466",
+          "ProcessingStarted": "4/24/2026,10:45 AM",
+          "Recipient": { "OID": "193", "Name": "Haywood,Donna is in QA1110 on Q97...CM20" },
+          "RecurrencePatternOID": "6612",
+          "ReportName": "DJH_CORE_ED_LINKED",
+          "ReportType": "ReporTrack",
+          "ScheduledStart": "4/24/2026,10:45 AM",
+          "UserReportName": "DJH_CORE_ED_LINKED"
+        },
+        {
+          "OID": "6612||35467",
+          "ProcessingStarted": "5/1/2026,10:45 AM",
+          "Recipient": { "OID": "193", "Name": "Haywood,Donna is in QA1110 on Q97...CM20" },
+          "RecurrencePatternOID": "6612",
+          "ReportName": "DJH_CORE_ED_LINKED",
+          "ReportType": "ReporTrack",
+          "ScheduledStart": "5/1/2026,10:45 AM",
+          "UserReportName": "DJH_CORE_ED_LINKED"
+        },
+        {
+          "OID": "6612||35468",
+          "ProcessingStarted": "5/8/2026,10:45 AM",
+          "Recipient": { "OID": "193", "Name": "Haywood,Donna is in QA1110 on Q97...CM20" },
+          "RecurrencePatternOID": "6612",
+          "ReportName": "DJH_CORE_ED_LINKED",
+          "ReportType": "ReporTrack",
+          "ScheduledStart": "5/8/2026,10:45 AM",
+          "UserReportName": "DJH_CORE_ED_LINKED"
+        },
+        {
+          "OID": "6613||35471",
+          "ProcessingStarted": "4/24/2026,10:45 AM",
+          "Recipient": { "OID": "193", "Name": "Haywood,Donna is in QA1110 on Q97...CM20" },
+          "RecurrencePatternOID": "6613",
+          "ReportName": "TAT_AGE_OF_MONTHS_AT_ENC",
+          "ReportType": "ReporTrack",
+          "ScheduledStart": "4/24/2026,10:45 AM",
+          "UserReportName": "TAT_AGE_OF_MONTHS_AT_ENC"
+        },
+        {
+          "OID": "6613||35472",
+          "ProcessingStarted": "5/1/2026,10:45 AM",
+          "Recipient": { "OID": "193", "Name": "Haywood,Donna is in QA1110 on Q97...CM20" },
+          "RecurrencePatternOID": "6613",
+          "ReportName": "TAT_AGE_OF_MONTHS_AT_ENC",
+          "ReportType": "ReporTrack",
+          "ScheduledStart": "5/1/2026,10:45 AM",
+          "UserReportName": "TAT_AGE_OF_MONTHS_AT_ENC"
+        },
+        {
+          "OID": "6613||35473",
+          "ProcessingStarted": "5/8/2026,10:45 AM",
+          "Recipient": { "OID": "193", "Name": "Haywood,Donna is in QA1110 on Q97...CM20" },
+          "RecurrencePatternOID": "6613",
+          "ReportName": "TAT_AGE_OF_MONTHS_AT_ENC",
+          "ReportType": "ReporTrack",
+          "ScheduledStart": "5/8/2026,10:45 AM",
+          "UserReportName": "TAT_AGE_OF_MONTHS_AT_ENC"
+        },
+        {
+          "OID": "6613||35474",
+          "ProcessingStarted": "5/15/2026,10:45 AM",
+          "Recipient": { "OID": "193", "Name": "Haywood,Donna is in QA1110 on Q97...CM20" },
+          "RecurrencePatternOID": "6613",
+          "ReportName": "TAT_AGE_OF_MONTHS_AT_ENC",
+          "ReportType": "ReporTrack",
+          "ScheduledStart": "5/15/2026,10:45 AM",
+          "UserReportName": "TAT_AGE_OF_MONTHS_AT_ENC"
+        },
+        {
+          "OID": "6614||35483",
+          "ProcessingStarted": "4/18/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "4/18/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35484",
+          "ProcessingStarted": "4/19/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "4/19/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35485",
+          "ProcessingStarted": "4/20/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "4/20/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35486",
+          "ProcessingStarted": "4/21/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "4/21/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35487",
+          "ProcessingStarted": "4/22/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "4/22/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35488",
+          "ProcessingStarted": "4/23/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "4/23/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35489",
+          "ProcessingStarted": "4/24/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "4/24/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35490",
+          "ProcessingStarted": "4/25/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "4/25/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35491",
+          "ProcessingStarted": "4/26/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "4/26/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35492",
+          "ProcessingStarted": "4/27/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "4/27/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35493",
+          "ProcessingStarted": "4/28/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "4/28/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35494",
+          "ProcessingStarted": "4/29/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "4/29/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35495",
+          "ProcessingStarted": "4/30/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "4/30/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35496",
+          "ProcessingStarted": "5/1/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "5/1/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35497",
+          "ProcessingStarted": "5/2/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "5/2/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35498",
+          "ProcessingStarted": "5/3/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "5/3/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35499",
+          "ProcessingStarted": "5/4/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "5/4/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35500",
+          "ProcessingStarted": "5/5/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "5/5/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35501",
+          "ProcessingStarted": "5/6/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "5/6/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35502",
+          "ProcessingStarted": "5/7/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "5/7/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35503",
+          "ProcessingStarted": "5/8/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "5/8/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35504",
+          "ProcessingStarted": "5/9/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "5/9/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35505",
+          "ProcessingStarted": "5/10/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "5/10/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35506",
+          "ProcessingStarted": "5/11/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "5/11/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35507",
+          "ProcessingStarted": "5/12/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "5/12/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35508",
+          "ProcessingStarted": "5/13/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "5/13/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35509",
+          "ProcessingStarted": "5/14/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "5/14/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35510",
+          "ProcessingStarted": "5/15/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "5/15/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        },
+        {
+          "OID": "6614||35511",
+          "ProcessingStarted": "5/16/2026,2:13 PM",
+          "Recipient": { "OID": "1530", "Name": "Dinesh,Kumar" },
+          "RecurrencePatternOID": "6614",
+          "ReportName": "DIV_PROFILE_TYPES",
+          "ReportType": "IndProfile",
+          "ScheduledStart": "5/16/2026,2:13 PM",
+          "UserReportName": "DIV_PROFILE_TYPES"
+        }
+      ]
+    }
+  }
+}

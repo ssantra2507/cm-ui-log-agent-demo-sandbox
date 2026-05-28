@@ -160,6 +160,6 @@
     class="indicator-sidebar-area"
     [class.visible]="showScheduleSidebar && !showCrossTabSidebar && (activeTab === 'ProfileTab' || activeTab === 'GraphTab')"
   >
-    <schedule-report (closeSidebarEvent)="closeScheduleSidebar()"></schedule-report>
+    <schedule-report [scheduleType]="activeTab === 'ProfileTab' ? 'profile' : 'graph'" (closeSidebarEvent)="closeScheduleSidebar()"></schedule-report>
   </div>
 </div>

@@ -1,0 +1,163 @@
+:host ::ng-deep .scheduled-date-range sympl-dropdown::part(label),
+.scheduled-date-range .form-label {
+  color: var(--Alias-Text-strong, #2d4460);
+  font-feature-settings: 'liga' off;
+  font-family: Lato;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.include-all-reports .form-check {
+  gap: 3px;
+}
+
+.include-all-reports .form-check-label {
+  color: var(--Alias-Text-default, #292e35);
+  font-feature-settings: 'liga' off;
+  font-family: Lato;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.report-count-badge {
+  display: flex;
+  padding: 10px;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  align-self: stretch;
+  border-radius: 4px;
+background: var(--Alias-Background-default, #F2F6FA);
+}
+
+.report-count-badge .count {
+  color: var(--Alias-Text-midtone, #464749);
+  font-feature-settings: 'liga' off;
+
+  /* Body/Medium - Bold */
+  font-family: Lato;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 20px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+
+
+.report-count-badge .daterangedisplay{
+  color: var(--Alias-Text-midtone, #464749);
+font-feature-settings: 'liga' off;
+
+/* Body/Medium */
+font-family: Lato;
+font-size: 14px;
+font-style: normal;
+font-weight: 400;
+line-height: 20px; /* 142.857% */
+}
+
+.view-controls-header {
+  gap: 0;
+}
+
+.view-type-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  margin-left: auto;
+}
+
+::ng-deep .view-type-tabs {
+  sympl-secondary-button::part(button) {
+    display: flex;
+    height: var(--alloy-300, 24px);
+    padding: var(--alloy-050, 4px) var(--alloy-150, 12px);
+    justify-content: center;
+    align-items: center;
+    gap: var(--alloy-050, 4px);
+    border: 1px solid var(--Comp-Action-SecondaryCTA-Border-default, #007793);
+    border-radius: 0 !important;
+    background: var(--Comp-Action-SecondaryCTA-Background-default, #FFF);
+  }
+
+  sympl-secondary-button:first-child::part(button) {
+    border-radius: 4px 0 0 4px !important;
+  }
+
+  sympl-secondary-button:not(:first-child):not(:last-child)::part(button) {
+    border-top: 1px solid var(--Comp-Action-SecondaryCTA-Border-default, #007793);
+    border-bottom: 1px solid var(--Comp-Action-SecondaryCTA-Border-default, #007793);
+    border-left: none;
+    border-right: none;
+    border-radius: 0 !important;
+    background: var(--Comp-Action-SecondaryCTA-Background-default, #FFF);
+  }
+
+  sympl-secondary-button:last-child::part(button) {
+    border-radius: 0 4px 4px 0 !important;
+  }
+
+  sympl-secondary-button[data-active='true']::part(button) {
+    background: var(--Comp-Action-PrimaryCTA-Background-pressed, #2D4460);
+    color: #fff;
+    border-color: var(--Alias-Border-strong, #2D4460);
+  }
+}
+
+@media (max-width: 576px) {
+  .view-controls-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  .view-type-tabs {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+}
+// Scheduled reports tab - empty state
+.scheduled-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 0;
+  gap: 8px;
+  flex-shrink: 0;
+  align-self: stretch;
+  height: 418px;
+
+  p {
+    margin-top: 0.75rem;
+    color: var(--Alias-Text-subtle, #627388);
+    font-feature-settings: 'liga' off;
+    font-family: Lato;
+    font-size: 14px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 20px;
+  }
+}
+
+// Scheduled reports tab - Include all reports checkbox
+.include-all-reports .form-check {
+  gap: 3px;
+}
+
+.include-all-reports .form-check-label {
+  color: var(--Alias-Text-default, #292e35);
+  font-feature-settings: 'liga' off;
+  font-family: Lato;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 20px;
+}

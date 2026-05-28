@@ -6971,26 +6971,6 @@ describe('UserReportProcessComponent', () => {
       it('should default activeTab to User reports', () => {
         expect(component.activeTab()).toBe('User reports');
       });
-
-      it('should default scheduledDateRange to empty string', () => {
-        expect(component.scheduledDateRange()).toBe('');
-      });
-
-      it('should default includeAllReports to false', () => {
-        expect(component.includeAllReports()).toBeFalse();
-      });
-
-      it('should have dateRangeOptions with 7 options', () => {
-        expect(component.dateRangeOptions.length).toBe(7);
-      });
-
-      it('should have correct dateRangeOptions values', () => {
-        const keys = component.dateRangeOptions.map(o => o.key);
-        expect(keys).toEqual([
-          'Last 7 days', 'Last 15 days', 'Last 30 days', 'Last 90 days',
-          'Last 6 months', 'Last year', 'Custom range'
-        ]);
-      });
     });
 
     describe('onTabSelect', () => {
@@ -7039,30 +7019,21 @@ describe('UserReportProcessComponent', () => {
         component.onTabSelect('User reports');
         expect(mockOpenItemsService.setItemDescription).not.toHaveBeenCalled();
       });
-    });
 
-    describe('onScheduledDateRangeChange', () => {
-      it('should update scheduledDateRange signal', () => {
-        component.onScheduledDateRangeChange('Last 7 days');
-        expect(component.scheduledDateRange()).toBe('Last 7 days');
+      it('should set activeTab to the new tab value', () => {
+        component.onTabSelect('Scheduled reports');
+        expect(component.activeTab()).toBe('Scheduled reports');
+        component.onTabSelect('User reports');
+        expect(component.activeTab()).toBe('User reports');
       });
 
-      it('should update to Custom range', () => {
-        component.onScheduledDateRangeChange('Custom range');
-        expect(component.scheduledDateRange()).toBe('Custom range');
-      });
-    });
-
-    describe('onIncludeAllReportsChange', () => {
-      it('should set includeAllReports to true', () => {
-        component.onIncludeAllReportsChange(true);
-        expect(component.includeAllReports()).toBeTrue();
-      });
-
-      it('should set includeAllReports to false', () => {
-        component.includeAllReports.set(true);
-        component.onIncludeAllReportsChange(false);
-        expect(component.includeAllReports()).toBeFalse();
+      it('should not emit duplicate updates when same tab clicked again', () => {
+        component.onTabSelect('Scheduled reports');
+        mockOpenItemsService.setItemName.calls.reset();
+        mockOpenItemsService.setItemDescription.calls.reset();
+        component.onTabSelect('Scheduled reports');
+        expect(mockOpenItemsService.setItemName).not.toHaveBeenCalled();
+        expect(mockOpenItemsService.setItemDescription).not.toHaveBeenCalled();
       });
     });
   });

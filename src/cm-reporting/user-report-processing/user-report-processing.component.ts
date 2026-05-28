@@ -58,8 +58,8 @@ import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-p
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { extReporTrackDocument } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+import { ScheduledReportTabComponent } from 'src/cm-reporting/scheduled-report-tab/scheduled-report-tab.component';
 import { CommonModule } from '@angular/common';
-import { ReportSchedulerComponent } from '../report-scheduler/report-scheduler.component';
 
 enum ReportType {
   Tabular = 0,
@@ -171,7 +171,7 @@ const OUTPUT_OPTIONS_BY_TYPE: Record<string, string[]> = {
     FormlyBootstrapModule,
     NgxSpinnerModule,
     CmCoreModule,
-    ReportSchedulerComponent,
+    ScheduledReportTabComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './user-report-processing.component.html',
@@ -272,18 +272,6 @@ export class UserReportProcessComponent
   // Tab selection
   public activeTab = signal<string>('User reports');
 
-  // Scheduled reports tab
-  public scheduledDateRange = signal<string>('');
-  public includeAllReports = signal<boolean>(false);
-  public dateRangeOptions: ISymplDropdownOption[] = [
-    { key: 'Last 7 days', text: 'Last 7 days' },
-    { key: 'Last 15 days', text: 'Last 15 days' },
-    { key: 'Last 30 days', text: 'Last 30 days' },
-    { key: 'Last 90 days', text: 'Last 90 days' },
-    { key: 'Last 6 months', text: 'Last 6 months' },
-    { key: 'Last year', text: 'Last year' },
-    { key: 'Custom range', text: 'Custom range' },
-  ];
 
   constructor() {
     super(
@@ -309,6 +297,7 @@ export class UserReportProcessComponent
       inject(ToastNotificationService)
     );
   }
+
 
   ngOnInit() {
     this.midasUser = this.authenticationService.getUser();
@@ -340,13 +329,6 @@ export class UserReportProcessComponent
     }
   }
 
-  onScheduledDateRangeChange(value: string): void {
-    this.scheduledDateRange.set(value);
-  }
-
-  onIncludeAllReportsChange(checked: boolean): void {
-    this.includeAllReports.set(checked);
-  }
 
   initializePageTracking(parameters): boolean {
     const route = this.router.url;

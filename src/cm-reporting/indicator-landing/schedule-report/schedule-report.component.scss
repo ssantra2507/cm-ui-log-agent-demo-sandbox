@@ -6,7 +6,7 @@
   height: 100%;
   min-height: 100%;
   width: 100%;
-  background-color: var(--alloy-alias-color-background-default, #fff);
+  background-color: var(--alloy-alias-color-background-light, #fff);
   overflow: hidden;
   position: relative;
   animation: slideIn 0.3s ease;
@@ -24,7 +24,7 @@
 
   .sidebar-header {
     padding: 1.25rem 1.5rem 0 1.5rem;
-    background-color: var(--alloy-alias-color-background-default, #fff);
+    background-color: var(--alloy-alias-color-background-light, #fff);
     flex-shrink: 0;
 
     sympl-separator {
@@ -34,10 +34,6 @@
 
     .sidebar-title {
       @include typography-content('headingxs', --alloy-alias-color-text-strong);
-    }
-
-    .sidebar-subtitle {
-      @include typography-content('bodymd', --alloy-alias-color-text-default);
     }
 
     .si-x {
@@ -93,31 +89,10 @@
     }
 
     .form-group {
-      .form-control {
-        width: 100%;
-        padding: 0.5rem 0.75rem;
-        @include border(--alloy-alias-color-border-default);
-        border-radius: 0.375rem;
-        font-size: var(--alloy-alias-type-bodymd-size, 0.875rem);
-        color: var(--alloy-alias-color-text-default, #292e35);
-        height: 38px;
-        background-color: var(--alloy-alias-color-background-default, #fff);
-
-        &:focus {
-          outline: none;
-          border-color: var(--alloy-alias-color-border-focus, #3b82f6);
-          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-        }
-
-        &::placeholder {
-          color: var(--alloy-alias-color-text-subtle, #9ca3af);
-        }
-      }
-
       .help-description {
-        @include typography-content('bodysm', --alloy-alias-color-text-midtone);
+        @include typography-content('bodysm', --alloy-alias-color-text-strong);
         margin: 0;
-        line-height: 1.5;
+        line-height: 20px;
       }
 
       .help-text {
@@ -153,54 +128,6 @@
           font-size: 1.125rem;
           color: var(--alloy-alias-color-text-midtone, #6c757d);
         }
-
-        .checkbox-input {
-          width: 1rem;
-          height: 1rem;
-          cursor: pointer;
-          margin: 0;
-
-          &:disabled {
-            cursor: not-allowed;
-            opacity: 0.5;
-          }
-        }
-
-        .checkbox-label {
-          @include typography-content('bodymd', --alloy-alias-color-text-default);
-          cursor: pointer;
-        }
-      }
-
-      .search-field-wrapper {
-        position: relative;
-
-        .search-field {
-          padding-right: 2.5rem;
-        }
-
-        .search-button {
-          position: absolute;
-          right: 0.5rem;
-          top: 50%;
-          transform: translateY(-50%);
-          background: transparent;
-          border: none;
-          cursor: pointer;
-          padding: 0.25rem;
-          color: var(--alloy-alias-color-text-midtone, #6c757d);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-
-          &:hover {
-            color: var(--alloy-alias-color-text-strong, #212529);
-          }
-
-          .si-search {
-            font-size: 1rem;
-          }
-        }
       }
 
       &.recipients-section {
@@ -208,77 +135,21 @@
         border-radius: 0.375rem;
         padding: 1rem;
       }
-
-      .count-text {
-        @include typography-content('bodysm', --alloy-alias-color-text-midtone);
-      }
-
-      .recipients-list {
-        .recipient-card {
-          padding: 0.75rem;
-          @include border(--alloy-alias-color-border-subtle);
-          border-radius: 0.375rem;
-          background-color: var(--alloy-alias-color-background-secondary-subtle, #f9fafb);
-
-          .recipient-text {
-            @include typography-content('bodymd', --alloy-alias-color-text-default);
-          }
-
-          .send-email-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.25rem;
-            padding: 0.25rem 0.5rem;
-            background-color: var(--alloy-alias-color-background-success-subtle, #d1fae5);
-            color: var(--alloy-alias-color-text-success, #065f46);
-            border-radius: 0.25rem;
-            font-size: 0.75rem;
-            font-weight: 500;
-
-            .si-check {
-              font-size: 0.75rem;
-            }
-          }
-
-          .no-email-badge {
-            display: inline-flex;
-            align-items: center;
-            padding: 0.25rem 0.5rem;
-            background-color: var(--alloy-alias-color-background-danger-subtle, #fee2e2);
-            color: var(--alloy-alias-color-text-danger, #991b1b);
-            border-radius: 0.25rem;
-            font-size: 0.75rem;
-            font-weight: 600;
-          }
-
-          .delete-icon {
-            color: var(--alloy-alias-color-text-midtone, #6c757d);
-            cursor: pointer;
-            font-size: 1rem;
-            transition: color 0.15s ease;
-
-            &:hover {
-              color: var(--alloy-alias-color-text-danger, #dc3545);
-            }
-          }
-        }
-      }
     }
   }
 
   .sidebar-footer {
-    padding: 0.5rem 1.5rem;
-    border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    padding: 0 1rem 0 1rem;
     margin-top: auto;
-    background: var(--alloy-alias-color-background-default, #fff);
+    background: var(--alloy-alias-color-background-light, #fff);
     flex-shrink: 0;
-    padding-bottom: 3.4rem;
 
     .footer-actions {
       display: flex;
       gap: 0.75rem;
       justify-content: space-between;
       align-items: center;
+      padding: 1rem 0 3.4rem 0;
     }
   }
 }

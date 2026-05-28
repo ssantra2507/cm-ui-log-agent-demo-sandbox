@@ -1,0 +1,64 @@
+export interface SchedReportApi {
+  OID: string;
+  ProcessingStarted: string;
+  Recipient: { OID: string; Name: string };
+  RecurrencePatternOID: string;
+  ReportName: string;
+  ReportType: string;
+  ScheduledStart: string;
+  UserReportName: string;
+}
+
+export interface TimelineRow {
+  id: number;
+  recipientName: string;
+  reportName?: string;
+  reportCount?: number;
+  parentId?: number;
+  isRecipient: boolean;
+  [key: string]: number | string | boolean | null | undefined;
+}
+
+export interface ReportItem {
+  recipientId: number;
+  recipientName: string;
+  reportName: string;
+  userReportName: string;
+  date: Date;
+  scheduledStart: Date;
+  processingStarted: Date | null;
+  reportType: string;
+  recurrencePatternOID: string;
+}
+
+export interface SidebarReportDetail {
+  reportName: string;
+  userReportName: string;
+  recipientName: string;
+  scheduledStart: Date;
+  processingStarted: Date | null;
+  reportType: string;
+  recurrencePatternOID: string;
+}
+
+export interface TimelineColumn {
+  dataField: string;
+  caption: string;
+  minWidth?: number;
+  width?: number;
+  alignment: string;
+  cssClass?: string;
+  monthName?: string;
+  weekStartDate?: Date;
+}
+
+export interface RowPreparedEvent {
+  rowType: string;
+  data?: TimelineRow;
+  rowElement: HTMLElement;
+}
+
+export interface CellTemplateOptions {
+  value: number | null;
+  data: TimelineRow;
+}
