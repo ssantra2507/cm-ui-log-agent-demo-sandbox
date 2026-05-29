@@ -5,7 +5,7 @@
       <!-- Timeline View Container -->
       <div class="timeline-view">
         <!-- Navigation and View Mode Controls -->
-        <div class="timeline-controls">
+        <div class="timeline-controls" *ngIf="dataSource.length > 0">
           <div class="left-controls">
             <sympl-secondary-button text="Today" size="sm" (click)="navigateToday()"></sympl-secondary-button>
             <sympl-secondary-button
@@ -44,7 +44,16 @@
           </div>
         </div>
 
+        <!-- No Reports Empty State -->
+        <ng-container *ngIf="dataSource.length === 0; else treeListBlock">
+          <div class="timeline-empty-state">
+            <sympl-icon name="si-calendar" size="lg"></sympl-icon>
+            <p>No scheduled reports for the selected range</p>
+          </div>
+        </ng-container>
+
         <!-- DevExtreme TreeList -->
+        <ng-template #treeListBlock>
         <dx-tree-list
           [dataSource]="dataSource"
           [showBorders]="true"
@@ -152,6 +161,7 @@
             </div>
           </div>
         </dx-tree-list>
+        </ng-template>
       </div>
     </div>
   </div>

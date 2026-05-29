@@ -27,8 +27,17 @@
 @if (scheduledDateRange()) {
 <div class="view-controls-header py-2">
   <div class="report-count-badge">
-    <span class="daterangedisplay"> Scheduled reports {{'1/4/2023-4/14/2026'}} </span>
-    <span class="count">{{ reportTimeline?.getTotalReportCount() ?? 0 }} reports</span>
+    <span class="daterangedisplay">
+    @if (reportCount() === 0) {
+    <span>No scheduled reports for {{ dateRangeLabel() }}</span>
+    } @else {
+    <span> Scheduled reports {{ dateRangeLabel() }} </span>
+    }
+    @if (reportCount() > 0) {
+      <span class="count">{{ reportTimeline?.getTotalReportCount()}} reports</span>
+    }
+    </span>
+
     <div class="view-type-tabs" role="tablist" aria-label="View type tabs">
       <sympl-secondary-button
         icon="si-table"

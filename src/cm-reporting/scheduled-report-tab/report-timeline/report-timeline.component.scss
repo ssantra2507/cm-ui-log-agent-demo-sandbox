@@ -623,3 +623,26 @@ cm-scheduled-reports-sidebar {
     border-right: 1px solid #e5e7eb !important;
   }
 }
+
+.timeline-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 0;
+  gap: 8px;
+  flex-shrink: 0;
+  align-self: stretch;
+  height: 418px;
+
+  p {
+    margin-top: 0.75rem;
+    color: var(--Alias-Text-subtle, #627388);
+    font-feature-settings: 'liga' off;
+    font-family: Lato;
+    font-size: 0.875rem;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1.25rem;
+  }
+}
