@@ -171,10 +171,8 @@
 
   <!-- Sidebar -->
   <cm-scheduled-reports-sidebar
-    [class.sidebar-visible]="showSidebar"
-    [showSidebar]="showSidebar"
-    [sidebarDate]="sidebarDate"
-    [sidebarReports]="sidebarReports"
+    #sidebarRef
+    [class.sidebar-visible]="isSidebarVisible"
     [viewMode]="viewMode"
     (closed)="closeSidebar()"
     (deleted)="onReportDeleted($event)"
