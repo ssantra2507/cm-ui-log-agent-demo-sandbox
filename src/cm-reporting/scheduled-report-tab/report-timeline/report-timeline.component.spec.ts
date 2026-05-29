@@ -22,6 +22,7 @@ const makeReport = (
   reportName = 'Report A',
   date = makeDate(2025, 5, 15)
 ): ReportItem => ({
+  oid: 'oid-1',
   recipientId,
   recipientName,
   reportName,
@@ -240,7 +241,7 @@ describe('ReportTimelineComponent', () => {
       document.body.classList.add('timeline-sidebar-open');
       component.showSidebar = true;
       component.sidebarDate = new Date();
-      component.sidebarReports = [{ reportName: 'R', userReportName: '', recipientName: 'A', scheduledStart: new Date(), processingStarted: null, reportType: 'PDF', recurrencePatternOID: 'x' }];
+      component.sidebarReports = [{ oid: 'x', reportName: 'R', userReportName: '', recipientName: 'A', scheduledStart: new Date(), processingStarted: null, reportType: 'PDF', recurrencePatternOID: 'x' }];
       component['lastClickedCellKey'] = 'key';
     });
 
