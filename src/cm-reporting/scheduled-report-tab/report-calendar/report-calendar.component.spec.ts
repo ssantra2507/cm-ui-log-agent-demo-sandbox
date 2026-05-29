@@ -1,14 +1,71 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { ReportCalendarComponent, ScheduledReport } from './report-calendar.component';
+import { of } from 'rxjs';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { ReportCalendarComponent, CalendarAppointment } from './report-calendar.component';
+import { ReportItem } from 'src/cm-model/report-timeline';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 
 describe('ReportCalendarComponent', () => {
   let component: ReportCalendarComponent;
   let fixture: ComponentFixture<ReportCalendarComponent>;
 
+  const scheduledReportServiceMock = {
+    getScheduledReports: jasmine.createSpy('getScheduledReports').and.returnValue(of([])),
+    deleteScheduledReport: jasmine.createSpy('deleteScheduledReport').and.returnValue(of({})),
+  };
+
+  const bsModalServiceMock = {
+    show: jasmine.createSpy('show'),
+    onHidden: of({}),
+  };
+
+  const mockReports: ReportItem[] = [
+    {
+      oid: '1',
+      recipientId: 1,
+      recipientName: 'John Doe',
+      reportName: 'Monthly Compliance',
+      userReportName: 'My Compliance Report',
+      date: new Date(2026, 4, 10, 9, 30),
+      scheduledStart: new Date(2026, 4, 10, 9, 30),
+      processingStarted: null,
+      reportType: 'Compliance',
+      recurrencePatternOID: 'RP001',
+    },
+    {
+      oid: '2',
+      recipientId: 2,
+      recipientName: 'Jane Smith',
+      reportName: 'Weekly Summary',
+      userReportName: 'Summary Report',
+      date: new Date(2026, 4, 15, 14, 0),
+      scheduledStart: new Date(2026, 4, 15, 14, 0),
+      processingStarted: new Date(2026, 4, 15, 14, 5),
+      reportType: 'Summary',
+      recurrencePatternOID: 'RP002',
+    },
+    {
+      oid: '3',
+      recipientId: 1,
+      recipientName: 'John Doe',
+      reportName: 'Daily Check',
+      userReportName: 'Check Report',
+      date: new Date(2026, 4, 10, 11, 0),
+      scheduledStart: new Date(2026, 4, 10, 11, 0),
+      processingStarted: null,
+      reportType: 'Daily',
+      recurrencePatternOID: 'RP003',
+    },
+  ];
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ReportCalendarComponent],
+      providers: [
+        { provide: ScheduledReportService, useValue: scheduledReportServiceMock },
+        { provide: BsModalService, useValue: bsModalServiceMock },
+      ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
@@ -36,8 +93,12 @@ describe('ReportCalendarComponent', () => {
       expect(component.today.getDate()).toBe(now.getDate());
     });
 
-    it('should initialize appointments as empty array', () => {
-      expect(component.appointments).toEqual([]);
+    it('should initialize appointments signal as empty array', () => {
+      expect(component.appointments()).toEqual([]);
+    });
+
+    it('should initialize reports signal as empty array', () => {
+      expect(component.reports()).toEqual([]);
     });
 
     it('should set maxAppointmentsPerCell based on window height', () => {
@@ -46,6 +107,38 @@ describe('ReportCalendarComponent', () => {
       } else {
         expect(component.maxAppointmentsPerCell).toBe(1);
       }
+    });
+
+    it('should initialize schedulerElement as null', () => {
+      expect(component['schedulerElement']).toBeNull();
+    });
+
+    it('should initialize selectedDate as null', () => {
+      expect(component['selectedDate']).toBeNull();
+    });
+
+    it('should initialize showSidebar as false', () => {
+      expect(component.showSidebar()).toBeFalse();
+    });
+
+    it('should initialize sidebarDate as null', () => {
+      expect(component.sidebarDate()).toBeNull();
+    });
+
+    it('should initialize sidebarReports as empty array', () => {
+      expect(component.sidebarReports()).toEqual([]);
+    });
+
+    it('should initialize calendarMinWidth as null', () => {
+      expect(component.calendarMinWidth).toBeNull();
+    });
+
+    it('should initialize isPrevDisabled as false', () => {
+      expect(component.isPrevDisabled()).toBeFalse();
+    });
+
+    it('should initialize isNextDisabled as true', () => {
+      expect(component.isNextDisabled()).toBeTrue();
     });
   });
 
@@ -76,10 +169,34 @@ describe('ReportCalendarComponent', () => {
       expect(result.getMonth()).toBe(now.getMonth());
       expect(result.getDate()).toBe(now.getDate());
     });
+
+    it('should set selectedDate to today date-only', () => {
+      component.goToToday();
+      const selected = component['selectedDate']!;
+      expect(selected).toBeTruthy();
+      expect(selected.getFullYear()).toBe(component.today.getFullYear());
+      expect(selected.getMonth()).toBe(component.today.getMonth());
+      expect(selected.getDate()).toBe(component.today.getDate());
+      expect(selected.getHours()).toBe(0);
+      expect(selected.getMinutes()).toBe(0);
+    });
+
+    it('should call applyCellStyling after setTimeout', fakeAsync(() => {
+      const mockElement = createMockSchedulerElement(35);
+      component['schedulerElement'] = mockElement;
+      component.currentDate.set(new Date(2026, 4, 1));
+      spyOn<any>(component, 'applyCellStyling').and.callThrough();
+
+      component.goToToday();
+      tick();
+
+      expect(component['applyCellStyling']).toHaveBeenCalled();
+    }));
   });
 
   describe('PUBLIC METHODS - navigatePrevious', () => {
-    it('should navigate to previous month', () => {
+    it('should navigate to previous month when not disabled', () => {
+      component.isPrevDisabled.set(false);
       component.currentDate.set(new Date(2026, 4, 1));
       component.navigatePrevious();
       const result = component.currentDate();
@@ -89,42 +206,87 @@ describe('ReportCalendarComponent', () => {
     });
 
     it('should wrap to December of previous year from January', () => {
+      component.isPrevDisabled.set(false);
       component.currentDate.set(new Date(2026, 0, 1));
       component.navigatePrevious();
       const result = component.currentDate();
       expect(result.getFullYear()).toBe(2025);
       expect(result.getMonth()).toBe(11);
     });
+
+    it('should NOT navigate when isPrevDisabled is true', () => {
+      component.isPrevDisabled.set(true);
+      component.currentDate.set(new Date(2026, 4, 1));
+      component.navigatePrevious();
+      const result = component.currentDate();
+      expect(result.getMonth()).toBe(4);
+    });
   });
 
   describe('PUBLIC METHODS - navigateNext', () => {
-    it('should navigate to next month', () => {
-      component.currentDate.set(new Date(2026, 4, 1));
+    it('should navigate to next month when not disabled', () => {
+      component.isNextDisabled.set(false);
+      component.currentDate.set(new Date(2020, 4, 1));
       component.navigateNext();
       const result = component.currentDate();
-      expect(result.getFullYear()).toBe(2026);
+      expect(result.getFullYear()).toBe(2020);
       expect(result.getMonth()).toBe(5);
       expect(result.getDate()).toBe(1);
     });
 
     it('should wrap to January of next year from December', () => {
-      component.currentDate.set(new Date(2026, 11, 1));
+      component.isNextDisabled.set(false);
+      component.currentDate.set(new Date(2020, 11, 1));
       component.navigateNext();
       const result = component.currentDate();
-      expect(result.getFullYear()).toBe(2027);
+      expect(result.getFullYear()).toBe(2021);
       expect(result.getMonth()).toBe(0);
+    });
+
+    it('should NOT navigate when isNextDisabled is true', () => {
+      component.isNextDisabled.set(true);
+      component.currentDate.set(new Date(2020, 4, 1));
+      component.navigateNext();
+      expect(component.currentDate().getMonth()).toBe(4);
     });
   });
 
   describe('PUBLIC METHODS - onAppointmentClick', () => {
     it('should cancel the event', () => {
-      const event = { cancel: false } as any;
+      const event = { cancel: false, appointmentData: undefined } as any;
       component.onAppointmentClick(event);
       expect(event.cancel).toBeTrue();
     });
+
+    it('should set selectedDate and open sidebar when appointmentData has startDate', fakeAsync(() => {
+      const apptDate = new Date(2026, 4, 10);
+      component.reports.set(mockReports);
+      const mockElement = createMockSchedulerElement(35);
+      component['schedulerElement'] = mockElement;
+      component.currentDate.set(new Date(2026, 4, 1));
+
+      const event = { cancel: false, appointmentData: { startDate: apptDate } } as any;
+      component.onAppointmentClick(event);
+      tick();
+
+      expect(component['selectedDate']!.getDate()).toBe(10);
+      expect(component.showSidebar()).toBeTrue();
+    }));
   });
 
   describe('PUBLIC METHODS - onCellClick', () => {
+    it('should cancel event when cellData is undefined', () => {
+      const event = { cancel: false, cellData: undefined } as any;
+      component.onCellClick(event);
+      expect(event.cancel).toBeTrue();
+    });
+
+    it('should cancel event when cellData.startDate is null', () => {
+      const event = { cancel: false, cellData: { startDate: null } } as any;
+      component.onCellClick(event);
+      expect(event.cancel).toBeTrue();
+    });
+
     it('should cancel event and return early when cell date is in the future', () => {
       const futureDate = new Date(component.today.getFullYear() + 1, 0, 1);
       const event = { cancel: false, cellData: { startDate: futureDate } } as any;
@@ -135,7 +297,7 @@ describe('ReportCalendarComponent', () => {
 
     it('should set selectedDate when cell date is today or in the past', fakeAsync(() => {
       const pastDate = new Date(2020, 0, 1);
-      const mockElement = createMockSchedulerElement(5);
+      const mockElement = createMockSchedulerElement(35);
       component['schedulerElement'] = mockElement;
       component.currentDate.set(new Date(2020, 0, 1));
 
@@ -149,7 +311,7 @@ describe('ReportCalendarComponent', () => {
 
     it('should call applyCellStyling after setTimeout', fakeAsync(() => {
       const pastDate = new Date(2020, 0, 1);
-      const mockElement = createMockSchedulerElement(5);
+      const mockElement = createMockSchedulerElement(35);
       component['schedulerElement'] = mockElement;
       component.currentDate.set(new Date(2020, 0, 1));
       spyOn<any>(component, 'applyCellStyling').and.callThrough();
@@ -159,6 +321,37 @@ describe('ReportCalendarComponent', () => {
       tick();
 
       expect(component['applyCellStyling']).toHaveBeenCalled();
+    }));
+
+    it('should open sidebar when cell has matching reports', fakeAsync(() => {
+      const cellDate = new Date(2026, 4, 10);
+      component.reports.set(mockReports);
+      const mockElement = createMockSchedulerElement(35);
+      component['schedulerElement'] = mockElement;
+      component.currentDate.set(new Date(2026, 4, 1));
+
+      const event = { cellData: { startDate: cellDate } } as any;
+      component.onCellClick(event);
+      tick();
+
+      expect(component.showSidebar()).toBeTrue();
+      expect(component.sidebarReports().length).toBe(2);
+      expect(component.sidebarDate()!.getDate()).toBe(10);
+    }));
+
+    it('should close sidebar when cell has no matching reports', fakeAsync(() => {
+      const cellDate = new Date(2020, 0, 5);
+      component.reports.set(mockReports);
+      component.showSidebar.set(true);
+      const mockElement = createMockSchedulerElement(35);
+      component['schedulerElement'] = mockElement;
+      component.currentDate.set(new Date(2020, 0, 1));
+
+      const event = { cellData: { startDate: cellDate } } as any;
+      component.onCellClick(event);
+      tick();
+
+      expect(component.showSidebar()).toBeFalse();
     }));
   });
 
@@ -171,7 +364,7 @@ describe('ReportCalendarComponent', () => {
     });
 
     it('should call applyCellStyling after setTimeout', fakeAsync(() => {
-      const mockElement = createMockSchedulerElement(7);
+      const mockElement = createMockSchedulerElement(35);
       component.currentDate.set(new Date(2026, 4, 1));
       spyOn<any>(component, 'applyCellStyling').and.callThrough();
 
@@ -183,13 +376,188 @@ describe('ReportCalendarComponent', () => {
     }));
   });
 
+  describe('PUBLIC METHODS - closeSidebar', () => {
+    it('should reset all sidebar state', () => {
+      component.showSidebar.set(true);
+      component.sidebarDate.set(new Date());
+      component.sidebarReports.set([{ oid: '1', reportName: 'Test', userReportName: '', recipientName: 'A', scheduledStart: new Date(), processingStarted: null, reportType: 'T', recurrencePatternOID: 'R' }]);
+      component.calendarMinWidth = '800px';
+      document.body.classList.add('calendar-sidebar-open');
+
+      component.closeSidebar();
+
+      expect(component.showSidebar()).toBeFalse();
+      expect(component.sidebarDate()).toBeNull();
+      expect(component.sidebarReports()).toEqual([]);
+      expect(component.calendarMinWidth).toBeNull();
+      expect(document.body.classList.contains('calendar-sidebar-open')).toBeFalse();
+    });
+  });
+
+  describe('PUBLIC METHODS - onReportDeleted', () => {
+    it('should refresh appointments from current reports', () => {
+      component.reports.set(mockReports);
+      component.onReportDeleted();
+      expect(component.appointments().length).toBe(3);
+    });
+  });
+
+  describe('PRIVATE METHODS - transformReports', () => {
+    it('should map each report to a CalendarAppointment', () => {
+      const result: CalendarAppointment[] = component['transformReports'](mockReports);
+      expect(result.length).toBe(3);
+    });
+
+    it('should set text to reportName', () => {
+      const result = component['transformReports'](mockReports);
+      expect(result[0].text).toBe('Monthly Compliance');
+      expect(result[1].text).toBe('Weekly Summary');
+    });
+
+    it('should set startDate as date-only (no time)', () => {
+      const result = component['transformReports'](mockReports);
+      expect(result[0].startDate.getHours()).toBe(0);
+      expect(result[0].startDate.getMinutes()).toBe(0);
+      expect(result[0].startDate.getDate()).toBe(10);
+      expect(result[0].startDate.getMonth()).toBe(4);
+    });
+
+    it('should set endDate equal to startDate', () => {
+      const result = component['transformReports'](mockReports);
+      expect(result[0].endDate.getTime()).toBe(result[0].startDate.getTime());
+    });
+
+    it('should format scheduledTime in 12-hour format', () => {
+      const result = component['transformReports'](mockReports);
+      expect(result[0].scheduledTime).toContain('9:30');
+      expect(result[0].scheduledTime.toLowerCase()).toContain('am');
+      expect(result[1].scheduledTime).toContain('2:00');
+      expect(result[1].scheduledTime.toLowerCase()).toContain('pm');
+    });
+
+    it('should set reportType from source report', () => {
+      const result = component['transformReports'](mockReports);
+      expect(result[0].reportType).toBe('Compliance');
+      expect(result[1].reportType).toBe('Summary');
+    });
+
+    it('should set recipients to 1 for each appointment', () => {
+      const result = component['transformReports'](mockReports);
+      result.forEach((appt) => {
+        expect(appt.recipients).toBe(1);
+      });
+    });
+
+    it('should set recipientName from source report', () => {
+      const result = component['transformReports'](mockReports);
+      expect(result[0].recipientName).toBe('John Doe');
+      expect(result[1].recipientName).toBe('Jane Smith');
+    });
+
+    it('should handle empty reports array', () => {
+      const result = component['transformReports']([]);
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('PRIVATE METHODS - openSidebarForDate', () => {
+    it('should close sidebar when no reports match the date', () => {
+      component.reports.set(mockReports);
+      component.showSidebar.set(true);
+
+      component['openSidebarForDate'](new Date(2020, 0, 1));
+
+      expect(component.showSidebar()).toBeFalse();
+    });
+
+    it('should populate sidebarReports with matching reports', () => {
+      component.reports.set(mockReports);
+
+      component['openSidebarForDate'](new Date(2026, 4, 10));
+
+      expect(component.sidebarReports().length).toBe(2);
+      expect(component.sidebarReports()[0].reportName).toBe('Monthly Compliance');
+      expect(component.sidebarReports()[1].reportName).toBe('Daily Check');
+    });
+
+    it('should set sidebarDate to the clicked date', () => {
+      component.reports.set(mockReports);
+      const date = new Date(2026, 4, 15);
+
+      component['openSidebarForDate'](date);
+
+      expect(component.sidebarDate()).toBe(date);
+    });
+
+    it('should set showSidebar to true when reports found', () => {
+      component.reports.set(mockReports);
+
+      component['openSidebarForDate'](new Date(2026, 4, 10));
+
+      expect(component.showSidebar()).toBeTrue();
+    });
+
+    it('should add calendar-sidebar-open class to body', () => {
+      component.reports.set(mockReports);
+      document.body.classList.remove('calendar-sidebar-open');
+
+      component['openSidebarForDate'](new Date(2026, 4, 10));
+
+      expect(document.body.classList.contains('calendar-sidebar-open')).toBeTrue();
+      document.body.classList.remove('calendar-sidebar-open');
+    });
+
+    it('should map sidebarReports with correct fields', () => {
+      component.reports.set(mockReports);
+
+      component['openSidebarForDate'](new Date(2026, 4, 15));
+
+      const report = component.sidebarReports()[0];
+      expect(report.oid).toBe('2');
+      expect(report.recipientName).toBe('Jane Smith');
+      expect(report.reportType).toBe('Summary');
+      expect(report.recurrencePatternOID).toBe('RP002');
+    });
+
+    it('should include userReportName and processingStarted in sidebarReports', () => {
+      component.reports.set(mockReports);
+
+      component['openSidebarForDate'](new Date(2026, 4, 15));
+
+      const report = component.sidebarReports()[0];
+      expect(report.userReportName).toBe('Summary Report');
+      expect(report.processingStarted).toEqual(new Date(2026, 4, 15, 14, 5));
+    });
+
+    it('should handle null processingStarted in sidebarReports', () => {
+      component.reports.set(mockReports);
+
+      component['openSidebarForDate'](new Date(2026, 4, 10));
+
+      expect(component.sidebarReports()[0].processingStarted).toBeNull();
+    });
+
+    it('should set calendarMinWidth based on container width', () => {
+      component.reports.set(mockReports);
+      const containerEl = document.createElement('section');
+      containerEl.classList.add('report-calendar-container');
+      component['el'].nativeElement.appendChild(containerEl);
+
+      component['openSidebarForDate'](new Date(2026, 4, 10));
+
+      expect(component.calendarMinWidth).toContain('px');
+      component['el'].nativeElement.removeChild(containerEl);
+      document.body.classList.remove('calendar-sidebar-open');
+    });
+  });
+
   describe('PRIVATE METHODS - applyCellStyling', () => {
     it('should return early if schedulerElement is null', () => {
       component['schedulerElement'] = null;
       expect(() => component['applyCellStyling']()).not.toThrow();
     });
 
-    it('should add future-date-disabled class to cells after today', fakeAsync(() => {
+    it('should add future-date-disabled class to cells after today', () => {
       component.currentDate.set(new Date(2026, 4, 1));
       const mockElement = createMockSchedulerElement(35);
       component['schedulerElement'] = mockElement;
@@ -213,7 +581,7 @@ describe('ReportCalendarComponent', () => {
         }
       });
       expect(hasFutureDisabled).toBeTrue();
-    }));
+    });
 
     it('should not add future-date-disabled to cells on or before today', () => {
       const pastMonth = new Date(2020, 0, 1);
@@ -282,6 +650,14 @@ describe('ReportCalendarComponent', () => {
 
       expect(cells[0].classList.contains('future-date-disabled')).toBeFalse();
       expect(cells[1].classList.contains('selected-date')).toBeFalse();
+    });
+  });
+
+  describe('LIFECYCLE - ngOnDestroy', () => {
+    it('should remove calendar-sidebar-open class from body', () => {
+      document.body.classList.add('calendar-sidebar-open');
+      component.ngOnDestroy();
+      expect(document.body.classList.contains('calendar-sidebar-open')).toBeFalse();
     });
   });
 });
