@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
@@ -22,6 +22,7 @@ export class ScheduledReportTabComponent implements OnInit {
   private scheduledReportService = inject(ScheduledReportService);
 
   reports: ReportItem[] = [];
+  reportCount = signal<number>(0);
 
   scheduledForm: FormGroup = this.fb.group({
     dateRange: [''],
@@ -30,6 +31,25 @@ export class ScheduledReportTabComponent implements OnInit {
 
   scheduledDateRange = signal<string>('');
   includeAllReports = signal<boolean>(false);
+
+  dateRangeLabel = computed<string>(() => {
+    const range = this.scheduledDateRange();
+    if (!range) return '';
+    const today = new Date();
+    const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' });
+    const end = fmt(today);
+    const start = new Date(today);
+    switch (range) {
+      case 'Last 7 days':   start.setDate(today.getDate() - 7); break;
+      case 'Last 15 days':  start.setDate(today.getDate() - 15); break;
+      case 'Last 30 days':  start.setDate(today.getDate() - 30); break;
+      case 'Last 90 days':  start.setDate(today.getDate() - 90); break;
+      case 'Last 6 months': start.setMonth(today.getMonth() - 6); break;
+      case 'Last year':     start.setFullYear(today.getFullYear() - 1); break;
+      default: return range;
+    }
+    return `${fmt(start)} – ${end}`;
+  });
 
   dateRangeOptions: ISymplDropdownOption[] = [
     { key: 'Last 7 days', text: 'Last 7 days' },
@@ -75,6 +95,7 @@ export class ScheduledReportTabComponent implements OnInit {
         let nextId = 1;
 
         const sorted = [...reports].sort((a, b) => a.recipientName.localeCompare(b.recipientName));
+        this.reportCount.set(reports.length);
         this.reports = sorted.map((r) => {
           const recipientKey = r.recipientOID;
           if (!recipientIdMap.has(recipientKey)) {

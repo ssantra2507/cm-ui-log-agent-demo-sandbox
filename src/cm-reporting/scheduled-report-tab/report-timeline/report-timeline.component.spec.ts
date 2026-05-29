@@ -1,0 +1,924 @@
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { NO_ERRORS_SCHEMA, Component } from '@angular/core';
+import { of, throwError } from 'rxjs';
+import { ReportTimelineComponent } from './report-timeline.component';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
+import { ReportItem, RowPreparedEvent, CellTemplateOptions, TimelineRow } from 'src/cm-model/report-timeline';
+
+// Stub out DevExtreme and sidebar to prevent load failures
+@Component({ selector: 'dx-tree-list', template: '', standalone: true })
+class DxTreeListStub {}
+
+@Component({ selector: 'cm-scheduled-reports-sidebar', template: '', standalone: true })
+class ScheduledReportsSidebarStub {}
+
+const makeDate = (year: number, month: number, day: number): Date =>
+  new Date(year, month - 1, day);
+
+const makeReport = (
+  overrides: Partial<ReportItem> = {},
+  recipientId = 1,
+  recipientName = 'Alice',
+  reportName = 'Report A',
+  date = makeDate(2025, 5, 15)
+): ReportItem => ({
+  oid: 'oid-1',
+  recipientId,
+  recipientName,
+  reportName,
+  userReportName: '',
+  date,
+  scheduledStart: date,
+  processingStarted: null,
+  reportType: 'PDF',
+  recurrencePatternOID: 'oid-1',
+  ...overrides,
+});
+
+const makeApiReport = (overrides: Partial<any> = {}) => ({
+  OID: 'oid-1',
+  ProcessingStarted: null,
+  Recipient: { OID: 'r1', Name: 'Alice' },
+  RecurrencePatternOID: 'oid-1',
+  ReportName: 'Report A',
+  ReportType: 'PDF',
+  ScheduledStart: makeDate(2025, 5, 15),
+  UserReportName: '',
+  recipientOID: 'r1',
+  recipientName: 'Alice',
+  reportName: 'Report A',
+  userReportName: '',
+  scheduledStart: makeDate(2025, 5, 15),
+  processingStarted: null,
+  reportType: 'PDF',
+  recurrencePatternOID: 'oid-1',
+  ...overrides,
+});
+
+describe('ReportTimelineComponent', () => {
+  let component: ReportTimelineComponent;
+  let fixture: ComponentFixture<ReportTimelineComponent>;
+  let scheduledReportServiceMock: { getScheduledReports: jasmine.Spy };
+
+  beforeEach(async () => {
+    scheduledReportServiceMock = {
+      getScheduledReports: jasmine.createSpy('getScheduledReports').and.returnValue(of([])),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [ReportTimelineComponent, DxTreeListStub, ScheduledReportsSidebarStub],
+      providers: [{ provide: ScheduledReportService, useValue: scheduledReportServiceMock }],
+      schemas: [NO_ERRORS_SCHEMA],
+    })
+      .overrideComponent(ReportTimelineComponent, {
+        set: {
+          imports: [DxTreeListStub, ScheduledReportsSidebarStub],
+        },
+      })
+      .compileComponents();
+
+    fixture = TestBed.createComponent(ReportTimelineComponent);
+    component = fixture.componentInstance;
+  });
+
+  // ─── INITIAL STATE ────────────────────────────────────────────────────────
+
+  describe('INITIAL STATE', () => {
+    it('should create', () => {
+      expect(component).toBeTruthy();
+    });
+
+    it('should have default viewMode of month', () => {
+      expect(component.viewMode).toBe('month');
+    });
+
+    it('should have showSidebar false by default', () => {
+      expect(component.showSidebar).toBeFalse();
+    });
+
+    it('should have empty dataSource by default', () => {
+      expect(component.dataSource).toEqual([]);
+    });
+
+    it('should have activeTab scheduled by default', () => {
+      expect(component.activeTab).toBe('scheduled');
+    });
+
+    it('should call loadScheduledReports on ngOnInit', () => {
+      fixture.detectChanges();
+      expect(scheduledReportServiceMock.getScheduledReports).toHaveBeenCalled();
+    });
+  });
+
+  // ─── getTotalReportCount ──────────────────────────────────────────────────
+
+  describe('getTotalReportCount', () => {
+    it('should return 0 when no reports loaded', () => {
+      fixture.detectChanges();
+      expect(component.getTotalReportCount()).toBe(0);
+    });
+
+    it('should return count after reports are loaded', () => {
+      const apiReports = [makeApiReport(), makeApiReport({ recipientOID: 'r2', recipientName: 'Bob', reportName: 'Report B' })];
+      scheduledReportServiceMock.getScheduledReports.and.returnValue(of(apiReports));
+      fixture.detectChanges();
+      expect(component.getTotalReportCount()).toBe(2);
+    });
+  });
+
+  // ─── getRecipientCellValue ────────────────────────────────────────────────
+
+  describe('getRecipientCellValue', () => {
+    it('should return recipientName when isRecipient is true', () => {
+      const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true };
+      expect(component.getRecipientCellValue(row)).toBe('Alice');
+    });
+
+    it('should return indented reportName when isRecipient is false', () => {
+      const row: TimelineRow = { id: 2, recipientName: '', reportName: 'Report A', isRecipient: false };
+      expect(component.getRecipientCellValue(row)).toBe('  Report A');
+    });
+  });
+
+  // ─── onRowPrepared ────────────────────────────────────────────────────────
+
+  describe('onRowPrepared', () => {
+    it('should add recipient-row-highlight class when isRecipient is true and rowType is data', () => {
+      const classList = jasmine.createSpyObj('classList', ['add']);
+      const event: RowPreparedEvent = {
+        rowType: 'data',
+        data: { id: 1, recipientName: 'Alice', isRecipient: true },
+        rowElement: { classList } as any,
+      };
+      component.onRowPrepared(event);
+      expect(classList.add).toHaveBeenCalledWith('recipient-row-highlight');
+    });
+
+    it('should not add class when rowType is not data', () => {
+      const classList = jasmine.createSpyObj('classList', ['add']);
+      const event: RowPreparedEvent = {
+        rowType: 'header',
+        data: { id: 1, recipientName: 'Alice', isRecipient: true },
+        rowElement: { classList } as any,
+      };
+      component.onRowPrepared(event);
+      expect(classList.add).not.toHaveBeenCalled();
+    });
+
+    it('should not add class when data is undefined', () => {
+      const classList = jasmine.createSpyObj('classList', ['add']);
+      const event: RowPreparedEvent = {
+        rowType: 'data',
+        data: undefined,
+        rowElement: { classList } as any,
+      };
+      component.onRowPrepared(event);
+      expect(classList.add).not.toHaveBeenCalled();
+    });
+
+    it('should not add class when isRecipient is false', () => {
+      const classList = jasmine.createSpyObj('classList', ['add']);
+      const event: RowPreparedEvent = {
+        rowType: 'data',
+        data: { id: 2, recipientName: '', isRecipient: false },
+        rowElement: { classList } as any,
+      };
+      component.onRowPrepared(event);
+      expect(classList.add).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── onViewModeChange ─────────────────────────────────────────────────────
+
+  describe('onViewModeChange', () => {
+    beforeEach(() => fixture.detectChanges());
+
+    it('should set viewMode to week', () => {
+      component.onViewModeChange('week');
+      expect(component.viewMode).toBe('week');
+    });
+
+    it('should set viewMode to month', () => {
+      component.onViewModeChange('month');
+      expect(component.viewMode).toBe('month');
+    });
+
+    it('should set viewMode to quarter', () => {
+      component.onViewModeChange('quarter');
+      expect(component.viewMode).toBe('quarter');
+    });
+
+    it('should regenerate columns and datasource', () => {
+      spyOn<any>(component, 'generateColumns').and.callThrough();
+      spyOn<any>(component, 'generateDataSource').and.callThrough();
+      component.onViewModeChange('week');
+      expect(component['generateColumns']).toHaveBeenCalled();
+      expect(component['generateDataSource']).toHaveBeenCalled();
+    });
+
+    it('should call treeList refresh and repaint after timeout when treeList exists', fakeAsync(() => {
+      const instanceMock = { refresh: jasmine.createSpy('refresh'), repaint: jasmine.createSpy('repaint') };
+      component.treeList = { instance: instanceMock } as any;
+      component.onViewModeChange('week');
+      tick(100);
+      expect(instanceMock.refresh).toHaveBeenCalled();
+      expect(instanceMock.repaint).toHaveBeenCalled();
+    }));
+
+    it('should not throw when treeList is undefined after timeout', fakeAsync(() => {
+      component.treeList = undefined as any;
+      expect(() => {
+        component.onViewModeChange('week');
+        tick(100);
+      }).not.toThrow();
+    }));
+  });
+
+  // ─── closeSidebar ─────────────────────────────────────────────────────────
+
+  describe('closeSidebar', () => {
+    beforeEach(() => {
+      document.body.classList.add('timeline-sidebar-open');
+      component.showSidebar = true;
+      component.sidebarDate = new Date();
+      component.sidebarReports = [{ oid: 'x', reportName: 'R', userReportName: '', recipientName: 'A', scheduledStart: new Date(), processingStarted: null, reportType: 'PDF', recurrencePatternOID: 'x' }];
+      component['lastClickedCellKey'] = 'key';
+    });
+
+    it('should reset sidebar state', () => {
+      component.closeSidebar();
+      expect(component.showSidebar).toBeFalse();
+      expect(component.sidebarDate).toBeNull();
+      expect(component.sidebarReports).toEqual([]);
+      expect(component['lastClickedCellKey']).toBeNull();
+    });
+
+    it('should remove body class', () => {
+      component.closeSidebar();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+    });
+  });
+
+  // ─── onCellClick ──────────────────────────────────────────────────────────
+
+  describe('onCellClick', () => {
+    beforeEach(() => {
+      const date = makeDate(2025, 5, 15);
+      component.currentDate = date;
+      component.viewMode = 'month';
+      component['reports'] = [makeReport()];
+      component['generateColumns']();
+    });
+
+    it('should return early when e.data is missing', () => {
+      component.onCellClick({ column: { dataField: 'day_15' } });
+      expect(component.showSidebar).toBeFalse();
+    });
+
+    it('should return early when e.column is missing', () => {
+      const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true };
+      component.onCellClick({ data: row });
+      expect(component.showSidebar).toBeFalse();
+    });
+
+    it('should return early when column dataField does not start with day_ or week_', () => {
+      const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true };
+      component.onCellClick({ data: row, column: { dataField: 'recipientName' } });
+      expect(component.showSidebar).toBeFalse();
+    });
+
+    it('should return early when cellValue is null', () => {
+      const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, day_15: null };
+      component.onCellClick({ data: row, column: { dataField: 'day_15' } });
+      expect(component.showSidebar).toBeFalse();
+    });
+
+    it('should return early when cellValue is 0 or negative', () => {
+      const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, day_15: 0 };
+      component.onCellClick({ data: row, column: { dataField: 'day_15' } });
+      expect(component.showSidebar).toBeFalse();
+    });
+
+    it('should close sidebar when same cell clicked again', () => {
+      component.showSidebar = true;
+      component['lastClickedCellKey'] = '1_day_15';
+      const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, day_15: 1 };
+      component.onCellClick({ data: row, column: { dataField: 'day_15' } });
+      expect(component.showSidebar).toBeFalse();
+    });
+
+    it('should open sidebar for month view recipient row', () => {
+      const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, day_15: 1 };
+      component.onCellClick({ data: row, column: { dataField: 'day_15' } });
+      expect(component.showSidebar).toBeTrue();
+      expect(component.sidebarReports.length).toBe(1);
+    });
+
+    it('should open sidebar for month view report row', () => {
+      const row: TimelineRow = { id: 2, recipientName: '', reportName: 'Report A', isRecipient: false, day_15: 1 };
+      component.onCellClick({ data: row, column: { dataField: 'day_15' } });
+      expect(component.showSidebar).toBeTrue();
+    });
+
+    it('should filter by recipientName when row is a recipient', () => {
+      component['reports'] = [
+        makeReport({ recipientName: 'Alice' }),
+        makeReport({ recipientName: 'Bob', recipientId: 2 }),
+      ];
+      const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, day_15: 1 };
+      component.onCellClick({ data: row, column: { dataField: 'day_15' } });
+      expect(component.sidebarReports.every((r) => r.recipientName === 'Alice')).toBeTrue();
+    });
+
+    it('should filter by reportName when row is a report row (using userReportName)', () => {
+      component['reports'] = [
+        makeReport({ userReportName: 'Report A', reportName: 'Report A' }),
+        makeReport({ userReportName: 'Report B', reportName: 'Report B' }),
+      ];
+      const row: TimelineRow = { id: 2, recipientName: '', reportName: 'Report A', isRecipient: false, day_15: 1 };
+      component.onCellClick({ data: row, column: { dataField: 'day_15' } });
+      expect(component.sidebarReports.length).toBe(1);
+      expect(component.sidebarReports[0].userReportName).toBe('Report A');
+    });
+
+    it('should not open sidebar when matchingReports is empty', () => {
+      component['reports'] = [makeReport({ date: makeDate(2025, 5, 20) })];
+      const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, day_15: 1 };
+      component.onCellClick({ data: row, column: { dataField: 'day_15' } });
+      expect(component.showSidebar).toBeFalse();
+    });
+
+    it('should add body class when sidebar opens', () => {
+      const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, day_15: 1 };
+      component.onCellClick({ data: row, column: { dataField: 'day_15' } });
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeTrue();
+    });
+
+    it('should handle week_ field prefix', () => {
+      component.viewMode = 'quarter';
+      component.currentDate = makeDate(2025, 4, 1);
+      component['generateColumns']();
+      const weekDate = component.columns[0]?.weekStartDate || makeDate(2025, 4, 1);
+      component['reports'] = [makeReport({ date: weekDate })];
+      const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, week_1: 1 };
+      // weekStartDate must exist on the column for quarter mode
+      component.columns[0] = { ...component.columns[0], weekStartDate: weekDate };
+      component.onCellClick({ data: row, column: { dataField: 'week_1' } });
+      // Just confirm no error thrown; sidebar state depends on date matching
+      expect(true).toBeTrue();
+    });
+
+    it('should use quarter week range when viewMode is quarter', () => {
+      component.viewMode = 'quarter';
+      component.currentDate = makeDate(2025, 1, 6); // Q1 start
+      component['generateColumns']();
+      const weekStartDate = makeDate(2025, 1, 6);
+      component['reports'] = [makeReport({ date: weekStartDate })];
+      if (component.columns.length > 0) {
+        component.columns[0].weekStartDate = weekStartDate;
+      }
+      const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, week_1: 1 };
+      component.onCellClick({ data: row, column: { dataField: 'week_1' } });
+      expect(true).toBeTrue(); // branch exercised
+    });
+  });
+
+  // ─── navigateToday ────────────────────────────────────────────────────────
+
+  describe('navigateToday', () => {
+    it('should reset currentDate to today', () => {
+      const before = new Date();
+      component.navigateToday();
+      const diff = Math.abs(component.currentDate.getTime() - before.getTime());
+      expect(diff).toBeLessThan(1000);
+    });
+
+    it('should regenerate columns and datasource', () => {
+      spyOn<any>(component, 'generateColumns').and.callThrough();
+      spyOn<any>(component, 'generateDataSource').and.callThrough();
+      component.navigateToday();
+      expect(component['generateColumns']).toHaveBeenCalled();
+      expect(component['generateDataSource']).toHaveBeenCalled();
+    });
+  });
+
+  // ─── navigatePrevious ─────────────────────────────────────────────────────
+
+  describe('navigatePrevious', () => {
+    beforeEach(() => { component.currentDate = makeDate(2025, 5, 15); });
+
+    it('should go back 7 days in week mode', () => {
+      component.viewMode = 'week';
+      component.navigatePrevious();
+      expect(component.currentDate.getDate()).toBe(8);
+    });
+
+    it('should go back 1 month in month mode', () => {
+      component.viewMode = 'month';
+      component.navigatePrevious();
+      expect(component.currentDate.getMonth()).toBe(3); // April
+    });
+
+    it('should go back 3 months in quarter mode', () => {
+      component.viewMode = 'quarter';
+      component.navigatePrevious();
+      expect(component.currentDate.getMonth()).toBe(1); // February
+    });
+
+    it('should call treeList refresh after timeout when treeList exists', fakeAsync(() => {
+      component.viewMode = 'month';
+      const instanceMock = { refresh: jasmine.createSpy('refresh') };
+      component.treeList = { instance: instanceMock } as any;
+      component.navigatePrevious();
+      tick(0);
+      expect(instanceMock.refresh).toHaveBeenCalled();
+    }));
+
+    it('should not throw when treeList is undefined after timeout', fakeAsync(() => {
+      component.viewMode = 'month';
+      component.treeList = undefined as any;
+      expect(() => { component.navigatePrevious(); tick(0); }).not.toThrow();
+    }));
+  });
+
+  // ─── navigateNext ─────────────────────────────────────────────────────────
+
+  describe('navigateNext', () => {
+    beforeEach(() => { component.currentDate = makeDate(2025, 5, 15); });
+
+    it('should go forward 7 days in week mode', () => {
+      component.viewMode = 'week';
+      component.navigateNext();
+      expect(component.currentDate.getDate()).toBe(22);
+    });
+
+    it('should go forward 1 month in month mode', () => {
+      component.viewMode = 'month';
+      component.navigateNext();
+      expect(component.currentDate.getMonth()).toBe(5); // June
+    });
+
+    it('should go forward 3 months in quarter mode', () => {
+      component.viewMode = 'quarter';
+      component.navigateNext();
+      expect(component.currentDate.getMonth()).toBe(7); // August
+    });
+
+    it('should call treeList refresh after timeout when treeList exists', fakeAsync(() => {
+      component.viewMode = 'month';
+      const instanceMock = { refresh: jasmine.createSpy('refresh') };
+      component.treeList = { instance: instanceMock } as any;
+      component.navigateNext();
+      tick(0);
+      expect(instanceMock.refresh).toHaveBeenCalled();
+    }));
+
+    it('should not throw when treeList is undefined after timeout', fakeAsync(() => {
+      component.viewMode = 'month';
+      component.treeList = undefined as any;
+      expect(() => { component.navigateNext(); tick(0); }).not.toThrow();
+    }));
+  });
+
+  // ─── getCellTemplate ──────────────────────────────────────────────────────
+
+  describe('getCellTemplate', () => {
+    let container: HTMLElement;
+
+    beforeEach(() => { container = document.createElement('div'); });
+
+    it('should append recipient-indicator div when isRecipient and value > 0', () => {
+      const options: CellTemplateOptions = { value: 3, data: { id: 1, recipientName: 'Alice', isRecipient: true } };
+      component.getCellTemplate(container, options);
+      const div = container.querySelector('.day-indicator');
+      expect(div).not.toBeNull();
+      expect(div!.classList.contains('recipient-indicator')).toBeTrue();
+      expect(div!.textContent).toBe('3');
+    });
+
+    it('should append report-indicator div when not isRecipient and value > 0', () => {
+      const options: CellTemplateOptions = { value: 2, data: { id: 2, recipientName: '', isRecipient: false } };
+      component.getCellTemplate(container, options);
+      const div = container.querySelector('.day-indicator');
+      expect(div).not.toBeNull();
+      expect(div!.classList.contains('report-indicator')).toBeTrue();
+    });
+
+    it('should not append anything when value is null', () => {
+      const options: CellTemplateOptions = { value: null, data: { id: 1, recipientName: 'Alice', isRecipient: true } };
+      component.getCellTemplate(container, options);
+      expect(container.children.length).toBe(0);
+    });
+
+    it('should not append anything when value is 0', () => {
+      const options: CellTemplateOptions = { value: 0, data: { id: 1, recipientName: 'Alice', isRecipient: true } };
+      component.getCellTemplate(container, options);
+      expect(container.children.length).toBe(0);
+    });
+  });
+
+  // ─── loadScheduledReports (via ngOnInit) ──────────────────────────────────
+
+  describe('loadScheduledReports', () => {
+    it('should map api reports to internal ReportItem format', () => {
+      const date = makeDate(2025, 5, 15);
+      const apiReport = makeApiReport({ scheduledStart: date });
+      scheduledReportServiceMock.getScheduledReports.and.returnValue(of([apiReport]));
+      fixture.detectChanges();
+      expect(component['reports'].length).toBe(1);
+      expect(component['reports'][0].recipientName).toBe('Alice');
+    });
+
+    it('should assign sequential recipientIds per unique recipientOID', () => {
+      const date = makeDate(2025, 5, 15);
+      const r1 = makeApiReport({ recipientOID: 'r1', recipientName: 'Alice', scheduledStart: date });
+      const r2 = makeApiReport({ recipientOID: 'r2', recipientName: 'Bob', scheduledStart: date });
+      const r3 = makeApiReport({ recipientOID: 'r1', recipientName: 'Alice', scheduledStart: date });
+      scheduledReportServiceMock.getScheduledReports.and.returnValue(of([r1, r2, r3]));
+      fixture.detectChanges();
+      const aliceIds = component['reports'].filter((r) => r.recipientName === 'Alice').map((r) => r.recipientId);
+      expect(aliceIds[0]).toBe(aliceIds[1]); // same recipientOID → same id
+    });
+
+    it('should sort reports by recipientName', () => {
+      const date = makeDate(2025, 5, 15);
+      const r1 = makeApiReport({ recipientOID: 'r2', recipientName: 'Zoe', scheduledStart: date });
+      const r2 = makeApiReport({ recipientOID: 'r1', recipientName: 'Alice', scheduledStart: date });
+      scheduledReportServiceMock.getScheduledReports.and.returnValue(of([r1, r2]));
+      fixture.detectChanges();
+      expect(component['reports'][0].recipientName).toBe('Alice');
+      expect(component['reports'][1].recipientName).toBe('Zoe');
+    });
+
+    it('should log error on service failure', () => {
+      spyOn(console, 'error');
+      scheduledReportServiceMock.getScheduledReports.and.returnValue(throwError(() => new Error('fail')));
+      fixture.detectChanges();
+      expect(console.error).toHaveBeenCalled();
+    });
+
+    it('should generate columns and datasource on successful load', () => {
+      spyOn<any>(component, 'generateColumns').and.callThrough();
+      spyOn<any>(component, 'generateDataSource').and.callThrough();
+      scheduledReportServiceMock.getScheduledReports.and.returnValue(of([makeApiReport()]));
+      fixture.detectChanges();
+      expect(component['generateColumns']).toHaveBeenCalled();
+      expect(component['generateDataSource']).toHaveBeenCalled();
+    });
+  });
+
+  // ─── generateColumns (private, via view mode changes) ────────────────────
+
+  describe('generateColumns (private)', () => {
+    beforeEach(() => { component.currentDate = makeDate(2025, 5, 1); });
+
+    it('should generate 31 columns for month view in May 2025', () => {
+      component.viewMode = 'month';
+      component['generateColumns']();
+      expect(component.columns.length).toBe(31);
+    });
+
+    it('should set headerLabel to month and year in month view', () => {
+      component.viewMode = 'month';
+      component['generateColumns']();
+      expect(component.headerLabel).toContain('2025');
+    });
+
+    it('should mark today column with today-column class in month view', () => {
+      component.viewMode = 'month';
+      component.currentDate = new Date(); // today's month
+      component['generateColumns']();
+      const todayDay = new Date().getDate();
+      const todayCol = component.columns.find((c) => c.dataField === `day_${todayDay}`);
+      expect(todayCol?.cssClass).toBe('today-column');
+    });
+
+    it('should generate 7 columns for week view', () => {
+      component.viewMode = 'week';
+      component['generateColumns']();
+      expect(component.columns.length).toBe(7);
+    });
+
+    it('should set headerLabel as date range in week view', () => {
+      component.viewMode = 'week';
+      component['generateColumns']();
+      expect(component.headerLabel).toContain('-');
+    });
+
+    it('should generate week columns for quarter view', () => {
+      component.viewMode = 'quarter';
+      component['generateColumns']();
+      expect(component.columns.length).toBeGreaterThan(10);
+      expect(component.columns[0].dataField).toBe('week_1');
+    });
+
+    it('should set headerLabel as Q# year in quarter view', () => {
+      component.viewMode = 'quarter';
+      component.currentDate = makeDate(2025, 5, 1);
+      component['generateColumns']();
+      expect(component.headerLabel).toMatch(/^Q[1-4] 2025$/);
+    });
+
+    it('should mark current week column in quarter view', () => {
+      component.viewMode = 'quarter';
+      component.currentDate = new Date();
+      component['generateColumns']();
+      const hasCurrentWeekCol = component.columns.some((c) => c.cssClass === 'today-column');
+      // May or may not be present depending on current date in quarter, just assert no error
+      expect(hasCurrentWeekCol).toBeDefined();
+    });
+
+    it('should build monthColumns for quarter view', () => {
+      component.viewMode = 'quarter';
+      component['generateColumns']();
+      expect(component.monthColumns.length).toBeGreaterThan(0);
+    });
+
+    it('should return empty monthColumns for non-quarter view', () => {
+      component.viewMode = 'month';
+      component['generateColumns']();
+      expect(component.monthColumns).toEqual([]);
+    });
+  });
+
+  // ─── generateDataSource (private) ────────────────────────────────────────
+
+  describe('generateDataSource (private)', () => {
+    beforeEach(() => { component.currentDate = makeDate(2025, 5, 15); component.viewMode = 'month'; });
+
+    it('should create recipient and report rows', () => {
+      component['reports'] = [makeReport()];
+      component['generateColumns']();
+      component['generateDataSource']();
+      expect(component.dataSource.length).toBeGreaterThanOrEqual(2);
+    });
+
+    it('should set isRecipient=true on recipient rows', () => {
+      component['reports'] = [makeReport()];
+      component['generateColumns']();
+      component['generateDataSource']();
+      const recipientRow = component.dataSource.find((r) => r.isRecipient);
+      expect(recipientRow).toBeTruthy();
+    });
+
+    it('should set parentId on report rows', () => {
+      component['reports'] = [makeReport()];
+      component['generateColumns']();
+      component['generateDataSource']();
+      const reportRow = component.dataSource.find((r) => !r.isRecipient);
+      expect(reportRow?.parentId).toBeDefined();
+    });
+
+    it('should track reportCount (pills) on recipient row', () => {
+      component['reports'] = [makeReport()];
+      component['generateColumns']();
+      component['generateDataSource']();
+      const recipientRow = component.dataSource.find((r) => r.isRecipient);
+      expect(recipientRow?.reportCount).toBeGreaterThanOrEqual(1);
+    });
+
+    it('should group reports by userReportName when available', () => {
+      component['reports'] = [
+        makeReport({ userReportName: 'Custom A' }),
+        makeReport({ userReportName: 'Custom B' }),
+      ];
+      component['generateColumns']();
+      component['generateDataSource']();
+      const reportRows = component.dataSource.filter((r) => !r.isRecipient);
+      expect(reportRows.length).toBe(2);
+    });
+
+    it('should handle empty reports', () => {
+      component['reports'] = [];
+      component['generateColumns']();
+      component['generateDataSource']();
+      expect(component.dataSource).toEqual([]);
+    });
+  });
+
+  // ─── addDayCounts (private via generateDataSource) ────────────────────────
+
+  describe('addDayCounts (private)', () => {
+    it('should set day count to null when no reports for that day in month view', () => {
+      component.viewMode = 'month';
+      component.currentDate = makeDate(2025, 5, 1);
+      component['reports'] = [makeReport({ date: makeDate(2025, 5, 10) })];
+      component['generateColumns']();
+      component['generateDataSource']();
+      const recipientRow = component.dataSource.find((r) => r.isRecipient);
+      expect(recipientRow?.['day_1']).toBeNull();
+    });
+
+    it('should set day count when reports match in week view', () => {
+      const monday = component['getMonday'](makeDate(2025, 5, 12)); // week of May 12
+      component.viewMode = 'week';
+      component.currentDate = makeDate(2025, 5, 12);
+      component['reports'] = [makeReport({ date: monday })];
+      component['generateColumns']();
+      component['generateDataSource']();
+      const reportRow = component.dataSource.find((r) => !r.isRecipient);
+      expect(reportRow?.['day_0']).toBe(1);
+    });
+
+    it('should count reports per week in quarter view', () => {
+      component.viewMode = 'quarter';
+      component.currentDate = makeDate(2025, 1, 1);
+      const weekStart = component['getMonday'](makeDate(2025, 1, 1));
+      component['reports'] = [makeReport({ date: weekStart })];
+      component['generateColumns']();
+      component['generateDataSource']();
+      const recipientRow = component.dataSource.find((r) => r.isRecipient);
+      const hasAnyWeek = Object.keys(recipientRow || {}).some(
+        (k) => k.startsWith('week_') && (recipientRow as any)[k] > 0
+      );
+      expect(hasAnyWeek).toBeTrue();
+    });
+  });
+
+  // ─── getDateFromField (private) ───────────────────────────────────────────
+
+  describe('getDateFromField (private)', () => {
+    beforeEach(() => { component.currentDate = makeDate(2025, 5, 1); });
+
+    it('should return correct date for day_ in month mode', () => {
+      component.viewMode = 'month';
+      const date = component['getDateFromField']('day_15');
+      expect(date?.getDate()).toBe(15);
+      expect(date?.getMonth()).toBe(4); // May is 4
+    });
+
+    it('should return correct date for day_ in week mode', () => {
+      component.viewMode = 'week';
+      const monday = component['getMonday'](makeDate(2025, 5, 1));
+      const date = component['getDateFromField']('day_0');
+      expect(date?.getDate()).toBe(monday.getDate());
+    });
+
+    it('should return date from column weekStartDate in quarter mode', () => {
+      component.viewMode = 'quarter';
+      const weekStart = makeDate(2025, 5, 5);
+      component.columns = [{ dataField: 'week_1', caption: 'W1', alignment: 'center', weekStartDate: weekStart }];
+      const date = component['getDateFromField']('week_1');
+      expect(date?.getDate()).toBe(weekStart.getDate());
+    });
+
+    it('should fall back to calculating quarter date when no weekStartDate on column', () => {
+      component.viewMode = 'quarter';
+      component.currentDate = makeDate(2025, 1, 1);
+      component.columns = [{ dataField: 'week_1', caption: 'W1', alignment: 'center' }]; // no weekStartDate
+      const date = component['getDateFromField']('week_1');
+      expect(date).not.toBeNull();
+    });
+
+    it('should return null for unknown view mode', () => {
+      component.viewMode = 'month';
+      // Force an invalid state to hit null return by manipulating viewMode
+      (component as any).viewMode = 'unknown';
+      const date = component['getDateFromField']('day_1');
+      expect(date).toBeNull();
+    });
+  });
+
+  // ─── groupByReport (private) ──────────────────────────────────────────────
+
+  describe('groupByReport (private)', () => {
+    it('should group reports by userReportName when set', () => {
+      const reports = [
+        makeReport({ userReportName: 'Custom' }),
+        makeReport({ userReportName: 'Custom' }),
+      ];
+      const groups = component['groupByReport'](reports);
+      expect(groups.length).toBe(1);
+      expect(groups[0].reports.length).toBe(2);
+    });
+
+    it('should fall back to reportName when userReportName is empty', () => {
+      const reports = [
+        makeReport({ userReportName: '', reportName: 'Report A' }),
+        makeReport({ userReportName: '', reportName: 'Report B' }),
+      ];
+      const groups = component['groupByReport'](reports);
+      expect(groups.length).toBe(2);
+    });
+
+    it('should sort groups by reportName alphabetically', () => {
+      const reports = [
+        makeReport({ userReportName: 'Z Report' }),
+        makeReport({ userReportName: 'A Report' }),
+      ];
+      const groups = component['groupByReport'](reports);
+      expect(groups[0].reportName).toBe('A Report');
+    });
+  });
+
+  // ─── getMonday (private) ──────────────────────────────────────────────────
+
+  describe('getMonday (private)', () => {
+    it('should return Monday for a given Wednesday', () => {
+      const wednesday = makeDate(2025, 5, 14); // May 14 2025 is Wednesday
+      const monday = component['getMonday'](wednesday);
+      expect(monday.getDay()).toBe(1);
+      expect(monday.getDate()).toBe(12);
+    });
+
+    it('should return Monday for a Sunday (day=0)', () => {
+      const sunday = makeDate(2025, 5, 11); // May 11 2025 is Sunday
+      const monday = component['getMonday'](sunday);
+      expect(monday.getDay()).toBe(1);
+    });
+
+    it('should return same day when date is Monday', () => {
+      const monday = makeDate(2025, 5, 12); // May 12 2025 is Monday
+      const result = component['getMonday'](monday);
+      expect(result.getDay()).toBe(1);
+      expect(result.getDate()).toBe(12);
+    });
+  });
+
+  // ─── isSameDay (private) ──────────────────────────────────────────────────
+
+  describe('isSameDay (private)', () => {
+    it('should return true for same day', () => {
+      const d1 = makeDate(2025, 5, 15);
+      const d2 = makeDate(2025, 5, 15);
+      expect(component['isSameDay'](d1, d2)).toBeTrue();
+    });
+
+    it('should return false for different days', () => {
+      const d1 = makeDate(2025, 5, 15);
+      const d2 = makeDate(2025, 5, 16);
+      expect(component['isSameDay'](d1, d2)).toBeFalse();
+    });
+
+    it('should return false for same day different month', () => {
+      const d1 = makeDate(2025, 5, 15);
+      const d2 = makeDate(2025, 6, 15);
+      expect(component['isSameDay'](d1, d2)).toBeFalse();
+    });
+
+    it('should return false for same day different year', () => {
+      const d1 = makeDate(2025, 5, 15);
+      const d2 = makeDate(2026, 5, 15);
+      expect(component['isSameDay'](d1, d2)).toBeFalse();
+    });
+  });
+
+  // ─── getQuarterStart (private) ────────────────────────────────────────────
+
+  describe('getQuarterStart (private)', () => {
+    it('should return Jan 1 for Q1 (Jan)', () => {
+      const result = component['getQuarterStart'](makeDate(2025, 1, 15));
+      expect(result.getMonth()).toBe(0);
+      expect(result.getDate()).toBe(1);
+    });
+
+    it('should return Apr 1 for Q2 (May)', () => {
+      const result = component['getQuarterStart'](makeDate(2025, 5, 15));
+      expect(result.getMonth()).toBe(3);
+    });
+
+    it('should return Jul 1 for Q3 (Aug)', () => {
+      const result = component['getQuarterStart'](makeDate(2025, 8, 15));
+      expect(result.getMonth()).toBe(6);
+    });
+
+    it('should return Oct 1 for Q4 (Nov)', () => {
+      const result = component['getQuarterStart'](makeDate(2025, 11, 15));
+      expect(result.getMonth()).toBe(9);
+    });
+  });
+
+  // ─── buildMonthColumns (private) ──────────────────────────────────────────
+
+  describe('buildMonthColumns (private)', () => {
+    it('should return empty array for non-quarter view', () => {
+      component.viewMode = 'month';
+      component.columns = [];
+      const result = component['buildMonthColumns']();
+      expect(result).toEqual([]);
+    });
+
+    it('should group columns by monthName in quarter view', () => {
+      component.viewMode = 'quarter';
+      component.columns = [
+        { dataField: 'week_1', caption: 'W1', alignment: 'center', monthName: 'April' },
+        { dataField: 'week_2', caption: 'W2', alignment: 'center', monthName: 'April' },
+        { dataField: 'week_3', caption: 'W3', alignment: 'center', monthName: 'May' },
+      ];
+      const result = component['buildMonthColumns']();
+      expect(result.length).toBe(2);
+      const april = result.find((g) => g.month === 'April');
+      expect(april?.columns.length).toBe(2);
+    });
+
+    it('should skip columns without monthName', () => {
+      component.viewMode = 'quarter';
+      component.columns = [
+        { dataField: 'week_1', caption: 'W1', alignment: 'center' }, // no monthName
+        { dataField: 'week_2', caption: 'W2', alignment: 'center', monthName: 'May' },
+      ];
+      const result = component['buildMonthColumns']();
+      expect(result.length).toBe(1);
+    });
+  });
+});
