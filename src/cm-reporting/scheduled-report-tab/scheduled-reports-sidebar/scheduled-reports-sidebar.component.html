@@ -20,15 +20,21 @@
           </div>
           <div class="report-card-meta">
             <span class="report-card-id">{{ report.reportName }}</span>
-            <span class="report-card-compiled">Compiled on {{ report.scheduledStart | date : 'MM/dd/yyyy hh:mm a' }}</span>
+            <span class="report-card-compiled"
+              >Compiled on {{ report.scheduledStart | date : 'MM/dd/yyyy hh:mm a' }}</span
+            >
           </div>
           <div class="report-card-recipients">
             <span class="recipients-label">Recipients</span>
             <span class="recipients-names">{{ report.recipientName }}</span>
           </div>
           <div class="report-card-actions">
-            <sympl-tertiary-button icon="si-edit-2" text="Edit" size="sm"></sympl-tertiary-button>
-            <sympl-tertiary-button icon="si-trash-2" text="Delete" size="sm" (click)="confirmDelete(report)"></sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-trash-2"
+              text="Delete"
+              size="sm"
+              (click)="confirmDelete(report)"
+            ></sympl-tertiary-button>
             <sympl-tertiary-button icon="si-external-link" text="Open" size="sm"></sympl-tertiary-button>
           </div>
         </div>

@@ -2,10 +2,10 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit, signal, ViewChild } 
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
-import { ReportTimelineComponent } from 'src/cm-reporting/report-timeline/report-timeline.component';
-import { ReportCalendarComponent } from 'src/cm-reporting/report-calendar/report-calendar.component';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { ReportItem } from 'src/cm-model/report-timeline';
+import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
+import { ReportCalendarComponent } from './report-calendar/report-calendar.component';
 
 @Component({
   selector: 'cm-scheduled-report-tab',

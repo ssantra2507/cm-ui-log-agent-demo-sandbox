@@ -99,7 +99,8 @@
   }
 
   .sidebar-report-card {
-    border: 1px solid var(--alloy-alias-color-border-subtle);
+    // border: 1px solid var(--alloy-alias-color-border-subtle);
+    border: 1px solid var(--Alias-Border-midtone, #d9d9d9);
     border-radius: 4px;
     padding: 1rem 1rem;
     background-color: #fff;
