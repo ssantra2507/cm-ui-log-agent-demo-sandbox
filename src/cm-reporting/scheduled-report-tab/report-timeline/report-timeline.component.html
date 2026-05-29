@@ -5,7 +5,8 @@
       <!-- Timeline View Container -->
       <div class="timeline-view">
         <!-- Navigation and View Mode Controls -->
-        <div class="timeline-controls" *ngIf="dataSource.length > 0">
+        @if (dataSource.length) {
+        <div class="timeline-controls">
           <div class="left-controls">
             <sympl-secondary-button text="Today" size="sm" (click)="navigateToday()"></sympl-secondary-button>
             <sympl-secondary-button
@@ -43,17 +44,16 @@
             <sympl-secondary-button icon="si-layers" text="Group by" size="sm"> </sympl-secondary-button>
           </div>
         </div>
+        }
 
         <!-- No Reports Empty State -->
-        <ng-container *ngIf="dataSource.length === 0; else treeListBlock">
+        @if (dataSource.length === 0) {
           <div class="timeline-empty-state">
             <sympl-icon name="si-calendar" size="lg"></sympl-icon>
             <p>No scheduled reports for the selected range</p>
           </div>
-        </ng-container>
-
+        } @else {
         <!-- DevExtreme TreeList -->
-        <ng-template #treeListBlock>
         <dx-tree-list
           [dataSource]="dataSource"
           [showBorders]="true"
@@ -93,13 +93,15 @@
           <!-- Recipient Cell Template -->
           <div *dxTemplate="let data of 'recipientCell'" class="recipient-cell-content">
             <span class="recipient-name-text">{{ data.value }}</span>
-            <span *ngIf="data.data.isRecipient && data.data.reportCount > 0" class="day-indicator recipient-count-pill">
-              {{ data.data.reportCount }}
-            </span>
+            @if (data.data.isRecipient && data.data.reportCount) {
+              <span class="day-indicator recipient-count-pill">
+                {{ data.data.reportCount }}
+              </span>
+            }
           </div>
 
           <!-- Month Header for Month View -->
-          <ng-container *ngIf="viewMode === 'month'">
+          @if (viewMode === 'month') {
             <dxi-column [caption]="headerLabel" [alignment]="'center'">
               <dxi-column
                 *ngFor="let col of columns"
@@ -112,10 +114,10 @@
               >
               </dxi-column>
             </dxi-column>
-          </ng-container>
+          }
 
           <!-- Quarter View: Month-grouped columns -->
-          <ng-container *ngIf="viewMode === 'quarter'">
+          @if (viewMode === 'quarter') {
             <dxi-column [caption]="headerLabel" [alignment]="'center'">
               <dxi-column *ngFor="let monthGroup of monthColumns" [caption]="monthGroup.month" [alignment]="'center'">
                 <dxi-column
@@ -131,10 +133,10 @@
                 </dxi-column>
               </dxi-column>
             </dxi-column>
-          </ng-container>
+          }
 
           <!-- Week View: With header -->
-          <ng-container *ngIf="viewMode === 'week'">
+          @if (viewMode === 'week') {
             <dxi-column [caption]="headerLabel" [alignment]="'center'">
               <dxi-column
                 *ngFor="let col of columns"
@@ -147,21 +149,22 @@
               >
               </dxi-column>
             </dxi-column>
-          </ng-container>
+          }
 
           <!-- Day Cell Template -->
           <div *dxTemplate="let data of 'dayCell'">
-            <div
-              *ngIf="data.value && data.value > 0"
-              class="day-indicator"
-              [class.recipient-indicator]="data.data.isRecipient"
-              [class.report-indicator]="!data.data.isRecipient"
-            >
-              {{ data.value }}
-            </div>
+            @if (data.value) {
+              <div
+                class="day-indicator"
+                [class.recipient-indicator]="data.data.isRecipient"
+                [class.report-indicator]="!data.data.isRecipient"
+              >
+                {{ data.value }}
+              </div>
+            }
           </div>
         </dx-tree-list>
-        </ng-template>
+        }
       </div>
     </div>
   </div>
