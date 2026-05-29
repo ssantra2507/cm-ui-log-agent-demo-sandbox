@@ -1,8 +1,8 @@
-import { Component, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA, signal, computed, OnInit, OnDestroy, ElementRef, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA, signal, computed, OnInit, OnDestroy, ElementRef, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DxSchedulerModule, DxTemplateModule } from 'devextreme-angular';
 import { AppointmentClickEvent, CellClickEvent, ContentReadyEvent } from 'devextreme/ui/scheduler';
-import { ReportItem, SidebarReportDetail } from 'src/cm-model/report-timeline';
+import { ReportItem } from 'src/cm-model/report-timeline';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 
@@ -25,6 +25,8 @@ export interface CalendarAppointment {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReportCalendarComponent implements OnInit, OnDestroy {
+  @ViewChild('sidebarRef') sidebar!: ScheduledReportsSidebarComponent;
+
   private el = inject(ElementRef);
   private scheduledReportService = inject(ScheduledReportService);
 
@@ -38,9 +40,9 @@ export class ReportCalendarComponent implements OnInit, OnDestroy {
   reports = signal<ReportItem[]>([]);
   appointments = signal<CalendarAppointment[]>([]);
 
-  showSidebar = signal(false);
-  sidebarDate = signal<Date | null>(null);
-  sidebarReports = signal<SidebarReportDetail[]>([]);
+  get isSidebarVisible(): boolean {
+    return this.sidebar?.showSidebar ?? false;
+  }
 
   currentMonthYear = computed(() => {
     const date = this.currentDate();
@@ -55,7 +57,7 @@ export class ReportCalendarComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    document.body.classList.remove('calendar-sidebar-open');
+    this.sidebar?.closeSidebar();
   }
 
   goToToday(): void {
@@ -103,11 +105,8 @@ export class ReportCalendarComponent implements OnInit, OnDestroy {
   }
 
   closeSidebar(): void {
-    this.showSidebar.set(false);
-    this.sidebarReports.set([]);
-    this.sidebarDate.set(null);
+    this.sidebar?.closeSidebar();
     this.calendarMinWidth = null;
-    document.body.classList.remove('calendar-sidebar-open');
   }
 
   onReportDeleted(): void {
@@ -167,35 +166,11 @@ export class ReportCalendarComponent implements OnInit, OnDestroy {
   }
 
   private openSidebarForDate(date: Date): void {
-    const matchingReports = this.reports().filter(
-      (r) =>
-        r.scheduledStart.getFullYear() === date.getFullYear() &&
-        r.scheduledStart.getMonth() === date.getMonth() &&
-        r.scheduledStart.getDate() === date.getDate()
-    );
-
-    if (matchingReports.length === 0) {
-      this.closeSidebar();
-      return;
-    }
-
-    this.sidebarDate.set(date);
-    this.sidebarReports.set(matchingReports.map((r) => ({
-      oid: r.oid,
-      reportName: r.reportName,
-      userReportName: r.userReportName,
-      recipientName: r.recipientName,
-      scheduledStart: r.scheduledStart,
-      processingStarted: r.processingStarted,
-      reportType: r.reportType,
-      recurrencePatternOID: r.recurrencePatternOID,
-    })));
     const containerEl = this.el.nativeElement.querySelector('.report-calendar-container');
     if (containerEl) {
       this.calendarMinWidth = `${containerEl.offsetWidth}px`;
     }
-    this.showSidebar.set(true);
-    document.body.classList.add('calendar-sidebar-open');
+    this.sidebar.openSidebar(date, this.reports());
   }
 
   private applyCellStyling(): void {

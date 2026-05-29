@@ -1,5 +1,5 @@
 <section class="calendar-layout-container">
-  <div class="calendar-content-area">
+  <div class="calendar-content-area" [class.overflow-auto]="isSidebarVisible">
     <section class="report-calendar-container" [style.min-width]="calendarMinWidth">
       <nav class="scheduler-toolbar" aria-label="Scheduler navigation">
         <div class="toolbar-left">
@@ -55,10 +55,8 @@
   </div>
 
   <cm-scheduled-reports-sidebar
-    [class.sidebar-visible]="showSidebar()"
-    [showSidebar]="showSidebar()"
-    [sidebarDate]="sidebarDate()"
-    [sidebarReports]="sidebarReports()"
+    #sidebarRef
+    [class.sidebar-visible]="isSidebarVisible"
     [viewMode]="'month'"
     (closed)="closeSidebar()"
     (deleted)="onReportDeleted()"

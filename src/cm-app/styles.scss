@@ -1982,10 +1982,8 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 }
 
 // Timeline/Calendar sidebar: shrink page content when sidebar is open
-body.timeline-sidebar-open .left-container,
-body.calendar-sidebar-open .left-container {
+body.timeline-sidebar-open .left-container {
   width: 70% !important;
-  overflow-x: auto;
   transition: width 0.3s ease;
 }
 
