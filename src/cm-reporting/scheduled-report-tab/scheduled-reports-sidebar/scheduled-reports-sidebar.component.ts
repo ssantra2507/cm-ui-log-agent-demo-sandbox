@@ -51,8 +51,8 @@ export class ScheduledReportsSidebarComponent {
 
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
-        title: 'Scheduled Reports',
-        message: `Deleting Scheduled Report:\nReport Name : ${reportName} Date : ${reportDate}\n\nThis action cannot be undone.`,
+        title: 'Delete Scheduled Report',
+        message: `Are you sure you want to delete this scheduled report?<br> ${reportName}  ${reportDate}<br>This action cannot be undone.`,
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },

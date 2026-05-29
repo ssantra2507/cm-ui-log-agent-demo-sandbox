@@ -1,4 +1,4 @@
-import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, CUSTOM_ELEMENTS_SCHEMA, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
 import {
@@ -10,7 +10,7 @@ import {
   SidebarReportDetail,
 } from 'src/cm-model/report-timeline';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
-import { ScheduledReportsSidebarComponent } from './scheduled-reports-sidebar/scheduled-reports-sidebar.component';
+import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 
 @Component({
   selector: 'cm-report-timeline',
@@ -20,7 +20,7 @@ import { ScheduledReportsSidebarComponent } from './scheduled-reports-sidebar/sc
   templateUrl: './report-timeline.component.html',
   styleUrl: './report-timeline.component.scss',
 })
-export class ReportTimelineComponent implements OnInit {
+export class ReportTimelineComponent implements OnInit, OnDestroy {
   @ViewChild(DxTreeListComponent) treeList!: DxTreeListComponent;
 
   dataSource: TimelineRow[] = [];
@@ -127,6 +127,10 @@ export class ReportTimelineComponent implements OnInit {
     }));
     this.showSidebar = true;
     document.body.classList.add('timeline-sidebar-open');
+  }
+
+  ngOnDestroy(): void {
+    document.body.classList.remove('timeline-sidebar-open');
   }
 
   closeSidebar(): void {

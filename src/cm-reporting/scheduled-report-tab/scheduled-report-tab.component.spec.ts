@@ -5,7 +5,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { of, throwError } from 'rxjs';
 import { ScheduledReportTabComponent } from './scheduled-report-tab.component';
 import { ScheduledReportService, ScheduledReport } from 'src/cm-services/reporting/scheduled-report.service';
-import { ReportTimelineComponent } from 'src/cm-reporting/report-timeline/report-timeline.component';
+import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
 
 const mockReports: ScheduledReport[] = [
   {
