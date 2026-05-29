@@ -9,8 +9,55 @@ import { ReportItem, RowPreparedEvent, CellTemplateOptions, TimelineRow } from '
 @Component({ selector: 'dx-tree-list', template: '', standalone: true })
 class DxTreeListStub {}
 
-@Component({ selector: 'cm-scheduled-reports-sidebar', template: '', standalone: true })
-class ScheduledReportsSidebarStub {}
+@Component({ selector: 'cm-scheduled-reports-sidebar', template: '', standalone: true, inputs: ['viewMode'] })
+class ScheduledReportsSidebarStub {
+  showSidebar = false;
+  sidebarDate: Date | null = null;
+  sidebarReports: any[] = [];
+  viewMode: 'week' | 'month' | 'quarter' = 'month';
+
+  openSidebar(date: Date, allReports: any[], recipientName?: string, reportName?: string): void {
+    const isSameDay = (d1: Date, d2: Date) =>
+      d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth() && d1.getDate() === d2.getDate();
+
+    let dateReports: any[];
+    if (this.viewMode === 'quarter') {
+      const day = date.getDay();
+      const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+      const weekStart = new Date(date.getFullYear(), date.getMonth(), diff);
+      const weekEnd = new Date(weekStart);
+      weekEnd.setDate(weekEnd.getDate() + 6);
+      dateReports = allReports.filter((r: any) => r.date >= weekStart && r.date <= weekEnd);
+    } else {
+      dateReports = allReports.filter((r: any) => isSameDay(r.date, date));
+    }
+
+    let matchingReports: any[];
+    if (recipientName) {
+      matchingReports = dateReports.filter((r: any) => r.recipientName === recipientName);
+    } else if (reportName) {
+      matchingReports = dateReports.filter((r: any) => (r.userReportName || r.reportName) === reportName);
+    } else {
+      matchingReports = dateReports;
+    }
+
+    if (matchingReports.length === 0) {
+      return;
+    }
+
+    this.sidebarDate = date;
+    this.sidebarReports = matchingReports.map((r: any) => ({ ...r }));
+    this.showSidebar = true;
+    document.body.classList.add('timeline-sidebar-open');
+  }
+
+  closeSidebar(): void {
+    this.showSidebar = false;
+    this.sidebarReports = [];
+    this.sidebarDate = null;
+    document.body.classList.remove('timeline-sidebar-open');
+  }
+}
 
 const makeDate = (year: number, month: number, day: number): Date =>
   new Date(year, month - 1, day);
@@ -92,8 +139,9 @@ describe('ReportTimelineComponent', () => {
       expect(component.viewMode).toBe('month');
     });
 
-    it('should have showSidebar false by default', () => {
-      expect(component.showSidebar).toBeFalse();
+    it('should have sidebar showSidebar false by default', () => {
+      fixture.detectChanges();
+      expect(component.sidebar.showSidebar).toBeFalse();
     });
 
     it('should have empty dataSource by default', () => {
@@ -238,18 +286,19 @@ describe('ReportTimelineComponent', () => {
 
   describe('closeSidebar', () => {
     beforeEach(() => {
+      fixture.detectChanges();
       document.body.classList.add('timeline-sidebar-open');
-      component.showSidebar = true;
-      component.sidebarDate = new Date();
-      component.sidebarReports = [{ oid: 'x', reportName: 'R', userReportName: '', recipientName: 'A', scheduledStart: new Date(), processingStarted: null, reportType: 'PDF', recurrencePatternOID: 'x' }];
+      component.sidebar.showSidebar = true;
+      component.sidebar.sidebarDate = new Date();
+      component.sidebar.sidebarReports = [{ oid: 'x', reportName: 'R', userReportName: '', recipientName: 'A', scheduledStart: new Date(), processingStarted: null, reportType: 'PDF', recurrencePatternOID: 'x' }];
       component['lastClickedCellKey'] = 'key';
     });
 
     it('should reset sidebar state', () => {
       component.closeSidebar();
-      expect(component.showSidebar).toBeFalse();
-      expect(component.sidebarDate).toBeNull();
-      expect(component.sidebarReports).toEqual([]);
+      expect(component.sidebar.showSidebar).toBeFalse();
+      expect(component.sidebar.sidebarDate).toBeNull();
+      expect(component.sidebar.sidebarReports).toEqual([]);
       expect(component['lastClickedCellKey']).toBeNull();
     });
 
@@ -263,6 +312,7 @@ describe('ReportTimelineComponent', () => {
 
   describe('onCellClick', () => {
     beforeEach(() => {
+      fixture.detectChanges();
       const date = makeDate(2025, 5, 15);
       component.currentDate = date;
       component.viewMode = 'month';
@@ -272,52 +322,52 @@ describe('ReportTimelineComponent', () => {
 
     it('should return early when e.data is missing', () => {
       component.onCellClick({ column: { dataField: 'day_15' } });
-      expect(component.showSidebar).toBeFalse();
+      expect(component.sidebar.showSidebar).toBeFalse();
     });
 
     it('should return early when e.column is missing', () => {
       const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true };
       component.onCellClick({ data: row });
-      expect(component.showSidebar).toBeFalse();
+      expect(component.sidebar.showSidebar).toBeFalse();
     });
 
     it('should return early when column dataField does not start with day_ or week_', () => {
       const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true };
       component.onCellClick({ data: row, column: { dataField: 'recipientName' } });
-      expect(component.showSidebar).toBeFalse();
+      expect(component.sidebar.showSidebar).toBeFalse();
     });
 
     it('should return early when cellValue is null', () => {
       const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, day_15: null };
       component.onCellClick({ data: row, column: { dataField: 'day_15' } });
-      expect(component.showSidebar).toBeFalse();
+      expect(component.sidebar.showSidebar).toBeFalse();
     });
 
     it('should return early when cellValue is 0 or negative', () => {
       const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, day_15: 0 };
       component.onCellClick({ data: row, column: { dataField: 'day_15' } });
-      expect(component.showSidebar).toBeFalse();
+      expect(component.sidebar.showSidebar).toBeFalse();
     });
 
     it('should close sidebar when same cell clicked again', () => {
-      component.showSidebar = true;
+      component.sidebar.showSidebar = true;
       component['lastClickedCellKey'] = '1_day_15';
       const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, day_15: 1 };
       component.onCellClick({ data: row, column: { dataField: 'day_15' } });
-      expect(component.showSidebar).toBeFalse();
+      expect(component.sidebar.showSidebar).toBeFalse();
     });
 
     it('should open sidebar for month view recipient row', () => {
       const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, day_15: 1 };
       component.onCellClick({ data: row, column: { dataField: 'day_15' } });
-      expect(component.showSidebar).toBeTrue();
-      expect(component.sidebarReports.length).toBe(1);
+      expect(component.sidebar.showSidebar).toBeTrue();
+      expect(component.sidebar.sidebarReports.length).toBe(1);
     });
 
     it('should open sidebar for month view report row', () => {
       const row: TimelineRow = { id: 2, recipientName: '', reportName: 'Report A', isRecipient: false, day_15: 1 };
       component.onCellClick({ data: row, column: { dataField: 'day_15' } });
-      expect(component.showSidebar).toBeTrue();
+      expect(component.sidebar.showSidebar).toBeTrue();
     });
 
     it('should filter by recipientName when row is a recipient', () => {
@@ -327,7 +377,7 @@ describe('ReportTimelineComponent', () => {
       ];
       const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, day_15: 1 };
       component.onCellClick({ data: row, column: { dataField: 'day_15' } });
-      expect(component.sidebarReports.every((r) => r.recipientName === 'Alice')).toBeTrue();
+      expect(component.sidebar.sidebarReports.every((r: any) => r.recipientName === 'Alice')).toBeTrue();
     });
 
     it('should filter by reportName when row is a report row (using userReportName)', () => {
@@ -337,15 +387,15 @@ describe('ReportTimelineComponent', () => {
       ];
       const row: TimelineRow = { id: 2, recipientName: '', reportName: 'Report A', isRecipient: false, day_15: 1 };
       component.onCellClick({ data: row, column: { dataField: 'day_15' } });
-      expect(component.sidebarReports.length).toBe(1);
-      expect(component.sidebarReports[0].userReportName).toBe('Report A');
+      expect(component.sidebar.sidebarReports.length).toBe(1);
+      expect(component.sidebar.sidebarReports[0].userReportName).toBe('Report A');
     });
 
     it('should not open sidebar when matchingReports is empty', () => {
       component['reports'] = [makeReport({ date: makeDate(2025, 5, 20) })];
       const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, day_15: 1 };
       component.onCellClick({ data: row, column: { dataField: 'day_15' } });
-      expect(component.showSidebar).toBeFalse();
+      expect(component.sidebar.showSidebar).toBeFalse();
     });
 
     it('should add body class when sidebar opens', () => {
@@ -361,16 +411,14 @@ describe('ReportTimelineComponent', () => {
       const weekDate = component.columns[0]?.weekStartDate || makeDate(2025, 4, 1);
       component['reports'] = [makeReport({ date: weekDate })];
       const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, week_1: 1 };
-      // weekStartDate must exist on the column for quarter mode
       component.columns[0] = { ...component.columns[0], weekStartDate: weekDate };
       component.onCellClick({ data: row, column: { dataField: 'week_1' } });
-      // Just confirm no error thrown; sidebar state depends on date matching
       expect(true).toBeTrue();
     });
 
     it('should use quarter week range when viewMode is quarter', () => {
       component.viewMode = 'quarter';
-      component.currentDate = makeDate(2025, 1, 6); // Q1 start
+      component.currentDate = makeDate(2025, 1, 6);
       component['generateColumns']();
       const weekStartDate = makeDate(2025, 1, 6);
       component['reports'] = [makeReport({ date: weekStartDate })];
@@ -379,7 +427,7 @@ describe('ReportTimelineComponent', () => {
       }
       const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, week_1: 1 };
       component.onCellClick({ data: row, column: { dataField: 'week_1' } });
-      expect(true).toBeTrue(); // branch exercised
+      expect(true).toBeTrue();
     });
   });
 
