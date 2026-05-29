@@ -85,7 +85,7 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
     if (!cellValue || (typeof cellValue === 'number' && cellValue <= 0)) return;
 
     const cellKey = `${e.data.id}_${field}`;
-    if (this.sidebar.showSidebar && this.lastClickedCellKey === cellKey) {
+    if (this.sidebar?.showSidebar && this.lastClickedCellKey === cellKey) {
       this.closeSidebar();
       return;
     }
