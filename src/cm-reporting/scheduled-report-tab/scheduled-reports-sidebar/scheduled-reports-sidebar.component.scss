@@ -8,10 +8,12 @@
 
 .timeline-sidebar-area {
   width: 100%;
-  height: 100%;
+  height: calc(100vh - 5.37rem) !important;
   overflow: hidden;
   display: none;
   opacity: 0;
+  flex: 1;
+  min-height: 0;
 
   &.visible {
     display: block;
@@ -86,10 +88,20 @@
 
   .sidebar-body {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 0 1.25rem 4rem;
+    padding: 0 1.25rem 1rem;
     -webkit-overflow-scrolling: touch;
+  }
+
+  .sidebar-footer {
+    flex-shrink: 0;
+    padding: 0.5rem 1.25rem;
+    border-top: 1px solid var(--alloy-alias-color-border-subtle);
+    background: var(--alloy-alias-color-background-default);
+    display: flex;
+    justify-content: flex-start;
   }
 
   .sidebar-report-list {
@@ -99,7 +111,7 @@
   }
 
   .sidebar-report-card {
-    border: 1px solid var(--alloy-alias-color-border-subtle);
+    border: 1px solid var(--alloy-alias-color-border-subtle, #d9d9d9);
     border-radius: 4px;
     padding: 1rem 1rem;
     background-color: #fff;
@@ -185,6 +197,7 @@
         color: #364153;
         word-break: break-word;
         overflow-wrap: break-word;
+        white-space: pre-wrap;
         line-height: 1.5;
       }
     }

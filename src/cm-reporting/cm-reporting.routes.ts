@@ -54,6 +54,6 @@ export const REPORTS_ROUTES: Routes = [
   {
     path: 'report-timeline',
     loadComponent: () =>
-      import('./report-timeline/report-timeline.component').then((m) => m.ReportTimelineComponent),
+      import('./scheduled-report-tab/report-timeline/report-timeline.component').then((m) => m.ReportTimelineComponent),
   },
 ];

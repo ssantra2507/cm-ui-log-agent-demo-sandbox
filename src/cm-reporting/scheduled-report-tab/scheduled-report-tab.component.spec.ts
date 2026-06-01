@@ -5,10 +5,11 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { of, throwError } from 'rxjs';
 import { ScheduledReportTabComponent } from './scheduled-report-tab.component';
 import { ScheduledReportService, ScheduledReport } from 'src/cm-services/reporting/scheduled-report.service';
-import { ReportTimelineComponent } from 'src/cm-reporting/report-timeline/report-timeline.component';
+import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
 
 const mockReports: ScheduledReport[] = [
   {
+    oid: '1001',
     recipientOID: '101',
     recipientName: 'John Smith',
     reportName: 'Monthly Summary',
@@ -19,6 +20,7 @@ const mockReports: ScheduledReport[] = [
     recurrencePatternOID: '1',
   },
   {
+    oid: '1002',
     recipientOID: '102',
     recipientName: 'Alice Johnson',
     reportName: 'Weekly Stats',
@@ -29,6 +31,7 @@ const mockReports: ScheduledReport[] = [
     recurrencePatternOID: '2',
   },
   {
+    oid: '1003',
     recipientOID: '101',
     recipientName: 'John Smith',
     reportName: 'Daily Check',

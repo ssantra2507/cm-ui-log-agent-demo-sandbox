@@ -1,4 +1,4 @@
-import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, CUSTOM_ELEMENTS_SCHEMA, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
 import {
@@ -10,7 +10,7 @@ import {
   SidebarReportDetail,
 } from 'src/cm-model/report-timeline';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
-import { ScheduledReportsSidebarComponent } from './scheduled-reports-sidebar/scheduled-reports-sidebar.component';
+import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 
 @Component({
   selector: 'cm-report-timeline',
@@ -20,8 +20,9 @@ import { ScheduledReportsSidebarComponent } from './scheduled-reports-sidebar/sc
   templateUrl: './report-timeline.component.html',
   styleUrl: './report-timeline.component.scss',
 })
-export class ReportTimelineComponent implements OnInit {
+export class ReportTimelineComponent implements OnInit, OnDestroy {
   @ViewChild(DxTreeListComponent) treeList!: DxTreeListComponent;
+  @ViewChild('sidebarRef') sidebar!: ScheduledReportsSidebarComponent;
 
   dataSource: TimelineRow[] = [];
   columns: TimelineColumn[] = [];
@@ -31,10 +32,11 @@ export class ReportTimelineComponent implements OnInit {
   headerLabel: string = '';
   activeTab: 'user' | 'scheduled' = 'scheduled';
 
-  showSidebar = false;
-  sidebarDate: Date | null = null;
-  sidebarReports: SidebarReportDetail[] = [];
   private lastClickedCellKey: string | null = null;
+
+  get isSidebarVisible(): boolean {
+    return this.sidebar?.showSidebar ?? false;
+  }
 
   constructor(private scheduledReportService: ScheduledReportService) {}
 
@@ -83,7 +85,7 @@ export class ReportTimelineComponent implements OnInit {
     if (!cellValue || (typeof cellValue === 'number' && cellValue <= 0)) return;
 
     const cellKey = `${e.data.id}_${field}`;
-    if (this.showSidebar && this.lastClickedCellKey === cellKey) {
+    if (this.sidebar?.showSidebar && this.lastClickedCellKey === cellKey) {
       this.closeSidebar();
       return;
     }
@@ -94,47 +96,17 @@ export class ReportTimelineComponent implements OnInit {
     const recipientName = e.data.isRecipient ? e.data.recipientName : undefined;
     const reportName = !e.data.isRecipient ? e.data.reportName : undefined;
 
-    let matchingReports: ReportItem[];
-    if (this.viewMode === 'quarter') {
-      const weekStart = this.getMonday(targetDate);
-      const weekEnd = new Date(weekStart);
-      weekEnd.setDate(weekEnd.getDate() + 6);
-      matchingReports = this.reports.filter((r) => r.date >= weekStart && r.date <= weekEnd);
-    } else {
-      matchingReports = this.reports.filter((r) => this.isSameDay(r.date, targetDate));
-    }
-
-    if (recipientName) {
-      matchingReports = matchingReports.filter((r) => r.recipientName === recipientName);
-    }
-    if (reportName) {
-      matchingReports = matchingReports.filter((r) => (r.userReportName || r.reportName) === reportName);
-    }
-
-    if (matchingReports.length === 0) return;
-
     this.lastClickedCellKey = cellKey;
-    this.sidebarDate = targetDate;
-    this.sidebarReports = matchingReports.map((r) => ({
-      oid: r.oid,
-      reportName: r.reportName,
-      userReportName: r.userReportName,
-      recipientName: r.recipientName,
-      scheduledStart: r.scheduledStart,
-      processingStarted: r.processingStarted,
-      reportType: r.reportType,
-      recurrencePatternOID: r.recurrencePatternOID,
-    }));
-    this.showSidebar = true;
-    document.body.classList.add('timeline-sidebar-open');
+    this.sidebar.openSidebar(targetDate, this.reports, recipientName, reportName);
+  }
+
+  ngOnDestroy(): void {
+    document.body.classList.remove('timeline-sidebar-open');
   }
 
   closeSidebar(): void {
-    this.showSidebar = false;
-    this.sidebarReports = [];
-    this.sidebarDate = null;
     this.lastClickedCellKey = null;
-    document.body.classList.remove('timeline-sidebar-open');
+    this.sidebar?.closeSidebar();
   }
 
   onReportDeleted(report: SidebarReportDetail): void {
