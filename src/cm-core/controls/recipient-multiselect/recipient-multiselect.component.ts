@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, input, output, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { forkJoin } from 'rxjs';
@@ -7,6 +7,7 @@ import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleRepo
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 
 export interface Recipient {
   id: number;
@@ -23,9 +24,10 @@ export interface Recipient {
   templateUrl: './recipient-multiselect.component.html',
   styleUrls: ['./recipient-multiselect.component.scss'],
 })
-export class RecipientMultiselectComponent {
+export class RecipientMultiselectComponent implements OnInit {
   private modalService = inject(BsModalService);
   private scheduleReportingService = inject(ScheduleReportingService);
+  private authService = inject(AuthenticationService);
 
   public label = input<string>('Recipients');
   public required = input<boolean>(true);
@@ -34,6 +36,19 @@ export class RecipientMultiselectComponent {
 
   public selectedRecipients = signal<Recipient[]>([]);
   public searchText = '';
+
+  public ngOnInit(): void {
+    const user = this.authService.getUser();
+    const oid = user?.OID;
+    const name = user?.Name;
+    if (!oid || !name) return;
+
+    this.scheduleReportingService.userDefnCheckMailID(oid).subscribe((hasEmail: boolean) => {
+      const defaultRecipient: Recipient = { id: oid, name, sendEmail: hasEmail, hasEmail };
+      this.selectedRecipients.set([defaultRecipient]);
+      this.recipientsChanged.emit(this.selectedRecipients());
+    });
+  }
 
   public onBrowseRecipients(): void {
     const ignoreList = this.selectedRecipients().map((r) => r.id);
