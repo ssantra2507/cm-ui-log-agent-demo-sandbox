@@ -327,10 +327,6 @@ cm-scheduled-reports-sidebar {
               background: var(--alloy-alias-color-background-strong) !important;
               color: var(--alloy-alias-color-text-light);
             }
-
-            &:first-child {
-              background: var(--alloy-alias-color-background-light) !important;
-            }
           }
         }
 
@@ -388,7 +384,11 @@ cm-scheduled-reports-sidebar {
         height: 35px;
 
         &:hover {
-          background: transparent;
+          background: var(--alloy-alias-color-background-default);
+
+          td {
+            background: var(--alloy-alias-color-background-default);
+          }
         }
 
         td {
@@ -420,18 +420,18 @@ cm-scheduled-reports-sidebar {
         }
 
         &.recipient-row-highlight {
-          background: var(--Comp-Table-Background-light, #e6f7fb) !important;
+          background: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
 
           td {
-            background: var(--Comp-Table-Background-light, #e6f7fb) !important;
+            background: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
             font-weight: 600;
           }
 
           &:hover {
-            background: var(--Comp-Table-Background-light, #e6f7fb) !important;
+            background: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
 
             td {
-              background: var(--Comp-Table-Background-light, #e6f7fb) !important;
+              background: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
             }
           }
         }
