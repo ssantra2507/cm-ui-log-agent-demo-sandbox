@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 
 export interface ScheduledReport {
   oid: string;
@@ -57,12 +58,17 @@ interface SchedReportApiResponse {
   providedIn: 'root',
 })
 export class ScheduledReportService {
-  constructor(private http: HttpClient, private environmentService: EnvironmentService) {}
+  constructor(
+    private http: HttpClient,
+    private environmentService: EnvironmentService,
+    private commonPropertiesService: CommonPropertiesService
+  ) {}
 
-  getScheduledReports(): Observable<ScheduledReport[]> {
+  getScheduledReports(includeAllReports = false): Observable<ScheduledReport[]> {
     const baseUrl = this.environmentService.Config.ApiUrl;
     const payload = {
-      UserOID: 0,
+      // When "Include all reports" is selected, send UserOID 0 to fetch every user's reports.
+      UserOID: includeAllReports ? 0 : this.commonPropertiesService.getMidasUser()?.OID ?? 0,
       Comp: 'Yes',
       StartDate: '01/01/0001',
       EndDate: '12/31/9999',
