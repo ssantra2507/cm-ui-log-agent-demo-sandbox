@@ -110,7 +110,7 @@ export class ReportCalendarComponent implements OnInit, OnDestroy {
   }
 
   onReportDeleted(): void {
-    this.appointments.set(this.transformReports(this.reports()));
+    this.loadScheduledReports();
   }
 
   private loadScheduledReports(): void {
@@ -149,20 +149,30 @@ export class ReportCalendarComponent implements OnInit, OnDestroy {
   }
 
   private transformReports(reports: ReportItem[]): CalendarAppointment[] {
-    return reports.map((report) => {
+    const grouped = new Map<string, CalendarAppointment>();
+
+    for (const report of reports) {
       const startDate = new Date(report.scheduledStart.getFullYear(), report.scheduledStart.getMonth(), report.scheduledStart.getDate());
       const time = report.scheduledStart.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+      const key = `${report.reportName}|${report.scheduledStart.getTime()}|${report.reportType}`;
 
-      return {
-        text: report.reportName,
-        startDate,
-        endDate: startDate,
-        scheduledTime: time,
-        reportType: report.reportType,
-        recipients: 1,
-        recipientName: report.recipientName,
-      };
-    });
+      const existing = grouped.get(key);
+      if (existing) {
+        existing.recipients++;
+      } else {
+        grouped.set(key, {
+          text: report.reportName,
+          startDate,
+          endDate: startDate,
+          scheduledTime: time,
+          reportType: report.reportType,
+          recipients: 1,
+          recipientName: report.recipientName,
+        });
+      }
+    }
+
+    return Array.from(grouped.values());
   }
 
   private openSidebarForDate(date: Date): void {
