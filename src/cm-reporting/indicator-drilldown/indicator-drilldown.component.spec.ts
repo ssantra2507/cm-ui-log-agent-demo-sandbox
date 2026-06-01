@@ -153,6 +153,7 @@ describe('IndicatorDrilldownComponent', () => {
 
   const coreServiceMock = {
     userHasSecurityForEncounter: jasmine.createSpy('userHasSecurityForEncounter').and.returnValue(of({})),
+    userHasSecurityForPatient: jasmine.createSpy('userHasSecurityForPatient').and.returnValue(of('')),
     getEpisodes: jasmine.createSpy('getEpisodes').and.returnValue(of({
       FunctionCode: MidasFunctions.CI,
       PatientOID: 456,
@@ -698,6 +699,115 @@ describe('IndicatorDrilldownComponent', () => {
     it('should show error toast when security check fails', () => {
       coreServiceMock.userHasSecurityForEncounter.and.returnValue(throwError(() => new Error('Security check failed')));
       (component as any).openModule(cmFunction, moduleConfig, encounter);
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Failed to check security', '', 'error');
+    });
+  });
+
+  describe('openConcurrentReviewWithPayerCheck', () => {
+    const ureCmFunction: CMFunction = {
+      FunctionCode: MidasFunctions.URE,
+      DisplayName: 'Concurrent Review Entry',
+    } as CMFunction;
+
+    const moduleConfig = {
+      FunctionCode: MidasFunctions.URE,
+      FeatureLevel: 'EPI',
+    };
+
+    const encounter: SmarTrackCompileEncounterItem = {
+      EncounterLFN: 123,
+      PatientLFN: 456,
+      DisplayData: [],
+    };
+
+    beforeEach(() => {
+      coreServiceMock.userHasSecurityForPatient.calls.reset();
+      coreServiceMock.userHasSecurityForEncounter.calls.reset();
+      toastNotificationServiceMock.genericToast.calls.reset();
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.URI);
+      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue(MidasFunctions.URE);
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+    });
+
+    it('should check patient security first for concurrent review (URE)', () => {
+      coreServiceMock.userHasSecurityForPatient.and.returnValue(of(''));
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+      spyOn<any>(component, 'checkAndNavigate');
+
+      (component as any).openModule(ureCmFunction, moduleConfig, encounter);
+
+      expect(coreServiceMock.userHasSecurityForPatient).toHaveBeenCalledWith(MidasFunctions.URE, 456);
+    });
+
+    it('should proceed to encounter check when patient security passes', () => {
+      coreServiceMock.userHasSecurityForPatient.and.returnValue(of(''));
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+      spyOn<any>(component, 'checkEncounterSecurityWithInquiryFallback');
+
+      (component as any).openModule(ureCmFunction, moduleConfig, encounter);
+
+      expect((component as any).checkEncounterSecurityWithInquiryFallback).toHaveBeenCalled();
+    });
+
+    it('should try inquiry patient check when entry patient check fails', () => {
+      coreServiceMock.userHasSecurityForPatient.and.returnValues(
+        of('Payer restriction - entry denied'),
+        of('')
+      );
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+      spyOn<any>(component, 'checkEncounterSecurityWithInquiryFallback');
+
+      (component as any).openModule(ureCmFunction, moduleConfig, encounter);
+
+      expect(coreServiceMock.userHasSecurityForPatient).toHaveBeenCalledWith(MidasFunctions.URE, 456);
+      expect(coreServiceMock.userHasSecurityForPatient).toHaveBeenCalledWith(MidasFunctions.URI, 456);
+      expect((component as any).checkEncounterSecurityWithInquiryFallback).toHaveBeenCalled();
+    });
+
+    it('should show warning when both entry and inquiry patient checks fail', () => {
+      coreServiceMock.userHasSecurityForPatient.and.returnValues(
+        of('Payer restriction - entry denied'),
+        of('Payer restriction - inquiry denied')
+      );
+      spyOn<any>(component, 'showSecurityWarning');
+
+      (component as any).openModule(ureCmFunction, moduleConfig, encounter);
+
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('Payer restriction - inquiry denied');
+      expect(coreServiceMock.userHasSecurityForEncounter).not.toHaveBeenCalled();
+    });
+
+    it('should show warning when entry patient check fails and no inquiry access', () => {
+      coreServiceMock.userHasSecurityForPatient.and.returnValue(of('Payer restriction'));
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      spyOn<any>(component, 'showSecurityWarning');
+
+      (component as any).openModule(ureCmFunction, moduleConfig, encounter);
+
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('Payer restriction');
+      expect(coreServiceMock.userHasSecurityForEncounter).not.toHaveBeenCalled();
+    });
+
+    it('should handle URI (already inquiry) - check patient security directly', () => {
+      const uriCmFunction: CMFunction = {
+        FunctionCode: MidasFunctions.URI,
+        DisplayName: 'Concurrent Review Inquiry',
+      } as CMFunction;
+
+      coreServiceMock.userHasSecurityForPatient.and.returnValue(of(''));
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+      spyOn<any>(component, 'checkEncounterSecurityWithInquiryFallback');
+
+      (component as any).openModule(uriCmFunction, moduleConfig, encounter);
+
+      expect(coreServiceMock.userHasSecurityForPatient).toHaveBeenCalled();
+    });
+
+    it('should show error toast when patient check throws error', () => {
+      coreServiceMock.userHasSecurityForPatient.and.returnValue(throwError(() => new Error('Network error')));
+
+      (component as any).openModule(ureCmFunction, moduleConfig, encounter);
+
       expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Failed to check security', '', 'error');
     });
   });
