@@ -112,6 +112,18 @@ line-height: 20px; /* 142.857% */
     background: var(--Comp-Action-PrimaryCTA-Background-pressed, #2D4460);
     color: var(--Comp-Action-PrimaryCTA-Text-default, #fff);
     border-color: var(--Alias-Border-strong, #2D4460);
+    --sympl-icon-color: #fff;
+  }
+
+  sympl-secondary-button[data-active='true']::part(icon) {
+    color: #fff;
+    fill: #fff;
+  }
+
+  sympl-secondary-button[data-active='true'] {
+    --alloy-comp-color-icon-default: #fff;
+    --sympl-icon-color: #fff;
+    color: #fff;
   }
 }
 

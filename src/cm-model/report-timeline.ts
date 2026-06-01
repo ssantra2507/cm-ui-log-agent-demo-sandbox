@@ -20,6 +20,7 @@ export interface TimelineRow {
 }
 
 export interface ReportItem {
+  oid: string;
   recipientId: number;
   recipientName: string;
   reportName: string;
@@ -32,6 +33,7 @@ export interface ReportItem {
 }
 
 export interface SidebarReportDetail {
+  oid: string;
   reportName: string;
   userReportName: string;
   recipientName: string;

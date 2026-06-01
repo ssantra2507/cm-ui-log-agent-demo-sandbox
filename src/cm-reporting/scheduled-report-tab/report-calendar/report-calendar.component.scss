@@ -1,5 +1,31 @@
 @import 'src/cm-app/variables.scss';
 
+.calendar-layout-container {
+  display: block;
+  width: 100%;
+}
+
+.calendar-content-area {
+  width: 100%;
+}
+
+cm-scheduled-reports-sidebar {
+  position: fixed;
+  top: 48px;
+  right: 0;
+  bottom: 38px;
+  width: 0;
+  display: none;
+  z-index: 980;
+  transition: width 0.3s ease;
+
+  &.sidebar-visible {
+    display: block;
+    width: 30%;
+    border-left: 0.063rem solid $border-color;
+  }
+}
+
 .report-calendar-container {
   padding-top: 1rem;
   height: calc(100vh - 1rem);
@@ -52,8 +78,13 @@
   justify-content: center;
   color: var(--alloy-comp-color-action-secondarycta-text-default, $table-contest-reponse-color);
 
-  &:hover {
+  &:hover:not(.disabled) {
     background: var(--alloy-comp-color-action-secondarycta-background-hover, $offwhite);
+  }
+
+  &.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
 }
 
@@ -72,7 +103,7 @@
 // Custom Appointment Template
 .custom-appointment {
   padding: 0.375rem;
-  font-size: 0.656rem;
+  font-size: 0.75rem;
   line-height: 1.25;
   overflow: hidden;
 }
@@ -87,7 +118,7 @@
 
 .appointment-meta {
   color: $tab-ul-color;
-  font-size: 0.656rem;
+  font-size: 0.75rem;
   margin-top: 0.188rem;
   white-space: nowrap;
 }
@@ -95,12 +126,12 @@
 @media (max-height: 899px) {
   .custom-appointment {
     padding: 0.25rem 0.313rem;
-    font-size: 0.625rem;
+    font-size: 0.7188rem;
     line-height: 1.2;
   }
 
   .appointment-meta {
-    font-size: 0.688rem;
+    font-size: 0.7188rem;
   }
 }
 
