@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, CUSTOM_ELEMENTS_SCHEMA, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, CUSTOM_ELEMENTS_SCHEMA, ViewChild, input, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
 import {
@@ -8,6 +8,7 @@ import {
   RowPreparedEvent,
   CellTemplateOptions,
   SidebarReportDetail,
+  DateRange,
 } from 'src/cm-model/report-timeline';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
@@ -27,16 +28,32 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
   dataSource: TimelineRow[] = [];
   columns: TimelineColumn[] = [];
   monthColumns: { month: string; columns: TimelineColumn[] }[] = [];
-  viewMode: 'week' | 'month' | 'quarter' = 'month';
-  currentDate: Date = new Date();
+  readonly viewMode = signal<'week' | 'month' | 'quarter'>('month');
+  readonly currentDate = signal<Date>(new Date());
   headerLabel: string = '';
   activeTab: 'user' | 'scheduled' = 'scheduled';
+
+  readonly selectedRange = input<DateRange | null>(null);
 
   private lastClickedCellKey: string | null = null;
 
   get isSidebarVisible(): boolean {
     return this.sidebar?.showSidebar ?? false;
   }
+
+  readonly isPreviousDisabled = computed<boolean>(() => {
+    const range = this.selectedRange();
+    if (!range) return true;
+    const windowStart = this.startOfDay(this.getWindowStart());
+    return this.startOfDay(range.start) >= windowStart;
+  });
+
+  readonly isNextDisabled = computed<boolean>(() => {
+    const range = this.selectedRange();
+    if (!range) return true;
+    const windowEnd = this.startOfDay(this.getWindowEnd());
+    return this.startOfDay(range.end) <= windowEnd;
+  });
 
   constructor(private scheduledReportService: ScheduledReportService) {}
 
@@ -63,7 +80,7 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
 
   onViewModeChange(mode: 'week' | 'month' | 'quarter'): void {
     this.closeSidebar();
-    this.viewMode = mode;
+    this.viewMode.set(mode);
     this.generateColumns();
     this.generateDataSource();
 
@@ -116,20 +133,20 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
   }
 
   private getDateFromField(field: string): Date | null {
-    if (this.viewMode === 'month') {
+    if (this.viewMode() ==='month') {
       const day = parseInt(field.replace('day_', ''), 10);
-      return new Date(this.currentDate.getFullYear(), this.currentDate.getMonth(), day);
-    } else if (this.viewMode === 'week') {
+      return new Date(this.currentDate().getFullYear(), this.currentDate().getMonth(), day);
+    } else if (this.viewMode() ==='week') {
       const index = parseInt(field.replace('day_', ''), 10);
-      const monday = this.getMonday(this.currentDate);
+      const monday = this.getMonday(this.currentDate());
       const date = new Date(monday);
       date.setDate(monday.getDate() + index);
       return date;
-    } else if (this.viewMode === 'quarter') {
+    } else if (this.viewMode() ==='quarter') {
       const weekNum = parseInt(field.replace('week_', ''), 10);
       const col = this.columns.find((c) => c.dataField === field);
       if (col?.weekStartDate) return new Date(col.weekStartDate);
-      const quarterStart = this.getQuarterStart(this.currentDate);
+      const quarterStart = this.getQuarterStart(this.currentDate());
       const date = new Date(quarterStart);
       date.setDate(date.getDate() + (weekNum - 1) * 7);
       return this.getMonday(date);
@@ -139,22 +156,22 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
 
   navigateToday(): void {
     this.closeSidebar();
-    this.currentDate = new Date();
+    this.currentDate.set(new Date());
     this.generateColumns();
     this.generateDataSource();
   }
 
   navigatePrevious(): void {
     this.closeSidebar();
-    const newDate = new Date(this.currentDate);
-    if (this.viewMode === 'week') {
+    const newDate = new Date(this.currentDate());
+    if (this.viewMode() ==='week') {
       newDate.setDate(newDate.getDate() - 7);
-    } else if (this.viewMode === 'month') {
+    } else if (this.viewMode() ==='month') {
       newDate.setMonth(newDate.getMonth() - 1);
-    } else if (this.viewMode === 'quarter') {
+    } else if (this.viewMode() ==='quarter') {
       newDate.setMonth(newDate.getMonth() - 3);
     }
-    this.currentDate = newDate;
+    this.currentDate.set(newDate);
     this.generateColumns();
     this.generateDataSource();
 
@@ -168,15 +185,15 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
 
   navigateNext(): void {
     this.closeSidebar();
-    const newDate = new Date(this.currentDate);
-    if (this.viewMode === 'week') {
+    const newDate = new Date(this.currentDate());
+    if (this.viewMode() ==='week') {
       newDate.setDate(newDate.getDate() + 7);
-    } else if (this.viewMode === 'month') {
+    } else if (this.viewMode() ==='month') {
       newDate.setMonth(newDate.getMonth() + 1);
-    } else if (this.viewMode === 'quarter') {
+    } else if (this.viewMode() ==='quarter') {
       newDate.setMonth(newDate.getMonth() + 3);
     }
-    this.currentDate = newDate;
+    this.currentDate.set(newDate);
     this.generateColumns();
     this.generateDataSource();
 
@@ -228,15 +245,15 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
   private generateColumns(): void {
     this.columns = [];
 
-    if (this.viewMode === 'month') {
-      const daysInMonth = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth() + 1, 0).getDate();
+    if (this.viewMode() ==='month') {
+      const daysInMonth = new Date(this.currentDate().getFullYear(), this.currentDate().getMonth() + 1, 0).getDate();
       const today = new Date();
 
       for (let day = 1; day <= daysInMonth; day++) {
         const isToday =
           day === today.getDate() &&
-          this.currentDate.getMonth() === today.getMonth() &&
-          this.currentDate.getFullYear() === today.getFullYear();
+          this.currentDate().getMonth() === today.getMonth() &&
+          this.currentDate().getFullYear() === today.getFullYear();
 
         this.columns.push({
           dataField: `day_${day}`,
@@ -248,9 +265,9 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
         });
       }
 
-      this.headerLabel = this.currentDate.toLocaleString('default', { month: 'long', year: 'numeric' });
-    } else if (this.viewMode === 'week') {
-      const monday = this.getMonday(this.currentDate);
+      this.headerLabel = this.currentDate().toLocaleString('default', { month: 'long', year: 'numeric' });
+    } else if (this.viewMode() ==='week') {
+      const monday = this.getMonday(this.currentDate());
       const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       const today = new Date();
 
@@ -279,8 +296,8 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
         month: 'short',
         day: 'numeric',
       })} - ${weekEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
-    } else if (this.viewMode === 'quarter') {
-      const quarterStart = this.getQuarterStart(this.currentDate);
+    } else if (this.viewMode() ==='quarter') {
+      const quarterStart = this.getQuarterStart(this.currentDate());
       const quarterEnd = new Date(quarterStart);
       quarterEnd.setMonth(quarterEnd.getMonth() + 3);
       quarterEnd.setDate(quarterEnd.getDate() - 1);
@@ -373,28 +390,28 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
   }
 
   private addDayCounts(row: TimelineRow, reports: ReportItem[]): void {
-    if (this.viewMode === 'month') {
-      const daysInMonth = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth() + 1, 0).getDate();
+    if (this.viewMode() ==='month') {
+      const daysInMonth = new Date(this.currentDate().getFullYear(), this.currentDate().getMonth() + 1, 0).getDate();
       for (let day = 1; day <= daysInMonth; day++) {
         const count = reports.filter((r) => {
           return (
             r.date.getDate() === day &&
-            r.date.getMonth() === this.currentDate.getMonth() &&
-            r.date.getFullYear() === this.currentDate.getFullYear()
+            r.date.getMonth() === this.currentDate().getMonth() &&
+            r.date.getFullYear() === this.currentDate().getFullYear()
           );
         }).length;
         row[`day_${day}`] = count > 0 ? count : null;
       }
-    } else if (this.viewMode === 'week') {
-      const monday = this.getMonday(this.currentDate);
+    } else if (this.viewMode() ==='week') {
+      const monday = this.getMonday(this.currentDate());
       for (let i = 0; i < 7; i++) {
         const colDate = new Date(monday);
         colDate.setDate(monday.getDate() + i);
         const count = reports.filter((r) => this.isSameDay(r.date, colDate)).length;
         row[`day_${i}`] = count > 0 ? count : null;
       }
-    } else if (this.viewMode === 'quarter') {
-      const quarterStart = this.getQuarterStart(this.currentDate);
+    } else if (this.viewMode() ==='quarter') {
+      const quarterStart = this.getQuarterStart(this.currentDate());
       const quarterEnd = new Date(quarterStart);
       quarterEnd.setMonth(quarterEnd.getMonth() + 3);
       quarterEnd.setDate(quarterEnd.getDate() - 1);
@@ -452,8 +469,35 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
     return new Date(date.getFullYear(), quarter * 3, 1);
   }
 
+  private startOfDay(date: Date): number {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  }
+
+  private getWindowStart(): Date {
+    if (this.viewMode() ==='week') {
+      return this.getMonday(this.currentDate());
+    } else if (this.viewMode() ==='quarter') {
+      return this.getQuarterStart(this.currentDate());
+    }
+    return new Date(this.currentDate().getFullYear(), this.currentDate().getMonth(), 1);
+  }
+
+  private getWindowEnd(): Date {
+    if (this.viewMode() ==='week') {
+      const end = this.getMonday(this.currentDate());
+      end.setDate(end.getDate() + 6);
+      return end;
+    } else if (this.viewMode() ==='quarter') {
+      const end = this.getQuarterStart(this.currentDate());
+      end.setMonth(end.getMonth() + 3);
+      end.setDate(end.getDate() - 1);
+      return end;
+    }
+    return new Date(this.currentDate().getFullYear(), this.currentDate().getMonth() + 1, 0);
+  }
+
   private buildMonthColumns(): { month: string; columns: TimelineColumn[] }[] {
-    if (this.viewMode !== 'quarter') return [];
+    if (this.viewMode() !=='quarter') return [];
 
     const grouped = new Map<string, TimelineColumn[]>();
     this.columns.forEach((col) => {
