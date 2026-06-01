@@ -528,6 +528,117 @@ describe('ReportTimelineComponent', () => {
     }));
   });
 
+  // ─── navigation button state ──────────────────────────────────────────────
+
+  describe('navigation button state', () => {
+    const range = (start: Date, end: Date) => ({ start, end });
+
+    it('should disable both buttons when no range is selected', () => {
+      component.selectedRange = null;
+      expect(component.isPreviousDisabled).toBeTrue();
+      expect(component.isNextDisabled).toBeTrue();
+    });
+
+    describe('month mode', () => {
+      beforeEach(() => { component.viewMode = 'month'; });
+
+      it('should disable Previous when range start is within the displayed month', () => {
+        component.currentDate = makeDate(2025, 5, 15);
+        component.selectedRange = range(makeDate(2025, 5, 3), makeDate(2025, 7, 20));
+        expect(component.isPreviousDisabled).toBeTrue();
+      });
+
+      it('should enable Previous when range starts in an earlier month', () => {
+        component.currentDate = makeDate(2025, 5, 15);
+        component.selectedRange = range(makeDate(2025, 3, 10), makeDate(2025, 5, 20));
+        expect(component.isPreviousDisabled).toBeFalse();
+      });
+
+      it('should disable Next when range end is within the displayed month', () => {
+        component.currentDate = makeDate(2025, 5, 15);
+        component.selectedRange = range(makeDate(2025, 3, 1), makeDate(2025, 5, 28));
+        expect(component.isNextDisabled).toBeTrue();
+      });
+
+      it('should enable Next when range ends in a later month', () => {
+        component.currentDate = makeDate(2025, 5, 15);
+        component.selectedRange = range(makeDate(2025, 5, 1), makeDate(2025, 8, 10));
+        expect(component.isNextDisabled).toBeFalse();
+      });
+
+      it('should enable both buttons when range spans months on both sides', () => {
+        component.currentDate = makeDate(2025, 5, 15);
+        component.selectedRange = range(makeDate(2025, 3, 10), makeDate(2025, 8, 10));
+        expect(component.isPreviousDisabled).toBeFalse();
+        expect(component.isNextDisabled).toBeFalse();
+      });
+
+      it('should keep buttons disabled even when range boundary has a late time-of-day', () => {
+        component.currentDate = makeDate(2025, 5, 15);
+        // Range fully inside May, with a late time on the boundary days.
+        component.selectedRange = range(new Date(2025, 4, 1, 8, 0), new Date(2025, 4, 31, 23, 0));
+        expect(component.isPreviousDisabled).toBeTrue();
+        expect(component.isNextDisabled).toBeTrue();
+      });
+    });
+
+    describe('week mode', () => {
+      beforeEach(() => { component.viewMode = 'week'; });
+
+      it('should disable Previous when range start is within the displayed week', () => {
+        component.currentDate = makeDate(2025, 5, 14); // Wed
+        component.selectedRange = range(makeDate(2025, 5, 12), makeDate(2025, 5, 30)); // Mon same week
+        expect(component.isPreviousDisabled).toBeTrue();
+      });
+
+      it('should enable Previous when range starts in an earlier week', () => {
+        component.currentDate = makeDate(2025, 5, 14);
+        component.selectedRange = range(makeDate(2025, 5, 1), makeDate(2025, 5, 16));
+        expect(component.isPreviousDisabled).toBeFalse();
+      });
+
+      it('should disable Next when range end is within the displayed week', () => {
+        component.currentDate = makeDate(2025, 5, 14);
+        component.selectedRange = range(makeDate(2025, 5, 1), makeDate(2025, 5, 18)); // Sun same week
+        expect(component.isNextDisabled).toBeTrue();
+      });
+
+      it('should enable Next when range ends in a later week', () => {
+        component.currentDate = makeDate(2025, 5, 14);
+        component.selectedRange = range(makeDate(2025, 5, 12), makeDate(2025, 5, 28));
+        expect(component.isNextDisabled).toBeFalse();
+      });
+    });
+
+    describe('quarter mode', () => {
+      beforeEach(() => { component.viewMode = 'quarter'; });
+
+      it('should disable Previous when range start is within the displayed quarter', () => {
+        component.currentDate = makeDate(2025, 5, 15); // Q2
+        component.selectedRange = range(makeDate(2025, 4, 5), makeDate(2025, 6, 20)); // Apr, Q2
+        expect(component.isPreviousDisabled).toBeTrue();
+      });
+
+      it('should enable Previous when range starts in an earlier quarter', () => {
+        component.currentDate = makeDate(2025, 5, 15);
+        component.selectedRange = range(makeDate(2025, 1, 5), makeDate(2025, 6, 20)); // Q1
+        expect(component.isPreviousDisabled).toBeFalse();
+      });
+
+      it('should disable Next when range end is within the displayed quarter', () => {
+        component.currentDate = makeDate(2025, 5, 15);
+        component.selectedRange = range(makeDate(2025, 4, 1), makeDate(2025, 6, 28)); // Jun, Q2
+        expect(component.isNextDisabled).toBeTrue();
+      });
+
+      it('should enable Next when range ends in a later quarter', () => {
+        component.currentDate = makeDate(2025, 5, 15);
+        component.selectedRange = range(makeDate(2025, 4, 1), makeDate(2025, 10, 5)); // Q4
+        expect(component.isNextDisabled).toBeFalse();
+      });
+    });
+  });
+
   // ─── getCellTemplate ──────────────────────────────────────────────────────
 
   describe('getCellTemplate', () => {

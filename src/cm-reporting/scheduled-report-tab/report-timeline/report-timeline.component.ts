@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, CUSTOM_ELEMENTS_SCHEMA, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, CUSTOM_ELEMENTS_SCHEMA, ViewChild, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
 import {
@@ -8,6 +8,7 @@ import {
   RowPreparedEvent,
   CellTemplateOptions,
   SidebarReportDetail,
+  DateRange,
 } from 'src/cm-model/report-timeline';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
@@ -32,10 +33,24 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
   headerLabel: string = '';
   activeTab: 'user' | 'scheduled' = 'scheduled';
 
+  @Input() selectedRange: DateRange | null = null;
+
   private lastClickedCellKey: string | null = null;
 
   get isSidebarVisible(): boolean {
     return this.sidebar?.showSidebar ?? false;
+  }
+
+  get isPreviousDisabled(): boolean {
+    if (!this.selectedRange) return true;
+    const windowStart = this.startOfDay(this.getWindowStart());
+    return this.startOfDay(this.selectedRange.start) >= windowStart;
+  }
+
+  get isNextDisabled(): boolean {
+    if (!this.selectedRange) return true;
+    const windowEnd = this.startOfDay(this.getWindowEnd());
+    return this.startOfDay(this.selectedRange.end) <= windowEnd;
   }
 
   constructor(private scheduledReportService: ScheduledReportService) {}
@@ -450,6 +465,33 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
   private getQuarterStart(date: Date): Date {
     const quarter = Math.floor(date.getMonth() / 3);
     return new Date(date.getFullYear(), quarter * 3, 1);
+  }
+
+  private startOfDay(date: Date): number {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  }
+
+  private getWindowStart(): Date {
+    if (this.viewMode === 'week') {
+      return this.getMonday(this.currentDate);
+    } else if (this.viewMode === 'quarter') {
+      return this.getQuarterStart(this.currentDate);
+    }
+    return new Date(this.currentDate.getFullYear(), this.currentDate.getMonth(), 1);
+  }
+
+  private getWindowEnd(): Date {
+    if (this.viewMode === 'week') {
+      const end = this.getMonday(this.currentDate);
+      end.setDate(end.getDate() + 6);
+      return end;
+    } else if (this.viewMode === 'quarter') {
+      const end = this.getQuarterStart(this.currentDate);
+      end.setMonth(end.getMonth() + 3);
+      end.setDate(end.getDate() - 1);
+      return end;
+    }
+    return new Date(this.currentDate.getFullYear(), this.currentDate.getMonth() + 1, 0);
   }
 
   private buildMonthColumns(): { month: string; columns: TimelineColumn[] }[] {

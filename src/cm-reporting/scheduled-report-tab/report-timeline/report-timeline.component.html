@@ -12,9 +12,15 @@
             <sympl-secondary-button
               icon="si-chevron-left"
               size="sm"
+              [disabled]="isPreviousDisabled"
               (click)="navigatePrevious()"
             ></sympl-secondary-button>
-            <sympl-secondary-button icon="si-chevron-right" size="sm" (click)="navigateNext()"></sympl-secondary-button>
+            <sympl-secondary-button
+              icon="si-chevron-right"
+              size="sm"
+              [disabled]="isNextDisabled"
+              (click)="navigateNext()"
+            ></sympl-secondary-button>
             <span class="current-period">{{ headerLabel }}</span>
           </div>
           <div class="right-controls">

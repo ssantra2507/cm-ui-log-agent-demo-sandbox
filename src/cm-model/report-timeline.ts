@@ -64,3 +64,8 @@ export interface CellTemplateOptions {
   value: number | null;
   data: TimelineRow;
 }
+
+export interface DateRange {
+  start: Date;
+  end: Date;
+}
