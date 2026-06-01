@@ -870,31 +870,31 @@ export class IndicatorDrilldownComponent
           switchMap((entryMessage) => {
             if (!entryMessage) {
               // Entry patient check passed
-              return of({ passed: true, useInquiry: false });
+              return of({ passed: true });
             }
             // Entry failed - try inquiry
             if (inquiryCode && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode as MidasFunctions, true, true)) {
               return this.coreService.userHasSecurityForPatient(inquiryCode, patientOID).pipe(
                 switchMap((inquiryMessage) => {
                   if (!inquiryMessage) {
-                    return of({ passed: true, useInquiry: true });
+                    return of({ passed: true });
                   }
                   this.showSecurityWarning(inquiryMessage);
-                  return of({ passed: false, useInquiry: false });
+                  return of({ passed: false });
                 })
               );
             }
             this.showSecurityWarning(entryMessage);
-            return of({ passed: false, useInquiry: false });
+            return of({ passed: false });
           })
         )
       : this.coreService.userHasSecurityForPatient(inquiryCode, patientOID).pipe(
           switchMap((inquiryMessage) => {
             if (!inquiryMessage) {
-              return of({ passed: true, useInquiry: true });
+              return of({ passed: true });
             }
             this.showSecurityWarning(inquiryMessage);
-            return of({ passed: false, useInquiry: false });
+            return of({ passed: false });
           })
         );
 
