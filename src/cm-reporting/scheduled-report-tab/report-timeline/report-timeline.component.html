@@ -12,13 +12,13 @@
             <sympl-secondary-button
               icon="si-chevron-left"
               size="sm"
-              [disabled]="isPreviousDisabled"
+              [disabled]="isPreviousDisabled()"
               (click)="navigatePrevious()"
             ></sympl-secondary-button>
             <sympl-secondary-button
               icon="si-chevron-right"
               size="sm"
-              [disabled]="isNextDisabled"
+              [disabled]="isNextDisabled()"
               (click)="navigateNext()"
             ></sympl-secondary-button>
             <span class="current-period">{{ headerLabel }}</span>
@@ -28,21 +28,21 @@
               <sympl-secondary-button
                 text="Week"
                 size="sm"
-                [attr.data-active]="viewMode === 'week' ? 'true' : null"
+                [attr.data-active]="viewMode() === 'week' ? 'true' : null"
                 (click)="onViewModeChange('week')"
               >
               </sympl-secondary-button>
               <sympl-secondary-button
                 text="Month"
                 size="sm"
-                [attr.data-active]="viewMode === 'month' ? 'true' : null"
+                [attr.data-active]="viewMode() === 'month' ? 'true' : null"
                 (click)="onViewModeChange('month')"
               >
               </sympl-secondary-button>
               <sympl-secondary-button
                 text="Quarter"
                 size="sm"
-                [attr.data-active]="viewMode === 'quarter' ? 'true' : null"
+                [attr.data-active]="viewMode() === 'quarter' ? 'true' : null"
                 (click)="onViewModeChange('quarter')"
               >
               </sympl-secondary-button>
@@ -107,7 +107,7 @@
           </div>
 
           <!-- Month Header for Month View -->
-          @if (viewMode === 'month') {
+          @if (viewMode() === 'month') {
             <dxi-column [caption]="headerLabel" [alignment]="'center'">
               <dxi-column
                 *ngFor="let col of columns"
@@ -123,7 +123,7 @@
           }
 
           <!-- Quarter View: Month-grouped columns -->
-          @if (viewMode === 'quarter') {
+          @if (viewMode() === 'quarter') {
             <dxi-column [caption]="headerLabel" [alignment]="'center'">
               <dxi-column *ngFor="let monthGroup of monthColumns" [caption]="monthGroup.month" [alignment]="'center'">
                 <dxi-column
@@ -142,7 +142,7 @@
           }
 
           <!-- Week View: With header -->
-          @if (viewMode === 'week') {
+          @if (viewMode() === 'week') {
             <dxi-column [caption]="headerLabel" [alignment]="'center'">
               <dxi-column
                 *ngFor="let col of columns"
@@ -179,7 +179,7 @@
   <cm-scheduled-reports-sidebar
     #sidebarRef
     [class.sidebar-visible]="isSidebarVisible"
-    [viewMode]="viewMode"
+    [viewMode]="viewMode()"
     (closed)="closeSidebar()"
     (deleted)="onReportDeleted($event)"
   >
