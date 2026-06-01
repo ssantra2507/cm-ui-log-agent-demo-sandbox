@@ -1,5 +1,6 @@
 <div class="timeline-sidebar-area" [class.visible]="showSidebar">
-  <div class="timeline-sidebar-container" *ngIf="showSidebar">
+  @if (showSidebar) {
+  <div class="timeline-sidebar-container">
     <div class="sidebar-header">
       <div class="d-flex align-items-center justify-content-between">
         <h3 class="sidebar-title mb-0">Reports on this day</h3>
@@ -13,7 +14,8 @@
 
     <div class="sidebar-body">
       <div class="sidebar-report-list">
-        <div class="sidebar-report-card" *ngFor="let report of sidebarReports">
+        @for (report of sidebarReports; track report.oid) {
+        <div class="sidebar-report-card">
           <div class="report-card-top">
             <span class="report-card-name">{{ report.userReportName || report.reportName }}</span>
             <span class="report-type-badge">{{ report.reportType }}</span>
@@ -38,7 +40,13 @@
             <sympl-tertiary-button icon="si-external-link" text="Open" size="sm"></sympl-tertiary-button>
           </div>
         </div>
+        }
       </div>
     </div>
+
+    <div class="sidebar-footer">
+      <sympl-tertiary-button text="Close" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
+    </div>
   </div>
+  }
 </div>

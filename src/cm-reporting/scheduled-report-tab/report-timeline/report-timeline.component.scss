@@ -327,10 +327,6 @@ cm-scheduled-reports-sidebar {
               background: var(--alloy-alias-color-background-strong) !important;
               color: var(--alloy-alias-color-text-light);
             }
-
-            &:first-child {
-              background: var(--alloy-alias-color-background-light) !important;
-            }
           }
         }
 
@@ -388,7 +384,11 @@ cm-scheduled-reports-sidebar {
         height: 35px;
 
         &:hover {
-          background: transparent;
+          background: var(--alloy-alias-color-background-default);
+
+          td {
+            background: var(--alloy-alias-color-background-default);
+          }
         }
 
         td {
@@ -420,18 +420,18 @@ cm-scheduled-reports-sidebar {
         }
 
         &.recipient-row-highlight {
-          background: var(--Comp-Table-Background-light, #e6f7fb) !important;
+          background: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
 
           td {
-            background: var(--Comp-Table-Background-light, #e6f7fb) !important;
+            background: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
             font-weight: 600;
           }
 
           &:hover {
-            background: var(--Comp-Table-Background-light, #e6f7fb) !important;
+            background: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
 
             td {
-              background: var(--Comp-Table-Background-light, #e6f7fb) !important;
+              background: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
             }
           }
         }
@@ -621,5 +621,27 @@ cm-scheduled-reports-sidebar {
   .dx-treelist-headers .dx-header-row > td {
     border-bottom: 1px solid #e5e7eb !important;
     border-right: 1px solid #e5e7eb !important;
+  }
+}
+
+.timeline-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 0;
+  gap: 8px;
+  flex-shrink: 0;
+  align-self: stretch;
+  height: 418px;
+
+  p {
+    margin-top: 0.75rem;
+    color: var(--alloy-alias-color-text-subtle);
+    font-family: Lato;
+    font-size: 0.875rem;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1.25rem;
   }
 }

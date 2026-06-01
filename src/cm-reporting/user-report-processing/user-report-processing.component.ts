@@ -272,6 +272,9 @@ export class UserReportProcessComponent
   // Tab selection
   public activeTab = signal<string>('User reports');
 
+  // Tab access control
+  public hasUserReportsAccess = signal<boolean>(true);
+  public hasScheduledReportsAccess = signal<boolean>(true);
 
   constructor() {
     super(
@@ -304,6 +307,8 @@ export class UserReportProcessComponent
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     this.patientService.clearPatient();
 
+    this.setTabAccess();
+
     let restoringFromPill = false;
     if (this.midasUser?.SessionID) {
       restoringFromPill = this.initializePageTracking({ functionCode: this.functionCode });
@@ -311,6 +316,33 @@ export class UserReportProcessComponent
 
     this.loadReportList(restoringFromPill);
     this.setupFormSubscriptions();
+  }
+
+  private setTabAccess(): void {
+    const userReportsAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'GRPT' as MidasFunctions,
+      true,
+      false,
+      false,
+      false
+    );
+    const scheduledReportsAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'RSPRE' as MidasFunctions,
+      true,
+      false,
+      false,
+      false
+    );
+
+    this.hasUserReportsAccess.set(userReportsAccess);
+    this.hasScheduledReportsAccess.set(scheduledReportsAccess);
+
+    // Default to the first visible tab
+    if (userReportsAccess) {
+      this.activeTab.set('User reports');
+    } else if (scheduledReportsAccess) {
+      this.activeTab.set('Scheduled reports');
+    }
   }
 
   ngOnDestroy() {
