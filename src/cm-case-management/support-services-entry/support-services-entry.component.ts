@@ -695,8 +695,8 @@ export class SupportServicesEntryComponent
 
     if (
       this.theForm?.valid &&
-      this.child?.theModel?.invalidGrids?.length === 0 &&
-      this.seriesUserFields?.theModel?.invalidGrids?.length === 0 &&
+      (!this.child || this.child?.theModel?.invalidGrids?.length === 0) &&
+      (!this.seriesUserFields || this.seriesUserFields?.theModel?.invalidGrids?.length === 0) &&
       !this.validateMultiplUserFields() &&
       !hasDocumentCommentError &&
       (await this.chkAgencyFilterValidation())
