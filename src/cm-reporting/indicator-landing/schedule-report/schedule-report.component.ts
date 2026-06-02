@@ -7,6 +7,22 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { RecipientMultiselectComponent, Recipient } from 'src/cm-core/controls/recipient-multiselect/recipient-multiselect.component';
 
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+const parseMonthYear = (value: string): { month: number; year: number } | null => {
+  if (!value) return null;
+  const normalized = value.toString().trim().replace(/[ .-]/g, '/');
+  const match = /^(\d{1,2})\/(\d{4})$/.exec(normalized);
+  if (!match) return null;
+  const month = +match[1];
+  const year = +match[2];
+  if (month < 1 || month > 12) return null;
+  return { month, year };
+};
+
 @Component({
   selector: 'schedule-report',
   standalone: true,
@@ -19,6 +35,8 @@ export class ScheduleReportComponent {
   private scheduleReportingService = inject(ScheduleReportingService);
 
   public scheduleType = input<'graph' | 'profile'>('graph');
+  public startMonth = input<string>('');
+  public endMonth = input<string>('');
   public closeSidebarEvent = output<void>();
 
   public currentView = signal<'general' | 'settings'>('general');
@@ -32,6 +50,23 @@ export class ScheduleReportComponent {
   public startTime = toSignal(this.startTimeCtrl.valueChanges, { initialValue: '' });
   public setupRecurrence = signal(false);
   public recipients = signal<Recipient[]>([]);
+
+  private parsedStartMonth = computed(() => parseMonthYear(this.startMonth()));
+  private parsedEndMonth = computed(() => parseMonthYear(this.endMonth()));
+
+  public monthRangeLabel = computed(() => {
+    const start = this.parsedStartMonth();
+    const end = this.parsedEndMonth();
+    if (!start || !end) return '';
+    return `${MONTH_NAMES[start.month - 1]} ${start.year} - ${MONTH_NAMES[end.month - 1]} ${end.year}`;
+  });
+
+  public monthRangeCount = computed(() => {
+    const start = this.parsedStartMonth();
+    const end = this.parsedEndMonth();
+    if (!start || !end) return 0;
+    return Math.max(0, (end.year - start.year) * 12 + (end.month - start.month));
+  });
 
   public isScheduleFormValid = computed(() => {
     const len = this.reportName().length;
