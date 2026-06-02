@@ -11,62 +11,60 @@
 
   <div class="sidebar-content">
     <div class="sidebar-body">
-      <form [formGroup]="scheduleForm">
-        <!-- Report Name -->
-        <div class="form-group mb-3">
-          <label class="field-label required mb-2">Report name</label>
-          <cm-text
-            formControlName="reportName"
-            [maxlength]="25"
-            placeholder="Maximum 25 characters"
-          ></cm-text>
-          @if (scheduleForm.get('reportName')?.value.length > 0) {
-          <small class="help-text d-block mt-1">
-            {{ scheduleForm.get('reportName')?.value.length }}/25 characters
-          </small>
-          }
-        </div>
+      <!-- Report Name -->
+      <div class="form-group mb-3">
+        <label class="field-label required mb-2">Report name</label>
+        <cm-text
+          [formControl]="reportNameCtrl"
+          [maxlength]="25"
+          placeholder="Maximum 25 characters"
+        ></cm-text>
+        @if (reportName().length > 0) {
+          <small class="help-text d-block mt-1">{{ reportName().length }}/25 characters</small>
+        }
+      </div>
 
-        <!-- Date Settings -->
-        <div class="form-group">
-          <label class="field-label required mb-2">Date settings</label>
-          <p class="help-description mb-3">
-            Choose whether the selected months stay the same or update automatically relative to the report date.
-          </p>
+      <!-- Date Settings -->
+      <div class="form-group">
+        <label class="field-label required mb-2">Date settings</label>
+        <p class="help-description mb-3">
+          Choose whether the selected months stay the same or update automatically relative to the report date.
+        </p>
 
-          <div class="radio-options">
-            <div class="radio-option-item mb-2">
-              <input
-                type="radio"
-                id="keep-months"
-                name="dateSettings"
-                value="keep"
-                formControlName="dateSettings"
-                class="radio-input"
-              />
-              <label for="keep-months" class="radio-text mb-0"> Keep selected months: March 2025 - March 2026 </label>
-            </div>
+        <div class="radio-options">
+          <div class="radio-option-item mb-2">
+            <input
+              type="radio"
+              id="keep-months"
+              name="dateSettings"
+              value="keep"
+              [checked]="dateSettings() === 'keep'"
+              (change)="dateSettings.set('keep')"
+              class="radio-input"
+            />
+            <label for="keep-months" class="radio-text mb-0"> Keep selected months: March 2025 - March 2026 </label>
+          </div>
 
-            <div class="radio-option-item">
-              <input
-                type="radio"
-                id="auto-update"
-                name="dateSettings"
-                value="auto"
-                formControlName="dateSettings"
-                class="radio-input"
-              />
-              <label for="auto-update" class="radio-text mb-0"> Update months automatically: 12-month range </label>
-            </div>
+          <div class="radio-option-item">
+            <input
+              type="radio"
+              id="auto-update"
+              name="dateSettings"
+              value="auto"
+              [checked]="dateSettings() === 'auto'"
+              (change)="dateSettings.set('auto')"
+              class="radio-input"
+            />
+            <label for="auto-update" class="radio-text mb-0"> Update months automatically: 12-month range </label>
           </div>
         </div>
-      </form>
+      </div>
     </div>
 
     <div class="sidebar-footer">
       <sympl-separator type="horizontal"></sympl-separator>
       <div class="footer-actions">
-        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="onCancel()"></sympl-tertiary-button>
+        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
         <sympl-primary-button
           type="button"
           text="Schedule Settings"
@@ -93,54 +91,63 @@
 
   <div class="sidebar-content">
     <div class="sidebar-body">
-      <p class="report-name-title">{{ scheduleForm.get('reportName')?.value }}</p>
-      <form [formGroup]="settingsForm">
-        <!-- Date and Time Row -->
-        <div class="row g-3 mb-3">
-          <!-- Start Date -->
-          <div class="col-6">
-            <label class="field-label required mb-2">Start date</label>
-            <cm-date formControlName="startDate" [dpConfig]="baseDpConfig" [cmclass]="'form-icon-field'"></cm-date>
+      <p class="report-name-title">{{ reportName() }}</p>
+      <!-- Date and Time Row -->
+      <div class="row g-3 mb-3">
+        <!-- Start Date -->
+        <div class="col-6 form-icon-wrapper">
+          <label class="field-label required mb-2">Start date</label>
+          <cm-date
+            [formControl]="startDateCtrl"
+            [dpConfig]="baseDpConfig"
+            [cmclass]="'form-icon-field'"
+          ></cm-date>
+          @if (serverDate()) {
             <small class="server-text d-block mt-1">Server: {{ serverDate() }}</small>
-          </div>
+          }
+        </div>
 
-          <!-- Start Time -->
-          <div class="col-6">
-            <label class="field-label required mb-2">Start time</label>
-            <cm-time formControlName="startTime" [cmclass]="'form-icon-field'"></cm-time>
+        <!-- Start Time -->
+        <div class="col-6 form-icon-wrapper">
+          <label class="field-label required mb-2">Start time</label>
+          <cm-time
+            [formControl]="startTimeCtrl"
+            [cmclass]="'form-icon-field'"
+          ></cm-time>
+          @if (serverTime()) {
             <small class="server-text d-block mt-1">Server: {{ serverTime() }}</small>
-          </div>
+          }
         </div>
+      </div>
 
-        <!-- Set up recurrence -->
-        <div class="form-group mb-4">
-          <div class="checkbox-wrapper d-flex align-items-center">
-            <i class="si si-refresh recurrence-icon"></i>
-            <sympl-toggle
-              class="mirror-sympl-toggle"
-              [value]="settingsForm.get('setupRecurrence')?.value"
-              text-on="Set up recurrence"
-              text-off="Set up recurrence"
-              (symplvalue)="onRecurrenceToggle($event)"
-            ></sympl-toggle>
-          </div>
+      <!-- Set up recurrence -->
+      <div class="form-group mb-4">
+        <div class="checkbox-wrapper d-flex align-items-center">
+          <i class="si si-refresh recurrence-icon"></i>
+          <sympl-toggle
+            class="mirror-sympl-toggle"
+            [value]="setupRecurrence()"
+            text-on="Set up recurrence"
+            text-off="Set up recurrence"
+            (symplvalue)="setupRecurrence.set($event.detail)"
+          ></sympl-toggle>
         </div>
+      </div>
 
-        <!-- Recipients -->
-        <div class="form-group recipients-section">
-          <recipient-multiselect
-            label="Recipients"
-            [required]="true"
-            (recipientsChanged)="onRecipientsChanged($event)"
-          ></recipient-multiselect>
-        </div>
-      </form>
+      <!-- Recipients -->
+      <div class="form-group recipients-section">
+        <recipient-multiselect
+          label="Recipients"
+          [required]="true"
+          (recipientsChanged)="recipients.set($event)"
+        ></recipient-multiselect>
+      </div>
     </div>
 
     <div class="sidebar-footer">
       <sympl-separator type="horizontal"></sympl-separator>
       <div class="footer-actions">
-        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="onCancel()"></sympl-tertiary-button>
+        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
         <div class="d-flex align-items-center gap-2">
           <sympl-secondary-button
             type="button"
