@@ -1,0 +1,185 @@
+import { Component, Input, Output, EventEmitter, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { ReportItem, SidebarReportDetail } from 'src/cm-model/report-timeline';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
+import {
+  MessageComponent,
+  MessageIcon,
+  MessageButtonType,
+  MessageAction,
+} from 'src/cm-core/modal/message/message.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
+
+@Component({
+  selector: 'cm-scheduled-reports-sidebar',
+  standalone: true,
+  imports: [CommonModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './scheduled-reports-sidebar.component.html',
+  styleUrl: './scheduled-reports-sidebar.component.scss',
+})
+export class ScheduledReportsSidebarComponent {
+  @Input() viewMode: 'week' | 'month' | 'quarter' = 'month';
+  @Output() closed = new EventEmitter<void>();
+  @Output() deleted = new EventEmitter<SidebarReportDetail>();
+
+  showSidebar = false;
+  sidebarDate: Date | null = null;
+  sidebarReports: SidebarReportDetail[] = [];
+
+  private messageRef: BsModalRef<MessageComponent> | null = null;
+
+  constructor(private scheduledReportService: ScheduledReportService, private modalService: BsModalService) {}
+
+  openSidebar(date: Date, allReports: ReportItem[], recipientName?: string, reportName?: string): void {
+    let dateReports: ReportItem[];
+    if (this.viewMode === 'quarter') {
+      const weekStart = this.getMonday(date);
+      const weekEnd = new Date(weekStart);
+      weekEnd.setDate(weekEnd.getDate() + 6);
+      dateReports = allReports.filter((r) => r.date >= weekStart && r.date <= weekEnd);
+    } else {
+      dateReports = allReports.filter((r) => this.isSameDay(r.date, date));
+    }
+
+    let matchingReports: ReportItem[];
+    if (recipientName) {
+      const recipientReports = dateReports.filter((r) => r.recipientName === recipientName);
+      const reportKeys = new Set(
+        recipientReports.map((r) => `${r.userReportName || r.reportName}|${r.scheduledStart.getTime()}|${r.reportType}`)
+      );
+      matchingReports = dateReports.filter(
+        (r) => reportKeys.has(`${r.userReportName || r.reportName}|${r.scheduledStart.getTime()}|${r.reportType}`)
+      );
+    } else if (reportName) {
+      matchingReports = dateReports.filter((r) => (r.userReportName || r.reportName) === reportName);
+    } else {
+      matchingReports = dateReports;
+    }
+
+    if (matchingReports.length === 0) return;
+
+    this.sidebarDate = date;
+    this.sidebarReports = this.groupReportsByName(matchingReports);
+    this.showSidebar = true;
+    document.body.classList.add('timeline-sidebar-open');
+  }
+
+  closeSidebar(): void {
+    this.showSidebar = false;
+    this.sidebarReports = [];
+    this.sidebarDate = null;
+    document.body.classList.remove('timeline-sidebar-open');
+    this.closed.emit();
+  }
+
+  confirmDelete(report: SidebarReportDetail): void {
+    const reportName = report.userReportName || report.reportName;
+    const reportDate = report.scheduledStart
+      ? new Date(report.scheduledStart).toLocaleString('en-US', {
+          month: '2-digit',
+          day: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        })
+      : '';
+
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Delete Scheduled Report',
+        message: `Are you sure you want to delete this scheduled report?<br> ${reportName}  ${reportDate}<br>This action cannot be undone.`,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Delete', value: 'Delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+
+    const subscription = this.modalService.onHidden.subscribe(() => {
+      if (this.messageRef?.content?.value === 'Delete') {
+        this.deleteReport(report);
+      }
+      subscription.unsubscribe();
+    });
+  }
+
+  private deleteReport(report: SidebarReportDetail): void {
+    this.scheduledReportService.deleteScheduledReport(report).subscribe({
+      next: () => {
+        this.sidebarReports = this.sidebarReports.filter((r) => r.oid !== report.oid);
+        this.deleted.emit(report);
+        if (this.sidebarReports.length === 0) {
+          this.closeSidebar();
+        }
+      },
+      error: (err) => {
+        console.error('Failed to delete scheduled report:', err);
+      },
+    });
+  }
+
+  getSidebarDateLabel(): string {
+    if (!this.sidebarDate) return '';
+    if (this.viewMode === 'quarter') {
+      const weekEnd = new Date(this.sidebarDate);
+      weekEnd.setDate(weekEnd.getDate() + 6);
+      return `${this.sidebarDate.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+      })} - ${weekEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+    }
+    return this.sidebarDate.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  }
+
+  private getMonday(date: Date): Date {
+    const day = date.getDay();
+    const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+    return new Date(date.getFullYear(), date.getMonth(), diff);
+  }
+
+  private isSameDay(date1: Date, date2: Date): boolean {
+    return (
+      date1.getFullYear() === date2.getFullYear() &&
+      date1.getMonth() === date2.getMonth() &&
+      date1.getDate() === date2.getDate()
+    );
+  }
+
+  private groupReportsByName(reports: ReportItem[]): SidebarReportDetail[] {
+    const grouped = new Map<string, SidebarReportDetail>();
+    for (const r of reports) {
+      const key = `${r.userReportName || r.reportName}|${r.scheduledStart.getTime()}|${r.reportType}`;
+      const existing = grouped.get(key);
+      if (existing) {
+        if (!existing.recipientName.includes(r.recipientName)) {
+          existing.recipientName += '  ' + r.recipientName;
+        }
+      } else {
+        grouped.set(key, {
+          oid: r.oid,
+          reportName: r.reportName,
+          userReportName: r.userReportName,
+          recipientName: r.recipientName,
+          scheduledStart: r.scheduledStart,
+          processingStarted: r.processingStarted,
+          reportType: r.reportType,
+          recurrencePatternOID: r.recurrencePatternOID,
+        });
+      }
+    }
+    return Array.from(grouped.values());
+  }
+}

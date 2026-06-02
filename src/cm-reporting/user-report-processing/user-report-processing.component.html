@@ -32,6 +32,7 @@
             class="hydrated"
             (selectedTabWithInfo)="onTabSelect($event.detail.name)"
           >
+            @if (hasUserReportsAccess()) {
             <sympl-tab
               name="User reports"
               formGroupName="ReportCreteria"
@@ -644,6 +645,8 @@
                 }
               </div>
             </sympl-tab>
+            }
+            @if (hasScheduledReportsAccess()) {
             <sympl-tab
               name="Scheduled reports"
               icon="si-calendar-clock"
@@ -651,6 +654,7 @@
             >
               <cm-scheduled-report-tab></cm-scheduled-report-tab>
             </sympl-tab>
+            }
           </sympl-tabs>
         </form>
       </div>

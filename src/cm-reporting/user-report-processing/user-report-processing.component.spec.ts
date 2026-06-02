@@ -41,6 +41,7 @@ const mockAuthService = {
   loggingOut: false,
   getSideBarState: jasmine.createSpy('getSideBarState').and.returnValue(false),
   getSessionId: jasmine.createSpy('getSessionId').and.returnValue('123'),
+  hasFunctionOrWorklistFunctionSecurity: jasmine.createSpy('hasFunctionOrWorklistFunctionSecurity').and.returnValue(true),
 };
 
 const mockPatientService = {
@@ -6965,6 +6966,62 @@ describe('UserReportProcessComponent', () => {
       expect(addControlsSpy).toHaveBeenCalled();
     });
   });
+  // ── TAB ACCESS CONTROL ──────────────────────────────────────────────────────
+  describe('Tab Access Control (setTabAccess)', () => {
+    it('should set both access flags to true when user has both GRPT and RSPRE access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      component['setTabAccess']();
+      expect(component.hasUserReportsAccess()).toBeTrue();
+      expect(component.hasScheduledReportsAccess()).toBeTrue();
+    });
+
+    it('should set hasUserReportsAccess to false when user lacks GRPT access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code: string) => {
+        return code === 'RSPRE';
+      });
+      component['setTabAccess']();
+      expect(component.hasUserReportsAccess()).toBeFalse();
+      expect(component.hasScheduledReportsAccess()).toBeTrue();
+    });
+
+    it('should set hasScheduledReportsAccess to false when user lacks RSPRE access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code: string) => {
+        return code === 'GRPT';
+      });
+      component['setTabAccess']();
+      expect(component.hasUserReportsAccess()).toBeTrue();
+      expect(component.hasScheduledReportsAccess()).toBeFalse();
+    });
+
+    it('should set both access flags to false when user has neither access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      component['setTabAccess']();
+      expect(component.hasUserReportsAccess()).toBeFalse();
+      expect(component.hasScheduledReportsAccess()).toBeFalse();
+    });
+
+    it('should default activeTab to User reports when user has GRPT access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      component['setTabAccess']();
+      expect(component.activeTab()).toBe('User reports');
+    });
+
+    it('should default activeTab to Scheduled reports when user has only RSPRE access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code: string) => {
+        return code === 'RSPRE';
+      });
+      component['setTabAccess']();
+      expect(component.activeTab()).toBe('Scheduled reports');
+    });
+
+    it('should call hasFunctionOrWorklistFunctionSecurity with GRPT and RSPRE', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.calls.reset();
+      component['setTabAccess']();
+      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith('GRPT', true, false, false, false);
+      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith('RSPRE', true, false, false, false);
+    });
+  });
+
   // ── SCHEDULED REPORTS TAB ──────────────────────────────────────────────────
   describe('Scheduled Reports Tab', () => {
     describe('Initial state', () => {

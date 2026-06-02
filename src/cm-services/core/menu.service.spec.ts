@@ -341,6 +341,50 @@ describe('MenuService', () => {
       // Sub removed → parent's SubMenus deleted → parent also removed
       expect(service['megaMenuArray'].length).toBe(0);
     });
+
+    it('should keep item when user has no primary access but has AlternateFunctionCodes access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code) =>
+        code === 'RSPRE' ? true : false
+      );
+      const item = makeCMFunction({ FunctionCode: 'GRPT', SubMenus: undefined, AlternateFunctionCodes: ['RSPRE'] });
+      spyOn(service['cmFunctions'], 'getMegaMenuNavigationMenu').and.returnValue([item]);
+
+      service.securityFilterMenus();
+
+      expect(service['megaMenuArray'].length).toBe(1);
+    });
+
+    it('should remove item when user has no primary access and no AlternateFunctionCodes access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      const item = makeCMFunction({ FunctionCode: 'GRPT', SubMenus: undefined, AlternateFunctionCodes: ['RSPRE'] });
+      spyOn(service['cmFunctions'], 'getMegaMenuNavigationMenu').and.returnValue([item]);
+
+      service.securityFilterMenus();
+
+      expect(service['megaMenuArray'].length).toBe(0);
+    });
+
+    it('should remove item when user has no access and AlternateFunctionCodes is not defined', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      const item = makeCMFunction({ FunctionCode: 'GRPT', SubMenus: undefined, AlternateFunctionCodes: undefined });
+      spyOn(service['cmFunctions'], 'getMegaMenuNavigationMenu').and.returnValue([item]);
+
+      service.securityFilterMenus();
+
+      expect(service['megaMenuArray'].length).toBe(0);
+    });
+
+    it('should keep item when user has access to one of multiple AlternateFunctionCodes', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code) =>
+        code === 'ALT2' ? true : false
+      );
+      const item = makeCMFunction({ FunctionCode: 'NOACC', SubMenus: undefined, AlternateFunctionCodes: ['ALT1', 'ALT2'] });
+      spyOn(service['cmFunctions'], 'getMegaMenuNavigationMenu').and.returnValue([item]);
+
+      service.securityFilterMenus();
+
+      expect(service['megaMenuArray'].length).toBe(1);
+    });
   });
 
   // ─── checkFooterTabsItem ──────────────────────────────────────────────────

@@ -5,10 +5,11 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { of, throwError } from 'rxjs';
 import { ScheduledReportTabComponent } from './scheduled-report-tab.component';
 import { ScheduledReportService, ScheduledReport } from 'src/cm-services/reporting/scheduled-report.service';
-import { ReportTimelineComponent } from 'src/cm-reporting/report-timeline/report-timeline.component';
+import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
 
 const mockReports: ScheduledReport[] = [
   {
+    oid: '1001',
     recipientOID: '101',
     recipientName: 'John Smith',
     reportName: 'Monthly Summary',
@@ -19,6 +20,7 @@ const mockReports: ScheduledReport[] = [
     recurrencePatternOID: '1',
   },
   {
+    oid: '1002',
     recipientOID: '102',
     recipientName: 'Alice Johnson',
     reportName: 'Weekly Stats',
@@ -29,6 +31,7 @@ const mockReports: ScheduledReport[] = [
     recurrencePatternOID: '2',
   },
   {
+    oid: '1003',
     recipientOID: '101',
     recipientName: 'John Smith',
     reportName: 'Daily Check',
@@ -175,6 +178,69 @@ describe('ScheduledReportTabComponent', () => {
     it('should patch form value with selected date range', () => {
       component.onScheduledDateRangeChange('Last 30 days');
       expect(component.scheduledForm.get('dateRange')?.value).toBe('Last 30 days');
+    });
+  });
+
+  describe('dateRangeDates', () => {
+    const dayMs = 24 * 60 * 60 * 1000;
+
+    it('should return null when no range is selected', () => {
+      component.scheduledDateRange.set('');
+      expect(component.dateRangeDates()).toBeNull();
+    });
+
+    it('should compute a 7-day window for "Last 7 days"', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      const dates = component.dateRangeDates();
+      expect(dates).not.toBeNull();
+      const diffDays = Math.round((dates!.end.getTime() - dates!.start.getTime()) / dayMs);
+      expect(diffDays).toBe(7);
+    });
+
+    it('should compute a 30-day window for "Last 30 days"', () => {
+      component.scheduledDateRange.set('Last 30 days');
+      const dates = component.dateRangeDates();
+      const diffDays = Math.round((dates!.end.getTime() - dates!.start.getTime()) / dayMs);
+      expect(diffDays).toBe(30);
+    });
+
+    it('should set start 6 months before end for "Last 6 months"', () => {
+      component.scheduledDateRange.set('Last 6 months');
+      const dates = component.dateRangeDates();
+      expect(dates!.end.getMonth()).toBe((dates!.start.getMonth() + 6) % 12);
+    });
+
+    it('should set start a year before end for "Last year"', () => {
+      component.scheduledDateRange.set('Last year');
+      const dates = component.dateRangeDates();
+      expect(dates!.end.getFullYear()).toBe(dates!.start.getFullYear() + 1);
+    });
+
+    it('should return null for "Custom range" (not yet wired up)', () => {
+      component.scheduledDateRange.set('Custom range');
+      expect(component.dateRangeDates()).toBeNull();
+    });
+
+    it('should return null for an unrecognized range', () => {
+      component.scheduledDateRange.set('Unknown');
+      expect(component.dateRangeDates()).toBeNull();
+    });
+  });
+
+  describe('dateRangeLabel', () => {
+    it('should return empty string when no range is selected', () => {
+      component.scheduledDateRange.set('');
+      expect(component.dateRangeLabel()).toBe('');
+    });
+
+    it('should return a formatted start – end label for a known range', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      expect(component.dateRangeLabel()).toContain('–');
+    });
+
+    it('should fall back to the raw range text when dates cannot be computed', () => {
+      component.scheduledDateRange.set('Unknown');
+      expect(component.dateRangeLabel()).toBe('Unknown');
     });
   });
 

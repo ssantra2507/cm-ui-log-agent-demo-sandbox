@@ -1,0 +1,52 @@
+<div class="timeline-sidebar-area" [class.visible]="showSidebar">
+  @if (showSidebar) {
+  <div class="timeline-sidebar-container">
+    <div class="sidebar-header">
+      <div class="d-flex align-items-center justify-content-between">
+        <h3 class="sidebar-title mb-0">Reports on this day</h3>
+        <sympl-icon name="si-x" size="sm" (click)="closeSidebar()"></sympl-icon>
+      </div>
+    </div>
+
+    <div class="sidebar-date-section">
+      <span class="sidebar-date-label">{{ getSidebarDateLabel() }}</span>
+    </div>
+
+    <div class="sidebar-body">
+      <div class="sidebar-report-list">
+        @for (report of sidebarReports; track report.oid) {
+        <div class="sidebar-report-card">
+          <div class="report-card-top">
+            <span class="report-card-name">{{ report.userReportName || report.reportName }}</span>
+            <span class="report-type-badge">{{ report.reportType }}</span>
+          </div>
+          <div class="report-card-meta">
+            <span class="report-card-id">{{ report.reportName }}</span>
+            <span class="report-card-compiled"
+              >Compiled on {{ report.scheduledStart | date : 'MM/dd/yyyy hh:mm a' }}</span
+            >
+          </div>
+          <div class="report-card-recipients">
+            <span class="recipients-label">Recipients</span>
+            <span class="recipients-names">{{ report.recipientName }}</span>
+          </div>
+          <div class="report-card-actions">
+            <sympl-tertiary-button
+              icon="si-trash-2"
+              text="Delete"
+              size="sm"
+              (click)="confirmDelete(report)"
+            ></sympl-tertiary-button>
+            <sympl-tertiary-button icon="si-external-link" text="Open" size="sm"></sympl-tertiary-button>
+          </div>
+        </div>
+        }
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <sympl-tertiary-button text="Close" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
+    </div>
+  </div>
+  }
+</div>

@@ -26,7 +26,7 @@ cm-scheduled-reports-sidebar {
   bottom: 38px;
   width: 0;
   display: none;
-  z-index: 100;
+  z-index: 980;
   transition: width 0.3s ease;
 
   &.sidebar-visible {
@@ -61,7 +61,7 @@ cm-scheduled-reports-sidebar {
   display: flex;
   flex-direction: column;
   background: var(--Background-light, #fff);
-  border: 1px solid var(--alloy-alias-color-border-subtle);
+  // border: 1px solid var(--alloy-alias-color-border-subtle);
   border-radius: 6px;
   overflow: hidden;
   max-height: calc(100vh - 320px);
@@ -127,7 +127,7 @@ cm-scheduled-reports-sidebar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.75rem 1rem;
+  padding: 0.75rem 0rem;
   background: var(--Background-light, #fff);
 
   .left-controls {
@@ -148,12 +148,14 @@ cm-scheduled-reports-sidebar {
 
     .current-period {
       font-family: 'Lato', sans-serif;
-      font-size: 16px;
-      font-weight: 600;
+      font-size: 20px;
+      font-weight: 700;
       line-height: 24px;
       letter-spacing: 0;
-      color: var(--alloy-alias-color-text-default);
+      color: var(--Alias-Text-strong, #2d4460);
       margin-left: 1rem;
+      text-align: center;
+      font-feature-settings: 'liga' off;
     }
   }
 
@@ -166,7 +168,7 @@ cm-scheduled-reports-sidebar {
       display: flex;
       gap: 0;
       border-radius: 4px;
-      overflow: hidden;
+      // overflow: hidden;
 
       sympl-secondary-button {
         margin: 0;
@@ -288,6 +290,25 @@ cm-scheduled-reports-sidebar {
     display: flex;
     flex-direction: column;
 
+    .dx-treelist-borders > .dx-treelist-rowsview,
+    .dx-treelist-borders > .dx-treelist-headers {
+      border: none !important;
+    }
+
+    &.dx-treelist-borders {
+      border: none !important;
+    }
+
+    .dx-treelist-rowsview,
+    .dx-treelist-headers {
+      border-left: none !important;
+      border-right: none !important;
+    }
+
+    .dx-treelist-rowsview {
+      border-bottom: none !important;
+    }
+
     .dx-treelist-headers {
       background: var(--alloy-comp-color-table-background-subtle);
 
@@ -305,10 +326,6 @@ cm-scheduled-reports-sidebar {
             &.today-column {
               background: var(--alloy-alias-color-background-strong) !important;
               color: var(--alloy-alias-color-text-light);
-            }
-
-            &:first-child {
-              background: var(--alloy-alias-color-background-light) !important;
             }
           }
         }
@@ -367,7 +384,11 @@ cm-scheduled-reports-sidebar {
         height: 35px;
 
         &:hover {
-          background: var(--alloy-comp-color-table-background-light);
+          background: var(--alloy-alias-color-background-default);
+
+          td {
+            background: var(--alloy-alias-color-background-default);
+          }
         }
 
         td {
@@ -399,18 +420,18 @@ cm-scheduled-reports-sidebar {
         }
 
         &.recipient-row-highlight {
-          background: var(--alloy-alias-color-background-default) !important;
+          background: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
 
           td {
-            background: var(--alloy-alias-color-background-default) !important;
+            background: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
             font-weight: 600;
           }
 
           &:hover {
-            background: var(--alloy-alias-color-background-default) !important;
+            background: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
 
             td {
-              background: var(--alloy-alias-color-background-default) !important;
+              background: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
             }
           }
         }
@@ -514,19 +535,20 @@ cm-scheduled-reports-sidebar {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 22px;
-    height: 20px;
-    padding: 0 6px;
-    border-radius: 10px;
+    min-width: 24px;
+    height: 16px;
+    padding: 0 8px;
+    border-radius: 16px;
     font-family: 'Lato', sans-serif;
     font-size: 11px;
     font-weight: 400;
     line-height: 16px;
     letter-spacing: 0;
     margin: 0 auto;
-    background: var(--alloy-alias-color-background-default);
+    gap: 8px;
+    background: var(--Alias-Background-subtle, #e0e3e7);
     color: var(--alloy-alias-color-text-default);
-    border: 1px solid var(--alloy-alias-color-border-subtle);
+    border: 1px solid var(--Alias-Border-default, #627388);
     cursor: pointer;
 
     &:hover {
@@ -534,15 +556,15 @@ cm-scheduled-reports-sidebar {
     }
 
     &.recipient-indicator {
-      background: var(--alloy-alias-color-background-default);
+      background: var(--Alias-Background-subtle, #e0e3e7);
       color: var(--alloy-alias-color-text-default);
-      border: 1px solid var(--alloy-alias-color-border-subtle);
+      border: 1px solid var(--Alias-Border-default, #627388);
     }
 
     &.report-indicator {
-      background: var(--alloy-alias-color-background-default);
+      background: var(--Alias-Background-subtle, #e0e3e7);
       color: var(--alloy-alias-color-text-default);
-      border: 1px solid var(--alloy-alias-color-border-subtle);
+      border: 1px solid var(--Alias-Border-default, #627388);
     }
   }
 
@@ -589,5 +611,37 @@ cm-scheduled-reports-sidebar {
 
   .dx-treelist .dx-treelist-cell-expandable {
     padding-left: 0.5rem !important;
+  }
+
+  .dx-treelist .dx-row > td {
+    border-bottom: 1px solid #e5e7eb !important;
+    border-right: 1px solid #e5e7eb !important;
+  }
+
+  .dx-treelist-headers .dx-header-row > td {
+    border-bottom: 1px solid #e5e7eb !important;
+    border-right: 1px solid #e5e7eb !important;
+  }
+}
+
+.timeline-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 0;
+  gap: 8px;
+  flex-shrink: 0;
+  align-self: stretch;
+  height: 418px;
+
+  p {
+    margin-top: 0.75rem;
+    color: var(--alloy-alias-color-text-subtle);
+    font-family: Lato;
+    font-size: 0.875rem;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1.25rem;
   }
 }
