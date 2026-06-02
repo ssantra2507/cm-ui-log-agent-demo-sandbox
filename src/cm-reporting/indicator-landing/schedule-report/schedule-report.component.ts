@@ -19,6 +19,8 @@ export class ScheduleReportComponent {
   private scheduleReportingService = inject(ScheduleReportingService);
 
   public scheduleType = input<'graph' | 'profile'>('graph');
+  public startMonth = input<string>('');
+  public endMonth = input<string>('');
   public closeSidebarEvent = output<void>();
 
   public currentView = signal<'general' | 'settings'>('general');
@@ -26,6 +28,40 @@ export class ScheduleReportComponent {
   public reportNameCtrl = new FormControl<string>('', { nonNullable: true });
   public reportName = toSignal(this.reportNameCtrl.valueChanges, { initialValue: '' });
   public dateSettings = signal<'keep' | 'auto'>('keep');
+
+  private static readonly MONTH_NAMES = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  private parseMonthYear(value: string): { month: number; year: number } | null {
+    if (!value) return null;
+    const normalized = value.toString().trim().replace(/[ .-]/g, '/');
+    const match = /^(\d{1,2})\/(\d{4})$/.exec(normalized);
+    if (!match) return null;
+    const month = +match[1];
+    const year = +match[2];
+    if (month < 1 || month > 12) return null;
+    return { month, year };
+  }
+
+  private formatMonthYear(value: string): string {
+    const parsed = this.parseMonthYear(value);
+    return parsed ? `${ScheduleReportComponent.MONTH_NAMES[parsed.month - 1]} ${parsed.year}` : '';
+  }
+
+  public monthRangeLabel = computed(() => {
+    const start = this.formatMonthYear(this.startMonth());
+    const end = this.formatMonthYear(this.endMonth());
+    return start && end ? `${start} - ${end}` : '';
+  });
+
+  public monthRangeCount = computed(() => {
+    const start = this.parseMonthYear(this.startMonth());
+    const end = this.parseMonthYear(this.endMonth());
+    if (!start || !end) return 0;
+    return (end.year - start.year) * 12 + (end.month - start.month);
+  });
   public startDateCtrl = new FormControl<string>('', { nonNullable: true });
   public startTimeCtrl = new FormControl<string>('', { nonNullable: true });
   public startDate = toSignal(this.startDateCtrl.valueChanges, { initialValue: '' });

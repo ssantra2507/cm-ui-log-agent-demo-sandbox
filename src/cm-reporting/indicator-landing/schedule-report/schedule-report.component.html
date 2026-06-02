@@ -42,7 +42,9 @@
               (change)="dateSettings.set('keep')"
               class="radio-input"
             />
-            <label for="keep-months" class="radio-text mb-0"> Keep selected months: March 2025 - March 2026 </label>
+            <label for="keep-months" class="radio-text mb-0">
+              Keep selected months@if (monthRangeLabel()) {<span>: {{ monthRangeLabel() }}</span>}
+            </label>
           </div>
 
           <div class="radio-option-item">
@@ -55,7 +57,9 @@
               (change)="dateSettings.set('auto')"
               class="radio-input"
             />
-            <label for="auto-update" class="radio-text mb-0"> Update months automatically: 12-month range </label>
+            <label for="auto-update" class="radio-text mb-0">
+              Update months automatically@if (monthRangeCount() > 0) {<span>: {{ monthRangeCount() }}-month range</span>}
+            </label>
           </div>
         </div>
       </div>
