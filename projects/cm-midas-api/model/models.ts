@@ -346,6 +346,7 @@ export * from './ruleOnLoadBehavior';
 export * from './ruleOperator';
 export * from './sPCGoodDirection';
 export * from './schedReport';
+export * from './schedReportMaintRequest';
 export * from './schedReportParams';
 export * from './schedReports';
 export * from './schedReportsRequest';
