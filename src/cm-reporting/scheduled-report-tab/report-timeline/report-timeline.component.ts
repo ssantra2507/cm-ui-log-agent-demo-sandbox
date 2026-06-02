@@ -34,6 +34,7 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
   activeTab: 'user' | 'scheduled' = 'scheduled';
 
   readonly selectedRange = input<DateRange | null>(null);
+  readonly includeAllReports = input<boolean>(false);
 
   private lastClickedCellKey: string | null = null;
 
@@ -207,8 +208,14 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
 
   private reports: ReportItem[] = [];
 
-  private loadScheduledReports(): void {
-    this.scheduledReportService.getScheduledReports().subscribe({
+  /** Re-fetches reports honoring the given includeAllReports flag. Called by the parent when the toggle changes. */
+  reload(includeAllReports: boolean = this.includeAllReports()): void {
+    this.closeSidebar();
+    this.loadScheduledReports(includeAllReports);
+  }
+
+  private loadScheduledReports(includeAllReports: boolean = this.includeAllReports()): void {
+    this.scheduledReportService.getScheduledReports(includeAllReports).subscribe({
       next: (reports) => {
         const recipientIdMap = new Map<string, number>();
         let nextId = 1;
