@@ -17,6 +17,11 @@ export interface ScheduledReport {
   processingStarted: Date | null;
   reportType: string;
   recurrencePatternOID: string;
+  reportStyle: number;
+  compress: boolean;
+  lockID: number;
+  reportGroupComplete: boolean;
+  isSchedReportInFuture: boolean;
 }
 
 @Injectable({
@@ -54,6 +59,11 @@ export class ScheduledReportService {
       processingStarted: r.ProcessingStarted ? this.parseApiDate(r.ProcessingStarted) : null,
       reportType: r.ReportType || '',
       recurrencePatternOID: String(r.RecurrencePatternOID || ''),
+      reportStyle: r.ReportStyle ?? 0,
+      compress: r.Compress ?? false,
+      lockID: r.LockID ?? 0,
+      reportGroupComplete: r.ReportGroupComplete ?? false,
+      isSchedReportInFuture: r.IsSchedReportInFuture ?? false,
     }));
   }
 

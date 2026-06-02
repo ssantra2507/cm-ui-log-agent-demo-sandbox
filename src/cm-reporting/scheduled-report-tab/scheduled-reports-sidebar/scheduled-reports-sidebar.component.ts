@@ -51,8 +51,8 @@ export class ScheduledReportsSidebarComponent {
       const reportKeys = new Set(
         recipientReports.map((r) => `${r.userReportName || r.reportName}|${r.scheduledStart.getTime()}|${r.reportType}`)
       );
-      matchingReports = dateReports.filter(
-        (r) => reportKeys.has(`${r.userReportName || r.reportName}|${r.scheduledStart.getTime()}|${r.reportType}`)
+      matchingReports = dateReports.filter((r) =>
+        reportKeys.has(`${r.userReportName || r.reportName}|${r.scheduledStart.getTime()}|${r.reportType}`)
       );
     } else if (reportName) {
       matchingReports = dateReports.filter((r) => (r.userReportName || r.reportName) === reportName);
@@ -114,26 +114,22 @@ export class ScheduledReportsSidebarComponent {
   }
 
   private deleteReport(report: SidebarReportDetail): void {
-    const d = report.scheduledStart;
-    const scheduledStart = d
-      ? `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:00`
-      : '';
-
     const payload: SchedReportMaintRequest = {
       MOption: 2,
       Schobj: {
         SchedReport: [
           {
-            Compress: false,
-            LockID: 0,
+            Compress: report.compress,
+            LockID: report.lockID,
             OID: report.oid,
+            ProcessingStarted: this.formatApiDate(report.processingStarted),
             RecurrencePatternOID: Number(report.recurrencePatternOID) || 0,
             ReportName: report.reportName,
-            ReportStyle: 0,
-            ScheduledStart: scheduledStart,
+            ReportStyle: report.reportStyle,
+            ScheduledStart: this.formatApiDate(report.scheduledStart),
             UserReportName: report.userReportName || report.reportName,
-            ReportGroupComplete: false,
-            IsSchedReportInFuture: false,
+            ReportGroupComplete: report.reportGroupComplete,
+            IsSchedReportInFuture: report.isSchedReportInFuture,
           },
         ],
       },
@@ -171,6 +167,18 @@ export class ScheduledReportsSidebarComponent {
     });
   }
 
+  private formatApiDate(d: Date | null): string {
+    if (!d) return '';
+    const month = d.getMonth() + 1;
+    const day = d.getDate();
+    const year = d.getFullYear();
+    const hours = d.getHours();
+    const minutes = d.getMinutes();
+    const isPm = hours >= 12;
+    const h12 = hours % 12 || 12;
+    return `${month}/${day}/${year},${h12}:${String(minutes).padStart(2, '0')} ${isPm ? 'PM' : 'AM'}`;
+  }
+
   private getMonday(date: Date): Date {
     const day = date.getDay();
     const diff = date.getDate() - day + (day === 0 ? -6 : 1);
@@ -204,6 +212,11 @@ export class ScheduledReportsSidebarComponent {
           processingStarted: r.processingStarted,
           reportType: r.reportType,
           recurrencePatternOID: r.recurrencePatternOID,
+          reportStyle: r.reportStyle,
+          compress: r.compress,
+          lockID: r.lockID,
+          reportGroupComplete: r.reportGroupComplete,
+          isSchedReportInFuture: r.isSchedReportInFuture,
         });
       }
     }

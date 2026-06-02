@@ -30,6 +30,11 @@ export interface ReportItem {
   processingStarted: Date | null;
   reportType: string;
   recurrencePatternOID: string;
+  reportStyle: number;
+  compress: boolean;
+  lockID: number;
+  reportGroupComplete: boolean;
+  isSchedReportInFuture: boolean;
 }
 
 export interface SidebarReportDetail {
@@ -41,6 +46,11 @@ export interface SidebarReportDetail {
   processingStarted: Date | null;
   reportType: string;
   recurrencePatternOID: string;
+  reportStyle: number;
+  compress: boolean;
+  lockID: number;
+  reportGroupComplete: boolean;
+  isSchedReportInFuture: boolean;
 }
 
 export interface TimelineColumn {

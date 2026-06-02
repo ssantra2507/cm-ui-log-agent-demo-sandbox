@@ -18,6 +18,11 @@ const mockReports: ScheduledReport[] = [
     processingStarted: null,
     reportType: 'Standard',
     recurrencePatternOID: '1',
+    reportStyle: 0,
+    compress: false,
+    lockID: 0,
+    reportGroupComplete: false,
+    isSchedReportInFuture: false,
   },
   {
     oid: '1002',
@@ -29,6 +34,11 @@ const mockReports: ScheduledReport[] = [
     processingStarted: new Date('2025-03-05T08:00:00'),
     reportType: 'Custom',
     recurrencePatternOID: '2',
+    reportStyle: 2,
+    compress: false,
+    lockID: 0,
+    reportGroupComplete: false,
+    isSchedReportInFuture: false,
   },
   {
     oid: '1003',
@@ -40,6 +50,11 @@ const mockReports: ScheduledReport[] = [
     processingStarted: null,
     reportType: 'Standard',
     recurrencePatternOID: '3',
+    reportStyle: 0,
+    compress: false,
+    lockID: 0,
+    reportGroupComplete: false,
+    isSchedReportInFuture: false,
   },
 ];
 
