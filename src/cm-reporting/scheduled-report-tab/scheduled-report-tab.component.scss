@@ -1,3 +1,5 @@
+@use 'src/cm-app/commonmixins' as *;
+
 :host ::ng-deep .scheduled-date-range sympl-dropdown::part(label),
 .scheduled-date-range .form-label {
   color: var(--Alias-Text-strong, #2d4460);
@@ -9,18 +11,18 @@
   line-height: 20px;
 }
 
+.include-all-reports {
+  position: relative;
+  bottom: 7px;
+}
+
 .include-all-reports .form-check {
   gap: 3px;
 }
 
 .include-all-reports .form-check-label {
-  color: var(--Alias-Text-default, #292e35);
-  font-feature-settings: 'liga' off;
-  font-family: Lato;
-  font-size: 14px;
-  font-style: normal;
-  font-weight: 400;
-  line-height: 20px;
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  gap: 3px;
 }
 
 .report-count-badge {
@@ -35,31 +37,16 @@ background: var(--Alias-Background-default, #F2F6FA);
 }
 
 .report-count-badge .count {
-  color: var(--Alias-Text-midtone, #464749);
-  font-feature-settings: 'liga' off;
-
-  /* Body/Medium - Bold */
-  font-family: Lato;
-  font-size: 14px;
-  font-style: normal;
-  font-weight: 700;
-  line-height: 20px;
+  @include typography-content('bodymdbold', --alloy-alias-color-text-midtone);
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-
-
-.report-count-badge .daterangedisplay{
-  color: var(--Alias-Text-midtone, #464749);
-font-feature-settings: 'liga' off;
-
-/* Body/Medium */
-font-family: Lato;
-font-size: 14px;
-font-style: normal;
-font-weight: 400;
-line-height: 20px; /* 142.857% */
+.report-count-badge .daterangedisplay {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  @include typography-content('bodymd', --alloy-alias-color-text-midtone);
 }
 
 .view-controls-header {
@@ -164,17 +151,22 @@ line-height: 20px; /* 142.857% */
   }
 }
 
-// Scheduled reports tab - Include all reports checkbox
-.include-all-reports .form-check {
-  gap: 3px;
-}
 
-.include-all-reports .form-check-label {
-  color: var(--Alias-Text-default, #292e35);
+.custom-date-field .form-label {
+  color: var(--Alias-Text-strong, #2d4460);
   font-feature-settings: 'liga' off;
   font-family: Lato;
-  font-size: 14px;
+  font-size: 12px;
   font-style: normal;
-  font-weight: 400;
+  font-weight: 700;
   line-height: 20px;
+  margin-bottom: 0;
+}
+
+.required-label::after {
+  content: ' *';
+  color: var(--Alias-Text-critical, #c62828);
+}
+.pr-checkbox {
+  padding-top: 2.5rem !important;
 }
