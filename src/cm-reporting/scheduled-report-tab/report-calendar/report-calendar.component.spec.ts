@@ -39,6 +39,11 @@ describe('ReportCalendarComponent', () => {
       processingStarted: null,
       reportType: 'Compliance',
       recurrencePatternOID: 'RP001',
+      reportStyle: 0,
+      compress: false,
+      lockID: 0,
+      reportGroupComplete: false,
+      isSchedReportInFuture: false,
     },
     {
       oid: '2',
@@ -51,6 +56,11 @@ describe('ReportCalendarComponent', () => {
       processingStarted: new Date(reportDate2.getTime() + 5 * 60000),
       reportType: 'Summary',
       recurrencePatternOID: 'RP002',
+      reportStyle: 0,
+      compress: false,
+      lockID: 0,
+      reportGroupComplete: false,
+      isSchedReportInFuture: false,
     },
     {
       oid: '3',
@@ -63,6 +73,11 @@ describe('ReportCalendarComponent', () => {
       processingStarted: null,
       reportType: 'Daily',
       recurrencePatternOID: 'RP003',
+      reportStyle: 0,
+      compress: false,
+      lockID: 0,
+      reportGroupComplete: false,
+      isSchedReportInFuture: false,
     },
   ];
 

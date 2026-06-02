@@ -22,6 +22,11 @@ const mockReports: ReportItem[] = [
     processingStarted: null,
     reportType: 'IndProfile',
     recurrencePatternOID: '10',
+    reportStyle: 0,
+    compress: false,
+    lockID: 0,
+    reportGroupComplete: false,
+    isSchedReportInFuture: false,
   },
   {
     oid: '1002',
@@ -34,6 +39,11 @@ const mockReports: ReportItem[] = [
     processingStarted: null,
     reportType: 'IndProfile',
     recurrencePatternOID: '10',
+    reportStyle: 0,
+    compress: false,
+    lockID: 0,
+    reportGroupComplete: false,
+    isSchedReportInFuture: false,
   },
   {
     oid: '1003',
@@ -46,6 +56,11 @@ const mockReports: ReportItem[] = [
     processingStarted: null,
     reportType: 'ReporTrack',
     recurrencePatternOID: '20',
+    reportStyle: 0,
+    compress: false,
+    lockID: 0,
+    reportGroupComplete: false,
+    isSchedReportInFuture: false,
   },
   {
     oid: '1004',
@@ -58,6 +73,11 @@ const mockReports: ReportItem[] = [
     processingStarted: null,
     reportType: 'ReporTrack',
     recurrencePatternOID: '20',
+    reportStyle: 0,
+    compress: false,
+    lockID: 0,
+    reportGroupComplete: false,
+    isSchedReportInFuture: false,
   },
 ];
 
@@ -239,6 +259,11 @@ describe('ScheduledReportsSidebarComponent', () => {
       processingStarted: null,
       reportType: 'IndProfile',
       recurrencePatternOID: '10',
+      reportStyle: 0,
+      compress: false,
+      lockID: 0,
+      reportGroupComplete: false,
+      isSchedReportInFuture: false,
     };
 
     it('should open confirmation modal', () => {
@@ -280,6 +305,11 @@ describe('ScheduledReportsSidebarComponent', () => {
       processingStarted: null,
       reportType: 'IndProfile',
       recurrencePatternOID: '10',
+      reportStyle: 0,
+      compress: false,
+      lockID: 0,
+      reportGroupComplete: false,
+      isSchedReportInFuture: false,
     };
 
     beforeEach(() => {
@@ -379,6 +409,11 @@ describe('ScheduledReportsSidebarComponent', () => {
             processingStarted: null,
             reportType: 'IndProfile',
             recurrencePatternOID: '10',
+            reportStyle: 0,
+            compress: false,
+            lockID: 0,
+            reportGroupComplete: false,
+            isSchedReportInFuture: false,
           },
         ];
         openFixture.detectChanges();
