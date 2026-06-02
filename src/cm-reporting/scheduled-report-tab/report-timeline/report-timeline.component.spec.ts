@@ -136,7 +136,7 @@ describe('ReportTimelineComponent', () => {
     });
 
     it('should have default viewMode of month', () => {
-      expect(component.viewMode).toBe('month');
+      expect(component.viewMode()).toBe('month');
     });
 
     it('should have sidebar showSidebar false by default', () => {
@@ -243,17 +243,17 @@ describe('ReportTimelineComponent', () => {
 
     it('should set viewMode to week', () => {
       component.onViewModeChange('week');
-      expect(component.viewMode).toBe('week');
+      expect(component.viewMode()).toBe('week');
     });
 
     it('should set viewMode to month', () => {
       component.onViewModeChange('month');
-      expect(component.viewMode).toBe('month');
+      expect(component.viewMode()).toBe('month');
     });
 
     it('should set viewMode to quarter', () => {
       component.onViewModeChange('quarter');
-      expect(component.viewMode).toBe('quarter');
+      expect(component.viewMode()).toBe('quarter');
     });
 
     it('should regenerate columns and datasource', () => {
@@ -314,8 +314,8 @@ describe('ReportTimelineComponent', () => {
     beforeEach(() => {
       fixture.detectChanges();
       const date = makeDate(2025, 5, 15);
-      component.currentDate = date;
-      component.viewMode = 'month';
+      component.currentDate.set(date);
+      component.viewMode.set('month');
       component['reports'] = [makeReport()];
       component['generateColumns']();
     });
@@ -405,8 +405,8 @@ describe('ReportTimelineComponent', () => {
     });
 
     it('should handle week_ field prefix', () => {
-      component.viewMode = 'quarter';
-      component.currentDate = makeDate(2025, 4, 1);
+      component.viewMode.set('quarter');
+      component.currentDate.set(makeDate(2025, 4, 1));
       component['generateColumns']();
       const weekDate = component.columns[0]?.weekStartDate || makeDate(2025, 4, 1);
       component['reports'] = [makeReport({ date: weekDate })];
@@ -417,8 +417,8 @@ describe('ReportTimelineComponent', () => {
     });
 
     it('should use quarter week range when viewMode is quarter', () => {
-      component.viewMode = 'quarter';
-      component.currentDate = makeDate(2025, 1, 6);
+      component.viewMode.set('quarter');
+      component.currentDate.set(makeDate(2025, 1, 6));
       component['generateColumns']();
       const weekStartDate = makeDate(2025, 1, 6);
       component['reports'] = [makeReport({ date: weekStartDate })];
@@ -437,7 +437,7 @@ describe('ReportTimelineComponent', () => {
     it('should reset currentDate to today', () => {
       const before = new Date();
       component.navigateToday();
-      const diff = Math.abs(component.currentDate.getTime() - before.getTime());
+      const diff = Math.abs(component.currentDate().getTime() - before.getTime());
       expect(diff).toBeLessThan(1000);
     });
 
@@ -453,28 +453,28 @@ describe('ReportTimelineComponent', () => {
   // ─── navigatePrevious ─────────────────────────────────────────────────────
 
   describe('navigatePrevious', () => {
-    beforeEach(() => { component.currentDate = makeDate(2025, 5, 15); });
+    beforeEach(() => { component.currentDate.set(makeDate(2025, 5, 15)); });
 
     it('should go back 7 days in week mode', () => {
-      component.viewMode = 'week';
+      component.viewMode.set('week');
       component.navigatePrevious();
-      expect(component.currentDate.getDate()).toBe(8);
+      expect(component.currentDate().getDate()).toBe(8);
     });
 
     it('should go back 1 month in month mode', () => {
-      component.viewMode = 'month';
+      component.viewMode.set('month');
       component.navigatePrevious();
-      expect(component.currentDate.getMonth()).toBe(3); // April
+      expect(component.currentDate().getMonth()).toBe(3); // April
     });
 
     it('should go back 3 months in quarter mode', () => {
-      component.viewMode = 'quarter';
+      component.viewMode.set('quarter');
       component.navigatePrevious();
-      expect(component.currentDate.getMonth()).toBe(1); // February
+      expect(component.currentDate().getMonth()).toBe(1); // February
     });
 
     it('should call treeList refresh after timeout when treeList exists', fakeAsync(() => {
-      component.viewMode = 'month';
+      component.viewMode.set('month');
       const instanceMock = { refresh: jasmine.createSpy('refresh') };
       component.treeList = { instance: instanceMock } as any;
       component.navigatePrevious();
@@ -483,7 +483,7 @@ describe('ReportTimelineComponent', () => {
     }));
 
     it('should not throw when treeList is undefined after timeout', fakeAsync(() => {
-      component.viewMode = 'month';
+      component.viewMode.set('month');
       component.treeList = undefined as any;
       expect(() => { component.navigatePrevious(); tick(0); }).not.toThrow();
     }));
@@ -492,28 +492,28 @@ describe('ReportTimelineComponent', () => {
   // ─── navigateNext ─────────────────────────────────────────────────────────
 
   describe('navigateNext', () => {
-    beforeEach(() => { component.currentDate = makeDate(2025, 5, 15); });
+    beforeEach(() => { component.currentDate.set(makeDate(2025, 5, 15)); });
 
     it('should go forward 7 days in week mode', () => {
-      component.viewMode = 'week';
+      component.viewMode.set('week');
       component.navigateNext();
-      expect(component.currentDate.getDate()).toBe(22);
+      expect(component.currentDate().getDate()).toBe(22);
     });
 
     it('should go forward 1 month in month mode', () => {
-      component.viewMode = 'month';
+      component.viewMode.set('month');
       component.navigateNext();
-      expect(component.currentDate.getMonth()).toBe(5); // June
+      expect(component.currentDate().getMonth()).toBe(5); // June
     });
 
     it('should go forward 3 months in quarter mode', () => {
-      component.viewMode = 'quarter';
+      component.viewMode.set('quarter');
       component.navigateNext();
-      expect(component.currentDate.getMonth()).toBe(7); // August
+      expect(component.currentDate().getMonth()).toBe(7); // August
     });
 
     it('should call treeList refresh after timeout when treeList exists', fakeAsync(() => {
-      component.viewMode = 'month';
+      component.viewMode.set('month');
       const instanceMock = { refresh: jasmine.createSpy('refresh') };
       component.treeList = { instance: instanceMock } as any;
       component.navigateNext();
@@ -522,10 +522,121 @@ describe('ReportTimelineComponent', () => {
     }));
 
     it('should not throw when treeList is undefined after timeout', fakeAsync(() => {
-      component.viewMode = 'month';
+      component.viewMode.set('month');
       component.treeList = undefined as any;
       expect(() => { component.navigateNext(); tick(0); }).not.toThrow();
     }));
+  });
+
+  // ─── navigation button state ──────────────────────────────────────────────
+
+  describe('navigation button state', () => {
+    const range = (start: Date, end: Date) => ({ start, end });
+
+    it('should disable both buttons when no range is selected', () => {
+      fixture.componentRef.setInput("selectedRange", null);
+      expect(component.isPreviousDisabled()).toBeTrue();
+      expect(component.isNextDisabled()).toBeTrue();
+    });
+
+    describe('month mode', () => {
+      beforeEach(() => { component.viewMode.set('month'); });
+
+      it('should disable Previous when range start is within the displayed month', () => {
+        component.currentDate.set(makeDate(2025, 5, 15));
+        fixture.componentRef.setInput("selectedRange", range(makeDate(2025, 5, 3), makeDate(2025, 7, 20)));
+        expect(component.isPreviousDisabled()).toBeTrue();
+      });
+
+      it('should enable Previous when range starts in an earlier month', () => {
+        component.currentDate.set(makeDate(2025, 5, 15));
+        fixture.componentRef.setInput("selectedRange", range(makeDate(2025, 3, 10), makeDate(2025, 5, 20)));
+        expect(component.isPreviousDisabled()).toBeFalse();
+      });
+
+      it('should disable Next when range end is within the displayed month', () => {
+        component.currentDate.set(makeDate(2025, 5, 15));
+        fixture.componentRef.setInput("selectedRange", range(makeDate(2025, 3, 1), makeDate(2025, 5, 28)));
+        expect(component.isNextDisabled()).toBeTrue();
+      });
+
+      it('should enable Next when range ends in a later month', () => {
+        component.currentDate.set(makeDate(2025, 5, 15));
+        fixture.componentRef.setInput("selectedRange", range(makeDate(2025, 5, 1), makeDate(2025, 8, 10)));
+        expect(component.isNextDisabled()).toBeFalse();
+      });
+
+      it('should enable both buttons when range spans months on both sides', () => {
+        component.currentDate.set(makeDate(2025, 5, 15));
+        fixture.componentRef.setInput("selectedRange", range(makeDate(2025, 3, 10), makeDate(2025, 8, 10)));
+        expect(component.isPreviousDisabled()).toBeFalse();
+        expect(component.isNextDisabled()).toBeFalse();
+      });
+
+      it('should keep buttons disabled even when range boundary has a late time-of-day', () => {
+        component.currentDate.set(makeDate(2025, 5, 15));
+        // Range fully inside May, with a late time on the boundary days.
+        fixture.componentRef.setInput("selectedRange", range(new Date(2025, 4, 1, 8, 0), new Date(2025, 4, 31, 23, 0)));
+        expect(component.isPreviousDisabled()).toBeTrue();
+        expect(component.isNextDisabled()).toBeTrue();
+      });
+    });
+
+    describe('week mode', () => {
+      beforeEach(() => { component.viewMode.set('week'); });
+
+      it('should disable Previous when range start is within the displayed week', () => {
+        component.currentDate.set(makeDate(2025, 5, 14)); // Wed
+        fixture.componentRef.setInput("selectedRange", range(makeDate(2025, 5, 12), makeDate(2025, 5, 30))); // Mon same week
+        expect(component.isPreviousDisabled()).toBeTrue();
+      });
+
+      it('should enable Previous when range starts in an earlier week', () => {
+        component.currentDate.set(makeDate(2025, 5, 14));
+        fixture.componentRef.setInput("selectedRange", range(makeDate(2025, 5, 1), makeDate(2025, 5, 16)));
+        expect(component.isPreviousDisabled()).toBeFalse();
+      });
+
+      it('should disable Next when range end is within the displayed week', () => {
+        component.currentDate.set(makeDate(2025, 5, 14));
+        fixture.componentRef.setInput("selectedRange", range(makeDate(2025, 5, 1), makeDate(2025, 5, 18))); // Sun same week
+        expect(component.isNextDisabled()).toBeTrue();
+      });
+
+      it('should enable Next when range ends in a later week', () => {
+        component.currentDate.set(makeDate(2025, 5, 14));
+        fixture.componentRef.setInput("selectedRange", range(makeDate(2025, 5, 12), makeDate(2025, 5, 28)));
+        expect(component.isNextDisabled()).toBeFalse();
+      });
+    });
+
+    describe('quarter mode', () => {
+      beforeEach(() => { component.viewMode.set('quarter'); });
+
+      it('should disable Previous when range start is within the displayed quarter', () => {
+        component.currentDate.set(makeDate(2025, 5, 15)); // Q2
+        fixture.componentRef.setInput("selectedRange", range(makeDate(2025, 4, 5), makeDate(2025, 6, 20))); // Apr, Q2
+        expect(component.isPreviousDisabled()).toBeTrue();
+      });
+
+      it('should enable Previous when range starts in an earlier quarter', () => {
+        component.currentDate.set(makeDate(2025, 5, 15));
+        fixture.componentRef.setInput("selectedRange", range(makeDate(2025, 1, 5), makeDate(2025, 6, 20))); // Q1
+        expect(component.isPreviousDisabled()).toBeFalse();
+      });
+
+      it('should disable Next when range end is within the displayed quarter', () => {
+        component.currentDate.set(makeDate(2025, 5, 15));
+        fixture.componentRef.setInput("selectedRange", range(makeDate(2025, 4, 1), makeDate(2025, 6, 28))); // Jun, Q2
+        expect(component.isNextDisabled()).toBeTrue();
+      });
+
+      it('should enable Next when range ends in a later quarter', () => {
+        component.currentDate.set(makeDate(2025, 5, 15));
+        fixture.componentRef.setInput("selectedRange", range(makeDate(2025, 4, 1), makeDate(2025, 10, 5))); // Q4
+        expect(component.isNextDisabled()).toBeFalse();
+      });
+    });
   });
 
   // ─── getCellTemplate ──────────────────────────────────────────────────────
@@ -618,23 +729,23 @@ describe('ReportTimelineComponent', () => {
   // ─── generateColumns (private, via view mode changes) ────────────────────
 
   describe('generateColumns (private)', () => {
-    beforeEach(() => { component.currentDate = makeDate(2025, 5, 1); });
+    beforeEach(() => { component.currentDate.set(makeDate(2025, 5, 1)); });
 
     it('should generate 31 columns for month view in May 2025', () => {
-      component.viewMode = 'month';
+      component.viewMode.set('month');
       component['generateColumns']();
       expect(component.columns.length).toBe(31);
     });
 
     it('should set headerLabel to month and year in month view', () => {
-      component.viewMode = 'month';
+      component.viewMode.set('month');
       component['generateColumns']();
       expect(component.headerLabel).toContain('2025');
     });
 
     it('should mark today column with today-column class in month view', () => {
-      component.viewMode = 'month';
-      component.currentDate = new Date(); // today's month
+      component.viewMode.set('month');
+      component.currentDate.set(new Date()); // today's month
       component['generateColumns']();
       const todayDay = new Date().getDate();
       const todayCol = component.columns.find((c) => c.dataField === `day_${todayDay}`);
@@ -642,34 +753,34 @@ describe('ReportTimelineComponent', () => {
     });
 
     it('should generate 7 columns for week view', () => {
-      component.viewMode = 'week';
+      component.viewMode.set('week');
       component['generateColumns']();
       expect(component.columns.length).toBe(7);
     });
 
     it('should set headerLabel as date range in week view', () => {
-      component.viewMode = 'week';
+      component.viewMode.set('week');
       component['generateColumns']();
       expect(component.headerLabel).toContain('-');
     });
 
     it('should generate week columns for quarter view', () => {
-      component.viewMode = 'quarter';
+      component.viewMode.set('quarter');
       component['generateColumns']();
       expect(component.columns.length).toBeGreaterThan(10);
       expect(component.columns[0].dataField).toBe('week_1');
     });
 
     it('should set headerLabel as Q# year in quarter view', () => {
-      component.viewMode = 'quarter';
-      component.currentDate = makeDate(2025, 5, 1);
+      component.viewMode.set('quarter');
+      component.currentDate.set(makeDate(2025, 5, 1));
       component['generateColumns']();
       expect(component.headerLabel).toMatch(/^Q[1-4] 2025$/);
     });
 
     it('should mark current week column in quarter view', () => {
-      component.viewMode = 'quarter';
-      component.currentDate = new Date();
+      component.viewMode.set('quarter');
+      component.currentDate.set(new Date());
       component['generateColumns']();
       const hasCurrentWeekCol = component.columns.some((c) => c.cssClass === 'today-column');
       // May or may not be present depending on current date in quarter, just assert no error
@@ -677,13 +788,13 @@ describe('ReportTimelineComponent', () => {
     });
 
     it('should build monthColumns for quarter view', () => {
-      component.viewMode = 'quarter';
+      component.viewMode.set('quarter');
       component['generateColumns']();
       expect(component.monthColumns.length).toBeGreaterThan(0);
     });
 
     it('should return empty monthColumns for non-quarter view', () => {
-      component.viewMode = 'month';
+      component.viewMode.set('month');
       component['generateColumns']();
       expect(component.monthColumns).toEqual([]);
     });
@@ -692,7 +803,7 @@ describe('ReportTimelineComponent', () => {
   // ─── generateDataSource (private) ────────────────────────────────────────
 
   describe('generateDataSource (private)', () => {
-    beforeEach(() => { component.currentDate = makeDate(2025, 5, 15); component.viewMode = 'month'; });
+    beforeEach(() => { component.currentDate.set(makeDate(2025, 5, 15)); component.viewMode.set('month'); });
 
     it('should create recipient and report rows', () => {
       component['reports'] = [makeReport()];
@@ -748,8 +859,8 @@ describe('ReportTimelineComponent', () => {
 
   describe('addDayCounts (private)', () => {
     it('should set day count to null when no reports for that day in month view', () => {
-      component.viewMode = 'month';
-      component.currentDate = makeDate(2025, 5, 1);
+      component.viewMode.set('month');
+      component.currentDate.set(makeDate(2025, 5, 1));
       component['reports'] = [makeReport({ date: makeDate(2025, 5, 10) })];
       component['generateColumns']();
       component['generateDataSource']();
@@ -759,8 +870,8 @@ describe('ReportTimelineComponent', () => {
 
     it('should set day count when reports match in week view', () => {
       const monday = component['getMonday'](makeDate(2025, 5, 12)); // week of May 12
-      component.viewMode = 'week';
-      component.currentDate = makeDate(2025, 5, 12);
+      component.viewMode.set('week');
+      component.currentDate.set(makeDate(2025, 5, 12));
       component['reports'] = [makeReport({ date: monday })];
       component['generateColumns']();
       component['generateDataSource']();
@@ -769,8 +880,8 @@ describe('ReportTimelineComponent', () => {
     });
 
     it('should count reports per week in quarter view', () => {
-      component.viewMode = 'quarter';
-      component.currentDate = makeDate(2025, 1, 1);
+      component.viewMode.set('quarter');
+      component.currentDate.set(makeDate(2025, 1, 1));
       const weekStart = component['getMonday'](makeDate(2025, 1, 1));
       component['reports'] = [makeReport({ date: weekStart })];
       component['generateColumns']();
@@ -786,24 +897,24 @@ describe('ReportTimelineComponent', () => {
   // ─── getDateFromField (private) ───────────────────────────────────────────
 
   describe('getDateFromField (private)', () => {
-    beforeEach(() => { component.currentDate = makeDate(2025, 5, 1); });
+    beforeEach(() => { component.currentDate.set(makeDate(2025, 5, 1)); });
 
     it('should return correct date for day_ in month mode', () => {
-      component.viewMode = 'month';
+      component.viewMode.set('month');
       const date = component['getDateFromField']('day_15');
       expect(date?.getDate()).toBe(15);
       expect(date?.getMonth()).toBe(4); // May is 4
     });
 
     it('should return correct date for day_ in week mode', () => {
-      component.viewMode = 'week';
+      component.viewMode.set('week');
       const monday = component['getMonday'](makeDate(2025, 5, 1));
       const date = component['getDateFromField']('day_0');
       expect(date?.getDate()).toBe(monday.getDate());
     });
 
     it('should return date from column weekStartDate in quarter mode', () => {
-      component.viewMode = 'quarter';
+      component.viewMode.set('quarter');
       const weekStart = makeDate(2025, 5, 5);
       component.columns = [{ dataField: 'week_1', caption: 'W1', alignment: 'center', weekStartDate: weekStart }];
       const date = component['getDateFromField']('week_1');
@@ -811,17 +922,17 @@ describe('ReportTimelineComponent', () => {
     });
 
     it('should fall back to calculating quarter date when no weekStartDate on column', () => {
-      component.viewMode = 'quarter';
-      component.currentDate = makeDate(2025, 1, 1);
+      component.viewMode.set('quarter');
+      component.currentDate.set(makeDate(2025, 1, 1));
       component.columns = [{ dataField: 'week_1', caption: 'W1', alignment: 'center' }]; // no weekStartDate
       const date = component['getDateFromField']('week_1');
       expect(date).not.toBeNull();
     });
 
     it('should return null for unknown view mode', () => {
-      component.viewMode = 'month';
+      component.viewMode.set('month');
       // Force an invalid state to hit null return by manipulating viewMode
-      (component as any).viewMode = 'unknown';
+      (component as any).viewMode.set('unknown');
       const date = component['getDateFromField']('day_1');
       expect(date).toBeNull();
     });
@@ -940,14 +1051,14 @@ describe('ReportTimelineComponent', () => {
 
   describe('buildMonthColumns (private)', () => {
     it('should return empty array for non-quarter view', () => {
-      component.viewMode = 'month';
+      component.viewMode.set('month');
       component.columns = [];
       const result = component['buildMonthColumns']();
       expect(result).toEqual([]);
     });
 
     it('should group columns by monthName in quarter view', () => {
-      component.viewMode = 'quarter';
+      component.viewMode.set('quarter');
       component.columns = [
         { dataField: 'week_1', caption: 'W1', alignment: 'center', monthName: 'April' },
         { dataField: 'week_2', caption: 'W2', alignment: 'center', monthName: 'April' },
@@ -960,7 +1071,7 @@ describe('ReportTimelineComponent', () => {
     });
 
     it('should skip columns without monthName', () => {
-      component.viewMode = 'quarter';
+      component.viewMode.set('quarter');
       component.columns = [
         { dataField: 'week_1', caption: 'W1', alignment: 'center' }, // no monthName
         { dataField: 'week_2', caption: 'W2', alignment: 'center', monthName: 'May' },

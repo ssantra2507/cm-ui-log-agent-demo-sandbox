@@ -78,6 +78,6 @@
   <app-report-calendar></app-report-calendar>
 }
 @if (viewMode === 'timeline') {
-  <cm-report-timeline #reportTimeline></cm-report-timeline>
+  <cm-report-timeline #reportTimeline [selectedRange]="dateRangeDates()" [includeAllReports]="includeAllReports()"></cm-report-timeline>
 }
 

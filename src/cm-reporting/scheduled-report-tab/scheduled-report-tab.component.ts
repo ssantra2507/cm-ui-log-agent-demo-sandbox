@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
-import { ReportItem } from 'src/cm-model/report-timeline';
+import { ReportItem, DateRange } from 'src/cm-model/report-timeline';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
 import { ReportCalendarComponent } from './report-calendar/report-calendar.component';
 
@@ -32,12 +32,11 @@ export class ScheduledReportTabComponent implements OnInit {
   scheduledDateRange = signal<string>('');
   includeAllReports = signal<boolean>(false);
 
-  dateRangeLabel = computed<string>(() => {
+  dateRangeDates = computed<DateRange | null>(() => {
     const range = this.scheduledDateRange();
-    if (!range) return '';
+    if (!range) return null;
     const today = new Date();
-    const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' });
-    const end = fmt(today);
+    const end = new Date(today);
     const start = new Date(today);
     switch (range) {
       case 'Last 7 days':   start.setDate(today.getDate() - 7); break;
@@ -46,9 +45,19 @@ export class ScheduledReportTabComponent implements OnInit {
       case 'Last 90 days':  start.setDate(today.getDate() - 90); break;
       case 'Last 6 months': start.setMonth(today.getMonth() - 6); break;
       case 'Last year':     start.setFullYear(today.getFullYear() - 1); break;
-      default: return range;
+      // 'Custom range' is intentionally not handled yet — falls through to null until the custom date picker is wired up.
+      default: return null;
     }
-    return `${fmt(start)} – ${end}`;
+    return { start, end };
+  });
+
+  dateRangeLabel = computed<string>(() => {
+    const range = this.scheduledDateRange();
+    if (!range) return '';
+    const dates = this.dateRangeDates();
+    if (!dates) return range;
+    const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' });
+    return `${fmt(dates.start)} – ${fmt(dates.end)}`;
   });
 
   dateRangeOptions: ISymplDropdownOption[] = [
@@ -79,9 +88,11 @@ export class ScheduledReportTabComponent implements OnInit {
   }
 
   onIncludeAllReportsChange(checked: boolean): void {
-    this.reportTimeline?.closeSidebar();
     this.includeAllReports.set(checked);
     this.scheduledForm.patchValue({ includeAllReports: checked });
+    // Refresh the parent's report count and the visible timeline grid with the new flag.
+    this.loadScheduledReports();
+    this.reportTimeline?.reload(checked);
   }
 
   getTotalReportCount(): number {
@@ -89,7 +100,7 @@ export class ScheduledReportTabComponent implements OnInit {
   }
 
   private loadScheduledReports(): void {
-    this.scheduledReportService.getScheduledReports().subscribe({
+    this.scheduledReportService.getScheduledReports(this.includeAllReports()).subscribe({
       next: (reports) => {
         const recipientIdMap = new Map<string, number>();
         let nextId = 1;
