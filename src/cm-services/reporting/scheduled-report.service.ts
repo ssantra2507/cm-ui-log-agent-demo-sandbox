@@ -1,9 +1,11 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { SchedReportsRequest } from 'projects/cm-midas-api/model/schedReportsRequest';
+import { SchedReports } from 'projects/cm-midas-api/model/schedReports';
+import { SchedReport } from 'projects/cm-midas-api/model/schedReport';
 
 export interface ScheduledReport {
   oid: string;
@@ -17,124 +19,42 @@ export interface ScheduledReport {
   recurrencePatternOID: string;
 }
 
-export interface DeleteScheduledReportPayload {
-  MOption: number;
-  Schobj: {
-    SchedReport: {
-      SchedReport: {
-        Compress: boolean;
-        LockID: number;
-        OID: string;
-        MailAlert: boolean;
-        RecurrencePatternOID: number;
-        ReportName: string;
-        ReportStyle: number;
-        ScheduledStart: string;
-        UserReportName: string;
-        ReportGroupComplete: boolean;
-        IsSchedReportInFuture: boolean;
-      };
-    };
-  };
-  MailAlert: string;
-}
-
-interface SchedReportApiItem {
-  OID: string;
-  ProcessingStarted: string;
-  Recipient: { OID: number; Name: string };
-  RecurrencePatternOID: number;
-  ReportName: string;
-  ReportType: string;
-  ScheduledStart: string;
-  UserReportName: string;
-}
-
-interface SchedReportApiResponse {
-  SchedReport?: SchedReportApiItem[] | SchedReportApiItem;
-}
-
 @Injectable({
   providedIn: 'root',
 })
 export class ScheduledReportService {
   constructor(
-    private http: HttpClient,
-    private environmentService: EnvironmentService,
+    private scheduleReportingService: ScheduleReportingService,
     private commonPropertiesService: CommonPropertiesService
   ) {}
 
   getScheduledReports(includeAllReports = false): Observable<ScheduledReport[]> {
-    const baseUrl = this.environmentService.Config.ApiUrl;
-    const payload = {
-      // When "Include all reports" is selected, send UserOID 0 to fetch every user's reports.
+    const payload: SchedReportsRequest = {
       UserOID: includeAllReports ? 0 : this.commonPropertiesService.getMidasUser()?.OID ?? 0,
       Comp: 'Yes',
       StartDate: '01/01/0001',
       EndDate: '12/31/9999',
     };
 
-    return this.http
-      .post<SchedReportApiResponse>(`${baseUrl}/api/ScheduleReporting/SchedReportsPost`, payload)
-      .pipe(map((response) => this.mapResponse(response)));
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return (this.scheduleReportingService.schedReportsPost(payload) as Observable<SchedReports>).pipe(
+      map((response) => this.mapResponse(response))
+    );
   }
 
-  private mapResponse(response: SchedReportApiResponse): ScheduledReport[] {
-    const schedReports = response?.SchedReport || [];
-    const reportsArray = Array.isArray(schedReports) ? schedReports : [schedReports];
-    return reportsArray.map((r: SchedReportApiItem) => ({
+  private mapResponse(response: SchedReports): ScheduledReport[] {
+    const reportsArray = response?.SchedReport || [];
+    return reportsArray.map((r: SchedReport) => ({
       oid: r.OID || '',
       recipientOID: String(r.Recipient?.OID || ''),
       recipientName: r.Recipient?.Name || '',
       reportName: r.ReportName || '',
       userReportName: r.UserReportName || '',
-      scheduledStart: this.parseApiDate(r.ScheduledStart),
+      scheduledStart: this.parseApiDate(r.ScheduledStart || ''),
       processingStarted: r.ProcessingStarted ? this.parseApiDate(r.ProcessingStarted) : null,
-      reportType: r.ReportType,
-      recurrencePatternOID: String(r.RecurrencePatternOID),
+      reportType: r.ReportType || '',
+      recurrencePatternOID: String(r.RecurrencePatternOID || ''),
     }));
-  }
-
-  deleteScheduledReport(report: {
-    oid: string;
-    recipientName: string;
-    reportName: string;
-    userReportName: string;
-    scheduledStart: Date;
-    recurrencePatternOID: string;
-  }): Observable<unknown> {
-    const baseUrl = this.environmentService.Config.ApiUrl;
-    const d = report.scheduledStart;
-    const scheduledStart = d
-      ? `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(
-          2,
-          '0'
-        )}/${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:00`
-      : '';
-
-    const payload: DeleteScheduledReportPayload = {
-      MOption: 2,
-      Schobj: {
-        SchedReport: {
-          SchedReport: {
-            Compress: false,
-            LockID: 0,
-            OID: report.oid,
-            MailAlert: false,
-            RecurrencePatternOID: Number(report.recurrencePatternOID) || 0,
-            ReportName: report.recipientName,
-            ReportStyle: 0,
-            ScheduledStart: scheduledStart,
-            UserReportName: report.userReportName || report.reportName,
-            ReportGroupComplete: false,
-            IsSchedReportInFuture: false,
-          },
-        },
-      },
-      MailAlert: '',
-    };
-
-    return this.http.post(`${baseUrl}/api/ReporTrack/DeleteScheduledReport`, payload);
   }
 
   private parseApiDate(dateStr: string): Date {
