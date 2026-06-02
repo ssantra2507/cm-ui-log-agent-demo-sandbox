@@ -2,7 +2,8 @@ import { Component, Input, Output, EventEmitter, CUSTOM_ELEMENTS_SCHEMA } from '
 import { CommonModule } from '@angular/common';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { ReportItem, SidebarReportDetail } from 'src/cm-model/report-timeline';
-import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
+import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
 import {
   MessageComponent,
   MessageIcon,
@@ -16,6 +17,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
   standalone: true,
   imports: [CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  providers: [ScheduleReportingService],
   templateUrl: './scheduled-reports-sidebar.component.html',
   styleUrl: './scheduled-reports-sidebar.component.scss',
 })
@@ -30,7 +32,7 @@ export class ScheduledReportsSidebarComponent {
 
   private messageRef: BsModalRef<MessageComponent> | null = null;
 
-  constructor(private scheduledReportService: ScheduledReportService, private modalService: BsModalService) {}
+  constructor(private scheduleReportingService: ScheduleReportingService, private modalService: BsModalService) {}
 
   openSidebar(date: Date, allReports: ReportItem[], recipientName?: string, reportName?: string): void {
     let dateReports: ReportItem[];
@@ -112,7 +114,32 @@ export class ScheduledReportsSidebarComponent {
   }
 
   private deleteReport(report: SidebarReportDetail): void {
-    this.scheduledReportService.deleteScheduledReport(report).subscribe({
+    const d = report.scheduledStart;
+    const scheduledStart = d
+      ? `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:00`
+      : '';
+
+    const payload: SchedReportMaintRequest = {
+      MOption: 2,
+      Schobj: {
+        SchedReport: [
+          {
+            Compress: false,
+            LockID: 0,
+            OID: report.oid,
+            RecurrencePatternOID: Number(report.recurrencePatternOID) || 0,
+            ReportName: report.reportName,
+            ReportStyle: 0,
+            ScheduledStart: scheduledStart,
+            UserReportName: report.userReportName || report.reportName,
+            ReportGroupComplete: false,
+            IsSchedReportInFuture: false,
+          },
+        ],
+      },
+    };
+
+    this.scheduleReportingService.schedReportMaint(payload).subscribe({
       next: () => {
         this.sidebarReports = this.sidebarReports.filter((r) => r.oid !== report.oid);
         this.deleted.emit(report);
@@ -120,7 +147,7 @@ export class ScheduledReportsSidebarComponent {
           this.closeSidebar();
         }
       },
-      error: (err) => {
+      error: (err: unknown) => {
         console.error('Failed to delete scheduled report:', err);
       },
     });
