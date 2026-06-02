@@ -88,9 +88,11 @@ export class ScheduledReportTabComponent implements OnInit {
   }
 
   onIncludeAllReportsChange(checked: boolean): void {
-    this.reportTimeline?.closeSidebar();
     this.includeAllReports.set(checked);
     this.scheduledForm.patchValue({ includeAllReports: checked });
+    // Refresh the parent's report count and the visible timeline grid with the new flag.
+    this.loadScheduledReports();
+    this.reportTimeline?.reload(checked);
   }
 
   getTotalReportCount(): number {
@@ -98,7 +100,7 @@ export class ScheduledReportTabComponent implements OnInit {
   }
 
   private loadScheduledReports(): void {
-    this.scheduledReportService.getScheduledReports().subscribe({
+    this.scheduledReportService.getScheduledReports(this.includeAllReports()).subscribe({
       next: (reports) => {
         const recipientIdMap = new Map<string, number>();
         let nextId = 1;
