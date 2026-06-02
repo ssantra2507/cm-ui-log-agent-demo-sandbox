@@ -723,7 +723,7 @@ export class SupportServicesEntryComponent
     });
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.multipleUserfields?._results?.some((fileds) => {
-      if (fileds.theForm?.status === 'INVALID') {
+      if (fileds?.theForm?.status === 'INVALID') {
         return true;
       }
     });
