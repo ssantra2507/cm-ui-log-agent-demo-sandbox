@@ -1639,7 +1639,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     let inValidField: HTMLElement;
     subTabConfig.some((config) => {
       const tab: HTMLElement =
-        this.accordionOrSubTab?._results[config.accordionParentOrderID].nativeElement?.children[config.tabOrder];
+        this.accordionOrSubTab?._results[config.accordionParentOrderID].nativeElement?.children[config?.tabOrder];
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
       tab.classList?.contains('midastab-invalid') ? tab?.classList?.remove(`midastab-invalid`) : '';
       if (!config.isUserField) {
