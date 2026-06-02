@@ -2,15 +2,15 @@ import {
   Component,
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
- 
+  DestroyRef,
   inject,
   input,
- 
+  OnInit,
   output,
   signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { catchError, of } from 'rxjs';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -31,8 +31,10 @@ import {
     '[class.user-report-mode]': 'scheduleType() === "user-report"',
   },
 })
-export class ScheduleReportComponent {
+export class ScheduleReportComponent implements OnInit {
   private scheduleReportingService = inject(ScheduleReportingService);
+  private fb = inject(UntypedFormBuilder);
+  private destroyRef = inject(DestroyRef);
 
   public scheduleType = input<'graph' | 'profile' | 'user-report'>('graph');
   public reportTitle = input<string>('');
@@ -208,9 +210,9 @@ export class ScheduleReportComponent {
 
   public isCriteriaFormValid(): boolean {
     const form = this.criteriaForm;
-    const dateSelection = form.get('dateSelection')?.value;
-    const selectAll = form.get('selectAllFacilities')?.value;
-    const facility = form.get('facility')?.value;
+    const dateSelection = form.get('dateSelection')?.value as string | undefined;
+    const selectAll = form.get('selectAllFacilities')?.value as boolean | undefined;
+    const facility = form.get('facility')?.value as string | undefined;
 
     // Check if a date selection is made
     if (!dateSelection) {
@@ -218,18 +220,18 @@ export class ScheduleReportComponent {
     }
 
     // Check facility requirement
-    const hasFacility = selectAll || !!facility;
+    const hasFacility = Boolean(selectAll) || Boolean(facility);
 
     // Check date criteria requirement
     if (dateSelection === 'fixed') {
-      const fromDate = form.get('fromDate')?.value;
-      const toDate = form.get('toDate')?.value;
-      return !!fromDate && !!toDate && hasFacility;
+      const fromDate = form.get('fromDate')?.value as string | undefined;
+      const toDate = form.get('toDate')?.value as string | undefined;
+      return Boolean(fromDate) && Boolean(toDate) && hasFacility;
     }
 
     if (dateSelection === 'last') {
-      const lastDays = form.get('lastDays')?.value;
-      return !!lastDays && hasFacility;
+      const lastDays = form.get('lastDays')?.value as string | number | undefined;
+      return Boolean(lastDays) && hasFacility;
     }
 
     // For monthly
