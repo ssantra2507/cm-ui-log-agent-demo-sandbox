@@ -150,54 +150,52 @@
 
   <div class="sidebar-content">
     <div class="sidebar-body">
-      <form [formGroup]="scheduleForm">
         <!-- Report Name -->
         <div class="form-group mb-3">
           <label class="field-label required mb-2">Report name</label>
-          <cm-text formControlName="reportName" [maxlength]="25" placeholder="Maximum 25 characters"></cm-text>
-          @if (scheduleForm.get('reportName')?.value.length > 0) {
+          <cm-text [formControl]="reportNameCtrl" [maxlength]="25" placeholder="Maximum 25 characters"></cm-text>
+          @if (reportName().length > 0) {
           <small class="help-text d-block mt-1">
-            {{ scheduleForm.get('reportName')?.value.length }}/25 characters
+            {{ reportName().length }}/25 characters
           </small>
           }
         </div>
 
-      <!-- Date Settings -->
-      <div class="form-group">
-        <label class="field-label required mb-2">Date settings</label>
-        <p class="help-description mb-3">
-          Choose whether the selected months stay the same or update automatically relative to the report date.
-        </p>
+        <!-- Date Settings -->
+        <div class="form-group">
+          <label class="field-label required mb-2">Date settings</label>
+          <p class="help-description mb-3">
+            Choose whether the selected months stay the same or update automatically relative to the report date.
+          </p>
 
-        <div class="radio-options">
-          <div class="radio-option-item mb-2">
-            <input
-              type="radio"
-              id="keep-months"
-              name="dateSettings"
-              value="keep"
-              [checked]="dateSettings() === 'keep'"
-              (change)="dateSettings.set('keep')"
-              class="radio-input"
-            />
-            <label for="keep-months" class="radio-text mb-0"> Keep selected months: March 2025 - March 2026 </label>
-          </div>
+          <div class="radio-options">
+            <div class="radio-option-item mb-2">
+              <input
+                type="radio"
+                id="keep-months"
+                name="dateSettings"
+                value="keep"
+                [checked]="dateSettings() === 'keep'"
+                (change)="dateSettings.set('keep')"
+                class="radio-input"
+              />
+              <label for="keep-months" class="radio-text mb-0"> Keep selected months: March 2025 - March 2026 </label>
+            </div>
 
-          <div class="radio-option-item">
-            <input
-              type="radio"
-              id="auto-update"
-              name="dateSettings"
-              value="auto"
-              [checked]="dateSettings() === 'auto'"
-              (change)="dateSettings.set('auto')"
-              class="radio-input"
-            />
-            <label for="auto-update" class="radio-text mb-0"> Update months automatically: 12-month range </label>
+            <div class="radio-option-item">
+              <input
+                type="radio"
+                id="auto-update"
+                name="dateSettings"
+                value="auto"
+                [checked]="dateSettings() === 'auto'"
+                (change)="dateSettings.set('auto')"
+                class="radio-input"
+              />
+              <label for="auto-update" class="radio-text mb-0"> Update months automatically: 12-month range </label>
+            </div>
           </div>
         </div>
-      </div>
-      </form>
     </div>
 
     <div class="sidebar-footer">
