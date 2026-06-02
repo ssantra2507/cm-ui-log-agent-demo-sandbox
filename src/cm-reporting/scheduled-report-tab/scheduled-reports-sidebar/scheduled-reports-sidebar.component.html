@@ -17,18 +17,25 @@
         @for (report of sidebarReports; track report.oid) {
         <div class="sidebar-report-card">
           <div class="report-card-top">
-            <span class="report-card-name">{{ report.userReportName || report.reportName }}</span>
-            <span class="report-type-badge">{{ report.reportType }}</span>
+            <span class="report-card-name">{{ report?.userReportName || report?.reportName }}</span>
+            <span class="report-type-badge">{{ report?.reportType }}</span>
           </div>
           <div class="report-card-meta">
-            <span class="report-card-id">{{ report.reportName }}</span>
-            <span class="report-card-compiled"
-              >Compiled on {{ report.scheduledStart | date : 'MM/dd/yyyy hh:mm a' }}</span
-            >
+            <span class="report-card-id">{{ report?.reportName }}</span>
+            <div class="report-card-timestamps">
+              <div class="timestamp-row">
+                <span class="timestamp-label">Compiled</span>
+                <span class="timestamp-value">{{ report?.scheduledStart | date : 'MM/dd/yyyy hh:mm a' }}</span>
+              </div>
+              <div class="timestamp-row">
+                <span class="timestamp-label">Server</span>
+                <span class="timestamp-value">{{ report?.processingStarted | date : 'MM/dd/yyyy hh:mm a' }}</span>
+              </div>
+            </div>
           </div>
           <div class="report-card-recipients">
             <span class="recipients-label">Recipients</span>
-            <span class="recipients-names">{{ report.recipientName }}</span>
+            <span class="recipients-names">{{ report?.recipientName }}</span>
           </div>
           <div class="report-card-actions">
             <sympl-tertiary-button

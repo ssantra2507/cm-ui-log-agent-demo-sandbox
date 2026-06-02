@@ -136,6 +136,11 @@ export class ReportCalendarComponent implements OnInit, OnDestroy {
             processingStarted: r.processingStarted,
             reportType: r.reportType,
             recurrencePatternOID: r.recurrencePatternOID,
+            reportStyle: r.reportStyle,
+            compress: r.compress,
+            lockID: r.lockID,
+            reportGroupComplete: r.reportGroupComplete,
+            isSchedReportInFuture: r.isSchedReportInFuture,
           };
         });
 
