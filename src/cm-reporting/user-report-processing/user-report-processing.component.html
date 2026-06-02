@@ -644,7 +644,11 @@
                 }
               </div>
             </sympl-tab>
-            <sympl-tab name="Scheduled reports" icon="si-calendar-clock" [selected]="activeTab() === 'Scheduled reports'">
+            <sympl-tab
+              name="Scheduled reports"
+              icon="si-calendar-clock"
+              [selected]="activeTab() === 'Scheduled reports'"
+            >
               <cm-scheduled-report-tab></cm-scheduled-report-tab>
             </sympl-tab>
           </sympl-tabs>
@@ -673,6 +677,13 @@
               [disabled]="false"
               (click)="compileReport()"
             ></sympl-primary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Schedule"
+              class="text-nowrap button-pad float-end"
+              [disabled]="!isScheduleFormValid()"
+              (click)="openScheduleSidebar()"
+            ></sympl-secondary-button>
             <sympl-tertiary-button
               type="button"
               text="Clear"
@@ -687,3 +698,11 @@
     </div>
   </div>
 </div>
+
+<!-- Schedule Sidebar -->
+<schedule-report
+  [scheduleType]="'user-report'"
+  [reportTitle]="getSelectedReportName()"
+  [showSidebar]="showScheduleSidebar()"
+  (closeSidebarEvent)="closeScheduleSidebar()"
+></schedule-report>
