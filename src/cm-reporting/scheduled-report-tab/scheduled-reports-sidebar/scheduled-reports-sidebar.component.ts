@@ -11,6 +11,7 @@ import {
   MessageAction,
 } from 'src/cm-core/modal/message/message.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 @Component({
   selector: 'cm-scheduled-reports-sidebar',
@@ -32,7 +33,11 @@ export class ScheduledReportsSidebarComponent {
 
   private messageRef: BsModalRef<MessageComponent> | null = null;
 
-  constructor(private scheduleReportingService: ScheduleReportingService, private modalService: BsModalService) {}
+  constructor(
+    private scheduleReportingService: ScheduleReportingService,
+    private modalService: BsModalService,
+    private toastService: ToastNotificationService
+  ) {}
 
   openSidebar(date: Date, allReports: ReportItem[], recipientName?: string, reportName?: string): void {
     let dateReports: ReportItem[];
@@ -139,6 +144,7 @@ export class ScheduledReportsSidebarComponent {
       next: () => {
         this.sidebarReports = this.sidebarReports.filter((r) => r.oid !== report.oid);
         this.deleted.emit(report);
+        this.toastService.genericToast('Delete Success', 'The report has been successfully deleted', 'success');
         if (this.sidebarReports.length === 0) {
           this.closeSidebar();
         }

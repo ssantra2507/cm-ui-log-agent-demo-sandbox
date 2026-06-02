@@ -95,6 +95,10 @@ export class ScheduledReportTabComponent implements OnInit {
     this.reportTimeline?.reload(checked);
   }
 
+  onReportDeleted(): void {
+    this.reportCount.update((count) => Math.max(0, count - 1));
+  }
+
   getTotalReportCount(): number {
     return this.reportTimeline?.getTotalReportCount() ?? 0;
   }
