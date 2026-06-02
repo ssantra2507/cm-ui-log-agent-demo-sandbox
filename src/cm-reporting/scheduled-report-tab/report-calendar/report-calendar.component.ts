@@ -50,7 +50,7 @@ export class ReportCalendarComponent implements OnInit, OnDestroy {
   });
 
   isPrevDisabled = signal(false);
-  isNextDisabled = signal(true);
+  isNextDisabled = signal(false);
 
   ngOnInit(): void {
     this.loadScheduledReports();
