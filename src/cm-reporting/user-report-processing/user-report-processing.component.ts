@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ISymplDropdownOption, ISymplRadioGroupOption, SymplRadioGroupCustomEvent } from '@symplr-ux/alloy-components';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
@@ -185,6 +186,7 @@ export class UserReportProcessComponent
 {
   private midasUser: MidasUser;
   private readonly nonNullableFb = inject(FormBuilder).nonNullable;
+  private location = inject(Location);
   private reportTrackService = inject(ReporTrackService);
   private documentViewerService = inject(DocumentViewerService);
   private destroyRef = inject(DestroyRef);
@@ -310,6 +312,10 @@ export class UserReportProcessComponent
 
     this.setTabAccess();
 
+    if (this.functionCode === ('RSPRE' as MidasFunctions)) {
+      this.activeTab.set('Scheduled reports');
+    }
+
     let restoringFromPill = false;
     if (this.midasUser?.SessionID) {
       restoringFromPill = this.initializePageTracking({ functionCode: this.functionCode });
@@ -358,9 +364,20 @@ export class UserReportProcessComponent
     if (tab === 'Scheduled reports') {
       this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Scheduled reports');
       this.openItemsService.setItemDescription(this.footerItemIndex, '');
+      this.rewriteURL('RSPRE' as MidasFunctions);
     } else {
       this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - User reports');
+      this.rewriteURL('GRPT' as MidasFunctions);
     }
+  }
+
+  private rewriteURL(newFunctionCode: MidasFunctions): void {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    segments[segments.length - 1].path = newFunctionCode;
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.location.go(newUrl);
   }
 
   initializePageTracking(parameters): boolean {
