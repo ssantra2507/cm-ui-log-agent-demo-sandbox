@@ -141,13 +141,7 @@ background: var(--Alias-Background-default, #F2F6FA);
 
   p {
     margin-top: 0.75rem;
-    color: var(--Alias-Text-subtle, #627388);
-    font-feature-settings: 'liga' off;
-    font-family: Lato;
-    font-size: 14px;
-    font-style: normal;
-    font-weight: 400;
-    line-height: 20px;
+    @include typography-content('bodymd', --alloy-alias-color-text-subtle);
   }
 }
 
