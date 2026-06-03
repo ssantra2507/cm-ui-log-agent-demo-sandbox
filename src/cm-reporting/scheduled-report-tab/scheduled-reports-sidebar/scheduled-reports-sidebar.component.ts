@@ -1,5 +1,6 @@
-import { Component, Input, Output, EventEmitter, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, Input, Output, EventEmitter, CUSTOM_ELEMENTS_SCHEMA, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Subscription } from 'rxjs';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { ReportItem, SidebarReportDetail } from 'src/cm-model/report-timeline';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
@@ -12,6 +13,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 
 @Component({
   selector: 'cm-scheduled-reports-sidebar',
@@ -22,7 +24,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
   templateUrl: './scheduled-reports-sidebar.component.html',
   styleUrl: './scheduled-reports-sidebar.component.scss',
 })
-export class ScheduledReportsSidebarComponent {
+export class ScheduledReportsSidebarComponent implements OnDestroy {
   @Input() viewMode: 'week' | 'month' | 'quarter' = 'month';
   @Output() closed = new EventEmitter<void>();
   @Output() deleted = new EventEmitter<SidebarReportDetail>();
@@ -32,12 +34,24 @@ export class ScheduledReportsSidebarComponent {
   sidebarReports: SidebarReportDetail[] = [];
 
   private messageRef: BsModalRef<MessageComponent> | null = null;
+  private closeRequestSub: Subscription;
 
   constructor(
     private scheduleReportingService: ScheduleReportingService,
     private modalService: BsModalService,
-    private toastService: ToastNotificationService
-  ) {}
+    private toastService: ToastNotificationService,
+    private sidebarCommentsService: SidebarCommentsService
+  ) {
+    this.closeRequestSub = this.sidebarCommentsService.scheduleCloseRequest$.subscribe(() => {
+      if (this.showSidebar) {
+        this.closeSidebar();
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.closeRequestSub.unsubscribe();
+  }
 
   openSidebar(date: Date, allReports: ReportItem[], recipientName?: string, reportName?: string): void {
     let dateReports: ReportItem[];
@@ -71,6 +85,7 @@ export class ScheduledReportsSidebarComponent {
     this.sidebarReports = this.groupReportsByName(matchingReports);
     this.showSidebar = true;
     document.body.classList.add('timeline-sidebar-open');
+    this.sidebarCommentsService.setScheduleSidebarStatus(true);
   }
 
   closeSidebar(): void {
@@ -78,6 +93,7 @@ export class ScheduledReportsSidebarComponent {
     this.sidebarReports = [];
     this.sidebarDate = null;
     document.body.classList.remove('timeline-sidebar-open');
+    this.sidebarCommentsService.setScheduleSidebarStatus(false);
     this.closed.emit();
   }
 
