@@ -37,6 +37,25 @@ export class ScheduledReportTabComponent implements OnInit {
   isCustomRange = computed(() => this.scheduledDateRange() === 'Custom range');
   reportsLoaded = signal<boolean>(false);
 
+  dateRangeDates = computed<DateRange | null>(() => {
+    const range = this.scheduledDateRange();
+    if (!range) return null;
+    const today = new Date();
+    const end = new Date(today);
+    const start = new Date(today);
+    switch (range) {
+      case 'Last 7 days':   start.setDate(today.getDate() - 7); break;
+      case 'Last 15 days':  start.setDate(today.getDate() - 15); break;
+      case 'Last 30 days':  start.setDate(today.getDate() - 30); break;
+      case 'Last 90 days':  start.setDate(today.getDate() - 90); break;
+      case 'Last 6 months': start.setMonth(today.getMonth() - 6); break;
+      case 'Last year':     start.setFullYear(today.getFullYear() - 1); break;
+      // 'Custom range' is intentionally not handled yet — falls through to null until the custom date picker is wired up.
+      default: return null;
+    }
+    return { start, end };
+  });
+
   dateRangeLabel = signal<string>('');
 
   dateRangeOptions: ISymplDropdownOption[] = [
@@ -80,8 +99,6 @@ export class ScheduledReportTabComponent implements OnInit {
   onIncludeAllReportsChange(checked: boolean): void {
     this.includeAllReports.set(checked);
     this.scheduledForm.patchValue({ includeAllReports: checked });
-    // Refresh the parent's report count and the visible timeline grid with the new flag.
-    this.loadScheduledReports();
     this.reportTimeline?.reload(checked);
   }
 

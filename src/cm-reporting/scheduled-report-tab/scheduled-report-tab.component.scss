@@ -145,6 +145,10 @@ background: var(--Alias-Background-default, #F2F6FA);
   }
 }
 
+.load-reports-btn {
+  position: relative;
+  bottom: 4px;
+}
 
 .custom-date-field .form-label {
   color: var(--Alias-Text-strong, #2d4460);

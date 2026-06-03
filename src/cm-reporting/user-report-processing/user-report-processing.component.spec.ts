@@ -1167,12 +1167,52 @@ describe('UserReportProcessComponent', () => {
       expect(component.closeForm).not.toHaveBeenCalled();
     });
 
-    it('should set pill Name using DisplayName from careManagementFunctions', () => {
+    it('should set pill Name using DisplayName from careManagementFunctions with User Reports suffix', () => {
       spyOn(component, 'getOrInitializePill').and.returnValue(null);
+      component.activeTab.set('User reports');
       component.initializePageTracking({ functionCode: 'GRPT' as MidasFunctions });
       expect(component.getOrInitializePill).toHaveBeenCalledWith(jasmine.objectContaining({
         Name: jasmine.stringMatching(/- User Reports$/),
       }));
+    });
+
+    it('should set pill Name with Scheduled reports suffix when activeTab is Scheduled reports', () => {
+      spyOn(component, 'getOrInitializePill').and.returnValue(null);
+      component.activeTab.set('Scheduled reports');
+      component.initializePageTracking({ functionCode: 'GRPT' as MidasFunctions });
+      expect(component.getOrInitializePill).toHaveBeenCalledWith(jasmine.objectContaining({
+        Name: jasmine.stringMatching(/- Scheduled reports$/),
+      }));
+    });
+
+    it('should fallback to Reports when getFavoriteListDataForItem returns null', () => {
+      spyOn(component, 'getOrInitializePill').and.returnValue(null);
+      spyOn(component['careManagementFunctions'], 'getFavoriteListDataForItem').and.returnValue(null);
+      component.activeTab.set('User reports');
+      component.initializePageTracking({ FunctionCode: 'URPT' as MidasFunctions });
+      expect(component.getOrInitializePill).toHaveBeenCalledWith(jasmine.objectContaining({
+        Name: 'Reports - User Reports',
+      }));
+    });
+
+    it('should set componentKey using parameters.FunctionCode', () => {
+      spyOn(component, 'getOrInitializePill').and.returnValue(null);
+      component.initializePageTracking({ FunctionCode: 'GRPT' as MidasFunctions });
+      expect(component.getOrInitializePill).toHaveBeenCalledWith(jasmine.objectContaining({
+        componentKey: 'UserReportProcessing|GRPT|',
+      }));
+    });
+
+    it('should return true when getOrInitializePill returns truthy', () => {
+      spyOn(component, 'getOrInitializePill').and.returnValue({ key: 'stored' } as any);
+      const result = component.initializePageTracking({ FunctionCode: 'URPT' as MidasFunctions });
+      expect(result).toBeTrue();
+    });
+
+    it('should return false when getOrInitializePill returns null', () => {
+      spyOn(component, 'getOrInitializePill').and.returnValue(null);
+      const result = component.initializePageTracking({ FunctionCode: 'URPT' as MidasFunctions });
+      expect(result).toBeFalse();
     });
   });
 
