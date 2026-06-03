@@ -95,7 +95,6 @@ export class ScheduledReportTabComponent implements OnInit {
         return;
       }
     }
-    
     this.reportsLoaded.set(true);
     this.viewMode = 'table';
     this.dateRangeLabel.set(this.computeDateRangeLabel());
