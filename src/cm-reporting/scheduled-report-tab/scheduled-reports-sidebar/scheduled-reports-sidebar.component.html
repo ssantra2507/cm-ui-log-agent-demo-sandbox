@@ -14,7 +14,7 @@
 
     <div class="sidebar-body">
       <div class="sidebar-report-list">
-        @for (report of sidebarReports; track $index) {
+        @for (report of sidebarReports; track report.oid) {
         <div class="sidebar-report-card">
           <div class="report-card-top">
             <span class="report-card-name">{{ report?.userReportName || report?.reportName }}</span>

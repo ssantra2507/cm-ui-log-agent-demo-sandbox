@@ -106,7 +106,8 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
     this.sidebarDate = date;
     this.activeRecipientName = recipientName || null;
-    this.sidebarReports = this.groupReportsByName(matchingReports);
+    this.sidebarReports = this.groupReportsByName(matchingReports)
+      .sort((a, b) => (a.userReportName || a.reportName).localeCompare(b.userReportName || b.reportName));
     this.showSidebar = true;
     document.body.classList.add('timeline-sidebar-open');
     this.sidebarCommentsService.setScheduleSidebarStatus(true);
