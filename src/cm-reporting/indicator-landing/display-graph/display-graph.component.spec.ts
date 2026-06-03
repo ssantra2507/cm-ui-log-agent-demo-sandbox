@@ -72,6 +72,7 @@ describe('DisplayGraphComponent', () => {
   let mockGraphAxisConfigService: any;
   let mockGraphRenderingService: any;
   let mockIndicatorProfileService: any;
+  let mockAuthenticationService: any;
   let routerEventsSubject: Subject<Event>;
 
   const mockPayload: SmarTrackCompile = {
@@ -227,6 +228,15 @@ describe('DisplayGraphComponent', () => {
         .and.returnValue(of({ Encounters: [{ OID: 1 }], DrillDownType: 'D' })),
     };
 
+    mockAuthenticationService = {
+      getUser: jasmine.createSpy('getUser').and.returnValue({
+        OID: 1,
+        Name: 'Test User',
+        Code: 'TUSER'
+      }),
+      isUserLoggedIn: jasmine.createSpy('isUserLoggedIn').and.returnValue(true),
+    };
+
     await TestBed.configureTestingModule({
       imports: [
         DisplayGraphComponent,
@@ -266,7 +276,7 @@ describe('DisplayGraphComponent', () => {
         { provide: GraphRenderingService, useValue: mockGraphRenderingService },
         BsModalService,
         CMValidators,
-        AuthenticationService,
+        { provide: AuthenticationService, useValue: mockAuthenticationService },
         ApiAuthService,
         ApiPatientService,
         ApiHelpService,
