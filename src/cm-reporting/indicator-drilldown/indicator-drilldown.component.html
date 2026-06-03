@@ -93,7 +93,9 @@
                 }"></i>
             </th>
             }
+            @if (hasConfiguredModules() && hasFunctionAccess()) {
             <th>Actions</th>
+            }
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-encounter>
@@ -108,9 +110,9 @@
               }
             </td>
             }
+            @if (hasConfiguredModules() && hasFunctionAccess()) {
             <td class="actions-cell">
               <sympl-tertiary-button
-                [disabled]="!(encounter?.EncounterLFN && encounter?.PatientLFN && hasConfiguredModules())"
                 text="Open"
                 size="xs"
                 icon="si-chevron-right"
@@ -118,6 +120,7 @@
                 (click)="onOpenEncounter(encounter)"
               ></sympl-tertiary-button>
             </td>
+            }
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
@@ -154,24 +157,26 @@
                 }"></i>
             </th>
             }
+            @if (hasConfiguredModules() && hasFunctionAccess()) {
             <th>Actions</th>
+            }
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-nonPatient>
           <tr>
             @for (col of nonPatientColumns(); track col.field; let i = $index) {
             <td>
-              @if (getTruncateLimit(col.header) && (nonPatient.DisplayData?.[col.field]?.DisplayText || '').length > getTruncateLimit(col.header)) {
-                {{ nonPatient.DisplayData?.[col.field]?.DisplayText | slice:0:getTruncateLimit(col.header) }}...
-                <sympl-tooltip direction="top" [text]="nonPatient.DisplayData?.[col.field]?.DisplayText"></sympl-tooltip>
+              @if (getTruncateLimit(col.header) && (getNonPatientFieldValue(nonPatient, i) || '').length > getTruncateLimit(col.header)) {
+                {{ getNonPatientFieldValue(nonPatient, i) | slice:0:getTruncateLimit(col.header) }}...
+                <sympl-tooltip direction="top" [text]="getNonPatientFieldValue(nonPatient, i)"></sympl-tooltip>
               } @else {
-                {{ nonPatient.DisplayData?.[col.field]?.DisplayText || '—' }}
+                {{ getNonPatientFieldValue(nonPatient, i) || '—' }}
               }
             </td>
             }
+            @if (hasConfiguredModules() && hasFunctionAccess()) {
             <td class="actions-cell">
               <sympl-tertiary-button
-                [disabled]="!hasConfiguredModules()"
                 text="Open"
                 size="xs"
                 icon="si-chevron-right"
@@ -179,6 +184,7 @@
                 (click)="onOpenNonPatient(nonPatient)"
               ></sympl-tertiary-button>
             </td>
+            }
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">

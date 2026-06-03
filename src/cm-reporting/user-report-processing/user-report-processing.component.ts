@@ -1063,15 +1063,17 @@ export class UserReportProcessComponent
     } else {
       // ReporTrack Document or Group
       const { recordSelection } = this.userReportForm.controls.ReportCreteria.getRawValue();
+      const hasNoLinkedFunction = this.functionList().length === 0;
+      const includeSelectionCriteria = recordSelection || hasNoLinkedFunction;
       const allParameters = [
-        ...(recordSelection ? selectionCriteria.Parameters : []),
-        ...(recordSelection ? this.predefinedSelectionCriteria : []),
+        ...(includeSelectionCriteria ? selectionCriteria.Parameters : []),
+        ...(includeSelectionCriteria ? this.predefinedSelectionCriteria : []),
       ];
       const documentCompileData: Record<string, unknown> = {
         documentName: reportName,
         functionCode: documentFunction,
         outputOption: output,
-        ...(!recordSelection && { selectedPatients: this.selectedPatients }),
+        ...(!recordSelection && !hasNoLinkedFunction && { selectedPatients: this.selectedPatients }),
         userId: this.midasUser?.OID?.toString() || '',
         sessionID: this.midasUser?.SessionID?.toString() || '',
         type: reportType,

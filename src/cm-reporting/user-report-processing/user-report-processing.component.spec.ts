@@ -3429,6 +3429,7 @@ describe('UserReportProcessComponent', () => {
       controls.output.setValue('gen');
       controls.episodeEntry.clearValidators();
       controls.episodeEntry.updateValueAndValidity();
+      component.functionList.set([{ key: 'CMDL', text: 'Function' }]);
       component['currentReportTypeInfo'] = { ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document' } as any;
       component['midasUser'] = { SessionID: '123', Name: 'Test User', OID: 1 } as any;
       component['currentParameters'] = [];
@@ -3557,6 +3558,49 @@ describe('UserReportProcessComponent', () => {
         { PatientOID: 100, EncounterOID: 200, EpisodeOID: 500 },
       ]);
     });
+
+    it('should NOT include selectedPatients when functionList is empty (hasNoLinkedFunction)', () => {
+      makeDocumentFormValid();
+      component.functionList.set([]);
+      component.selectedEpisodes.set([{ patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 500 }]);
+      component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false, { emitEvent: false });
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const storedData = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(storedData.selectedPatients).toBeUndefined();
+    });
+
+    it('should include selectionCriteria when hasNoLinkedFunction even if recordSelection is false', () => {
+      makeDocumentFormValid();
+      component.functionList.set([]);
+      mockParameterProcessor.isMultiTextParam.and.returnValue(false);
+      component['currentParameters'] = [{ OID: 1, DisplayName: 'Param', Operator: 'EqualTo', PredicateValues: [] }] as any;
+      component.selectionCriteriaModel = { '1': 'Val' };
+      component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false, { emitEvent: false });
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const storedData = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(storedData.selectionCriteria).toBeDefined();
+      expect(storedData.selectionCriteria.length).toBeGreaterThan(0);
+    });
+
+    it('should include predefinedSelectionCriteria when hasNoLinkedFunction even if recordSelection is false', () => {
+      makeDocumentFormValid();
+      component.functionList.set([]);
+      component['predefinedSelectionCriteria'] = [{
+        OID: 99, DisplayName: 'DateRange', Operator: 'Between', PromptForValues: false,
+        PredicateValues: [{ OID: 0, Name: '5/1/2026' }, { OID: 0, Name: '5/5/2026' }],
+      }] as any;
+      component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false, { emitEvent: false });
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const storedData = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(storedData.selectionCriteria).toBeDefined();
+      expect(storedData.selectionCriteria[0].DisplayName).toBe('DateRange');
+    });
   });
 
   // ── compileReport - Group path ────────────────────────────────────────────────
@@ -3571,6 +3615,7 @@ describe('UserReportProcessComponent', () => {
       component['currentReportTypeInfo'] = { ReporTrackName: 'TestGroup', ReportType: 'ReporTrack Group' } as any;
       component['midasUser'] = { SessionID: '123', Name: 'Test User', OID: 1 } as any;
       component['currentParameters'] = [];
+      mockAccessLogService.addAuditLog.and.returnValue(of(0));
     }
 
     it('should open a document-viewer tab for document-type group item', () => {
@@ -5369,6 +5414,7 @@ describe('UserReportProcessComponent', () => {
       criteria['episodeEntry'].clearValidators();
       criteria['episodeEntry'].setValue(null);
       criteria['episodeEntry'].updateValueAndValidity();
+      component.functionList.set([{ key: 'CMDL', text: 'Function' }]);
       component['currentReportTypeInfo'] = { ReportType: 'ReporTrack Document', ReporTrackName: 'Doc' } as any;
       component['currentReportDefinition'] = { ReportStyle: 6 } as any;
       component['currentParameters'] = [];
