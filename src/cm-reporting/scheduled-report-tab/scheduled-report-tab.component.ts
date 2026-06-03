@@ -95,6 +95,10 @@ export class ScheduledReportTabComponent implements OnInit {
     this.reportTimeline?.reload(checked);
   }
 
+  onReportDeleted(): void {
+    this.reportCount.update((count) => Math.max(0, count - 1));
+  }
+
   getTotalReportCount(): number {
     return this.reportTimeline?.getTotalReportCount() ?? 0;
   }
@@ -123,6 +127,11 @@ export class ScheduledReportTabComponent implements OnInit {
             processingStarted: r.processingStarted,
             reportType: r.reportType,
             recurrencePatternOID: r.recurrencePatternOID,
+            reportStyle: r.reportStyle,
+            compress: r.compress,
+            lockID: r.lockID,
+            reportGroupComplete: r.reportGroupComplete,
+            isSchedReportInFuture: r.isSchedReportInFuture,
           };
         });
       },

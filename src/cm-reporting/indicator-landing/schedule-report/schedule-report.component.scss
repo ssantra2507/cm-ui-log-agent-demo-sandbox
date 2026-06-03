@@ -1,14 +1,33 @@
 @import 'src/cm-app/commonmixins.scss';
 
+:host {
+  display: block;
+
+  &:not(.user-report-mode) {
+    display: contents;
+  }
+
+  &.hidden {
+    display: none;
+  }
+}
+
 .schedule-sidebar-container {
+  position: fixed;
+  top: 48px;
+  right: 0;
+  bottom: 2.375rem;
+  width: 28vw;
+  min-width: 380px;
+  max-width: 480px;
+  height: auto;
+  z-index: 1050;
   display: flex;
   flex-direction: column;
-  height: 100%;
-  min-height: 100%;
-  width: 100%;
   background-color: var(--alloy-alias-color-background-light, #fff);
+  box-shadow: -2px 0 8px rgba(0, 0, 0, 0.15);
+  border-left: 1px solid var(--alloy-alias-color-border-subtle, #dee2e6);
   overflow: hidden;
-  position: relative;
   animation: slideIn 0.3s ease;
 
   @keyframes slideIn {
@@ -77,8 +96,11 @@
       line-height: var(--alloy-alias-type-bodysm-height, 16px);
       display: block;
 
-      &.required {
-        padding-left: 10px;
+      &.required::before {
+        content: '*';
+        color: #dc2626;
+        margin-right: 0.25rem;
+        font-weight: 700;
       }
     }
 
@@ -139,17 +161,309 @@
   }
 
   .sidebar-footer {
-    padding: 0 1rem 0 1rem;
+    padding: 0 1.5rem 0 1.5rem;
     margin-top: auto;
     background: var(--alloy-alias-color-background-light, #fff);
     flex-shrink: 0;
 
     .footer-actions {
       display: flex;
-      gap: 0.75rem;
       justify-content: space-between;
       align-items: center;
       padding: 1rem 0 3.4rem 0;
+
+      .cancel-link {
+        background: none;
+        border: none;
+        color: var(--alloy-alias-color-action-primary, #0d6efd);
+        font-family: var(--alloy-alias-type-bodymd-font, Lato, sans-serif);
+        font-size: var(--alloy-alias-type-bodymd-size, 14px);
+        font-weight: 400;
+        line-height: var(--alloy-alias-type-bodymd-height, 20px);
+        cursor: pointer;
+        padding: 0;
+        text-decoration: none;
+
+        &:hover {
+          text-decoration: underline;
+        }
+
+        &:focus {
+          outline: 2px solid var(--alloy-alias-color-action-primary, #0d6efd);
+          outline-offset: 2px;
+        }
+      }
+
+      .back-button {
+        background: var(--alloy-alias-color-background-light, #fff);
+        border: 1px solid var(--alloy-alias-color-border-default, #d1d5db);
+        border-radius: 0.375rem;
+        color: var(--alloy-alias-color-text-strong, #2d4460);
+        font-family: var(--alloy-alias-type-bodymd-font, Lato, sans-serif);
+        font-size: var(--alloy-alias-type-bodymd-size, 14px);
+        font-weight: 600;
+        line-height: var(--alloy-alias-type-bodymd-height, 20px);
+        cursor: pointer;
+        padding: 0.5rem 1rem;
+        display: flex;
+        align-items: center;
+        transition: all 0.15s ease;
+        white-space: nowrap;
+
+        &:hover {
+          background: var(--alloy-alias-color-background-subtle, #f8f9fa);
+          border-color: var(--alloy-alias-color-border-strong, #9ca3af);
+        }
+
+        &:focus {
+          outline: 2px solid var(--alloy-alias-color-action-primary, #0d6efd);
+          outline-offset: 2px;
+        }
+
+        .si-chevron-left {
+          font-size: 0.875rem;
+        }
+      }
+
+      // Right side button group
+      .d-flex {
+        gap: 0.5rem;
+      }
+    }
+
+    // Ensure primary buttons have consistent sizing
+    sympl-primary-button {
+      white-space: nowrap;
+    }
+
+    sympl-secondary-button {
+      white-space: nowrap;
+    }
+  }
+
+  // ────────────────────────────────────────────────────────────────────
+  // User Report Specific Styles
+  // ────────────────────────────────────────────────────────────────────
+
+  .sidebar-subtitle {
+    @include typography-content('bodymd', --alloy-alias-color-text-default);
+    font-size: 0.875rem;
+    color: #4b5563;
+    margin-bottom: 0;
+  }
+
+  .form-group {
+    .field-label {
+      .required-asterisk {
+        color: #dc2626;
+        margin-right: 0.25rem;
+        font-weight: 700;
+      }
+    }
+  }
+
+  .radio-options {
+    .date-range-fields {
+      margin-left: 0 !important;
+      padding-left: 0 !important;
+
+      .field-label-sm {
+        @include typography-content('bodysm', --alloy-alias-color-text-default);
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #1f2937;
+        display: block;
+      }
+
+      ::ng-deep {
+        cm-date {
+          width: 100%;
+          display: block;
+          position: relative;
+
+          input.date-input {
+            width: 100%;
+            padding: 0.5rem 2.5rem 0.5rem 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.375rem;
+            font-size: 0.875rem;
+            height: 38px;
+            color: #1f2937;
+
+            &:focus {
+              outline: none;
+              border-color: #3b82f6;
+              box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+            }
+          }
+
+          button.form-icon.fa-calendar-alt,
+          button.form-icon.far.fa-calendar-alt {
+            position: absolute;
+            right: 0.5rem;
+            top: 0;
+            color: #6b7280;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            z-index: 10;
+            font-size: 1rem;
+            margin-top: 0 !important;
+            padding: 0.5rem;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            &:hover {
+              color: #374151;
+            }
+          }
+
+          button.form-icon-sub-x.fa-times {
+            position: absolute;
+            right: 2.25rem;
+            top: 0;
+            color: #6b7280;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            z-index: 10;
+            font-size: 0.875rem;
+            margin-top: 0 !important;
+            padding: 0.5rem;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            &:hover {
+              color: #374151;
+            }
+          }
+        }
+      }
+    }
+
+    .radio-option-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+
+      .radio-input {
+        width: 1rem;
+        height: 1rem;
+        cursor: pointer;
+        margin: 0;
+        flex-shrink: 0;
+        accent-color: #3b82f6;
+      }
+
+      .radio-text {
+        @include typography-content('bodymd', --alloy-alias-color-text-default);
+        font-size: 0.875rem;
+        color: #1f2937;
+        cursor: pointer;
+        user-select: none;
+        line-height: 1rem;
+      }
+
+      .inline-input-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+
+        .inline-number-input {
+          width: 60px;
+          height: 30px;
+          padding: 0.25rem 0.5rem;
+          font-size: 0.875rem;
+          border: 1px solid #d1d5db;
+          border-radius: 0.375rem;
+
+          &:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+          }
+        }
+
+        .inline-text {
+          font-size: 0.875rem;
+          color: #1f2937;
+        }
+      }
+    }
+  }
+
+  .checkbox-wrapper {
+    .checkbox-input {
+      width: 1rem;
+      height: 1rem;
+      cursor: pointer;
+      margin: 0;
+
+      &:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+    }
+
+    .checkbox-label {
+      @include typography-content('bodymd', --alloy-alias-color-text-default);
+      font-size: 0.875rem;
+      color: #1f2937;
+      cursor: pointer;
+    }
+  }
+
+  .facility-container {
+    border: 1px solid #d1d5db;
+    border-radius: 0.375rem;
+    padding: 0.75rem;
+    background-color: #fff;
+  }
+
+  .search-field-wrapper {
+    position: relative;
+
+    .search-field {
+      width: 100%;
+      padding: 0.5rem 2.5rem 0.5rem 0.75rem;
+      border: 1px solid #d1d5db;
+      border-radius: 0.375rem;
+      font-size: 0.875rem;
+      color: #1f2937;
+      height: 38px;
+
+      &:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+      }
+    }
+
+    .search-button {
+      position: absolute;
+      right: 0.5rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 0.25rem;
+      color: #6b7280;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      &:hover {
+        color: #374151;
+      }
+
+      .si-search {
+        font-size: 1rem;
+      }
     }
   }
 }

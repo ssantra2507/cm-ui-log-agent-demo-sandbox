@@ -2,7 +2,8 @@ import { Component, Input, Output, EventEmitter, CUSTOM_ELEMENTS_SCHEMA } from '
 import { CommonModule } from '@angular/common';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { ReportItem, SidebarReportDetail } from 'src/cm-model/report-timeline';
-import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
+import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
 import {
   MessageComponent,
   MessageIcon,
@@ -10,12 +11,14 @@ import {
   MessageAction,
 } from 'src/cm-core/modal/message/message.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 @Component({
   selector: 'cm-scheduled-reports-sidebar',
   standalone: true,
   imports: [CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  providers: [ScheduleReportingService],
   templateUrl: './scheduled-reports-sidebar.component.html',
   styleUrl: './scheduled-reports-sidebar.component.scss',
 })
@@ -30,7 +33,11 @@ export class ScheduledReportsSidebarComponent {
 
   private messageRef: BsModalRef<MessageComponent> | null = null;
 
-  constructor(private scheduledReportService: ScheduledReportService, private modalService: BsModalService) {}
+  constructor(
+    private scheduleReportingService: ScheduleReportingService,
+    private modalService: BsModalService,
+    private toastService: ToastNotificationService
+  ) {}
 
   openSidebar(date: Date, allReports: ReportItem[], recipientName?: string, reportName?: string): void {
     let dateReports: ReportItem[];
@@ -49,8 +56,8 @@ export class ScheduledReportsSidebarComponent {
       const reportKeys = new Set(
         recipientReports.map((r) => `${r.userReportName || r.reportName}|${r.scheduledStart.getTime()}|${r.reportType}`)
       );
-      matchingReports = dateReports.filter(
-        (r) => reportKeys.has(`${r.userReportName || r.reportName}|${r.scheduledStart.getTime()}|${r.reportType}`)
+      matchingReports = dateReports.filter((r) =>
+        reportKeys.has(`${r.userReportName || r.reportName}|${r.scheduledStart.getTime()}|${r.reportType}`)
       );
     } else if (reportName) {
       matchingReports = dateReports.filter((r) => (r.userReportName || r.reportName) === reportName);
@@ -112,15 +119,37 @@ export class ScheduledReportsSidebarComponent {
   }
 
   private deleteReport(report: SidebarReportDetail): void {
-    this.scheduledReportService.deleteScheduledReport(report).subscribe({
+    const payload: SchedReportMaintRequest = {
+      MOption: 2,
+      Schobj: {
+        SchedReport: [
+          {
+            Compress: report.compress,
+            LockID: report.lockID,
+            OID: report.oid,
+            ProcessingStarted: this.formatApiDate(report.processingStarted),
+            RecurrencePatternOID: Number(report.recurrencePatternOID) || 0,
+            ReportName: report.reportName,
+            ReportStyle: report.reportStyle,
+            ScheduledStart: this.formatApiDate(report.scheduledStart),
+            UserReportName: report.userReportName || report.reportName,
+            ReportGroupComplete: report.reportGroupComplete,
+            IsSchedReportInFuture: report.isSchedReportInFuture,
+          },
+        ],
+      },
+    };
+
+    this.scheduleReportingService.schedReportMaint(payload).subscribe({
       next: () => {
         this.sidebarReports = this.sidebarReports.filter((r) => r.oid !== report.oid);
         this.deleted.emit(report);
+        this.toastService.genericToast('Delete Success', 'The report has been successfully deleted', 'success');
         if (this.sidebarReports.length === 0) {
           this.closeSidebar();
         }
       },
-      error: (err) => {
+      error: (err: unknown) => {
         console.error('Failed to delete scheduled report:', err);
       },
     });
@@ -142,6 +171,18 @@ export class ScheduledReportsSidebarComponent {
       day: 'numeric',
       year: 'numeric',
     });
+  }
+
+  private formatApiDate(d: Date | null): string {
+    if (!d) return '';
+    const month = d.getMonth() + 1;
+    const day = d.getDate();
+    const year = d.getFullYear();
+    const hours = d.getHours();
+    const minutes = d.getMinutes();
+    const isPm = hours >= 12;
+    const h12 = hours % 12 || 12;
+    return `${month}/${day}/${year},${h12}:${String(minutes).padStart(2, '0')} ${isPm ? 'PM' : 'AM'}`;
   }
 
   private getMonday(date: Date): Date {
@@ -177,6 +218,11 @@ export class ScheduledReportsSidebarComponent {
           processingStarted: r.processingStarted,
           reportType: r.reportType,
           recurrencePatternOID: r.recurrencePatternOID,
+          reportStyle: r.reportStyle,
+          compress: r.compress,
+          lockID: r.lockID,
+          reportGroupComplete: r.reportGroupComplete,
+          isSchedReportInFuture: r.isSchedReportInFuture,
         });
       }
     }

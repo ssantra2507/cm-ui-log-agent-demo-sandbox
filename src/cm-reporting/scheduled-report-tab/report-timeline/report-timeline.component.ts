@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, CUSTOM_ELEMENTS_SCHEMA, ViewChild, input, computed, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, CUSTOM_ELEMENTS_SCHEMA, ViewChild, input, computed, signal, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
 import {
@@ -35,6 +35,7 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
 
   readonly selectedRange = input<DateRange | null>(null);
   readonly includeAllReports = input<boolean>(false);
+  @Output() reportDeleted = new EventEmitter<SidebarReportDetail>();
 
   private lastClickedCellKey: string | null = null;
 
@@ -131,6 +132,7 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
     this.reports = this.reports.filter((r) => r.oid !== report.oid);
     this.generateColumns();
     this.generateDataSource();
+    this.reportDeleted.emit(report);
   }
 
   private getDateFromField(field: string): Date | null {
@@ -237,6 +239,11 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
             processingStarted: r.processingStarted,
             reportType: r.reportType,
             recurrencePatternOID: r.recurrencePatternOID,
+            reportStyle: r.reportStyle,
+            compress: r.compress,
+            lockID: r.lockID,
+            reportGroupComplete: r.reportGroupComplete,
+            isSchedReportInFuture: r.isSchedReportInFuture,
           };
         });
 

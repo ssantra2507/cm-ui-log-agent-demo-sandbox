@@ -79,6 +79,11 @@ const makeReport = (
   processingStarted: null,
   reportType: 'PDF',
   recurrencePatternOID: 'oid-1',
+  reportStyle: 0,
+  compress: false,
+  lockID: 0,
+  reportGroupComplete: false,
+  isSchedReportInFuture: false,
   ...overrides,
 });
 
@@ -290,7 +295,7 @@ describe('ReportTimelineComponent', () => {
       document.body.classList.add('timeline-sidebar-open');
       component.sidebar.showSidebar = true;
       component.sidebar.sidebarDate = new Date();
-      component.sidebar.sidebarReports = [{ oid: 'x', reportName: 'R', userReportName: '', recipientName: 'A', scheduledStart: new Date(), processingStarted: null, reportType: 'PDF', recurrencePatternOID: 'x' }];
+      component.sidebar.sidebarReports = [{ oid: 'x', reportName: 'R', userReportName: '', recipientName: 'A', scheduledStart: new Date(), processingStarted: null, reportType: 'PDF', recurrencePatternOID: 'x', reportStyle: 0, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: false }];
       component['lastClickedCellKey'] = 'key';
     });
 
