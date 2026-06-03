@@ -365,10 +365,10 @@ export class UserReportProcessComponent
 
   initializePageTracking(parameters): boolean {
     const route = this.router.url;
-    const displayName =
-      this.careManagementFunctions.getFavoriteListDataForItem(this.functionCode)?.DisplayName || 'Reports';
+    const displayName = this.careManagementFunctions.getFavoriteListDataForItem(this.functionCode)?.DisplayName || 'Reports';
+    const tabSuffix = this.activeTab() === 'Scheduled reports' ? ' - Scheduled reports' : ' - User Reports';
     const pillParams = {
-      Name: displayName + ' - User Reports',
+      Name: displayName + tabSuffix,
       Description: '',
       Route: route,
       componentKey: 'UserReportProcessing|' + parameters.FunctionCode + '|',
