@@ -60,7 +60,7 @@ export class RecipientMultiselectComponent implements OnInit {
         selectionMode: 'multiple',
         ignoreList,
         searchSelectors: ['Code', 'Description'],
-        addlParams: { FilterParameter: 'UserDefnUsers' },
+        addlParams: { FilterParameter: 'UserDefnUsers', MaxToReturn: 10000 },
         fieldLabelText: this.label(),
         filter: 'UserDefnUsers',
         filterParameter: 'UserDefnUsers',
@@ -76,9 +76,7 @@ export class RecipientMultiselectComponent implements OnInit {
 
       if (bsModalRef.content?.selectedData?.length > 0) {
         const selectedItems: DictTerm[] = bsModalRef.content.selectedData;
-        const emailChecks$ = selectedItems.map((item) =>
-          this.scheduleReportingService.userDefnCheckMailID(item.OID)
-        );
+        const emailChecks$ = selectedItems.map((item) => this.scheduleReportingService.userDefnCheckMailID(item.OID));
 
         forkJoin(emailChecks$).subscribe((results: boolean[]) => {
           const newRecipients: Recipient[] = selectedItems.map((item, index) => ({
