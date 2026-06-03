@@ -104,7 +104,7 @@
 }
 <!-- you can display the screen as per viewmode selection  -->
 @if (viewMode === 'calendar') {
-  <app-report-calendar [reportData]="reports" [dateRange]="dateRangeDates()" (reportDeleted)="onReportDeleted()"></app-report-calendar>
+  <app-report-calendar [reportData]="reports()" [dateRange]="dateRangeDates()" (reportDeleted)="onReportDeleted($event)"></app-report-calendar>
 } @if (viewMode === 'timeline') {
 <cm-report-timeline
   #reportTimeline
