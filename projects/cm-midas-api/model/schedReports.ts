@@ -13,4 +13,6 @@ import { SchedReport } from './schedReport';
 
 export interface SchedReports { 
     SchedReport?: Array<SchedReport>;
+    PageCount?: number;
+    TotalCount?: number;
 }
