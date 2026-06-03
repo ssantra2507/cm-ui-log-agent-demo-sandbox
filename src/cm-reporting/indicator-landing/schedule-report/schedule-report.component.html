@@ -1,6 +1,145 @@
+@if (scheduleType() !== 'user-report' || showSidebar()) {
 <div class="schedule-sidebar-container">
-  <!-- View 1: General Settings -->
-  @if (currentView() === 'general') {
+  <!-- View 0: User Report Criteria (for user-report mode only) -->
+  @if (currentView() === 'criteria' && scheduleType() === 'user-report') {
+  <div class="sidebar-header">
+    <div class="d-flex align-items-center justify-content-between">
+      <h3 class="sidebar-title mb-0">Schedule report</h3>
+      <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
+    </div>
+    <sympl-separator type="horizontal" class="my-3"></sympl-separator>
+    <p class="sidebar-subtitle mb-0">{{ reportTitle() || 'User Report' }}</p>
+  </div>
+
+  <div class="sidebar-content">
+    <div class="sidebar-body">
+      <form [formGroup]="criteriaForm">
+        <!-- Select Criteria -->
+        <div class="form-group mb-3">
+          <label class="field-label mb-2">Select criteria</label>
+
+          <div class="radio-options">
+            <div class="radio-option-item mb-2">
+              <input
+                type="radio"
+                id="fixed-dates"
+                name="dateSelection"
+                value="fixed"
+                [checked]="selectedCriteria() === 'fixed'"
+                (change)="onCriteriaChange('fixed')"
+                class="radio-input"
+              />
+              <label for="fixed-dates" class="radio-text mb-0">Fixed dates</label>
+            </div>
+
+            @if (selectedCriteria() === 'fixed') {
+            <div class="date-range-fields mb-3 mt-2">
+              <div class="row g-3">
+                <div class="col-6">
+                  <label class="field-label-sm mb-1">From</label>
+                  <cm-date formControlName="fromDate" [dpConfig]="baseDpConfig" [cmclass]="'form-icon-field'"></cm-date>
+                </div>
+                <div class="col-6">
+                  <label class="field-label-sm mb-1">To</label>
+                  <cm-date formControlName="toDate" [dpConfig]="baseDpConfig" [cmclass]="'form-icon-field'"></cm-date>
+                </div>
+              </div>
+            </div>
+            }
+
+            <div class="radio-option-item mb-2">
+              <input
+                type="radio"
+                id="last-days"
+                name="dateSelection"
+                value="last"
+                [checked]="selectedCriteria() === 'last'"
+                (change)="onCriteriaChange('last')"
+                class="radio-input"
+              />
+              <label for="last-days" class="radio-text mb-0">Last</label>
+              <div class="inline-input-wrapper ms-2">
+                <input
+                  type="number"
+                  class="form-control form-control-sm inline-number-input"
+                  formControlName="lastDays"
+                  [disabled]="selectedCriteria() !== 'last'"
+                  min="1"
+                />
+                <span class="inline-text">days</span>
+              </div>
+            </div>
+
+            <div class="radio-option-item">
+              <input
+                type="radio"
+                id="monthly"
+                name="dateSelection"
+                value="monthly"
+                [checked]="selectedCriteria() === 'monthly'"
+                (change)="onCriteriaChange('monthly')"
+                class="radio-input"
+              />
+              <label for="monthly" class="radio-text mb-0">Monthly</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Facility -->
+        <div class="form-group">
+          <div class="facility-container">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <label class="field-label mb-0"><span class="required-asterisk">*</span> Facility</label>
+              <div class="checkbox-wrapper d-flex align-items-center">
+                <input
+                  type="checkbox"
+                  class="checkbox-input me-2"
+                  id="select-all-facilities"
+                  formControlName="selectAllFacilities"
+                  (change)="onSelectAllFacilitiesChange($event)"
+                />
+                <label class="checkbox-label mb-0" for="select-all-facilities">Select all facilities</label>
+              </div>
+            </div>
+
+            <div class="search-field-wrapper position-relative">
+              <input
+                type="text"
+                class="form-control search-field"
+                formControlName="facility"
+                placeholder=""
+                [value]="facilitySearchText()"
+                (input)="facilitySearchText.set($any($event.target).value)"
+              />
+              <button type="button" class="search-button" (click)="onBrowseFacility()">
+                <i class="si si-search"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="sidebar-footer">
+      <sympl-separator type="horizontal"></sympl-separator>
+      <div class="footer-actions">
+        <button type="button" class="cancel-link" (click)="onCancel()">Cancel</button>
+        <sympl-primary-button
+          type="button"
+          text="Schedule Settings"
+          icon="si-chevron-right"
+          icon-position="right"
+          size="sm"
+          [disabled]="!isCriteriaFormValid()"
+          (click)="onScheduleCriteria()"
+        ></sympl-primary-button>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- View 1: General Settings (for indicator mode) -->
+  @if (currentView() === 'general' && scheduleType() !== 'user-report') {
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
       <h3 class="sidebar-title mb-0">Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}</h3>
@@ -11,18 +150,13 @@
 
   <div class="sidebar-content">
     <div class="sidebar-body">
-      <form [formGroup]="scheduleForm">
         <!-- Report Name -->
         <div class="form-group mb-3">
           <label class="field-label required mb-2">Report name</label>
-          <cm-text
-            formControlName="reportName"
-            [maxlength]="25"
-            placeholder="Maximum 25 characters"
-          ></cm-text>
-          @if (scheduleForm.get('reportName')?.value.length > 0) {
+          <cm-text [formControl]="reportNameCtrl" [maxlength]="25" placeholder="Maximum 25 characters"></cm-text>
+          @if (reportName().length > 0) {
           <small class="help-text d-block mt-1">
-            {{ scheduleForm.get('reportName')?.value.length }}/25 characters
+            {{ reportName().length }}/25 characters
           </small>
           }
         </div>
@@ -41,10 +175,13 @@
                 id="keep-months"
                 name="dateSettings"
                 value="keep"
-                formControlName="dateSettings"
+                [checked]="dateSettings() === 'keep'"
+                (change)="dateSettings.set('keep')"
                 class="radio-input"
               />
-              <label for="keep-months" class="radio-text mb-0"> Keep selected months: March 2025 - March 2026 </label>
+              <label for="keep-months" class="radio-text mb-0">
+              Keep selected months{{ monthRangeLabel() ? ': ' + monthRangeLabel() : '' }}
+            </label>
             </div>
 
             <div class="radio-option-item">
@@ -53,20 +190,22 @@
                 id="auto-update"
                 name="dateSettings"
                 value="auto"
-                formControlName="dateSettings"
+                [checked]="dateSettings() === 'auto'"
+                (change)="dateSettings.set('auto')"
                 class="radio-input"
               />
-              <label for="auto-update" class="radio-text mb-0"> Update months automatically: 12-month range </label>
+              <label for="auto-update" class="radio-text mb-0">
+              Update months automatically{{ monthRangeCount() > 0 ? ': ' + monthRangeCount() + '-month range' : '' }}
+            </label>
             </div>
           </div>
         </div>
-      </form>
     </div>
 
     <div class="sidebar-footer">
       <sympl-separator type="horizontal"></sympl-separator>
       <div class="footer-actions">
-        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="onCancel()"></sympl-tertiary-button>
+        <button type="button" class="cancel-link" (click)="closeSidebar()">Cancel</button>
         <sympl-primary-button
           type="button"
           text="Schedule Settings"
@@ -85,74 +224,94 @@
   @if (currentView() === 'settings') {
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
-      <h3 class="sidebar-title mb-0">Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}</h3>
+      <h3 class="sidebar-title mb-0">
+        Schedule
+        {{
+          scheduleType() === 'user-report'
+            ? 'report'
+            : 'indicator ' + (scheduleType() === 'profile' ? 'profile' : 'graph')
+        }}
+      </h3>
       <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
     </div>
+    @if (scheduleType() === 'user-report') {
+    <p class="sidebar-subtitle mt-2 mb-0">{{ reportTitle() || 'User Report' }}</p>
+    }
     <sympl-separator type="horizontal"></sympl-separator>
   </div>
 
   <div class="sidebar-content">
     <div class="sidebar-body">
-      <p class="report-name-title">{{ scheduleForm.get('reportName')?.value }}</p>
-      <form [formGroup]="settingsForm">
-        <!-- Date and Time Row -->
-        <div class="row g-3 mb-3">
-          <!-- Start Date -->
-          <div class="col-6">
-            <label class="field-label required mb-2">Start date</label>
-            <cm-date formControlName="startDate" [dpConfig]="baseDpConfig" [cmclass]="'form-icon-field'"></cm-date>
+      <p class="report-name-title">{{ reportName() }}</p>
+      <!-- Date and Time Row -->
+      <div class="row g-3 mb-3">
+        <!-- Start Date -->
+        <div class="col-6 form-icon-wrapper">
+          <label class="field-label required mb-2">Start date</label>
+          <cm-date
+            [formControl]="startDateCtrl"
+            [dpConfig]="baseDpConfig"
+            [cmclass]="'form-icon-field'"
+          ></cm-date>
+          @if (serverDate()) {
             <small class="server-text d-block mt-1">Server: {{ serverDate() }}</small>
-          </div>
+          }
+        </div>
 
-          <!-- Start Time -->
-          <div class="col-6">
-            <label class="field-label required mb-2">Start time</label>
-            <cm-time formControlName="startTime" [cmclass]="'form-icon-field'"></cm-time>
+        <!-- Start Time -->
+        <div class="col-6 form-icon-wrapper">
+          <label class="field-label required mb-2">Start time</label>
+          <cm-time
+            [formControl]="startTimeCtrl"
+            [cmclass]="'form-icon-field'"
+          ></cm-time>
+          @if (serverTime()) {
             <small class="server-text d-block mt-1">Server: {{ serverTime() }}</small>
-          </div>
+          }
         </div>
+      </div>
 
-        <!-- Set up recurrence -->
-        <div class="form-group mb-4">
-          <div class="checkbox-wrapper d-flex align-items-center">
-            <i class="si si-refresh recurrence-icon"></i>
-            <sympl-toggle
-              class="mirror-sympl-toggle"
-              [value]="settingsForm.get('setupRecurrence')?.value"
-              text-on="Set up recurrence"
-              text-off="Set up recurrence"
-              (symplvalue)="onRecurrenceToggle($event)"
-            ></sympl-toggle>
-          </div>
+      <!-- Set up recurrence -->
+      <div class="form-group mb-4">
+        <div class="checkbox-wrapper d-flex align-items-center">
+          <i class="si si-refresh recurrence-icon"></i>
+          <sympl-toggle
+            class="mirror-sympl-toggle"
+            [value]="setupRecurrence()"
+            text-on="Set up recurrence"
+            text-off="Set up recurrence"
+            (symplvalue)="setupRecurrence.set($event.detail)"
+          ></sympl-toggle>
         </div>
+      </div>
 
-        <!-- Recipients -->
-        <div class="form-group recipients-section">
-          <recipient-multiselect
-            label="Recipients"
-            [required]="true"
-            (recipientsChanged)="onRecipientsChanged($event)"
-          ></recipient-multiselect>
-        </div>
-      </form>
+      <!-- Recipients -->
+      <div class="form-group recipients-section">
+        <recipient-multiselect
+          label="Recipients"
+          [required]="true"
+          (recipientsChanged)="recipients.set($event)"
+        ></recipient-multiselect>
+      </div>
     </div>
 
     <div class="sidebar-footer">
       <sympl-separator type="horizontal"></sympl-separator>
       <div class="footer-actions">
-        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="onCancel()"></sympl-tertiary-button>
+        <button type="button" class="cancel-link" (click)="closeSidebar()">Cancel</button>
         <div class="d-flex align-items-center gap-2">
-          <sympl-secondary-button
-            type="button"
-            text="Back"
-            icon="si-chevron-left"
-            icon-position="left"
-            size="sm"
-            (click)="onBack()"
-          ></sympl-secondary-button>
+          <button type="button" class="back-button" (click)="onBack()">
+            <i class="si si-chevron-left me-1"></i>Back
+          </button>
           <sympl-primary-button
             type="button"
-            [text]="scheduleType() === 'profile' ? 'Schedule profile' : 'Schedule graph'"
+            [text]="
+              scheduleType() === 'profile'
+                ? 'Schedule profile'
+                : scheduleType() === 'user-report'
+                ? 'Schedule report'
+                : 'Schedule graph'
+            "
             size="sm"
             (click)="onScheduleGraph()"
           ></sympl-primary-button>
@@ -162,3 +321,4 @@
   </div>
   }
 </div>
+}

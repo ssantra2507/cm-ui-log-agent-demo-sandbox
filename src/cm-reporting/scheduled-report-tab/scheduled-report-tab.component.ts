@@ -4,7 +4,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
-import { ReportItem } from 'src/cm-model/report-timeline';
+import { ReportItem, DateRange } from 'src/cm-model/report-timeline';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
 import { ReportCalendarComponent } from './report-calendar/report-calendar.component';
 
@@ -78,9 +78,15 @@ export class ScheduledReportTabComponent implements OnInit {
   }
 
   onIncludeAllReportsChange(checked: boolean): void {
-    this.reportTimeline?.closeSidebar();
     this.includeAllReports.set(checked);
     this.scheduledForm.patchValue({ includeAllReports: checked });
+    // Refresh the parent's report count and the visible timeline grid with the new flag.
+    this.loadScheduledReports();
+    this.reportTimeline?.reload(checked);
+  }
+
+  onReportDeleted(): void {
+    this.reportCount.update((count) => Math.max(0, count - 1));
   }
 
   getTotalReportCount(): number {
@@ -131,7 +137,7 @@ export class ScheduledReportTabComponent implements OnInit {
   }
 
   private loadScheduledReports(): void {
-    this.scheduledReportService.getScheduledReports().subscribe({
+    this.scheduledReportService.getScheduledReports(this.includeAllReports()).subscribe({
       next: (reports) => {
         const recipientIdMap = new Map<string, number>();
         let nextId = 1;
@@ -154,6 +160,11 @@ export class ScheduledReportTabComponent implements OnInit {
             processingStarted: r.processingStarted,
             reportType: r.reportType,
             recurrencePatternOID: r.recurrencePatternOID,
+            reportStyle: r.reportStyle,
+            compress: r.compress,
+            lockID: r.lockID,
+            reportGroupComplete: r.reportGroupComplete,
+            isSchedReportInFuture: r.isSchedReportInFuture,
           };
         });
       },

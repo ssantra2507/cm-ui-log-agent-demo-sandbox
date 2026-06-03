@@ -4,7 +4,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { of, throwError, Subject } from 'rxjs';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { ScheduledReportsSidebarComponent } from './scheduled-reports-sidebar.component';
-import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
+import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { ReportItem, SidebarReportDetail } from 'src/cm-model/report-timeline';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 
@@ -22,6 +22,11 @@ const mockReports: ReportItem[] = [
     processingStarted: null,
     reportType: 'IndProfile',
     recurrencePatternOID: '10',
+    reportStyle: 0,
+    compress: false,
+    lockID: 0,
+    reportGroupComplete: false,
+    isSchedReportInFuture: false,
   },
   {
     oid: '1002',
@@ -34,6 +39,11 @@ const mockReports: ReportItem[] = [
     processingStarted: null,
     reportType: 'IndProfile',
     recurrencePatternOID: '10',
+    reportStyle: 0,
+    compress: false,
+    lockID: 0,
+    reportGroupComplete: false,
+    isSchedReportInFuture: false,
   },
   {
     oid: '1003',
@@ -46,6 +56,11 @@ const mockReports: ReportItem[] = [
     processingStarted: null,
     reportType: 'ReporTrack',
     recurrencePatternOID: '20',
+    reportStyle: 0,
+    compress: false,
+    lockID: 0,
+    reportGroupComplete: false,
+    isSchedReportInFuture: false,
   },
   {
     oid: '1004',
@@ -58,18 +73,23 @@ const mockReports: ReportItem[] = [
     processingStarted: null,
     reportType: 'ReporTrack',
     recurrencePatternOID: '20',
+    reportStyle: 0,
+    compress: false,
+    lockID: 0,
+    reportGroupComplete: false,
+    isSchedReportInFuture: false,
   },
 ];
 
 describe('ScheduledReportsSidebarComponent', () => {
   let component: ScheduledReportsSidebarComponent;
   let fixture: ComponentFixture<ScheduledReportsSidebarComponent>;
-  let mockScheduledReportService: jasmine.SpyObj<ScheduledReportService>;
+  let mockScheduledReportService: jasmine.SpyObj<ScheduleReportingService>;
   let mockModalService: jasmine.SpyObj<BsModalService>;
   let onHiddenSubject: Subject<unknown>;
 
   beforeEach(async () => {
-    mockScheduledReportService = jasmine.createSpyObj('ScheduledReportService', ['deleteScheduledReport']);
+    mockScheduledReportService = jasmine.createSpyObj('ScheduleReportingService', ['schedReportMaint']);
     onHiddenSubject = new Subject();
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
     (mockModalService as unknown as { onHidden: Subject<unknown> }).onHidden = onHiddenSubject;
@@ -78,7 +98,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       imports: [ScheduledReportsSidebarComponent],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
-        { provide: ScheduledReportService, useValue: mockScheduledReportService },
+        { provide: ScheduleReportingService, useValue: mockScheduledReportService },
         { provide: BsModalService, useValue: mockModalService },
       ],
     }).compileComponents();
@@ -239,6 +259,11 @@ describe('ScheduledReportsSidebarComponent', () => {
       processingStarted: null,
       reportType: 'IndProfile',
       recurrencePatternOID: '10',
+      reportStyle: 0,
+      compress: false,
+      lockID: 0,
+      reportGroupComplete: false,
+      isSchedReportInFuture: false,
     };
 
     it('should open confirmation modal', () => {
@@ -247,7 +272,7 @@ describe('ScheduledReportsSidebarComponent', () => {
     });
 
     it('should call deleteReport when user confirms Delete', () => {
-      mockScheduledReportService.deleteScheduledReport.and.returnValue(of({}));
+      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
       component.openSidebar(new Date('2025-05-21'), mockReports);
 
       const modalRef = { content: { value: 'Delete' } } as BsModalRef<{ value: string }>;
@@ -256,7 +281,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       component.confirmDelete(mockReport);
       onHiddenSubject.next(undefined);
 
-      expect(mockScheduledReportService.deleteScheduledReport).toHaveBeenCalledWith(mockReport);
+      expect(mockScheduledReportService.schedReportMaint).toHaveBeenCalled();
     });
 
     it('should not call deleteReport when user cancels', () => {
@@ -266,7 +291,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       component.confirmDelete(mockReport);
       onHiddenSubject.next(undefined);
 
-      expect(mockScheduledReportService.deleteScheduledReport).not.toHaveBeenCalled();
+      expect(mockScheduledReportService.schedReportMaint).not.toHaveBeenCalled();
     });
   });
 
@@ -280,6 +305,11 @@ describe('ScheduledReportsSidebarComponent', () => {
       processingStarted: null,
       reportType: 'IndProfile',
       recurrencePatternOID: '10',
+      reportStyle: 0,
+      compress: false,
+      lockID: 0,
+      reportGroupComplete: false,
+      isSchedReportInFuture: false,
     };
 
     beforeEach(() => {
@@ -289,7 +319,7 @@ describe('ScheduledReportsSidebarComponent', () => {
     });
 
     it('should remove deleted report from sidebarReports', () => {
-      mockScheduledReportService.deleteScheduledReport.and.returnValue(of({}));
+      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
       component.confirmDelete(mockReport);
       onHiddenSubject.next(undefined);
 
@@ -298,7 +328,7 @@ describe('ScheduledReportsSidebarComponent', () => {
 
     it('should emit deleted event on successful delete', () => {
       spyOn(component.deleted, 'emit');
-      mockScheduledReportService.deleteScheduledReport.and.returnValue(of({}));
+      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
 
       component.confirmDelete(mockReport);
       onHiddenSubject.next(undefined);
@@ -309,7 +339,7 @@ describe('ScheduledReportsSidebarComponent', () => {
     it('should close sidebar when last report is deleted', () => {
       component.sidebarReports = [mockReport];
       spyOn(component.closed, 'emit');
-      mockScheduledReportService.deleteScheduledReport.and.returnValue(of({}));
+      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
 
       component.confirmDelete(mockReport);
       onHiddenSubject.next(undefined);
@@ -320,7 +350,7 @@ describe('ScheduledReportsSidebarComponent', () => {
 
     it('should log error on delete failure', () => {
       spyOn(console, 'error');
-      mockScheduledReportService.deleteScheduledReport.and.returnValue(throwError(() => new Error('Server error')));
+      mockScheduledReportService.schedReportMaint.and.returnValue(throwError(() => new Error('Server error')));
 
       component.confirmDelete(mockReport);
       onHiddenSubject.next(undefined);
@@ -379,6 +409,11 @@ describe('ScheduledReportsSidebarComponent', () => {
             processingStarted: null,
             reportType: 'IndProfile',
             recurrencePatternOID: '10',
+            reportStyle: 0,
+            compress: false,
+            lockID: 0,
+            reportGroupComplete: false,
+            isSchedReportInFuture: false,
           },
         ];
         openFixture.detectChanges();

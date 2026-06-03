@@ -160,6 +160,11 @@
     class="indicator-sidebar-area"
     [class.visible]="showScheduleSidebar && !showCrossTabSidebar && (activeTab === 'ProfileTab' || activeTab === 'GraphTab')"
   >
-    <schedule-report [scheduleType]="activeTab === 'ProfileTab' ? 'profile' : 'graph'" (closeSidebarEvent)="closeScheduleSidebar()"></schedule-report>
+    <schedule-report
+      [scheduleType]="activeTab === 'ProfileTab' ? 'profile' : 'graph'"
+      [startMonth]="theForm.get(activeTab + '.startMonth')?.value || ''"
+      [endMonth]="theForm.get(activeTab + '.endMonth')?.value || ''"
+      (closeSidebarEvent)="closeScheduleSidebar()"
+    ></schedule-report>
   </div>
 </div>
