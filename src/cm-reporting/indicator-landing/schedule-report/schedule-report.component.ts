@@ -40,6 +40,7 @@ const parseMonthYear = (value: string): { month: number; year: number } | null =
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [ReactiveFormsModule, CmCoreModule, RecipientMultiselectComponent],
+  providers: [ScheduleReportingService],
   templateUrl: './schedule-report.component.html',
   styleUrls: ['./schedule-report.component.scss'],
   host: {
