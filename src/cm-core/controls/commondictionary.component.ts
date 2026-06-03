@@ -460,9 +460,12 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     if (this.dictInput) {
       addlParams.Input = this.dictInput;
     }
-    if (this.maxToReturn()) {
-      addlParams.MaxToReturn = this.maxToReturn();
+
+    const maxToReturn = this.maxToReturn();
+    if (maxToReturn != null) {
+      addlParams.MaxToReturn = maxToReturn;
     }
+
     return addlParams;
   }
 
