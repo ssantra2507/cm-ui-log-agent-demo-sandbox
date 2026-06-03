@@ -3,18 +3,11 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { of } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ReportCalendarComponent, CalendarAppointment } from './report-calendar.component';
-import { ReportItem } from 'src/cm-model/report-timeline';
-import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
-import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
+import { ReportItem, SidebarReportDetail } from 'src/cm-model/report-timeline';
 
 describe('ReportCalendarComponent', () => {
   let component: ReportCalendarComponent;
   let fixture: ComponentFixture<ReportCalendarComponent>;
-
-  const scheduledReportServiceMock = {
-    getScheduledReports: jasmine.createSpy('getScheduledReports').and.returnValue(of([])),
-    deleteScheduledReport: jasmine.createSpy('deleteScheduledReport').and.returnValue(of({})),
-  };
 
   const bsModalServiceMock = {
     show: jasmine.createSpy('show'),
@@ -85,7 +78,6 @@ describe('ReportCalendarComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ReportCalendarComponent],
       providers: [
-        { provide: ScheduledReportService, useValue: scheduledReportServiceMock },
         { provide: BsModalService, useValue: bsModalServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -148,16 +140,24 @@ describe('ReportCalendarComponent', () => {
       expect(component.calendarMinWidth).toBeNull();
     });
 
-    it('should initialize isPrevDisabled as false', () => {
-      expect(component.isPrevDisabled()).toBeFalse();
+    it('should initialize isPrevDisabled as true when no dateRange', () => {
+      expect(component.isPrevDisabled()).toBeTrue();
     });
 
-    it('should initialize isNextDisabled as true', () => {
+    it('should initialize isNextDisabled as true when no dateRange', () => {
       expect(component.isNextDisabled()).toBeTrue();
     });
 
     it('should return false for isSidebarVisible when sidebar is not set', () => {
       expect(component.isSidebarVisible).toBeFalse();
+    });
+
+    it('should have reportData input defaulting to empty array', () => {
+      expect(component.reportData()).toEqual([]);
+    });
+
+    it('should have dateRange input defaulting to null', () => {
+      expect(component.dateRange()).toBeNull();
     });
   });
 
@@ -175,6 +175,50 @@ describe('ReportCalendarComponent', () => {
     it('should handle December correctly', () => {
       component.currentDate.set(new Date(2025, 11, 1));
       expect(component.currentMonthYear()).toBe('December 2025');
+    });
+  });
+
+  describe('COMPUTED - isPrevDisabled', () => {
+    it('should return true when dateRange is null', () => {
+      expect(component.isPrevDisabled()).toBeTrue();
+    });
+
+    it('should return true when currentDate is at range start month', () => {
+      const rangeStart = new Date(2026, 3, 1);
+      const rangeEnd = new Date(2026, 5, 3);
+      fixture.componentRef.setInput('dateRange', { start: rangeStart, end: rangeEnd });
+      component.currentDate.set(new Date(2026, 3, 15));
+      expect(component.isPrevDisabled()).toBeTrue();
+    });
+
+    it('should return false when currentDate is after range start month', () => {
+      const rangeStart = new Date(2026, 3, 1);
+      const rangeEnd = new Date(2026, 5, 3);
+      fixture.componentRef.setInput('dateRange', { start: rangeStart, end: rangeEnd });
+      component.currentDate.set(new Date(2026, 4, 1));
+      expect(component.isPrevDisabled()).toBeFalse();
+    });
+  });
+
+  describe('COMPUTED - isNextDisabled', () => {
+    it('should return true when dateRange is null', () => {
+      expect(component.isNextDisabled()).toBeTrue();
+    });
+
+    it('should return true when currentDate is at range end month', () => {
+      const rangeStart = new Date(2026, 3, 1);
+      const rangeEnd = new Date(2026, 5, 3);
+      fixture.componentRef.setInput('dateRange', { start: rangeStart, end: rangeEnd });
+      component.currentDate.set(new Date(2026, 5, 1));
+      expect(component.isNextDisabled()).toBeTrue();
+    });
+
+    it('should return false when currentDate is before range end month', () => {
+      const rangeStart = new Date(2026, 3, 1);
+      const rangeEnd = new Date(2026, 5, 3);
+      fixture.componentRef.setInput('dateRange', { start: rangeStart, end: rangeEnd });
+      component.currentDate.set(new Date(2026, 4, 1));
+      expect(component.isNextDisabled()).toBeFalse();
     });
   });
 
@@ -226,36 +270,38 @@ describe('ReportCalendarComponent', () => {
   });
 
   describe('PUBLIC METHODS - navigatePrevious', () => {
+    beforeEach(() => {
+      const rangeStart = new Date(today.getFullYear(), today.getMonth() - 6, 1);
+      const rangeEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      fixture.componentRef.setInput('dateRange', { start: rangeStart, end: rangeEnd });
+    });
+
     it('should navigate to previous month', () => {
-      const start = new Date(pastMonth.getFullYear(), pastMonth.getMonth() + 1, 1);
+      const start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
       component.currentDate.set(start);
       component.navigatePrevious();
       const result = component.currentDate();
-      expect(result.getMonth()).toBe(pastMonth.getMonth());
-    });
-
-    it('should wrap to December of previous year from January', () => {
-      const jan = new Date(today.getFullYear() - 1, 0, 1);
-      component.currentDate.set(jan);
-      component.navigatePrevious();
-      const result = component.currentDate();
-      expect(result.getFullYear()).toBe(today.getFullYear() - 2);
-      expect(result.getMonth()).toBe(11);
+      expect(result.getMonth()).toBe(new Date(today.getFullYear(), today.getMonth() - 2, 1).getMonth());
     });
 
     it('should NOT navigate when isPrevDisabled is true', () => {
-      component.isPrevDisabled.set(true);
-      const start = new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1);
-      component.currentDate.set(start);
+      const rangeStart = new Date(today.getFullYear(), today.getMonth(), 1);
+      fixture.componentRef.setInput('dateRange', { start: rangeStart, end: new Date(today.getFullYear(), today.getMonth(), today.getDate()) });
+      component.currentDate.set(rangeStart);
       component.navigatePrevious();
       const result = component.currentDate();
-      expect(result.getMonth()).toBe(pastMonth.getMonth());
+      expect(result.getMonth()).toBe(rangeStart.getMonth());
     });
   });
 
   describe('PUBLIC METHODS - navigateNext', () => {
+    beforeEach(() => {
+      const rangeStart = new Date(today.getFullYear(), today.getMonth() - 6, 1);
+      const rangeEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      fixture.componentRef.setInput('dateRange', { start: rangeStart, end: rangeEnd });
+    });
+
     it('should navigate to next month when not disabled', () => {
-      component.isNextDisabled.set(false);
       const twoMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 2, 1);
       component.currentDate.set(twoMonthsAgo);
       component.navigateNext();
@@ -263,20 +309,8 @@ describe('ReportCalendarComponent', () => {
       expect(result.getMonth()).toBe(new Date(today.getFullYear(), today.getMonth() - 1, 1).getMonth());
     });
 
-    it('should wrap to January of next year from December', () => {
-      component.isNextDisabled.set(false);
-      const dec = new Date(today.getFullYear() - 2, 11, 1);
-      component.currentDate.set(dec);
-      component.navigateNext();
-      const result = component.currentDate();
-      expect(result.getFullYear()).toBe(today.getFullYear() - 1);
-      expect(result.getMonth()).toBe(0);
-    });
-
     it('should NOT navigate when isNextDisabled is true', () => {
-      component.isNextDisabled.set(true);
-      const start = new Date(today.getFullYear(), today.getMonth(), 1);
-      component.currentDate.set(start);
+      component.currentDate.set(new Date(today.getFullYear(), today.getMonth(), 1));
       component.navigateNext();
       expect(component.currentDate().getMonth()).toBe(today.getMonth());
     });
@@ -412,10 +446,78 @@ describe('ReportCalendarComponent', () => {
   });
 
   describe('PUBLIC METHODS - onReportDeleted', () => {
-    it('should call loadScheduledReports to refresh data', () => {
-      spyOn<any>(component, 'loadScheduledReports');
-      component.onReportDeleted();
-      expect(component['loadScheduledReports']).toHaveBeenCalled();
+    it('should remove the deleted report from reports signal', () => {
+      component.reports.set(mockReports);
+      const deletedReport: SidebarReportDetail = {
+        oid: '1',
+        reportName: 'Monthly Compliance',
+        userReportName: 'My Compliance Report',
+        recipientName: 'John Doe',
+        scheduledStart: reportDate1,
+        processingStarted: null,
+        reportType: 'Compliance',
+        recurrencePatternOID: 'RP001',
+        reportStyle: 0,
+        compress: false,
+        lockID: 0,
+        reportGroupComplete: false,
+        isSchedReportInFuture: false,
+      };
+
+      component.onReportDeleted(deletedReport);
+
+      expect(component.reports().length).toBe(2);
+      expect(component.reports().find(r => r.oid === '1')).toBeUndefined();
+    });
+
+    it('should update appointments after deletion', () => {
+      component.reports.set(mockReports);
+      const deletedReport: SidebarReportDetail = {
+        oid: '1',
+        reportName: 'Monthly Compliance',
+        userReportName: 'My Compliance Report',
+        recipientName: 'John Doe',
+        scheduledStart: reportDate1,
+        processingStarted: null,
+        reportType: 'Compliance',
+        recurrencePatternOID: 'RP001',
+        reportStyle: 0,
+        compress: false,
+        lockID: 0,
+        reportGroupComplete: false,
+        isSchedReportInFuture: false,
+      };
+
+      component.onReportDeleted(deletedReport);
+
+      const appointments = component.appointments();
+      expect(appointments.find(a => a.text === 'Monthly Compliance')).toBeUndefined();
+    });
+
+    it('should emit reportDeleted output', () => {
+      component.reports.set(mockReports);
+      const deletedReport: SidebarReportDetail = {
+        oid: '2',
+        reportName: 'Weekly Summary',
+        userReportName: 'Summary Report',
+        recipientName: 'Jane Smith',
+        scheduledStart: reportDate2,
+        processingStarted: null,
+        reportType: 'Summary',
+        recurrencePatternOID: 'RP002',
+        reportStyle: 0,
+        compress: false,
+        lockID: 0,
+        reportGroupComplete: false,
+        isSchedReportInFuture: false,
+      };
+
+      let emittedReport: SidebarReportDetail | undefined;
+      component.reportDeleted.subscribe(r => emittedReport = r);
+
+      component.onReportDeleted(deletedReport);
+
+      expect(emittedReport).toEqual(deletedReport);
     });
   });
 
@@ -625,6 +727,30 @@ describe('ReportCalendarComponent', () => {
       component.sidebar = undefined as any;
       expect(() => component.ngOnDestroy()).not.toThrow();
     });
+  });
+
+  describe('EFFECT - reportDataEffect', () => {
+    it('should update reports and appointments when reportData input changes', fakeAsync(() => {
+      fixture.componentRef.setInput('reportData', mockReports);
+      fixture.detectChanges();
+      tick();
+
+      expect(component.reports()).toEqual(mockReports);
+      expect(component.appointments().length).toBe(3);
+    }));
+
+    it('should clear reports and appointments when reportData is empty', fakeAsync(() => {
+      fixture.componentRef.setInput('reportData', mockReports);
+      fixture.detectChanges();
+      tick();
+
+      fixture.componentRef.setInput('reportData', []);
+      fixture.detectChanges();
+      tick();
+
+      expect(component.reports()).toEqual([]);
+      expect(component.appointments()).toEqual([]);
+    }));
   });
 });
 
