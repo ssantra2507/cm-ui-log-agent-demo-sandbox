@@ -8,13 +8,12 @@
     [oidIgnoreList]="selectedIds()"
     [formControl]="selectedTerm"
     (changed)="onRecipientSelected($event)"
+    maxToReturn="10000"
   ></cm-dictionary>
 
   @if (selectedRecipients().length > 0) {
   <div class="count-text">{{ selectedRecipients().length }} selected</div>
-  }
-
-  @if (selectedRecipients().length > 0) {
+  } @if (selectedRecipients().length > 0) {
   <div class="recipients-list">
     @for (recipient of selectedRecipients(); track recipient.id) {
     <div class="recipient-card">

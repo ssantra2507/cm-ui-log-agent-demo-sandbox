@@ -105,6 +105,16 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   public get payer(): number {
     return this._payer;
   }
+  /** maxToReturn attribute declaration */
+  @HostBinding('attr.maxToReturn') protected _maxToReturn: number = null;
+  @Input()
+  public set maxToReturn(value: number) {
+    this._maxToReturn = value;
+  }
+
+  public get maxToReturn(): number {
+    return this._maxToReturn;
+  }
 
   /** dictionary attribute declaration */
   @HostBinding('attr.dictionary') protected _dictionary: string = null;
@@ -452,6 +462,9 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     }
     if (this.dictInput) {
       addlParams.Input = this.dictInput;
+    }
+    if (this.maxToReturn) {
+      addlParams.MaxToReturn = this.maxToReturn;
     }
     return addlParams;
   }
