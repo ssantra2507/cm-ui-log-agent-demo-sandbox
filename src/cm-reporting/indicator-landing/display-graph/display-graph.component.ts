@@ -1073,7 +1073,7 @@ export class DisplayGraphComponent
     const { startDate, endDate } = this.deriveDatesFromArgument(String(argument), indicatorName, seriesYear);
 
     // Use the facility from the clicked data point
-    const encFacility = facilityOID && facilityOID > 0
+    const encFacility = facilityOID > 0
       ? { OID: facilityOID, Name: facilityName, Code: '' }
       : null;
 
