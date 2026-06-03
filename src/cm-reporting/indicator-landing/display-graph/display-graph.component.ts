@@ -1054,7 +1054,7 @@ export class DisplayGraphComponent
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private buildDrillDownInput(point: any): { ddi: SmarTrackCompileDrillDownInput; facilityName: string } {
     const valueField: string = point.series?.getValueFields?.()?.[0] || '';
-    const { indicatorOID } = this.parseValueField(valueField);
+    const { indicatorOID, facilityOID } = this.parseValueField(valueField);
 
     // Look up clean indicator name from options (graphPayload.Indicators has un-appended names)
     const optionsMatch = this.options?.Indicators?.find((ind) => ind.OID === indicatorOID);
@@ -1072,9 +1072,15 @@ export class DisplayGraphComponent
     const argument = point.argument ?? '';
     const { startDate, endDate } = this.deriveDatesFromArgument(String(argument), indicatorName, seriesYear);
 
+    // Use the facility from the clicked data point
+    const encFacility = facilityOID > 0
+      ? { OID: facilityOID, Name: facilityName, Code: '' }
+      : null;
+
     return {
       ddi: {
         EncIndicator: { OID: indicatorOID, Name: indicatorName, Code: indicatorCode },
+        EncFacility: encFacility,
         StartDate: startDate,
         EndDate: endDate,
         ProfileType: SmarTrackCompileProfileType.Total,
@@ -1083,7 +1089,7 @@ export class DisplayGraphComponent
         PageSize: 7,
         Product: 'Angular',
       },
-      facilityName,
+      facilityName: encFacility?.Name || facilityName,
     };
   }
 
