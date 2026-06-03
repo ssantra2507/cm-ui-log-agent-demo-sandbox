@@ -295,8 +295,8 @@ describe('Dictionaries', () => {
   // DictionaryConfigs
   // -------------------------------------------------------
   describe('DictionaryConfigs', () => {
-    it('should have MaxToReturn set to 21', () => {
-      expect(DictionaryConfigs.MaxToReturn).toBe(21);
+    it('should have MaxToReturn set to 10000', () => {
+      expect(DictionaryConfigs.MaxToReturn).toBe(10000);
     });
   });
 });
