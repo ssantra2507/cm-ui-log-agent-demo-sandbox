@@ -1,8 +1,10 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<div class="user-report-layout-container">
 <div
-  class="container-fluid no-padding alloybody form-background ind-scrollbar"
-  [class.with-schedule-sidebar]="showScheduleSidebar()"
+  class="user-report-content-area"
+  [class.with-sidebar]="showScheduleSidebar()"
 >
+<div class="container-fluid no-padding alloybody form-background ind-scrollbar">
   <div class="d-flex flex-column pb-1">
     <div class="d-flex justify-content-between align-items-center">
       <div class="form-header page-title">Reports</div>
@@ -648,12 +650,9 @@
                 }
               </div>
             </sympl-tab>
-            } @if (hasScheduledReportsAccess()) {
-            <sympl-tab
-              name="Scheduled reports"
-              icon="si-calendar-clock"
-              [selected]="activeTab() === 'Scheduled reports'"
-            >
+            }
+            @if (hasScheduledReportsAccess()) {
+            <sympl-tab name="Scheduled reports" icon="si-calendar-clock" [selected]="activeTab() === 'Scheduled reports'">
               <cm-scheduled-report-tab></cm-scheduled-report-tab>
             </sympl-tab>
             }
@@ -687,7 +686,7 @@
               type="button"
               text="Schedule"
               class="text-nowrap button-pad float-end"
-              [disabled]="!isScheduleFormValid()"
+              [disabled]="!userReportForm.controls.ReportCreteria.controls.report.value"
               (click)="openScheduleSidebar()"
             ></sympl-secondary-button>
             <sympl-tertiary-button
@@ -704,11 +703,16 @@
     </div>
   </div>
 </div>
+</div>
 
-<!-- Schedule Sidebar -->
-<schedule-report
-  [scheduleType]="'user-report'"
-  [reportTitle]="getSelectedReportName()"
-  [showSidebar]="showScheduleSidebar()"
-  (closeSidebarEvent)="closeScheduleSidebar()"
-></schedule-report>
+<!-- Schedule Sidebar Area -->
+<div
+  class="user-report-sidebar-area"
+  [class.visible]="showScheduleSidebar()"
+>
+  <schedule-report
+    scheduleType="graph"
+    (closeSidebarEvent)="closeScheduleSidebar()"
+  ></schedule-report>
+</div>
+</div>
