@@ -37,9 +37,13 @@ export class ScheduledReportTabComponent implements OnInit {
   isCustomRange = computed(() => this.scheduledDateRange() === 'Custom range');
   reportsLoaded = signal<boolean>(false);
 
+  /** Custom From/To range, captured on "Load reports" since form-control values aren't reactive signals. */
+  private customRange = signal<DateRange | null>(null);
+
   dateRangeDates = computed<DateRange | null>(() => {
     const range = this.scheduledDateRange();
     if (!range) return null;
+    if (range === 'Custom range') return this.customRange();
     const today = new Date();
     const end = new Date(today);
     const start = new Date(today);
@@ -50,7 +54,6 @@ export class ScheduledReportTabComponent implements OnInit {
       case 'Last 90 days':  start.setDate(today.getDate() - 90); break;
       case 'Last 6 months': start.setMonth(today.getMonth() - 6); break;
       case 'Last year':     start.setFullYear(today.getFullYear() - 1); break;
-      // 'Custom range' is intentionally not handled yet — falls through to null until the custom date picker is wired up.
       default: return null;
     }
     return { start, end };
@@ -91,6 +94,7 @@ export class ScheduledReportTabComponent implements OnInit {
       this.scheduledForm.get('fromDate')?.clearValidators();
       this.scheduledForm.get('toDate')?.clearValidators();
       this.scheduledForm.patchValue({ fromDate: '', toDate: '' });
+      this.customRange.set(null);
     }
     this.scheduledForm.get('fromDate')?.updateValueAndValidity();
     this.scheduledForm.get('toDate')?.updateValueAndValidity();
@@ -117,6 +121,9 @@ export class ScheduledReportTabComponent implements OnInit {
       if (this.scheduledForm.get('fromDate')?.invalid || this.scheduledForm.get('toDate')?.invalid) {
         return;
       }
+      const from = this.scheduledForm.get('fromDate')?.value;
+      const to = this.scheduledForm.get('toDate')?.value;
+      this.customRange.set(from && to ? { start: new Date(from), end: new Date(to) } : null);
     }
     this.reportsLoaded.set(true);
     this.viewMode = 'table';
