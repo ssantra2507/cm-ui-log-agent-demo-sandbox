@@ -122,25 +122,25 @@ describe('ScheduledReportTabComponent', () => {
     });
 
     it('should populate reports after successful API call', () => {
-      expect(component.reports.length).toBe(3);
+      expect(component.reports().length).toBe(3);
     });
 
     it('should sort reports by recipientName alphabetically', () => {
-      expect(component.reports[0].recipientName).toBe('Alice Johnson');
-      expect(component.reports[1].recipientName).toBe('John Smith');
-      expect(component.reports[2].recipientName).toBe('John Smith');
+      expect(component.reports()[0].recipientName).toBe('Alice Johnson');
+      expect(component.reports()[1].recipientName).toBe('John Smith');
+      expect(component.reports()[2].recipientName).toBe('John Smith');
     });
 
     it('should assign unique recipientId per recipientOID', () => {
-      const aliceReport = component.reports.find((r) => r.recipientName === 'Alice Johnson');
-      const johnReports = component.reports.filter((r) => r.recipientName === 'John Smith');
+      const aliceReport = component.reports().find((r) => r.recipientName === 'Alice Johnson');
+      const johnReports = component.reports().filter((r) => r.recipientName === 'John Smith');
       expect(aliceReport?.recipientId).toBe(1);
       expect(johnReports[0].recipientId).toBe(2);
       expect(johnReports[1].recipientId).toBe(2);
     });
 
     it('should map report fields correctly', () => {
-      const aliceReport = component.reports.find((r) => r.recipientName === 'Alice Johnson');
+      const aliceReport = component.reports().find((r) => r.recipientName === 'Alice Johnson');
       expect(aliceReport?.reportName).toBe('Weekly Stats');
       expect(aliceReport?.userReportName).toBe('Weekly Overview');
       expect(aliceReport?.reportType).toBe('Custom');
@@ -149,14 +149,14 @@ describe('ScheduledReportTabComponent', () => {
     });
 
     it('should set date field to scheduledStart value', () => {
-      const report = component.reports[0];
+      const report = component.reports()[0];
       expect(report.date).toEqual(report.scheduledStart);
     });
 
     it('should handle empty API response', () => {
       mockScheduledReportService.getScheduledReports.and.returnValue(of([]));
       component.onLoadReport();
-      expect(component.reports.length).toBe(0);
+      expect(component.reports().length).toBe(0);
     });
 
     it('should handle API error gracefully', () => {
@@ -171,7 +171,7 @@ describe('ScheduledReportTabComponent', () => {
     });
 
     it('should preserve oid from API response', () => {
-      const report = component.reports.find((r) => r.recipientName === 'Alice Johnson');
+      const report = component.reports().find((r) => r.recipientName === 'Alice Johnson');
       expect(report?.oid).toBe('1002');
     });
   });
@@ -204,10 +204,10 @@ describe('ScheduledReportTabComponent', () => {
       expect(component.scheduledForm.get('dateRange')?.value).toBe('Last 30 days');
     });
 
-    it('should set reportsLoaded to false', () => {
+    it('should preserve reportsLoaded state when changing date range', () => {
       component.reportsLoaded.set(true);
       component.onScheduledDateRangeChange('Last 7 days');
-      expect(component.reportsLoaded()).toBe(false);
+      expect(component.reportsLoaded()).toBe(true);
     });
 
     it('should set required validators on fromDate and toDate when Custom range selected', () => {
@@ -441,11 +441,10 @@ describe('ScheduledReportTabComponent', () => {
   });
 
   describe('onIncludeAllReportsChange with sidebar', () => {
-    it('should call closeSidebar on reportTimeline if available', () => {
-      const mockTimeline = jasmine.createSpyObj('ReportTimelineComponent', ['closeSidebar', 'getTotalReportCount']);
-      component.reportTimeline = mockTimeline;
+    it('should not trigger API call', () => {
+      mockScheduledReportService.getScheduledReports.calls.reset();
       component.onIncludeAllReportsChange(true);
-      expect(mockTimeline.closeSidebar).toHaveBeenCalled();
+      expect(mockScheduledReportService.getScheduledReports).not.toHaveBeenCalled();
     });
   });
 

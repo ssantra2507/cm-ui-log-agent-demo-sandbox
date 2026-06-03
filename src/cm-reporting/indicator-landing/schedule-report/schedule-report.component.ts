@@ -1,23 +1,11 @@
-import {
-  Component,
-  computed,
-  CUSTOM_ELEMENTS_SCHEMA,
-  inject,
-  input,
-  OnInit,
-  output,
-  signal,
-} from '@angular/core';
+import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { catchError, of } from 'rxjs';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
-import {
-  RecipientMultiselectComponent,
-  Recipient,
-} from 'src/cm-core/controls/recipient-multiselect/recipient-multiselect.component';
+import { RecipientMultiselectComponent, Recipient } from 'src/cm-core/controls/recipient-multiselect/recipient-multiselect.component';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -40,32 +28,24 @@ const parseMonthYear = (value: string): { month: number; year: number } | null =
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [ReactiveFormsModule, CmCoreModule, RecipientMultiselectComponent],
-  providers: [ScheduleReportingService],
   templateUrl: './schedule-report.component.html',
   styleUrls: ['./schedule-report.component.scss'],
-  host: {
-    '[class.user-report-mode]': 'scheduleType() === "user-report"',
-  },
 })
-export class ScheduleReportComponent implements OnInit {
+export class ScheduleReportComponent {
   private scheduleReportingService = inject(ScheduleReportingService);
-  private fb = inject(UntypedFormBuilder);
 
-  public scheduleType = input<'graph' | 'profile' | 'user-report'>('graph');
+  public scheduleType = input<'graph' | 'profile'>('graph');
   public startMonth = input<string>('');
   public endMonth = input<string>('');
-  public reportTitle = input<string>('');
-  public showSidebar = input<boolean>(false);
   public closeSidebarEvent = output<void>();
 
-  public currentView = signal<'general' | 'settings' | 'criteria'>('general');
+  public currentView = signal<'general' | 'settings'>('general');
 
   public reportNameCtrl = new FormControl<string>('', { nonNullable: true });
   public reportName = toSignal(this.reportNameCtrl.valueChanges, { initialValue: '' });
   public dateSettings = signal<'keep' | 'auto'>('keep');
   public startDateCtrl = new FormControl<string>('', { nonNullable: true });
   public startTimeCtrl = new FormControl<string>('', { nonNullable: true });
-  public criteriaForm!: UntypedFormGroup;
   public startDate = toSignal(this.startDateCtrl.valueChanges, { initialValue: '' });
   public startTime = toSignal(this.startTimeCtrl.valueChanges, { initialValue: '' });
   public setupRecurrence = signal(false);
@@ -87,8 +67,6 @@ export class ScheduleReportComponent implements OnInit {
     if (!start || !end) return 0;
     return Math.max(0, (end.year - start.year) * 12 + (end.month - start.month));
   });
-  public selectedCriteria = signal<'fixed' | 'last' | 'monthly' | ''>('');
-  public facilitySearchText = signal<string>('');
 
   public isScheduleFormValid = computed(() => {
     const len = this.reportName().length;
@@ -144,30 +122,6 @@ export class ScheduleReportComponent implements OnInit {
     dateInputFormat: 'MM/DD/YYYY',
   };
 
-  constructor() {
-    this.initializeForm();
-  }
-
-  ngOnInit(): void {
-    // Set initial view based on schedule type
-    if (this.scheduleType() === 'user-report') {
-      this.currentView.set('criteria');
-    } else {
-      this.currentView.set('general');
-    }
-  }
-
-  private initializeForm(): void {
-    this.criteriaForm = this.fb.group({
-      dateSelection: ['', Validators.required],
-      fromDate: [''],
-      toDate: [''],
-      lastDays: [''],
-      facility: ['', Validators.required],
-      selectAllFacilities: [false],
-    });
-  }
-
   public closeSidebar(): void {
     this.closeSidebarEvent.emit();
   }
@@ -178,81 +132,10 @@ export class ScheduleReportComponent implements OnInit {
   }
 
   public onBack(): void {
-    if (this.scheduleType() === 'user-report') {
-      this.currentView.set('criteria');
-    } else {
-      this.currentView.set('general');
-    }
-  }
-
-  public onRecurrenceToggle(event: CustomEvent): void {
-    this.setupRecurrence.set(event.detail as boolean);
-  }
-
-  public onRecipientsChanged(recipients: Recipient[]): void {
-    this.recipients.set(recipients);
+    this.currentView.set('general');
   }
 
   public onScheduleGraph(): void {
     // TODO: Save and close
-  }
-
-  // ────────────────────────────────────────────────────────────────────
-  // User Report Schedule Methods
-  // ────────────────────────────────────────────────────────────────────
-
-  public isCriteriaFormValid(): boolean {
-    const form = this.criteriaForm;
-    const dateSelection = form.get('dateSelection')?.value as string | undefined;
-    const selectAll = form.get('selectAllFacilities')?.value as boolean | undefined;
-    const facility = form.get('facility')?.value as string | undefined;
-
-    // Check if a date selection is made
-    if (!dateSelection) {
-      return false;
-    }
-
-    // Check facility requirement
-    const hasFacility = Boolean(selectAll) || Boolean(facility);
-
-    // Check date criteria requirement
-    if (dateSelection === 'fixed') {
-      const fromDate = form.get('fromDate')?.value as string | undefined;
-      const toDate = form.get('toDate')?.value as string | undefined;
-      return Boolean(fromDate) && Boolean(toDate) && hasFacility;
-    }
-
-    if (dateSelection === 'last') {
-      const lastDays = form.get('lastDays')?.value as string | number | undefined;
-      return Boolean(lastDays) && hasFacility;
-    }
-
-    // For monthly
-    return hasFacility;
-  }
-
-  public onCriteriaChange(value: 'fixed' | 'last' | 'monthly'): void {
-    this.selectedCriteria.set(value);
-    this.criteriaForm.patchValue({ dateSelection: value });
-  }
-
-  public onSelectAllFacilitiesChange(event: Event | CustomEvent): void {
-    const checked = (event as CustomEvent)?.detail ?? (event.target as HTMLInputElement)?.checked ?? false;
-    this.criteriaForm.patchValue({ selectAllFacilities: checked });
-
-    if (checked) {
-      this.criteriaForm.get('facility')?.disable();
-    } else {
-      this.criteriaForm.get('facility')?.enable();
-    }
-  }
-
-  public onBrowseFacility(): void {
-    // TODO: Open dictionary modal to select facility
-  }
-
-  public onScheduleCriteria(): void {
-    if (!this.isCriteriaFormValid()) return;
-    this.currentView.set('settings');
   }
 }

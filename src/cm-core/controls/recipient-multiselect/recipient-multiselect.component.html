@@ -1,28 +1,19 @@
 <div class="recipient-multiselect">
   <label class="field-label" [class.required]="required()">{{ label() }}</label>
 
-  <!-- Search Input - matches cm-dictionary icon pattern -->
-  <div class="form-icon-wrapper">
-    <input
-      type="text"
-      class="form-control form-icon-field"
-      [(ngModel)]="searchText"
-      (keydown.enter)="onBrowseRecipients()"
-    />
-    <button
-      type="button"
-      class="fa fa-search form-icon"
-      (click)="onBrowseRecipients()"
-    ></button>
-  </div>
+  <cm-dictionary
+    dictionary="UserDefn"
+    filterParameter="UserDefnUsers"
+    [fieldLabelText]="label()"
+    [oidIgnoreList]="selectedIds()"
+    [formControl]="selectedTerm"
+    (changed)="onRecipientSelected($event)"
+    maxToReturn="10000"
+  ></cm-dictionary>
 
-  <!-- Selected Count -->
   @if (selectedRecipients().length > 0) {
   <div class="count-text">{{ selectedRecipients().length }} selected</div>
-  }
-
-  <!-- Recipients List -->
-  @if (selectedRecipients().length > 0) {
+  } @if (selectedRecipients().length > 0) {
   <div class="recipients-list">
     @for (recipient of selectedRecipients(); track recipient.id) {
     <div class="recipient-card">
