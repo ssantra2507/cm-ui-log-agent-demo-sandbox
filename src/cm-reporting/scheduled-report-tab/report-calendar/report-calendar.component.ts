@@ -16,6 +16,12 @@ export interface CalendarAppointment {
   recipientName?: string;
 }
 
+export interface FilterOption {
+  name: string;
+  checked: boolean;
+  count: number;
+}
+
 @Component({
   selector: 'app-report-calendar',
   imports: [CommonModule, DxSchedulerModule, DxTemplateModule, ScheduledReportsSidebarComponent],
@@ -43,12 +49,13 @@ export class ReportCalendarComponent implements OnDestroy {
 
   reports = signal<ReportItem[]>([]);
   appointments = signal<CalendarAppointment[]>([]);
+  recipientFilters = signal<FilterOption[]>([]);
+  reportTypeFilters = signal<FilterOption[]>([]);
 
   private reportDataEffect = effect(() => {
     const data = this.reportData();
     this.reports.set(data);
     this.appointments.set(this.transformReports(data));
-    animationFrameScheduler.schedule(() => this.scheduler?.instance?.repaint());
   });
 
   get isSidebarVisible(): boolean {
@@ -136,6 +143,101 @@ export class ReportCalendarComponent implements OnDestroy {
     this.appointments.set(this.transformReports(this.reports()));
     animationFrameScheduler.schedule(() => this.scheduler?.instance?.repaint());
     this.reportDeleted.emit(report);
+  }
+
+  @ViewChild('filterOverlay') filterOverlay!: ElementRef<HTMLElement>;
+
+  toggleFilterPopup(): void {
+    this.buildFilterOptions();
+    const panel = this.filterOverlay?.nativeElement as any;
+    if (panel) {
+      panel.visible ? panel.hide() : panel.show();
+    }
+  }
+
+  onRecipientCheckChange(name: string): void {
+    this.recipientFilters.update(filters =>
+      filters.map(f => f.name === name ? { ...f, checked: !f.checked } : f)
+    );
+  }
+
+  onReportTypeCheckChange(name: string): void {
+    this.reportTypeFilters.update(filters =>
+      filters.map(f => f.name === name ? { ...f, checked: !f.checked } : f)
+    );
+  }
+
+  allFiltersSelected = computed(() =>
+    this.recipientFilters().every(f => f.checked) && this.reportTypeFilters().every(f => f.checked)
+  );
+
+  applyFilters(): void {
+    const selectedRecipients = new Set(this.recipientFilters().filter(f => f.checked).map(f => f.name));
+    const selectedTypes = new Set(this.reportTypeFilters().filter(f => f.checked).map(f => f.name));
+
+    const filtered = this.reportData().filter(r =>
+      selectedTypes.has(r.reportType) && selectedRecipients.has(r.recipientName)
+    );
+
+    this.reports.set(filtered);
+    this.appointments.set(this.transformReports(filtered));
+    animationFrameScheduler.schedule(() => this.scheduler?.instance?.repaint());
+
+    if (this.isSidebarVisible && this.selectedDate) {
+      const dateReports = filtered.filter(r =>
+        r.scheduledStart.getFullYear() === this.selectedDate!.getFullYear() &&
+        r.scheduledStart.getMonth() === this.selectedDate!.getMonth() &&
+        r.scheduledStart.getDate() === this.selectedDate!.getDate()
+      );
+      !dateReports.length ? this.closeSidebar() : this.sidebar.openSidebar(this.selectedDate, filtered);
+    }
+
+    const panel = this.filterOverlay?.nativeElement as any;
+    if (panel) {
+      panel.hide();
+    }
+  }
+
+  clearFilters(): void {
+    this.recipientFilters.update(filters => filters.map(f => ({ ...f, checked: true })));
+    this.reportTypeFilters.update(filters => filters.map(f => ({ ...f, checked: true })));
+  }
+
+  private buildFilterOptions(): void {
+    const currentMonth = this.currentDate();
+    const monthStart = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
+    const monthEnd = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0);
+
+    const reports = this.reportData().filter(r =>
+      r.scheduledStart >= monthStart && r.scheduledStart <= monthEnd
+    );
+
+    const recipientMap = new Map<string, number>();
+    const typeMap = new Map<string, number>();
+
+    for (const r of reports) {
+      recipientMap.set(r.recipientName, (recipientMap.get(r.recipientName) || 0) + 1);
+      typeMap.set(r.reportType, (typeMap.get(r.reportType) || 0) + 1);
+    }
+
+    const currentRecipients = this.recipientFilters();
+    const currentTypes = this.reportTypeFilters();
+
+    this.recipientFilters.set(
+      Array.from(recipientMap.entries()).map(([name, count]) => ({
+        name,
+        count,
+        checked: currentRecipients.find(f => f.name === name)?.checked ?? true,
+      }))
+    );
+
+    this.reportTypeFilters.set(
+      Array.from(typeMap.entries()).map(([name, count]) => ({
+        name,
+        count,
+        checked: currentTypes.find(f => f.name === name)?.checked ?? true,
+      }))
+    );
   }
 
   private transformReports(reports: ReportItem[]): CalendarAppointment[] {
