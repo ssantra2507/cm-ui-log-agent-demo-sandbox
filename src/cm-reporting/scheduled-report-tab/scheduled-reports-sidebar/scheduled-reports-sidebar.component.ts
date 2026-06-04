@@ -106,8 +106,9 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
     this.sidebarDate = date;
     this.activeRecipientName = recipientName || null;
-    this.sidebarReports = this.groupReportsByName(matchingReports)
-      .sort((a, b) => (a.userReportName || a.reportName).localeCompare(b.userReportName || b.reportName));
+    this.sidebarReports = this.groupReportsByName(matchingReports).sort((a, b) =>
+      (a.userReportName || a.reportName).localeCompare(b.userReportName || b.reportName)
+    );
     this.showSidebar = true;
     document.body.classList.add('timeline-sidebar-open');
     this.sidebarCommentsService.setScheduleSidebarStatus(true);
@@ -140,7 +141,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Delete Scheduled Report',
-        message: `Are you sure you want to delete this scheduled report?<br> ${reportName}  ${reportDate}<br>This action cannot be undone.`,
+        message: `Are you sure you want to delete this scheduled report?<br><span class="sidebar-delete-label">Report Name :</span> ${reportName} &nbsp;&nbsp; <span class="sidebar-delete-label">Date :</span> ${reportDate}<br>This action cannot be undone.`,
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },

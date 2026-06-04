@@ -60,11 +60,9 @@ export class ReportTimelineComponent implements OnDestroy {
   constructor() {
     effect(() => {
       const data = this.reportsData();
-      if (data.length > 0) {
-        this.reportsList = [...data];
-        this.generateColumns();
-        this.generateDataSource();
-      }
+      this.reportsList = [...data];
+      this.generateColumns();
+      this.generateDataSource();
     });
   }
 
