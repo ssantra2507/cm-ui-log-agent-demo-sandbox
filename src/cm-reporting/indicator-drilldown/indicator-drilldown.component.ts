@@ -834,10 +834,10 @@ export class IndicatorDrilldownComponent
 
     // Use securityCode for validation (the permission user actually has) or fallback to navigation code
     const codeForSecurity = securityCode || cmFunction.FunctionCode;
-    this.openConcurrentReviewWithPayerCheck(cmFunction, moduleConfig, codeForSecurity, patientOID, encounterOID, securityCode);
+    this.openWithPayerCheck(cmFunction, moduleConfig, codeForSecurity, patientOID, encounterOID, securityCode);
   }
 
-  private openConcurrentReviewWithPayerCheck(
+  private openWithPayerCheck(
     cmFunction: CMFunction,
     moduleConfig: CMModuleFunction,
     codeForSecurity: MidasFunctions,
