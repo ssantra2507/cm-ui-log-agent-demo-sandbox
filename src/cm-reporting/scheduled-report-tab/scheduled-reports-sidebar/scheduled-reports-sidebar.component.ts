@@ -32,6 +32,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   showSidebar = false;
   sidebarDate: Date | null = null;
   sidebarReports: SidebarReportDetail[] = [];
+  private activeRecipientName: string | null = null;
 
   private messageRef: BsModalRef<MessageComponent> | null = null;
   private closeRequestSub: Subscription;
@@ -65,14 +66,36 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     }
 
     let matchingReports: ReportItem[];
-    if (recipientName) {
+    if (recipientName && reportName) {
+      const recipientReports = dateReports.filter(
+        (r) => r.recipientName === recipientName && (r.userReportName || r.reportName) === reportName
+      );
+      const timeKeys = new Set(
+        recipientReports.map((r) => {
+          const compiledKey = Math.floor(r.scheduledStart.getTime() / 60000);
+          const serverKey = r.processingStarted ? Math.floor(r.processingStarted.getTime() / 60000) : 0;
+          return `${r.userReportName || r.reportName}|${r.reportType}|${compiledKey}|${serverKey}`;
+        })
+      );
+      matchingReports = dateReports.filter((r) => {
+        const compiledKey = Math.floor(r.scheduledStart.getTime() / 60000);
+        const serverKey = r.processingStarted ? Math.floor(r.processingStarted.getTime() / 60000) : 0;
+        return timeKeys.has(`${r.userReportName || r.reportName}|${r.reportType}|${compiledKey}|${serverKey}`);
+      });
+    } else if (recipientName) {
       const recipientReports = dateReports.filter((r) => r.recipientName === recipientName);
-      const reportKeys = new Set(
-        recipientReports.map((r) => `${r.userReportName || r.reportName}|${r.scheduledStart.getTime()}|${r.reportType}`)
+      const timeKeys = new Set(
+        recipientReports.map((r) => {
+          const compiledKey = Math.floor(r.scheduledStart.getTime() / 60000);
+          const serverKey = r.processingStarted ? Math.floor(r.processingStarted.getTime() / 60000) : 0;
+          return `${r.userReportName || r.reportName}|${r.reportType}|${compiledKey}|${serverKey}`;
+        })
       );
-      matchingReports = dateReports.filter((r) =>
-        reportKeys.has(`${r.userReportName || r.reportName}|${r.scheduledStart.getTime()}|${r.reportType}`)
-      );
+      matchingReports = dateReports.filter((r) => {
+        const compiledKey = Math.floor(r.scheduledStart.getTime() / 60000);
+        const serverKey = r.processingStarted ? Math.floor(r.processingStarted.getTime() / 60000) : 0;
+        return timeKeys.has(`${r.userReportName || r.reportName}|${r.reportType}|${compiledKey}|${serverKey}`);
+      });
     } else if (reportName) {
       matchingReports = dateReports.filter((r) => (r.userReportName || r.reportName) === reportName);
     } else {
@@ -82,13 +105,16 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     if (matchingReports.length === 0) return;
 
     this.sidebarDate = date;
-    this.sidebarReports = this.groupReportsByName(matchingReports);
+    this.activeRecipientName = recipientName || null;
+    this.sidebarReports = this.groupReportsByName(matchingReports)
+      .sort((a, b) => (a.userReportName || a.reportName).localeCompare(b.userReportName || b.reportName));
     this.showSidebar = true;
     document.body.classList.add('timeline-sidebar-open');
     this.sidebarCommentsService.setScheduleSidebarStatus(true);
   }
 
   closeSidebar(): void {
+    if (!this.showSidebar) return;
     this.showSidebar = false;
     this.sidebarReports = [];
     this.sidebarDate = null;
@@ -98,7 +124,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   }
 
   confirmDelete(report: SidebarReportDetail): void {
-    const reportName = report.userReportName || report.reportName;
+    const reportName = report?.reportName || report?.userReportName;
     const reportDate = report.scheduledStart
       ? new Date(report.scheduledStart).toLocaleString('en-US', {
           month: '2-digit',
@@ -107,7 +133,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
           hour: '2-digit',
           minute: '2-digit',
           second: '2-digit',
-          hour12: false,
+          hour12: true,
         })
       : '';
 
@@ -135,6 +161,11 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   }
 
   private deleteReport(report: SidebarReportDetail): void {
+    const targetItem = this.activeRecipientName
+      ? report.items.find((item) => item.recipientName === this.activeRecipientName)
+      : report.items[0];
+    const deleteOid = targetItem?.oid || report.oid;
+
     const payload: SchedReportMaintRequest = {
       MOption: 2,
       Schobj: {
@@ -142,7 +173,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
           {
             Compress: report.compress,
             LockID: report.lockID,
-            OID: report.oid,
+            OID: deleteOid,
             ProcessingStarted: this.formatApiDate(report.processingStarted),
             RecurrencePatternOID: Number(report.recurrencePatternOID) || 0,
             ReportName: report.reportName,
@@ -158,8 +189,9 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
     this.scheduleReportingService.schedReportMaint(payload).subscribe({
       next: () => {
-        this.sidebarReports = this.sidebarReports.filter((r) => r.oid !== report.oid);
-        this.deleted.emit(report);
+        const deletedReport = { ...report, oid: deleteOid };
+        this.sidebarReports = this.sidebarReports.filter((r) => r !== report);
+        this.deleted.emit(deletedReport);
         this.toastService.genericToast('Delete Success', 'The report has been successfully deleted', 'success');
         if (this.sidebarReports.length === 0) {
           this.closeSidebar();
@@ -218,15 +250,19 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   private groupReportsByName(reports: ReportItem[]): SidebarReportDetail[] {
     const grouped = new Map<string, SidebarReportDetail>();
     for (const r of reports) {
-      const key = `${r.userReportName || r.reportName}|${r.scheduledStart.getTime()}|${r.reportType}`;
+      const compiledKey = Math.floor(r.scheduledStart.getTime() / 60000);
+      const serverKey = r.processingStarted ? Math.floor(r.processingStarted.getTime() / 60000) : 0;
+      const key = `${r.userReportName || r.reportName}|${r.reportType}|${compiledKey}|${serverKey}`;
       const existing = grouped.get(key);
       if (existing) {
+        existing.items.push({ oid: r.oid, recipientName: r.recipientName });
         if (!existing.recipientName.includes(r.recipientName)) {
           existing.recipientName += '  ' + r.recipientName;
         }
       } else {
         grouped.set(key, {
           oid: r.oid,
+          items: [{ oid: r.oid, recipientName: r.recipientName }],
           reportName: r.reportName,
           userReportName: r.userReportName,
           recipientName: r.recipientName,

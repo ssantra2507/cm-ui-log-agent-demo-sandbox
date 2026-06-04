@@ -643,5 +643,35 @@ describe('MenuService', () => {
       service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: undefined }));
       expect(navigateSpy).toHaveBeenCalled();
     });
+
+    it('should navigate with primary FunctionCode when user has primary access', () => {
+      const navigateSpy = spyOn(Navigation.prototype, 'navigate');
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: 'GRPT', AlternateFunctionCodes: ['RSPRE'] }));
+      expect(navigateSpy).toHaveBeenCalledWith('GRPT', 0, 0, 0, '', null, null, null, 0);
+    });
+
+    it('should navigate with alternate FunctionCode when user lacks primary access but has alternate access', () => {
+      const navigateSpy = spyOn(Navigation.prototype, 'navigate');
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code: string) => {
+        return code === 'RSPRE';
+      });
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: 'GRPT', AlternateFunctionCodes: ['RSPRE'] }));
+      expect(navigateSpy).toHaveBeenCalledWith('RSPRE', 0, 0, 0, '', null, null, null, 0);
+    });
+
+    it('should navigate with primary FunctionCode when no AlternateFunctionCodes are defined', () => {
+      const navigateSpy = spyOn(Navigation.prototype, 'navigate');
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: 'GRPT', AlternateFunctionCodes: undefined }));
+      expect(navigateSpy).toHaveBeenCalledWith('GRPT', 0, 0, 0, '', null, null, null, 0);
+    });
+
+    it('should navigate with primary FunctionCode when user lacks both primary and alternate access', () => {
+      const navigateSpy = spyOn(Navigation.prototype, 'navigate');
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: 'GRPT', AlternateFunctionCodes: ['RSPRE'] }));
+      expect(navigateSpy).toHaveBeenCalledWith('GRPT', 0, 0, 0, '', null, null, null, 0);
+    });
   });
 });

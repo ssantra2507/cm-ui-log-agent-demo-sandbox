@@ -1,7 +1,8 @@
 import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { ReportItem, DateRange } from 'src/cm-model/report-timeline';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
@@ -10,7 +11,7 @@ import { ReportCalendarComponent } from './report-calendar/report-calendar.compo
 @Component({
   selector: 'cm-scheduled-report-tab',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ReportTimelineComponent, ReportCalendarComponent],
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, ReportTimelineComponent, ReportCalendarComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './scheduled-report-tab.component.html',
   styleUrl: './scheduled-report-tab.component.scss',
@@ -21,20 +22,28 @@ export class ScheduledReportTabComponent implements OnInit {
   private fb = inject(FormBuilder);
   private scheduledReportService = inject(ScheduledReportService);
 
-  reports: ReportItem[] = [];
+  reports = signal<ReportItem[]>([]);
   reportCount = signal<number>(0);
 
   scheduledForm: FormGroup = this.fb.group({
     dateRange: [''],
     includeAllReports: [false],
+    fromDate: [''],
+    toDate: [''],
   });
 
   scheduledDateRange = signal<string>('');
   includeAllReports = signal<boolean>(false);
+  isCustomRange = computed(() => this.scheduledDateRange() === 'Custom range');
+  reportsLoaded = signal<boolean>(false);
+
+  /** Custom From/To range, captured on "Load reports" since form-control values aren't reactive signals. */
+  private customRange = signal<DateRange | null>(null);
 
   dateRangeDates = computed<DateRange | null>(() => {
     const range = this.scheduledDateRange();
     if (!range) return null;
+    if (range === 'Custom range') return this.customRange();
     const today = new Date();
     const end = new Date(today);
     const start = new Date(today);
@@ -45,20 +54,12 @@ export class ScheduledReportTabComponent implements OnInit {
       case 'Last 90 days':  start.setDate(today.getDate() - 90); break;
       case 'Last 6 months': start.setMonth(today.getMonth() - 6); break;
       case 'Last year':     start.setFullYear(today.getFullYear() - 1); break;
-      // 'Custom range' is intentionally not handled yet — falls through to null until the custom date picker is wired up.
       default: return null;
     }
     return { start, end };
   });
 
-  dateRangeLabel = computed<string>(() => {
-    const range = this.scheduledDateRange();
-    if (!range) return '';
-    const dates = this.dateRangeDates();
-    if (!dates) return range;
-    const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' });
-    return `${fmt(dates.start)} – ${fmt(dates.end)}`;
-  });
+  dateRangeLabel = signal<string>('');
 
   dateRangeOptions: ISymplDropdownOption[] = [
     { key: 'Last 7 days', text: 'Last 7 days' },
@@ -73,7 +74,6 @@ export class ScheduledReportTabComponent implements OnInit {
   viewMode: 'table' | 'calendar' | 'timeline' | '' = '';
 
   ngOnInit(): void {
-    this.loadScheduledReports();
   }
 
   onViewModeChange(mode: 'table' | 'calendar' | 'timeline'): void {
@@ -85,33 +85,116 @@ export class ScheduledReportTabComponent implements OnInit {
     this.reportTimeline?.closeSidebar();
     this.scheduledDateRange.set(value);
     this.scheduledForm.patchValue({ dateRange: value });
+
+    if (value === 'Custom range') {
+      this.scheduledForm.get('fromDate')?.setValidators([Validators.required]);
+      this.scheduledForm.get('toDate')?.setValidators([Validators.required]);
+    } else {
+      this.scheduledForm.get('fromDate')?.clearValidators();
+      this.scheduledForm.get('toDate')?.clearValidators();
+      this.scheduledForm.patchValue({ fromDate: '', toDate: '' });
+      this.customRange.set(null);
+    }
+    this.scheduledForm.get('fromDate')?.updateValueAndValidity();
+    this.scheduledForm.get('toDate')?.updateValueAndValidity();
   }
 
   onIncludeAllReportsChange(checked: boolean): void {
     this.includeAllReports.set(checked);
     this.scheduledForm.patchValue({ includeAllReports: checked });
-    // Refresh the parent's report count and the visible timeline grid with the new flag.
-    this.loadScheduledReports();
-    this.reportTimeline?.reload(checked);
   }
 
-  onReportDeleted(): void {
-    this.reportCount.update((count) => Math.max(0, count - 1));
+  onReportDeleted(report: { oid: string }): void {
+    this.reports.update((list) => list.filter((r) => r.oid !== report.oid));
+    this.reportCount.set(this.reports().length);
   }
 
   getTotalReportCount(): number {
     return this.reportTimeline?.getTotalReportCount() ?? 0;
   }
 
+  onLoadReport(): void {
+    if (this.isCustomRange()) {
+      this.scheduledForm.get('fromDate')?.markAsTouched();
+      this.scheduledForm.get('toDate')?.markAsTouched();
+      if (this.scheduledForm.get('fromDate')?.invalid || this.scheduledForm.get('toDate')?.invalid) {
+        return;
+      }
+      const from = this.scheduledForm.get('fromDate')?.value;
+      const to = this.scheduledForm.get('toDate')?.value;
+      this.customRange.set(from && to ? { start: new Date(from), end: new Date(to) } : null);
+    }
+    this.reportsLoaded.set(true);
+    if (!this.viewMode) {
+      this.viewMode = 'table';
+    }
+    this.dateRangeLabel.set(this.computeDateRangeLabel());
+    this.loadScheduledReports();
+  }
+
+  private computeDateRangeLabel(): string {
+    const range = this.scheduledDateRange();
+    if (!range) return '';
+    const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' });
+
+    if (range === 'Custom range') {
+      const from = this.scheduledForm.get('fromDate')?.value;
+      const to = this.scheduledForm.get('toDate')?.value;
+      if (from && to) {
+        return `${fmt(new Date(from))} – ${fmt(new Date(to))}`;
+      }
+      return '';
+    }
+
+    const today = new Date();
+    const end = fmt(today);
+    const start = new Date(today);
+    switch (range) {
+      case 'Last 7 days':   start.setDate(today.getDate() - 7); break;
+      case 'Last 15 days':  start.setDate(today.getDate() - 15); break;
+      case 'Last 30 days':  start.setDate(today.getDate() - 30); break;
+      case 'Last 90 days':  start.setDate(today.getDate() - 90); break;
+      case 'Last 6 months': start.setMonth(today.getMonth() - 6); break;
+      case 'Last year':     start.setFullYear(today.getFullYear() - 1); break;
+      default: return '';
+    }
+    return `${fmt(start)} – ${end}`;
+  }
+
+  private getDateRange(): { start: Date; end: Date } | null {
+    const range = this.scheduledDateRange();
+    if (range === 'Custom range') {
+      const from = this.scheduledForm.get('fromDate')?.value;
+      const to = this.scheduledForm.get('toDate')?.value;
+      if (from && to) {
+        return { start: new Date(from), end: new Date(to) };
+      }
+      return null;
+    }
+    const today = new Date();
+    const start = new Date(today);
+    switch (range) {
+      case 'Last 7 days':   start.setDate(today.getDate() - 7); break;
+      case 'Last 15 days':  start.setDate(today.getDate() - 15); break;
+      case 'Last 30 days':  start.setDate(today.getDate() - 30); break;
+      case 'Last 90 days':  start.setDate(today.getDate() - 90); break;
+      case 'Last 6 months': start.setMonth(today.getMonth() - 6); break;
+      case 'Last year':     start.setFullYear(today.getFullYear() - 1); break;
+      default: return null;
+    }
+    return { start, end: today };
+  }
+
   private loadScheduledReports(): void {
-    this.scheduledReportService.getScheduledReports(this.includeAllReports()).subscribe({
+    const range = this.getDateRange();
+    this.scheduledReportService.getScheduledReports(this.includeAllReports(), range?.start, range?.end).subscribe({
       next: (reports) => {
         const recipientIdMap = new Map<string, number>();
         let nextId = 1;
 
         const sorted = [...reports].sort((a, b) => a.recipientName.localeCompare(b.recipientName));
         this.reportCount.set(reports.length);
-        this.reports = sorted.map((r) => {
+        this.reports.set(sorted.map((r) => {
           const recipientKey = r.recipientOID;
           if (!recipientIdMap.has(recipientKey)) {
             recipientIdMap.set(recipientKey, nextId++);
@@ -133,7 +216,7 @@ export class ScheduledReportTabComponent implements OnInit {
             reportGroupComplete: r.reportGroupComplete,
             isSchedReportInFuture: r.isSchedReportInFuture,
           };
-        });
+        }));
       },
       error: (err) => {
         console.error('Failed to load scheduled reports:', err);

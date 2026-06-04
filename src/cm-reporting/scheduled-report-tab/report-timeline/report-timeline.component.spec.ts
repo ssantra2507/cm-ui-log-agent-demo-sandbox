@@ -295,7 +295,7 @@ describe('ReportTimelineComponent', () => {
       document.body.classList.add('timeline-sidebar-open');
       component.sidebar.showSidebar = true;
       component.sidebar.sidebarDate = new Date();
-      component.sidebar.sidebarReports = [{ oid: 'x', reportName: 'R', userReportName: '', recipientName: 'A', scheduledStart: new Date(), processingStarted: null, reportType: 'PDF', recurrencePatternOID: 'x', reportStyle: 0, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: false }];
+      component.sidebar.sidebarReports = [{ oid: 'x', items: [{ oid: 'x', recipientName: 'A' }], reportName: 'R', userReportName: '', recipientName: 'A', scheduledStart: new Date(), processingStarted: null, reportType: 'PDF', recurrencePatternOID: 'x', reportStyle: 0, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: false }];
       component['lastClickedCellKey'] = 'key';
     });
 

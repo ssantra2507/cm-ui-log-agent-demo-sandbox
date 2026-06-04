@@ -16,4 +16,7 @@ export interface SchedReportsRequest {
     Comp?: ViewCompletedReportsOptions;
     StartDate?: string;
     EndDate?: string;
+    CurPage?: number;
+    PageSize?: number;
+    Product?: string;
 }

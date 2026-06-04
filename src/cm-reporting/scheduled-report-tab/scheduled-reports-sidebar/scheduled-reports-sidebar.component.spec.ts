@@ -252,6 +252,7 @@ describe('ScheduledReportsSidebarComponent', () => {
   describe('confirmDelete', () => {
     const mockReport: SidebarReportDetail = {
       oid: '1001',
+      items: [{ oid: '1001', recipientName: 'Nikhil,Arya' }],
       reportName: 'NT_TEST_New',
       userReportName: 'NT_TEST_NEW',
       recipientName: 'Nikhil,Arya',
@@ -298,6 +299,7 @@ describe('ScheduledReportsSidebarComponent', () => {
   describe('deleteReport (via confirmDelete)', () => {
     const mockReport: SidebarReportDetail = {
       oid: '1001',
+      items: [{ oid: '1001', recipientName: 'Nikhil,Arya' }],
       reportName: 'NT_TEST_New',
       userReportName: 'NT_TEST_NEW',
       recipientName: 'Nikhil,Arya',
@@ -402,6 +404,7 @@ describe('ScheduledReportsSidebarComponent', () => {
         openComponent.sidebarReports = [
           {
             oid: '1001',
+            items: [{ oid: '1001', recipientName: 'Nikhil,Arya' }, { oid: '1002', recipientName: 'nt,mv' }],
             reportName: 'NT_TEST_New',
             userReportName: 'NT_TEST_NEW',
             recipientName: 'Nikhil,Arya  nt,mv',
