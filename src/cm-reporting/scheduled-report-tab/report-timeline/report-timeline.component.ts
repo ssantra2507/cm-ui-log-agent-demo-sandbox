@@ -118,8 +118,18 @@ export class ReportTimelineComponent implements OnDestroy {
     const targetDate = this.getDateFromField(field);
     if (!targetDate) return;
 
-    const recipientName = e.data.isRecipient ? e.data.recipientName : undefined;
-    const reportName = !e.data.isRecipient ? e.data.reportName : undefined;
+    let recipientName: string | undefined;
+    let reportName: string | undefined;
+
+    if (e.data.isRecipient) {
+      recipientName = e.data.recipientName;
+    } else {
+      reportName = e.data.reportName;
+      const parentRow = this.dataSource.find((r) => r.id === e.data?.parentId);
+      if (parentRow) {
+        recipientName = parentRow.recipientName;
+      }
+    }
 
     this.lastClickedCellKey = cellKey;
     this.sidebar.openSidebar(targetDate, this.reportsList, recipientName, reportName);
@@ -336,17 +346,16 @@ export class ReportTimelineComponent implements OnDestroy {
       // Add counts for each day
       this.addDayCounts(recipientRow, recipientReports);
 
-      // Count total pills (cells with reports) in current view
-      let totalPills = 0;
+      let totalReports = 0;
       Object.keys(recipientRow).forEach((key) => {
         if (key.startsWith('day_') || key.startsWith('week_')) {
           const value = recipientRow[key];
           if (typeof value === 'number' && value > 0) {
-            totalPills++;
+            totalReports += value;
           }
         }
       });
-      recipientRow.reportCount = totalPills;
+      recipientRow.reportCount = totalReports;
 
       rows.push(recipientRow);
       const parentRowId = rowId;

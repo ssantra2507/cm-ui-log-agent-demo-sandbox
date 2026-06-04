@@ -37,8 +37,14 @@ export interface ReportItem {
   isSchedReportInFuture: boolean;
 }
 
+export interface SidebarReportDetailItem {
+  oid: string;
+  recipientName: string;
+}
+
 export interface SidebarReportDetail {
   oid: string;
+  items: SidebarReportDetailItem[];
   reportName: string;
   userReportName: string;
   recipientName: string;

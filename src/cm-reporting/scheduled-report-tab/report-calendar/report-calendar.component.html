@@ -59,7 +59,7 @@
     [class.sidebar-visible]="isSidebarVisible"
     [viewMode]="'month'"
     (closed)="closeSidebar()"
-    (deleted)="onReportDeleted()"
+    (deleted)="onReportDeleted($event)"
   >
   </cm-scheduled-reports-sidebar>
 </section>
