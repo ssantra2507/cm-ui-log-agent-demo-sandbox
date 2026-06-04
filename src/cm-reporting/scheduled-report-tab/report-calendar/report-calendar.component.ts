@@ -149,9 +149,13 @@ export class ReportCalendarComponent implements OnDestroy {
 
   toggleFilterPopup(): void {
     this.buildFilterOptions();
-    const panel = this.filterOverlay?.nativeElement as any;
+    const panel = this.filterOverlay?.nativeElement as unknown as { visible: boolean; show(): void; hide(): void };
     if (panel) {
-      panel.visible ? panel.hide() : panel.show();
+      if (panel.visible) {
+        panel.hide();
+      } else {
+        panel.show();
+      }
     }
   }
 
@@ -184,15 +188,20 @@ export class ReportCalendarComponent implements OnDestroy {
     animationFrameScheduler.schedule(() => this.scheduler?.instance?.repaint());
 
     if (this.isSidebarVisible && this.selectedDate) {
+      const selected = this.selectedDate;
       const dateReports = filtered.filter(r =>
-        r.scheduledStart.getFullYear() === this.selectedDate!.getFullYear() &&
-        r.scheduledStart.getMonth() === this.selectedDate!.getMonth() &&
-        r.scheduledStart.getDate() === this.selectedDate!.getDate()
+        r.scheduledStart.getFullYear() === selected.getFullYear() &&
+        r.scheduledStart.getMonth() === selected.getMonth() &&
+        r.scheduledStart.getDate() === selected.getDate()
       );
-      !dateReports.length ? this.closeSidebar() : this.sidebar.openSidebar(this.selectedDate, filtered);
+      if (dateReports.length) {
+        this.sidebar.openSidebar(selected, filtered);
+      } else {
+        this.closeSidebar();
+      }
     }
 
-    const panel = this.filterOverlay?.nativeElement as any;
+    const panel = this.filterOverlay?.nativeElement as unknown as { hide(): void };
     if (panel) {
       panel.hide();
     }
@@ -206,10 +215,10 @@ export class ReportCalendarComponent implements OnDestroy {
   private buildFilterOptions(): void {
     const currentMonth = this.currentDate();
     const monthStart = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
-    const monthEnd = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0);
+    const monthEnd = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1);
 
     const reports = this.reportData().filter(r =>
-      r.scheduledStart >= monthStart && r.scheduledStart <= monthEnd
+      r.scheduledStart >= monthStart && r.scheduledStart < monthEnd
     );
 
     const recipientMap = new Map<string, number>();
