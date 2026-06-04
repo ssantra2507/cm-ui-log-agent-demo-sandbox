@@ -1986,3 +1986,8 @@ body.timeline-sidebar-open .left-container {
   width: 70% !important;
   transition: width 0.3s ease;
 }
+
+.message-dialog .sidebar-delete-label {
+  color: var(--Alias-Text-subtle, #627388);
+  font-weight: 600;
+}
