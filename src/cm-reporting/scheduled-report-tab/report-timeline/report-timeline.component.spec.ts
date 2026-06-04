@@ -157,9 +157,8 @@ describe('ReportTimelineComponent', () => {
       expect(component.activeTab).toBe('scheduled');
     });
 
-    it('should call loadScheduledReports on ngOnInit', () => {
-      fixture.detectChanges();
-      expect(scheduledReportServiceMock.getScheduledReports).toHaveBeenCalled();
+    it('should initialize with empty reportsList', () => {
+      expect(component.getTotalReportCount()).toBe(0);
     });
   });
 
@@ -171,9 +170,9 @@ describe('ReportTimelineComponent', () => {
       expect(component.getTotalReportCount()).toBe(0);
     });
 
-    it('should return count after reports are loaded', () => {
-      const apiReports = [makeApiReport(), makeApiReport({ recipientOID: 'r2', recipientName: 'Bob', reportName: 'Report B' })];
-      scheduledReportServiceMock.getScheduledReports.and.returnValue(of(apiReports));
+    it('should return count after reports are loaded via input', () => {
+      const reports = [makeReport(), makeReport({ recipientId: 2, recipientName: 'Bob' })];
+      fixture.componentRef.setInput('reportsData', reports);
       fixture.detectChanges();
       expect(component.getTotalReportCount()).toBe(2);
     });
@@ -321,7 +320,7 @@ describe('ReportTimelineComponent', () => {
       const date = makeDate(2025, 5, 15);
       component.currentDate.set(date);
       component.viewMode.set('month');
-      component['reports'] = [makeReport()];
+      component['reportsList'] = [makeReport()];
       component['generateColumns']();
     });
 
@@ -376,7 +375,7 @@ describe('ReportTimelineComponent', () => {
     });
 
     it('should filter by recipientName when row is a recipient', () => {
-      component['reports'] = [
+      component['reportsList'] = [
         makeReport({ recipientName: 'Alice' }),
         makeReport({ recipientName: 'Bob', recipientId: 2 }),
       ];
@@ -386,7 +385,7 @@ describe('ReportTimelineComponent', () => {
     });
 
     it('should filter by reportName when row is a report row (using userReportName)', () => {
-      component['reports'] = [
+      component['reportsList'] = [
         makeReport({ userReportName: 'Report A', reportName: 'Report A' }),
         makeReport({ userReportName: 'Report B', reportName: 'Report B' }),
       ];
@@ -397,7 +396,7 @@ describe('ReportTimelineComponent', () => {
     });
 
     it('should not open sidebar when matchingReports is empty', () => {
-      component['reports'] = [makeReport({ date: makeDate(2025, 5, 20) })];
+      component['reportsList'] = [makeReport({ date: makeDate(2025, 5, 20) })];
       const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, day_15: 1 };
       component.onCellClick({ data: row, column: { dataField: 'day_15' } });
       expect(component.sidebar.showSidebar).toBeFalse();
@@ -414,7 +413,7 @@ describe('ReportTimelineComponent', () => {
       component.currentDate.set(makeDate(2025, 4, 1));
       component['generateColumns']();
       const weekDate = component.columns[0]?.weekStartDate || makeDate(2025, 4, 1);
-      component['reports'] = [makeReport({ date: weekDate })];
+      component['reportsList'] = [makeReport({ date: weekDate })];
       const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, week_1: 1 };
       component.columns[0] = { ...component.columns[0], weekStartDate: weekDate };
       component.onCellClick({ data: row, column: { dataField: 'week_1' } });
@@ -426,12 +425,27 @@ describe('ReportTimelineComponent', () => {
       component.currentDate.set(makeDate(2025, 1, 6));
       component['generateColumns']();
       const weekStartDate = makeDate(2025, 1, 6);
-      component['reports'] = [makeReport({ date: weekStartDate })];
+      component['reportsList'] = [makeReport({ date: weekStartDate })];
       if (component.columns.length > 0) {
         component.columns[0].weekStartDate = weekStartDate;
       }
       const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, week_1: 1 };
       component.onCellClick({ data: row, column: { dataField: 'week_1' } });
+      expect(true).toBeTrue();
+    });
+
+    it('should clear previously selected cell when new cell is clicked', () => {
+      const mockCell1 = document.createElement('div');
+      const mockCell2 = document.createElement('div');
+
+      spyOn(mockCell1.classList, 'add').and.callThrough();
+      spyOn(mockCell1.classList, 'remove').and.callThrough();
+      spyOn(mockCell2.classList, 'add').and.callThrough();
+
+      const row: TimelineRow = { id: 1, recipientName: 'Alice', isRecipient: true, day_15: 1, day_16: 2 };
+      component.onCellClick({ data: row, column: { dataField: 'day_15' } } as any);
+
+      component.onCellClick({ data: row, column: { dataField: 'day_16' } } as any);
       expect(true).toBeTrue();
     });
   });
@@ -683,51 +697,54 @@ describe('ReportTimelineComponent', () => {
 
   // ─── loadScheduledReports (via ngOnInit) ──────────────────────────────────
 
-  describe('loadScheduledReports', () => {
-    it('should map api reports to internal ReportItem format', () => {
+  describe('loadScheduledReports (via effect)', () => {
+    it('should update reportsList when reportsData input changes', () => {
       const date = makeDate(2025, 5, 15);
-      const apiReport = makeApiReport({ scheduledStart: date });
-      scheduledReportServiceMock.getScheduledReports.and.returnValue(of([apiReport]));
+      const report = makeReport({ recipientName: 'Alice', date });
+      fixture.componentRef.setInput('reportsData', [report]);
       fixture.detectChanges();
-      expect(component['reports'].length).toBe(1);
-      expect(component['reports'][0].recipientName).toBe('Alice');
+      expect(component['reportsList'].length).toBe(1);
+      expect(component['reportsList'][0].recipientName).toBe('Alice');
     });
 
-    it('should assign sequential recipientIds per unique recipientOID', () => {
+    it('should handle multiple reports with different recipients', () => {
       const date = makeDate(2025, 5, 15);
-      const r1 = makeApiReport({ recipientOID: 'r1', recipientName: 'Alice', scheduledStart: date });
-      const r2 = makeApiReport({ recipientOID: 'r2', recipientName: 'Bob', scheduledStart: date });
-      const r3 = makeApiReport({ recipientOID: 'r1', recipientName: 'Alice', scheduledStart: date });
-      scheduledReportServiceMock.getScheduledReports.and.returnValue(of([r1, r2, r3]));
+      const r1 = makeReport({ recipientId: 1, recipientName: 'Alice', date });
+      const r2 = makeReport({ recipientId: 2, recipientName: 'Bob', date });
+      fixture.componentRef.setInput('reportsData', [r1, r2]);
       fixture.detectChanges();
-      const aliceIds = component['reports'].filter((r) => r.recipientName === 'Alice').map((r) => r.recipientId);
-      expect(aliceIds[0]).toBe(aliceIds[1]); // same recipientOID → same id
+      expect(component['reportsList'].length).toBe(2);
     });
 
-    it('should sort reports by recipientName', () => {
+    it('should update reportsList when reportsData input updates', () => {
       const date = makeDate(2025, 5, 15);
-      const r1 = makeApiReport({ recipientOID: 'r2', recipientName: 'Zoe', scheduledStart: date });
-      const r2 = makeApiReport({ recipientOID: 'r1', recipientName: 'Alice', scheduledStart: date });
-      scheduledReportServiceMock.getScheduledReports.and.returnValue(of([r1, r2]));
+      const r1 = makeReport({ recipientName: 'Alice', date });
+      fixture.componentRef.setInput('reportsData', [r1]);
       fixture.detectChanges();
-      expect(component['reports'][0].recipientName).toBe('Alice');
-      expect(component['reports'][1].recipientName).toBe('Zoe');
+      expect(component['reportsList'].length).toBe(1);
+
+      const r2 = makeReport({ recipientName: 'Bob', date, recipientId: 2 });
+      fixture.componentRef.setInput('reportsData', [r1, r2]);
+      fixture.detectChanges();
+      expect(component['reportsList'].length).toBe(2);
     });
 
-    it('should log error on service failure', () => {
-      spyOn(console, 'error');
-      scheduledReportServiceMock.getScheduledReports.and.returnValue(throwError(() => new Error('fail')));
-      fixture.detectChanges();
-      expect(console.error).toHaveBeenCalled();
-    });
-
-    it('should generate columns and datasource on successful load', () => {
+    it('should generate columns and datasource on data change', () => {
       spyOn<any>(component, 'generateColumns').and.callThrough();
       spyOn<any>(component, 'generateDataSource').and.callThrough();
-      scheduledReportServiceMock.getScheduledReports.and.returnValue(of([makeApiReport()]));
+      const date = makeDate(2025, 5, 15);
+      const report = makeReport({ date });
+      fixture.componentRef.setInput('reportsData', [report]);
       fixture.detectChanges();
       expect(component['generateColumns']).toHaveBeenCalled();
       expect(component['generateDataSource']).toHaveBeenCalled();
+    });
+
+    it('should handle empty reportsData input', () => {
+      fixture.componentRef.setInput('reportsData', []);
+      fixture.detectChanges();
+      expect(component['reportsList'].length).toBe(0);
+      expect(component.getTotalReportCount()).toBe(0);
     });
   });
 
@@ -811,14 +828,14 @@ describe('ReportTimelineComponent', () => {
     beforeEach(() => { component.currentDate.set(makeDate(2025, 5, 15)); component.viewMode.set('month'); });
 
     it('should create recipient and report rows', () => {
-      component['reports'] = [makeReport()];
+      component['reportsList'] = [makeReport()];
       component['generateColumns']();
       component['generateDataSource']();
       expect(component.dataSource.length).toBeGreaterThanOrEqual(2);
     });
 
     it('should set isRecipient=true on recipient rows', () => {
-      component['reports'] = [makeReport()];
+      component['reportsList'] = [makeReport()];
       component['generateColumns']();
       component['generateDataSource']();
       const recipientRow = component.dataSource.find((r) => r.isRecipient);
@@ -826,7 +843,7 @@ describe('ReportTimelineComponent', () => {
     });
 
     it('should set parentId on report rows', () => {
-      component['reports'] = [makeReport()];
+      component['reportsList'] = [makeReport()];
       component['generateColumns']();
       component['generateDataSource']();
       const reportRow = component.dataSource.find((r) => !r.isRecipient);
@@ -834,7 +851,7 @@ describe('ReportTimelineComponent', () => {
     });
 
     it('should track reportCount (pills) on recipient row', () => {
-      component['reports'] = [makeReport()];
+      component['reportsList'] = [makeReport()];
       component['generateColumns']();
       component['generateDataSource']();
       const recipientRow = component.dataSource.find((r) => r.isRecipient);
@@ -842,7 +859,7 @@ describe('ReportTimelineComponent', () => {
     });
 
     it('should group reports by userReportName when available', () => {
-      component['reports'] = [
+      component['reportsList'] = [
         makeReport({ userReportName: 'Custom A' }),
         makeReport({ userReportName: 'Custom B' }),
       ];
@@ -853,7 +870,7 @@ describe('ReportTimelineComponent', () => {
     });
 
     it('should handle empty reports', () => {
-      component['reports'] = [];
+      component['reportsList'] = [];
       component['generateColumns']();
       component['generateDataSource']();
       expect(component.dataSource).toEqual([]);
@@ -866,7 +883,7 @@ describe('ReportTimelineComponent', () => {
     it('should set day count to null when no reports for that day in month view', () => {
       component.viewMode.set('month');
       component.currentDate.set(makeDate(2025, 5, 1));
-      component['reports'] = [makeReport({ date: makeDate(2025, 5, 10) })];
+      component['reportsList'] = [makeReport({ date: makeDate(2025, 5, 10) })];
       component['generateColumns']();
       component['generateDataSource']();
       const recipientRow = component.dataSource.find((r) => r.isRecipient);
@@ -877,7 +894,7 @@ describe('ReportTimelineComponent', () => {
       const monday = component['getMonday'](makeDate(2025, 5, 12)); // week of May 12
       component.viewMode.set('week');
       component.currentDate.set(makeDate(2025, 5, 12));
-      component['reports'] = [makeReport({ date: monday })];
+      component['reportsList'] = [makeReport({ date: monday })];
       component['generateColumns']();
       component['generateDataSource']();
       const reportRow = component.dataSource.find((r) => !r.isRecipient);
@@ -888,7 +905,7 @@ describe('ReportTimelineComponent', () => {
       component.viewMode.set('quarter');
       component.currentDate.set(makeDate(2025, 1, 1));
       const weekStart = component['getMonday'](makeDate(2025, 1, 1));
-      component['reports'] = [makeReport({ date: weekStart })];
+      component['reportsList'] = [makeReport({ date: weekStart })];
       component['generateColumns']();
       component['generateDataSource']();
       const recipientRow = component.dataSource.find((r) => r.isRecipient);

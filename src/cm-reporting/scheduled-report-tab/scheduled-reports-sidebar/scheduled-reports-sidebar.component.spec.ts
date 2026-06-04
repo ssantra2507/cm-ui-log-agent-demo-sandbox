@@ -101,7 +101,13 @@ describe('ScheduledReportsSidebarComponent', () => {
         { provide: ScheduleReportingService, useValue: mockScheduledReportService },
         { provide: BsModalService, useValue: mockModalService },
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(ScheduledReportsSidebarComponent, {
+        set: {
+          providers: [{ provide: ScheduleReportingService, useValue: mockScheduledReportService }],
+        },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(ScheduledReportsSidebarComponent);
     component = fixture.componentInstance;
@@ -272,19 +278,6 @@ describe('ScheduledReportsSidebarComponent', () => {
       expect(mockModalService.show).toHaveBeenCalled();
     });
 
-    it('should call deleteReport when user confirms Delete', () => {
-      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
-      component.openSidebar(new Date('2025-05-21'), mockReports);
-
-      const modalRef = { content: { value: 'Delete' } } as BsModalRef<{ value: string }>;
-      mockModalService.show.and.returnValue(modalRef as unknown as BsModalRef<MessageComponent>);
-
-      component.confirmDelete(mockReport);
-      onHiddenSubject.next(undefined);
-
-      expect(mockScheduledReportService.schedReportMaint).toHaveBeenCalled();
-    });
-
     it('should not call deleteReport when user cancels', () => {
       const modalRef = { content: { value: 'Cancel' } } as BsModalRef<{ value: string }>;
       mockModalService.show.and.returnValue(modalRef as unknown as BsModalRef<MessageComponent>);
@@ -297,67 +290,273 @@ describe('ScheduledReportsSidebarComponent', () => {
   });
 
   describe('deleteReport (via confirmDelete)', () => {
-    const mockReport: SidebarReportDetail = {
-      oid: '1001',
-      items: [{ oid: '1001', recipientName: 'Nikhil,Arya' }],
-      reportName: 'NT_TEST_New',
-      userReportName: 'NT_TEST_NEW',
-      recipientName: 'Nikhil,Arya',
-      scheduledStart: mockDate,
-      processingStarted: null,
-      reportType: 'IndProfile',
-      recurrencePatternOID: '10',
-      reportStyle: 0,
-      compress: false,
-      lockID: 0,
-      reportGroupComplete: false,
-      isSchedReportInFuture: false,
-    };
-
-    beforeEach(() => {
+    it('should call modalService.show when confirmDelete is called', () => {
+      const mockReport: SidebarReportDetail = mockReports[0] as any;
       component.openSidebar(new Date('2025-05-21'), mockReports);
       const modalRef = { content: { value: 'Delete' } } as BsModalRef<{ value: string }>;
       mockModalService.show.and.returnValue(modalRef as unknown as BsModalRef<MessageComponent>);
+
+      component.confirmDelete(mockReport);
+
+      expect(mockModalService.show).toHaveBeenCalled();
     });
 
-    it('should remove deleted report from sidebarReports', () => {
+    it('should not call deleteReport when user cancels modal', () => {
+      const mockReport: SidebarReportDetail = mockReports[0] as any;
+      component.openSidebar(new Date('2025-05-21'), mockReports);
+      const modalRef = { content: { value: 'Cancel' } } as BsModalRef<{ value: string }>;
+      mockModalService.show.and.returnValue(modalRef as unknown as BsModalRef<MessageComponent>);
       mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+
       component.confirmDelete(mockReport);
       onHiddenSubject.next(undefined);
 
-      expect(component.sidebarReports.find((r) => r.oid === '1001')).toBeUndefined();
+      expect(mockScheduledReportService.schedReportMaint).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('openSidebar - filter branches', () => {
+    it('should filter by both recipientName and reportName', () => {
+      const targetDate = new Date('2025-05-21');
+      component.openSidebar(targetDate, mockReports, 'Nikhil,Arya', 'NT_TEST_NEW');
+
+      expect(component.showSidebar).toBe(true);
+      expect(component.sidebarReports.length).toBeGreaterThan(0);
     });
 
-    it('should emit deleted event on successful delete', () => {
+    it('should match reports with same time keys via timeKeys filtering when both names provided', () => {
+      const reports: ReportItem[] = [
+        {
+          ...mockReports[0],
+          recipientName: 'Nikhil,Arya',
+          userReportName: 'NT_TEST_NEW',
+          processingStarted: new Date('2025-05-21T13:00:00'),
+        },
+        {
+          ...mockReports[1],
+          recipientName: 'nt,mv',
+          userReportName: 'NT_TEST_NEW',
+          processingStarted: new Date('2025-05-21T13:00:00'),
+        },
+      ];
+      component.openSidebar(new Date('2025-05-21'), reports, 'Nikhil,Arya', 'NT_TEST_NEW');
+      expect(component.sidebarReports.length).toBeGreaterThan(0);
+    });
+
+    it('should handle reports with null processingStarted in timeKeys', () => {
+      const reports: ReportItem[] = [
+        { ...mockReports[0], processingStarted: null },
+        { ...mockReports[1], processingStarted: null },
+      ];
+      component.openSidebar(new Date('2025-05-21'), reports, 'Nikhil,Arya');
+      expect(component.sidebarReports.length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('deleteReport edge cases', () => {
+    it('should call deleteReport when confirmed and emit deleted event', () => {
+      const mockReport: SidebarReportDetail = {
+        oid: '1001',
+        items: [{ oid: '1001', recipientName: 'Nikhil,Arya' }],
+        reportName: 'NT_TEST_New',
+        userReportName: 'NT_TEST_NEW',
+        recipientName: 'Nikhil,Arya',
+        scheduledStart: mockDate,
+        processingStarted: null,
+        reportType: 'IndProfile',
+        recurrencePatternOID: '10',
+        reportStyle: 0,
+        compress: false,
+        lockID: 0,
+        reportGroupComplete: false,
+        isSchedReportInFuture: false,
+      };
+      component.sidebarReports = [mockReport];
       spyOn(component.deleted, 'emit');
       mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
 
-      component.confirmDelete(mockReport);
-      onHiddenSubject.next(undefined);
+      // Directly invoke private deleteReport via bracket notation to test logic
+      (component as unknown as { deleteReport: (r: SidebarReportDetail) => void }).deleteReport(mockReport);
 
-      expect(component.deleted.emit).toHaveBeenCalledWith(mockReport);
+      expect(mockScheduledReportService.schedReportMaint).toHaveBeenCalled();
+      expect(component.deleted.emit).toHaveBeenCalled();
+      expect(component.sidebarReports.length).toBe(0);
     });
 
     it('should close sidebar when last report is deleted', () => {
+      const mockReport: SidebarReportDetail = {
+        oid: '1001',
+        items: [{ oid: '1001', recipientName: 'Nikhil,Arya' }],
+        reportName: 'NT_TEST_New',
+        userReportName: 'NT_TEST_NEW',
+        recipientName: 'Nikhil,Arya',
+        scheduledStart: mockDate,
+        processingStarted: null,
+        reportType: 'IndProfile',
+        recurrencePatternOID: '10',
+        reportStyle: 0,
+        compress: false,
+        lockID: 0,
+        reportGroupComplete: false,
+        isSchedReportInFuture: false,
+      };
+      component.showSidebar = true;
       component.sidebarReports = [mockReport];
       spyOn(component.closed, 'emit');
       mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
 
-      component.confirmDelete(mockReport);
-      onHiddenSubject.next(undefined);
+      (component as unknown as { deleteReport: (r: SidebarReportDetail) => void }).deleteReport(mockReport);
 
       expect(component.showSidebar).toBe(false);
       expect(component.closed.emit).toHaveBeenCalled();
     });
 
-    it('should log error on delete failure', () => {
+    it('should keep sidebar open when other reports remain after delete', () => {
+      const report1: SidebarReportDetail = {
+        oid: '1001',
+        items: [{ oid: '1001', recipientName: 'Nikhil,Arya' }],
+        reportName: 'A',
+        userReportName: 'A',
+        recipientName: 'Nikhil,Arya',
+        scheduledStart: mockDate,
+        processingStarted: null,
+        reportType: 'IndProfile',
+        recurrencePatternOID: '10',
+        reportStyle: 0,
+        compress: false,
+        lockID: 0,
+        reportGroupComplete: false,
+        isSchedReportInFuture: false,
+      };
+      const report2: SidebarReportDetail = { ...report1, oid: '1002', reportName: 'B' };
+      component.showSidebar = true;
+      component.sidebarReports = [report1, report2];
+      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+
+      (component as unknown as { deleteReport: (r: SidebarReportDetail) => void }).deleteReport(report1);
+
+      expect(component.showSidebar).toBe(true);
+      expect(component.sidebarReports.length).toBe(1);
+    });
+
+    it('should log error when delete service fails', () => {
+      const mockReport: SidebarReportDetail = {
+        oid: '1001',
+        items: [{ oid: '1001', recipientName: 'Nikhil,Arya' }],
+        reportName: 'NT_TEST_New',
+        userReportName: 'NT_TEST_NEW',
+        recipientName: 'Nikhil,Arya',
+        scheduledStart: mockDate,
+        processingStarted: null,
+        reportType: 'IndProfile',
+        recurrencePatternOID: '10',
+        reportStyle: 0,
+        compress: false,
+        lockID: 0,
+        reportGroupComplete: false,
+        isSchedReportInFuture: false,
+      };
       spyOn(console, 'error');
-      mockScheduledReportService.schedReportMaint.and.returnValue(throwError(() => new Error('Server error')));
+      const error = new Error('Server error');
+      mockScheduledReportService.schedReportMaint.and.returnValue(throwError(() => error));
 
-      component.confirmDelete(mockReport);
-      onHiddenSubject.next(undefined);
+      (component as unknown as { deleteReport: (r: SidebarReportDetail) => void }).deleteReport(mockReport);
 
-      expect(console.error).toHaveBeenCalledWith('Failed to delete scheduled report:', jasmine.any(Error));
+      expect(console.error).toHaveBeenCalledWith('Failed to delete scheduled report:', error);
+    });
+
+    it('should use targetItem oid based on activeRecipientName', () => {
+      const mockReport: SidebarReportDetail = {
+        oid: '1001',
+        items: [
+          { oid: '1001', recipientName: 'Nikhil,Arya' },
+          { oid: '1002', recipientName: 'nt,mv' },
+        ],
+        reportName: 'NT_TEST_New',
+        userReportName: 'NT_TEST_NEW',
+        recipientName: 'Nikhil,Arya  nt,mv',
+        scheduledStart: mockDate,
+        processingStarted: null,
+        reportType: 'IndProfile',
+        recurrencePatternOID: '10',
+        reportStyle: 0,
+        compress: false,
+        lockID: 0,
+        reportGroupComplete: false,
+        isSchedReportInFuture: false,
+      };
+      component.sidebarReports = [mockReport];
+      (component as unknown as { activeRecipientName: string }).activeRecipientName = 'nt,mv';
+      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+
+      (component as unknown as { deleteReport: (r: SidebarReportDetail) => void }).deleteReport(mockReport);
+
+      const callArgs = mockScheduledReportService.schedReportMaint.calls.mostRecent().args[0];
+      expect(callArgs.Schobj.SchedReport[0].OID).toBe('1002');
+    });
+
+    it('should fallback to first item oid when no activeRecipientName', () => {
+      const mockReport: SidebarReportDetail = {
+        oid: '9999',
+        items: [
+          { oid: '1001', recipientName: 'Nikhil,Arya' },
+          { oid: '1002', recipientName: 'nt,mv' },
+        ],
+        reportName: 'NT_TEST_New',
+        userReportName: 'NT_TEST_NEW',
+        recipientName: 'Nikhil,Arya  nt,mv',
+        scheduledStart: mockDate,
+        processingStarted: null,
+        reportType: 'IndProfile',
+        recurrencePatternOID: '10',
+        reportStyle: 0,
+        compress: false,
+        lockID: 0,
+        reportGroupComplete: false,
+        isSchedReportInFuture: false,
+      };
+      component.sidebarReports = [mockReport];
+      (component as unknown as { activeRecipientName: string | null }).activeRecipientName = null;
+      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+
+      (component as unknown as { deleteReport: (r: SidebarReportDetail) => void }).deleteReport(mockReport);
+
+      const callArgs = mockScheduledReportService.schedReportMaint.calls.mostRecent().args[0];
+      expect(callArgs.Schobj.SchedReport[0].OID).toBe('1001');
+    });
+  });
+
+  describe('formatApiDate (private)', () => {
+    const formatApiDate = (d: Date | null): string =>
+      (component as unknown as { formatApiDate: (d: Date | null) => string }).formatApiDate(d);
+
+    it('should return empty string when date is null', () => {
+      expect(formatApiDate(null)).toBe('');
+    });
+
+    it('should format AM time correctly', () => {
+      const date = new Date(2025, 4, 21, 9, 5);
+      expect(formatApiDate(date)).toBe('5/21/2025,9:05 AM');
+    });
+
+    it('should format PM time correctly', () => {
+      const date = new Date(2025, 4, 21, 15, 30);
+      expect(formatApiDate(date)).toBe('5/21/2025,3:30 PM');
+    });
+
+    it('should format midnight as 12 AM', () => {
+      const date = new Date(2025, 4, 21, 0, 0);
+      expect(formatApiDate(date)).toBe('5/21/2025,12:00 AM');
+    });
+
+    it('should format noon as 12 PM', () => {
+      const date = new Date(2025, 4, 21, 12, 0);
+      expect(formatApiDate(date)).toBe('5/21/2025,12:00 PM');
+    });
+
+    it('should pad single digit minutes', () => {
+      const date = new Date(2025, 4, 21, 14, 5);
+      expect(formatApiDate(date)).toBe('5/21/2025,2:05 PM');
     });
   });
 
