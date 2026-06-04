@@ -1,9 +1,9 @@
-import { Component, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA, signal, computed, OnInit, OnDestroy, ElementRef, ViewChild, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA, signal, computed, OnDestroy, ElementRef, ViewChild, inject, input, output, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { DxSchedulerModule, DxTemplateModule } from 'devextreme-angular';
+import { DxSchedulerModule, DxSchedulerComponent, DxTemplateModule } from 'devextreme-angular';
 import { AppointmentClickEvent, CellClickEvent, ContentReadyEvent } from 'devextreme/ui/scheduler';
-import { ReportItem } from 'src/cm-model/report-timeline';
-import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
+import { animationFrameScheduler } from 'rxjs';
+import { ReportItem, SidebarReportDetail, DateRange } from 'src/cm-model/report-timeline';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 
 export interface CalendarAppointment {
@@ -24,11 +24,15 @@ export interface CalendarAppointment {
   styleUrls: ['./report-calendar.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ReportCalendarComponent implements OnInit, OnDestroy {
+export class ReportCalendarComponent implements OnDestroy {
   @ViewChild('sidebarRef') sidebar!: ScheduledReportsSidebarComponent;
+  @ViewChild(DxSchedulerComponent) scheduler!: DxSchedulerComponent;
+
+  readonly reportData = input<ReportItem[]>([]);
+  readonly dateRange = input<DateRange | null>(null);
+  readonly reportDeleted = output<SidebarReportDetail>();
 
   private el = inject(ElementRef);
-  private scheduledReportService = inject(ScheduledReportService);
 
   currentDate = signal(new Date());
   today = new Date();
@@ -40,6 +44,13 @@ export class ReportCalendarComponent implements OnInit, OnDestroy {
   reports = signal<ReportItem[]>([]);
   appointments = signal<CalendarAppointment[]>([]);
 
+  private reportDataEffect = effect(() => {
+    const data = this.reportData();
+    this.reports.set(data);
+    this.appointments.set(this.transformReports(data));
+    animationFrameScheduler.schedule(() => this.scheduler?.instance?.repaint());
+  });
+
   get isSidebarVisible(): boolean {
     return this.sidebar?.showSidebar ?? false;
   }
@@ -49,12 +60,23 @@ export class ReportCalendarComponent implements OnInit, OnDestroy {
     return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   });
 
-  isPrevDisabled = signal(false);
-  isNextDisabled = signal(true);
+  isPrevDisabled = computed(() => {
+    const range = this.dateRange();
+    if (!range) return true;
+    const current = this.currentDate();
+    const rangeStartMonth = new Date(range.start.getFullYear(), range.start.getMonth(), 1);
+    const currentMonth = new Date(current.getFullYear(), current.getMonth(), 1);
+    return currentMonth <= rangeStartMonth;
+  });
 
-  ngOnInit(): void {
-    this.loadScheduledReports();
-  }
+  isNextDisabled = computed(() => {
+    const range = this.dateRange();
+    if (!range) return true;
+    const current = this.currentDate();
+    const rangeEndMonth = new Date(range.end.getFullYear(), range.end.getMonth(), 1);
+    const currentMonth = new Date(current.getFullYear(), current.getMonth(), 1);
+    return currentMonth >= rangeEndMonth;
+  });
 
   ngOnDestroy(): void {
     this.sidebar?.closeSidebar();
@@ -109,48 +131,11 @@ export class ReportCalendarComponent implements OnInit, OnDestroy {
     this.calendarMinWidth = null;
   }
 
-  onReportDeleted(): void {
-    this.loadScheduledReports();
-  }
-
-  private loadScheduledReports(): void {
-    this.scheduledReportService.getScheduledReports().subscribe({
-      next: (reports) => {
-        const recipientIdMap = new Map<string, number>();
-        let nextId = 1;
-
-        const sorted = [...reports].sort((a, b) => a.recipientName.localeCompare(b.recipientName));
-        const mapped = sorted.map((r) => {
-          const recipientKey = r.recipientOID;
-          if (!recipientIdMap.has(recipientKey)) {
-            recipientIdMap.set(recipientKey, nextId++);
-          }
-          return {
-            oid: r.oid,
-            recipientId: recipientIdMap.get(recipientKey) || 0,
-            recipientName: r.recipientName,
-            reportName: r.reportName,
-            userReportName: r.userReportName,
-            date: r.scheduledStart,
-            scheduledStart: r.scheduledStart,
-            processingStarted: r.processingStarted,
-            reportType: r.reportType,
-            recurrencePatternOID: r.recurrencePatternOID,
-            reportStyle: r.reportStyle,
-            compress: r.compress,
-            lockID: r.lockID,
-            reportGroupComplete: r.reportGroupComplete,
-            isSchedReportInFuture: r.isSchedReportInFuture,
-          };
-        });
-
-        this.reports.set(mapped);
-        this.appointments.set(this.transformReports(mapped));
-      },
-      error: (err) => {
-        console.error('Failed to load scheduled reports:', err);
-      },
-    });
+  onReportDeleted(report: SidebarReportDetail): void {
+    this.reports.update(current => current.filter(r => r.oid !== report.oid));
+    this.appointments.set(this.transformReports(this.reports()));
+    animationFrameScheduler.schedule(() => this.scheduler?.instance?.repaint());
+    this.reportDeleted.emit(report);
   }
 
   private transformReports(reports: ReportItem[]): CalendarAppointment[] {
