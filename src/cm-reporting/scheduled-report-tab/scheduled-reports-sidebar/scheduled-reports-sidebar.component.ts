@@ -98,7 +98,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   }
 
   confirmDelete(report: SidebarReportDetail): void {
-    const reportName = report.userReportName || report.reportName;
+    const reportName = report?.reportName || report?.userReportName;
     const reportDate = report.scheduledStart
       ? new Date(report.scheduledStart).toLocaleString('en-US', {
           month: '2-digit',
