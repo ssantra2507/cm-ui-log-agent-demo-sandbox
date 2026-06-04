@@ -427,6 +427,17 @@ export class MenuService {
    * @param cmFunction is the Care Management Functions object to use.
    */
   public openDefaultRouteFunction(cmFunction: CMFunction): void {
+    let functionCode = cmFunction?.FunctionCode;
+    if (functionCode && cmFunction.AlternateFunctionCodes?.length > 0) {
+      if (!this.authenticationService.hasFunctionOrWorklistFunctionSecurity(functionCode, true, false, false, false)) {
+        const altCode = cmFunction.AlternateFunctionCodes.find((code) =>
+          this.authenticationService.hasFunctionOrWorklistFunctionSecurity(code, true, false, false, false)
+        );
+        if (altCode) {
+          functionCode = altCode;
+        }
+      }
+    }
     const nv = new Navigation(
       this.toastr,
       this.toastService,
@@ -437,6 +448,6 @@ export class MenuService {
       this.lockingService,
       this.encounterService
     );
-    nv.navigate(cmFunction?.FunctionCode, 0, 0, 0, '', null, null, null, 0);
+    nv.navigate(functionCode, 0, 0, 0, '', null, null, null, 0);
   }
 }

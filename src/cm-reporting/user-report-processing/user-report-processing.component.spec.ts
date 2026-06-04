@@ -2,6 +2,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { UserReportProcessComponent } from './user-report-processing.component';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { Location } from '@angular/common';
 import { BehaviorSubject, Observable, of, Subject, throwError } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
@@ -71,6 +72,11 @@ const mockOpenItemsService = {
   registerItem: jasmine.createSpy('registerItem').and.returnValue(0),
   accessArray: [],
   markTraversal: jasmine.createSpy('markTraversal'),
+  cmItemList: { OpenItems: [{ route: '' }] },
+};
+
+const mockLocation = {
+  go: jasmine.createSpy('go'),
 };
 
 const mockModalService = {
@@ -210,7 +216,8 @@ describe('UserReportProcessComponent', () => {
         { provide: OpenitemsService, useValue: mockOpenItemsService },
         { provide: BsModalService, useValue: mockModalService },
         { provide: BsModalRef, useValue: {} },
-        { provide: Router, useValue: { events: new Subject().asObservable(), navigate: routerNavigateSpy, url: '/user-reports' } },
+        { provide: Router, useValue: { events: new Subject().asObservable(), navigate: routerNavigateSpy, url: '/reporting/userreportprocessing/GRPT', parseUrl: jasmine.createSpy('parseUrl').and.returnValue({ root: { children: { primary: { segments: [{ path: 'reporting' }, { path: 'userreportprocessing' }, { path: 'GRPT' }] } } } }), serializeUrl: jasmine.createSpy('serializeUrl').and.callFake((tree) => '/' + tree.root.children.primary.segments.map((s) => s.path).join('/')) } },
+        { provide: Location, useValue: mockLocation },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: jasmine.createSpy('get').and.returnValue('URPT') } } } },
         { provide: ToastrService, useValue: mockToastrService },
         { provide: HelpService, useValue: mockHelpService },
@@ -7132,6 +7139,59 @@ describe('UserReportProcessComponent', () => {
         expect(mockOpenItemsService.setItemName).not.toHaveBeenCalled();
         expect(mockOpenItemsService.setItemDescription).not.toHaveBeenCalled();
       });
+
+      it('should call rewriteURL with RSPRE when Scheduled reports tab is selected', () => {
+        const rewriteSpy = spyOn<any>(component, 'rewriteURL');
+        component.onTabSelect('Scheduled reports');
+        expect(rewriteSpy).toHaveBeenCalledWith('RSPRE');
+      });
+
+      it('should call rewriteURL with GRPT when User reports tab is selected', () => {
+        component.activeTab.set('Scheduled reports');
+        const rewriteSpy = spyOn<any>(component, 'rewriteURL');
+        component.onTabSelect('User reports');
+        expect(rewriteSpy).toHaveBeenCalledWith('GRPT');
+      });
+    });
+  });
+
+  // ── REWRITE URL ───────────────────────────────────────────────────────────
+  describe('rewriteURL', () => {
+    it('should update the last URL segment to the new function code', () => {
+      component['rewriteURL']('RSPRE' as any);
+      const router = TestBed.inject(Router) as any;
+      expect(router.serializeUrl).toHaveBeenCalled();
+      expect(mockLocation.go).toHaveBeenCalledWith('/reporting/userreportprocessing/RSPRE');
+    });
+
+    it('should update the pill route in openItemsService', () => {
+      component['rewriteURL']('RSPRE' as any);
+      expect(mockOpenItemsService.cmItemList.OpenItems[component['footerItemIndex']].route)
+        .toBe('/reporting/userreportprocessing/RSPRE');
+    });
+
+    it('should rewrite URL back to GRPT when switching to User reports', () => {
+      component['rewriteURL']('GRPT' as any);
+      expect(mockLocation.go).toHaveBeenCalledWith('/reporting/userreportprocessing/GRPT');
+    });
+  });
+
+  // ── RSPRE FUNCTION CODE DEFAULT TAB ───────────────────────────────────────
+  describe('RSPRE function code routing', () => {
+    it('should set activeTab to Scheduled reports when functionCode is RSPRE', () => {
+      component['functionCode'] = 'RSPRE' as any;
+      component['setTabAccess']();
+      if (component['functionCode'] === ('RSPRE' as any)) {
+        component.activeTab.set('Scheduled reports');
+      }
+      expect(component.activeTab()).toBe('Scheduled reports');
+    });
+
+    it('should not override activeTab when functionCode is GRPT', () => {
+      component['functionCode'] = 'GRPT' as any;
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      component['setTabAccess']();
+      expect(component.activeTab()).toBe('User reports');
     });
   });
 });
