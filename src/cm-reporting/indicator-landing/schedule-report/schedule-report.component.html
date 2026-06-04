@@ -3,7 +3,13 @@
   @if (currentView() === 'general') {
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
-      <h3 class="sidebar-title mb-0">Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}</h3>
+      <h3 class="sidebar-title mb-0">
+        @if (scheduleType() === 'user-report') {
+          Schedule report
+        } @else {
+          Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
+        }
+      </h3>
       <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
     </div>
     <sympl-separator type="horizontal"></sympl-separator>
@@ -83,11 +89,65 @@
   </div>
   }
 
+  <!-- View: Selection Criteria (user-report only) -->
+  @if (currentView() === 'criteria') {
+  <div class="sidebar-header">
+    <div class="d-flex align-items-center justify-content-between">
+      <h3 class="sidebar-title mb-0">Schedule report</h3>
+      <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
+    </div>
+    <sympl-separator type="horizontal"></sympl-separator>
+  </div>
+
+  <div class="sidebar-content">
+    <div class="sidebar-body">
+      <p class="report-name-title">{{ reportName() }}</p>
+      @if (
+        reportParameters().length
+        || (reportType() === 'ReporTrack Document' && functionList().length > 0)
+        || (reportType() === 'ReporTrack Group' && groupItemDefinitions().length > 0)
+      ) {
+        <cm-report-selection-criteria
+          [parameters]="reportParameters()"
+          [reportType]="reportType()"
+          [functionList]="functionList()"
+          [hasDocumentSelectionCriteria]="hasDocumentSelectionCriteria()"
+          [groupItemDefinitions]="groupItemDefinitions()"
+          [initialSnapshot]="selectionSnapshot()"
+        ></cm-report-selection-criteria>
+      } @else {
+        <p class="help-description mb-0">This report has no selection criteria.</p>
+      }
+    </div>
+
+    <div class="sidebar-footer">
+      <sympl-separator type="horizontal"></sympl-separator>
+      <div class="footer-actions">
+        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
+        <sympl-primary-button
+          type="button"
+          text="Schedule Settings"
+          icon="si-chevron-right"
+          icon-position="right"
+          size="sm"
+          (click)="onCriteriaContinue()"
+        ></sympl-primary-button>
+      </div>
+    </div>
+  </div>
+  }
+
   <!-- View 2: Schedule Settings -->
   @if (currentView() === 'settings') {
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
-      <h3 class="sidebar-title mb-0">Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}</h3>
+      <h3 class="sidebar-title mb-0">
+        @if (scheduleType() === 'user-report') {
+          Schedule report
+        } @else {
+          Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
+        }
+      </h3>
       <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
     </div>
     <sympl-separator type="horizontal"></sympl-separator>
@@ -163,7 +223,7 @@
           ></sympl-secondary-button>
           <sympl-primary-button
             type="button"
-            [text]="scheduleType() === 'profile' ? 'Schedule profile' : 'Schedule graph'"
+            [text]="scheduleButtonText()"
             size="sm"
             (click)="onScheduleGraph()"
           ></sympl-primary-button>

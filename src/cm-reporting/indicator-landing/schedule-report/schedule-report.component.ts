@@ -1,11 +1,18 @@
-import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject, input, output, signal } from '@angular/core';
+import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { catchError, of } from 'rxjs';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { RecipientMultiselectComponent, Recipient } from 'src/cm-core/controls/recipient-multiselect/recipient-multiselect.component';
+import {
+  GroupItemDefinition,
+  ReportSelectionCriteriaComponent,
+  SelectionCriteriaSnapshot,
+} from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -27,19 +34,52 @@ const parseMonthYear = (value: string): { month: number; year: number } | null =
   selector: 'schedule-report',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [ReactiveFormsModule, CmCoreModule, RecipientMultiselectComponent],
+  imports: [ReactiveFormsModule, CmCoreModule, RecipientMultiselectComponent, ReportSelectionCriteriaComponent],
   templateUrl: './schedule-report.component.html',
   styleUrls: ['./schedule-report.component.scss'],
 })
 export class ScheduleReportComponent {
   private scheduleReportingService = inject(ScheduleReportingService);
 
-  public scheduleType = input<'graph' | 'profile'>('graph');
+  public scheduleType = input<'graph' | 'profile' | 'user-report'>('graph');
   public startMonth = input<string>('');
   public endMonth = input<string>('');
+  public reportDefinition = input<ReporTrackReport | null>(null);
+  public initialReportName = input<string>('');
+  public reportType = input<string>('');
+  public functionList = input<ISymplDropdownOption[]>([]);
+  public hasDocumentSelectionCriteria = input<boolean>(false);
+  public groupItemDefinitions = input<GroupItemDefinition[]>([]);
+  public selectionSnapshot = input<SelectionCriteriaSnapshot | null>(null);
   public closeSidebarEvent = output<void>();
 
-  public currentView = signal<'general' | 'settings'>('general');
+  public selectionCriteriaRef = viewChild(ReportSelectionCriteriaComponent);
+
+  public reportParameters = computed(() => this.reportDefinition()?.Parameters ?? []);
+  public isUserReport = computed(() => this.scheduleType() === 'user-report');
+  public scheduleButtonText = computed(() => {
+    switch (this.scheduleType()) {
+      case 'profile': return 'Schedule profile';
+      case 'user-report': return 'Schedule report';
+      default: return 'Schedule graph';
+    }
+  });
+
+  public currentView = signal<'general' | 'criteria' | 'settings'>('general');
+
+  constructor() {
+    effect(() => {
+      if (this.isUserReport()) {
+        const name = this.initialReportName();
+        if (name && this.reportNameCtrl.value !== name) {
+          this.reportNameCtrl.setValue(name);
+        }
+        if (this.currentView() === 'general') {
+          this.currentView.set('criteria');
+        }
+      }
+    });
+  }
 
   public reportNameCtrl = new FormControl<string>('', { nonNullable: true });
   public reportName = toSignal(this.reportNameCtrl.valueChanges, { initialValue: '' });
@@ -131,8 +171,12 @@ export class ScheduleReportComponent {
     this.currentView.set('settings');
   }
 
+  public onCriteriaContinue(): void {
+    this.currentView.set('settings');
+  }
+
   public onBack(): void {
-    this.currentView.set('general');
+    this.currentView.set(this.isUserReport() ? 'criteria' : 'general');
   }
 
   public onScheduleGraph(): void {

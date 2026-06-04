@@ -60,6 +60,10 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { extReporTrackDocument } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
 import { ScheduledReportTabComponent } from 'src/cm-reporting/scheduled-report-tab/scheduled-report-tab.component';
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
+import {
+  GroupItemDefinition,
+  SelectionCriteriaSnapshot,
+} from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
 import { CommonModule } from '@angular/common';
 
 enum ReportType {
@@ -260,8 +264,8 @@ export class UserReportProcessComponent
   // Report definition
   private currentParameters: ReporTrackReportParameter[] = [];
   private predefinedSelectionCriteria: ReporTrackReportParameter[] = [];
-  private currentReportDefinition: ReporTrackReport | null = null;
-  private currentReportTypeInfo: UserReportDefn | null = null;
+  public currentReportDefinition: ReporTrackReport | null = null;
+  public currentReportTypeInfo: UserReportDefn | null = null;
   private currentDocumentFunctions: ReporTrackDocumentFunction[] = [];
 
   private cmFunctions = new CareManagementFunctions();
@@ -280,6 +284,8 @@ export class UserReportProcessComponent
 
   // Schedule sidebar
   public showScheduleSidebar = signal<boolean>(false);
+  public scheduleSnapshot = signal<SelectionCriteriaSnapshot | null>(null);
+  public scheduleGroupDefinitions = signal<GroupItemDefinition[]>([]);
 
   constructor() {
     super(
@@ -626,6 +632,11 @@ export class UserReportProcessComponent
       .pipe(
         filter(() => !this.restoringPillState),
         tap((reportKey) => {
+          // Switching reports invalidates the captured selection-criteria snapshot the
+          // sidebar is bound to. Close it so it reopens with the new report's snapshot.
+          if (this.showScheduleSidebar()) {
+            this.closeScheduleSidebar();
+          }
           if (!reportKey) {
             this.clearSelectionCriteria();
             criteria.reportType.setValue('');
@@ -874,6 +885,9 @@ export class UserReportProcessComponent
       if (this.lookupFieldActive) {
         return;
       }
+      if (this.showScheduleSidebar()) {
+        return;
+      }
       const entry: EpisodeEntry = {
         patientName: details.Name,
         patientOID: details.OID,
@@ -980,11 +994,58 @@ export class UserReportProcessComponent
   }
 
   public openScheduleSidebar(): void {
-    this.showScheduleSidebar.update((open) => !open);
+    const willOpen = !this.showScheduleSidebar();
+    if (willOpen) {
+      this.scheduleGroupDefinitions.set(this.captureGroupDefinitions());
+      this.scheduleSnapshot.set(this.captureSelectionSnapshot());
+    } else {
+      this.scheduleSnapshot.set(null);
+      this.scheduleGroupDefinitions.set([]);
+    }
+    this.showScheduleSidebar.set(willOpen);
   }
 
   public closeScheduleSidebar(): void {
     this.showScheduleSidebar.set(false);
+    this.scheduleSnapshot.set(null);
+    this.scheduleGroupDefinitions.set([]);
+  }
+
+  private captureGroupDefinitions(): GroupItemDefinition[] {
+    return this.groupItems().map((g) => ({
+      reportOID: g.item.ReportOID,
+      reportName: g.item.ReportName,
+      functionCode: this.groupFunctionCode() || g.item.FunctionCode?.toString() || '',
+      parameters: g.report?.Parameters ? [...g.report.Parameters] : [],
+    }));
+  }
+
+  private captureSelectionSnapshot(): SelectionCriteriaSnapshot {
+    return {
+      documentFunction: this.userReportForm.controls.ReportCreteria.controls.documentFunction.value,
+      recordSelection: this.userReportForm.controls.ReportCreteria.controls.recordSelection.value,
+      selectedEpisodes: this.selectedEpisodes().map((e) => ({ ...e })),
+      selectionCriteriaModel: { ...this.selectionCriteriaModel },
+      multiTextEntries: Object.fromEntries(
+        Object.entries(this.multiTextEntries).map(([k, v]) => [k, [...v]])
+      ),
+      multiDictEntries: Object.fromEntries(
+        Object.entries(this.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))])
+      ),
+      groupRecordSelection: this.groupRecordSelection(),
+      groupSelectedEpisodes: this.groupSelectedEpisodes().map((e) => ({ ...e })),
+      groupFunctionCode: this.groupFunctionCode(),
+      groupItems: this.groupItems().map((g) => ({
+        reportOID: g.item.ReportOID,
+        selectionCriteriaModel: { ...g.selectionCriteriaModel },
+        multiTextEntries: Object.fromEntries(
+          Object.entries(g.multiTextEntries).map(([k, v]) => [k, [...v]])
+        ),
+        multiDictEntries: Object.fromEntries(
+          Object.entries(g.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))])
+        ),
+      })),
+    };
   }
 
   public compileReport(): void {

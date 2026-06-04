@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, of, forkJoin } from 'rxjs';
-import { map, catchError } from 'rxjs/operators';
+import { map, catchError, shareReplay } from 'rxjs/operators';
 import { ReporTrackReportParameter, ReporTrackService } from 'projects/cm-midas-api';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -15,11 +15,40 @@ export class ParameterProcessorService {
     Object.keys(DictionaryEnum).map(key => [DictionaryEnum[key], key])
   );
 
+  private readonly processedCache = new Map<string, Observable<ExtendedFormlyFieldConfig[]>>();
+
   /**
    * Convert ReporTrackReportParameter[] to FormlyFieldConfig[].
    * For dictionary fields, calls the API to resolve the dictionary name.
+   *
+   * Results are cached per parameter shape: repeat callers (e.g. main screen + schedule
+   * sidebar for the same report) share a single network round-trip. Each subscriber
+   * receives a shallow clone with `hooks` stripped so consumers can safely attach their
+   * own valueChanges hooks without colliding.
    */
   processParameters(parameters: ReporTrackReportParameter[]): Observable<ExtendedFormlyFieldConfig[]> {
+    if (!parameters || parameters.length === 0) {
+      return of([] as ExtendedFormlyFieldConfig[]);
+    }
+
+    const cacheKey = this.cacheKeyFor(parameters);
+    let cached = this.processedCache.get(cacheKey);
+    if (!cached) {
+      cached = this.processParametersUncached(parameters).pipe(
+        shareReplay({ bufferSize: 1, refCount: false })
+      );
+      this.processedCache.set(cacheKey, cached);
+    }
+    return cached.pipe(map((fields) => fields.map((f) => ({ ...f, hooks: undefined }))));
+  }
+
+  private cacheKeyFor(parameters: ReporTrackReportParameter[]): string {
+    return parameters
+      .map((p) => `${p.OID ?? ''}|${p.Operator ?? ''}|${p.DataType ?? ''}|${p.DisplayName ?? ''}|${p.PromptForValues ? 1 : 0}`)
+      .join('~');
+  }
+
+  private processParametersUncached(parameters: ReporTrackReportParameter[]): Observable<ExtendedFormlyFieldConfig[]> {
     if (!parameters || parameters.length === 0) {
       return of([] as ExtendedFormlyFieldConfig[]);
     }
