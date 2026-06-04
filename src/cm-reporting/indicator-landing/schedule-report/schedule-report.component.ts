@@ -114,7 +114,7 @@ export class ScheduleReportComponent {
     const start = this.parsedStartMonth();
     const end = this.parsedEndMonth();
     if (!start || !end) return 0;
-    return (end.year - start.year) * 12 + (end.month - start.month);
+    return Math.max(0, (end.year - start.year) * 12 + (end.month - start.month));
   });
 
   public isScheduleFormValid = computed(() => {

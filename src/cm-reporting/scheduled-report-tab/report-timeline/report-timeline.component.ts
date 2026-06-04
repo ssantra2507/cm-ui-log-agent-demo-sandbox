@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, CUSTOM_ELEMENTS_SCHEMA, ViewChild, input, computed, signal, Output, EventEmitter } from '@angular/core';
+import { Component, OnDestroy, CUSTOM_ELEMENTS_SCHEMA, ViewChild, input, computed, signal, Output, EventEmitter, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
 import {
@@ -10,7 +10,6 @@ import {
   SidebarReportDetail,
   DateRange,
 } from 'src/cm-model/report-timeline';
-import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 
 @Component({
@@ -21,7 +20,7 @@ import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/s
   templateUrl: './report-timeline.component.html',
   styleUrl: './report-timeline.component.scss',
 })
-export class ReportTimelineComponent implements OnInit, OnDestroy {
+export class ReportTimelineComponent implements OnDestroy {
   @ViewChild(DxTreeListComponent) treeList!: DxTreeListComponent;
   @ViewChild('sidebarRef') sidebar!: ScheduledReportsSidebarComponent;
 
@@ -35,6 +34,7 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
 
   readonly selectedRange = input<DateRange | null>(null);
   readonly includeAllReports = input<boolean>(false);
+  readonly reportsData = input<ReportItem[]>([]);
   @Output() reportDeleted = new EventEmitter<SidebarReportDetail>();
 
   private lastClickedCellKey: string | null = null;
@@ -57,14 +57,18 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
     return this.startOfDay(range.end) <= windowEnd;
   });
 
-  constructor(private scheduledReportService: ScheduledReportService) {}
-
-  ngOnInit(): void {
-    this.loadScheduledReports();
+  constructor() {
+    effect(() => {
+      const data = this.reportsData();
+      this.reportsList = [...data];
+      this.generateColumns();
+      this.generateDataSource();
+    });
   }
 
+
   getTotalReportCount(): number {
-    return this.reports.length;
+    return this.reportsList.length;
   }
 
   getRecipientCellValue = (rowData: TimelineRow): string => {
@@ -112,11 +116,21 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
     const targetDate = this.getDateFromField(field);
     if (!targetDate) return;
 
-    const recipientName = e.data.isRecipient ? e.data.recipientName : undefined;
-    const reportName = !e.data.isRecipient ? e.data.reportName : undefined;
+    let recipientName: string | undefined;
+    let reportName: string | undefined;
+
+    if (e.data.isRecipient) {
+      recipientName = e.data.recipientName;
+    } else {
+      reportName = e.data.reportName;
+      const parentRow = this.dataSource.find((r) => r.id === e.data?.parentId);
+      if (parentRow) {
+        recipientName = parentRow.recipientName;
+      }
+    }
 
     this.lastClickedCellKey = cellKey;
-    this.sidebar.openSidebar(targetDate, this.reports, recipientName, reportName);
+    this.sidebar.openSidebar(targetDate, this.reportsList, recipientName, reportName);
   }
 
   ngOnDestroy(): void {
@@ -129,7 +143,7 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
   }
 
   onReportDeleted(report: SidebarReportDetail): void {
-    this.reports = this.reports.filter((r) => r.oid !== report.oid);
+    this.reportsList = this.reportsList.filter((r) => r.oid !== report.oid);
     this.generateColumns();
     this.generateDataSource();
     this.reportDeleted.emit(report);
@@ -208,52 +222,13 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
     }, 0);
   }
 
-  private reports: ReportItem[] = [];
+  private reportsList: ReportItem[] = [];
 
-  /** Re-fetches reports honoring the given includeAllReports flag. Called by the parent when the toggle changes. */
-  reload(includeAllReports: boolean = this.includeAllReports()): void {
+  reload(): void {
     this.closeSidebar();
-    this.loadScheduledReports(includeAllReports);
-  }
-
-  private loadScheduledReports(includeAllReports: boolean = this.includeAllReports()): void {
-    this.scheduledReportService.getScheduledReports(includeAllReports).subscribe({
-      next: (reports) => {
-        const recipientIdMap = new Map<string, number>();
-        let nextId = 1;
-
-        const sorted = [...reports].sort((a, b) => a.recipientName.localeCompare(b.recipientName));
-        this.reports = sorted.map((r) => {
-          const recipientKey = r.recipientOID;
-          if (!recipientIdMap.has(recipientKey)) {
-            recipientIdMap.set(recipientKey, nextId++);
-          }
-          return {
-            oid: r.oid,
-            recipientId: recipientIdMap.get(recipientKey) || 0,
-            recipientName: r.recipientName,
-            reportName: r.reportName,
-            userReportName: r.userReportName,
-            date: r.scheduledStart,
-            scheduledStart: r.scheduledStart,
-            processingStarted: r.processingStarted,
-            reportType: r.reportType,
-            recurrencePatternOID: r.recurrencePatternOID,
-            reportStyle: r.reportStyle,
-            compress: r.compress,
-            lockID: r.lockID,
-            reportGroupComplete: r.reportGroupComplete,
-            isSchedReportInFuture: r.isSchedReportInFuture,
-          };
-        });
-
-        this.generateColumns();
-        this.generateDataSource();
-      },
-      error: (err) => {
-        console.error('Failed to load scheduled reports:', err);
-      },
-    });
+    this.reportsList = [...this.reportsData()];
+    this.generateColumns();
+    this.generateDataSource();
   }
 
   private generateColumns(): void {
@@ -350,12 +325,12 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
   }
 
   private generateDataSource(): void {
-    const recipients = [...new Set(this.reports.map((r) => r.recipientId))];
+    const recipients = [...new Set(this.reportsList.map((r) => r.recipientId))];
     const rows: TimelineRow[] = [];
     let rowId = 1;
 
     recipients.forEach((recipientId) => {
-      const recipientReports = this.reports.filter((r) => r.recipientId === recipientId);
+      const recipientReports = this.reportsList.filter((r) => r.recipientId === recipientId);
       const recipientName = recipientReports[0].recipientName;
 
       // Recipient row
@@ -369,17 +344,16 @@ export class ReportTimelineComponent implements OnInit, OnDestroy {
       // Add counts for each day
       this.addDayCounts(recipientRow, recipientReports);
 
-      // Count total pills (cells with reports) in current view
-      let totalPills = 0;
+      let totalReports = 0;
       Object.keys(recipientRow).forEach((key) => {
         if (key.startsWith('day_') || key.startsWith('week_')) {
           const value = recipientRow[key];
           if (typeof value === 'number' && value > 0) {
-            totalPills++;
+            totalReports += value;
           }
         }
       });
-      recipientRow.reportCount = totalPills;
+      recipientRow.reportCount = totalReports;
 
       rows.push(recipientRow);
       const parentRowId = rowId;
