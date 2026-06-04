@@ -2,7 +2,7 @@ import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject, input, OnInit, out
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DictTerm } from 'projects/cm-midas-api';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
-import { map, switchMap } from 'rxjs';
+import { forkJoin } from 'rxjs';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
@@ -40,20 +40,17 @@ export class RecipientMultiselectComponent implements OnInit {
   public ngOnInit(): void {
     const oid = this.authService.getUser()?.OID;
 
-    this.coreService
-      .dictItemGet(DictionaryEnum.UserDefn, oid, 0)
-      .pipe(
-        switchMap((userDefn) =>
-          this.scheduleReportingService.userDefnCheckMailID(oid).pipe(map((hasEmail) => ({ userDefn, hasEmail })))
-        )
-      )
-      .subscribe(({ userDefn, hasEmail }) => {
-        const resolvedName = userDefn?.Name ?? '';
-        if (!oid || !resolvedName) return;
-        const defaultRecipient: Recipient = { id: oid, name: resolvedName, sendEmail: hasEmail, hasEmail };
-        this.selectedRecipients.set([defaultRecipient]);
-        this.recipientsChanged.emit(this.selectedRecipients());
-      });
+    forkJoin({
+      userDefn: this.coreService.dictItemGet(DictionaryEnum.UserDefn, oid, 0),
+      hasEmail: this.scheduleReportingService.userDefnCheckMailID(oid),
+    }).subscribe(({ userDefn, hasEmail }) => {
+      const resolvedName = userDefn?.Name ?? '';
+      if (!oid || !resolvedName) return;
+
+      const defaultRecipient: Recipient = { id: oid, name: resolvedName, sendEmail: hasEmail, hasEmail };
+      this.selectedRecipients.set([defaultRecipient]);
+      this.recipientsChanged.emit(this.selectedRecipients());
+    });
   }
 
   public onRecipientSelected(term: DictTerm): void {
