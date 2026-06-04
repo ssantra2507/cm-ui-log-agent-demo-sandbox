@@ -450,6 +450,7 @@ describe('ReportCalendarComponent', () => {
       component.reports.set(mockReports);
       const deletedReport: SidebarReportDetail = {
         oid: '1',
+        items: [{ oid: '1', recipientName: 'John Doe' }],
         reportName: 'Monthly Compliance',
         userReportName: 'My Compliance Report',
         recipientName: 'John Doe',
@@ -474,6 +475,7 @@ describe('ReportCalendarComponent', () => {
       component.reports.set(mockReports);
       const deletedReport: SidebarReportDetail = {
         oid: '1',
+        items: [{ oid: '1', recipientName: 'John Doe' }],
         reportName: 'Monthly Compliance',
         userReportName: 'My Compliance Report',
         recipientName: 'John Doe',
@@ -498,6 +500,7 @@ describe('ReportCalendarComponent', () => {
       component.reports.set(mockReports);
       const deletedReport: SidebarReportDetail = {
         oid: '2',
+        items: [{ oid: '2', recipientName: 'Jane Smith' }],
         reportName: 'Weekly Summary',
         userReportName: 'Summary Report',
         recipientName: 'Jane Smith',
