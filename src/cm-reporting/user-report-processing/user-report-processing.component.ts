@@ -370,6 +370,9 @@ export class UserReportProcessComponent
       this.rewriteURL('RSPRE' as MidasFunctions);
     } else {
       this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - User reports');
+      const selectedReportKey = this.userReportForm.controls.ReportCreteria.controls.report.value;
+      const reportOption = this.reportList().find((r) => r.key === selectedReportKey);
+      this.openItemsService.setItemDescription(this.footerItemIndex, reportOption?.text || '');
       this.rewriteURL('GRPT' as MidasFunctions);
     }
   }
@@ -393,6 +396,11 @@ export class UserReportProcessComponent
       componentKey: 'UserReportProcessing|' + parameters.FunctionCode + '|',
     };
     const fromStorage = this.getOrInitializePill(pillParams);
+
+    if (this.functionCode === ('RSPRE' as MidasFunctions)) {
+      this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Scheduled reports');
+      this.openItemsService.setItemDescription(this.footerItemIndex, '');
+    }
 
     if (fromStorage) {
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
@@ -544,10 +552,12 @@ export class UserReportProcessComponent
         });
     }
 
-    // Update pill description with the report name
-    const reportOption = this.reportList().find((r) => r.key === pillState.formValues.report);
-    if (reportOption) {
-      this.updateMyFooter({ description: reportOption.text });
+    // Update pill description with the report name (skip if on Scheduled reports tab)
+    if (this.activeTab() !== 'Scheduled reports') {
+      const reportOption = this.reportList().find((r) => r.key === pillState.formValues.report);
+      if (reportOption) {
+        this.updateMyFooter({ description: reportOption.text });
+      }
     }
 
     // Phase 1: Set report value so @if(controls.report.value) renders the gated content

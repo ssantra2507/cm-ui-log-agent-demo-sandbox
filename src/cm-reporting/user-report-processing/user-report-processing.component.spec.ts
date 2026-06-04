@@ -1183,12 +1183,12 @@ describe('UserReportProcessComponent', () => {
       }));
     });
 
-    it('should set pill Name with Scheduled reports suffix when activeTab is Scheduled reports', () => {
+    it('should always pass User Reports as pill Name to getOrInitializePill regardless of activeTab', () => {
       spyOn(component, 'getOrInitializePill').and.returnValue(null);
       component.activeTab.set('Scheduled reports');
       component.initializePageTracking({ functionCode: 'GRPT' as MidasFunctions });
       expect(component.getOrInitializePill).toHaveBeenCalledWith(jasmine.objectContaining({
-        Name: jasmine.stringMatching(/- Scheduled reports$/),
+        Name: jasmine.stringMatching(/- User Reports$/),
       }));
     });
 
@@ -1220,6 +1220,38 @@ describe('UserReportProcessComponent', () => {
       spyOn(component, 'getOrInitializePill').and.returnValue(null);
       const result = component.initializePageTracking({ FunctionCode: 'URPT' as MidasFunctions });
       expect(result).toBeFalse();
+    });
+
+    it('should set pill name to Scheduled reports when functionCode is RSPRE', () => {
+      spyOn(component, 'getOrInitializePill').and.returnValue(null);
+      component['functionCode'] = 'RSPRE' as MidasFunctions;
+      mockOpenItemsService.setItemName.calls.reset();
+      component.initializePageTracking({ functionCode: 'RSPRE' as MidasFunctions });
+      expect(mockOpenItemsService.setItemName).toHaveBeenCalledWith(
+        component['footerItemIndex'],
+        jasmine.stringContaining('Scheduled reports')
+      );
+    });
+
+    it('should clear pill description when functionCode is RSPRE', () => {
+      spyOn(component, 'getOrInitializePill').and.returnValue(null);
+      component['functionCode'] = 'RSPRE' as MidasFunctions;
+      mockOpenItemsService.setItemDescription.calls.reset();
+      component.initializePageTracking({ functionCode: 'RSPRE' as MidasFunctions });
+      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
+        component['footerItemIndex'],
+        ''
+      );
+    });
+
+    it('should not set pill name or clear description when functionCode is not RSPRE', () => {
+      spyOn(component, 'getOrInitializePill').and.returnValue(null);
+      component['functionCode'] = 'GRPT' as MidasFunctions;
+      mockOpenItemsService.setItemName.calls.reset();
+      mockOpenItemsService.setItemDescription.calls.reset();
+      component.initializePageTracking({ functionCode: 'GRPT' as MidasFunctions });
+      expect(mockOpenItemsService.setItemName).not.toHaveBeenCalled();
+      expect(mockOpenItemsService.setItemDescription).not.toHaveBeenCalled();
     });
   });
 
@@ -1350,14 +1382,23 @@ describe('UserReportProcessComponent', () => {
       expect(episodeEntry.hasError('required')).toBeFalse();
     });
 
-    it('should update pill footer with report name from reportList', () => {
+    it('should update pill footer with report name from reportList when activeTab is User reports', () => {
+      component.activeTab.set('User reports');
       component.reportList.set([{ key: '101', text: 'My Report Name' }]);
       component['assignDataFromStorage']({ pillState: mockPillState } as any);
       expect(component.updateMyFooter).toHaveBeenCalledWith({ description: 'My Report Name' });
     });
 
     it('should not update footer when report key not found in reportList', () => {
+      component.activeTab.set('User reports');
       component.reportList.set([]);
+      component['assignDataFromStorage']({ pillState: mockPillState } as any);
+      expect(component.updateMyFooter).not.toHaveBeenCalled();
+    });
+
+    it('should not update pill footer when activeTab is Scheduled reports', () => {
+      component.activeTab.set('Scheduled reports');
+      component.reportList.set([{ key: '101', text: 'My Report Name' }]);
       component['assignDataFromStorage']({ pillState: mockPillState } as any);
       expect(component.updateMyFooter).not.toHaveBeenCalled();
     });
@@ -7163,11 +7204,28 @@ describe('UserReportProcessComponent', () => {
         );
       });
 
-      it('should not clear pill description when User reports tab is selected', () => {
+      it('should restore pill description from selected report when User reports tab is selected', () => {
+        component.reportList.set([{ key: '101', text: 'My Report' }]);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('101', { emitEvent: false });
         component.activeTab.set('Scheduled reports');
         mockOpenItemsService.setItemDescription.calls.reset();
         component.onTabSelect('User reports');
-        expect(mockOpenItemsService.setItemDescription).not.toHaveBeenCalled();
+        expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
+          component['footerItemIndex'],
+          'My Report'
+        );
+      });
+
+      it('should set empty description when no report is selected and User reports tab is selected', () => {
+        component.reportList.set([{ key: '101', text: 'My Report' }]);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('', { emitEvent: false });
+        component.activeTab.set('Scheduled reports');
+        mockOpenItemsService.setItemDescription.calls.reset();
+        component.onTabSelect('User reports');
+        expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
+          component['footerItemIndex'],
+          ''
+        );
       });
 
       it('should set activeTab to the new tab value', () => {
