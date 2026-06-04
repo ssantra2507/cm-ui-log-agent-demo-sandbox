@@ -213,6 +213,7 @@
       <div class="footer-actions">
         <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
         <div class="d-flex align-items-center gap-2">
+          @if (canGoBackFromSettings()) {
           <sympl-secondary-button
             type="button"
             text="Back"
@@ -221,6 +222,7 @@
             size="sm"
             (click)="onBack()"
           ></sympl-secondary-button>
+          }
           <sympl-primary-button
             type="button"
             [text]="scheduleButtonText()"

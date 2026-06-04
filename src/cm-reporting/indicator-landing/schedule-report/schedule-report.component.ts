@@ -57,6 +57,15 @@ export class ScheduleReportComponent {
 
   public reportParameters = computed(() => this.reportDefinition()?.Parameters ?? []);
   public isUserReport = computed(() => this.scheduleType() === 'user-report');
+  public hasSelectionCriteria = computed(() => {
+    const promptParams = this.reportParameters().some((p) => p.PromptForValues);
+    if (promptParams) return true;
+    const type = this.reportType();
+    if (type === 'ReporTrack Document' && this.functionList().length > 0) return true;
+    if (type === 'ReporTrack Group' && this.groupItemDefinitions().length > 0) return true;
+    return false;
+  });
+  public canGoBackFromSettings = computed(() => !this.isUserReport() || this.hasSelectionCriteria());
   public scheduleButtonText = computed(() => {
     switch (this.scheduleType()) {
       case 'profile': return 'Schedule profile';
@@ -75,7 +84,7 @@ export class ScheduleReportComponent {
           this.reportNameCtrl.setValue(name);
         }
         if (this.currentView() === 'general') {
-          this.currentView.set('criteria');
+          this.currentView.set(this.hasSelectionCriteria() ? 'criteria' : 'settings');
         }
       }
     });
@@ -176,7 +185,11 @@ export class ScheduleReportComponent {
   }
 
   public onBack(): void {
-    this.currentView.set(this.isUserReport() ? 'criteria' : 'general');
+    if (this.isUserReport()) {
+      this.currentView.set('criteria');
+      return;
+    }
+    this.currentView.set('general');
   }
 
   public onScheduleGraph(): void {
