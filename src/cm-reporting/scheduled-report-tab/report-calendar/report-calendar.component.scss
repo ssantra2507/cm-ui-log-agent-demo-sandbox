@@ -27,7 +27,7 @@ cm-scheduled-reports-sidebar {
 
 .report-calendar-container {
   padding-top: 0.5rem;
-  height: calc(100vh - 0.5rem);
+  height: 140vh;
   display: flex;
   flex-direction: column;
 }
@@ -188,7 +188,7 @@ sympl-overlay-panel {
 
 // Custom Appointment Template
 .custom-appointment {
-  padding: 0.375rem;
+  padding: 0.5rem 0.75rem;
   font-size: 0.75rem;
   line-height: 1.25;
   overflow: hidden;
@@ -205,17 +205,9 @@ sympl-overlay-panel {
 .appointment-meta {
   color: var(--alloy-alias-color-text-subtle);
   font-size: 0.625rem;
-  line-height: 0.75rem;
+  line-height: 1rem;
   margin-top: 0.188rem;
   white-space: nowrap;
-}
-
-@media (max-height: 899px) {
-  .custom-appointment {
-    padding: 0.25rem 0.313rem;
-    font-size: 0.7188rem;
-    line-height: 1.2;
-  }
 }
 
 // Scheduler overrides
@@ -274,8 +266,8 @@ sympl-overlay-panel {
 
     .dx-button-content {
       display: flex !important;
-      justify-content: flex-end !important;
-      padding-right: 0.25rem !important;
+      justify-content: center !important;
+      padding: 0 !important;
 
       &::after {
         display: none !important;
