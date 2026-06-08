@@ -1,8 +1,10 @@
 import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { ReportItem, DateRange } from 'src/cm-model/report-timeline';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
@@ -12,6 +14,7 @@ import { ReportCalendarComponent } from './report-calendar/report-calendar.compo
   selector: 'cm-scheduled-report-tab',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule, ReportTimelineComponent, ReportCalendarComponent],
+  providers: [CMValidators],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './scheduled-report-tab.component.html',
   styleUrl: './scheduled-report-tab.component.scss',
@@ -21,6 +24,7 @@ export class ScheduledReportTabComponent implements OnInit {
 
   private fb = inject(FormBuilder);
   private scheduledReportService = inject(ScheduledReportService);
+  private customValidators = inject(CMValidators);
 
   reports = signal<ReportItem[]>([]);
   reportCount = signal<number>(0);
@@ -87,16 +91,53 @@ export class ScheduledReportTabComponent implements OnInit {
     this.scheduledForm.patchValue({ dateRange: value });
 
     if (value === 'Custom range') {
-      this.scheduledForm.get('fromDate')?.setValidators([Validators.required]);
-      this.scheduledForm.get('toDate')?.setValidators([Validators.required]);
+      this.scheduledForm.get('fromDate')?.setValidators([
+        Validators.required,
+        this.customValidators.dateSyntaxValidator(),
+        this.customValidators.notAfterOtherDateValidator('toDate', 'to date'),
+      ]);
+      this.scheduledForm.get('toDate')?.setValidators([
+        Validators.required,
+        this.customValidators.dateSyntaxValidator(),
+        this.customValidators.notBeforeOtherDateValidator('fromDate', 'from date'),
+      ]);
     } else {
       this.scheduledForm.get('fromDate')?.clearValidators();
       this.scheduledForm.get('toDate')?.clearValidators();
       this.scheduledForm.patchValue({ fromDate: '', toDate: '' });
       this.customRange.set(null);
+      this.reportsLoaded.set(false);
     }
     this.scheduledForm.get('fromDate')?.updateValueAndValidity();
     this.scheduledForm.get('toDate')?.updateValueAndValidity();
+  }
+
+  validationOfDate(): void {
+    this.scheduledForm.get('fromDate')?.updateValueAndValidity();
+    this.scheduledForm.get('toDate')?.updateValueAndValidity();
+    if (this.reportsLoaded() && this.isCustomRange()) {
+      const fromCtrl = this.scheduledForm.get('fromDate');
+      const toCtrl = this.scheduledForm.get('toDate');
+      if (!fromCtrl?.value || !toCtrl?.value || fromCtrl?.invalid || toCtrl?.invalid) {
+        this.reportsLoaded.set(false);
+        this.reports.set([]);
+        this.reportCount.set(0);
+      }
+    }
+  }
+
+  validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
+  }
+
+  isLoadDisabled(): boolean {
+    if (!this.scheduledDateRange()) return true;
+    if (this.isCustomRange()) {
+      const fromCtrl = this.scheduledForm.get('fromDate');
+      const toCtrl = this.scheduledForm.get('toDate');
+      return !fromCtrl?.value || !toCtrl?.value || fromCtrl?.invalid || toCtrl?.invalid;
+    }
+    return false;
   }
 
   onIncludeAllReportsChange(checked: boolean): void {

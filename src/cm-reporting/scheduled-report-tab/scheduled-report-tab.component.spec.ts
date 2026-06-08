@@ -107,7 +107,7 @@ describe('ScheduledReportTabComponent', () => {
       mockScheduledReportService.getScheduledReports.and.returnValue(of([]));
       const newFixture = TestBed.createComponent(ScheduledReportTabComponent);
       const newComponent = newFixture.componentInstance;
-      expect(newComponent.reports).toEqual([]);
+      expect(newComponent.reports()).toEqual([]);
     });
   });
 
@@ -204,10 +204,10 @@ describe('ScheduledReportTabComponent', () => {
       expect(component.scheduledForm.get('dateRange')?.value).toBe('Last 30 days');
     });
 
-    it('should preserve reportsLoaded state when changing date range', () => {
+    it('should reset reportsLoaded when changing to a non-custom date range', () => {
       component.reportsLoaded.set(true);
       component.onScheduledDateRangeChange('Last 7 days');
-      expect(component.reportsLoaded()).toBe(true);
+      expect(component.reportsLoaded()).toBe(false);
     });
 
     it('should set required validators on fromDate and toDate when Custom range selected', () => {
@@ -287,17 +287,20 @@ describe('ScheduledReportTabComponent', () => {
   describe('dateRangeLabel', () => {
     it('should return empty string when no range is selected', () => {
       component.scheduledDateRange.set('');
+      component.onLoadReport();
       expect(component.dateRangeLabel()).toBe('');
     });
 
-    it('should return a formatted start – end label for a known range', () => {
+    it('should return a formatted start – end label for a known range after load', () => {
       component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
       expect(component.dateRangeLabel()).toContain('–');
     });
 
-    it('should fall back to the raw range text when dates cannot be computed', () => {
+    it('should return empty string for an unrecognized range', () => {
       component.scheduledDateRange.set('Unknown');
-      expect(component.dateRangeLabel()).toBe('Unknown');
+      component.onLoadReport();
+      expect(component.dateRangeLabel()).toBe('');
     });
   });
 
@@ -362,7 +365,7 @@ describe('ScheduledReportTabComponent', () => {
     it('should load reports when custom range has valid dates', () => {
       mockScheduledReportService.getScheduledReports.calls.reset();
       component.onScheduledDateRangeChange('Custom range');
-      component.scheduledForm.patchValue({ fromDate: '2025-01-01', toDate: '2025-01-31' });
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
       component.onLoadReport();
       expect(component.reportsLoaded()).toBe(true);
       expect(mockScheduledReportService.getScheduledReports).toHaveBeenCalled();
@@ -388,7 +391,7 @@ describe('ScheduledReportTabComponent', () => {
 
     it('should set dateRangeLabel for custom range with valid dates', () => {
       component.onScheduledDateRangeChange('Custom range');
-      component.scheduledForm.patchValue({ fromDate: '2025-01-01', toDate: '2025-01-31' });
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
       component.onLoadReport();
       expect(component.dateRangeLabel()).toContain('–');
       expect(component.dateRangeLabel()).toContain('1/1/2025');
@@ -624,6 +627,186 @@ describe('ScheduledReportTabComponent', () => {
       expect(el.querySelector('sympl-secondary-button[icon="si-table"]')).not.toBeNull();
       expect(el.querySelector('sympl-secondary-button[icon="si-calendar-days"]')).not.toBeNull();
       expect(el.querySelector('sympl-secondary-button[icon="si-clock"]')).not.toBeNull();
+    });
+  });
+
+  describe('validationOfDate', () => {
+    it('should update validity of fromDate and toDate', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      component.validationOfDate();
+      expect(component.scheduledForm.get('fromDate')?.valid).toBe(true);
+      expect(component.scheduledForm.get('toDate')?.valid).toBe(true);
+    });
+
+    it('should clear reports when reportsLoaded and custom range fromDate becomes empty', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      component.onLoadReport();
+      expect(component.reportsLoaded()).toBe(true);
+
+      component.scheduledForm.patchValue({ fromDate: '' });
+      component.validationOfDate();
+      expect(component.reportsLoaded()).toBe(false);
+      expect(component.reports().length).toBe(0);
+      expect(component.reportCount()).toBe(0);
+    });
+
+    it('should clear reports when reportsLoaded and custom range toDate becomes empty', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      component.onLoadReport();
+      expect(component.reportsLoaded()).toBe(true);
+
+      component.scheduledForm.patchValue({ toDate: '' });
+      component.validationOfDate();
+      expect(component.reportsLoaded()).toBe(false);
+      expect(component.reports().length).toBe(0);
+      expect(component.reportCount()).toBe(0);
+    });
+
+    it('should not clear reports when not in custom range mode', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(component.reportsLoaded()).toBe(true);
+
+      component.validationOfDate();
+      expect(component.reportsLoaded()).toBe(true);
+      expect(component.reports().length).toBe(3);
+    });
+
+    it('should not clear reports when reportsLoaded is false', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '', toDate: '' });
+      component.validationOfDate();
+      expect(component.reportsLoaded()).toBe(false);
+    });
+  });
+
+  describe('validationError', () => {
+    it('should return false when field is valid', () => {
+      component.onScheduledDateRangeChange('Last 7 days');
+      const result = component.validationError(component.scheduledForm.get('fromDate')!);
+      expect(result).toBeFalsy();
+    });
+
+    it('should return error string when field is invalid', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.get('fromDate')?.markAsTouched();
+      const result = component.validationError(component.scheduledForm.get('fromDate')!);
+      expect(result).toBeTruthy();
+    });
+  });
+
+  describe('isLoadDisabled', () => {
+    it('should return true when no date range is selected', () => {
+      expect(component.isLoadDisabled()).toBe(true);
+    });
+
+    it('should return false when a predefined range is selected', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      expect(component.isLoadDisabled()).toBe(false);
+    });
+
+    it('should return true when custom range is selected with empty dates', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      expect(component.isLoadDisabled()).toBe(true);
+    });
+
+    it('should return true when custom range fromDate is empty', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '', toDate: '01/31/2025' });
+      expect(component.isLoadDisabled()).toBe(true);
+    });
+
+    it('should return true when custom range toDate is empty', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '' });
+      expect(component.isLoadDisabled()).toBe(true);
+    });
+
+    it('should return false when custom range has valid from and to dates', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      expect(component.isLoadDisabled()).toBe(false);
+    });
+
+    it('should return true when custom range fromDate is invalid (after toDate)', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '02/01/2025', toDate: '01/01/2025' });
+      component.validationOfDate();
+      expect(component.isLoadDisabled()).toBe(true);
+    });
+  });
+
+  describe('Date validation error display in template', () => {
+    beforeEach(() => {
+      component.onScheduledDateRangeChange('Custom range');
+      fixture.detectChanges();
+    });
+
+    it('should not show error messages when fields are untouched', () => {
+      const el: HTMLElement = fixture.nativeElement;
+      const errors = el.querySelectorAll('.text-invalid');
+      expect(errors.length).toBe(0);
+    });
+
+    it('should show fromDate error when field is invalid and touched', () => {
+      component.scheduledForm.get('fromDate')?.markAsTouched();
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const customFields = el.querySelectorAll('.custom-date-field');
+      const fromFieldErrors = customFields[0]?.querySelectorAll('.text-invalid');
+      expect(fromFieldErrors?.length).toBe(1);
+    });
+
+    it('should show toDate error when field is invalid and touched', () => {
+      component.scheduledForm.get('toDate')?.markAsTouched();
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const customFields = el.querySelectorAll('.custom-date-field');
+      const toFieldErrors = customFields[1]?.querySelectorAll('.text-invalid');
+      expect(toFieldErrors?.length).toBe(1);
+    });
+
+    it('should evaluate form-icon-field-invalid expression when fromDate is invalid and touched', () => {
+      component.scheduledForm.get('fromDate')?.markAsTouched();
+      fixture.detectChanges();
+      const fromCtrl = component.scheduledForm.get('fromDate');
+      expect(fromCtrl?.invalid && fromCtrl?.touched).toBe(true);
+    });
+
+    it('should evaluate form-icon-field expression when fromDate is valid', () => {
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      fixture.detectChanges();
+      const fromCtrl = component.scheduledForm.get('fromDate');
+      expect(fromCtrl?.invalid).toBe(false);
+    });
+
+    it('should not show error when field has valid value', () => {
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      component.scheduledForm.get('fromDate')?.markAsTouched();
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const customFields = el.querySelectorAll('.custom-date-field');
+      const fromFieldErrors = customFields[0]?.querySelectorAll('.text-invalid');
+      expect(fromFieldErrors?.length).toBe(0);
+    });
+
+    it('should use position-absolute class on error messages', () => {
+      component.scheduledForm.get('fromDate')?.markAsTouched();
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const errorSpan = el.querySelector('.text-invalid');
+      expect(errorSpan?.classList.contains('position-absolute')).toBe(true);
+    });
+
+    it('should use prompt-required-error class on error messages', () => {
+      component.scheduledForm.get('fromDate')?.markAsTouched();
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const errorSpan = el.querySelector('.prompt-required-error');
+      expect(errorSpan).not.toBeNull();
     });
   });
 
