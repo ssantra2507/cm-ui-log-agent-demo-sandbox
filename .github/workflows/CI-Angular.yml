@@ -14,11 +14,11 @@ jobs:
         - name: Checkout
           uses: actions/checkout@v4
 
-        # Step 1: Use Node 20.10.0
-        - name: Setup Node.js 20.10.0
+        # Step 1: Use Node 22.12.0
+        - name: Setup Node.js 22.12.0
           uses: actions/setup-node@v4
           with:
-            node-version: '20.10.0'
+            node-version: '22.12.0'
 
         # Step 2: Clean npm cache
         - name: Clean npm cache
@@ -80,7 +80,7 @@ jobs:
         - name: Copy Files - CMAngular to Artifacts Directory
           shell: pwsh
           run: |
-            $source = "dist\caremanagement"
+            $source = "dist\caremanagement\browser"
             $target = "artifact\CMAngular"
             New-Item -ItemType Directory -Path $target -Force | Out-Null
 
