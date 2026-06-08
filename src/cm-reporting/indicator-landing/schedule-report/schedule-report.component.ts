@@ -1,6 +1,7 @@
 import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { catchError, of } from 'rxjs';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
@@ -40,6 +41,7 @@ const parseMonthYear = (value: string): { month: number; year: number } | null =
 })
 export class ScheduleReportComponent {
   private scheduleReportingService = inject(ScheduleReportingService);
+  private customValidators = new CMValidators();
 
   public scheduleType = input<'graph' | 'profile' | 'user-report'>('graph');
   public startMonth = input<string>('');
@@ -90,13 +92,59 @@ export class ScheduleReportComponent {
     });
   }
 
-  public reportNameCtrl = new FormControl<string>('', { nonNullable: true });
+  public reportNameCtrl = new FormControl<string>('', {
+    nonNullable: true,
+    validators: [Validators.required, this.customValidators.noInvalidCacheCharacters()],
+  });
   public reportName = toSignal(this.reportNameCtrl.valueChanges, { initialValue: '' });
+  private reportNameStatus = toSignal(this.reportNameCtrl.statusChanges, { initialValue: this.reportNameCtrl.status });
+
+  public reportNameError = computed(() => {
+    this.reportName();
+    this.reportNameStatus();
+    const errors = this.reportNameCtrl.errors;
+    if (!errors) return '';
+    if (errors.invalidCacheCharacters) {
+      return CMValidators.noInvalidCacheCharactersErrMsg(errors.invalidCacheCharacters);
+    }
+    return '';
+  });
   public dateSettings = signal<'keep' | 'auto'>('keep');
-  public startDateCtrl = new FormControl<string>('', { nonNullable: true });
-  public startTimeCtrl = new FormControl<string>('', { nonNullable: true });
+  public startDateCtrl = new FormControl<string>('', {
+    nonNullable: true,
+    validators: [Validators.required, this.customValidators.dateSyntaxValidator('Start date')],
+  });
+  public startTimeCtrl = new FormControl<string>('', {
+    nonNullable: true,
+    validators: [Validators.required, this.customValidators.validateTime()],
+  });
   public startDate = toSignal(this.startDateCtrl.valueChanges, { initialValue: '' });
   public startTime = toSignal(this.startTimeCtrl.valueChanges, { initialValue: '' });
+  private startDateStatus = toSignal(this.startDateCtrl.statusChanges, { initialValue: this.startDateCtrl.status });
+  private startTimeStatus = toSignal(this.startTimeCtrl.statusChanges, { initialValue: this.startTimeCtrl.status });
+
+  public settingsSubmitted = signal(false);
+
+  public startDateError = computed(() => {
+    this.startDate();
+    this.startDateStatus();
+    const errors = this.startDateCtrl.errors;
+    if (!errors) return '';
+    if (errors.required) return this.settingsSubmitted() ? 'Required' : '';
+    if (errors.dateSyntax) return 'Invalid date';
+    if (errors.yearTooHigh) return 'Must be before 2700';
+    return '';
+  });
+
+  public startTimeError = computed(() => {
+    this.startTime();
+    this.startTimeStatus();
+    const errors = this.startTimeCtrl.errors;
+    if (!errors) return '';
+    if (errors.required) return this.settingsSubmitted() ? 'Required' : '';
+    if (errors.invalidTime) return 'Invalid time';
+    return '';
+  });
   public setupRecurrence = signal(false);
   public recipients = signal<Recipient[]>([]);
 
@@ -118,8 +166,15 @@ export class ScheduleReportComponent {
   });
 
   public isScheduleFormValid = computed(() => {
+    this.reportNameStatus();
     const len = this.reportName().length;
-    return len > 0 && len <= 25;
+    return len > 0 && len <= 25 && this.reportNameCtrl.valid;
+  });
+
+  public isSettingsFormValid = computed(() => {
+    this.startDateStatus();
+    this.startTimeStatus();
+    return this.startDateCtrl.valid && this.startTimeCtrl.valid;
   });
 
   private serverUtcOffset = toSignal(
@@ -193,6 +248,10 @@ export class ScheduleReportComponent {
   }
 
   public onScheduleGraph(): void {
+    this.settingsSubmitted.set(true);
+    this.startDateCtrl.markAsTouched();
+    this.startTimeCtrl.markAsTouched();
+    if (!this.isSettingsFormValid()) return;
     // TODO: Save and close
   }
 }

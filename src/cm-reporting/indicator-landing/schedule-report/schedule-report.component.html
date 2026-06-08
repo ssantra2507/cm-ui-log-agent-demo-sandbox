@@ -23,9 +23,12 @@
         <cm-text
           [formControl]="reportNameCtrl"
           [maxlength]="25"
+          [cmclass]="reportNameError() ? 'form-icon-field-invalid' : ''"
           placeholder="Maximum 25 characters"
         ></cm-text>
-        @if (reportName().length > 0) {
+        @if (reportNameError()) {
+          <span class="text-invalid pt-1 d-block mt-1">{{ reportNameError() }}</span>
+        } @else if (reportName().length > 0) {
           <small class="help-text d-block mt-1">{{ reportName().length }}/25 characters</small>
         }
       </div>
@@ -164,9 +167,11 @@
           <cm-date
             [formControl]="startDateCtrl"
             [dpConfig]="baseDpConfig"
-            [cmclass]="'form-icon-field'"
+            [cmclass]="startDateError() ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-date>
-          @if (serverDate()) {
+          @if (startDateError()) {
+            <span class="text-invalid pt-1 d-block mt-1">{{ startDateError() }}</span>
+          } @else if (serverDate()) {
             <small class="server-text d-block mt-1">Server: {{ serverDate() }}</small>
           }
         </div>
@@ -176,9 +181,11 @@
           <label class="field-label required mb-2">Start time</label>
           <cm-time
             [formControl]="startTimeCtrl"
-            [cmclass]="'form-icon-field'"
+            [cmclass]="startTimeError() ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-time>
-          @if (serverTime()) {
+          @if (startTimeError()) {
+            <span class="text-invalid pt-1 d-block mt-1">{{ startTimeError() }}</span>
+          } @else if (serverTime()) {
             <small class="server-text d-block mt-1">Server: {{ serverTime() }}</small>
           }
         </div>
