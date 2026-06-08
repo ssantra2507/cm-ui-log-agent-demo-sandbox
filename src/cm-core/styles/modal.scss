@@ -312,6 +312,19 @@ modal-container .document-details {
   }
 }
 
+.indicator-support-service-modal {
+  max-width: 40vw;
+  .modal-content {
+    min-height: 440px;
+    height: 440px;
+    width: 600px;
+    resize: none;
+  }
+  cm-core-support-site-episodeselect {
+    height: calc(100% - 200px);
+  }
+}
+
 .qualifying-criteria .modal-content {
   min-height: 475px;
   width: 600px;
@@ -444,7 +457,7 @@ cm-core-grid-comment {
 .qualifying-criteria-modal,
 .focus-restriction-inner-modal,
 .risk-event-inner-modal,
-.payer-info-inner-modal {
+.payer-info-inner-modal, .indicator-support-service-modal{
   @extend .modal-dialog-align-center;
 }
 .risk-event-inner-modal {

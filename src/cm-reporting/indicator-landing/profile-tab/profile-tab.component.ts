@@ -165,7 +165,14 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
 
   onSelectAllChange(event: Event, Type: 'provider' | 'specialty' | 'service' | 'providerGroup' | 'facility'): void {
     const target = event.target as HTMLInputElement | null;
+    if (Type === 'facility' && target?.checked) {
+      const control = this.theForm.get('facilities');
+      // Remove only 'required' error, keep others like 'duplicates'
+      const errors = { ...control?.errors };
+      delete errors.required;
 
+      control?.setErrors(Object.keys(errors).length ? errors : null);
+    }
     this.selectAllToggle.emit({
       checked: !!target?.checked,
       tab: 'ProfileTab',
