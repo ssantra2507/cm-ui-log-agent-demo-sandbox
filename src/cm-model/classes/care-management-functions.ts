@@ -1039,19 +1039,16 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.CMDL,
       DisplayName: 'Document List',
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       FunctionCode: MidasFunctions.GRPT,
       DisplayName: 'Reports',
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       FunctionCode: MidasFunctions.GIND,
       DisplayName: 'Indicators',
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Focus Definition',
