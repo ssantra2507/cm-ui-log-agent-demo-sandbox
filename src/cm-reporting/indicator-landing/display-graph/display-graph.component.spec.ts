@@ -72,6 +72,7 @@ describe('DisplayGraphComponent', () => {
   let mockGraphAxisConfigService: any;
   let mockGraphRenderingService: any;
   let mockIndicatorProfileService: any;
+  let mockAuthenticationService: any;
   let routerEventsSubject: Subject<Event>;
 
   const mockPayload: SmarTrackCompile = {
@@ -227,6 +228,15 @@ describe('DisplayGraphComponent', () => {
         .and.returnValue(of({ Encounters: [{ OID: 1 }], DrillDownType: 'D' })),
     };
 
+    mockAuthenticationService = {
+      getUser: jasmine.createSpy('getUser').and.returnValue({
+        OID: 1,
+        Name: 'Test User',
+        Code: 'TUSER'
+      }),
+      isUserLoggedIn: jasmine.createSpy('isUserLoggedIn').and.returnValue(true),
+    };
+
     await TestBed.configureTestingModule({
       imports: [
         DisplayGraphComponent,
@@ -266,7 +276,7 @@ describe('DisplayGraphComponent', () => {
         { provide: GraphRenderingService, useValue: mockGraphRenderingService },
         BsModalService,
         CMValidators,
-        AuthenticationService,
+        { provide: AuthenticationService, useValue: mockAuthenticationService },
         ApiAuthService,
         ApiPatientService,
         ApiHelpService,
@@ -1238,6 +1248,124 @@ describe('DisplayGraphComponent', () => {
         component.onSeriesClick(mockEvent);
         expect(mockToastService.genericToast).toHaveBeenCalled();
       });
+
+      it('should skip navigation when legendClickHandled is true', () => {
+        component['pointClickHandled'] = false;
+        component['legendClickHandled'] = true;
+
+        const mockEvent = {
+          target: {
+            getAllPoints: () => [{ originalValue: 10 }],
+          },
+        } as any;
+
+        component.onSeriesClick(mockEvent);
+        expect(component['legendClickHandled']).toBe(false);
+        expect(mockRouter.navigate).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('onLegendClick', () => {
+      it('should be defined', () => {
+        expect(component.onLegendClick).toBeDefined();
+      });
+
+      it('should cancel the event to prevent default behavior', () => {
+        const mockEvent = {
+          cancel: false,
+          target: {
+            isVisible: () => true,
+            hide: jasmine.createSpy('hide'),
+            show: jasmine.createSpy('show'),
+          },
+        } as any;
+
+        component.onLegendClick(mockEvent);
+
+        expect(mockEvent.cancel).toBe(true);
+      });
+
+      it('should set legendClickHandled to true', () => {
+        component['legendClickHandled'] = false;
+
+        const mockEvent = {
+          cancel: false,
+          target: {
+            isVisible: () => true,
+            hide: jasmine.createSpy('hide'),
+            show: jasmine.createSpy('show'),
+          },
+        } as any;
+
+        component.onLegendClick(mockEvent);
+
+        expect(component['legendClickHandled']).toBe(true);
+      });
+
+      it('should not toggle series visibility', () => {
+        const mockEvent = {
+          cancel: false,
+          target: {
+            isVisible: () => true,
+            hide: jasmine.createSpy('hide'),
+            show: jasmine.createSpy('show'),
+          },
+        } as any;
+
+        component.onLegendClick(mockEvent);
+
+        // Legends are display-only, should not call hide or show
+        expect(mockEvent.target.hide).not.toHaveBeenCalled();
+        expect(mockEvent.target.show).not.toHaveBeenCalled();
+      });
+
+      it('should reset legendClickHandled flag after timeout', (done) => {
+        const mockEvent = {
+          cancel: false,
+          target: {
+            isVisible: () => true,
+            hide: jasmine.createSpy('hide'),
+            show: jasmine.createSpy('show'),
+          },
+        } as any;
+
+        component.onLegendClick(mockEvent);
+        expect(component['legendClickHandled']).toBe(true);
+
+        setTimeout(() => {
+          expect(component['legendClickHandled']).toBe(false);
+          done();
+        }, 150);
+      });
+
+      it('should prevent navigation to drill-down when legend is clicked', () => {
+        // Simulate legend click
+        const mockLegendEvent = {
+          cancel: false,
+          target: {
+            isVisible: () => true,
+            hide: jasmine.createSpy('hide'),
+            show: jasmine.createSpy('show'),
+          },
+        } as any;
+
+        component.onLegendClick(mockLegendEvent);
+        expect(component['legendClickHandled']).toBe(true);
+
+        // Simulate subsequent series click (which fires after legend click)
+        const mockSeriesEvent = {
+          target: {
+            getAllPoints: () => [{ originalValue: 10 }],
+          },
+        } as any;
+
+        component.onSeriesClick(mockSeriesEvent);
+
+        // Should not navigate because legendClickHandled was set
+        expect(mockRouter.navigate).not.toHaveBeenCalled();
+        // Flag should be reset by onSeriesClick
+        expect(component['legendClickHandled']).toBe(false);
+      });
     });
 
     describe('onChartDrawn', () => {
@@ -2165,6 +2293,8 @@ describe('DisplayGraphComponent', () => {
       component['includeLegendToggle'] = false;
       const result = component.customizeLegendItems([{ text: 'Item', visible: true }]);
       expect(result).toEqual([]);
+      expect(component['hasOverflowLegends']).toBeFalse();
+      expect(component['totalLegendCount']).toBe(0);
     });
 
     it('customizeLegendItems should return items when toggle on', () => {
@@ -2172,6 +2302,41 @@ describe('DisplayGraphComponent', () => {
       const items = [{ text: 'Item', visible: true }];
       const result = component.customizeLegendItems(items);
       expect(result).toBe(items);
+    });
+
+    it('customizeLegendItems should cap regular graphs at LEGEND_COLUMNS * LEGEND_ROWS and flag overflow', () => {
+      component['includeLegendToggle'] = true;
+      component['isCrosstabGraph'] = false;
+      component['isProviderGraph'] = false;
+      const items = Array.from({ length: 13 }, (_, i) => ({ text: `Item ${i}`, visible: true }));
+      const result = component.customizeLegendItems(items);
+      expect(result.length).toBe(8);
+      expect(component['hasOverflowLegends']).toBeTrue();
+      expect(component['totalLegendCount']).toBe(13);
+    });
+
+    it('customizeLegendItems should return all items for crosstab graphs without overflow flag', () => {
+      component['includeLegendToggle'] = true;
+      component['isCrosstabGraph'] = true;
+      component['isProviderGraph'] = false;
+      const items = Array.from({ length: 13 }, (_, i) => ({ text: `Item ${i}`, visible: true }));
+      const result = component.customizeLegendItems(items);
+      expect(result).toBe(items);
+      expect(result.length).toBe(13);
+      expect(component['hasOverflowLegends']).toBeFalse();
+      expect(component['totalLegendCount']).toBe(13);
+    });
+
+    it('customizeLegendItems should return all items for provider graphs without overflow flag', () => {
+      component['includeLegendToggle'] = true;
+      component['isCrosstabGraph'] = false;
+      component['isProviderGraph'] = true;
+      const items = Array.from({ length: 13 }, (_, i) => ({ text: `Item ${i}`, visible: true }));
+      const result = component.customizeLegendItems(items);
+      expect(result).toBe(items);
+      expect(result.length).toBe(13);
+      expect(component['hasOverflowLegends']).toBeFalse();
+      expect(component['totalLegendCount']).toBe(13);
     });
 
     it('onResize should reset chartMargin', () => {

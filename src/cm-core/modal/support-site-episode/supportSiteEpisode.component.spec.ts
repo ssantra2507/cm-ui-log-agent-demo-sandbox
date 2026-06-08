@@ -85,6 +85,56 @@ describe('SupportSiteEpisodeselectComponent', () => {
     });
   });
 
+  describe('ngAfterViewInit', () => {
+    it('should auto-select the first episode when episoderesult has items', () => {
+      const mockEpisodes = [
+        { OID: 1, DateEntered: '01/01/2023', ServiceType: 'Type1' },
+        { OID: 2, DateEntered: '01/02/2023', ServiceType: 'Type2' },
+      ] as any;
+      component.episoderesult = mockEpisodes;
+
+      component.ngAfterViewInit();
+
+      expect(component.selectedepisode).toBe(mockEpisodes[0]);
+    });
+
+    it('should not select any episode when episoderesult is empty', () => {
+      component.episoderesult = [];
+      component.selectedepisode = null;
+
+      component.ngAfterViewInit();
+
+      expect(component.selectedepisode).toBeNull();
+    });
+
+    it('should not select any episode when episoderesult is null', () => {
+      component.episoderesult = null;
+      component.selectedepisode = null;
+
+      component.ngAfterViewInit();
+
+      expect(component.selectedepisode).toBeNull();
+    });
+
+    it('should not select any episode when episoderesult is undefined', () => {
+      component.episoderesult = undefined;
+      component.selectedepisode = null;
+
+      component.ngAfterViewInit();
+
+      expect(component.selectedepisode).toBeNull();
+    });
+
+    it('should select the only episode when episoderesult has single item', () => {
+      const mockEpisode = { OID: 1, DateEntered: '01/01/2023', ServiceType: 'Type1' } as any;
+      component.episoderesult = [mockEpisode];
+
+      component.ngAfterViewInit();
+
+      expect(component.selectedepisode).toBe(mockEpisode);
+    });
+  });
+
   describe('close', () => {
     it('should close the form without saving', () => {
       const hideSpy = spyOn(modalRef, 'hide').and.callThrough();
