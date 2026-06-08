@@ -10,12 +10,14 @@ import {
   SidebarReportDetail,
   DateRange,
 } from 'src/cm-model/report-timeline';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { ClickOutsideDirective } from 'src/cm-core/directives/click-outside.directive';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 
 @Component({
   selector: 'cm-report-timeline',
   standalone: true,
-  imports: [CommonModule, DxTreeListModule, ScheduledReportsSidebarComponent],
+  imports: [CommonModule, DxTreeListModule, ScheduledReportsSidebarComponent,ClickOutsideDirective,],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './report-timeline.component.html',
   styleUrl: './report-timeline.component.scss',
@@ -56,6 +58,49 @@ export class ReportTimelineComponent implements OnDestroy {
     const windowEnd = this.startOfDay(this.getWindowEnd());
     return this.startOfDay(range.end) <= windowEnd;
   });
+
+  showGroupDropdown = false;
+
+groupBy: string = 'recipient';
+thenBy1: string = '';
+thenBy2: string = '';
+
+groupBySortAsc: boolean = true;
+thenBy1SortAsc: boolean = true;
+thenBy2SortAsc: boolean = true;
+
+private allGroupOptions: ISymplDropdownOption[] = [
+  { key: '', text: '(None)' },
+  { key: 'recipient', text: 'Recipient' },
+  { key: 'sourceReport', text: 'Source report' },
+  { key: 'reportType', text: 'Report type' },
+  { key: 'reportName', text: 'Report name' }
+];
+
+get groupByOptions(): ISymplDropdownOption[] {
+  // GROUP BY dropdown: show all options
+  return this.allGroupOptions;
+}
+
+get thenBy1Options(): ISymplDropdownOption[] {
+  // THEN BY 1: exclude the value selected in GROUP BY (if not empty)
+  if (!this.groupBy) {
+    return this.allGroupOptions;
+  }
+  return this.allGroupOptions.filter(opt => opt.key !== this.groupBy);
+}
+
+get thenBy2Options(): ISymplDropdownOption[] {
+  // THEN BY 2: exclude values selected in GROUP BY and THEN BY 1 (if not empty)
+  return this.allGroupOptions.filter(opt => {
+    if (this.groupBy && opt.key === this.groupBy) return false;
+    if (this.thenBy1 && opt.key === this.thenBy1) return false;
+    return true;
+  });
+}
+
+  dropdownPosition = { top: '0px', left: '0px' };
+
 
   constructor() {
     effect(() => {
@@ -512,4 +557,78 @@ export class ReportTimelineComponent implements OnDestroy {
       container.appendChild(div);
     }
   }
+
+
+  toggleGroupDropdown(event?: Event) {
+  this.showGroupDropdown = !this.showGroupDropdown;
+
+  if (this.showGroupDropdown && event) {
+    setTimeout(() => {
+      const button = (event.target as HTMLElement).closest('sympl-secondary-button');
+      if (button) {
+        const rect = button.getBoundingClientRect();
+        this.dropdownPosition = {
+          top: `${rect.bottom + 5}px`,
+          left: `${rect.right - 260}px` // 260px is dropdown width, align to right
+        };
+      }
+    }, 0);
+  }
+}
+
+applyGrouping() {
+  this.showGroupDropdown = false;
+}
+
+clearGrouping() {
+  this.groupBy = '';
+  this.thenBy1 = '';
+  this.thenBy2 = '';
+  this.groupBySortAsc = true;
+  this.thenBy1SortAsc = true;
+  this.thenBy2SortAsc = true;
+}
+
+toggleGroupBySort() {
+  this.groupBySortAsc = !this.groupBySortAsc;
+}
+
+toggleThenBy1Sort() {
+  this.thenBy1SortAsc = !this.thenBy1SortAsc;
+}
+
+toggleThenBy2Sort() {
+  this.thenBy2SortAsc = !this.thenBy2SortAsc;
+}
+
+closeGroupDropdown() {
+  this.showGroupDropdown = false;
+}
+
+onGroupByChange(value: string) {
+  const isChange = this.groupBy !== '' && this.groupBy !== value;
+
+  this.groupBy = value;
+
+  if (isChange) {
+    this.thenBy1 = '';
+    this.thenBy2 = '';
+  }
+}
+
+onThenBy1Change(value: string) {
+  // Only clear dependent dropdowns if this is a change (not first selection)
+  const isChange = this.thenBy1 !== '' && this.thenBy1 !== value;
+
+  this.thenBy1 = value;
+
+  if (isChange) {
+    // Clear THEN BY 2 when THEN BY 1 changes (not on first selection)
+    this.thenBy2 = '';
+  }
+}
+
+onThenBy2Change(value: string) {
+  this.thenBy2 = value;
+}
 }

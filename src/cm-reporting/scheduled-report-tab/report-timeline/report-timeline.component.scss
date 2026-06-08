@@ -645,3 +645,117 @@ cm-scheduled-reports-sidebar {
     line-height: 1.25rem;
   }
 }
+
+
+.group-by-wrapper {
+  position: static;
+  display: inline-block;
+  margin-left: 0.5rem;
+}
+
+.group-dropdown {
+  position: fixed;
+  width: 260px;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+  z-index: 1050;
+}
+
+.dropdown-content {
+  padding: 16px;
+}
+
+.section {
+  margin-bottom: 12px;
+}
+
+.section label {
+  font-size: 12px;
+  color: #666;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.section select {
+  width: 100%;
+  padding: 6px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+
+.dropdown-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+
+  sympl-dropdown {
+    flex: 1;
+
+    &[disabled] {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+  }
+}
+
+.sort-toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 40px;
+  height: 32px;
+  border: 1px solid var(--alloy-alias-color-border-default, #c0c7cf);
+  border-radius: 4px;
+  background: var(--alloy-alias-color-background-default, #fff);
+  color: var(--alloy-alias-color-text-default, #2d4460);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  padding: 0;
+
+  &:hover:not(:disabled) {
+    background: var(--alloy-alias-color-background-subtle, #f2f6fa);
+    border-color: var(--alloy-alias-color-border-strong, #2d4460);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .sort-text {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  sympl-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+  }
+}
+
+.dropdown-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.clear-link {
+  cursor: pointer;
+  color: #666;
+}
+
+.apply-btn {
+  background: #0f172a;
+  color: #fff;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 6px;
+}
