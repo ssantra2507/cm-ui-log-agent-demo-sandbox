@@ -1,0 +1,1030 @@
+import {
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CommonModule } from '@angular/common';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { skip, take, takeUntil } from 'rxjs';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
+import { FormlyBootstrapModule } from '@ngx-formly/bootstrap';
+import { DictTerm, MidasFunctions, ReporTrackReportParameter } from 'projects/cm-midas-api';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
+import { CareManagementFunctions, CMFunction, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
+import { PatientService } from 'src/cm-services/core/patient.service';
+import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-processor.service';
+import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
+
+export interface SelectionCriteriaEpisode {
+  patientName: string;
+  patientOID: number;
+  encounterOID?: number;
+  encounterStartDate?: string;
+  episodeOID?: number;
+}
+
+export interface GroupItemDefinition {
+  reportOID: number;
+  reportName: string;
+  functionCode?: string;
+  parameters: ReporTrackReportParameter[];
+}
+
+export interface GroupItemSnapshot {
+  reportOID: number;
+  selectionCriteriaModel?: Record<string, unknown>;
+  multiTextEntries?: Record<string, string[]>;
+  multiDictEntries?: Record<string, DictTerm[]>;
+}
+
+export interface GroupItemPayload {
+  reportOID: number;
+  reportName: string;
+  parameters: ReporTrackReportParameter[];
+  predefined: ReporTrackReportParameter[];
+}
+
+export interface SelectionCriteriaPayload {
+  parameters: ReporTrackReportParameter[];
+  predefined: ReporTrackReportParameter[];
+  groupItems?: GroupItemPayload[];
+}
+
+export interface SelectionCriteriaSnapshot {
+  documentFunction?: string;
+  recordSelection?: boolean;
+  selectedEpisodes?: SelectionCriteriaEpisode[];
+  selectionCriteriaModel?: Record<string, unknown>;
+  multiTextEntries?: Record<string, string[]>;
+  multiDictEntries?: Record<string, DictTerm[]>;
+  groupRecordSelection?: boolean;
+  groupSelectedEpisodes?: SelectionCriteriaEpisode[];
+  groupFunctionCode?: string;
+  groupItems?: GroupItemSnapshot[];
+}
+
+interface GroupItemRuntime {
+  reportOID: number;
+  reportName: string;
+  functionCode?: string;
+  currentParameters: ReporTrackReportParameter[];
+  predefinedSelectionCriteria: ReporTrackReportParameter[];
+  selectionCriteriaFields: FormlyFieldConfig[];
+  selectionCriteriaModel: Record<string, unknown>;
+  multiTextEntries: Record<string, string[]>;
+  multiDictEntries: Record<string, DictTerm[]>;
+  resolvedDictionaryKeys: Set<string>;
+  showSelectionCriteria: boolean;
+}
+
+/**
+ * Shared selection-criteria UI for ReporTrack reports. Renders prompt-for-values
+ * parameter fields plus, for ReporTrack Document/Group reports, the function dropdown,
+ * episode picker, and "Use Record Selection Parameters" gate.
+ *
+ * Two modes driven by `reportType`:
+ *   - Single (ReporTrack Report or ReporTrack Document): driven by `parameters` input.
+ *   - Group (ReporTrack Group): driven by `groupItemDefinitions` input; per-item
+ *     criteria render under "Report Name: <name>" headers.
+ *
+ * State is owned internally — `initialSnapshot` pre-fills once on construction
+ * (effect with `untracked` to avoid feedback loops); subsequent edits do not propagate
+ * back to the snapshot source. The shared `criteriaForm` FormGroup uses raw field keys
+ * for the single-report path and a `group_<reportOID>_` prefix for group-item controls.
+ *
+ * Consumers call `buildPayload()` and `isValid()` synchronously when persisting.
+ */
+@Component({
+  selector: 'cm-report-selection-criteria',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, CmCoreModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './report-selection-criteria.component.html',
+  styleUrl: './report-selection-criteria.component.scss',
+})
+export class ReportSelectionCriteriaComponent {
+  private parameterProcessor = inject(ParameterProcessorService);
+  private patientService = inject(PatientService);
+  private modalService = inject(BsModalService);
+  private destroyRef = inject(DestroyRef);
+
+  public parameters = input<ReporTrackReportParameter[]>([]);
+  public reportType = input<string>('');
+  public functionList = input<ISymplDropdownOption[]>([]);
+  public hasDocumentSelectionCriteria = input<boolean>(false);
+  public groupItemDefinitions = input<GroupItemDefinition[]>([]);
+  public initialSnapshot = input<SelectionCriteriaSnapshot | null>(null);
+  public compileAttempted = input<boolean>(false);
+
+  public validityChanged = output<boolean>();
+
+  public criteriaForm = new FormGroup({});
+  public documentFunction = signal<string>('');
+  public selectedEpisodes = signal<SelectionCriteriaEpisode[]>([]);
+  public recordSelection = signal<boolean>(false);
+
+  // Group-level
+  public groupRecordSelection = signal<boolean>(false);
+  public groupSelectedEpisodes = signal<SelectionCriteriaEpisode[]>([]);
+  public groupFunctionCode = signal<string>('');
+  public groupItems = signal<GroupItemRuntime[]>([]);
+
+  public selectionCriteriaFields = signal<FormlyFieldConfig[]>([]);
+  public selectionCriteriaModel: Record<string, unknown> = {};
+  public showSelectionCriteria = signal(false);
+
+  public multiTextEntries: Record<string, string[]> = {};
+  public multiDictEntries: Record<string, DictTerm[]> = {};
+
+  private resolvedDictionaryKeys = new Set<string>();
+  private currentParameters: ReporTrackReportParameter[] = [];
+  private predefinedSelectionCriteria: ReporTrackReportParameter[] = [];
+  private lookupFieldActive: string | null = null;
+  private cmFunctions = new CareManagementFunctions();
+  private snapshotApplied = false;
+
+  // Derived from reportType — pure data, no side effects.
+  public isDocumentReport = computed(() => this.reportType() === 'ReporTrack Document');
+  public isGroupReport = computed(() => this.reportType() === 'ReporTrack Group');
+
+  public groupHasFunction = signal<boolean>(false);
+  public visibleGroupItems = signal<GroupItemRuntime[]>([]);
+
+  constructor() {
+    // Side-effect: process top-level parameters when they change (single-report path).
+    // untracked() blocks signals written by loadFromParameters from re-triggering the
+    // effect; without it, emitValidity() reads inside loadFromParameters create a
+    // feedback loop and the page hangs.
+    effect(() => {
+      const params = this.parameters();
+      const isGroup = this.isGroupReport();
+      untracked(() => {
+        if (!isGroup) {
+          this.loadFromParameters(params);
+        }
+      });
+    });
+
+    // Side-effect: build per-item runtimes when group definitions arrive (group path).
+    effect(() => {
+      const defs = this.groupItemDefinitions();
+      const isGroup = this.isGroupReport();
+      untracked(() => {
+        if (isGroup && defs.length) {
+          this.loadGroupDefinitions(defs);
+        }
+      });
+    });
+
+    // One-shot pre-fill from the parent's snapshot. Guarded by snapshotApplied so a
+    // later snapshot input change does not overwrite the user's in-flight edits.
+    effect(() => {
+      const snap = this.initialSnapshot();
+      untracked(() => {
+        if (snap && !this.snapshotApplied) {
+          this.applySnapshot(snap);
+          this.snapshotApplied = true;
+        }
+      });
+    });
+  }
+
+  public buildPayload(): SelectionCriteriaPayload {
+    if (this.isGroupReport()) {
+      const items = this.groupItems().map((g) => ({
+        reportOID: g.reportOID,
+        reportName: g.reportName,
+        parameters: this.buildGroupItemPayload(g).Parameters,
+        predefined: [...g.predefinedSelectionCriteria],
+      }));
+      return { parameters: [], predefined: [], groupItems: items };
+    }
+    return {
+      parameters: this.buildSelectionCriteriaPayload().Parameters,
+      predefined: [...this.predefinedSelectionCriteria],
+    };
+  }
+
+  public isValid(): boolean {
+    if (this.isGroupReport()) return !this.hasEmptyGroupItemSelectionCriteria();
+    return !this.hasEmptyRequiredSelectionCriteria();
+  }
+
+  public criteriaFieldsVisible(): boolean {
+    if (!this.showSelectionCriteria()) return false;
+    if (!this.isDocumentReport()) return true;
+    if (this.functionList().length === 0) return true;
+    return this.recordSelection();
+  }
+
+  public showFunctionAndEpisodeBlock(): boolean {
+    return this.isDocumentReport() && this.functionList().length > 0 && !this.recordSelection();
+  }
+
+  public groupCriteriaVisible(): boolean {
+    return this.groupRecordSelection() || !this.groupHasFunction();
+  }
+
+  public onDocumentFunctionChange(value: string): void {
+    this.documentFunction.set(value);
+    this.selectedEpisodes.set([]);
+    this.emitValidity();
+  }
+
+  public onRecordSelectionChange(checked: boolean): void {
+    this.recordSelection.set(checked);
+    this.emitValidity();
+  }
+
+  public removeEpisode(index: number): void {
+    this.selectedEpisodes.update((list) => list.filter((_, i) => i !== index));
+    this.emitValidity();
+  }
+
+  public openEpisodeLookup(): void {
+    this.runPatientLookup(this.documentFunction(), (entry) => {
+      const isDuplicate = this.selectedEpisodes().some(
+        (e) =>
+          e.patientOID === entry.patientOID &&
+          e.encounterOID === entry.encounterOID &&
+          e.episodeOID === entry.episodeOID
+      );
+      if (!isDuplicate) this.selectedEpisodes.update((list) => [...list, entry]);
+      this.emitValidity();
+    });
+  }
+
+  public openGroupEpisodeLookup(): void {
+    this.runPatientLookup(this.groupFunctionCode(), (entry) => {
+      const isDuplicate = this.groupSelectedEpisodes().some(
+        (e) =>
+          e.patientOID === entry.patientOID &&
+          e.encounterOID === entry.encounterOID &&
+          e.episodeOID === entry.episodeOID
+      );
+      if (!isDuplicate) this.groupSelectedEpisodes.update((list) => [...list, entry]);
+      this.emitValidity();
+    });
+  }
+
+  public removeGroupEpisode(index: number): void {
+    this.groupSelectedEpisodes.update((list) => list.filter((_, i) => i !== index));
+    this.emitValidity();
+  }
+
+  public onGroupRecordSelectionChange(checked: boolean): void {
+    this.groupRecordSelection.set(checked);
+    this.refreshVisibleGroupItems();
+    this.emitValidity();
+  }
+
+  private runPatientLookup(functionCodeStr: string, onResult: (entry: SelectionCriteriaEpisode) => void): void {
+    if (this.lookupFieldActive) return;
+    const functionCode = (functionCodeStr || 'CMDL') as MidasFunctions;
+    const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
+    const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
+    const isPatientLevel = featureLevel === FeatureLevel.Patient;
+    const cmFunction: CMFunction = {
+      FunctionCode: functionCode,
+      ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
+      DisplayName: isPatientLevel ? 'Patient' : 'Encounter',
+      LookupOptions: {
+        FormLevel: isPatientLevel ? 'Patient' : 'Encounter',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
+    };
+    this.lookupFieldActive = '__episode__';
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+    this.modalService.show(PatientlookupComponent, modalOptions);
+
+    const hideSub = this.modalService.onHide.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      hideSub.unsubscribe();
+      this.lookupFieldActive = null;
+    });
+
+    // takeUntil(onHide) prevents the subscription from outliving the modal — without
+    // it, a Cancel-without-pick leaves take(1) waiting and consumes the *next* unrelated
+    // patientLookupDetails emission anywhere in the app.
+    this.patientService.patientLookupDetails
+      .pipe(skip(1), takeUntil(this.modalService.onHide), take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((details) => {
+        if (!details?.OID && !details?.Name) return;
+        const entry: SelectionCriteriaEpisode = {
+          patientName: details.Name,
+          patientOID: details.OID,
+          encounterOID: details.SelectedEncounter?.OID,
+          encounterStartDate: details.SelectedEncounter?.StartDate,
+          episodeOID: details.SelectedEpisodeOID ?? 0,
+        };
+        onResult(entry);
+      });
+  }
+
+  private applySnapshot(snap: SelectionCriteriaSnapshot): void {
+    if (snap.recordSelection !== undefined) this.recordSelection.set(!!snap.recordSelection);
+    if (snap.selectedEpisodes) this.selectedEpisodes.set(snap.selectedEpisodes.map((e) => ({ ...e })));
+    if (snap.selectionCriteriaModel) this.selectionCriteriaModel = { ...snap.selectionCriteriaModel };
+    if (snap.multiTextEntries) {
+      this.multiTextEntries = Object.fromEntries(Object.entries(snap.multiTextEntries).map(([k, v]) => [k, [...v]]));
+    }
+    if (snap.multiDictEntries) {
+      this.multiDictEntries = Object.fromEntries(
+        Object.entries(snap.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))])
+      );
+    }
+    Object.keys(this.criteriaForm.controls).forEach((key) => {
+      const val = this.selectionCriteriaModel[key];
+      if (val !== undefined && val !== null) {
+        this.criteriaForm.get(key)?.setValue(val, { emitEvent: false });
+      }
+    });
+
+    if (snap.groupRecordSelection !== undefined) this.groupRecordSelection.set(!!snap.groupRecordSelection);
+    if (snap.groupFunctionCode !== undefined) this.groupFunctionCode.set(snap.groupFunctionCode);
+    if (snap.groupSelectedEpisodes) {
+      this.groupSelectedEpisodes.set(snap.groupSelectedEpisodes.map((e) => ({ ...e })));
+    }
+
+    if (snap.documentFunction !== undefined) {
+      const fn = snap.documentFunction;
+      setTimeout(() => this.documentFunction.set(fn));
+    }
+    this.emitValidity();
+  }
+
+  private loadFromParameters(parameters: ReporTrackReportParameter[]): void {
+    this.clearSelectionCriteria();
+    if (!parameters?.length) return;
+
+    const promptParams = parameters.filter((param) => !!param.PromptForValues);
+    this.predefinedSelectionCriteria = parameters.filter(
+      (param) => !param.PromptForValues && param.PredicateValues?.length > 0
+    );
+
+    if (!promptParams.length) {
+      this.emitValidity();
+      return;
+    }
+
+    this.currentParameters = promptParams;
+
+    this.parameterProcessor
+      .processParameters(promptParams)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (fields) => {
+          this.showSelectionCriteria.set(true);
+          this.selectionCriteriaFields.set(fields);
+          this.resolvedDictionaryKeys = new Set(
+            fields.filter((f) => f.type === 'cm-formly-dictionary').map((f) => f.key as string)
+          );
+          fields
+            .filter((f) => f.type === 'cm-formly-dictionary')
+            .forEach((f) => {
+              if (f.props?.multiple || f.templateOptions?.multiple) {
+                f.hooks = {
+                  onInit: (field) => {
+                    field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+                      if (val?.OID || val?.Name) {
+                        this.addDictEntryFromField(field);
+                      }
+                    });
+                  },
+                };
+              }
+            });
+          this.addSelectionCriteriaControls();
+          const snap = this.initialSnapshot();
+          if (snap?.selectionCriteriaModel) {
+            this.selectionCriteriaModel = { ...this.selectionCriteriaModel, ...snap.selectionCriteriaModel };
+            Object.keys(this.criteriaForm.controls).forEach((key) => {
+              const val = this.selectionCriteriaModel[key];
+              if (val !== undefined && val !== null) {
+                this.criteriaForm.get(key)?.setValue(val, { emitEvent: false });
+              }
+            });
+          }
+          this.emitValidity();
+        },
+        error: (error) => {
+          console.error('Failed to process selection criteria:', error);
+          this.clearSelectionCriteria();
+        },
+      });
+  }
+
+  private loadGroupDefinitions(defs: GroupItemDefinition[]): void {
+    const sharedFunctionCode = defs[0]?.functionCode || '';
+    this.groupFunctionCode.set(sharedFunctionCode);
+    this.groupHasFunction.set(!!sharedFunctionCode);
+
+    const runtimes: GroupItemRuntime[] = defs.map((d) => ({
+      reportOID: d.reportOID,
+      reportName: d.reportName,
+      functionCode: d.functionCode,
+      currentParameters: (d.parameters || []).filter((p) => p.PromptForValues),
+      predefinedSelectionCriteria: (d.parameters || []).filter(
+        (p) => !p.PromptForValues && p.PredicateValues?.length > 0
+      ),
+      selectionCriteriaFields: [],
+      selectionCriteriaModel: {},
+      multiTextEntries: {},
+      multiDictEntries: {},
+      resolvedDictionaryKeys: new Set<string>(),
+      showSelectionCriteria: false,
+    }));
+    this.groupItems.set(runtimes);
+    this.refreshVisibleGroupItems();
+
+    runtimes.forEach((g) => {
+      if (g.currentParameters.length) {
+        this.processGroupItem(g);
+      }
+    });
+  }
+
+  private processGroupItem(g: GroupItemRuntime): void {
+    this.parameterProcessor
+      .processParameters(g.currentParameters)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (fields) => {
+          const resolvedDictionaryKeys = new Set<string>(
+            fields.filter((f) => f.type === 'cm-formly-dictionary').map((f) => f.key as string)
+          );
+          fields
+            .filter((f) => f.type === 'cm-formly-dictionary')
+            .forEach((f) => {
+              if (f.props?.multiple || f.templateOptions?.multiple) {
+                f.hooks = {
+                  onInit: (field) => {
+                    field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+                      if (val?.OID || val?.Name) {
+                        this.addGroupItemDictEntry(g, field);
+                      }
+                    });
+                  },
+                };
+              }
+            });
+          this.groupItems.update((items) =>
+            items.map((item) =>
+              item.reportOID === g.reportOID
+                ? { ...item, selectionCriteriaFields: fields, resolvedDictionaryKeys, showSelectionCriteria: true }
+                : item
+            )
+          );
+          this.refreshVisibleGroupItems();
+          const updated = this.groupItems().find((i) => i.reportOID === g.reportOID);
+          if (updated) {
+            this.addGroupItemControls(updated);
+            this.applyGroupItemSnapshot(updated);
+          }
+          this.emitValidity();
+        },
+        error: (error) => {
+          console.error('Failed to process group item selection criteria:', error);
+        },
+      });
+  }
+
+  private applyGroupItemSnapshot(g: GroupItemRuntime): void {
+    const snap = this.initialSnapshot()?.groupItems?.find((s) => s.reportOID === g.reportOID);
+    if (!snap) return;
+    this.groupItems.update((items) =>
+      items.map((item) => {
+        if (item.reportOID !== g.reportOID) return item;
+        return {
+          ...item,
+          selectionCriteriaModel: snap.selectionCriteriaModel
+            ? { ...snap.selectionCriteriaModel }
+            : item.selectionCriteriaModel,
+          multiTextEntries: snap.multiTextEntries
+            ? Object.fromEntries(Object.entries(snap.multiTextEntries).map(([k, v]) => [k, [...v]]))
+            : item.multiTextEntries,
+          multiDictEntries: snap.multiDictEntries
+            ? Object.fromEntries(Object.entries(snap.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))]))
+            : item.multiDictEntries,
+        };
+      })
+    );
+    if (snap.selectionCriteriaModel) {
+      const prefix = `group_${g.reportOID}_`;
+      Object.entries(snap.selectionCriteriaModel).forEach(([key, val]) => {
+        if (val !== undefined && val !== null) {
+          this.criteriaForm.get(prefix + key)?.setValue(val, { emitEvent: false });
+        }
+      });
+    }
+  }
+
+  private addGroupItemControls(g: GroupItemRuntime): void {
+    const prefix = `group_${g.reportOID}_`;
+    g.selectionCriteriaFields.forEach((field) => {
+      if (field.key) {
+        const controlKey = prefix + field.key.toString();
+        const isRequired = field.props?.required || field.templateOptions?.required;
+        if (!this.criteriaForm.contains(controlKey)) {
+          this.criteriaForm.addControl(controlKey, new FormControl(null, isRequired ? [Validators.required] : []));
+        }
+      }
+    });
+  }
+
+  private refreshVisibleGroupItems(): void {
+    const items = this.groupItems().filter((g) => g.showSelectionCriteria);
+    this.visibleGroupItems.set(items);
+  }
+
+  private clearSelectionCriteria(): void {
+    this.showSelectionCriteria.set(false);
+    this.selectionCriteriaFields.set([]);
+    this.selectionCriteriaModel = {};
+    this.multiTextEntries = {};
+    this.multiDictEntries = {};
+    this.currentParameters = [];
+    this.predefinedSelectionCriteria = [];
+    this.resolvedDictionaryKeys.clear();
+    this.removeSelectionCriteriaControls();
+  }
+
+  private addSelectionCriteriaControls(): void {
+    this.removeSelectionCriteriaControls();
+
+    const addControl = (field: FormlyFieldConfig) => {
+      if (field.key) {
+        const isRequired = field.props?.required || field.templateOptions?.required;
+        this.criteriaForm.addControl(
+          field.key.toString(),
+          new FormControl(null, isRequired ? [Validators.required] : [])
+        );
+      }
+      if (field.fieldGroup?.length) {
+        field.fieldGroup.forEach((child) => addControl(child));
+      }
+    };
+
+    this.selectionCriteriaFields().forEach((field) => addControl(field));
+  }
+
+  private removeSelectionCriteriaControls(): void {
+    Object.keys(this.criteriaForm.controls).forEach((key) => {
+      if (!key.startsWith('group_')) this.criteriaForm.removeControl(key);
+    });
+  }
+
+  public isMultiTextField(field: FormlyFieldConfig): boolean {
+    return (field as FormlyFieldConfig & { data?: { fieldType?: string } }).data?.fieldType === 'MultiText';
+  }
+
+  public addMultiTextEntry(fieldKey: string): void {
+    const control = this.criteriaForm.get(fieldKey);
+    const value = control?.value?.trim();
+    if (!value) return;
+    if (!this.multiTextEntries[fieldKey]) this.multiTextEntries[fieldKey] = [];
+    if (this.multiTextEntries[fieldKey].includes(value)) return;
+    this.multiTextEntries[fieldKey] = [...this.multiTextEntries[fieldKey], value];
+    control.setValue('');
+    this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
+    this.emitValidity();
+  }
+
+  public removeMultiTextEntry(fieldKey: string, index: number): void {
+    this.multiTextEntries[fieldKey] = this.multiTextEntries[fieldKey].filter((_, i) => i !== index);
+    this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
+    this.emitValidity();
+  }
+
+  public addGroupItemMultiTextEntry(g: GroupItemRuntime, fieldKey: string): void {
+    const prefix = `group_${g.reportOID}_`;
+    const control = this.criteriaForm.get(prefix + fieldKey);
+    const value = control?.value?.trim();
+    if (!value) return;
+    const existing = g.multiTextEntries[fieldKey] || [];
+    if (existing.includes(value)) return;
+    const updated = [...existing, value];
+    control.setValue('');
+    this.groupItems.update((items) =>
+      items.map((item) =>
+        item.reportOID === g.reportOID
+          ? {
+              ...item,
+              multiTextEntries: { ...item.multiTextEntries, [fieldKey]: updated },
+              selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updated },
+            }
+          : item
+      )
+    );
+    this.refreshVisibleGroupItems();
+    this.emitValidity();
+  }
+
+  public removeGroupItemMultiTextEntry(g: GroupItemRuntime, fieldKey: string, index: number): void {
+    const updated = (g.multiTextEntries[fieldKey] || []).filter((_, i) => i !== index);
+    this.groupItems.update((items) =>
+      items.map((item) =>
+        item.reportOID === g.reportOID
+          ? {
+              ...item,
+              multiTextEntries: { ...item.multiTextEntries, [fieldKey]: updated },
+              selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updated },
+            }
+          : item
+      )
+    );
+    this.refreshVisibleGroupItems();
+    this.emitValidity();
+  }
+
+  public addGroupItemDictEntry(g: GroupItemRuntime, field: FormlyFieldConfig): void {
+    const fieldKey = field.key.toString();
+    const value: DictTerm = field.formControl.value;
+    if (!value?.OID && !value?.Name) return;
+    const currentItem = this.groupItems().find((i) => i.reportOID === g.reportOID);
+    if (!currentItem) return;
+    const existing = currentItem.multiDictEntries[fieldKey] || [];
+    if (existing.some((e) => e.OID === value.OID)) return;
+    const updated = [...existing, value];
+    field.formControl.setValue({ OID: 0, Name: '', Code: '' }, { emitEvent: false });
+    this.groupItems.update((items) =>
+      items.map((item) =>
+        item.reportOID === g.reportOID
+          ? {
+              ...item,
+              multiDictEntries: { ...item.multiDictEntries, [fieldKey]: updated },
+              selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updated },
+            }
+          : item
+      )
+    );
+    this.refreshVisibleGroupItems();
+    this.emitValidity();
+  }
+
+  public removeGroupItemDictEntry(g: GroupItemRuntime, fieldKey: string, index: number): void {
+    const updated = (g.multiDictEntries[fieldKey] || []).filter((_, i) => i !== index);
+    this.groupItems.update((items) =>
+      items.map((item) =>
+        item.reportOID === g.reportOID
+          ? {
+              ...item,
+              multiDictEntries: { ...item.multiDictEntries, [fieldKey]: updated },
+              selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updated },
+            }
+          : item
+      )
+    );
+    this.refreshVisibleGroupItems();
+    this.emitValidity();
+  }
+
+  public getGroupItemLookupDisplayValue(g: GroupItemRuntime, fieldKey: string): string {
+    const val = g.selectionCriteriaModel[fieldKey];
+    if (!val) return '';
+    if (typeof val === 'object' && (val as Record<string, unknown>).displayName) {
+      return (val as Record<string, unknown>).displayName as string;
+    }
+    return '';
+  }
+
+  public openGroupItemSelectionCriteriaLookup(g: GroupItemRuntime, field: FormlyFieldConfig): void {
+    if (this.lookupFieldActive) return;
+    const lookupType = (field as ExtendedFormlyFieldConfig).data?.lookupType as string;
+    const fieldKey = field.key?.toString();
+    if (!fieldKey || !lookupType) return;
+    if (lookupType !== 'Patient' && lookupType !== 'Encounter') return;
+
+    this.lookupFieldActive = `group_${g.reportOID}_${fieldKey}`;
+    const isEncounterLookup = lookupType === 'Encounter';
+    const cmFunction: CMFunction = {
+      FunctionCode: 'CMDL' as MidasFunctions,
+      ClickAction: 'reportEncounterLookup',
+      DisplayName: isEncounterLookup ? 'Encounter' : 'Patient',
+      LookupOptions: {
+        FormLevel: isEncounterLookup ? 'Encounter' : 'Patient',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
+    };
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+    this.modalService.show(PatientlookupComponent, modalOptions);
+
+    const hideSub = this.modalService.onHide.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      hideSub.unsubscribe();
+      this.lookupFieldActive = null;
+    });
+
+    this.patientService.patientLookupDetails
+      .pipe(skip(1), takeUntil(this.modalService.onHide), take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((details) => {
+        if (!details?.OID && !details?.Name) return;
+        const newVal = {
+          id: details.OID,
+          displayName: details.Name,
+          encounterOID: isEncounterLookup ? details.SelectedEncounter?.OID || 0 : 0,
+        };
+        this.groupItems.update((items) =>
+          items.map((item) =>
+            item.reportOID === g.reportOID
+              ? { ...item, selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: newVal } }
+              : item
+          )
+        );
+        this.refreshVisibleGroupItems();
+        const prefix = `group_${g.reportOID}_`;
+        this.criteriaForm.get(prefix + fieldKey)?.setValue({ OID: details.OID, Name: details.Name, Code: '' });
+        this.emitValidity();
+      });
+  }
+
+  public isDictionaryField(field: FormlyFieldConfig): boolean {
+    return field.type === 'cm-formly-dictionary';
+  }
+
+  public isLookupField(field: FormlyFieldConfig): boolean {
+    return (field as ExtendedFormlyFieldConfig).data?.fieldType === 'LookupField';
+  }
+
+  public getLookupDisplayValue(fieldKey: string): string {
+    const val = this.selectionCriteriaModel[fieldKey];
+    if (!val) return '';
+    if (typeof val === 'object' && (val as Record<string, unknown>).displayName) {
+      return (val as Record<string, unknown>).displayName as string;
+    }
+    return val?.toString() || '';
+  }
+
+  public openSelectionCriteriaLookup(field: FormlyFieldConfig): void {
+    if (this.lookupFieldActive) return;
+    const lookupType = (field as ExtendedFormlyFieldConfig).data?.lookupType as string;
+    const fieldKey = field.key?.toString();
+    if (!fieldKey || !lookupType) return;
+    if (lookupType !== 'Patient' && lookupType !== 'Encounter') return;
+
+    this.lookupFieldActive = fieldKey;
+    const isEncounterLookup = lookupType === 'Encounter';
+    const cmFunction: CMFunction = {
+      FunctionCode: 'CMDL' as MidasFunctions,
+      ClickAction: 'reportEncounterLookup',
+      DisplayName: isEncounterLookup ? 'Encounter' : 'Patient',
+      LookupOptions: {
+        FormLevel: isEncounterLookup ? 'Encounter' : 'Patient',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
+    };
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+    this.modalService.show(PatientlookupComponent, modalOptions);
+
+    const hideSub = this.modalService.onHide.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      hideSub.unsubscribe();
+      this.lookupFieldActive = null;
+    });
+
+    this.patientService.patientLookupDetails
+      .pipe(skip(1), takeUntil(this.modalService.onHide), take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((details) => {
+        if (!details?.OID && !details?.Name) return;
+        this.selectionCriteriaModel = {
+          ...this.selectionCriteriaModel,
+          [fieldKey]: {
+            id: details.OID,
+            displayName: details.Name,
+            encounterOID: isEncounterLookup ? details.SelectedEncounter?.OID || 0 : 0,
+          },
+        };
+        this.criteriaForm.get(fieldKey)?.setValue({ OID: details.OID, Name: details.Name, Code: '' });
+        this.emitValidity();
+      });
+  }
+
+  public clearLookupField(fieldKey: string): void {
+    this.selectionCriteriaModel = { ...this.selectionCriteriaModel, [fieldKey]: null };
+    this.criteriaForm.get(fieldKey)?.setValue(null);
+    this.emitValidity();
+  }
+
+  public isDictFieldEmpty(field: FormlyFieldConfig, entries?: Record<string, DictTerm[]>): boolean {
+    if (!field.props?.mandatory) return false;
+    const key = field.key?.toString();
+    const dict = entries || this.multiDictEntries;
+    return !dict[key] || dict[key].length === 0;
+  }
+
+  public isDateField(field: FormlyFieldConfig): boolean {
+    return field.type === 'cm-formly-date';
+  }
+
+  public isDateRangeField(field: FormlyFieldConfig): boolean {
+    return field.fieldGroup?.some((f) => f.type === 'cm-formly-date') || false;
+  }
+
+  public getDateFieldLabel(field: FormlyFieldConfig): string {
+    let label = '';
+    if (field.type === 'cm-formly-date') {
+      label = (field.props?.label || field.templateOptions?.label || '') as string;
+    } else if (field.fieldGroup) {
+      const labelField = field.fieldGroup.find((f) => f.template);
+      if (labelField?.template) {
+        const match = labelField.template.match(/>([^<]+)</);
+        label = match?.[1]?.trim() || '';
+      }
+    }
+    return label.replace(
+      /\s+is\s+(Between|NotBetween|EqualTo|NotEqualTo|GreaterThan|NotGreaterThan|LessThan|NotLessThan|IsLike|IsNotLike|InList|NotInList)$/i,
+      ''
+    );
+  }
+
+  public isDateFieldEmpty(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
+    const m = model || this.selectionCriteriaModel;
+    if (field.type === 'cm-formly-date') {
+      const key = field.key?.toString();
+      return !m[key];
+    }
+    if (field.fieldGroup) {
+      return field.fieldGroup.filter((f) => f.type === 'cm-formly-date').some((f) => !m[f.key?.toString()]);
+    }
+    return false;
+  }
+
+  public addDictEntryFromField(field: FormlyFieldConfig): void {
+    const fieldKey = field.key.toString();
+    const value: DictTerm = field.formControl.value;
+    if (!value?.OID && !value?.Name) return;
+    if (!this.multiDictEntries[fieldKey]) this.multiDictEntries[fieldKey] = [];
+    if (this.multiDictEntries[fieldKey].some((e) => e.OID === value.OID)) return;
+    this.multiDictEntries[fieldKey] = [...this.multiDictEntries[fieldKey], value];
+    field.formControl.setValue({ OID: 0, Name: '', Code: '' }, { emitEvent: false });
+    this.selectionCriteriaModel[fieldKey] = this.multiDictEntries[fieldKey];
+    this.emitValidity();
+  }
+
+  public removeDictEntry(fieldKey: string, index: number): void {
+    this.multiDictEntries[fieldKey] = this.multiDictEntries[fieldKey].filter((_, i) => i !== index);
+    this.selectionCriteriaModel[fieldKey] = this.multiDictEntries[fieldKey];
+    this.emitValidity();
+  }
+
+  private hasEmptyRequiredSelectionCriteria(): boolean {
+    if (!this.criteriaFieldsVisible()) return false;
+    const dateParams = this.currentParameters.filter((p) => p.DataType === 'Date');
+    for (const param of dateParams) {
+      const paramKey = param.OID?.toString() || param.DisplayName;
+      if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
+        const startVal = this.selectionCriteriaModel[`${paramKey}_start`];
+        const endVal = this.selectionCriteriaModel[`${paramKey}_end`];
+        if (!startVal || !endVal) return true;
+      } else {
+        const val = this.selectionCriteriaModel[paramKey];
+        if (!val) return true;
+      }
+    }
+    for (const field of this.selectionCriteriaFields()) {
+      if (field.type === 'cm-formly-dictionary' && field.props?.mandatory) {
+        const key = field.key?.toString();
+        const entries = this.multiDictEntries[key];
+        if (!entries || entries.length === 0) return true;
+      }
+    }
+    return false;
+  }
+
+  private hasEmptyGroupItemSelectionCriteria(): boolean {
+    if (!this.groupCriteriaVisible()) return false;
+    for (const g of this.groupItems()) {
+      if (!g.showSelectionCriteria) continue;
+      for (const field of g.selectionCriteriaFields) {
+        if (this.isDateField(field) || this.isDateRangeField(field)) {
+          if (this.isDateFieldEmpty(field, g.selectionCriteriaModel)) return true;
+        }
+        if (field.type === 'cm-formly-dictionary' && field.props?.mandatory) {
+          const key = field.key?.toString();
+          const entries = g.multiDictEntries[key];
+          if (!entries || entries.length === 0) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private buildSelectionCriteriaPayload(): { Parameters: ReporTrackReportParameter[] } {
+    return {
+      Parameters: this.buildPayloadFromState(
+        this.currentParameters,
+        this.resolvedDictionaryKeys,
+        this.selectionCriteriaModel,
+        this.multiTextEntries,
+        this.multiDictEntries
+      ),
+    };
+  }
+
+  private buildGroupItemPayload(g: GroupItemRuntime): { Parameters: ReporTrackReportParameter[] } {
+    return {
+      Parameters: this.buildPayloadFromState(
+        g.currentParameters,
+        g.resolvedDictionaryKeys,
+        g.selectionCriteriaModel,
+        g.multiTextEntries,
+        g.multiDictEntries
+      ),
+    };
+  }
+
+  private buildPayloadFromState(
+    currentParameters: ReporTrackReportParameter[],
+    resolvedDictionaryKeys: Set<string>,
+    selectionCriteriaModel: Record<string, unknown>,
+    multiTextEntries: Record<string, string[]>,
+    multiDictEntries: Record<string, DictTerm[]>
+  ): ReporTrackReportParameter[] {
+    return currentParameters
+      .map((param) => {
+        const paramKey = param.OID?.toString() || param.DisplayName;
+        const { PredicateValues, ...rest } = param;
+
+        if (resolvedDictionaryKeys.has(paramKey)) {
+          const multiEntries = multiDictEntries[paramKey];
+          if (multiEntries?.length) {
+            return {
+              ...rest,
+              PredicateValues: multiEntries.map((v) => ({ OID: v.OID ?? 0, Name: v.Name ?? '', Code: v.Code ?? '' })),
+            };
+          }
+          const dictValue = selectionCriteriaModel[paramKey];
+          if (!dictValue) return null;
+          const dictValues = Array.isArray(dictValue) ? dictValue : [dictValue];
+          const predicateValues: DictTerm[] = dictValues.map((v: DictTerm) => ({
+            OID: v.OID ?? 0,
+            Name: v.Name ?? '',
+            Code: v.Code ?? '',
+          }));
+          return { ...rest, PredicateValues: predicateValues };
+        }
+
+        if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
+          const startVal = (selectionCriteriaModel[`${paramKey}_start`] as string) || '';
+          const endVal = (selectionCriteriaModel[`${paramKey}_end`] as string) || '';
+          if (!startVal && !endVal) return null;
+          return {
+            ...rest,
+            PredicateValues: [
+              { OID: 0, Name: startVal },
+              { OID: 0, Name: endVal },
+            ],
+          };
+        }
+
+        if ((param.Operator === 'InList' || param.Operator === 'NotInList') && PredicateValues?.length) {
+          const selectValue = selectionCriteriaModel[paramKey];
+          if (!selectValue) return null;
+          const selectedOIDs: number[] = Array.isArray(selectValue) ? selectValue : [selectValue];
+          const predicateValues: DictTerm[] = selectedOIDs.map((oid) => {
+            const match = PredicateValues.find((pv) => pv.OID === oid);
+            return { OID: match?.OID ?? oid, Name: match?.Name ?? '' };
+          });
+          return { ...rest, PredicateValues: predicateValues };
+        }
+
+        if (this.parameterProcessor.isMultiTextParam(param)) {
+          const entries = multiTextEntries[paramKey] || [];
+          if (!entries.length) return null;
+          return { ...rest, PredicateValues: entries.map((entry) => ({ OID: 0, Name: entry })) };
+        }
+
+        const modelValue = selectionCriteriaModel[paramKey];
+        if (!modelValue) return null;
+
+        if (typeof modelValue === 'object' && 'id' in (modelValue as object)) {
+          const lookupVal = modelValue as { id: number; displayName: string; encounterOID?: number };
+          if (!lookupVal.id) return null;
+          return {
+            ...rest,
+            PredicateValues: [{ OID: 0, Name: lookupVal.displayName || '' }],
+            ChosenPatients: [{ PatientOID: lookupVal.id, EncounterOID: lookupVal.encounterOID || 0, EpisodeOID: 0 }],
+          };
+        }
+
+        return { ...rest, PredicateValues: [{ OID: 0, Name: String(modelValue) }] };
+      })
+      .filter(Boolean) as ReporTrackReportParameter[];
+  }
+
+  private emitValidity(): void {
+    this.validityChanged.emit(this.isValid());
+  }
+}

@@ -710,9 +710,18 @@
   class="user-report-sidebar-area"
   [class.visible]="showScheduleSidebar()"
 >
-  <schedule-report
-    scheduleType="graph"
-    (closeSidebarEvent)="closeScheduleSidebar()"
-  ></schedule-report>
+  @if (showScheduleSidebar()) {
+    <schedule-report
+      scheduleType="user-report"
+      [reportDefinition]="currentReportDefinition"
+      [initialReportName]="currentReportTypeInfo?.Name || ''"
+      [reportType]="currentReportTypeInfo?.ReportType || ''"
+      [functionList]="functionList()"
+      [hasDocumentSelectionCriteria]="hasDocumentSelectionCriteria()"
+      [groupItemDefinitions]="scheduleGroupDefinitions()"
+      [selectionSnapshot]="scheduleSnapshot()"
+      (closeSidebarEvent)="closeScheduleSidebar()"
+    ></schedule-report>
+  }
 </div>
 </div>

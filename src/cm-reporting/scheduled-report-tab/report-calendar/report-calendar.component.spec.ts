@@ -732,6 +732,274 @@ describe('ReportCalendarComponent', () => {
     });
   });
 
+  describe('PUBLIC METHODS - toggleFilterPopup', () => {
+    it('should call buildFilterOptions', () => {
+      spyOn<any>(component, 'buildFilterOptions');
+      component.filterOverlay = { nativeElement: { visible: false, show: jasmine.createSpy('show'), hide: jasmine.createSpy('hide') } } as any;
+      component.toggleFilterPopup();
+      expect(component['buildFilterOptions']).toHaveBeenCalled();
+    });
+
+    it('should call show when panel is not visible', () => {
+      spyOn<any>(component, 'buildFilterOptions');
+      const panel = { visible: false, show: jasmine.createSpy('show'), hide: jasmine.createSpy('hide') };
+      component.filterOverlay = { nativeElement: panel } as any;
+      component.toggleFilterPopup();
+      expect(panel.show).toHaveBeenCalled();
+      expect(panel.hide).not.toHaveBeenCalled();
+    });
+
+    it('should call hide when panel is visible', () => {
+      spyOn<any>(component, 'buildFilterOptions');
+      const panel = { visible: true, show: jasmine.createSpy('show'), hide: jasmine.createSpy('hide') };
+      component.filterOverlay = { nativeElement: panel } as any;
+      component.toggleFilterPopup();
+      expect(panel.hide).toHaveBeenCalled();
+      expect(panel.show).not.toHaveBeenCalled();
+    });
+
+    it('should not throw when filterOverlay nativeElement is null', () => {
+      spyOn<any>(component, 'buildFilterOptions');
+      component.filterOverlay = { nativeElement: null } as any;
+      expect(() => component.toggleFilterPopup()).not.toThrow();
+    });
+  });
+
+  describe('PUBLIC METHODS - onRecipientCheckChange', () => {
+    it('should toggle checked state for matching recipient', () => {
+      component.recipientFilters.set([
+        { name: 'John Doe', checked: true, count: 3 },
+        { name: 'Jane Smith', checked: true, count: 2 },
+      ]);
+      component.onRecipientCheckChange('John Doe');
+      expect(component.recipientFilters()[0].checked).toBeFalse();
+      expect(component.recipientFilters()[1].checked).toBeTrue();
+    });
+
+    it('should not change non-matching recipients', () => {
+      component.recipientFilters.set([
+        { name: 'John Doe', checked: false, count: 3 },
+        { name: 'Jane Smith', checked: true, count: 2 },
+      ]);
+      component.onRecipientCheckChange('John Doe');
+      expect(component.recipientFilters()[0].checked).toBeTrue();
+      expect(component.recipientFilters()[1].checked).toBeTrue();
+    });
+  });
+
+  describe('PUBLIC METHODS - onReportTypeCheckChange', () => {
+    it('should toggle checked state for matching report type', () => {
+      component.reportTypeFilters.set([
+        { name: 'Compliance', checked: true, count: 5 },
+        { name: 'Summary', checked: false, count: 3 },
+      ]);
+      component.onReportTypeCheckChange('Compliance');
+      expect(component.reportTypeFilters()[0].checked).toBeFalse();
+      expect(component.reportTypeFilters()[1].checked).toBeFalse();
+    });
+
+    it('should not change non-matching report types', () => {
+      component.reportTypeFilters.set([
+        { name: 'Compliance', checked: true, count: 5 },
+        { name: 'Summary', checked: false, count: 3 },
+      ]);
+      component.onReportTypeCheckChange('Summary');
+      expect(component.reportTypeFilters()[0].checked).toBeTrue();
+      expect(component.reportTypeFilters()[1].checked).toBeTrue();
+    });
+  });
+
+  describe('COMPUTED - allFiltersSelected', () => {
+    it('should return true when all recipient and type filters are checked', () => {
+      component.recipientFilters.set([
+        { name: 'John Doe', checked: true, count: 3 },
+        { name: 'Jane Smith', checked: true, count: 2 },
+      ]);
+      component.reportTypeFilters.set([
+        { name: 'Compliance', checked: true, count: 5 },
+      ]);
+      expect(component.allFiltersSelected()).toBeTrue();
+    });
+
+    it('should return false when a recipient filter is unchecked', () => {
+      component.recipientFilters.set([
+        { name: 'John Doe', checked: false, count: 3 },
+        { name: 'Jane Smith', checked: true, count: 2 },
+      ]);
+      component.reportTypeFilters.set([
+        { name: 'Compliance', checked: true, count: 5 },
+      ]);
+      expect(component.allFiltersSelected()).toBeFalse();
+    });
+
+    it('should return false when a report type filter is unchecked', () => {
+      component.recipientFilters.set([
+        { name: 'John Doe', checked: true, count: 3 },
+      ]);
+      component.reportTypeFilters.set([
+        { name: 'Compliance', checked: false, count: 5 },
+      ]);
+      expect(component.allFiltersSelected()).toBeFalse();
+    });
+
+    it('should return true when both filter arrays are empty', () => {
+      component.recipientFilters.set([]);
+      component.reportTypeFilters.set([]);
+      expect(component.allFiltersSelected()).toBeTrue();
+    });
+  });
+
+  describe('PUBLIC METHODS - applyFilters', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('reportData', mockReports);
+      component.recipientFilters.set([
+        { name: 'John Doe', checked: true, count: 2 },
+        { name: 'Jane Smith', checked: true, count: 1 },
+      ]);
+      component.reportTypeFilters.set([
+        { name: 'Compliance', checked: true, count: 1 },
+        { name: 'Summary', checked: true, count: 1 },
+        { name: 'Daily', checked: true, count: 1 },
+      ]);
+      component.filterOverlay = { nativeElement: { hide: jasmine.createSpy('hide') } } as any;
+    });
+
+    it('should filter reports by selected recipients and types', () => {
+      component.recipientFilters.set([
+        { name: 'John Doe', checked: true, count: 2 },
+        { name: 'Jane Smith', checked: false, count: 1 },
+      ]);
+      component.applyFilters();
+      expect(component.reports().length).toBe(2);
+      expect(component.reports().every(r => r.recipientName === 'John Doe')).toBeTrue();
+    });
+
+    it('should filter reports by selected report types', () => {
+      component.reportTypeFilters.set([
+        { name: 'Compliance', checked: true, count: 1 },
+        { name: 'Summary', checked: false, count: 1 },
+        { name: 'Daily', checked: false, count: 1 },
+      ]);
+      component.applyFilters();
+      expect(component.reports().length).toBe(1);
+      expect(component.reports()[0].reportType).toBe('Compliance');
+    });
+
+    it('should update appointments signal after filtering', () => {
+      component.reportTypeFilters.set([
+        { name: 'Compliance', checked: true, count: 1 },
+        { name: 'Summary', checked: false, count: 1 },
+        { name: 'Daily', checked: false, count: 1 },
+      ]);
+      component.applyFilters();
+      expect(component.appointments().length).toBe(1);
+      expect(component.appointments()[0].text).toBe('Monthly Compliance');
+    });
+
+    it('should close sidebar when no reports remain for selected date', () => {
+      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true } as any;
+      component['selectedDate'] = new Date(2099, 0, 1);
+      component.recipientFilters.set([
+        { name: 'John Doe', checked: true, count: 2 },
+        { name: 'Jane Smith', checked: true, count: 1 },
+      ]);
+      component.applyFilters();
+      expect(component.sidebar.closeSidebar).toHaveBeenCalled();
+    });
+
+    it('should update sidebar when reports remain for selected date', () => {
+      const selectedDate = new Date(reportDate1.getFullYear(), reportDate1.getMonth(), reportDate1.getDate());
+      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true } as any;
+      component['selectedDate'] = selectedDate;
+      component.applyFilters();
+      expect(component.sidebar.openSidebar).toHaveBeenCalled();
+    });
+
+    it('should not touch sidebar when sidebar is not visible', () => {
+      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false } as any;
+      component['selectedDate'] = new Date(reportDate1.getFullYear(), reportDate1.getMonth(), reportDate1.getDate());
+      component.applyFilters();
+      expect(component.sidebar.openSidebar).not.toHaveBeenCalled();
+      expect(component.sidebar.closeSidebar).not.toHaveBeenCalled();
+    });
+
+    it('should hide the filter panel', () => {
+      component.applyFilters();
+      expect((component.filterOverlay.nativeElement as any).hide).toHaveBeenCalled();
+    });
+
+    it('should not throw when filterOverlay panel is null', () => {
+      component.filterOverlay = { nativeElement: null } as any;
+      expect(() => component.applyFilters()).not.toThrow();
+    });
+  });
+
+  describe('PUBLIC METHODS - clearFilters', () => {
+    it('should set all recipient filters to checked', () => {
+      component.recipientFilters.set([
+        { name: 'John Doe', checked: false, count: 3 },
+        { name: 'Jane Smith', checked: false, count: 2 },
+      ]);
+      component.clearFilters();
+      expect(component.recipientFilters().every(f => f.checked)).toBeTrue();
+    });
+
+    it('should set all report type filters to checked', () => {
+      component.reportTypeFilters.set([
+        { name: 'Compliance', checked: false, count: 5 },
+        { name: 'Summary', checked: false, count: 3 },
+      ]);
+      component.clearFilters();
+      expect(component.reportTypeFilters().every(f => f.checked)).toBeTrue();
+    });
+  });
+
+  describe('PRIVATE METHODS - buildFilterOptions', () => {
+    it('should populate recipientFilters from reports in current month', () => {
+      component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
+      fixture.componentRef.setInput('reportData', mockReports);
+      component['buildFilterOptions']();
+      const recipients = component.recipientFilters();
+      expect(recipients.length).toBe(2);
+      expect(recipients.find(r => r.name === 'John Doe')!.count).toBe(2);
+      expect(recipients.find(r => r.name === 'Jane Smith')!.count).toBe(1);
+    });
+
+    it('should populate reportTypeFilters from reports in current month', () => {
+      component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
+      fixture.componentRef.setInput('reportData', mockReports);
+      component['buildFilterOptions']();
+      const types = component.reportTypeFilters();
+      expect(types.length).toBe(3);
+      expect(types.find(t => t.name === 'Compliance')!.count).toBe(1);
+    });
+
+    it('should preserve existing checked state for known filters', () => {
+      component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
+      fixture.componentRef.setInput('reportData', mockReports);
+      component.recipientFilters.set([{ name: 'John Doe', checked: false, count: 0 }]);
+      component['buildFilterOptions']();
+      const johnFilter = component.recipientFilters().find(r => r.name === 'John Doe');
+      expect(johnFilter!.checked).toBeFalse();
+    });
+
+    it('should default new filters to checked true', () => {
+      component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
+      fixture.componentRef.setInput('reportData', mockReports);
+      component.recipientFilters.set([]);
+      component['buildFilterOptions']();
+      expect(component.recipientFilters().every(f => f.checked)).toBeTrue();
+    });
+
+    it('should return empty filters when no reports in current month', () => {
+      component.currentDate.set(new Date(2099, 0, 1));
+      fixture.componentRef.setInput('reportData', mockReports);
+      component['buildFilterOptions']();
+      expect(component.recipientFilters().length).toBe(0);
+      expect(component.reportTypeFilters().length).toBe(0);
+    });
+  });
+
   describe('EFFECT - reportDataEffect', () => {
     it('should update reports and appointments when reportData input changes', fakeAsync(() => {
       fixture.componentRef.setInput('reportData', mockReports);

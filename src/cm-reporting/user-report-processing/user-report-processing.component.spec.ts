@@ -7298,4 +7298,162 @@ describe('UserReportProcessComponent', () => {
       expect(component.activeTab()).toBe('User reports');
     });
   });
+
+  // ── Schedule sidebar lifecycle ─────────────────────────────────────
+
+  describe('Schedule sidebar', () => {
+    describe('openScheduleSidebar', () => {
+      it('should toggle sidebar from closed to open', () => {
+        component.showScheduleSidebar.set(false);
+        component.openScheduleSidebar();
+        expect(component.showScheduleSidebar()).toBeTrue();
+      });
+
+      it('should capture a snapshot when opening', () => {
+        component.showScheduleSidebar.set(false);
+        component.selectedEpisodes.set([
+          { patientName: 'Pat A', patientOID: 1, encounterOID: 10, episodeOID: 0 },
+        ]);
+        component.openScheduleSidebar();
+        const snap = component.scheduleSnapshot();
+        expect(snap).not.toBeNull();
+        expect(snap!.selectedEpisodes!.length).toBe(1);
+        expect(snap!.selectedEpisodes![0].patientName).toBe('Pat A');
+      });
+
+      it('should clone episodes so post-open edits do not mutate snapshot', () => {
+        component.showScheduleSidebar.set(false);
+        component.selectedEpisodes.set([
+          { patientName: 'Pat A', patientOID: 1, encounterOID: 10, episodeOID: 0 },
+        ]);
+        component.openScheduleSidebar();
+        const snap = component.scheduleSnapshot()!;
+        // Mutate parent state after capture; snapshot should be untouched.
+        component.selectedEpisodes.set([]);
+        expect(snap.selectedEpisodes!.length).toBe(1);
+      });
+
+      it('should clone selectionCriteriaModel so post-open edits do not bleed into snapshot', () => {
+        component.showScheduleSidebar.set(false);
+        component.selectionCriteriaModel = { foo: 'bar' };
+        component.openScheduleSidebar();
+        const snap = component.scheduleSnapshot()!;
+        component.selectionCriteriaModel['foo'] = 'changed';
+        expect(snap.selectionCriteriaModel!['foo']).toBe('bar');
+      });
+
+      it('should toggle sidebar closed and clear snapshot when called twice', () => {
+        component.showScheduleSidebar.set(false);
+        component.openScheduleSidebar();
+        expect(component.showScheduleSidebar()).toBeTrue();
+        expect(component.scheduleSnapshot()).not.toBeNull();
+
+        component.openScheduleSidebar();
+        expect(component.showScheduleSidebar()).toBeFalse();
+        expect(component.scheduleSnapshot()).toBeNull();
+        expect(component.scheduleGroupDefinitions()).toEqual([]);
+      });
+    });
+
+    describe('closeScheduleSidebar', () => {
+      it('should clear sidebar visibility, snapshot, and group definitions', () => {
+        component.showScheduleSidebar.set(true);
+        component.scheduleSnapshot.set({ documentFunction: 'CMDL' });
+        component.scheduleGroupDefinitions.set([
+          { reportOID: 1, reportName: 'X', parameters: [] },
+        ]);
+
+        component.closeScheduleSidebar();
+
+        expect(component.showScheduleSidebar()).toBeFalse();
+        expect(component.scheduleSnapshot()).toBeNull();
+        expect(component.scheduleGroupDefinitions()).toEqual([]);
+      });
+    });
+
+    describe('snapshot capture - group reports', () => {
+      it('should populate groupItemDefinitions from groupItems on open', () => {
+        component.showScheduleSidebar.set(false);
+        component.groupItems.set([
+          {
+            item: { ReportOID: 100, ReportName: 'G1', FunctionCode: 'CMDL' },
+            report: { Parameters: [{ OID: 1, DisplayName: 'P', Operator: 'EqualTo', PromptForValues: true } as any] },
+            functions: [],
+            selectionCriteriaFields: [],
+            selectionCriteriaModel: {},
+            multiTextEntries: {},
+            multiDictEntries: {},
+            resolvedDictionaryKeys: new Set(),
+            cachedSelectionCriteriaFields: null,
+            currentParameters: [],
+            predefinedSelectionCriteria: [],
+            functionList: [],
+            hasDocumentSelectionCriteria: false,
+            selectedEpisodes: [],
+            showSelectionCriteria: false,
+            documentFunction: '',
+            recordSelection: false,
+            isDocumentType: false,
+          } as any,
+        ]);
+        component.groupFunctionCode.set('CMDL');
+
+        component.openScheduleSidebar();
+
+        const defs = component.scheduleGroupDefinitions();
+        expect(defs.length).toBe(1);
+        expect(defs[0].reportOID).toBe(100);
+        expect(defs[0].reportName).toBe('G1');
+        expect(defs[0].functionCode).toBe('CMDL');
+        expect(defs[0].parameters.length).toBe(1);
+      });
+
+      it('should include groupSelectedEpisodes and groupRecordSelection in snapshot', () => {
+        component.showScheduleSidebar.set(false);
+        component.groupSelectedEpisodes.set([
+          { patientName: 'Pat A', patientOID: 1, encounterOID: 10, episodeOID: 0 },
+        ]);
+        component.groupRecordSelection.set(true);
+        component.groupFunctionCode.set('CMDL');
+
+        component.openScheduleSidebar();
+
+        const snap = component.scheduleSnapshot()!;
+        expect(snap.groupRecordSelection).toBeTrue();
+        expect(snap.groupFunctionCode).toBe('CMDL');
+        expect(snap.groupSelectedEpisodes!.length).toBe(1);
+      });
+    });
+
+    describe('report change auto-closes sidebar', () => {
+      it('should close the sidebar when report selection changes', () => {
+        component.showScheduleSidebar.set(true);
+        component.scheduleSnapshot.set({ documentFunction: 'CMDL' });
+        const closeSpy = spyOn(component, 'closeScheduleSidebar').and.callThrough();
+
+        // Simulate user picking a different report
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('');
+
+        expect(closeSpy).toHaveBeenCalled();
+        expect(component.showScheduleSidebar()).toBeFalse();
+      });
+    });
+
+    describe('patientLookupDetails guard', () => {
+      it('should ignore patient lookup emissions while the schedule sidebar is open', () => {
+        component.showScheduleSidebar.set(true);
+        const before = component.selectedEpisodes().length;
+
+        patientLookupSubject.next({
+          OID: 999,
+          Name: 'Should Not Appear',
+          SelectedEncounter: { OID: 1, StartDate: '' },
+          SelectedEpisodeOID: 0,
+        } as any);
+
+        // Sidebar is open → main-screen episode list must not grow.
+        expect(component.selectedEpisodes().length).toBe(before);
+      });
+    });
+  });
 });

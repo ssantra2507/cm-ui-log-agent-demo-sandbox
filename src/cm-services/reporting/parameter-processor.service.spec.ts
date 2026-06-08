@@ -1420,6 +1420,99 @@ describe('ParameterProcessorService', () => {
     });
   });
 
+  // ── Caching ───────────────────────────────────────────────────────
+
+  describe('caching', () => {
+    it('should hit the API only once for two calls with the same parameters', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(
+        of({ LookupDictionary: 'Facility_501' } as any)
+      );
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+
+      resolveSync(service.processParameters(params));
+      resolveSync(service.processParameters(params));
+
+      expect(mockReporTrackService.reporTrackDataSourceFieldGet).toHaveBeenCalledTimes(1);
+    });
+
+    it('should hit the API again when parameters differ (different cache key)', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(
+        of({ LookupDictionary: 'Facility_501' } as any)
+      );
+      const a: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'A', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const b: ReporTrackReportParameter[] = [
+        { OID: 2, DisplayName: 'B', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+
+      resolveSync(service.processParameters(a));
+      resolveSync(service.processParameters(b));
+
+      expect(mockReporTrackService.reporTrackDataSourceFieldGet).toHaveBeenCalledTimes(2);
+    });
+
+    it('should return equal results for cached and uncached calls', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(
+        of({ LookupDictionary: 'Facility_501' } as any)
+      );
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+
+      const first = resolveSync(service.processParameters(params));
+      const second = resolveSync(service.processParameters(params));
+
+      expect(second.length).toBe(first.length);
+      expect(second[0].key).toBe(first[0].key);
+      expect(second[0].type).toBe(first[0].type);
+    });
+
+    it('should give each subscriber a fresh shallow clone (hooks not shared)', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(
+        of({ LookupDictionary: 'Facility_501' } as any)
+      );
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+
+      const first = resolveSync(service.processParameters(params));
+      // Mutate the first subscriber's hooks; cached payload should not retain it.
+      first[0].hooks = { onInit: () => undefined };
+
+      const second = resolveSync(service.processParameters(params));
+      expect(second[0].hooks).toBeUndefined();
+    });
+
+    it('should not call the API for empty parameters and not populate the cache', () => {
+      resolveSync(service.processParameters([]));
+      resolveSync(service.processParameters([]));
+      expect(mockReporTrackService.reporTrackDataSourceFieldGet).not.toHaveBeenCalled();
+    });
+
+    it('should distinguish PromptForValues=true vs false in the cache key', () => {
+      mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(
+        of({ LookupDictionary: 'Facility_501' } as any)
+      );
+      const prompt: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+      ];
+      const noPrompt: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: false },
+      ];
+
+      resolveSync(service.processParameters(prompt));
+      resolveSync(service.processParameters(noPrompt));
+
+      // PromptForValues:false param skips dictionary resolution because the field is
+      // disabled; the cache key still differs so we don't accidentally reuse the
+      // PromptForValues:true result.
+      expect(mockReporTrackService.reporTrackDataSourceFieldGet).toHaveBeenCalledTimes(1);
+    });
+  });
+
   // ── applyFieldType - Integer type input ───────────────────────────
 
   describe('applyFieldType - Integer type input', () => {

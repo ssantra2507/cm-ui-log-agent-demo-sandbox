@@ -1358,4 +1358,63 @@ describe('IndicatorLandingComponent', () => {
     });
   });
 
+  // ─── Schedule sidebar auto-close on form invalidation ──────────────────────
+
+  describe('schedule sidebar auto-close', () => {
+    it('should close ProfileTab schedule sidebar when ProfileTab becomes invalid', () => {
+      component.activeTab = 'ProfileTab';
+      component.showScheduleSidebar = true;
+      spyOn(component, 'isProfileFormValid').and.returnValue(false);
+      const closeSpy = spyOn(component, 'closeScheduleSidebar').and.callThrough();
+
+      component.theForm.get('ProfileTab.startMonth')?.setValue('');
+
+      expect(closeSpy).toHaveBeenCalled();
+    });
+
+    it('should close GraphTab schedule sidebar when GraphTab becomes invalid', () => {
+      component.activeTab = 'GraphTab';
+      component.showScheduleSidebar = true;
+      spyOn(component, 'isGraphFormValid').and.returnValue(false);
+      const closeSpy = spyOn(component, 'closeScheduleSidebar').and.callThrough();
+
+      component.theForm.get('GraphTab.startMonth')?.setValue('');
+
+      expect(closeSpy).toHaveBeenCalled();
+    });
+
+    it('should not close the sidebar when it is already closed', () => {
+      component.activeTab = 'ProfileTab';
+      component.showScheduleSidebar = false;
+      spyOn(component, 'isProfileFormValid').and.returnValue(false);
+      const closeSpy = spyOn(component, 'closeScheduleSidebar').and.callThrough();
+
+      component.theForm.get('ProfileTab.startMonth')?.setValue('');
+
+      expect(closeSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not close the sidebar when active tab form is still valid', () => {
+      component.activeTab = 'ProfileTab';
+      component.showScheduleSidebar = true;
+      spyOn(component, 'isProfileFormValid').and.returnValue(true);
+      const closeSpy = spyOn(component, 'closeScheduleSidebar').and.callThrough();
+
+      component.theForm.get('ProfileTab.startMonth')?.setValue('01/2026');
+
+      expect(closeSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not close the sidebar when active tab is ManualEntryTab', () => {
+      component.activeTab = 'ManualEntryTab';
+      component.showScheduleSidebar = true;
+      const closeSpy = spyOn(component, 'closeScheduleSidebar').and.callThrough();
+
+      // Force a valueChanges emission via either tab form
+      component.theForm.get('GraphTab.startMonth')?.setValue('01/2026');
+
+      expect(closeSpy).not.toHaveBeenCalled();
+    });
+  });
+
 });
