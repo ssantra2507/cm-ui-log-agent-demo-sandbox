@@ -31,6 +31,12 @@
                 <span class="timestamp-label">Server</span>
                 <span class="timestamp-value">{{ report?.processingStarted | date : 'MM/dd/yyyy hh:mm a' }}</span>
               </div>
+              @if (report?.Message) {
+                <div class="timestamp-row">
+                  <span class="timestamp-label">Note</span>
+                  <span class="timestamp-value">{{ report?.Message }}</span>
+                </div>
+              }
             </div>
           </div>
           <div class="report-card-recipients">
