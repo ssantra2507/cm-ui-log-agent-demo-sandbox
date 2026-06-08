@@ -1,8 +1,8 @@
 import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, AsyncValidatorFn, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { catchError, of } from 'rxjs';
+import { catchError, map, Observable, of, switchMap, timer } from 'rxjs';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -95,8 +95,10 @@ export class ScheduleReportComponent {
   public reportNameCtrl = new FormControl<string>('', {
     nonNullable: true,
     validators: [Validators.required, this.customValidators.noInvalidCacheCharacters()],
+    asyncValidators: [this.reportNameUniqueValidator()],
   });
   public reportName = toSignal(this.reportNameCtrl.valueChanges, { initialValue: '' });
+  private reportNameStatus = toSignal(this.reportNameCtrl.statusChanges, { initialValue: this.reportNameCtrl.status });
   public dateSettings = signal<'keep' | 'auto'>('keep');
   public startDateCtrl = new FormControl<string>('', {
     nonNullable: true,
@@ -131,7 +133,7 @@ export class ScheduleReportComponent {
   });
 
   public isScheduleFormValid = computed(() => {
-    this.reportName();
+    this.reportNameStatus();
     return this.reportNameCtrl.valid;
   });
 
@@ -197,6 +199,25 @@ export class ScheduleReportComponent {
   public onScheduleSettings(): void {
     if (!this.isScheduleFormValid()) return;
     this.currentView.set('settings');
+  }
+
+  /** Legacy ReporTrackReportIsNameUnique check, debounced (300ms). graph/profile only;
+   * user-report name is seeded from an existing report and not editable here. */
+  private reportNameUniqueValidator(): AsyncValidatorFn {
+    return (control: AbstractControl): Observable<ValidationErrors | null> => {
+      const name: string = control.value;
+      if (!name || this.isUserReport()) {
+        return of(null);
+      }
+      const reportType = this.scheduleType() === 'profile' ? 'IndProfile' : 'IndGraph';
+      return timer(300).pipe(
+        switchMap(() =>
+          this.scheduleReportingService.reporTrackReportIsNameUnique(name, 0, 'New Report', reportType)
+        ),
+        map((isUnique) => (isUnique ? null : { duplicate: true })),
+        catchError(() => of(null))
+      );
+    };
   }
 
   public onCriteriaContinue(): void {

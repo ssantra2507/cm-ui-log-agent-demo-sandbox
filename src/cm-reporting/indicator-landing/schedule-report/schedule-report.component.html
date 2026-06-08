@@ -23,11 +23,13 @@
         <cm-text
           [formControl]="reportNameCtrl"
           [maxlength]="25"
-          [cmclass]="reportNameCtrl.hasError('invalidCacheCharacters') ? 'form-icon-field-invalid' : ''"
+          [cmclass]="reportNameCtrl.hasError('invalidCacheCharacters') || reportNameCtrl.hasError('duplicate') ? 'form-icon-field-invalid' : ''"
           placeholder="Maximum 25 characters"
         ></cm-text>
         @if (reportNameCtrl.hasError('invalidCacheCharacters')) {
           <span class="text-invalid pt-1 d-block mt-1">Cannot contain {{ reportNameCtrl.errors?.['invalidCacheCharacters'] }}</span>
+        } @else if (reportNameCtrl.hasError('duplicate')) {
+          <span class="text-invalid pt-1 d-block mt-1">{{ reportName() }} already exists. Enter a different name.</span>
         } @else if (reportName().length > 0) {
           <small class="help-text d-block mt-1">{{ reportName().length }}/25 characters</small>
         }
