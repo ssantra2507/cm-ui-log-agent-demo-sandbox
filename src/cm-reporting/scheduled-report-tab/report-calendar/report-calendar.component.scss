@@ -26,8 +26,8 @@ cm-scheduled-reports-sidebar {
 }
 
 .report-calendar-container {
-  padding-top: 1rem;
-  height: calc(100vh - 1rem);
+  padding-top: 0.5rem;
+  height: calc(100vh - 0.5rem);
   display: flex;
   flex-direction: column;
 }
@@ -50,7 +50,7 @@ cm-scheduled-reports-sidebar {
 .btn-today,
 .btn-filters {
   padding: 0.5rem 0.75rem;
-  border: 0.063rem solid var(--alloy-comp-color-action-secondarycta-border-default, var(--alloy-alias-color-border-subtle));
+  border: 1px solid var(--alloy-comp-color-action-secondarycta-border-default, var(--alloy-alias-color-border-subtle));
   border-radius: 0.25rem;
   background: var(--alloy-comp-color-action-secondarycta-background-default, var(--alloy-alias-color-background-default));
   font-size: $font-size-base;
@@ -60,14 +60,18 @@ cm-scheduled-reports-sidebar {
   gap: 0.25rem;
   color: var(--alloy-comp-color-action-secondarycta-text-default, var(--alloy-alias-color-text-default));
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: var(--alloy-comp-color-action-secondarycta-background-hover, var(--alloy-alias-color-background-subtle));
+  }
+
+  &:disabled {
+    opacity: 0.4;
   }
 }
 
 .btn-nav {
   padding: 0.4rem 0.6rem;
-  border: 0.063rem solid var(--alloy-comp-color-action-secondarycta-border-default, var(--alloy-alias-color-border-subtle));
+  border: 1px solid var(--alloy-comp-color-action-secondarycta-border-default, var(--alloy-alias-color-border-subtle));
   border-radius: 0.25rem;
   background: var(--alloy-comp-color-action-secondarycta-background-default, var(--alloy-alias-color-background-default));
   font-size: 0.875rem;
@@ -96,7 +100,91 @@ cm-scheduled-reports-sidebar {
 .toolbar-right {
   display: flex;
   align-items: center;
+  position: relative;
 }
+
+// Filter Overlay Panel
+sympl-overlay-panel {
+  --sympl-overlay-panel-width: 20rem;
+}
+
+::ng-deep sympl-overlay-panel {
+  .sympl-callout {
+    min-width: 20rem;
+    right: 0 !important;
+    left: auto !important;
+  }
+
+  .sympl-overlay-panel-header {
+    display: none;
+  }
+}
+
+.filter-section {
+  margin-bottom: 0.75rem;
+}
+
+.filter-section-title {
+  font-size: 0.688rem;
+  font-weight: 400;
+  color: var(--alloy-alias-color-text-subtle);
+  letter-spacing: 0.031rem;
+  margin: 0 0 0.5rem;
+}
+
+.filter-option {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0;
+  cursor: pointer;
+  font-size: 0.813rem;
+
+  input[type='checkbox'] {
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+}
+
+.filter-option-name {
+  flex: 1;
+  color: var(--alloy-alias-color-text-default);
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.filter-option-count {
+  color: var(--alloy-alias-color-text-subtle);
+  font-size: 0.75rem;
+}
+
+.filter-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--alloy-alias-color-border-subtle);
+}
+
+.btn-clear {
+  background: none;
+  border: none;
+  color: var(--alloy-alias-color-text-subtle);
+  font-size: 0.813rem;
+  cursor: pointer;
+  padding: 0;
+
+  &:hover:not(:disabled) {
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
 
 // Custom Appointment Template
 .custom-appointment {
@@ -107,16 +195,17 @@ cm-scheduled-reports-sidebar {
 }
 
 .appointment-title {
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--alloy-alias-color-text-default);
+  color: var(--alloy-alias-color-text-strong);
 }
 
 .appointment-meta {
   color: var(--alloy-alias-color-text-subtle);
   font-size: 0.625rem;
+  line-height: 0.75rem;
   margin-top: 0.188rem;
   white-space: nowrap;
 }
@@ -126,10 +215,6 @@ cm-scheduled-reports-sidebar {
     padding: 0.25rem 0.313rem;
     font-size: 0.7188rem;
     line-height: 1.2;
-  }
-
-  .appointment-meta {
-    font-size: 0.7188rem;
   }
 }
 
@@ -143,6 +228,7 @@ cm-scheduled-reports-sidebar {
     flex: 1;
     min-height: 0;
   }
+
 
   .dx-scheduler-appointment {
     background: transparent !important;
@@ -185,6 +271,16 @@ cm-scheduled-reports-sidebar {
     font-weight: 500 !important;
     pointer-events: none !important;
     cursor: default !important;
+
+    .dx-button-content {
+      display: flex !important;
+      justify-content: flex-end !important;
+      padding-right: 0.25rem !important;
+
+      &::after {
+        display: none !important;
+      }
+    }
   }
 
   .dx-scheduler-date-table-cell-text {
@@ -196,7 +292,14 @@ cm-scheduled-reports-sidebar {
   .dx-scheduler-header-panel-cell {
     text-align: center !important;
     padding-left: 0 !important;
-    border-top: 0.063rem solid var(--alloy-alias-color-border-subtle) !important;
+    border-top: none !important;
+    border-left: none !important;
+    border-right: none !important;
+    color: var(--alloy-alias-color-text-strong) !important;
+    background: var(--Background-skyBlue-tint-30, #D9E4F1) !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    line-height: 1.25rem !important;
   }
 
   .future-date-disabled {
