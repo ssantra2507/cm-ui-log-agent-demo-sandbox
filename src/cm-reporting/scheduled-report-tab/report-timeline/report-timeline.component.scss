@@ -438,6 +438,13 @@ cm-scheduled-reports-sidebar {
       }
     }
 
+    .selected-cell .day-indicator,
+    td.selected-cell .day-indicator {
+      background: var(--alloy-alias-color-background-strong) !important;
+      color: #fff !important;
+      border-color: var(--alloy-alias-color-background-strong) !important;
+    }
+
     .dx-scrollable-content {
       overflow-x: auto;
       overflow-y: auto;
