@@ -1,7 +1,8 @@
 import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { catchError, of } from 'rxjs';
+import { AbstractControl, AsyncValidatorFn, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { catchError, map, Observable, of, switchMap, timer } from 'rxjs';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -40,6 +41,7 @@ const parseMonthYear = (value: string): { month: number; year: number } | null =
 })
 export class ScheduleReportComponent {
   private scheduleReportingService = inject(ScheduleReportingService);
+  private customValidators = new CMValidators();
 
   public scheduleType = input<'graph' | 'profile' | 'user-report'>('graph');
   public startMonth = input<string>('');
@@ -90,13 +92,26 @@ export class ScheduleReportComponent {
     });
   }
 
-  public reportNameCtrl = new FormControl<string>('', { nonNullable: true });
+  public reportNameCtrl = new FormControl<string>('', {
+    nonNullable: true,
+    validators: [Validators.required, this.customValidators.noInvalidCacheCharacters()],
+    asyncValidators: [this.reportNameUniqueValidator()],
+  });
   public reportName = toSignal(this.reportNameCtrl.valueChanges, { initialValue: '' });
+  private reportNameStatus = toSignal(this.reportNameCtrl.statusChanges, { initialValue: this.reportNameCtrl.status });
   public dateSettings = signal<'keep' | 'auto'>('keep');
-  public startDateCtrl = new FormControl<string>('', { nonNullable: true });
-  public startTimeCtrl = new FormControl<string>('', { nonNullable: true });
+  public startDateCtrl = new FormControl<string>('', {
+    nonNullable: true,
+    validators: [Validators.required, this.customValidators.dateSyntaxValidator()],
+  });
+  public startTimeCtrl = new FormControl<string>('', {
+    nonNullable: true,
+    validators: [Validators.required, this.customValidators.validateTime()],
+  });
   public startDate = toSignal(this.startDateCtrl.valueChanges, { initialValue: '' });
   public startTime = toSignal(this.startTimeCtrl.valueChanges, { initialValue: '' });
+
+  public settingsSubmitted = signal(false);
   public setupRecurrence = signal(false);
   public recipients = signal<Recipient[]>([]);
 
@@ -118,8 +133,14 @@ export class ScheduleReportComponent {
   });
 
   public isScheduleFormValid = computed(() => {
-    const len = this.reportName().length;
-    return len > 0 && len <= 25;
+    this.reportNameStatus();
+    return this.reportNameCtrl.valid;
+  });
+
+  public isSettingsFormValid = computed(() => {
+    this.startDate();
+    this.startTime();
+    return this.startDateCtrl.valid && this.startTimeCtrl.valid;
   });
 
   private serverUtcOffset = toSignal(
@@ -180,6 +201,25 @@ export class ScheduleReportComponent {
     this.currentView.set('settings');
   }
 
+  /** Legacy ReporTrackReportIsNameUnique check, debounced (300ms). graph/profile only;
+   * user-report name is seeded from an existing report and not editable here. */
+  private reportNameUniqueValidator(): AsyncValidatorFn {
+    return (control: AbstractControl): Observable<ValidationErrors | null> => {
+      const name: string = control.value;
+      if (!name || this.isUserReport()) {
+        return of(null);
+      }
+      const reportType = this.scheduleType() === 'profile' ? 'IndProfile' : 'IndGraph';
+      return timer(300).pipe(
+        switchMap(() =>
+          this.scheduleReportingService.reporTrackReportIsNameUnique(name, 0, 'New Report', reportType)
+        ),
+        map((isUnique) => (isUnique ? null : { duplicate: true })),
+        catchError(() => of(null))
+      );
+    };
+  }
+
   public onCriteriaContinue(): void {
     this.currentView.set('settings');
   }
@@ -193,6 +233,10 @@ export class ScheduleReportComponent {
   }
 
   public onScheduleGraph(): void {
+    this.settingsSubmitted.set(true);
+    this.startDateCtrl.markAsTouched();
+    this.startTimeCtrl.markAsTouched();
+    if (!this.isSettingsFormValid()) return;
     // TODO: Save and close
   }
 }
