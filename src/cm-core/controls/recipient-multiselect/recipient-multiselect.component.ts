@@ -2,8 +2,11 @@ import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject, input, OnInit, out
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DictTerm } from 'projects/cm-midas-api';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { forkJoin } from 'rxjs';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { CoreService } from 'src/cm-services/public-api';
 
 export interface Recipient {
   id: number;
@@ -23,6 +26,7 @@ export interface Recipient {
 export class RecipientMultiselectComponent implements OnInit {
   private scheduleReportingService = inject(ScheduleReportingService);
   private authService = inject(AuthenticationService);
+  private coreService = inject(CoreService);
 
   public label = input<string>('Recipients');
   public required = input<boolean>(true);
@@ -34,13 +38,16 @@ export class RecipientMultiselectComponent implements OnInit {
   public selectedTerm = new FormControl<DictTerm>(null);
 
   public ngOnInit(): void {
-    const user = this.authService.getUser();
-    const oid = user?.OID;
-    const name = user?.Name;
-    if (!oid || !name) return;
+    const oid = this.authService.getUser()?.OID;
 
-    this.scheduleReportingService.userDefnCheckMailID(oid).subscribe((hasEmail: boolean) => {
-      const defaultRecipient: Recipient = { id: oid, name, sendEmail: hasEmail, hasEmail };
+    forkJoin({
+      userDefn: this.coreService.dictItemGet(DictionaryEnum.UserDefn, oid, 0),
+      hasEmail: this.scheduleReportingService.userDefnCheckMailID(oid),
+    }).subscribe(({ userDefn, hasEmail }) => {
+      const resolvedName = userDefn?.Name ?? '';
+      if (!oid || !resolvedName) return;
+
+      const defaultRecipient: Recipient = { id: oid, name: resolvedName, sendEmail: hasEmail, hasEmail };
       this.selectedRecipients.set([defaultRecipient]);
       this.recipientsChanged.emit(this.selectedRecipients());
     });

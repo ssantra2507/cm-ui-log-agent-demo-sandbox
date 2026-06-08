@@ -380,6 +380,16 @@ export class IndicatorLandingComponent
       }
       this.cd.markForCheck();
     });
+
+    // Close schedule sidebar if active tab's form becomes invalid
+    this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
+      if (!this.showScheduleSidebar) return;
+      if (this.activeTab === 'ProfileTab' && !this.isProfileFormValid()) {
+        this.closeScheduleSidebar();
+      } else if (this.activeTab === 'GraphTab' && !this.isGraphFormValid()) {
+        this.closeScheduleSidebar();
+      }
+    });
     this.restoreFromStorageIfExists();
     this.indicatorsMaintSingleFac();
     this.getSiteParameters();
@@ -1627,6 +1637,14 @@ export class IndicatorLandingComponent
     // Get current crosstab data from the service
     const crossTabDetails = this.sidebarService.crossTabDetails.getValue();
 
+    // Capture latest crosstab sidebar UI state (form values, expansion, wasSidebarOpen)
+    let crossTabComponentState: Record<string, unknown> | undefined;
+    if (this.crosstabSidebarComponent?.isDataReady) {
+      crossTabComponentState = this.crosstabSidebarComponent.getStateForStorage();
+    } else {
+      crossTabComponentState = crossTabDetails?.componentState ?? this.theData?.crossTabData?.componentState;
+    }
+
     this.theData = {
       graphData: {
         startMonth: graph?.startMonth,
@@ -1675,8 +1693,12 @@ export class IndicatorLandingComponent
               crossTabs: crossTabDetails?.crossTabs || this.theData?.crossTabData?.crossTabs || [],
               profileOID: Number(crossTabDetails?.profileOID || this.theData?.crossTabData?.profileOID),
               profileName: crossTabDetails?.profileName || this.theData?.crossTabData?.profileName,
-              checkedCount: crossTabDetails?.checkedCount ?? this.theData?.crossTabData?.checkedCount,
+              checkedCount:
+                (crossTabComponentState?.checkedCount as number) ??
+                crossTabDetails?.checkedCount ??
+                this.theData?.crossTabData?.checkedCount,
               formValues: crossTabDetails?.formValues || this.theData?.crossTabData?.formValues,
+              componentState: crossTabComponentState,
             }
           : undefined,
       profileTypeStorage: {
@@ -1892,8 +1914,10 @@ export class IndicatorLandingComponent
         this.sidebarService.crossTabCheckedCount.set(checkedCountToRestore);
       }
 
-      // Note: Sidebar open state will be restored in ngAfterViewInit to ensure
-      // the crosstab-sidebar component is fully initialized
+      // Reopen the sidebar if it was open when the user navigated away
+      if (this.activeTab === 'ProfileTab' && crossTabData.componentState?.wasSidebarOpen) {
+        this.sidebarService.setCrossTabSidebarStatus(true);
+      }
     }
 
     // Restore profile type storage if available

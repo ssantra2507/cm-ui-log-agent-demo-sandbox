@@ -175,6 +175,88 @@ async function handleRequest(request) {
                 },
                 required: []
               }
+            },
+            {
+              name: 'ado_update_work_item',
+              description: 'Update fields on an existing work item in Azure DevOps (any type: Bug, User Story, etc.).',
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  workItemId: {
+                    type: 'string',
+                    description: 'Work item ID to update'
+                  },
+                  title: {
+                    type: 'string',
+                    description: 'New title'
+                  },
+                  acceptanceCriteria: {
+                    type: 'string',
+                    description: 'New acceptance criteria (supports HTML)'
+                  },
+                  storyPoints: {
+                    type: 'number',
+                    description: 'Story points (1, 2, 3, or 5)',
+                    enum: [1, 2, 3, 5]
+                  },
+                  tags: {
+                    type: 'string',
+                    description: 'Tags (semicolon-separated)'
+                  },
+                  assignedTo: {
+                    type: 'string',
+                    description: 'Assignee (display name or email)'
+                  }
+                },
+                required: ['workItemId']
+              }
+            },
+            {
+              name: 'ado_create_user_story',
+              description: 'Create a new User Story work item in Azure DevOps. Optionally link it to a parent work item.',
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  title: {
+                    type: 'string',
+                    description: 'Title of the user story'
+                  },
+                  description: {
+                    type: 'string',
+                    description: 'Description/body of the user story (supports HTML)'
+                  },
+                  acceptanceCriteria: {
+                    type: 'string',
+                    description: 'Acceptance criteria for the user story (supports HTML)'
+                  },
+                  storyPoints: {
+                    type: 'number',
+                    description: 'Story points estimate (1, 2, 3, or 5)',
+                    enum: [1, 2, 3, 5]
+                  },
+                  parentId: {
+                    type: 'string',
+                    description: 'Optional parent work item ID to link as child (e.g., "1462501")'
+                  },
+                  tags: {
+                    type: 'string',
+                    description: 'Optional semicolon-separated tags (e.g., "11.3.2; Reporting")'
+                  },
+                  areaPath: {
+                    type: 'string',
+                    description: 'Optional area path (defaults to project root)'
+                  },
+                  iterationPath: {
+                    type: 'string',
+                    description: 'Optional iteration path for sprint assignment'
+                  },
+                  assignedTo: {
+                    type: 'string',
+                    description: 'Optional assignee (display name or email)'
+                  }
+                },
+                required: ['title']
+              }
             }
           ]
           }
@@ -228,6 +310,12 @@ async function handleToolCall(params) {
 
       case 'ado_get_my_bugs':
         return await getMyBugs(witApi, args.state || 'Active', args.limit || 20);
+
+      case 'ado_update_work_item':
+        return await updateWorkItem(witApi, args);
+
+      case 'ado_create_user_story':
+        return await createUserStory(witApi, args);
 
       default:
         throw new Error(`Unknown tool: ${name}`);
@@ -565,6 +653,192 @@ async function getMyBugs(witApi, state, limit) {
       { type: 'text', text: output }
     ]
   };
+}
+
+/**
+ * Update fields on an existing work item
+ */
+async function updateWorkItem(witApi, args) {
+  const { workItemId, title, acceptanceCriteria, storyPoints, tags, assignedTo } = args;
+  const id = parseInt(workItemId);
+  if (isNaN(id)) {
+    throw new Error(`Invalid work item ID: ${workItemId}. Must be numeric.`);
+  }
+
+  const patchDocument = [];
+
+  if (title) {
+    patchDocument.push({ op: 'replace', path: '/fields/System.Title', value: title });
+  }
+  if (acceptanceCriteria) {
+    patchDocument.push({ op: 'replace', path: '/fields/Microsoft.VSTS.Common.AcceptanceCriteria', value: acceptanceCriteria });
+  }
+  if (storyPoints) {
+    patchDocument.push({ op: 'replace', path: '/fields/Microsoft.VSTS.Scheduling.StoryPoints', value: storyPoints });
+  }
+  if (tags) {
+    patchDocument.push({ op: 'replace', path: '/fields/System.Tags', value: tags });
+  }
+  if (assignedTo) {
+    patchDocument.push({ op: 'replace', path: '/fields/System.AssignedTo', value: assignedTo });
+  }
+
+  if (patchDocument.length === 0) {
+    throw new Error('No fields to update. Provide at least one field.');
+  }
+
+  const result = await witApi.updateWorkItem(undefined, patchDocument, id);
+  const url = result._links?.html?.href || `${ADO_ORG_URL}/${ADO_PROJECT}/_workitems/edit/${id}`;
+
+  return {
+    content: [
+      {
+        type: 'text',
+        text: `# Updated AB#${id}\n\n**URL:** ${url}\n${title ? `**Title:** ${title}\n` : ''}${storyPoints ? `**Story Points:** ${storyPoints}\n` : ''}${assignedTo ? `**Assigned To:** ${assignedTo}\n` : ''}\n---\n*Work item updated successfully.*`
+      }
+    ]
+  };
+}
+
+/**
+ * Create a new User Story work item
+ */
+async function createUserStory(witApi, args) {
+  const { title, description, acceptanceCriteria, storyPoints, parentId, tags, areaPath, iterationPath, assignedTo } = args;
+
+  if (!title) {
+    throw new Error('Title is required to create a user story.');
+  }
+
+  const patchDocument = [
+    {
+      op: 'add',
+      path: '/fields/System.Title',
+      value: title
+    }
+  ];
+
+  // Custom.UserStory is the required "User Story" narrative field in this ADO project
+  patchDocument.push({
+    op: 'add',
+    path: '/fields/Custom.UserStory',
+    value: description || title
+  });
+
+  if (acceptanceCriteria) {
+    patchDocument.push({
+      op: 'add',
+      path: '/fields/Microsoft.VSTS.Common.AcceptanceCriteria',
+      value: formatAsHtmlList(acceptanceCriteria)
+    });
+  }
+
+  if (storyPoints) {
+    patchDocument.push({
+      op: 'add',
+      path: '/fields/Microsoft.VSTS.Scheduling.StoryPoints',
+      value: storyPoints
+    });
+  }
+
+  if (tags) {
+    patchDocument.push({
+      op: 'add',
+      path: '/fields/System.Tags',
+      value: tags
+    });
+  }
+
+  if (areaPath) {
+    patchDocument.push({
+      op: 'add',
+      path: '/fields/System.AreaPath',
+      value: areaPath
+    });
+  }
+
+  if (iterationPath) {
+    patchDocument.push({
+      op: 'add',
+      path: '/fields/System.IterationPath',
+      value: iterationPath
+    });
+  }
+
+  if (assignedTo) {
+    patchDocument.push({
+      op: 'add',
+      path: '/fields/System.AssignedTo',
+      value: assignedTo
+    });
+  }
+
+  if (parentId) {
+    const parentIdNum = parseInt(parentId);
+    if (isNaN(parentIdNum)) {
+      throw new Error(`Invalid parent ID: ${parentId}. Must be numeric.`);
+    }
+    patchDocument.push({
+      op: 'add',
+      path: '/relations/-',
+      value: {
+        rel: 'System.LinkTypes.Hierarchy-Reverse',
+        url: `${ADO_ORG_URL}/${ADO_PROJECT}/_apis/wit/workItems/${parentIdNum}`,
+        attributes: { comment: 'Created by Claude Code MCP server' }
+      }
+    });
+  }
+
+  const result = await witApi.createWorkItem(
+    undefined,
+    patchDocument,
+    ADO_PROJECT,
+    'User Story'
+  );
+
+  const newId = result.id;
+  const url = result._links?.html?.href || `${ADO_ORG_URL}/${ADO_PROJECT}/_workitems/edit/${newId}`;
+
+  return {
+    content: [
+      {
+        type: 'text',
+        text: `# Created User Story AB#${newId}
+
+**Title:** ${title}
+**URL:** ${url}
+${storyPoints ? `**Story Points:** ${storyPoints}` : ''}
+${parentId ? `**Linked to parent:** AB#${parentId}` : ''}
+${assignedTo ? `**Assigned To:** ${assignedTo}` : ''}
+${tags ? `**Tags:** ${tags}` : ''}
+
+---
+*User story created successfully.*`
+      }
+    ]
+  };
+}
+
+/**
+ * Helper: Convert plain-text acceptance criteria into an HTML bulleted list.
+ * If the input already contains HTML tags, return as-is.
+ * Splits on sentence boundaries that start with common patterns.
+ */
+function formatAsHtmlList(text) {
+  if (!text) return '';
+  if (text.includes('<ul>') || text.includes('<li>') || text.includes('<br')) return text;
+
+  const bullets = text
+    .split(/(?<=\.)\s+(?=[A-Z])/)
+    .map(s => s.trim())
+    .filter(s => s.length > 0);
+
+  if (bullets.length <= 1) {
+    return `<ul><li>${text}</li></ul>`;
+  }
+
+  const items = bullets.map(b => `<li>${b}</li>`).join('');
+  return `<ul>${items}</ul>`;
 }
 
 /**

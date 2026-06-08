@@ -3,13 +3,43 @@
     <section class="report-calendar-container" [style.min-width]="calendarMinWidth">
       <nav class="scheduler-toolbar" aria-label="Scheduler navigation">
         <div class="toolbar-left">
-          <button class="btn-today" (click)="goToToday()">Today</button>
+          <button class="btn-today" [disabled]="isTodayDisabled()" (click)="goToToday()">Today</button>
           <button class="btn-nav" aria-label="Previous month" [class.disabled]="isPrevDisabled()" (click)="navigatePrevious()">&lt;</button>
           <button class="btn-nav" aria-label="Next month" [class.disabled]="isNextDisabled()" (click)="navigateNext()">&gt;</button>
           <h2 class="month-title">{{ currentMonthYear() }}</h2>
         </div>
         <div class="toolbar-right">
-          <button class="btn-filters"><sympl-icon name="si-filter" size="xs"></sympl-icon> Filters</button>
+          <button class="btn-filters" #filterBtn [disabled]="!reports().length" (click)="toggleFilterPopup()">
+            <sympl-icon name="si-filter" size="xs"></sympl-icon> Filters
+          </button>
+          <sympl-overlay-panel #filterOverlay direction="bottom">
+            <section class="filter-section">
+              <h4 class="filter-section-title">RECIPIENTS</h4>
+              @for (recipient of recipientFilters(); track recipient.name) {
+                <label class="filter-option">
+                  <input type="checkbox" class="form-check-input mt-0" [checked]="recipient.checked"
+                    (change)="onRecipientCheckChange(recipient.name)" />
+                  <span class="filter-option-name">{{ recipient.name }}</span>
+                  <span class="filter-option-count">{{ recipient.count }}</span>
+                </label>
+              }
+            </section>
+            <section class="filter-section">
+              <h4 class="filter-section-title">REPORT TYPE</h4>
+              @for (type of reportTypeFilters(); track type.name) {
+                <label class="filter-option">
+                  <input type="checkbox" class="form-check-input mt-0" [checked]="type.checked"
+                    (change)="onReportTypeCheckChange(type.name)" />
+                  <span class="filter-option-name">{{ type.name }}</span>
+                  <span class="filter-option-count">{{ type.count }}</span>
+                </label>
+              }
+            </section>
+            <footer class="filter-actions">
+              <button class="btn-clear" [disabled]="allFiltersSelected()" (click)="clearFilters()">Clear all</button>
+              <sympl-primary-button text="Apply filters" (click)="applyFilters()"></sympl-primary-button>
+            </footer>
+          </sympl-overlay-panel>
         </div>
       </nav>
 

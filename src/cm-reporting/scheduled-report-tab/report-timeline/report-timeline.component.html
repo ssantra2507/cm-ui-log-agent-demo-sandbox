@@ -47,7 +47,101 @@
               >
               </sympl-secondary-button>
             </div>
-            <sympl-secondary-button icon="si-layers" text="Group by" size="sm"> </sympl-secondary-button>
+            <div class="group-by-wrapper" clickOutside (clickOutside)="closeGroupDropdown()">
+              <sympl-secondary-button
+                icon="si-layers"
+                text="Group by"
+                size="sm"
+                (click)="toggleGroupDropdown($event)"
+              >
+              </sympl-secondary-button>
+
+              <!-- Dropdown Panel -->
+              @if (showGroupDropdown) {
+              <div class="group-dropdown" [style.top]="dropdownPosition.top" [style.left]="dropdownPosition.left">
+                <div class="dropdown-content">
+
+                  <!-- GROUP BY -->
+                  <div class="section">
+                    <label class="section-label">GROUP BY</label>
+                    <div class="dropdown-row">
+                      <sympl-dropdown
+                        lang="en"
+                        [value]="groupBy"
+                        [options]="groupByOptions"
+                        (symplvalue)="onGroupByChange($event.detail)"
+                      >
+                      </sympl-dropdown>
+                      <button class="sort-toggle-btn" (click)="toggleGroupBySort()" [attr.aria-label]="groupBySortAsc ? 'Ascending' : 'Descending'" [disabled]="!groupBy">
+                        @if (groupBySortAsc) {
+                          <span class="sort-text">A</span>
+                          <sympl-icon name="si-arrow-up" size="sm"></sympl-icon>
+                        } @else {
+                          <span class="sort-text">A</span>
+                          <sympl-icon name="si-arrow-down" size="sm"></sympl-icon>
+                        }
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- THEN BY 1 -->
+                  <div class="section">
+                    <label class="section-label">THEN BY</label>
+                    <div class="dropdown-row">
+                      <sympl-dropdown
+                        lang="en"
+                        [value]="thenBy1"
+                        [options]="thenBy1Options"
+                        [disabled]="!groupBy"
+                        (symplvalue)="onThenBy1Change($event.detail)"
+                      >
+                      </sympl-dropdown>
+                      <button class="sort-toggle-btn" (click)="toggleThenBy1Sort()" [attr.aria-label]="thenBy1SortAsc ? 'Ascending' : 'Descending'" [disabled]="!groupBy || !thenBy1">
+                        @if (thenBy1SortAsc) {
+                          <span class="sort-text">A</span>
+                          <sympl-icon name="si-arrow-up" size="sm"></sympl-icon>
+                        } @else {
+                          <span class="sort-text">A</span>
+                          <sympl-icon name="si-arrow-down" size="sm"></sympl-icon>
+                        }
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- THEN BY 2 -->
+                  <div class="section">
+                    <label class="section-label">THEN BY</label>
+                    <div class="dropdown-row">
+                      <sympl-dropdown
+                        lang="en"
+                        [value]="thenBy2"
+                        [options]="thenBy2Options"
+                        [disabled]="!thenBy1"
+                        (symplvalue)="onThenBy2Change($event.detail)"
+                      >
+                      </sympl-dropdown>
+                      <button class="sort-toggle-btn" (click)="toggleThenBy2Sort()" [attr.aria-label]="thenBy2SortAsc ? 'Ascending' : 'Descending'" [disabled]="!thenBy1 || !thenBy2">
+                        @if (thenBy2SortAsc) {
+                          <span class="sort-text">A</span>
+                          <sympl-icon name="si-arrow-up" size="sm"></sympl-icon>
+                        } @else {
+                          <span class="sort-text">A</span>
+                          <sympl-icon name="si-arrow-down" size="sm"></sympl-icon>
+                        }
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Footer -->
+                  <div class="dropdown-footer">
+                    <span class="clear-link" (click)="clearGrouping()">Clear</span>
+                    <button class="apply-btn" (click)="applyGrouping()">Apply</button>
+                  </div>
+
+                </div>
+              </div>
+              }
+            </div>
           </div>
         </div>
         }
@@ -72,6 +166,7 @@
           [autoExpandAll]="false"
           [rootValue]="undefined"
           (onRowPrepared)="onRowPrepared($event)"
+          (onCellPrepared)="onCellPrepared($event)"
           (onCellClick)="onCellClick($event)"
           [height]="'auto'"
           width="100%"

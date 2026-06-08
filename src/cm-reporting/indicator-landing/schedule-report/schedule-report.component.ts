@@ -1,11 +1,19 @@
-import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject, input, output, signal } from '@angular/core';
+import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { catchError, of } from 'rxjs';
+import { AbstractControl, AsyncValidatorFn, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { catchError, map, Observable, of, switchMap, timer } from 'rxjs';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { RecipientMultiselectComponent, Recipient } from 'src/cm-core/controls/recipient-multiselect/recipient-multiselect.component';
+import {
+  GroupItemDefinition,
+  ReportSelectionCriteriaComponent,
+  SelectionCriteriaSnapshot,
+} from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -27,27 +35,83 @@ const parseMonthYear = (value: string): { month: number; year: number } | null =
   selector: 'schedule-report',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [ReactiveFormsModule, CmCoreModule, RecipientMultiselectComponent],
+  imports: [ReactiveFormsModule, CmCoreModule, RecipientMultiselectComponent, ReportSelectionCriteriaComponent],
   templateUrl: './schedule-report.component.html',
   styleUrls: ['./schedule-report.component.scss'],
 })
 export class ScheduleReportComponent {
   private scheduleReportingService = inject(ScheduleReportingService);
+  private customValidators = new CMValidators();
 
-  public scheduleType = input<'graph' | 'profile'>('graph');
+  public scheduleType = input<'graph' | 'profile' | 'user-report'>('graph');
   public startMonth = input<string>('');
   public endMonth = input<string>('');
+  public reportDefinition = input<ReporTrackReport | null>(null);
+  public initialReportName = input<string>('');
+  public reportType = input<string>('');
+  public functionList = input<ISymplDropdownOption[]>([]);
+  public hasDocumentSelectionCriteria = input<boolean>(false);
+  public groupItemDefinitions = input<GroupItemDefinition[]>([]);
+  public selectionSnapshot = input<SelectionCriteriaSnapshot | null>(null);
   public closeSidebarEvent = output<void>();
 
-  public currentView = signal<'general' | 'settings'>('general');
+  public selectionCriteriaRef = viewChild(ReportSelectionCriteriaComponent);
 
-  public reportNameCtrl = new FormControl<string>('', { nonNullable: true });
+  public reportParameters = computed(() => this.reportDefinition()?.Parameters ?? []);
+  public isUserReport = computed(() => this.scheduleType() === 'user-report');
+  public hasSelectionCriteria = computed(() => {
+    const promptParams = this.reportParameters().some((p) => p.PromptForValues);
+    if (promptParams) return true;
+    const type = this.reportType();
+    if (type === 'ReporTrack Document' && this.functionList().length > 0) return true;
+    if (type === 'ReporTrack Group' && this.groupItemDefinitions().length > 0) return true;
+    return false;
+  });
+  public canGoBackFromSettings = computed(() => !this.isUserReport() || this.hasSelectionCriteria());
+  public scheduleButtonText = computed(() => {
+    switch (this.scheduleType()) {
+      case 'profile': return 'Schedule profile';
+      case 'user-report': return 'Schedule report';
+      default: return 'Schedule graph';
+    }
+  });
+
+  public currentView = signal<'general' | 'criteria' | 'settings'>('general');
+
+  constructor() {
+    effect(() => {
+      if (this.isUserReport()) {
+        const name = this.initialReportName();
+        if (name && this.reportNameCtrl.value !== name) {
+          this.reportNameCtrl.setValue(name);
+        }
+        if (this.currentView() === 'general') {
+          this.currentView.set(this.hasSelectionCriteria() ? 'criteria' : 'settings');
+        }
+      }
+    });
+  }
+
+  public reportNameCtrl = new FormControl<string>('', {
+    nonNullable: true,
+    validators: [Validators.required, this.customValidators.noInvalidCacheCharacters()],
+    asyncValidators: [this.reportNameUniqueValidator()],
+  });
   public reportName = toSignal(this.reportNameCtrl.valueChanges, { initialValue: '' });
+  private reportNameStatus = toSignal(this.reportNameCtrl.statusChanges, { initialValue: this.reportNameCtrl.status });
   public dateSettings = signal<'keep' | 'auto'>('keep');
-  public startDateCtrl = new FormControl<string>('', { nonNullable: true });
-  public startTimeCtrl = new FormControl<string>('', { nonNullable: true });
+  public startDateCtrl = new FormControl<string>('', {
+    nonNullable: true,
+    validators: [Validators.required, this.customValidators.dateSyntaxValidator()],
+  });
+  public startTimeCtrl = new FormControl<string>('', {
+    nonNullable: true,
+    validators: [Validators.required, this.customValidators.validateTime()],
+  });
   public startDate = toSignal(this.startDateCtrl.valueChanges, { initialValue: '' });
   public startTime = toSignal(this.startTimeCtrl.valueChanges, { initialValue: '' });
+
+  public settingsSubmitted = signal(false);
   public setupRecurrence = signal(false);
   public recipients = signal<Recipient[]>([]);
 
@@ -69,8 +133,14 @@ export class ScheduleReportComponent {
   });
 
   public isScheduleFormValid = computed(() => {
-    const len = this.reportName().length;
-    return len > 0 && len <= 25;
+    this.reportNameStatus();
+    return this.reportNameCtrl.valid;
+  });
+
+  public isSettingsFormValid = computed(() => {
+    this.startDate();
+    this.startTime();
+    return this.startDateCtrl.valid && this.startTimeCtrl.valid;
   });
 
   private serverUtcOffset = toSignal(
@@ -131,11 +201,42 @@ export class ScheduleReportComponent {
     this.currentView.set('settings');
   }
 
+  /** Legacy ReporTrackReportIsNameUnique check, debounced (300ms). graph/profile only;
+   * user-report name is seeded from an existing report and not editable here. */
+  private reportNameUniqueValidator(): AsyncValidatorFn {
+    return (control: AbstractControl): Observable<ValidationErrors | null> => {
+      const name: string = control.value;
+      if (!name || this.isUserReport()) {
+        return of(null);
+      }
+      const reportType = this.scheduleType() === 'profile' ? 'IndProfile' : 'IndGraph';
+      return timer(300).pipe(
+        switchMap(() =>
+          this.scheduleReportingService.reporTrackReportIsNameUnique(name, 0, 'New Report', reportType)
+        ),
+        map((isUnique) => (isUnique ? null : { duplicate: true })),
+        catchError(() => of(null))
+      );
+    };
+  }
+
+  public onCriteriaContinue(): void {
+    this.currentView.set('settings');
+  }
+
   public onBack(): void {
+    if (this.isUserReport()) {
+      this.currentView.set('criteria');
+      return;
+    }
     this.currentView.set('general');
   }
 
   public onScheduleGraph(): void {
+    this.settingsSubmitted.set(true);
+    this.startDateCtrl.markAsTouched();
+    this.startTimeCtrl.markAsTouched();
+    if (!this.isSettingsFormValid()) return;
     // TODO: Save and close
   }
 }

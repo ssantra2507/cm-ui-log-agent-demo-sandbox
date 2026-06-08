@@ -21,7 +21,7 @@ import {
   User,
   UserLoginStatus,
 } from 'projects/cm-midas-api';
-import { BehaviorSubject, Observable, expand, first, lastValueFrom, of, switchMap, timer } from 'rxjs';
+import { BehaviorSubject, Observable, lastValueFrom } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions, CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -146,18 +146,6 @@ export class AuthenticationService {
         if (nameId && userID) {
           this.authService
             .logout()
-            .pipe(
-              switchMap(() =>
-                timer(0).pipe(
-                  switchMap(() => this.authService.getIsLoggedInFlag(userID)),
-                  expand((isLoggedIn) => {
-                    if (!isLoggedIn) return of(isLoggedIn); // don’t retry if already logged out
-                    return timer(500).pipe(switchMap(() => this.authService.getIsLoggedInFlag(userID)));
-                  }),
-                  first((isLoggedIn) => !isLoggedIn) // only take first "false" result
-                )
-              )
-            )
             .subscribe(() => {
               this.logoutOktaUser(LogoutReason.SessionExpired); // fires only once
             });
@@ -636,6 +624,7 @@ export class AuthenticationService {
     } else {
       const userID = this.getUser().Code;
       this.authService.logout().subscribe(() => {
+
         this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
           if (data) {
             this.logoutOkta();
