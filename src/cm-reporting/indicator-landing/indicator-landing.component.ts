@@ -380,6 +380,16 @@ export class IndicatorLandingComponent
       }
       this.cd.markForCheck();
     });
+
+    // Close schedule sidebar if active tab's form becomes invalid
+    this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
+      if (!this.showScheduleSidebar) return;
+      if (this.activeTab === 'ProfileTab' && !this.isProfileFormValid()) {
+        this.closeScheduleSidebar();
+      } else if (this.activeTab === 'GraphTab' && !this.isGraphFormValid()) {
+        this.closeScheduleSidebar();
+      }
+    });
     this.restoreFromStorageIfExists();
     this.indicatorsMaintSingleFac();
     this.getSiteParameters();
