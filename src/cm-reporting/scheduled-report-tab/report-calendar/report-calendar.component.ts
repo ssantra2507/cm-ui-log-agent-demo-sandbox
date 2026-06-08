@@ -58,6 +58,17 @@ export class ReportCalendarComponent implements OnDestroy {
     this.appointments.set(this.transformReports(data));
   });
 
+  /** Reset the visible month when the date range changes — land on the end month if today is outside the range. */
+  private dateRangeEffect = effect(() => {
+    const range = this.dateRange();
+    if (!range) return;
+    if (this.isTodayWithin(range)) {
+      this.currentDate.set(new Date());
+    } else {
+      this.currentDate.set(new Date(range.end.getFullYear(), range.end.getMonth(), 1));
+    }
+  });
+
   get isSidebarVisible(): boolean {
     return this.sidebar?.showSidebar ?? false;
   }
@@ -85,14 +96,29 @@ export class ReportCalendarComponent implements OnDestroy {
     return currentMonth >= rangeEndMonth;
   });
 
+  isTodayDisabled = computed(() => {
+    const range = this.dateRange();
+    if (!range) return false;
+    return !this.isTodayWithin(range);
+  });
+
   ngOnDestroy(): void {
     this.sidebar?.closeSidebar();
   }
 
   goToToday(): void {
+    if (this.isTodayDisabled()) return;
     this.currentDate.set(new Date());
     this.selectedDate = new Date(this.today.getFullYear(), this.today.getMonth(), this.today.getDate());
     setTimeout(() => this.applyCellStyling());
+  }
+
+  private isTodayWithin(range: DateRange): boolean {
+    const t = new Date();
+    const todayStart = new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
+    const startDay = new Date(range.start.getFullYear(), range.start.getMonth(), range.start.getDate()).getTime();
+    const endDay = new Date(range.end.getFullYear(), range.end.getMonth(), range.end.getDate()).getTime();
+    return todayStart >= startDay && todayStart <= endDay;
   }
 
   navigatePrevious(): void {

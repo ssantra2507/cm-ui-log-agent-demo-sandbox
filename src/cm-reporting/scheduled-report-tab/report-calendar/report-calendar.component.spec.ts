@@ -222,6 +222,47 @@ describe('ReportCalendarComponent', () => {
     });
   });
 
+  describe('COMPUTED - isTodayDisabled', () => {
+    it('should return false when dateRange is null', () => {
+      expect(component.isTodayDisabled()).toBeFalse();
+    });
+
+    it('should return false when today is within range', () => {
+      const start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      const end = new Date(today.getFullYear(), today.getMonth() + 1, 28);
+      fixture.componentRef.setInput('dateRange', { start, end });
+      expect(component.isTodayDisabled()).toBeFalse();
+    });
+
+    it('should return true when today is after range end', () => {
+      const start = new Date(today.getFullYear() - 1, 0, 1);
+      const end = new Date(today.getFullYear() - 1, 2, 3);
+      fixture.componentRef.setInput('dateRange', { start, end });
+      expect(component.isTodayDisabled()).toBeTrue();
+    });
+
+    it('should return true when today is before range start', () => {
+      const start = new Date(today.getFullYear() + 1, 0, 1);
+      const end = new Date(today.getFullYear() + 1, 2, 3);
+      fixture.componentRef.setInput('dateRange', { start, end });
+      expect(component.isTodayDisabled()).toBeTrue();
+    });
+
+    it('should return false when today equals range start (boundary, ignoring time)', () => {
+      const start = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59);
+      const end = new Date(today.getFullYear() + 1, 0, 1);
+      fixture.componentRef.setInput('dateRange', { start, end });
+      expect(component.isTodayDisabled()).toBeFalse();
+    });
+
+    it('should return false when today equals range end (boundary, ignoring time)', () => {
+      const start = new Date(today.getFullYear() - 1, 0, 1);
+      const end = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 0, 1);
+      fixture.componentRef.setInput('dateRange', { start, end });
+      expect(component.isTodayDisabled()).toBeFalse();
+    });
+  });
+
   describe('GETTER - isSidebarVisible', () => {
     it('should return true when sidebar showSidebar is true', () => {
       component.sidebar = { showSidebar: true, closeSidebar: jasmine.createSpy() } as any;
@@ -266,6 +307,87 @@ describe('ReportCalendarComponent', () => {
       tick();
 
       expect(component['applyCellStyling']).toHaveBeenCalled();
+    }));
+
+    it('should return early without changing currentDate when isTodayDisabled is true', () => {
+      const start = new Date(today.getFullYear() - 1, 0, 1);
+      const end = new Date(today.getFullYear() - 1, 2, 3);
+      fixture.componentRef.setInput('dateRange', { start, end });
+      const before = component.currentDate();
+      component['selectedDate'] = null;
+
+      component.goToToday();
+
+      expect(component.currentDate()).toBe(before);
+      expect(component['selectedDate']).toBeNull();
+    });
+  });
+
+  describe('PRIVATE METHODS - isTodayWithin', () => {
+    it('should return true when today is within the range', () => {
+      const start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      const end = new Date(today.getFullYear(), today.getMonth() + 1, 28);
+      expect(component['isTodayWithin']({ start, end })).toBeTrue();
+    });
+
+    it('should return false when today is after end', () => {
+      const start = new Date(today.getFullYear() - 1, 0, 1);
+      const end = new Date(today.getFullYear() - 1, 11, 31);
+      expect(component['isTodayWithin']({ start, end })).toBeFalse();
+    });
+
+    it('should return false when today is before start', () => {
+      const start = new Date(today.getFullYear() + 1, 0, 1);
+      const end = new Date(today.getFullYear() + 1, 11, 31);
+      expect(component['isTodayWithin']({ start, end })).toBeFalse();
+    });
+
+    it('should return true when today equals start (time-of-day ignored)', () => {
+      const start = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 18, 0, 0);
+      const end = new Date(today.getFullYear() + 1, 0, 1);
+      expect(component['isTodayWithin']({ start, end })).toBeTrue();
+    });
+
+    it('should return true when today equals end (time-of-day ignored)', () => {
+      const start = new Date(today.getFullYear() - 1, 0, 1);
+      const end = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 0, 1);
+      expect(component['isTodayWithin']({ start, end })).toBeTrue();
+    });
+  });
+
+  describe('EFFECT - dateRangeEffect', () => {
+    it('should land on the end month when today is outside the range', fakeAsync(() => {
+      const start = new Date(today.getFullYear() - 1, 0, 1);
+      const end = new Date(today.getFullYear() - 1, 2, 3);
+      fixture.componentRef.setInput('dateRange', { start, end });
+      fixture.detectChanges();
+      tick();
+
+      const result = component.currentDate();
+      expect(result.getFullYear()).toBe(end.getFullYear());
+      expect(result.getMonth()).toBe(end.getMonth());
+      expect(result.getDate()).toBe(1);
+    }));
+
+    it('should land on today when today is within the range', fakeAsync(() => {
+      const start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      const end = new Date(today.getFullYear(), today.getMonth() + 1, 28);
+      fixture.componentRef.setInput('dateRange', { start, end });
+      fixture.detectChanges();
+      tick();
+
+      const result = component.currentDate();
+      expect(result.getFullYear()).toBe(today.getFullYear());
+      expect(result.getMonth()).toBe(today.getMonth());
+    }));
+
+    it('should not change currentDate when dateRange is null', fakeAsync(() => {
+      const initial = component.currentDate();
+      fixture.detectChanges();
+      tick();
+      const result = component.currentDate();
+      expect(result.getFullYear()).toBe(initial.getFullYear());
+      expect(result.getMonth()).toBe(initial.getMonth());
     }));
   });
 
