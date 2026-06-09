@@ -659,7 +659,7 @@ describe('ReportCalendarComponent', () => {
         const collector = document.createElement('div');
         collector.classList.add('dx-scheduler-appointment-collector');
         collector.style.top = '50px';
-        collector.dataset['lastAppliedTop'] = '50px';
+        collector.dataset.lastAppliedTop = '50px';
         overlay.appendChild(collector);
         root.appendChild(overlay);
         component['schedulerElement'] = root;
@@ -680,7 +680,7 @@ describe('ReportCalendarComponent', () => {
         const collector = document.createElement('div');
         collector.classList.add('dx-scheduler-appointment-collector');
         collector.style.top = '120px';
-        collector.dataset['lastAppliedTop'] = '174px';
+        collector.dataset.lastAppliedTop = '174px';
         overlay.appendChild(collector);
         root.appendChild(overlay);
         component['schedulerElement'] = root;
@@ -753,7 +753,7 @@ describe('ReportCalendarComponent', () => {
       component['schedulerElement'] = root;
       component['repositionCollectors']();
       // Without rowHeight, we should never have written lastAppliedTop.
-      expect(collector.dataset['lastAppliedTop']).toBeUndefined();
+      expect(collector.dataset.lastAppliedTop).toBeUndefined();
     });
 
     it('should snap collector to the bottom of its row using DX natural top', () => {
@@ -772,8 +772,8 @@ describe('ReportCalendarComponent', () => {
       component['repositionCollectors']();
       // (1 + 1) * 100 - 20 - 6 = 174
       expect(collector.style.top).toBe('174px');
-      expect(collector.dataset['lastAppliedTop']).toBe('174px');
-      expect(collector.dataset['dxNaturalTop']).toBe('120px');
+      expect(collector.dataset.lastAppliedTop).toBe('174px');
+      expect(collector.dataset.dxNaturalTop).toBe('120px');
     });
 
     it('should reuse the cached natural top when style.top equals our last write', () => {
@@ -784,15 +784,15 @@ describe('ReportCalendarComponent', () => {
       const collector = document.createElement('div');
       collector.classList.add('dx-scheduler-appointment-collector');
       collector.style.top = '174px';
-      collector.dataset['lastAppliedTop'] = '174px';
-      collector.dataset['dxNaturalTop'] = '120px';
+      collector.dataset.lastAppliedTop = '174px';
+      collector.dataset.dxNaturalTop = '120px';
       Object.defineProperty(collector, 'offsetHeight', { value: 20, configurable: true });
       root.appendChild(cell);
       root.appendChild(collector);
       component['schedulerElement'] = root;
 
       component['repositionCollectors']();
-      expect(collector.dataset['dxNaturalTop']).toBe('120px');
+      expect(collector.dataset.dxNaturalTop).toBe('120px');
       expect(collector.style.top).toBe('174px');
     });
   });

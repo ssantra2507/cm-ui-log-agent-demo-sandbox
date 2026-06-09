@@ -190,7 +190,7 @@ export class ReportCalendarComponent implements OnDestroy {
         if (m.type === 'childList') return true;
         const target = m.target as HTMLElement;
         if (!target.classList?.contains('dx-scheduler-appointment-collector')) return false;
-        return target.style.top !== target.dataset['lastAppliedTop'];
+        return target.style.top !== target.dataset.lastAppliedTop;
       });
       if (dxChanged) this.scheduleCollectorReposition();
     });
@@ -220,15 +220,15 @@ export class ReportCalendarComponent implements OnDestroy {
     collectors.forEach(c => {
       // Capture DX's natural top whenever it differs from what we last wrote.
       const currentTop = c.style.top || '0px';
-      if (currentTop !== c.dataset['lastAppliedTop']) {
-        c.dataset['dxNaturalTop'] = currentTop;
+      if (currentTop !== c.dataset.lastAppliedTop) {
+        c.dataset.dxNaturalTop = currentTop;
       }
-      const naturalTop = parseFloat(c.dataset['dxNaturalTop'] || '0');
+      const naturalTop = parseFloat(c.dataset.dxNaturalTop || '0');
       const row = Math.floor(naturalTop / rowHeight);
       const newTop = (row + 1) * rowHeight - c.offsetHeight - bottomPadding;
       const newTopStr = `${newTop}px`;
       c.style.top = newTopStr;
-      c.dataset['lastAppliedTop'] = newTopStr;
+      c.dataset.lastAppliedTop = newTopStr;
     });
   }
 
