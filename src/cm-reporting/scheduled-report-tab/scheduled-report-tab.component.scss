@@ -1,14 +1,7 @@
 @use 'src/cm-app/commonmixins' as *;
 
-:host ::ng-deep .scheduled-date-range sympl-dropdown::part(label),
-.scheduled-date-range .form-label {
-  color: var(--Alias-Text-strong, #2d4460);
-  font-feature-settings: 'liga' off;
-  font-family: Lato;
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 700;
-  line-height: 20px;
+.custom-date-field .form-label {
+  margin-bottom: 0.25rem;
 }
 
 .include-all-reports {
@@ -150,15 +143,8 @@ background: var(--Alias-Background-default, #F2F6FA);
   bottom: 4px;
 }
 
-.custom-date-field .form-label {
-  color: var(--Alias-Text-strong, #2d4460);
-  font-feature-settings: 'liga' off;
-  font-family: Lato;
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 700;
-  line-height: 20px;
-  margin-bottom: 0;
+.custom-date-field {
+  position: relative;
 }
 
 .required-label::after {

@@ -16,23 +16,35 @@
       <label class="form-label">From</label>
       <cm-date
         formControlName="fromDate"
+        (changed)="validationOfDate()"
         [cmclass]="
           scheduledForm.get('fromDate')?.invalid && scheduledForm.get('fromDate')?.touched
             ? 'form-icon-field-invalid'
             : 'form-icon-field'
         "
       ></cm-date>
+      @if (scheduledForm.get('fromDate')?.invalid && scheduledForm.get('fromDate')?.touched) {
+      <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+        validationError(scheduledForm.get('fromDate'))
+      }}</span>
+      }
     </div>
     <div class="col-lg-2 col-md-3 custom-date-field">
       <label class="form-label">To</label>
       <cm-date
         formControlName="toDate"
+        (changed)="validationOfDate()"
         [cmclass]="
           scheduledForm.get('toDate')?.invalid && scheduledForm.get('toDate')?.touched
             ? 'form-icon-field-invalid'
             : 'form-icon-field'
         "
       ></cm-date>
+      @if (scheduledForm.get('toDate')?.invalid && scheduledForm.get('toDate')?.touched) {
+      <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+        validationError(scheduledForm.get('toDate'))
+      }}</span>
+      }
     </div>
     }
     <div class="col-auto d-flex align-items-end include-all-reports">
@@ -49,7 +61,7 @@
     <div class="col-auto d-flex align-items-end load-reports-btn">
       <sympl-primary-button
         text="Load reports"
-        [disabled]="!scheduledDateRange()"
+        [disabled]="isLoadDisabled()"
         (click)="onLoadReport()"
       ></sympl-primary-button>
     </div>
