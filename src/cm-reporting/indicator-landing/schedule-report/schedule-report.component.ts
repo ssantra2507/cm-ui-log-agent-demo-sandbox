@@ -8,6 +8,7 @@ import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
+import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
 import { RecipientMultiselectComponent, Recipient } from 'src/cm-core/controls/recipient-multiselect/recipient-multiselect.component';
 import {
   GroupItemDefinition,
@@ -20,15 +21,34 @@ const MONTH_NAMES = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
+// Extracts { month, year } from the date strings this screen receives. Graph/profile pass
+// MM/YYYY (separators may be '/', '.', '-', or space); user-report date parameters store full
+// dates — M/D/YYYY, ISO YYYY-MM-DD, with or without a time suffix. The formats are mutually
+// distinguishable, so one parser covers both. Returns null if no format matches.
 const parseMonthYear = (value: string): { month: number; year: number } | null => {
   if (!value) return null;
-  const normalized = value.toString().trim().replace(/[ .-]/g, '/');
-  const match = /^(\d{1,2})\/(\d{4})$/.exec(normalized);
-  if (!match) return null;
-  const month = +match[1];
-  const year = +match[2];
-  if (month < 1 || month > 12) return null;
-  return { month, year };
+  const trimmed = value.toString().trim();
+  // MM/YYYY (graph/profile) — normalize '.', '-', space separators to '/'.
+  const my = /^(\d{1,2})\/(\d{4})$/.exec(trimmed.replace(/[ .-]/g, '/'));
+  if (my) {
+    const month = +my[1];
+    if (month >= 1 && month <= 12) return { month, year: +my[2] };
+  }
+  // Full dates (user-report) — strip any time suffix, accept both date orderings.
+  const datePart = trimmed.split(/[ T]/)[0];
+  // M/D/YYYY or M-D-YYYY
+  const mdy = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(datePart);
+  if (mdy) {
+    const month = +mdy[1];
+    if (month >= 1 && month <= 12) return { month, year: +mdy[3] };
+  }
+  // ISO YYYY-MM-DD or YYYY/MM/DD
+  const iso = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(datePart);
+  if (iso) {
+    const month = +iso[2];
+    if (month >= 1 && month <= 12) return { month, year: +iso[1] };
+  }
+  return null;
 };
 
 @Component({
@@ -64,10 +84,33 @@ export class ScheduleReportComponent {
     if (promptParams) return true;
     const type = this.reportType();
     if (type === 'ReporTrack Document' && this.functionList().length > 0) return true;
-    if (type === 'ReporTrack Group' && this.groupItemDefinitions().length > 0) return true;
+    // A group only has a criteria step if at least one item has a function (episode
+    // picker) or a prompt-for-values parameter. Otherwise the criteria view renders
+    // blank, so skip it (matches the criteria component's own render gate).
+    if (type === 'ReporTrack Group') {
+      return this.groupItemDefinitions().some(
+        (d) => !!d.functionCode || (d.parameters ?? []).some((p) => p.PromptForValues)
+      );
+    }
     return false;
   });
-  public canGoBackFromSettings = computed(() => !this.isUserReport() || this.hasSelectionCriteria());
+  // All "Between"/"NotBetween" date-range parameters for this report. Single reports expose
+  // them on the top-level definition; groups have a null definition, so the params live on
+  // each group item. Gather from both so date logic works for every report type.
+  private dateRangeParameters = computed<ReporTrackReportParameter[]>(() => {
+    const isDateRange = (p: ReporTrackReportParameter) =>
+      p.DataType === 'Date' && (p.Operator === 'Between' || p.Operator === 'NotBetween');
+    const topLevel = this.reportParameters().filter(isDateRange);
+    if (topLevel.length) return topLevel;
+    return this.groupItemDefinitions().flatMap((d) => (d.parameters ?? []).filter(isDateRange));
+  });
+  // Legacy CheckFieldsForDates: the Date settings/relative screen only appears when the
+  // report actually has date range parameters (datefieldcount > 0).
+  public hasDateParameters = computed(() => this.dateRangeParameters().length > 0);
+  // Back from settings is available whenever an earlier user-report step was shown.
+  public canGoBackFromSettings = computed(
+    () => !this.isUserReport() || this.hasSelectionCriteria() || this.hasDateParameters()
+  );
   public scheduleButtonText = computed(() => {
     switch (this.scheduleType()) {
       case 'profile': return 'Schedule profile';
@@ -77,6 +120,8 @@ export class ScheduleReportComponent {
   });
 
   public currentView = signal<'general' | 'criteria' | 'settings'>('general');
+  // Guards the one-shot entry redirect so returning to 'general' via Back doesn't bounce.
+  private entryRedirectDone = false;
 
   constructor() {
     effect(() => {
@@ -85,8 +130,18 @@ export class ScheduleReportComponent {
         if (name && this.reportNameCtrl.value !== name) {
           this.reportNameCtrl.setValue(name);
         }
-        if (this.currentView() === 'general') {
-          this.currentView.set(this.hasSelectionCriteria() ? 'criteria' : 'settings');
+        // User-report flow: criteria (if any) -> general date settings (only when the report
+        // has date params, per legacy) -> settings. Land on the first applicable step once
+        // the report data is available. Single reports expose a report definition; groups
+        // have a null definition (params live on the group items), so key off the group
+        // report type instead, otherwise the redirect never fires and the view stays stuck
+        // on the initial 'general' (Date settings) screen.
+        const dataReady = !!this.reportDefinition() || this.reportType() === 'ReporTrack Group';
+        if (!this.entryRedirectDone && dataReady) {
+          this.entryRedirectDone = true;
+          if (this.hasSelectionCriteria()) this.currentView.set('criteria');
+          else if (this.hasDateParameters()) this.currentView.set('general');
+          else this.currentView.set('settings');
         }
       }
     });
@@ -100,6 +155,9 @@ export class ScheduleReportComponent {
   public reportName = toSignal(this.reportNameCtrl.valueChanges, { initialValue: '' });
   private reportNameStatus = toSignal(this.reportNameCtrl.statusChanges, { initialValue: this.reportNameCtrl.status });
   public dateSettings = signal<'keep' | 'auto'>('keep');
+  // Legacy Report_RelativeDates: Monthly is gated by Relative ('auto'). Switching back to
+  // 'keep' clears it.
+  public monthly = signal<boolean>(false);
   public startDateCtrl = new FormControl<string>('', {
     nonNullable: true,
     validators: [Validators.required, this.customValidators.dateSyntaxValidator()],
@@ -115,8 +173,30 @@ export class ScheduleReportComponent {
   public setupRecurrence = signal(false);
   public recipients = signal<Recipient[]>([]);
 
-  private parsedStartMonth = computed(() => parseMonthYear(this.startMonth()));
-  private parsedEndMonth = computed(() => parseMonthYear(this.endMonth()));
+  // User reports carry their date range inside the first "Between" date parameter's
+  // PredicateValues (Value 1 / Value 2) as full M/D/YYYY dates, mirroring the legacy
+  // Report_RelativeDates grid; graph/profile pass MM/YYYY via startMonth/endMonth inputs.
+  private reportDateParam = computed(() => this.dateRangeParameters()[0]);
+  // Prompt-for-values date ranges have empty PredicateValues on the definition — the user
+  // enters them in the criteria step. Captured on leaving criteria (see onCriteriaContinue).
+  private enteredDateRange = signal<{ start: string; end: string } | null>(null);
+
+  private reportDateRange = computed(() => {
+    const dateParam = this.reportDateParam();
+    if (!dateParam) return null;
+    const entered = this.enteredDateRange();
+    const start = parseMonthYear(entered?.start || dateParam.PredicateValues?.[0]?.Name || '');
+    const end = parseMonthYear(entered?.end || dateParam.PredicateValues?.[1]?.Name || '');
+    if (!start || !end) return null;
+    return { start, end };
+  });
+
+  private parsedStartMonth = computed(() =>
+    this.isUserReport() ? this.reportDateRange()?.start ?? null : parseMonthYear(this.startMonth())
+  );
+  private parsedEndMonth = computed(() =>
+    this.isUserReport() ? this.reportDateRange()?.end ?? null : parseMonthYear(this.endMonth())
+  );
 
   public monthRangeLabel = computed(() => {
     const start = this.parsedStartMonth();
@@ -193,11 +273,29 @@ export class ScheduleReportComponent {
   };
 
   public closeSidebar(): void {
+    this.resetState();
     this.closeSidebarEvent.emit();
+  }
+
+  /** Clear all entered data so reopening the sidebar starts fresh. The host toggles
+   * visibility rather than destroying this component, so state must be reset on close. */
+  private resetState(): void {
+    this.reportNameCtrl.reset('');
+    this.startDateCtrl.reset('');
+    this.startTimeCtrl.reset('');
+    this.dateSettings.set('keep');
+    this.monthly.set(false);
+    this.settingsSubmitted.set(false);
+    this.setupRecurrence.set(false);
+    this.recipients.set([]);
+    this.enteredDateRange.set(null);
+    this.currentView.set('general');
+    this.entryRedirectDone = false;
   }
 
   public onScheduleSettings(): void {
     if (!this.isScheduleFormValid()) return;
+    this.applyDateSettingsToParameters();
     this.currentView.set('settings');
   }
 
@@ -221,15 +319,57 @@ export class ScheduleReportComponent {
   }
 
   public onCriteriaContinue(): void {
-    this.currentView.set('settings');
+    // Capture any date range the user entered in the criteria step (prompt-for-values),
+    // so the date settings screen reflects it even though it isn't on the definition.
+    this.captureEnteredDateRange();
+    // Legacy: only show the date settings/relative screen when the report has date params.
+    this.currentView.set(this.hasDateParameters() ? 'general' : 'settings');
+  }
+
+  /** Pull the entered Between date range from the criteria component's built payload. */
+  private captureEnteredDateRange(): void {
+    const param = this.reportDateParam();
+    if (!param) return;
+    const payload = this.selectionCriteriaRef()?.buildPayload();
+    const built = payload?.parameters?.find(
+      (p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName)
+    );
+    const start = built?.PredicateValues?.[0]?.Name ?? '';
+    const end = built?.PredicateValues?.[1]?.Name ?? '';
+    if (start || end) this.enteredDateRange.set({ start, end });
   }
 
   public onBack(): void {
     if (this.isUserReport()) {
-      this.currentView.set('criteria');
+      // Settings -> date settings (if shown) else back to criteria.
+      if (this.hasDateParameters()) this.currentView.set('general');
+      else if (this.hasSelectionCriteria()) this.currentView.set('criteria');
       return;
     }
     this.currentView.set('general');
+  }
+
+  /** General Date settings -> selection criteria (user-report only). */
+  public onGeneralBack(): void {
+    this.currentView.set('criteria');
+  }
+
+  /** Legacy gating: Monthly is only meaningful with relative ('auto') dates. */
+  public onDateSettingsChange(value: 'keep' | 'auto'): void {
+    this.dateSettings.set(value);
+    if (value === 'keep') this.monthly.set(false);
+  }
+
+  /** Write the relative/monthly choice back onto the report's date parameters so the flags
+   * flow through to scheduling (legacy DatesRelative/Monthly). */
+  private applyDateSettingsToParameters(): void {
+    if (!this.isUserReport()) return;
+    const relative = this.dateSettings() === 'auto';
+    const monthly = this.monthly();
+    this.dateRangeParameters().forEach((p) => {
+      p.DatesRelative = relative;
+      p.Monthly = relative ? monthly : false;
+    });
   }
 
   public onScheduleGraph(): void {

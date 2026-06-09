@@ -4,10 +4,8 @@
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
       <h3 class="sidebar-title mb-0">
-        @if (scheduleType() === 'user-report') {
-          Schedule report
-        } @else {
-          Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
+        @if (scheduleType() === 'user-report') { Schedule report } @else { Schedule indicator
+        {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
         }
       </h3>
       <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
@@ -17,23 +15,33 @@
 
   <div class="sidebar-content">
     <div class="sidebar-body">
-      <!-- Report Name -->
+      <!-- Report Name (graph/profile only — user-report name comes from the left selector) -->
+      @if (!isUserReport()) {
       <div class="form-group mb-3">
         <label class="field-label required mb-2">Report name</label>
         <cm-text
           [formControl]="reportNameCtrl"
           [maxlength]="25"
-          [cmclass]="reportNameCtrl.hasError('invalidCacheCharacters') || reportNameCtrl.hasError('duplicate') ? 'form-icon-field-invalid' : ''"
+          [cmclass]="
+            reportNameCtrl.hasError('invalidCacheCharacters') || reportNameCtrl.hasError('duplicate')
+              ? 'form-icon-field-invalid'
+              : ''
+          "
           placeholder="Maximum 25 characters"
         ></cm-text>
         @if (reportNameCtrl.hasError('invalidCacheCharacters')) {
-          <span class="text-invalid pt-1 d-block mt-1">Cannot contain {{ reportNameCtrl.errors?.['invalidCacheCharacters'] }}</span>
+        <span class="text-invalid pt-1 d-block mt-1"
+          >Cannot contain {{ reportNameCtrl.errors?.['invalidCacheCharacters'] }}</span
+        >
         } @else if (reportNameCtrl.hasError('duplicate')) {
-          <span class="text-invalid pt-1 d-block mt-1">{{ reportName() }} already exists. Enter a different name.</span>
+        <span class="text-invalid pt-1 d-block mt-1">{{ reportName() }} already exists. Enter a different name.</span>
         } @else if (reportName().length > 0) {
-          <small class="help-text d-block mt-1">{{ reportName().length }}/25 characters</small>
+        <small class="help-text d-block mt-1">{{ reportName().length }}/25 characters</small>
         }
       </div>
+      } @else {
+      <p class="report-name-title">{{ reportName() }}</p>
+      }
 
       <!-- Date Settings -->
       <div class="form-group">
@@ -50,7 +58,7 @@
               name="dateSettings"
               value="keep"
               [checked]="dateSettings() === 'keep'"
-              (change)="dateSettings.set('keep')"
+              (change)="onDateSettingsChange('keep')"
               class="radio-input"
             />
             <label for="keep-months" class="radio-text mb-0">
@@ -65,12 +73,25 @@
               name="dateSettings"
               value="auto"
               [checked]="dateSettings() === 'auto'"
-              (change)="dateSettings.set('auto')"
+              (change)="onDateSettingsChange('auto')"
               class="radio-input"
             />
             <label for="auto-update" class="radio-text mb-0">
               Update months automatically{{ monthRangeCount() > 0 ? ': ' + monthRangeCount() + '-month range' : '' }}
             </label>
+          </div>
+
+          <!-- Monthly: gated by relative ('auto') dates, mirrors legacy Report_RelativeDates -->
+          <div class="radio-option-item monthly-option mt-2">
+            <input
+              type="checkbox"
+              id="monthly-dates"
+              [checked]="monthly()"
+              [disabled]="dateSettings() !== 'auto'"
+              (change)="monthly.set($any($event.target).checked)"
+              class="radio-input"
+            />
+            <label for="monthly-dates" class="radio-text mb-0">Monthly</label>
           </div>
         </div>
       </div>
@@ -80,15 +101,27 @@
       <sympl-separator type="horizontal"></sympl-separator>
       <div class="footer-actions">
         <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
-        <sympl-primary-button
-          type="button"
-          text="Schedule Settings"
-          icon="si-chevron-right"
-          icon-position="right"
-          size="sm"
-          [disabled]="!isScheduleFormValid()"
-          (click)="onScheduleSettings()"
-        ></sympl-primary-button>
+        <div class="d-flex align-items-center gap-2">
+          @if (isUserReport() && hasSelectionCriteria()) {
+          <sympl-secondary-button
+            type="button"
+            text="Back"
+            icon="si-chevron-left"
+            icon-position="left"
+            size="sm"
+            (click)="onGeneralBack()"
+          ></sympl-secondary-button>
+          }
+          <sympl-primary-button
+            type="button"
+            text="Schedule Settings"
+            icon="si-chevron-right"
+            icon-position="right"
+            size="sm"
+            [disabled]="!isScheduleFormValid()"
+            (click)="onScheduleSettings()"
+          ></sympl-primary-button>
+        </div>
       </div>
     </div>
   </div>
@@ -107,21 +140,18 @@
   <div class="sidebar-content">
     <div class="sidebar-body">
       <p class="report-name-title">{{ reportName() }}</p>
-      @if (
-        reportParameters().length
-        || (reportType() === 'ReporTrack Document' && functionList().length > 0)
-        || (reportType() === 'ReporTrack Group' && groupItemDefinitions().length > 0)
-      ) {
-        <cm-report-selection-criteria
-          [parameters]="reportParameters()"
-          [reportType]="reportType()"
-          [functionList]="functionList()"
-          [hasDocumentSelectionCriteria]="hasDocumentSelectionCriteria()"
-          [groupItemDefinitions]="groupItemDefinitions()"
-          [initialSnapshot]="selectionSnapshot()"
-        ></cm-report-selection-criteria>
+      @if ( reportParameters().length || (reportType() === 'ReporTrack Document' && functionList().length > 0) ||
+      (reportType() === 'ReporTrack Group' && groupItemDefinitions().length > 0) ) {
+      <cm-report-selection-criteria
+        [parameters]="reportParameters()"
+        [reportType]="reportType()"
+        [functionList]="functionList()"
+        [hasDocumentSelectionCriteria]="hasDocumentSelectionCriteria()"
+        [groupItemDefinitions]="groupItemDefinitions()"
+        [initialSnapshot]="selectionSnapshot()"
+      ></cm-report-selection-criteria>
       } @else {
-        <p class="help-description mb-0">This report has no selection criteria.</p>
+      <p class="help-description mb-0">This report has no selection criteria.</p>
       }
     </div>
 
@@ -147,10 +177,8 @@
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
       <h3 class="sidebar-title mb-0">
-        @if (scheduleType() === 'user-report') {
-          Schedule report
-        } @else {
-          Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
+        @if (scheduleType() === 'user-report') { Schedule report } @else { Schedule indicator
+        {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
         }
       </h3>
       <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
@@ -172,13 +200,13 @@
             [cmclass]="startDateCtrl.invalid && settingsSubmitted() ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-date>
           @if (startDateCtrl.hasError('required') && settingsSubmitted()) {
-            <span class="text-invalid pt-1 d-block mt-1">Required</span>
+          <span class="text-invalid pt-1 d-block mt-1">Required</span>
           } @else if (startDateCtrl.hasError('dateSyntax')) {
-            <span class="text-invalid pt-1 d-block mt-1">Invalid date</span>
+          <span class="text-invalid pt-1 d-block mt-1">Invalid date</span>
           } @else if (startDateCtrl.hasError('yearTooHigh')) {
-            <span class="text-invalid pt-1 d-block mt-1">Must be before 2700</span>
+          <span class="text-invalid pt-1 d-block mt-1">Must be before 2700</span>
           } @else if (serverDate()) {
-            <small class="server-text d-block mt-1">Server: {{ serverDate() }}</small>
+          <small class="server-text d-block mt-1">Server: {{ serverDate() }}</small>
           }
         </div>
 
@@ -190,11 +218,11 @@
             [cmclass]="startTimeCtrl.invalid && settingsSubmitted() ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-time>
           @if (startTimeCtrl.hasError('required') && settingsSubmitted()) {
-            <span class="text-invalid pt-1 d-block mt-1">Required</span>
+          <span class="text-invalid pt-1 d-block mt-1">Required</span>
           } @else if (startTimeCtrl.hasError('invalidTime')) {
-            <span class="text-invalid pt-1 d-block mt-1">Invalid time</span>
+          <span class="text-invalid pt-1 d-block mt-1">Invalid time</span>
           } @else if (serverTime()) {
-            <small class="server-text d-block mt-1">Server: {{ serverTime() }}</small>
+          <small class="server-text d-block mt-1">Server: {{ serverTime() }}</small>
           }
         </div>
       </div>
