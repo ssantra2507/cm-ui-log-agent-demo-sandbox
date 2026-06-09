@@ -629,6 +629,28 @@ cm-scheduled-reports-sidebar {
     border-bottom: 1px solid #e5e7eb !important;
     border-right: 1px solid #e5e7eb !important;
   }
+
+  // Keep header text visible when sort arrow appears.
+  .dx-treelist-headers .dx-header-row > td {
+    .dx-column-indicators.dx-visibility-hidden {
+      display: none !important;
+      width: 0 !important;
+    }
+
+    .dx-treelist-text-content,
+    .dx-text-content {
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: space-between;
+      max-width: none !important;
+    }
+
+    .dx-column-indicators {
+      display: inline-flex !important;
+      align-items: center;
+      margin-left: auto;
+    }
+  }
 }
 
 .timeline-empty-state {
