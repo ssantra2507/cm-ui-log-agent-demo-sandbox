@@ -40,6 +40,7 @@ export class ReportTimelineComponent implements OnDestroy {
   @Output() reportDeleted = new EventEmitter<SidebarReportDetail>();
 
   private lastClickedCellKey: string | null = null;
+  private selectedCellElement: HTMLElement | null = null;
 
   get isSidebarVisible(): boolean {
     return this.sidebar?.showSidebar ?? false;
@@ -144,7 +145,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
     }, 100);
   }
 
-  onCellClick(e: { data?: TimelineRow; column?: { dataField?: string } }): void {
+  onCellClick(e: { data?: TimelineRow; column?: { dataField?: string }; cellElement?: HTMLElement }): void {
     if (!e.data || !e.column?.dataField) return;
     const field = e.column.dataField;
     if (!field.startsWith('day_') && !field.startsWith('week_')) return;
@@ -156,6 +157,12 @@ get thenBy2Options(): ISymplDropdownOption[] {
     if (this.sidebar?.showSidebar && this.lastClickedCellKey === cellKey) {
       this.closeSidebar();
       return;
+    }
+
+    this.clearSelectedCell();
+    if (e.cellElement) {
+      e.cellElement.classList.add('selected-cell');
+      this.selectedCellElement = e.cellElement;
     }
 
     const targetDate = this.getDateFromField(field);
@@ -184,7 +191,24 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
   closeSidebar(): void {
     this.lastClickedCellKey = null;
+    this.clearSelectedCell();
     this.sidebar?.closeSidebar();
+  }
+
+  private clearSelectedCell(): void {
+    if (this.selectedCellElement) {
+      this.selectedCellElement.classList.remove('selected-cell');
+      this.selectedCellElement = null;
+    }
+  }
+
+  onCellPrepared(e: { rowType?: string; data?: TimelineRow; column?: { dataField?: string }; cellElement?: HTMLElement }): void {
+    if (e.rowType !== 'data' || !e.data || !e.column?.dataField || !e.cellElement) return;
+    const cellKey = `${e.data.id}_${e.column.dataField}`;
+    if (this.lastClickedCellKey === cellKey) {
+      e.cellElement.classList.add('selected-cell');
+      this.selectedCellElement = e.cellElement;
+    }
   }
 
   onReportDeleted(report: SidebarReportDetail): void {

@@ -23,9 +23,14 @@
         <cm-text
           [formControl]="reportNameCtrl"
           [maxlength]="25"
+          [cmclass]="reportNameCtrl.hasError('invalidCacheCharacters') || reportNameCtrl.hasError('duplicate') ? 'form-icon-field-invalid' : ''"
           placeholder="Maximum 25 characters"
         ></cm-text>
-        @if (reportName().length > 0) {
+        @if (reportNameCtrl.hasError('invalidCacheCharacters')) {
+          <span class="text-invalid pt-1 d-block mt-1">Cannot contain {{ reportNameCtrl.errors?.['invalidCacheCharacters'] }}</span>
+        } @else if (reportNameCtrl.hasError('duplicate')) {
+          <span class="text-invalid pt-1 d-block mt-1">{{ reportName() }} already exists. Enter a different name.</span>
+        } @else if (reportName().length > 0) {
           <small class="help-text d-block mt-1">{{ reportName().length }}/25 characters</small>
         }
       </div>
@@ -164,9 +169,15 @@
           <cm-date
             [formControl]="startDateCtrl"
             [dpConfig]="baseDpConfig"
-            [cmclass]="'form-icon-field'"
+            [cmclass]="startDateCtrl.invalid && settingsSubmitted() ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-date>
-          @if (serverDate()) {
+          @if (startDateCtrl.hasError('required') && settingsSubmitted()) {
+            <span class="text-invalid pt-1 d-block mt-1">Required</span>
+          } @else if (startDateCtrl.hasError('dateSyntax')) {
+            <span class="text-invalid pt-1 d-block mt-1">Invalid date</span>
+          } @else if (startDateCtrl.hasError('yearTooHigh')) {
+            <span class="text-invalid pt-1 d-block mt-1">Must be before 2700</span>
+          } @else if (serverDate()) {
             <small class="server-text d-block mt-1">Server: {{ serverDate() }}</small>
           }
         </div>
@@ -176,9 +187,13 @@
           <label class="field-label required mb-2">Start time</label>
           <cm-time
             [formControl]="startTimeCtrl"
-            [cmclass]="'form-icon-field'"
+            [cmclass]="startTimeCtrl.invalid && settingsSubmitted() ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-time>
-          @if (serverTime()) {
+          @if (startTimeCtrl.hasError('required') && settingsSubmitted()) {
+            <span class="text-invalid pt-1 d-block mt-1">Required</span>
+          } @else if (startTimeCtrl.hasError('invalidTime')) {
+            <span class="text-invalid pt-1 d-block mt-1">Invalid time</span>
+          } @else if (serverTime()) {
             <small class="server-text d-block mt-1">Server: {{ serverTime() }}</small>
           }
         </div>
