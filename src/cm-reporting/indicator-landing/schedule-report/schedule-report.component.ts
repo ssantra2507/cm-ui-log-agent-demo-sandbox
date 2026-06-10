@@ -319,7 +319,7 @@ export class ScheduleReportComponent {
 
   /** Clear all entered data so reopening the sidebar starts fresh. The host toggles
    * visibility rather than destroying this component, so state must be reset on close. */
-  private resetState(): void {
+  public resetState(): void {
     this.reportNameCtrl.reset('');
     this.startDateCtrl.reset('');
     this.startTimeCtrl.reset('');

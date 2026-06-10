@@ -99,6 +99,7 @@ export class IndicatorLandingComponent
 {
   @ViewChild(CrosstabSidebarComponent) crosstabSidebarComponent: CrosstabSidebarComponent;
   @ViewChild(ProfileTabComponent) profileTabComponent: ProfileTabComponent;
+  @ViewChild(ScheduleReportComponent) scheduleReportComponent: ScheduleReportComponent;
 
   private indicatorService = inject(IndicatorProfileService);
   public isSmartMenuCountUpdated = false;
@@ -429,10 +430,16 @@ export class IndicatorLandingComponent
 
     switch (name) {
       case 'graph':
+        if (this.activeTab !== 'GraphTab') {
+          this.closeScheduleSidebar();
+        }
         this.activeTab = 'GraphTab';
         this.updateMyFooter({ description: 'Graph' });
         break;
       case 'profile': {
+        if (this.activeTab !== 'ProfileTab') {
+          this.closeScheduleSidebar();
+        }
         this.activeTab = 'ProfileTab';
         this.updateMyFooter({ description: 'Profile' });
         if (!this.isSmartMenuCountUpdated) {
@@ -768,6 +775,7 @@ export class IndicatorLandingComponent
   }
 
   closeScheduleSidebar(): void {
+    this.scheduleReportComponent?.resetState();
     this.showScheduleSidebar = false;
     this.sidebarService.setScheduleSidebarStatus(false);
     this.cd.detectChanges();
@@ -792,11 +800,11 @@ export class IndicatorLandingComponent
     const hasTrend = !!trend;
     const hasProfileType = !!profileType;
     const hasProfile = !!profile;
-    const hasFacilities = Boolean(selectAllFacilities) || (Array.isArray(facilities) && facilities.some((f: Record<string, { OID?: number }>) => f?.facility?.OID > 0));
+    const hasFacilities =
+      Boolean(selectAllFacilities) ||
+      (Array.isArray(facilities) && facilities.some((f: Record<string, { OID?: number }>) => f?.facility?.OID > 0));
 
-    return Boolean(
-      hasStartMonth && hasEndMonth && hasTrend && hasProfileType && hasProfile && hasFacilities
-    );
+    return Boolean(hasStartMonth && hasEndMonth && hasTrend && hasProfileType && hasProfile && hasFacilities);
   }
 
   isGraphFormValid(): boolean {
@@ -815,12 +823,13 @@ export class IndicatorLandingComponent
     const hasStartMonth = !!startMonth;
     const hasEndMonth = !!endMonth;
     const hasTrend = !!trend;
-    const hasIndicators = Array.isArray(indicators) && indicators.some((i: Record<string, { OID?: number }>) => i?.SmarTrackRules?.OID > 0);
-    const hasFacilities = Boolean(selectAllFacilities) || (Array.isArray(facilities) && facilities.some((f: Record<string, { OID?: number }>) => f?.facility?.OID > 0));
+    const hasIndicators =
+      Array.isArray(indicators) && indicators.some((i: Record<string, { OID?: number }>) => i?.SmarTrackRules?.OID > 0);
+    const hasFacilities =
+      Boolean(selectAllFacilities) ||
+      (Array.isArray(facilities) && facilities.some((f: Record<string, { OID?: number }>) => f?.facility?.OID > 0));
 
-    return Boolean(
-      hasStartMonth && hasEndMonth && hasTrend && hasIndicators && hasFacilities
-    );
+    return Boolean(hasStartMonth && hasEndMonth && hasTrend && hasIndicators && hasFacilities);
   }
 
   /**
