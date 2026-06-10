@@ -492,6 +492,9 @@ export class ReportSelectionCriteriaComponent {
           if (updated) {
             this.addGroupItemControls(updated);
             this.applyGroupItemSnapshot(updated);
+            // applyGroupItemSnapshot replaces the runtime in groupItems() with the snapshot
+            // model; refresh visibleGroupItems so the template's [model] binding shows it.
+            this.refreshVisibleGroupItems();
           }
           this.emitValidity();
         },
