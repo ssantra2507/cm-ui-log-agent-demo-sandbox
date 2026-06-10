@@ -28,6 +28,14 @@ export class ReportTimelineComponent implements OnDestroy {
 
   dataSource: TimelineRow[] = [];
   columns: TimelineColumn[] = [];
+
+  /** Incremental recipient loading: render a batch of recipients at a time and append more on scroll. */
+  private readonly recipientBatchSize = 20;
+  private loadedRecipientCount = 0;
+  private orderedRecipientIds: number[] = [];
+  private nextRowId = 1;
+  private isLoadingMore = false;
+  private scrollListenerAttached = false;
   monthColumns: { month: string; columns: TimelineColumn[] }[] = [];
   readonly viewMode = signal<'week' | 'month' | 'quarter'>('month');
   readonly currentDate = signal<Date>(new Date());
@@ -127,6 +135,34 @@ get thenBy2Options(): ISymplDropdownOption[] {
   onRowPrepared(e: RowPreparedEvent): void {
     if (e.rowType === 'data' && e.data && e.data.isRecipient) {
       e.rowElement.classList.add('recipient-row-highlight');
+    }
+  }
+
+  /**
+   * DevExtreme fires this after each render. We use it to attach a one-time scroll
+   * listener that appends the next batch of recipients as the user nears the bottom.
+   */
+  onContentReady(e: { element: HTMLElement }): void {
+    if (this.scrollListenerAttached) return;
+    const scrollContainer = e.element.querySelector('.dx-scrollable-container') as HTMLElement | null;
+    if (!scrollContainer) return;
+
+    this.scrollListenerAttached = true;
+    scrollContainer.addEventListener('scroll', () => this.onTimelineScroll(scrollContainer), { passive: true });
+  }
+
+  /** Appends the next recipient batch when the scroll position nears the bottom. */
+  private onTimelineScroll(scrollContainer: HTMLElement): void {
+    if (this.isLoadingMore || !this.hasMoreRecipients()) return;
+
+    const { scrollTop, clientHeight, scrollHeight } = scrollContainer;
+    const distanceFromBottom = scrollHeight - (scrollTop + clientHeight);
+    const threshold = clientHeight; // start loading one viewport's height before the end
+
+    if (distanceFromBottom <= threshold) {
+      this.isLoadingMore = true;
+      this.appendRecipientBatch();
+      this.isLoadingMore = false;
     }
   }
 
@@ -394,56 +430,78 @@ get thenBy2Options(): ISymplDropdownOption[] {
   }
 
   private generateDataSource(): void {
-    const recipients = [...new Set(this.reportsList.map((r) => r.recipientId))];
-    const rows: TimelineRow[] = [];
-    let rowId = 1;
+    // Preserve the de-duplicated recipient order so batches load deterministically.
+    this.orderedRecipientIds = [...new Set(this.reportsList.map((r) => r.recipientId))];
+    this.loadedRecipientCount = 0;
+    this.nextRowId = 1;
+    this.dataSource = [];
+    this.appendRecipientBatch();
+  }
 
-    recipients.forEach((recipientId) => {
-      const recipientReports = this.reportsList.filter((r) => r.recipientId === recipientId);
-      const recipientName = recipientReports[0].recipientName;
+  /** Whether there are more recipients still to render. */
+  private hasMoreRecipients(): boolean {
+    return this.loadedRecipientCount < this.orderedRecipientIds.length;
+  }
 
-      // Recipient row
-      const recipientRow: TimelineRow = {
-        id: rowId,
-        recipientName,
-        reportCount: 0,
-        isRecipient: true,
-      };
+  /** Builds rows for the next batch of recipients and appends them to the data source. */
+  private appendRecipientBatch(): void {
+    const start = this.loadedRecipientCount;
+    const end = Math.min(start + this.recipientBatchSize, this.orderedRecipientIds.length);
+    const newRows: TimelineRow[] = [];
 
-      // Add counts for each day
-      this.addDayCounts(recipientRow, recipientReports);
+    for (let i = start; i < end; i++) {
+      this.buildRecipientRows(this.orderedRecipientIds[i], newRows);
+    }
 
-      let totalReports = 0;
-      Object.keys(recipientRow).forEach((key) => {
-        if (key.startsWith('day_') || key.startsWith('week_')) {
-          const value = recipientRow[key];
-          if (typeof value === 'number' && value > 0) {
-            totalReports += value;
-          }
+    this.loadedRecipientCount = end;
+    // New array reference so DevExtreme/Angular detects the change.
+    this.dataSource = [...this.dataSource, ...newRows];
+  }
+
+  /** Builds the recipient row plus its child report rows for a single recipient. */
+  private buildRecipientRows(recipientId: number, target: TimelineRow[]): void {
+    const recipientReports = this.reportsList.filter((r) => r.recipientId === recipientId);
+    if (!recipientReports.length) return;
+
+    const recipientName = recipientReports[0].recipientName;
+
+    const recipientRow: TimelineRow = {
+      id: this.nextRowId,
+      recipientName,
+      reportCount: 0,
+      isRecipient: true,
+    };
+
+    this.addDayCounts(recipientRow, recipientReports);
+
+    let totalReports = 0;
+    Object.keys(recipientRow).forEach((key) => {
+      if (key.startsWith('day_') || key.startsWith('week_')) {
+        const value = recipientRow[key];
+        if (typeof value === 'number' && value > 0) {
+          totalReports += value;
         }
-      });
-      recipientRow.reportCount = totalReports;
-
-      rows.push(recipientRow);
-      const parentRowId = rowId;
-      rowId++;
-
-      // Report rows (always generate, TreeList will handle expand/collapse)
-      const reportGroups = this.groupByReport(recipientReports);
-      reportGroups.forEach((reportGroup) => {
-        const reportRow: TimelineRow = {
-          id: rowId++,
-          recipientName: '',
-          reportName: reportGroup.reportName,
-          parentId: parentRowId,
-          isRecipient: false,
-        };
-        this.addDayCounts(reportRow, reportGroup.reports);
-        rows.push(reportRow);
-      });
+      }
     });
+    recipientRow.reportCount = totalReports;
 
-    this.dataSource = rows;
+    target.push(recipientRow);
+    const parentRowId = this.nextRowId;
+    this.nextRowId++;
+
+    // Report rows (always generate, TreeList will handle expand/collapse)
+    const reportGroups = this.groupByReport(recipientReports);
+    reportGroups.forEach((reportGroup) => {
+      const reportRow: TimelineRow = {
+        id: this.nextRowId++,
+        recipientName: '',
+        reportName: reportGroup.reportName,
+        parentId: parentRowId,
+        isRecipient: false,
+      };
+      this.addDayCounts(reportRow, reportGroup.reports);
+      target.push(reportRow);
+    });
   }
 
   private addDayCounts(row: TimelineRow, reports: ReportItem[]): void {
