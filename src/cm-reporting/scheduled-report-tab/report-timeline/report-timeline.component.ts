@@ -28,6 +28,14 @@ export class ReportTimelineComponent implements OnDestroy {
 
   dataSource: TimelineRow[] = [];
   columns: TimelineColumn[] = [];
+
+  /** Incremental loading: build the full tree once, then reveal top-level groups in batches on scroll. */
+  private readonly recipientBatchSize = 20;
+  private loadedRecipientCount = 0;
+  private allRows: TimelineRow[] = [];
+  private topLevelStartIndexes: number[] = [];
+  private isLoadingMore = false;
+  private scrollListenerAttached = false;
   monthColumns: { month: string; columns: TimelineColumn[] }[] = [];
   readonly viewMode = signal<'week' | 'month' | 'quarter'>('month');
   readonly currentDate = signal<Date>(new Date());
@@ -127,6 +135,34 @@ get thenBy2Options(): ISymplDropdownOption[] {
   onRowPrepared(e: RowPreparedEvent): void {
     if (e.rowType === 'data' && e.data && e.data.isRecipient) {
       e.rowElement.classList.add('recipient-row-highlight');
+    }
+  }
+
+  /**
+   * DevExtreme fires this after each render. We use it to attach a one-time scroll
+   * listener that appends the next batch of recipients as the user nears the bottom.
+   */
+  onContentReady(e: { element: HTMLElement }): void {
+    if (this.scrollListenerAttached) return;
+    const scrollContainer = e.element.querySelector('.dx-scrollable-container') as HTMLElement | null;
+    if (!scrollContainer) return;
+
+    this.scrollListenerAttached = true;
+    scrollContainer.addEventListener('scroll', () => this.onTimelineScroll(scrollContainer), { passive: true });
+  }
+
+  /** Appends the next recipient batch when the scroll position nears the bottom. */
+  private onTimelineScroll(scrollContainer: HTMLElement): void {
+    if (this.isLoadingMore || !this.hasMoreRecipients()) return;
+
+    const { scrollTop, clientHeight, scrollHeight } = scrollContainer;
+    const distanceFromBottom = scrollHeight - (scrollTop + clientHeight);
+    const threshold = clientHeight; // start loading one viewport's height before the end
+
+    if (distanceFromBottom <= threshold) {
+      this.isLoadingMore = true;
+      this.appendRecipientBatch();
+      this.isLoadingMore = false;
     }
   }
 
@@ -408,10 +444,39 @@ get thenBy2Options(): ISymplDropdownOption[] {
     // Group reports by the selected dimensions
     const groupedData = this.groupReportsByDimensions(this.reportsList, dimensions);
 
-    // Build tree structure from grouped data
-    this.buildTreeRows(groupedData, rows, 0, undefined, rowId);
+    // Build the full tree once into a buffer, then reveal top-level groups in batches on scroll.
+    this.allRows = [];
+    this.buildTreeRows(groupedData, this.allRows, 0, undefined, rowId);
 
-    this.dataSource = rows;
+    // Index of each top-level group (parentId undefined) so we can slice batches cheaply.
+    this.topLevelStartIndexes = this.allRows.reduce<number[]>((acc, row, idx) => {
+      if (row.parentId === undefined) acc.push(idx);
+      return acc;
+    }, []);
+
+    this.loadedRecipientCount = 0;
+    this.dataSource = [];
+    this.appendRecipientBatch();
+  }
+
+  /** Whether there are more top-level groups still to render. */
+  private hasMoreRecipients(): boolean {
+    return this.loadedRecipientCount < this.topLevelStartIndexes.length;
+  }
+
+  /** Appends the next batch of top-level groups (with all their descendant rows) to the data source. */
+  private appendRecipientBatch(): void {
+    const start = this.loadedRecipientCount;
+    const end = Math.min(start + this.recipientBatchSize, this.topLevelStartIndexes.length);
+    if (start >= end) return;
+
+    // Slice from the first group's row index up to the next batch's first group (or end of buffer).
+    const sliceStart = this.topLevelStartIndexes[start];
+    const sliceEnd = end < this.topLevelStartIndexes.length ? this.topLevelStartIndexes[end] : this.allRows.length;
+
+    this.loadedRecipientCount = end;
+    // New array reference so DevExtreme/Angular detects the change.
+    this.dataSource = [...this.dataSource, ...this.allRows.slice(sliceStart, sliceEnd)];
   }
 
   private groupReportsByDimensions(reports: ReportItem[], dimensions: string[]): ReportItem[] | Record<string, unknown> {
