@@ -333,6 +333,13 @@ export class UserReportProcessComponent
 
     this.loadReportList(restoringFromPill);
     this.setupFormSubscriptions();
+
+    this.openItemsService.pillTabSwitch.pipe(
+      filter(functionCode => functionCode === ('RSPRE' as MidasFunctions) || functionCode === ('GRPT' as MidasFunctions)),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe((functionCode) => {
+      this.onTabSelect(functionCode === ('RSPRE' as MidasFunctions) ? 'Scheduled reports' : 'User reports');
+    });
   }
 
   private setTabAccess(): void {
@@ -406,6 +413,8 @@ export class UserReportProcessComponent
     if (this.functionCode === ('RSPRE' as MidasFunctions)) {
       this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Scheduled reports');
       this.openItemsService.setItemDescription(this.footerItemIndex, '');
+    } else {
+      this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - User reports');
     }
 
     if (fromStorage) {
