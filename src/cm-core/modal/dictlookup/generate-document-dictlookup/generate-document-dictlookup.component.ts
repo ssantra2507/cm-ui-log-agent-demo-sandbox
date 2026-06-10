@@ -643,10 +643,8 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
               );
               const groupSub = confirmRef.onHidden.subscribe(() => {
                 groupSub.unsubscribe();
-
                 // Always open word document tabs regardless of user choice
                 if (this.isTabDevice) {
-                  localStorage.setItem('APiToken', this.environmentService.Config.ApiToken);
                   wordItems.forEach((item, i) => {
                     setTimeout(() => {
                       window.open(this.generateRDEURL(item.ReportName), '_blank', 'noopener,noreferrer');
@@ -669,7 +667,6 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
                     }
                   };
                   if (this.isTabDevice) {
-                    localStorage.setItem('APiToken', this.environmentService.Config.ApiToken);
                     // Offset delays so non-word tabs open after all word tabs
                     const wordOffset = wordItems.length;
                     nonWordItems.forEach((item, i) => {
@@ -706,7 +703,6 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   }
 
   openGroupDocumentIpad() {
-    localStorage.setItem('APiToken', this.environmentService.Config.ApiToken);
     const urls: string[] = [];
     const Items = this.SelectedRowGroup?.expandedData?.Items || [];
     for (const item of Items) {
