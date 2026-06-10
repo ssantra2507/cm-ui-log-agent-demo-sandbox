@@ -1,17 +1,34 @@
 <section class="calendar-layout-container">
-  <div class="calendar-content-area" [class.overflow-auto]="isSidebarVisible">
-    <section class="report-calendar-container" [style.min-width]="calendarMinWidth">
+  <div class="calendar-content-area">
+    <section class="report-calendar-container">
       <nav class="scheduler-toolbar" aria-label="Scheduler navigation">
         <div class="toolbar-left">
-          <button class="btn-today" [disabled]="isTodayDisabled()" (click)="goToToday()">Today</button>
-          <button class="btn-nav" aria-label="Previous month" [class.disabled]="isPrevDisabled()" (click)="navigatePrevious()">&lt;</button>
-          <button class="btn-nav" aria-label="Next month" [class.disabled]="isNextDisabled()" (click)="navigateNext()">&gt;</button>
+          <sympl-secondary-button text="Today" size="sm" [disabled]="isTodayDisabled()" (click)="goToToday()"></sympl-secondary-button>
+          <sympl-secondary-button
+            icon="si-chevron-left"
+            size="sm"
+            aria-label="Previous month"
+            [disabled]="isPrevDisabled()"
+            (click)="navigatePrevious()"
+          ></sympl-secondary-button>
+          <sympl-secondary-button
+            icon="si-chevron-right"
+            size="sm"
+            aria-label="Next month"
+            [disabled]="isNextDisabled()"
+            (click)="navigateNext()"
+          ></sympl-secondary-button>
           <h2 class="month-title">{{ currentMonthYear() }}</h2>
         </div>
         <div class="toolbar-right">
-          <button class="btn-filters" #filterBtn [disabled]="!reports().length" (click)="toggleFilterPopup()">
-            <sympl-icon name="si-filter" size="xs"></sympl-icon> Filters
-          </button>
+          <sympl-secondary-button
+            #filterBtn
+            icon="si-filter"
+            text="Filters"
+            size="sm"
+            [disabled]="!reports().length"
+            (click)="toggleFilterPopup()"
+          ></sympl-secondary-button>
           <sympl-overlay-panel #filterOverlay direction="bottom">
             <section class="filter-section">
               <h4 class="filter-section-title">RECIPIENTS</h4>
@@ -43,44 +60,47 @@
         </div>
       </nav>
 
-      <dx-scheduler
-        [dataSource]="appointments()"
-        [currentDate]="currentDate()"
-        [views]="['month']"
-        currentView="month"
-        height="100%"
-        [maxAppointmentsPerCell]="2"
-        [showAllDayPanel]="false"
-        [editing]="{ allowAdding: false, allowDeleting: false, allowUpdating: false, allowResizing: false, allowDragging: false }"
-        (onAppointmentClick)="onAppointmentClick($event)"
-        (onCellClick)="onCellClick($event)"
-        (onContentReady)="onContentReady($event)"
-        appointmentTemplate="appointmentTpl"
-        appointmentCollectorTemplate="collectorTpl">
-        <div *dxTemplate="let appointment of 'appointmentTpl'">
-          <article class="custom-appointment">
-            <header class="appointment-title">{{ appointment.appointmentData.text }}</header>
-            <footer class="appointment-meta">
-              <span>{{ appointment.appointmentData.scheduledTime }}</span>
-              <span class="separator">&nbsp;&nbsp;</span>
-              @if (appointment.appointmentData.recipients === 1) {
-                <span>{{ appointment.appointmentData.recipientName }}</span>
+      <section class="calendar-grid-wrapper" aria-label="Calendar grid" [class.overflow-auto]="isSidebarVisible">
+        <dx-scheduler
+          [dataSource]="appointments()"
+          [currentDate]="currentDate()"
+          [views]="['month']"
+          currentView="month"
+          height="100%"
+          [style.min-width]="calendarMinWidth"
+          [maxAppointmentsPerCell]="2"
+          [showAllDayPanel]="false"
+          [editing]="{ allowAdding: false, allowDeleting: false, allowUpdating: false, allowResizing: false, allowDragging: false }"
+          (onAppointmentClick)="onAppointmentClick($event)"
+          (onCellClick)="onCellClick($event)"
+          (onContentReady)="onContentReady($event)"
+          appointmentTemplate="appointmentTpl"
+          appointmentCollectorTemplate="collectorTpl">
+          <div *dxTemplate="let appointment of 'appointmentTpl'">
+            <article class="custom-appointment">
+              <header class="appointment-title">{{ appointment.appointmentData.text }}</header>
+              <footer class="appointment-meta">
+                <span>{{ appointment.appointmentData.scheduledTime }}</span>
+                <span class="separator">&nbsp;&nbsp;</span>
+                @if (appointment.appointmentData.recipients === 1) {
+                  <span>{{ appointment.appointmentData.recipientName }}</span>
+                } @else {
+                  <span>{{ appointment.appointmentData.recipients }} Recipients</span>
+                }
+              </footer>
+            </article>
+          </div>
+          <div *dxTemplate="let data of 'collectorTpl'">
+            <span class="collector-text">
+              @if (data.appointmentCount === 1) {
+                1 more report
               } @else {
-                <span>{{ appointment.appointmentData.recipients }} Recipients</span>
+                {{ data.appointmentCount }} more reports
               }
-            </footer>
-          </article>
-        </div>
-        <div *dxTemplate="let data of 'collectorTpl'">
-          <span class="collector-text">
-            @if (data.appointmentCount === 1) {
-              1 more report
-            } @else {
-              {{ data.appointmentCount }} more reports
-            }
-          </span>
-        </div>
-      </dx-scheduler>
+            </span>
+          </div>
+        </dx-scheduler>
+      </section>
     </section>
   </div>
 
