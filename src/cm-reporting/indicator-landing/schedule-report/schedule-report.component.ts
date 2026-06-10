@@ -1,5 +1,5 @@
-import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, effect, inject, input, output, signal, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, AsyncValidatorFn, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { catchError, map, Observable, of, switchMap, timer } from 'rxjs';
@@ -8,7 +8,11 @@ import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
+import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
 import { RecipientMultiselectComponent, Recipient } from 'src/cm-core/controls/recipient-multiselect/recipient-multiselect.component';
+import { ScheduledReportService, ScheduleReportRequest } from 'src/cm-services/reporting/scheduled-report.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import {
   GroupItemDefinition,
   ReportSelectionCriteriaComponent,
@@ -41,6 +45,10 @@ const parseMonthYear = (value: string): { month: number; year: number } | null =
 })
 export class ScheduleReportComponent {
   private scheduleReportingService = inject(ScheduleReportingService);
+  private scheduledReportService = inject(ScheduledReportService);
+  private toastService = inject(ToastNotificationService);
+  private authService = inject(AuthenticationService);
+  private destroyRef = inject(DestroyRef);
   private customValidators = new CMValidators();
 
   public scheduleType = input<'graph' | 'profile' | 'user-report'>('graph');
@@ -49,11 +57,13 @@ export class ScheduleReportComponent {
   public reportDefinition = input<ReporTrackReport | null>(null);
   public initialReportName = input<string>('');
   public reportType = input<string>('');
+  public groupName = input<string>('');
   public functionList = input<ISymplDropdownOption[]>([]);
   public hasDocumentSelectionCriteria = input<boolean>(false);
   public groupItemDefinitions = input<GroupItemDefinition[]>([]);
   public selectionSnapshot = input<SelectionCriteriaSnapshot | null>(null);
   public closeSidebarEvent = output<void>();
+  public scheduled = output<number>();
 
   public selectionCriteriaRef = viewChild(ReportSelectionCriteriaComponent);
 
@@ -232,11 +242,83 @@ export class ScheduleReportComponent {
     this.currentView.set('general');
   }
 
+  public isSaving = signal(false);
+
   public onScheduleGraph(): void {
     this.settingsSubmitted.set(true);
     this.startDateCtrl.markAsTouched();
     this.startTimeCtrl.markAsTouched();
-    if (!this.isSettingsFormValid()) return;
-    // TODO: Save and close
+    if (!this.isSettingsFormValid() || this.isSaving()) return;
+
+    const recipients = this.recipients().filter((r) => r.id > 0);
+    if (!recipients.length) {
+      this.toastService.genericToast('Recipient required', 'You must select at least one recipient.', 'warning');
+      return;
+    }
+
+    this.isSaving.set(true);
+    this.scheduledReportService
+      .scheduleReport(this.buildScheduleRequest(recipients))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (recurrenceOID) => {
+          this.isSaving.set(false);
+          this.toastService.genericToast('Report scheduled', 'Report has been successfully scheduled.', 'success');
+          this.scheduled.emit(recurrenceOID);
+          this.closeSidebar();
+        },
+        error: () => {
+          this.isSaving.set(false);
+          this.toastService.genericToast('Schedule failed', 'Unable to schedule the report. Please try again.', 'error');
+        },
+      });
+  }
+
+  /** Assembles the legacy DataSaveNew payload for the current schedule type. */
+  private buildScheduleRequest(recipients: Recipient[]): ScheduleReportRequest {
+    const reportName = this.reportNameCtrl.value;
+    const base: ScheduleReportRequest = {
+      reportName,
+      userReportName: reportName,
+      reportType: this.reportType(),
+      startDate: this.startDateCtrl.value,
+      startTime: this.startTimeCtrl.value,
+      recipients: recipients.map((r) => ({ id: r.id, name: r.name, sendEmail: r.sendEmail })),
+    };
+
+    if (this.isUserReport()) {
+      // ReporTrack report/document/group. Legacy Report_Schedule sends the Report_Type
+      // enum name ("ReporTrack") as ReportType, NOT the descriptor "ReporTrack Document".
+      // ReportName is the underlying report (group name for groups); the schedule keeps
+      // the user report name. Selection criteria are applied at compile time (step 2).
+      const isGroup = this.reportType() === 'ReporTrack Group';
+      const underlyingName = isGroup
+        ? this.groupName() || this.initialReportName()
+        : this.reportDefinition()?.Name || this.initialReportName() || reportName;
+      base.reportName = underlyingName;
+      base.userReportName = this.initialReportName() || underlyingName;
+      base.reportType = 'ReporTrack';
+      if (isGroup) {
+        base.reportGroup = true;
+        base.groupReportNames = this.groupItemDefinitions().map((g) => g.reportName);
+      }
+      return base;
+    }
+
+    // Indicator graph/profile: one descriptor param row, mirroring legacy IndicatorReportName.
+    const indicatorReportType = this.scheduleType() === 'profile' ? 'IndProfile' : 'IndGraph';
+    base.reportType = indicatorReportType;
+    const params: SchedReportParams = {
+      OID: 0,
+      ProductAccess: 'Credentialling',
+      ReportName: reportName,
+      ReportType: indicatorReportType,
+      SubOID: 1,
+      SessionID: this.authService.getSessionId(),
+      UserOID: this.authService.getUser()?.OID,
+      PatientOID: 0,
+    };
+    base.params = [params];
+    return base;
   }
 }

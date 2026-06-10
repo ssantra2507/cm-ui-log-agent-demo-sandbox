@@ -165,6 +165,7 @@
       [startMonth]="theForm.get(activeTab + '.startMonth')?.value || ''"
       [endMonth]="theForm.get(activeTab + '.endMonth')?.value || ''"
       (closeSidebarEvent)="closeScheduleSidebar()"
+      (scheduled)="closeScheduleSidebar()"
     ></schedule-report>
   </div>
 </div>

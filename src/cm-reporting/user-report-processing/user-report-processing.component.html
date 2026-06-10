@@ -716,11 +716,13 @@
       [reportDefinition]="currentReportDefinition"
       [initialReportName]="currentReportTypeInfo?.Name || ''"
       [reportType]="currentReportTypeInfo?.ReportType || ''"
+      [groupName]="currentReportTypeInfo?.ReporTrackName || ''"
       [functionList]="functionList()"
       [hasDocumentSelectionCriteria]="hasDocumentSelectionCriteria()"
       [groupItemDefinitions]="scheduleGroupDefinitions()"
       [selectionSnapshot]="scheduleSnapshot()"
       (closeSidebarEvent)="closeScheduleSidebar()"
+      (scheduled)="closeScheduleSidebar()"
     ></schedule-report>
   }
 </div>
