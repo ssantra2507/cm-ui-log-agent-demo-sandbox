@@ -394,56 +394,160 @@ get thenBy2Options(): ISymplDropdownOption[] {
   }
 
   private generateDataSource(): void {
-    const recipients = [...new Set(this.reportsList.map((r) => r.recipientId))];
     const rows: TimelineRow[] = [];
-    let rowId = 1;
+    const rowId = 1;
 
-    recipients.forEach((recipientId) => {
-      const recipientReports = this.reportsList.filter((r) => r.recipientId === recipientId);
-      const recipientName = recipientReports[0].recipientName;
+    // Use selected groupBy value, default to 'recipient' if empty
+    const primaryGroup = this.groupBy || 'recipient';
 
-      // Recipient row
-      const recipientRow: TimelineRow = {
+    // Build grouping dimensions array
+    const dimensions: string[] = [primaryGroup];
+    if (this.thenBy1) dimensions.push(this.thenBy1);
+    if (this.thenBy2) dimensions.push(this.thenBy2);
+
+    // Group reports by the selected dimensions
+    const groupedData = this.groupReportsByDimensions(this.reportsList, dimensions);
+
+    // Build tree structure from grouped data
+    this.buildTreeRows(groupedData, rows, 0, undefined, rowId);
+
+    this.dataSource = rows;
+  }
+
+  private groupReportsByDimensions(reports: ReportItem[], dimensions: string[]): ReportItem[] | Record<string, unknown> {
+    if (dimensions.length === 0) {
+      return reports;
+    }
+
+    const [currentDimension, ...remainingDimensions] = dimensions;
+    const grouped = new Map<string, ReportItem[]>();
+
+    reports.forEach((report) => {
+      const key = this.getGroupKey(report, currentDimension);
+      const existing = grouped.get(key);
+      if (existing) {
+        existing.push(report);
+      } else {
+        grouped.set(key, [report]);
+      }
+    });
+
+    // Sort by the current dimension
+    const sortedKeys = Array.from(grouped.keys()).sort((a, b) => {
+      const sortOrder = this.getSortOrderForDimension(currentDimension);
+      return sortOrder ? a.localeCompare(b) : b.localeCompare(a);
+    });
+
+    const result: Record<string, unknown> = {};
+    sortedKeys.forEach((key) => {
+      const groupedValue = grouped.get(key);
+      if (groupedValue) {
+        if (remainingDimensions.length > 0) {
+          result[key] = this.groupReportsByDimensions(groupedValue, remainingDimensions);
+        } else {
+          result[key] = groupedValue;
+        }
+      }
+    });
+
+    return result;
+  }
+
+  private getGroupKey(report: ReportItem, dimension: string): string {
+    switch (dimension) {
+      case 'recipient':
+        return report.recipientName;
+      case 'reportType':
+        return report.reportType;
+      case 'sourceReport':
+        return report.reportName;
+      case 'reportName':
+        return report.userReportName || report.reportName;
+      default:
+        return report.recipientName;
+    }
+  }
+
+  private getSortOrderForDimension(dimension: string): boolean {
+    if (dimension === this.groupBy) return this.groupBySortAsc;
+    if (dimension === this.thenBy1) return this.thenBy1SortAsc;
+    if (dimension === this.thenBy2) return this.thenBy2SortAsc;
+    return true;
+  }
+
+  private buildTreeRows(data: ReportItem[] | Record<string, unknown>, rows: TimelineRow[], level: number, parentId: number | undefined, startRowId: number): number {
+    let rowId = startRowId;
+
+    if (Array.isArray(data)) {
+      // Leaf level - actual reports
+      return rowId;
+    }
+
+    const dataRecord = data as Record<string, unknown>;
+    Object.keys(dataRecord).forEach((key) => {
+      const groupRow: TimelineRow = {
         id: rowId,
-        recipientName,
+        recipientName: key,
         reportCount: 0,
         isRecipient: true,
+        parentId,
       };
 
-      // Add counts for each day
-      this.addDayCounts(recipientRow, recipientReports);
+      // Get all reports under this group
+      const groupValue = dataRecord[key] as ReportItem[] | Record<string, unknown>;
+      const allReports = this.getAllReportsFromGroup(groupValue);
+      this.addDayCounts(groupRow, allReports);
 
+      // Calculate total report count
       let totalReports = 0;
-      Object.keys(recipientRow).forEach((key) => {
-        if (key.startsWith('day_') || key.startsWith('week_')) {
-          const value = recipientRow[key];
+      Object.keys(groupRow).forEach((field) => {
+        if (field.startsWith('day_') || field.startsWith('week_')) {
+          const value = groupRow[field];
           if (typeof value === 'number' && value > 0) {
             totalReports += value;
           }
         }
       });
-      recipientRow.reportCount = totalReports;
+      groupRow.reportCount = totalReports;
 
-      rows.push(recipientRow);
-      const parentRowId = rowId;
+      rows.push(groupRow);
+      const currentRowId = rowId;
       rowId++;
 
-      // Report rows (always generate, TreeList will handle expand/collapse)
-      const reportGroups = this.groupByReport(recipientReports);
-      reportGroups.forEach((reportGroup) => {
-        const reportRow: TimelineRow = {
-          id: rowId++,
-          recipientName: '',
-          reportName: reportGroup.reportName,
-          parentId: parentRowId,
-          isRecipient: false,
-        };
-        this.addDayCounts(reportRow, reportGroup.reports);
-        rows.push(reportRow);
-      });
+      // Build child rows recursively
+      if (Array.isArray(groupValue)) {
+        // Leaf level - create report rows
+        const reportGroups = this.groupByReport(groupValue);
+        reportGroups.forEach((reportGroup) => {
+          const reportRow: TimelineRow = {
+            id: rowId++,
+            recipientName: '',
+            reportName: reportGroup.reportName,
+            parentId: currentRowId,
+            isRecipient: false,
+          };
+          this.addDayCounts(reportRow, reportGroup.reports);
+          rows.push(reportRow);
+        });
+      } else {
+        // Recursive for nested groups
+        rowId = this.buildTreeRows(groupValue, rows, level + 1, currentRowId, rowId);
+      }
     });
 
-    this.dataSource = rows;
+    return rowId;
+  }
+
+  private getAllReportsFromGroup(group: ReportItem[] | Record<string, unknown>): ReportItem[] {
+    if (Array.isArray(group)) {
+      return group;
+    }
+
+    const reports: ReportItem[] = [];
+    Object.values(group).forEach((value) => {
+      reports.push(...this.getAllReportsFromGroup(value as ReportItem[] | Record<string, unknown>));
+    });
+    return reports;
   }
 
   private addDayCounts(row: TimelineRow, reports: ReportItem[]): void {
@@ -602,15 +706,23 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
 applyGrouping() {
   this.showGroupDropdown = false;
+  this.applyGroupingLogic();
 }
 
 clearGrouping() {
-  this.groupBy = '';
+  this.groupBy = 'recipient';
   this.thenBy1 = '';
   this.thenBy2 = '';
   this.groupBySortAsc = true;
   this.thenBy1SortAsc = true;
   this.thenBy2SortAsc = true;
+  this.applyGroupingLogic();
+}
+
+private applyGroupingLogic() {
+  this.reportsList = [...this.reportsData()];
+  this.generateColumns();
+  this.generateDataSource();
 }
 
 toggleGroupBySort() {
