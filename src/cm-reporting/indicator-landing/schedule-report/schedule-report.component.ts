@@ -199,9 +199,6 @@ export class ScheduleReportComponent {
   public reportName = toSignal(this.reportNameCtrl.valueChanges, { initialValue: '' });
   private reportNameStatus = toSignal(this.reportNameCtrl.statusChanges, { initialValue: this.reportNameCtrl.status });
   public dateSettings = signal<'keep' | 'auto'>('keep');
-  // Legacy Report_RelativeDates: Monthly is gated by Relative ('auto'). Switching back to
-  // 'keep' clears it.
-  public monthly = signal<boolean>(false);
   public startDateCtrl = new FormControl<string>('', {
     nonNullable: true,
     validators: [Validators.required, this.customValidators.dateSyntaxValidator()],
@@ -327,7 +324,6 @@ export class ScheduleReportComponent {
     this.startDateCtrl.reset('');
     this.startTimeCtrl.reset('');
     this.dateSettings.set('keep');
-    this.monthly.set(false);
     this.settingsSubmitted.set(false);
     this.setupRecurrence.set(false);
     this.recipients.set([]);
@@ -395,21 +391,18 @@ export class ScheduleReportComponent {
     this.currentView.set('criteria');
   }
 
-  /** Legacy gating: Monthly is only meaningful with relative ('auto') dates. */
   public onDateSettingsChange(value: 'keep' | 'auto'): void {
     this.dateSettings.set(value);
-    if (value === 'keep') this.monthly.set(false);
   }
 
-  /** Write the relative/monthly choice back onto the report's date parameters so the flags
-   * flow through to scheduling (legacy DatesRelative/Monthly). */
+  /** Write the relative choice back onto the report's date parameters so the flag
+   * flows through to scheduling (legacy DatesRelative). */
   private applyDateSettingsToParameters(): void {
     if (!this.isUserReport()) return;
     const relative = this.dateSettings() === 'auto';
-    const monthly = this.monthly();
     this.dateRangeParameters().forEach((p) => {
       p.DatesRelative = relative;
-      p.Monthly = relative ? monthly : false;
+      p.Monthly = false;
     });
   }
 
