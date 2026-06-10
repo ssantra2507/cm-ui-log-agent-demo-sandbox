@@ -9,6 +9,8 @@ import { SchedReport } from 'projects/cm-midas-api/model/schedReport';
 import { ReportRecurrenceSet } from 'projects/cm-midas-api/model/reportRecurrenceSet';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
 import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
+import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrackCompileGINDInput';
+import { SmarTrackCompileInput } from 'projects/cm-midas-api/model/smarTrackCompileInput';
 
 export interface ScheduledReport {
   oid: string;
@@ -67,9 +69,8 @@ export class ScheduledReportService {
       EndDate: endDate ? formatDate(endDate) : '12/31/9999',
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return (this.scheduleReportingService.schedReportsPost(payload) as Observable<SchedReports>).pipe(
-      map((response) => this.mapResponse(response))
+    return this.scheduleReportingService.schedReportsPost(payload).pipe(
+      map((response) => this.mapResponse(response as SchedReports))
     );
   }
 
@@ -120,6 +121,56 @@ export class ScheduledReportService {
     };
 
     return this.scheduleReportingService.reportRecurrenceSet(body) as Observable<number>;
+  }
+
+  /**
+   * Step 2 for indicator graph scheduling (legacy InsertIndicatorGraphData).
+   * Called after reportRecurrenceSet returns the OID. Attaches the indicator data
+   * (indicators, facilities, trend, dates, fiscal-year flag) to the schedule.
+   */
+  insertIndicatorGraphData(
+    payload: SmarTrackCompileGINDInput,
+    schedRecurrenceOID: number,
+    indicatorReportName: string,
+    indicatorReportType: string,
+    indicatorDatesRelative: boolean
+  ): Observable<unknown> {
+    // SmarTrackCompileGINDInput has SchedRecurrenceOID/IndicatorDatesRelative but not
+    // IndicatorReportName/Type. Cast to append all 4 legacy fields.
+    const body = {
+      ...payload,
+      SchedRecurrenceOID: schedRecurrenceOID,
+      IndicatorDatesRelative: indicatorDatesRelative,
+      IndicatorReportName: indicatorReportName,
+      IndicatorReportType: indicatorReportType,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any;
+    return this.scheduleReportingService.insertIndicatorGraphData(body);
+  }
+
+  /**
+   * Step 2 for indicator profile scheduling (legacy InsertIndicatorProfileData).
+   * Called after reportRecurrenceSet returns the OID. Attaches the profile data
+   * (profile OID, indicators, facilities, crosstabs, providers, trend, dates) to the schedule.
+   */
+  insertIndicatorProfileData(
+    payload: SmarTrackCompileInput,
+    schedRecurrenceOID: number,
+    indicatorReportName: string,
+    indicatorReportType: string,
+    indicatorDatesRelative: boolean
+  ): Observable<unknown> {
+    // The generated SmarTrackCompileInput model doesn't type the scheduling fields,
+    // but the backend accepts them (legacy sets them). Cast to any to append.
+    const body = {
+      ...payload,
+      SchedRecurrenceOID: schedRecurrenceOID,
+      IndicatorDatesRelative: indicatorDatesRelative,
+      IndicatorReportName: indicatorReportName,
+      IndicatorReportType: indicatorReportType,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any;
+    return this.scheduleReportingService.insertIndicatorProfileData(body);
   }
 
   private mapResponse(response: SchedReports): ScheduledReport[] {

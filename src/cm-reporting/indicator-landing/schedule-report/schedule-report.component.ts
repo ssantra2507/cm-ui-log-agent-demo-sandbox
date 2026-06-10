@@ -28,6 +28,8 @@ import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleRepo
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
+import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrackCompileGINDInput';
+import { SmarTrackCompileInput } from 'projects/cm-midas-api/model/smarTrackCompileInput';
 import {
   RecipientMultiselectComponent,
   Recipient,
@@ -105,6 +107,8 @@ export class ScheduleReportComponent {
   public scheduleType = input<'graph' | 'profile' | 'user-report'>('graph');
   public startMonth = input<string>('');
   public endMonth = input<string>('');
+  public graphPayload = input<SmarTrackCompileGINDInput | null>(null);
+  public profilePayload = input<SmarTrackCompileInput | null>(null);
   public reportDefinition = input<ReporTrackReport | null>(null);
   public initialReportName = input<string>('');
   public reportType = input<string>('');
@@ -421,7 +425,43 @@ export class ScheduleReportComponent {
     this.isSaving.set(true);
     this.scheduledReportService
       .scheduleReport(this.buildScheduleRequest(recipients))
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        switchMap((recurrenceOID) => {
+          // Step 1 complete (recurrence saved). For graph/profile, chain step 2 (insert indicator data).
+          // User-report is one-step only — criteria are applied at compile time.
+          const graphPayload = this.graphPayload();
+          if (this.scheduleType() === 'graph' && graphPayload) {
+            return (
+              this.scheduledReportService
+                .insertIndicatorGraphData(
+                  graphPayload,
+                  recurrenceOID,
+                  this.reportNameCtrl.value,
+                  'IndGraph',
+                  this.dateSettings() === 'auto'
+                )
+                .pipe(map(() => recurrenceOID)) as Observable<number>
+            );
+          }
+          const profilePayload = this.profilePayload();
+          if (this.scheduleType() === 'profile' && profilePayload) {
+            return (
+              this.scheduledReportService
+                .insertIndicatorProfileData(
+                  profilePayload,
+                  recurrenceOID,
+                  this.reportNameCtrl.value,
+                  'IndProfile',
+                  this.dateSettings() === 'auto'
+                )
+                .pipe(map(() => recurrenceOID)) as Observable<number>
+            );
+          }
+          // User-report: no step 2, return OID directly
+          return of(recurrenceOID);
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe({
         next: (recurrenceOID) => {
           this.isSaving.set(false);

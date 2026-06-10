@@ -556,7 +556,7 @@ describe('IndicatorLandingComponent', () => {
   });
 
   it('should check crosstab validation when sidebar is visible', () => {
-    component.showCrossTabSidebar = true;
+    component.showCrossTabSidebar.set(true);
     component.crosstabSidebarComponent = {
       hasValidationErrors: jasmine.createSpy('hasValidationErrors').and.returnValue(true),
       focusOnFirstError: jasmine.createSpy('focusOnFirstError')
@@ -569,7 +569,7 @@ describe('IndicatorLandingComponent', () => {
   });
 
   it('should proceed when crosstab sidebar has no validation errors', () => {
-    component.showCrossTabSidebar = true;
+    component.showCrossTabSidebar.set(true);
     component.crosstabSidebarComponent = {
       hasValidationErrors: jasmine.createSpy('hasValidationErrors').and.returnValue(false),
       focusOnFirstError: jasmine.createSpy('focusOnFirstError')
@@ -582,7 +582,7 @@ describe('IndicatorLandingComponent', () => {
   });
 
   it('should skip crosstab validation when sidebar is not visible', () => {
-    component.showCrossTabSidebar = false;
+    component.showCrossTabSidebar.set(false);
     component.crosstabSidebarComponent = {
       hasValidationErrors: jasmine.createSpy('hasValidationErrors'),
       focusOnFirstError: jasmine.createSpy('focusOnFirstError')
@@ -1363,7 +1363,7 @@ describe('IndicatorLandingComponent', () => {
   describe('schedule sidebar auto-close', () => {
     it('should close ProfileTab schedule sidebar when ProfileTab becomes invalid', () => {
       component.activeTab = 'ProfileTab';
-      component.showScheduleSidebar = true;
+      component.showScheduleSidebar.set(true);
       spyOn(component, 'isProfileFormValid').and.returnValue(false);
       const closeSpy = spyOn(component, 'closeScheduleSidebar').and.callThrough();
 
@@ -1374,7 +1374,7 @@ describe('IndicatorLandingComponent', () => {
 
     it('should close GraphTab schedule sidebar when GraphTab becomes invalid', () => {
       component.activeTab = 'GraphTab';
-      component.showScheduleSidebar = true;
+      component.showScheduleSidebar.set(true);
       spyOn(component, 'isGraphFormValid').and.returnValue(false);
       const closeSpy = spyOn(component, 'closeScheduleSidebar').and.callThrough();
 
@@ -1385,7 +1385,7 @@ describe('IndicatorLandingComponent', () => {
 
     it('should not close the sidebar when it is already closed', () => {
       component.activeTab = 'ProfileTab';
-      component.showScheduleSidebar = false;
+      component.showScheduleSidebar.set(false);
       spyOn(component, 'isProfileFormValid').and.returnValue(false);
       const closeSpy = spyOn(component, 'closeScheduleSidebar').and.callThrough();
 
@@ -1396,7 +1396,7 @@ describe('IndicatorLandingComponent', () => {
 
     it('should not close the sidebar when active tab form is still valid', () => {
       component.activeTab = 'ProfileTab';
-      component.showScheduleSidebar = true;
+      component.showScheduleSidebar.set(true);
       spyOn(component, 'isProfileFormValid').and.returnValue(true);
       const closeSpy = spyOn(component, 'closeScheduleSidebar').and.callThrough();
 
@@ -1407,7 +1407,7 @@ describe('IndicatorLandingComponent', () => {
 
     it('should not close the sidebar when active tab is ManualEntryTab', () => {
       component.activeTab = 'ManualEntryTab';
-      component.showScheduleSidebar = true;
+      component.showScheduleSidebar.set(true);
       const closeSpy = spyOn(component, 'closeScheduleSidebar').and.callThrough();
 
       // Force a valueChanges emission via either tab form
