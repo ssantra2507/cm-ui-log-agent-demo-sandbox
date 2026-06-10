@@ -10,6 +10,9 @@
 
     <div class="sidebar-date-section">
       <span class="sidebar-date-label">{{ getSidebarDateLabel() }}</span>
+      <span class="sidebar-report-count">
+        {{ sidebarReports.length }} {{ sidebarReports.length === 1 ? 'report' : 'reports' }}
+      </span>
     </div>
 
     <div class="sidebar-body">
