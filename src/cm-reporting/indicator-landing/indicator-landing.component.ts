@@ -2,12 +2,14 @@ import { CommonModule } from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
+  computed,
   CUSTOM_ELEMENTS_SCHEMA,
   inject,
   OnDestroy,
   OnInit,
   DoCheck,
   AfterViewInit,
+  signal,
   ViewChild,
 } from '@angular/core';
 import {
@@ -34,6 +36,7 @@ import {
   SmarTrackCompileCrossTabs,
   SmarTrackCompileIndicators,
   SmarTrackCompileInput,
+  SmarTrackCompileGINDInput,
   SmarTrackCompileProfileType,
   SmarTrackCompileProviders,
 } from 'projects/cm-midas-api/';
@@ -228,6 +231,8 @@ export class IndicatorLandingComponent
     providerGroup: 'ProviderGroups',
   };
   buildPayload: SmarTrackCompile;
+  scheduleGraphPayload: SmarTrackCompileGINDInput | null = null;
+  scheduleProfilePayload: SmarTrackCompileInput | null = null;
 
   private readonly profileTypeMap: Record<string, SmarTrackCompileProfileType> = {
     Total: SmarTrackCompileProfileType.Total,
@@ -281,15 +286,15 @@ export class IndicatorLandingComponent
     manualEntry: false,
   };
 
-  public showCrossTabSidebar: boolean = false;
-  public showScheduleSidebar: boolean = false;
+  public showCrossTabSidebar = signal(false);
+  public showScheduleSidebar = signal(false);
 
-  get showWithSidebar(): boolean {
+  public showWithSidebar = computed(() => {
     return (
-      (this.showCrossTabSidebar && this.activeTab === 'ProfileTab') ||
-      (this.showScheduleSidebar && (this.activeTab === 'ProfileTab' || this.activeTab === 'GraphTab'))
+      (this.showCrossTabSidebar() && this.activeTab === 'ProfileTab') ||
+      (this.showScheduleSidebar() && (this.activeTab === 'ProfileTab' || this.activeTab === 'GraphTab'))
     );
-  }
+  });
 
   // Backward compatibility getters for template access
   get disableFacilityLookup() {
@@ -374,16 +379,15 @@ export class IndicatorLandingComponent
 
     // Subscribe to crosstab sidebar visibility
     this.subSink.sink = this.sidebarService.getCrossTabSidebarStatus().subscribe((status) => {
-      this.showCrossTabSidebar = status;
+      this.showCrossTabSidebar.set(status);
       if (status) {
-        this.showScheduleSidebar = false;
+        this.showScheduleSidebar.set(false);
       }
-      this.cd.markForCheck();
     });
 
     // Close schedule sidebar if active tab's form becomes invalid
     this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
-      if (!this.showScheduleSidebar) return;
+      if (!this.showScheduleSidebar()) return;
       if (this.activeTab === 'ProfileTab' && !this.isProfileFormValid()) {
         this.closeScheduleSidebar();
       } else if (this.activeTab === 'GraphTab' && !this.isGraphFormValid()) {
@@ -513,10 +517,9 @@ export class IndicatorLandingComponent
       this.sidebarService.setCrossTabSidebarStatus(false);
       this.sidebarService.setCrossTabDetails(null);
       this.sidebarService.crossTabCheckedCount.set(0);
-      this.showCrossTabSidebar = false;
-      this.showScheduleSidebar = false;
+      this.showCrossTabSidebar.set(false);
+      this.showScheduleSidebar.set(false);
       this.sidebarService.setScheduleSidebarStatus(false);
-      this.cd.detectChanges();
     });
 
     // Close schedule sidebar when requested (e.g. from favourites toggle)
@@ -648,7 +651,7 @@ export class IndicatorLandingComponent
     });
     profileTab?.updateValueAndValidity({ emitEvent: false });
 
-    if (this.showCrossTabSidebar && this.crosstabSidebarComponent?.hasValidationErrors()) {
+    if (this.showCrossTabSidebar() && this.crosstabSidebarComponent?.hasValidationErrors()) {
       this.crosstabSidebarComponent.focusOnFirstError();
       this.reEnableControls(disabledArrays);
       return;
@@ -757,20 +760,88 @@ export class IndicatorLandingComponent
       });
   }
 
+  /** Build the graph payload for step-2 scheduling (same structure as onViewGraph builds). */
+  private buildGraphPayloadForSchedule(): SmarTrackCompileGINDInput | null {
+    const graphTab = this.theForm.get('GraphTab');
+    if (!graphTab || graphTab.invalid) return null;
+
+    const graph = graphTab.getRawValue();
+    const indicators: DictItem[] = (graph.indicators ?? [])
+      .filter((r): r is { SmarTrackRules: DictItem } => !!r?.SmarTrackRules?.OID)
+      .map((r) => this.mapToDictItem(r.SmarTrackRules));
+
+    const facilitiesSelected: DictItem[] = (graph.facilities ?? [])
+      .filter((r): r is { facility: DictItem } => !!r?.facility?.OID)
+      .map((r) => this.mapToDictItem(r.facility));
+
+    return {
+      Indicators: indicators,
+      Facilities: {
+        AllFacilities: graph.selectAllFacilitiesCheckBox || false,
+        Facilities: facilitiesSelected,
+      },
+      Trend: graph.trend,
+      ByFiscalYear: graph.referenceByFiscalYear,
+      CurrentTypeOID: 0,
+      StartDate: graph.startMonth,
+      EndDate: graph.endMonth,
+      NoofComparisonPeriods: graph.numberOfComparisonYears,
+      ProfileType: 'Provider' as SmarTrackCompileProfileType,
+    };
+  }
+
+  /** Build the profile payload for step-2 scheduling (same structure as viewProfile builds). */
+  private buildProfilePayloadForSchedule(): SmarTrackCompileInput | null {
+    const profileTab = this.theForm.get('ProfileTab');
+    if (!profileTab || profileTab.invalid) return null;
+
+    const profile = profileTab.getRawValue();
+    const profileType: string = profile.profileType;
+    const selectAllFacilitiesChecked = profile.selectAllFacilitiesCheckBox === true;
+    const profileOID = this.profileTabComponent?.selectedProfileOID;
+
+    if (!profileOID) return null;
+
+    const facilitiesPayload = {
+      AllFacilities: selectAllFacilitiesChecked,
+      Facilities: this.extractFacilities(profile.facilities),
+    };
+
+    // For scheduling, we build a minimal payload with the essential fields.
+    // The full indicators/crossTab/typeItems are fetched in viewProfile but not
+    // needed for the recurrence record. The server's InsertIndicatorProfileData
+    // will use the profile OID to resolve them.
+    return {
+      StartDate: profile.startMonth,
+      EndDate: profile.endMonth,
+      Trend: profile.trend,
+      ByFiscalYear: profile.referenceByFiscalYear,
+      NoofComparisonPeriods: profile.numberOfComparisonYears || 0,
+      ProfileType: this.profileTypeMap[profileType] || SmarTrackCompileProfileType.Total,
+      Profile: { OID: profileOID, Name: profile.profile?.Name, Code: profile.profile?.Code },
+      Facilities: facilitiesPayload,
+    };
+  }
+
   openScheduleSidebar(): void {
-    if (this.showCrossTabSidebar) {
+    if (this.showCrossTabSidebar()) {
       this.sidebarService.setCrossTabSidebarStatus(false);
     }
 
-    this.showScheduleSidebar = !this.showScheduleSidebar;
-    this.sidebarService.setScheduleSidebarStatus(this.showScheduleSidebar);
-    this.cd.detectChanges();
+    // Build the payload for the current tab so the schedule sidebar can attach it in step 2
+    if (this.activeTab === 'GraphTab') {
+      this.scheduleGraphPayload = this.buildGraphPayloadForSchedule();
+    } else if (this.activeTab === 'ProfileTab') {
+      this.scheduleProfilePayload = this.buildProfilePayloadForSchedule();
+    }
+
+    this.showScheduleSidebar.set(!this.showScheduleSidebar());
+    this.sidebarService.setScheduleSidebarStatus(this.showScheduleSidebar());
   }
 
   closeScheduleSidebar(): void {
-    this.showScheduleSidebar = false;
+    this.showScheduleSidebar.set(false);
     this.sidebarService.setScheduleSidebarStatus(false);
-    this.cd.detectChanges();
   }
 
   isProfileFormValid(): boolean {

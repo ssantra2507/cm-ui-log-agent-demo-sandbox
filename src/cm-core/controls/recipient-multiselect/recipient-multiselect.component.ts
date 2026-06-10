@@ -1,4 +1,5 @@
-import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject, input, OnInit, output, signal } from '@angular/core';
+import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DictTerm } from 'projects/cm-midas-api';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
@@ -23,10 +24,11 @@ export interface Recipient {
   templateUrl: './recipient-multiselect.component.html',
   styleUrls: ['./recipient-multiselect.component.scss'],
 })
-export class RecipientMultiselectComponent implements OnInit {
+export class RecipientMultiselectComponent {
   private scheduleReportingService = inject(ScheduleReportingService);
   private authService = inject(AuthenticationService);
   private coreService = inject(CoreService);
+  private destroyRef = inject(DestroyRef);
 
   public label = input<string>('Recipients');
   public required = input<boolean>(true);
@@ -37,19 +39,24 @@ export class RecipientMultiselectComponent implements OnInit {
   public selectedIds = computed(() => this.selectedRecipients().map((r) => r.id));
   public selectedTerm = new FormControl<DictTerm>(null);
 
-  public ngOnInit(): void {
-    const oid = this.authService.getUser()?.OID;
+  constructor() {
+    effect(() => {
+      const oid = this.authService.getUser()?.OID;
+      if (!oid) return;
 
-    forkJoin({
-      userDefn: this.coreService.dictItemGet(DictionaryEnum.UserDefn, oid, 0),
-      hasEmail: this.scheduleReportingService.userDefnCheckMailID(oid),
-    }).subscribe(({ userDefn, hasEmail }) => {
-      const resolvedName = userDefn?.Name ?? '';
-      if (!oid || !resolvedName) return;
+      forkJoin({
+        userDefn: this.coreService.dictItemGet(DictionaryEnum.UserDefn, oid, 0),
+        hasEmail: this.scheduleReportingService.userDefnCheckMailID(oid),
+      })
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(({ userDefn, hasEmail }) => {
+          const resolvedName = userDefn?.Name ?? '';
+          if (!oid || !resolvedName) return;
 
-      const defaultRecipient: Recipient = { id: oid, name: resolvedName, sendEmail: hasEmail, hasEmail };
-      this.selectedRecipients.set([defaultRecipient]);
-      this.recipientsChanged.emit(this.selectedRecipients());
+          const defaultRecipient: Recipient = { id: oid, name: resolvedName, sendEmail: hasEmail, hasEmail };
+          this.selectedRecipients.set([defaultRecipient]);
+          this.recipientsChanged.emit(this.selectedRecipients());
+        });
     });
   }
 
