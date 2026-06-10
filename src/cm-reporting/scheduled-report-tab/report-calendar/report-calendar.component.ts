@@ -44,7 +44,11 @@ export class ReportCalendarComponent implements OnDestroy {
   today = new Date();
   private schedulerElement: HTMLElement | null = null;
   private selectedDate: Date | null = null;
-  maxAppointmentsPerCell = window.innerHeight >= 800 ? 2 : 1;
+  private firstContentReadyHandled = false;
+  private layoutResizeObserver: ResizeObserver | null = null;
+  private layoutSettledTimer: number | null = null;
+  private collectorObserver: MutationObserver | null = null;
+  private collectorRepositionScheduled = false;
   calendarMinWidth: string | null = null;
 
   reports = signal<ReportItem[]>([]);
@@ -104,6 +108,14 @@ export class ReportCalendarComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.sidebar?.closeSidebar();
+    this.layoutResizeObserver?.disconnect();
+    this.layoutResizeObserver = null;
+    if (this.layoutSettledTimer !== null) {
+      window.clearTimeout(this.layoutSettledTimer);
+      this.layoutSettledTimer = null;
+    }
+    this.collectorObserver?.disconnect();
+    this.collectorObserver = null;
   }
 
   goToToday(): void {
@@ -157,6 +169,89 @@ export class ReportCalendarComponent implements OnDestroy {
   onContentReady(e: ContentReadyEvent): void {
     this.schedulerElement = e.element;
     setTimeout(() => this.applyCellStyling());
+    this.scheduleCollectorReposition();
+    this.ensureCollectorObserver();
+    // 140vh container means DX's first measurement happens before the page-level scroll/layout
+    // settles, leaving row-2 appointments overlapping the date number. Watch the scheduler element
+    // and trigger a single repaint once its size has stopped changing.
+    if (!this.firstContentReadyHandled) {
+      this.firstContentReadyHandled = true;
+      this.observeLayoutAndRepaintOnce();
+    }
+  }
+
+  private ensureCollectorObserver(): void {
+    if (!this.schedulerElement || this.collectorObserver) return;
+    const overlay = this.schedulerElement.querySelector('.dx-scheduler-appointments') as HTMLElement | null;
+    if (!overlay) return;
+
+    this.collectorObserver = new MutationObserver(mutations => {
+      const dxChanged = mutations.some(m => {
+        if (m.type === 'childList') return true;
+        const target = m.target as HTMLElement;
+        if (!target.classList?.contains('dx-scheduler-appointment-collector')) return false;
+        return target.style.top !== target.dataset.lastAppliedTop;
+      });
+      if (dxChanged) this.scheduleCollectorReposition();
+    });
+    this.collectorObserver.observe(overlay, { attributes: true, subtree: true, attributeFilter: ['style'], childList: true });
+  }
+
+  private scheduleCollectorReposition(): void {
+    if (this.collectorRepositionScheduled) return;
+    this.collectorRepositionScheduled = true;
+    requestAnimationFrame(() => {
+      this.collectorRepositionScheduled = false;
+      this.repositionCollectors();
+    });
+  }
+
+  private repositionCollectors(): void {
+    if (!this.schedulerElement) return;
+    const collectors = this.schedulerElement.querySelectorAll<HTMLElement>('.dx-scheduler-appointment-collector');
+    if (!collectors.length) return;
+
+    const firstCell = this.schedulerElement.querySelector<HTMLElement>('.dx-scheduler-date-table-cell');
+    if (!firstCell) return;
+    const rowHeight = firstCell.getBoundingClientRect().height;
+    if (rowHeight <= 0) return;
+    const bottomPadding = 6;
+
+    collectors.forEach(c => {
+      // Capture DX's natural top whenever it differs from what we last wrote.
+      const currentTop = c.style.top || '0px';
+      if (currentTop !== c.dataset.lastAppliedTop) {
+        c.dataset.dxNaturalTop = currentTop;
+      }
+      const naturalTop = parseFloat(c.dataset.dxNaturalTop || '0');
+      const row = Math.floor(naturalTop / rowHeight);
+      const newTop = (row + 1) * rowHeight - c.offsetHeight - bottomPadding;
+      const newTopStr = `${newTop}px`;
+      c.style.top = newTopStr;
+      c.dataset.lastAppliedTop = newTopStr;
+    });
+  }
+
+  private observeLayoutAndRepaintOnce(): void {
+    if (!this.schedulerElement || this.layoutResizeObserver) return;
+    if (typeof ResizeObserver === 'undefined') {
+      animationFrameScheduler.schedule(() => this.scheduler?.instance?.repaint());
+      return;
+    }
+
+    const debounceMs = 100;
+    this.layoutResizeObserver = new ResizeObserver(() => {
+      if (this.layoutSettledTimer !== null) {
+        window.clearTimeout(this.layoutSettledTimer);
+      }
+      this.layoutSettledTimer = window.setTimeout(() => {
+        this.layoutResizeObserver?.disconnect();
+        this.layoutResizeObserver = null;
+        this.layoutSettledTimer = null;
+        this.scheduler?.instance?.repaint();
+      }, debounceMs);
+    });
+    this.layoutResizeObserver.observe(this.schedulerElement);
   }
 
   closeSidebar(): void {
