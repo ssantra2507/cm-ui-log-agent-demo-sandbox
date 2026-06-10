@@ -395,7 +395,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
   private generateDataSource(): void {
     const rows: TimelineRow[] = [];
-    let rowId = 1;
+    const rowId = 1;
 
     // Use selected groupBy value, default to 'recipient' if empty
     const primaryGroup = this.groupBy || 'recipient';
@@ -409,12 +409,12 @@ get thenBy2Options(): ISymplDropdownOption[] {
     const groupedData = this.groupReportsByDimensions(this.reportsList, dimensions);
 
     // Build tree structure from grouped data
-    rowId = this.buildTreeRows(groupedData, rows, 0, undefined, rowId);
+    this.buildTreeRows(groupedData, rows, 0, undefined, rowId);
 
     this.dataSource = rows;
   }
 
-  private groupReportsByDimensions(reports: ReportItem[], dimensions: string[]): any {
+  private groupReportsByDimensions(reports: ReportItem[], dimensions: string[]): ReportItem[] | Record<string, unknown> {
     if (dimensions.length === 0) {
       return reports;
     }
@@ -438,12 +438,15 @@ get thenBy2Options(): ISymplDropdownOption[] {
       return sortOrder ? a.localeCompare(b) : b.localeCompare(a);
     });
 
-    const result: any = {};
+    const result: Record<string, unknown> = {};
     sortedKeys.forEach((key) => {
-      if (remainingDimensions.length > 0) {
-        result[key] = this.groupReportsByDimensions(grouped.get(key)!, remainingDimensions);
-      } else {
-        result[key] = grouped.get(key);
+      const groupedValue = grouped.get(key);
+      if (groupedValue) {
+        if (remainingDimensions.length > 0) {
+          result[key] = this.groupReportsByDimensions(groupedValue, remainingDimensions);
+        } else {
+          result[key] = groupedValue;
+        }
       }
     });
 
@@ -472,7 +475,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
     return true;
   }
 
-  private buildTreeRows(data: any, rows: TimelineRow[], level: number, parentId: number | undefined, startRowId: number): number {
+  private buildTreeRows(data: ReportItem[] | Record<string, unknown>, rows: TimelineRow[], level: number, parentId: number | undefined, startRowId: number): number {
     let rowId = startRowId;
 
     if (Array.isArray(data)) {
@@ -480,17 +483,19 @@ get thenBy2Options(): ISymplDropdownOption[] {
       return rowId;
     }
 
-    Object.keys(data).forEach((key) => {
+    const dataRecord = data as Record<string, unknown>;
+    Object.keys(dataRecord).forEach((key) => {
       const groupRow: TimelineRow = {
         id: rowId,
         recipientName: key,
         reportCount: 0,
         isRecipient: true,
-        parentId: parentId,
+        parentId,
       };
 
       // Get all reports under this group
-      const allReports = this.getAllReportsFromGroup(data[key]);
+      const groupValue = dataRecord[key] as ReportItem[] | Record<string, unknown>;
+      const allReports = this.getAllReportsFromGroup(groupValue);
       this.addDayCounts(groupRow, allReports);
 
       // Calculate total report count
@@ -510,9 +515,9 @@ get thenBy2Options(): ISymplDropdownOption[] {
       rowId++;
 
       // Build child rows recursively
-      if (Array.isArray(data[key])) {
+      if (Array.isArray(groupValue)) {
         // Leaf level - create report rows
-        const reportGroups = this.groupByReport(data[key]);
+        const reportGroups = this.groupByReport(groupValue);
         reportGroups.forEach((reportGroup) => {
           const reportRow: TimelineRow = {
             id: rowId++,
@@ -526,21 +531,21 @@ get thenBy2Options(): ISymplDropdownOption[] {
         });
       } else {
         // Recursive for nested groups
-        rowId = this.buildTreeRows(data[key], rows, level + 1, currentRowId, rowId);
+        rowId = this.buildTreeRows(groupValue, rows, level + 1, currentRowId, rowId);
       }
     });
 
     return rowId;
   }
 
-  private getAllReportsFromGroup(group: any): ReportItem[] {
+  private getAllReportsFromGroup(group: ReportItem[] | Record<string, unknown>): ReportItem[] {
     if (Array.isArray(group)) {
       return group;
     }
 
     const reports: ReportItem[] = [];
-    Object.values(group).forEach((value: any) => {
-      reports.push(...this.getAllReportsFromGroup(value));
+    Object.values(group).forEach((value) => {
+      reports.push(...this.getAllReportsFromGroup(value as ReportItem[] | Record<string, unknown>));
     });
     return reports;
   }
