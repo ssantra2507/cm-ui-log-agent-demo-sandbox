@@ -886,10 +886,9 @@ export class IndicatorLandingComponent
 
   isProfileFormValid(): boolean {
     const profileTab = this.theForm.get('ProfileTab');
-    if (!profileTab) {
+    if (!profileTab || (profileTab?.errors && Object.keys(profileTab.errors).length > 0)) {
       return false;
     }
-
     const startMonth = profileTab.get('startMonth')?.value as string | null | undefined;
     const endMonth = profileTab.get('endMonth')?.value as string | null | undefined;
     const trend = profileTab.get('trend')?.value as string | null | undefined;
@@ -945,7 +944,7 @@ export class IndicatorLandingComponent
 
   isGraphFormValid(): boolean {
     const graphTab = this.theForm.get('GraphTab');
-    if (!graphTab) {
+    if (!graphTab || (graphTab?.errors && Object.keys(graphTab.errors).length > 0)) {
       return false;
     }
 
