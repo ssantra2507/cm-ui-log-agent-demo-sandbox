@@ -372,7 +372,8 @@ export class ScheduleReportComponent {
     const param = this.reportDateParam();
     if (!param) return;
     const payload = this.selectionCriteriaRef()?.buildPayload();
-    const built = payload?.parameters?.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName));
+    const built = payload?.groupItems?.[0]?.parameters?.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName))
+      ?? payload?.parameters?.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName));
     const start = built?.PredicateValues?.[0]?.Name ?? '';
     const end = built?.PredicateValues?.[1]?.Name ?? '';
     if (start || end) this.enteredDateRange.set({ start, end });
