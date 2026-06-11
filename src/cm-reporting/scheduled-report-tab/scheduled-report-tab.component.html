@@ -67,7 +67,7 @@
     </div>
   </div>
 </form>
-@if (reportsLoaded()) {
+@if (reportsLoaded() || reports().length > 0) {
 <div class="view-controls-header py-2">
   <div class="report-count-badge">
     <span class="daterangedisplay">
@@ -116,7 +116,13 @@
 }
 <!-- you can display the screen as per viewmode selection  -->
 @if (viewMode === 'calendar') {
-  <app-report-calendar [reportData]="reports()" [dateRange]="dateRangeDates()" (reportDeleted)="onReportDeleted($event)"></app-report-calendar>
+  <app-report-calendar
+    #reportCalendar
+    [reportData]="reports()"
+    [dateRange]="dateRangeDates()"
+    (reportDeleted)="onReportDeleted($event)"
+    (stateChanged)="onCalendarStateChanged($event)"
+  ></app-report-calendar>
 } @if (viewMode === 'timeline') {
 <cm-report-timeline
   #reportTimeline
@@ -124,5 +130,6 @@
   [selectedRange]="dateRangeDates()"
   [includeAllReports]="includeAllReports()"
   (reportDeleted)="onReportDeleted($event)"
+  (stateChanged)="onTimelineStateChanged($event)"
 ></cm-report-timeline>
 }

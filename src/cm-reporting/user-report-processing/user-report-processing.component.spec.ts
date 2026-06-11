@@ -30,6 +30,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 
 // ── Shared subjects ──────────────────────────────────────────────────────────
+const pillTabSwitchSubject = new Subject<string>();
 const pillCloseSubject = new Subject<any>();
 const onHideSubject = new Subject<any>();
 const patientLookupSubject = new BehaviorSubject<any>(null);
@@ -52,6 +53,7 @@ const mockPatientService = {
 
 const mockOpenItemsService = {
   getOrInitializePill: jasmine.createSpy('getOrInitializePill').and.returnValue(null),
+  pillTabSwitch: pillTabSwitchSubject,
   pillCloseEvent: pillCloseSubject.asObservable(),
   setItemRoute: jasmine.createSpy('setItemRoute'),
   updateItem: jasmine.createSpy('updateItem'),
@@ -1244,14 +1246,15 @@ describe('UserReportProcessComponent', () => {
       );
     });
 
-    it('should not set pill name or clear description when functionCode is not RSPRE', () => {
+    it('should set pill name to User reports when functionCode is not RSPRE', () => {
       spyOn(component, 'getOrInitializePill').and.returnValue(null);
       component['functionCode'] = 'GRPT' as MidasFunctions;
       mockOpenItemsService.setItemName.calls.reset();
-      mockOpenItemsService.setItemDescription.calls.reset();
       component.initializePageTracking({ functionCode: 'GRPT' as MidasFunctions });
-      expect(mockOpenItemsService.setItemName).not.toHaveBeenCalled();
-      expect(mockOpenItemsService.setItemDescription).not.toHaveBeenCalled();
+      expect(mockOpenItemsService.setItemName).toHaveBeenCalledWith(
+        component['footerItemIndex'],
+        jasmine.stringContaining('User reports')
+      );
     });
   });
 
@@ -7454,6 +7457,63 @@ describe('UserReportProcessComponent', () => {
         // Sidebar is open → main-screen episode list must not grow.
         expect(component.selectedEpisodes().length).toBe(before);
       });
+    });
+  });
+
+  // ── pillTabSwitch (favorites tab navigation) ────────────────────────────────
+  describe('pillTabSwitch subscription', () => {
+    it('should switch to Scheduled reports tab when RSPRE is emitted', () => {
+      component.activeTab.set('User reports');
+      pillTabSwitchSubject.next('RSPRE' as MidasFunctions);
+      expect(component.activeTab()).toBe('Scheduled reports');
+    });
+
+    it('should switch to User reports tab when GRPT is emitted', () => {
+      component.activeTab.set('Scheduled reports');
+      pillTabSwitchSubject.next('GRPT' as MidasFunctions);
+      expect(component.activeTab()).toBe('User reports');
+    });
+
+    it('should not react to unrelated function codes', () => {
+      component.activeTab.set('User reports');
+      pillTabSwitchSubject.next('CMDL' as MidasFunctions);
+      expect(component.activeTab()).toBe('User reports');
+    });
+
+    it('should be a no-op when already on Scheduled reports and RSPRE is emitted', () => {
+      component.activeTab.set('Scheduled reports');
+      spyOn(component, 'onTabSelect').and.callThrough();
+      pillTabSwitchSubject.next('RSPRE' as MidasFunctions);
+      expect(component.activeTab()).toBe('Scheduled reports');
+    });
+
+    it('should be a no-op when already on User reports and GRPT is emitted', () => {
+      component.activeTab.set('User reports');
+      spyOn(component, 'onTabSelect').and.callThrough();
+      pillTabSwitchSubject.next('GRPT' as MidasFunctions);
+      expect(component.activeTab()).toBe('User reports');
+    });
+
+    it('should update pill name when switching to Scheduled reports', () => {
+      component.activeTab.set('User reports');
+      component['footerItemIndex'] = 0;
+      mockOpenItemsService.setItemName.calls.reset();
+      pillTabSwitchSubject.next('RSPRE' as MidasFunctions);
+      expect(mockOpenItemsService.setItemName).toHaveBeenCalledWith(
+        0,
+        jasmine.stringContaining('Scheduled reports')
+      );
+    });
+
+    it('should update pill name when switching to User reports', () => {
+      component.activeTab.set('Scheduled reports');
+      component['footerItemIndex'] = 0;
+      mockOpenItemsService.setItemName.calls.reset();
+      pillTabSwitchSubject.next('GRPT' as MidasFunctions);
+      expect(mockOpenItemsService.setItemName).toHaveBeenCalledWith(
+        0,
+        jasmine.stringContaining('User reports')
+      );
     });
   });
 });

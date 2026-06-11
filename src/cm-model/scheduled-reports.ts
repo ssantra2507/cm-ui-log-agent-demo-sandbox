@@ -85,3 +85,69 @@ export interface DateRange {
   start: Date;
   end: Date;
 }
+
+export interface SidebarStateSnapshot {
+  showSidebar: boolean;
+  sidebarDate: Date | null;
+  viewMode: 'week' | 'month' | 'quarter';
+  activeRecipientName: string | null;
+  filterRecipientName?: string;
+  filterReportName?: string;
+}
+
+export interface TimelineGroupBySnapshot {
+  showGroupDropdown: boolean;
+  groupBy: string;
+  thenBy1: string;
+  thenBy2: string;
+  groupBySortAsc: boolean;
+  thenBy1SortAsc: boolean;
+  thenBy2SortAsc: boolean;
+}
+
+export interface TimelineStateSnapshot {
+  viewMode: 'week' | 'month' | 'quarter';
+  currentDate: Date;
+  expandedRowIds: number[];
+  lastClickedCellKey: string | null;
+  sidebar: SidebarStateSnapshot | null;
+  groupBy: TimelineGroupBySnapshot | null;
+}
+
+export interface CalendarFilterOptionSnapshot {
+  name: string;
+  count: number;
+  checked: boolean;
+}
+
+export interface CalendarFilterSnapshot {
+  showFilterPopup: boolean;
+  recipientFilters: CalendarFilterOptionSnapshot[];
+  reportTypeFilters: CalendarFilterOptionSnapshot[];
+}
+
+export interface CalendarStateSnapshot {
+  currentDate: Date;
+  selectedDate: Date | null;
+  sidebar: SidebarStateSnapshot | null;
+  filter: CalendarFilterSnapshot | null;
+}
+
+export interface ScheduledReportsState {
+  formValues: {
+    dateRange: string;
+    includeAllReports: boolean;
+    fromDate: string;
+    toDate: string;
+  };
+  scheduledDateRange: string;
+  includeAllReports: boolean;
+  customRange: DateRange | null;
+  reportsLoaded: boolean;
+  dateRangeLabel: string;
+  viewMode: 'table' | 'calendar' | 'timeline' | '';
+  reports: ReportItem[];
+  reportCount: number;
+  timeline: TimelineStateSnapshot | null;
+  // calendar: CalendarStateSnapshot | null;
+}
