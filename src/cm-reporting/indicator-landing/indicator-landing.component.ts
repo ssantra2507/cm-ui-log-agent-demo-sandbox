@@ -62,7 +62,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { BehaviorSubject, Observable, catchError, map, of, switchMap } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, debounceTime, map, merge, of, switchMap } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
@@ -557,6 +557,38 @@ export class IndicatorLandingComponent
       // Ensure the UI paints the updated value
       this.cd.detectChanges();
     }, 0);
+    // Watch mandatory fields on both tabs; when any change occurs while the schedule
+    // sidebar is open, reset and close the schedule sidebar.
+    const graphControls: Observable<unknown>[] = [
+      this.theForm.get('GraphTab.startMonth')?.valueChanges,
+      this.theForm.get('GraphTab.endMonth')?.valueChanges,
+      this.theForm.get('GraphTab.trend')?.valueChanges,
+      this.theForm.get('GraphTab.indicators')?.valueChanges,
+      this.theForm.get('GraphTab.facilities')?.valueChanges,
+      this.theForm.get('GraphTab.selectAllFacilitiesCheckBox')?.valueChanges,
+    ].filter(Boolean) as Observable<unknown>[];
+
+    const profileControls: Observable<unknown>[] = [
+      this.theForm.get('ProfileTab.startMonth')?.valueChanges,
+      this.theForm.get('ProfileTab.endMonth')?.valueChanges,
+      this.theForm.get('ProfileTab.trend')?.valueChanges,
+      this.theForm.get('ProfileTab.profileType')?.valueChanges,
+      this.theForm.get('ProfileTab.profile')?.valueChanges,
+      this.theForm.get('ProfileTab.facilities')?.valueChanges,
+      this.theForm.get('ProfileTab.selectAllFacilitiesCheckBox')?.valueChanges,
+    ].filter(Boolean) as Observable<unknown>[];
+
+    if (graphControls.length || profileControls.length) {
+      const changes$ = merge(...graphControls, ...profileControls).pipe(debounceTime(150));
+      this.subSink.sink = changes$.subscribe(() => {
+        // Only act when the schedule sidebar is currently open
+        if (!this.showScheduleSidebar()) return;
+
+        this.scheduleReportComponent?.resetState();
+        this.showScheduleSidebar.set(false);
+        this.sidebarService.setScheduleSidebarStatus(false);
+      });
+    }
   }
   getDefaultForm(): UntypedFormGroup {
     const graphTab = this.fb.group(
@@ -875,7 +907,40 @@ export class IndicatorLandingComponent
       Boolean(selectAllFacilities) ||
       (Array.isArray(facilities) && facilities.some((f: Record<string, { OID?: number }>) => f?.facility?.OID > 0));
 
-    return Boolean(hasStartMonth && hasEndMonth && hasTrend && hasProfileType && hasProfile && hasFacilities);
+    if (!(hasStartMonth && hasEndMonth && hasTrend && hasProfileType && hasProfile && hasFacilities)) {
+      return false;
+    }
+
+    // Additional mandatory fields depending on profile type
+    const hasArraySelection = (arrayName: string, key: string, allCheckboxName?: string) => {
+      const allChecked = allCheckboxName ? !!profileTab.get(allCheckboxName)?.value : false;
+      if (allChecked) return true;
+      const arr = profileTab.get(arrayName)?.value as unknown[] | undefined;
+      if (!Array.isArray(arr)) return false;
+      return arr.some((item) => {
+        const obj = item as Record<string, { OID?: number }> | undefined;
+        return Boolean(obj && obj[key] && Number(obj[key].OID) > 0);
+      });
+    };
+
+    switch (profileType) {
+      case 'Service':
+        // require at least one service (or select all services)
+        return hasArraySelection('services', 'service', 'selectAllServicesCheckBox');
+      case 'Specialty':
+        // require at least one specialty (or select all specialties)
+        return hasArraySelection('specialty', 'specialty', 'selectAllSpecialitiesCheckBox');
+      case 'Provider':
+        // require at least one provider (or include all providers)
+        return hasArraySelection('provider', 'provider', 'includeAllProvidersCheckBox');
+      case 'Provider Group':
+        // require at least one provider group (or select all provider groups)
+        return hasArraySelection('providerGroups', 'providerGroup', 'selectAllProviderGroupsCheckBox');
+      case 'Total':
+      default:
+        // For Total (and unknown types), facilities are already validated above
+        return true;
+    }
   }
 
   isGraphFormValid(): boolean {
