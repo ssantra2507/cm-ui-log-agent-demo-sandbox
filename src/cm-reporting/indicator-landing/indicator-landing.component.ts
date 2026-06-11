@@ -561,7 +561,6 @@ export class IndicatorLandingComponent
     const graphControls: Observable<unknown>[] = [
       this.theForm.get('GraphTab.startMonth')?.valueChanges,
       this.theForm.get('GraphTab.endMonth')?.valueChanges,
-      this.theForm.get('GraphTab.trend')?.valueChanges,
       this.theForm.get('GraphTab.indicators')?.valueChanges,
       this.theForm.get('GraphTab.facilities')?.valueChanges,
       this.theForm.get('GraphTab.selectAllFacilitiesCheckBox')?.valueChanges,
@@ -570,7 +569,6 @@ export class IndicatorLandingComponent
     const profileControls: Observable<unknown>[] = [
       this.theForm.get('ProfileTab.startMonth')?.valueChanges,
       this.theForm.get('ProfileTab.endMonth')?.valueChanges,
-      this.theForm.get('ProfileTab.trend')?.valueChanges,
       this.theForm.get('ProfileTab.profileType')?.valueChanges,
       this.theForm.get('ProfileTab.profile')?.valueChanges,
       this.theForm.get('ProfileTab.facilities')?.valueChanges,
