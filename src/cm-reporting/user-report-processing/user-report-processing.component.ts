@@ -8,6 +8,7 @@ import {
   OnDestroy,
   OnInit,
   signal,
+  ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -60,6 +61,7 @@ import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { extReporTrackDocument } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
 import { ScheduledReportTabComponent } from 'src/cm-reporting/scheduled-report-tab/scheduled-report-tab.component';
+import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
 import {
   GroupItemDefinition,
@@ -151,6 +153,8 @@ interface ReportProcessingPillState {
   predefinedSelectionCriteria: ReporTrackReportParameter[];
   currentReportTypeInfo: UserReportDefn | null;
   currentReportDefinition: ReporTrackReport | null;
+  scheduledReports?: ScheduledReportsState | null;
+  activeTab?: string;
 }
 
 const OUTPUT_DEVICE_MAP: Record<string, string> = {
@@ -289,6 +293,14 @@ export class UserReportProcessComponent
   public scheduleSnapshot = signal<SelectionCriteriaSnapshot | null>(null);
   public scheduleGroupDefinitions = signal<GroupItemDefinition[]>([]);
 
+  @ViewChild('scheduledReportTab') scheduledReportTab?: ScheduledReportTabComponent;
+
+  private cachedScheduledReportsState: ScheduledReportsState | null = null;
+
+  onScheduledReportsStateChanged(state: ScheduledReportsState): void {
+    this.cachedScheduledReportsState = state;
+  }
+
   constructor() {
     super(
       inject(AuthenticationService),
@@ -382,6 +394,9 @@ export class UserReportProcessComponent
       this.openItemsService.setItemDescription(this.footerItemIndex, '');
       this.rewriteURL('RSPRE' as MidasFunctions);
     } else {
+      // Leaving Scheduled reports — strip the sidebar body class so the User
+      // reports tab content gets the full page width back.
+      document.body.classList.remove('timeline-sidebar-open');
       this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - User reports');
       const selectedReportKey = this.userReportForm.controls.ReportCreteria.controls.report.value;
       const reportOption = this.reportList().find((r) => r.key === selectedReportKey);
@@ -472,6 +487,8 @@ export class UserReportProcessComponent
         predefinedSelectionCriteria: this.predefinedSelectionCriteria,
         currentReportTypeInfo: this.currentReportTypeInfo,
         currentReportDefinition: this.currentReportDefinition,
+        scheduledReports: this.scheduledReportTab?.getStateForStorage() ?? this.cachedScheduledReportsState,
+        activeTab: this.activeTab(),
       },
     };
   }
@@ -591,6 +608,18 @@ export class UserReportProcessComponent
         this.restoringPillState = false;
       });
     });
+
+    // Restore active tab and Scheduled Reports child state
+    if (pillState.activeTab) {
+      this.activeTab.set(pillState.activeTab);
+    }
+    if (pillState.scheduledReports) {
+      this.cachedScheduledReportsState = pillState.scheduledReports;
+      setTimeout(() => {
+        this.scheduledReportTab?.restoreState(pillState.scheduledReports);
+        this.cdRef.detectChanges();
+      }, 0);
+    }
   }
 
   protected cleanUpForm(): void {
