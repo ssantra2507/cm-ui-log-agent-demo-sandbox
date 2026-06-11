@@ -1,6 +1,24 @@
-import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, effect, inject, input, output, signal, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { AbstractControl, AsyncValidatorFn, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import {
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import {
+  AbstractControl,
+  AsyncValidatorFn,
+  FormControl,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { catchError, map, Observable, of, switchMap, timer } from 'rxjs';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
@@ -8,8 +26,17 @@ import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
+import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
-import { RecipientMultiselectComponent, Recipient } from 'src/cm-core/controls/recipient-multiselect/recipient-multiselect.component';
+import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrackCompileGINDInput';
+import { SmarTrackCompileInput } from 'projects/cm-midas-api/model/smarTrackCompileInput';
+import {
+  RecipientMultiselectComponent,
+  Recipient,
+} from 'src/cm-core/controls/recipient-multiselect/recipient-multiselect.component';
+import { ScheduledReportService, ScheduleReportRequest } from 'src/cm-services/reporting/scheduled-report.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import {
   GroupItemDefinition,
   ReportSelectionCriteriaComponent,
@@ -17,8 +44,18 @@ import {
 } from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
 
 const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 
 // Extracts { month, year } from the date strings this screen receives. Graph/profile pass
@@ -61,19 +98,27 @@ const parseMonthYear = (value: string): { month: number; year: number } | null =
 })
 export class ScheduleReportComponent {
   private scheduleReportingService = inject(ScheduleReportingService);
+  private scheduledReportService = inject(ScheduledReportService);
+  private toastService = inject(ToastNotificationService);
+  private authService = inject(AuthenticationService);
+  private destroyRef = inject(DestroyRef);
   private customValidators = new CMValidators();
 
   public scheduleType = input<'graph' | 'profile' | 'user-report'>('graph');
   public startMonth = input<string>('');
   public endMonth = input<string>('');
+  public graphPayload = input<SmarTrackCompileGINDInput | null>(null);
+  public profilePayload = input<SmarTrackCompileInput | null>(null);
   public reportDefinition = input<ReporTrackReport | null>(null);
   public initialReportName = input<string>('');
   public reportType = input<string>('');
+  public groupName = input<string>('');
   public functionList = input<ISymplDropdownOption[]>([]);
   public hasDocumentSelectionCriteria = input<boolean>(false);
   public groupItemDefinitions = input<GroupItemDefinition[]>([]);
   public selectionSnapshot = input<SelectionCriteriaSnapshot | null>(null);
   public closeSidebarEvent = output<void>();
+  public scheduled = output<number>();
 
   public selectionCriteriaRef = viewChild(ReportSelectionCriteriaComponent);
 
@@ -113,9 +158,12 @@ export class ScheduleReportComponent {
   );
   public scheduleButtonText = computed(() => {
     switch (this.scheduleType()) {
-      case 'profile': return 'Schedule profile';
-      case 'user-report': return 'Schedule report';
-      default: return 'Schedule graph';
+      case 'profile':
+        return 'Schedule profile';
+      case 'user-report':
+        return 'Schedule report';
+      default:
+        return 'Schedule graph';
     }
   });
 
@@ -220,10 +268,9 @@ export class ScheduleReportComponent {
     return this.startDateCtrl.valid && this.startTimeCtrl.valid;
   });
 
-  private serverUtcOffset = toSignal(
-    this.scheduleReportingService.serverTimeGet().pipe(catchError(() => of(null))),
-    { initialValue: null }
-  );
+  private serverUtcOffset = toSignal(this.scheduleReportingService.serverTimeGet().pipe(catchError(() => of(null))), {
+    initialValue: null,
+  });
   private clientUtcOffset = -new Date().getTimezoneOffset() / 60;
 
   private serverDateTime = computed(() => {
@@ -276,7 +323,7 @@ export class ScheduleReportComponent {
 
   /** Clear all entered data so reopening the sidebar starts fresh. The host toggles
    * visibility rather than destroying this component, so state must be reset on close. */
-  private resetState(): void {
+  public resetState(): void {
     this.reportNameCtrl.reset('');
     this.startDateCtrl.reset('');
     this.startTimeCtrl.reset('');
@@ -305,9 +352,7 @@ export class ScheduleReportComponent {
       }
       const reportType = this.scheduleType() === 'profile' ? 'IndProfile' : 'IndGraph';
       return timer(300).pipe(
-        switchMap(() =>
-          this.scheduleReportingService.reporTrackReportIsNameUnique(name, 0, 'New Report', reportType)
-        ),
+        switchMap(() => this.scheduleReportingService.reporTrackReportIsNameUnique(name, 0, 'New Report', reportType)),
         map((isUnique) => (isUnique ? null : { duplicate: true })),
         catchError(() => of(null))
       );
@@ -327,21 +372,8 @@ export class ScheduleReportComponent {
     const param = this.reportDateParam();
     if (!param) return;
     const payload = this.selectionCriteriaRef()?.buildPayload();
-
-    // For group reports, search within groupItems; for single reports, search top-level parameters
-    let built: ReporTrackReportParameter | undefined;
-    if (payload?.groupItems && payload.groupItems.length > 0) {
-      // ReporTrack Group: search first group item's parameters (all items share same date range)
-      built = payload.groupItems[0]?.parameters?.find(
-        (p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName)
-      );
-    } else {
-      // Single report: search top-level parameters
-      built = payload?.parameters?.find(
-        (p) => (p.OID ?? p.DisplayName) === (param.OID ?? p.DisplayName)
-      );
-    }
-
+    const built = payload?.groupItems?.[0]?.parameters?.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName))
+      ?? payload?.parameters?.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName));
     const start = built?.PredicateValues?.[0]?.Name ?? '';
     const end = built?.PredicateValues?.[1]?.Name ?? '';
     if (start || end) this.enteredDateRange.set({ start, end });
@@ -356,6 +388,8 @@ export class ScheduleReportComponent {
     }
     this.currentView.set('general');
   }
+
+  public isSaving = signal(false);
 
   /** General Date settings -> selection criteria (user-report only). */
   public onGeneralBack(): void {
@@ -381,7 +415,117 @@ export class ScheduleReportComponent {
     this.settingsSubmitted.set(true);
     this.startDateCtrl.markAsTouched();
     this.startTimeCtrl.markAsTouched();
-    if (!this.isSettingsFormValid()) return;
-    // TODO: Save and close
+    if (!this.isSettingsFormValid() || this.isSaving()) return;
+
+    const recipients = this.recipients().filter((r) => r.id > 0);
+    if (!recipients.length) {
+      this.toastService.genericToast('Recipient required', 'You must select at least one recipient.', 'warning');
+      return;
+    }
+
+    this.isSaving.set(true);
+    this.scheduledReportService
+      .scheduleReport(this.buildScheduleRequest(recipients))
+      .pipe(
+        switchMap((recurrenceOID) => {
+          // Step 1 complete (recurrence saved). For graph/profile, chain step 2 (insert indicator data).
+          // User-report is one-step only — criteria are applied at compile time.
+          const graphPayload = this.graphPayload();
+          if (this.scheduleType() === 'graph' && graphPayload) {
+            return (
+              this.scheduledReportService
+                .insertIndicatorGraphData(
+                  graphPayload,
+                  recurrenceOID,
+                  this.reportNameCtrl.value,
+                  'IndGraph',
+                  this.dateSettings() === 'auto'
+                )
+                .pipe(map(() => recurrenceOID)) as Observable<number>
+            );
+          }
+          const profilePayload = this.profilePayload();
+          if (this.scheduleType() === 'profile' && profilePayload) {
+            return (
+              this.scheduledReportService
+                .insertIndicatorProfileData(
+                  profilePayload,
+                  recurrenceOID,
+                  this.reportNameCtrl.value,
+                  'IndProfile',
+                  this.dateSettings() === 'auto'
+                )
+                .pipe(map(() => recurrenceOID)) as Observable<number>
+            );
+          }
+          // User-report: no step 2, return OID directly
+          return of(recurrenceOID);
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: (recurrenceOID) => {
+          this.isSaving.set(false);
+          this.toastService.genericToast('Report scheduled', 'Report has been successfully scheduled.', 'success');
+          this.scheduled.emit(recurrenceOID);
+          this.closeSidebar();
+        },
+        error: () => {
+          this.isSaving.set(false);
+          this.toastService.genericToast(
+            'Schedule failed',
+            'Unable to schedule the report. Please try again.',
+            'error'
+          );
+        },
+      });
+  }
+
+  /** Assembles the legacy DataSaveNew payload for the current schedule type. */
+  private buildScheduleRequest(recipients: Recipient[]): ScheduleReportRequest {
+    const reportName = this.reportNameCtrl.value;
+    const base: ScheduleReportRequest = {
+      reportName,
+      userReportName: reportName,
+      reportType: this.reportType(),
+      startDate: this.startDateCtrl.value,
+      startTime: this.startTimeCtrl.value,
+      recipients: recipients.map((r) => ({ id: r.id, name: r.name, sendEmail: r.sendEmail })),
+    };
+
+    if (this.isUserReport()) {
+      // ReporTrack report/document/group. Legacy Report_Schedule sends the Report_Type
+      // enum name ("ReporTrack") as ReportType, NOT the descriptor "ReporTrack Document".
+      // ReportName is the underlying report (group name for groups); the schedule keeps
+      // the user report name. Selection criteria are applied at compile time (step 2).
+      const isGroup = this.reportType() === 'ReporTrack Group';
+      const underlyingName = isGroup
+        ? this.groupName() || this.initialReportName()
+        : this.reportDefinition()?.Name || this.initialReportName() || reportName;
+      base.reportName = underlyingName;
+      base.userReportName = this.initialReportName() || underlyingName;
+      base.reportType = 'ReporTrack';
+      if (isGroup) {
+        base.reportGroup = true;
+        base.groupReportNames = this.groupItemDefinitions().map((g) => g.reportName);
+      }
+      return base;
+    }
+
+    // Indicator graph/profile: one descriptor param row, mirroring legacy IndicatorReportName.
+    const indicatorReportType = this.scheduleType() === 'profile' ? 'IndProfile' : 'IndGraph';
+    base.reportType = indicatorReportType;
+    const params: SchedReportParams = {
+      OID: 0,
+      ProductAccess: 'Credentialling',
+      ReportName: reportName,
+      ReportType: indicatorReportType,
+      SubOID: 1,
+      SessionID: this.authService.getSessionId(),
+      UserOID: this.authService.getUser()?.OID,
+      PatientOID: 0,
+    };
+    base.params = [params];
+    return base;
   }
 }

@@ -4,7 +4,7 @@
   <!-- Main Content Area -->
   <div
     class="indicator-content-area"
-    [class.with-sidebar]="showWithSidebar"
+    [class.with-sidebar]="showWithSidebar()"
   >
     <form
       *ngIf="theForm"
@@ -150,7 +150,7 @@
   <!-- Crosstab Sidebar Area -->
   <div
     class="indicator-sidebar-area"
-    [class.visible]="showCrossTabSidebar && !showScheduleSidebar && activeTab === 'ProfileTab'"
+    [class.visible]="showCrossTabSidebar() && !showScheduleSidebar() && activeTab === 'ProfileTab'"
   >
     <cm-app-crosstab-sidebar></cm-app-crosstab-sidebar>
   </div>
@@ -158,13 +158,16 @@
   <!-- Schedule Sidebar Area -->
   <div
     class="indicator-sidebar-area"
-    [class.visible]="showScheduleSidebar && !showCrossTabSidebar && (activeTab === 'ProfileTab' || activeTab === 'GraphTab')"
+    [class.visible]="showScheduleSidebar() && !showCrossTabSidebar() && (activeTab === 'ProfileTab' || activeTab === 'GraphTab')"
   >
     <schedule-report
       [scheduleType]="activeTab === 'ProfileTab' ? 'profile' : 'graph'"
       [startMonth]="theForm.get(activeTab + '.startMonth')?.value || ''"
       [endMonth]="theForm.get(activeTab + '.endMonth')?.value || ''"
+      [graphPayload]="scheduleGraphPayload"
+      [profilePayload]="scheduleProfilePayload"
       (closeSidebarEvent)="closeScheduleSidebar()"
+      (scheduled)="closeScheduleSidebar()"
     ></schedule-report>
   </div>
 </div>

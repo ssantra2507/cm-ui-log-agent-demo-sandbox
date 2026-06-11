@@ -1,5 +1,4 @@
-import { Component, OnDestroy, CUSTOM_ELEMENTS_SCHEMA, ViewChild, input, computed, signal, Output, EventEmitter, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, ViewChild, input, computed, signal, Output, EventEmitter, effect } from '@angular/core';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
 import {
   TimelineRow,
@@ -18,12 +17,13 @@ import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/s
 @Component({
   selector: 'cm-report-timeline',
   standalone: true,
-  imports: [CommonModule, DxTreeListModule, ScheduledReportsSidebarComponent,ClickOutsideDirective,],
+  imports: [DxTreeListModule, ScheduledReportsSidebarComponent, ClickOutsideDirective],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './report-timeline.component.html',
   styleUrl: './report-timeline.component.scss',
 })
-export class ReportTimelineComponent implements OnDestroy {
+export class ReportTimelineComponent {
+  private destroyRef = inject(DestroyRef);
   @ViewChild(DxTreeListComponent) treeList!: DxTreeListComponent;
   @ViewChild('sidebarRef') sidebar!: ScheduledReportsSidebarComponent;
 
@@ -119,6 +119,10 @@ get thenBy2Options(): ISymplDropdownOption[] {
       this.reportsList = [...data];
       this.generateColumns();
       this.generateDataSource();
+    });
+
+    this.destroyRef.onDestroy(() => {
+      document.body.classList.remove('timeline-sidebar-open');
     });
   }
 
@@ -228,10 +232,6 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.lastClickedCellKey = cellKey;
     this.sidebar.openSidebar(targetDate, this.reportsList, recipientName, reportName);
     this.emitStateChanged();
-  }
-
-  ngOnDestroy(): void {
-    document.body.classList.remove('timeline-sidebar-open');
   }
 
   closeSidebar(): void {
