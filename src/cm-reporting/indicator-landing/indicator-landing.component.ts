@@ -264,7 +264,7 @@ export class IndicatorLandingComponent
     });
   }
 
-  activeTab: TabKey | 'ManualEntryTab' = 'GraphTab';
+  activeTab: TabKey | 'ManualEntryTab' | null = 'GraphTab';
 
   title: string = 'Indicator';
 
@@ -290,12 +290,12 @@ export class IndicatorLandingComponent
   public showCrossTabSidebar = signal(false);
   public showScheduleSidebar = signal(false);
 
-  public showWithSidebar = computed(() => {
+  public showWithSidebar(): boolean {
     return (
       (this.showCrossTabSidebar() && this.activeTab === 'ProfileTab') ||
       (this.showScheduleSidebar() && (this.activeTab === 'ProfileTab' || this.activeTab === 'GraphTab'))
     );
-  });
+  }
 
   // Backward compatibility getters for template access
   get disableFacilityLookup() {
