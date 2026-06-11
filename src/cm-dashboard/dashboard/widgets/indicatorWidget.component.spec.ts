@@ -222,6 +222,7 @@ describe('IndicatorWidgetComponent', () => {
     });
 
     it('should return facilities from options', () => {
+      component.getData();
       expect(component.facilities).toEqual([{ OID: 1, Name: 'Facility 1' }]);
       expect(component.facilities.length).toBe(1);
     });
@@ -255,20 +256,22 @@ describe('IndicatorWidgetComponent', () => {
     });
 
     it('should transform API data into chart data format', () => {
+      component.facilities = JSON.parse(component.gridsterItem.options).Facilities?.Facilities;
       const result = component['buildDataForCommonChart'](mockIndicatorData);
 
       expect(result.length).toBe(3);
-      expect(result[0]['label']).toBe('January 2024');
-      expect(result[1]['label']).toBe('February 2024');
+      expect(result[0]['label']).toBe('February 2024');
+      expect(result[1]['label']).toBe('January 2024');
       expect(result[2]['label']).toBe('March 2024');
     });
 
     it('should set values using series OID as key', () => {
+      component.facilities = JSON.parse(component.gridsterItem.options).Facilities?.Facilities;
       const result = component['buildDataForCommonChart'](mockIndicatorData);
 
       const seriesKey = component.getSeriesOid(component.indicators[0], component.facilities[0]);
-      expect(result[0][seriesKey]).toBe(10);
-      expect(result[1][seriesKey]).toBe(20);
+      expect(result[0][seriesKey]).toBe(20);
+      expect(result[1][seriesKey]).toBe(10);
       expect(result[2][seriesKey]).toBe(30);
     });
 

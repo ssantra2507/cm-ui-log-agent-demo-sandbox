@@ -1381,15 +1381,16 @@ describe('CrosstabSidebarComponent', () => {
         expect(component['searchText']).toBe('');
         expect(component['providerSearchText']).toBe('');
         expect(component['selectedIndicatorData']).toBeNull();
-        expect(component['selectedIndicatorIndex']).toBeNull();
+        // selectedIndicatorIndex is intentionally preserved so the indicator remains highlighted
+        expect(component['selectedIndicatorIndex']).toBe(0);
       });
     });
 
     describe('cancelCrosstabSelection', () => {
-      it('should call goBackToIndicators', () => {
-        spyOn(component, 'goBackToIndicators');
+      it('should call closeSidebar', () => {
+        spyOn(component, 'closeSidebar');
         component.cancelCrosstabSelection();
-        expect(component.goBackToIndicators).toHaveBeenCalled();
+        expect(component.closeSidebar).toHaveBeenCalled();
       });
     });
   });
@@ -1495,10 +1496,10 @@ describe('CrosstabSidebarComponent', () => {
     });
 
     describe('cancelProviderSelection', () => {
-      it('should call goBackToIndicators', () => {
-        spyOn(component, 'goBackToIndicators');
+      it('should call closeSidebar', () => {
+        spyOn(component, 'closeSidebar');
         component.cancelProviderSelection();
-        expect(component.goBackToIndicators).toHaveBeenCalled();
+        expect(component.closeSidebar).toHaveBeenCalled();
       });
     });
 
