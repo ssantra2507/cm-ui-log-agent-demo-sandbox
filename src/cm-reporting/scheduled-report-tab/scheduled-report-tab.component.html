@@ -67,17 +67,12 @@
     </div>
   </div>
 </form>
-@if (reportsLoaded()) {
+@if (reportsLoaded() && reportCount() > 0) {
 <div class="view-controls-header py-2">
   <div class="report-count-badge">
     <span class="daterangedisplay">
-      @if (reportCount() === 0) {
-      <span>No scheduled reports for {{ dateRangeLabel() }}</span>
-      } @else {
       <span> Scheduled reports {{ dateRangeLabel() }} </span>
-      } @if (reportCount()) {
       <span class="count">{{ reportCount() }} reports</span>
-      }
     </span>
 
     <div class="view-type-tabs" role="tablist" aria-label="View type tabs">
@@ -107,6 +102,18 @@
       </sympl-secondary-button>
     </div>
   </div>
+</div>
+}
+@if (reportsLoaded() && reportCount() === 0) {
+ <div class="view-controls-header py-2">
+  <div class="report-count-badge">
+    <span class="daterangedisplay">
+<div class="scheduled-empty-data">
+  <sympl-icon name="si-calendar-clock" size="lg"></sympl-icon>
+  <p>No scheduled reports for {{ dateRangeLabel() }}</p>
+</div>
+</span>
+</div>
 </div>
 } @if (viewMode === '') {
 <div class="scheduled-empty-state">

@@ -20,10 +20,10 @@
 
 .report-count-badge {
   display: flex;
-  padding: 10px;
+  padding: var(--alloy-150, 12px);
   justify-content: center;
   align-items: center;
-  gap: 10px;
+  gap: var(--alloy-150, 12px);
   align-self: stretch;
   border-radius: 4px;
 background: var(--Alias-Background-default, #F2F6FA);
@@ -38,12 +38,12 @@ background: var(--Alias-Background-default, #F2F6FA);
 .report-count-badge .daterangedisplay {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--alloy-150, 12px);
   @include typography-content('bodymd', --alloy-alias-color-text-midtone);
 }
 
 .view-controls-header {
-  gap: 0;
+  gap: var(--alloy-150, 12px);
 }
 
 .view-type-tabs {
@@ -118,6 +118,17 @@ background: var(--Alias-Background-default, #F2F6FA);
     justify-content: flex-start;
     flex-wrap: wrap;
     gap: 0.5rem;
+  }
+}
+.scheduled-empty-data {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--alloy-150, 12px);
+
+  p {
+    margin-top: 0.75rem;
+    @include typography-content('bodymd', --alloy-alias-color-text-subtle);
   }
 }
 // Scheduled reports tab - empty state
