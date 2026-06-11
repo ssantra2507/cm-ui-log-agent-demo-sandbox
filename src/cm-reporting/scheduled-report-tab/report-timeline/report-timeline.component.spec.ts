@@ -3,7 +3,7 @@ import { NO_ERRORS_SCHEMA, Component } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { ReportTimelineComponent } from './report-timeline.component';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
-import { ReportItem, RowPreparedEvent, CellTemplateOptions, TimelineRow } from 'src/cm-model/report-timeline';
+import { ReportItem, RowPreparedEvent, CellTemplateOptions, TimelineRow, SidebarStateSnapshot } from 'src/cm-model/scheduled-reports';
 
 // Stub out DevExtreme and sidebar to prevent load failures
 @Component({ selector: 'dx-tree-list', template: '', standalone: true })
@@ -56,6 +56,19 @@ class ScheduledReportsSidebarStub {
     this.sidebarReports = [];
     this.sidebarDate = null;
     document.body.classList.remove('timeline-sidebar-open');
+  }
+
+  getStateForStorage(): SidebarStateSnapshot {
+    return {
+      showSidebar: this.showSidebar,
+      sidebarDate: this.sidebarDate,
+      viewMode: this.viewMode,
+      activeRecipientName: null,
+    };
+  }
+
+  restoreState(_state: SidebarStateSnapshot | null, _allReports: ReportItem[]): void {
+    // no-op stub
   }
 }
 
