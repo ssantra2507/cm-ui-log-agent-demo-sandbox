@@ -16,9 +16,11 @@
         </div>
         <div class="row validation-row">
           <div class="col-lg-8 col-md-12 ms-auto">
-            <span *ngIf="hasError(theForm.get('Address1'))" class="text-invalid">
+            @if (hasError(theForm.get('Address1'))) {
+            <span class="text-invalid">
               {{ validationError(theForm.get('Address1'), 'Address1') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -35,9 +37,11 @@
         </div>
         <div class="row validation-row">
           <div class="col-lg-8 col-md-12 ms-auto">
-            <span *ngIf="hasError(theForm.get('Address2'))" class="text-invalid">
+            @if (hasError(theForm.get('Address2'))) {
+            <span class="text-invalid">
               {{ validationError(theForm.get('Address2'), 'Address2') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -57,9 +61,11 @@
         </div>
         <div class="row validation-row">
           <div class="col-lg-8 col-md-12 ms-auto">
-            <span *ngIf="hasError(theForm.get('City'))" class="text-invalid">
+            @if (hasError(theForm.get('City'))) {
+            <span class="text-invalid">
               {{ validationError(theForm.get('City'), 'City') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -102,9 +108,11 @@
           <div class="col-lg-4 col-md-5 ms-auto">
             <div class="row">
               <div class="col-lg-8 col-md-12 ms-auto">
-                <span *ngIf="invalidZip && hasError(theForm.get('ZIP'))" class="text-invalid zip-invalid">
+                @if (invalidZip && hasError(theForm.get('ZIP'))) {
+                <span class="text-invalid zip-invalid">
                   {{ validationError(theForm.get('ZIP'), 'ZIP') }}
                 </span>
+                }
               </div>
             </div>
           </div>
@@ -126,9 +134,11 @@
         </div>
         <div class="row validation-row">
           <div class="col-lg-8 col-md-12 ms-auto">
-            <span *ngIf="hasError(theForm.get('HomeCounty'))" class="text-invalid">
+            @if (hasError(theForm.get('HomeCounty'))) {
+            <span class="text-invalid">
               {{ validationError(theForm.get('HomeCounty'), 'County') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -163,9 +173,11 @@
         </div>
         <div class="row validation-row">
           <div class="col-lg-8 col-md-12 ms-auto">
-            <span *ngIf="hasError(theForm.get('HomePhoneNumber'))" class="text-invalid">
+            @if (hasError(theForm.get('HomePhoneNumber'))) {
+            <span class="text-invalid">
               {{ validationError(theForm.get('HomePhoneNumber'), 'Phone') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -186,9 +198,11 @@
         </div>
         <div class="row validation-row">
           <div class="col-lg-8 col-md-12 ms-auto">
-            <span *ngIf="invalidEmail && hasError(theForm.get('HomeEmail'))" class="text-invalid">
+            @if (invalidEmail && hasError(theForm.get('HomeEmail'))) {
+            <span class="text-invalid">
               {{ validationError(theForm.get('HomeEmail'), 'Phone') }}
             </span>
+            }
           </div>
         </div>
       </div>

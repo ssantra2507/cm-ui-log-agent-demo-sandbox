@@ -1,0 +1,54 @@
+import { Routes } from '@angular/router';
+
+export const REPORTS_ROUTES: Routes = [
+  {
+    path: 'documentlist/:FunctionCode',
+    loadComponent: () =>
+      import('./documentlist-utility/documentlist-utility.component').then((c) => c.DocumentlistUtilityComponent),
+  },
+  {
+    path: 'userreportprocessing/:FunctionCode',
+    loadComponent: () =>
+      import('./user-report-processing/user-report-processing.component').then((c) => c.UserReportProcessComponent),
+  },
+  {
+    path: 'indicators/:FunctionCode',
+    loadComponent: () =>
+      import('./indicator-landing/indicator-landing.component').then((m) => m.IndicatorLandingComponent),
+  },
+  {
+    path: 'display-graph/:FunctionCode',
+    loadComponent: () =>
+      import('./indicator-landing/display-graph/display-graph.component').then((m) => m.DisplayGraphComponent),
+  },
+  {
+    path: 'display-graph-crosstab/:FunctionCode',
+    loadComponent: () =>
+      import('./indicator-landing/display-graph/display-graph.component').then((m) => m.DisplayGraphComponent),
+  },
+  {
+    path: 'display-graph-provider/:FunctionCode',
+    loadComponent: () =>
+      import('./indicator-landing/display-graph/display-graph.component').then((m) => m.DisplayGraphComponent),
+  },
+  {
+    path: 'indicator-drilldown/:FunctionCode/:IndicatorOID/:ProfileType/:Dates/:CrossTabOID',
+    loadComponent: () =>
+      import('./indicator-drilldown/indicator-drilldown.component').then((c) => c.IndicatorDrilldownComponent),
+  },
+  {
+    path: 'display-graph-crosstab/:FunctionCode',
+    loadComponent: () =>
+      import('./indicator-landing/display-graph/display-graph.component').then((m) => m.DisplayGraphComponent),
+  },
+  {
+    path: 'display-graph-provider/:FunctionCode',
+    loadComponent: () =>
+      import('./indicator-landing/display-graph/display-graph.component').then((m) => m.DisplayGraphComponent),
+  },
+  {
+    path: 'display-profile/:FunctionCode/:ProfileOID/:ts',
+    loadComponent: () =>
+      import('./indicator-landing/profile-details/profile-details.component').then((m) => m.ProfileDetailsComponent),
+  },
+];

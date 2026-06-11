@@ -10,6 +10,7 @@ import { AuthenticationService, DictionaryService, PatientService } from 'src/cm
 
 /** component selector for the layout component */
 @Component({
+  standalone: false,
   selector: 'app-layout',
   encapsulation: ViewEncapsulation.None,
   templateUrl: './layout.component.html',
@@ -34,6 +35,10 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
   public commentsEnabled: boolean = false;
 
   public documentEnabled: boolean = false;
+
+  public crossTabEnabled: boolean = false;
+
+  private pendingFavouritesOpen: boolean = false;
 
   public isQualityManagementRoute: boolean = false;
 
@@ -84,7 +89,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
     this.subSink.sink = this.router.events.subscribe((e) => {
       if (e instanceof NavigationEnd) {
-        this.hidePatientHeader = e.url.includes('/formdefinition/');
+        this.hidePatientHeader = e.url.includes('/formdefinition/') || e.url.includes('/documentlist/');
       }
     });
     this.sidebarPrevEnabled = this.authenticationService.getSideBarState();
@@ -116,6 +121,34 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
           } else {
             this.authenticationService.setSideBarState(true, false);
             this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled);
+          }
+          return status;
+        })
+      )
+      .subscribe();
+
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCrossTabSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.crossTabEnabled = status;
+
+          if (status) {
+            // When crosstab opens, close the favourites bar if it's open
+            if (this.authenticationService.getSideBarState()) {
+              this.authenticationService.setSideBarState(false, false);
+              this.sidebarPrevEnabled = false;
+            }
+          } else {
+            // When crosstab closes after favourites toggler click, open the favourites bar
+            if (this.pendingFavouritesOpen) {
+              this.pendingFavouritesOpen = false;
+              this.sidebarPrevEnabled = true;
+              this.authenticationService.setSideBarState(true, false);
+            } else if (!this.sidebarPrevEnabled) {
+              // Only close favourites if it wasn't previously enabled
+              this.authenticationService.setSideBarState(false, false);
+            }
           }
           return status;
         })
@@ -199,6 +232,9 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
         this.authenticationService.setSideBarState(true, false);
       }
       this.sidebarCommentService.setDocumentSidebarStatus(false);
+    } else if (this.crossTabEnabled) {
+      this.pendingFavouritesOpen = true;
+      this.sidebarCommentService.requestCloseCrossTabSidebar();
     } else {
       this.toggleSideNav();
       this.sidebarPrevEnabled = !this.sidebarPrevEnabled;

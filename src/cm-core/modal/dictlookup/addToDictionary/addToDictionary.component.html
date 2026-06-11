@@ -56,29 +56,20 @@
             "
           >
           </cm-text>
-          <span
-            *ngIf="
-              addToDictionaryForm.get('description')?.value === '' && addToDictionaryForm.get('description')?.touched
-            "
-            class="d-block hasTexError text-invalid pt-1 error-required"
-            >Required
-          </span>
-          <span
-            *ngIf="!uniqueDescription && this.addToDictionaryForm?.get('description')?.valid"
-            class="d-block hasTexError text-alloy-warning pt-1 text-invalid descp-error"
-          >
+          @if ( addToDictionaryForm.get('description')?.value === '' && addToDictionaryForm.get('description')?.touched
+          ) {
+          <span class="d-block hasTexError text-invalid pt-1 error-required">Required </span>
+          } @if (!uniqueDescription && this.addToDictionaryForm?.get('description')?.valid) {
+          <span class="d-block hasTexError text-alloy-warning pt-1 text-invalid descp-error">
             <sympl-icon name="si-info-square" size="xs" class="info-icon"> </sympl-icon>
             <span class="pb-1 position-relative desc-align">This definition already exists</span>
           </span>
-          <span
-            class="d-block hasTexError text-invalid pt-1 error-required"
-            *ngIf="
-              validationError(addToDictionaryForm.get('description'), 'invalidCacheCharacters') &&
-              addToDictionaryForm.get('description')?.value !== ''
-            "
-          >
+          } @if ( validationError(addToDictionaryForm.get('description'), 'invalidCacheCharacters') &&
+          addToDictionaryForm.get('description')?.value !== '' ) {
+          <span class="d-block hasTexError text-invalid pt-1 error-required">
             {{ validationError(addToDictionaryForm.get('description'), 'invalidCacheCharacters') }}
           </span>
+          }
         </div>
       </div>
     </div>
@@ -112,25 +103,16 @@
             "
           >
           </cm-text>
-          <span
-            *ngIf="addToDictionaryForm.get('code')?.value === '' && addToDictionaryForm.get('code')?.touched"
-            class="d-block hasTexError text-invalid error-required pt-1"
-            >Required
-          </span>
-          <span
-            *ngIf="!uniqueCode && this.addToDictionaryForm.get('code').valid"
-            class="d-block hasTexError text-invalid pt-1 descp-error"
-            >Code should be unique
-          </span>
-          <span
-            class="d-block hasTexError text-invalid pt-1 error-required"
-            *ngIf="
-              validationError(addToDictionaryForm.get('code'), 'invalidCacheCharacters') &&
-              addToDictionaryForm.get('code')?.value !== ''
-            "
-          >
+          @if (addToDictionaryForm.get('code')?.value === '' && addToDictionaryForm.get('code')?.touched) {
+          <span class="d-block hasTexError text-invalid error-required pt-1">Required </span>
+          } @if (!uniqueCode && this.addToDictionaryForm.get('code').valid) {
+          <span class="d-block hasTexError text-invalid pt-1 descp-error">Code should be unique </span>
+          } @if ( validationError(addToDictionaryForm.get('code'), 'invalidCacheCharacters') &&
+          addToDictionaryForm.get('code')?.value !== '' ) {
+          <span class="d-block hasTexError text-invalid pt-1 error-required">
             {{ validationError(addToDictionaryForm.get('code'), 'invalidCacheCharacters') }}
           </span>
+          }
         </div>
       </div>
     </div>

@@ -194,7 +194,7 @@
             {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
             length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
           >
-          } @if (showCounter) {
+          } @if (showCounter  && !documentList) {
           <div class="row ps-0 pt-1 pt-sm-0 counter-qualifying">
             <div class="col-lg-13 col-md-13 ms-auto">
               <span class="ps-md-0 ps-lg-0"> {{ counter() }}</span>

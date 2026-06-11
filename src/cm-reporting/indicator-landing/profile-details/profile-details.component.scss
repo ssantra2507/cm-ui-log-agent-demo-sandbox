@@ -1,0 +1,329 @@
+.page-wrapper {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 160px);
+  overflow: hidden;
+}
+
+.form-indicator {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  z-index: 0;
+  border-top: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
+
+  .p-datatable-flex-scrollable {
+    max-height: 100% !important;
+    height: auto !important;
+  }
+}
+
+/* ── Header bar: dropdown + toolbar ───────────────────────────────────────── */
+.profile-header-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 4;
+  flex-shrink: 0;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+  margin-left: -18px;
+}
+
+.dropdown-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.toolbar-section {
+  display: flex;
+  gap: 8px;
+  position: relative;
+  align-items: end;
+}
+
+.toolbar-with-help {
+  position: relative;
+
+  .help-action {
+    position: absolute;
+    right: 0;
+  }
+}
+
+/* ── Indicator cell layout ─────────────────────────────────────────────────── */
+.indicator-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.indicator-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+/* ── PrimeNG table overrides (ViewEncapsulation.None — no ::ng-deep needed) ── */
+.profile-table {
+  .p-datatable-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  > .p-datatable-wrapper {
+    overflow: auto !important;
+  }
+
+  /* Frozen header cell: z-index above thead(2) and frozen body cells(1) for dual-axis scroll */
+  .p-datatable-thead > tr > th.p-frozen-column {
+    z-index: 3 !important;
+  }
+
+  .p-datatable-thead > tr > th {
+    padding: 0.6rem 0.7rem;
+    white-space: nowrap;
+    border: none;
+    border-right: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
+    border-bottom: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
+
+    &:first-child {
+      border-left: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
+    }
+  }
+
+  /* Hide PrimeNG default sort icon — using custom Symplr icons */
+  .p-datatable-thead > tr > th .p-sortable-column-icon {
+    display: none !important;
+  }
+
+  /* ── Body rows ── */
+  .p-datatable-tbody > tr {
+    border: none !important;
+    position: relative;
+  }
+
+  /* Raise the row above siblings when quick-menu is open so dropdown isn't clipped */
+  .p-datatable-tbody > tr:focus-within {
+    z-index: 2;
+  }
+
+  .p-datatable-tbody > tr > td {
+    padding: 8px 12px;
+    font-size: 0.8125rem;
+    border: none;
+    border-right: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
+    border-bottom: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
+
+    &:first-child {
+      border-left: 1px solid var(--alloy-comp-color-table-border-default, #e9ecf2);
+    }
+  }
+}
+
+/* ── Column widths ── */
+
+/* Indicator column — frozen via pFrozenColumn; fixed width for deterministic facility offset */
+.profile-table .indicator-col {
+  width: 282px;
+  min-width: 282px;
+  max-width: 282px;
+}
+
+/* Facility column — frozen via CSS sticky (only one pFrozenColumn allowed per row) */
+.profile-table .facility-col {
+  min-width: 150px;
+  max-width: 200px;
+  position: sticky !important;
+  left: 282px;
+}
+
+.profile-table .p-datatable-thead > tr > th.facility-col {
+  z-index: 3 !important;
+}
+
+.profile-table .p-datatable-tbody > tr > td.indicator-col,
+.profile-table .p-datatable-tbody > tr > td.facility-col {
+  background: var(--alloy-alias-color-background-light, #fff);
+}
+
+/* Remove stacking context from frozen body cells so quick-menu dropdown can escape above subsequent rows */
+.profile-table .p-datatable-tbody > tr > td.p-frozen-column {
+  z-index: auto !important;
+}
+
+/* Raise frozen/sticky cells on hover so tooltip is not covered by adjacent sticky columns */
+.profile-table .p-datatable-tbody > tr > td.indicator-col:hover,
+.profile-table .p-datatable-tbody > tr > td.facility-col:hover {
+  z-index: 4 !important;
+}
+
+.profile-table .p-datatable-tbody > tr:hover:not(.subheading-row) > td.indicator-col,
+.profile-table .p-datatable-tbody > tr:hover:not(.subheading-row) > td.facility-col {
+  background: var(--alloy-comp-color-table-background-light, #f5f8fc);
+}
+
+/* Visually merge grouped frozen cells to simulate rowspan */
+.profile-table .p-datatable-tbody > tr > td.facility-group-first {
+  vertical-align: top;
+}
+
+/* Hide bottom border on facility cells only when the next row continues the same facility block */
+.profile-table .p-datatable-tbody > tr:has(+ tr > td.facility-group-middle) > td.facility-group-first,
+.profile-table .p-datatable-tbody > tr:has(+ tr > td.facility-group-middle) > td.facility-group-middle {
+  border-bottom-color: transparent !important;
+}
+
+/* Overflow only on body cells, not headers */
+/* indicator-col: text truncation handled by inner .indicator-name; no overflow:hidden so quick-menu is visible */
+.profile-table .p-datatable-tbody .indicator-col {
+  white-space: nowrap;
+}
+
+.profile-table .p-datatable-tbody .facility-col {
+  white-space: nowrap;
+  overflow: visible;
+
+  .facility-name {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* Value / month columns — right-align body cells only, headers stay left */
+.profile-table .value-col {
+  min-width: 140px;
+}
+
+.profile-table .p-datatable-tbody .value-col {
+  text-align: right;
+  white-space: nowrap;
+  padding-right: 1rem;
+  cursor: pointer;
+}
+
+/* ── Group separator: thicker border on the last row before a new indicator group and on the very last row ── */
+.profile-table .p-datatable-tbody > tr:has(+ tr.group-first) > td,
+.profile-table .p-datatable-tbody > tr:last-child > td {
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf) !important;
+}
+
+/* ── Section sub-heading rows ("Risk summary", "Patient relations summary") ── */
+.profile-table .subheading-row td,
+.profile-table .subheading-row .subheading-cell {
+  background: var(--alloy-alias-color-background-secondary-subtle, #dce8ed) !important;
+  color: var(--alloy-alias-color-text-strong, #1a2e3e);
+  font-size: 0.8125rem;
+  padding: 8px 12px !important;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
+}
+
+/* ── Spacer / empty rows from backend ── */
+.profile-table .spacer-row td {
+  border-bottom-color: transparent;
+}
+
+/* ── Child / indented rows ── */
+.profile-table .indicator-child {
+  padding-left: 20px;
+}
+
+/* ── Selected cell highlight ── */
+.profile-table .p-datatable-tbody .cell-selected {
+  background: var(--alloy-comp-color-table-background-light, #f5f8fc);
+  text-decoration: underline;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ── Bench Mark column ── */
+.profile-table .benchmark-col {
+  min-width: 100px;
+  white-space: nowrap;
+  text-align: right;
+  padding-right: 1rem;
+}
+
+/* ── Footer: Note & Confidentiality Statement ── */
+.profile-footer-section {
+  flex: 0 0 auto;
+  padding: 0 0 16px;
+  overflow: hidden;
+}
+
+.profile-footer-divider {
+  border: none;
+  border-top: 1px solid var(--alloy-alias-color-border-subtle, #e2e6ef);
+  margin: 0 0 12px;
+}
+
+.profile-note-block {
+  margin-bottom: 12px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.profile-note-header {
+  display: block;
+  margin-bottom: 6px;
+  margin-left: 6px;
+}
+
+.profile-note-content {
+  padding: 12px 16px;
+  background: var(--alloy-alias-color-background-subtle);
+  border: 1px solid var(--alloy-alias-color-border-subtle, #e2e6ef);
+  border-radius: 4px;
+
+  &.profile-note-editable {
+    padding: 0;
+    background: var(--alloy-alias-color-background-light, #fff);
+  }
+}
+
+.profile-note-disabled {
+  opacity: 0.65;
+}
+
+.profile-note-text {
+  margin: 0;
+  max-height: 50px;
+  overflow-y: auto;
+  font-family: var(--alloy-alias-type-bodymd-font);
+  font-size: var(--alloy-alias-type-bodymd-size);
+  line-height: var(--alloy-alias-type-bodymd-height);
+  letter-spacing: var(--alloy-alias-type-bodymd-spacing);
+  font-weight: var(--alloy-alias-type-bodymd-weight);
+  color: var(--alloy-alias-color-text-default) !important;
+  white-space: pre-wrap;
+}
+
+.profile-note-textarea {
+  width: 100%;
+  max-height: 70px;
+  overflow-y: auto;
+  padding: 12px 16px;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  font-family: var(--alloy-alias-type-bodymd-font);
+  font-size: var(--alloy-alias-type-bodymd-size);
+  line-height: var(--alloy-alias-type-bodymd-height);
+  letter-spacing: var(--alloy-alias-type-bodymd-spacing);
+  font-weight: var(--alloy-alias-type-bodymd-weight);
+  color: var(--alloy-alias-color-text-default);
+}

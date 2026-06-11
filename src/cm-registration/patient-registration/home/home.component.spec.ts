@@ -1,12 +1,10 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { RGHomeComponent } from './home.component';
 import { ReactiveFormsModule, UntypedFormArray, Validators, UntypedFormBuilder, FormsModule } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
-import { DateComponent } from 'src/cm-core/controls/date/date.component';
-import { TimeComponent } from 'src/cm-core/controls/time/time.component';
 import { TextComponent } from 'src/cm-core/controls/text/text.component';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -131,37 +129,88 @@ describe('RGHomeComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  describe(`checkForValidEmail`, () => {
-    it(`should check if email address is valid`, () => {
-      // Act
+  describe('INITIAL STATE', () => {
+    it('should have correct default property values', () => {
+      expect(component.invalidEmail).toEqual(false);
+      expect(component.invalidZip).toEqual(false);
+      expect(component.utils).toBeDefined();
+      expect(component.utils instanceof Utilities).toBeTrue();
+    });
+
+    it('should have @Input bindings initialized', () => {
+      expect(component.theForm).toBeDefined();
+      expect(component.theModel).toBeDefined();
+    });
+  });
+
+  describe('ngOnInit', () => {
+    it('should call checkForValidEmail and checkForValidZip', () => {
+      const emailSpy = spyOn(component, 'checkForValidEmail');
+      const zipSpy = spyOn(component, 'checkForValidZip');
+
+      component.ngOnInit();
+
+      expect(emailSpy).toHaveBeenCalled();
+      expect(zipSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('checkForValidEmail', () => {
+    it('should set invalidEmail to false when HomeEmail is valid', () => {
+      component.theForm.get('HomeEmail').setValue('');
+      component.theForm.get('HomeEmail').setErrors(null);
+
       component.checkForValidEmail();
 
-      // Assert
       expect(component.invalidEmail).toEqual(false);
     });
-  });
 
-  describe(`checkForValidZip`, () => {
-    it(`should check if zip code is valid`, () => {
-      // Act
-      component.checkForValidZip();
+    it('should set invalidEmail to true when HomeEmail is invalid', () => {
+      component.theForm.get('HomeEmail').setErrors({ email: true });
 
-      // Assert
-      expect(component.invalidZip).toEqual(false);
+      component.checkForValidEmail();
+
+      expect(component.invalidEmail).toEqual(true);
     });
   });
 
-  describe(`stateChanged`, () => {
-    it(`should change the state name value to the abbreviated state name to match .net`, () => {
-      // Arrange('
-      const stateControl = component.theForm.get('State');
-      const setValueSpy = spyOn(stateControl, 'setValue').and.callThrough();
+  describe('checkForValidZip', () => {
+    it('should set invalidZip to false when ZIP is valid', () => {
+      component.theForm.get('ZIP').setValue('');
+      component.theForm.get('ZIP').setErrors(null);
 
-      // Act
+      component.checkForValidZip();
+
+      expect(component.invalidZip).toEqual(false);
+    });
+
+    it('should set invalidZip to true when ZIP is invalid', () => {
+      component.theForm.get('ZIP').setErrors({ pattern: true });
+
+      component.checkForValidZip();
+
+      expect(component.invalidZip).toEqual(true);
+    });
+  });
+
+  describe('stateChanged', () => {
+    it('should return early when Code equals Name', () => {
+      const stateControl = component.theForm.get('State');
+      stateControl.setValue({ OID: 1, Code: 'CA', Name: 'CA' });
+      const setValueSpy = spyOn(stateControl, 'setValue');
+
       component.stateChanged();
 
-      // Assert
       expect(setValueSpy).not.toHaveBeenCalled();
+    });
+
+    it('should set State value with Name replaced by Code when Code differs from Name', () => {
+      component.theForm.get('State').setValue({ OID: 5, Code: 'CA', Name: 'California' });
+
+      component.stateChanged();
+
+      const result = component.theForm.get('State').value;
+      expect(result).toEqual({ OID: 5, Code: 'CA', Name: 'CA' });
     });
   });
 });

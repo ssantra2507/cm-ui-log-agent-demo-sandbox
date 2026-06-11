@@ -706,6 +706,10 @@ export enum DictionaryEnum {
   Languages191 = 'Languages_191',
   CareManagementDocuments = 'CareManagementDocuments',
   ReporTrackGroups = 'ReporTrackGroups',
+  AllCareManagementDocuments = 'AllCareManagementDocuments',
+  ReporTrackGroupsByProduct ='ReporTrackGroupsByProduct',
+  CareManagementDocFunctions ='CareManagementDocFunctions',
+
 
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*

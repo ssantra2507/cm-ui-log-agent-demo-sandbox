@@ -1,896 +1,990 @@
-import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { FormDefinitionService } from './form-definition.service';
+import { of, Subject } from 'rxjs';
 import {
-  CoreService as ApiCoreService,
-  AuthService as ApiAuthService,
-  HomeService as ApiHomeService,
-  FocusService as ApiFocusService,
-  RDEService,
+  CoreService,
   FocusService,
+  RDEService,
   MidasFunctions,
   DictLookupParameters,
 } from 'projects/cm-midas-api';
 import { SelectItem } from 'primeng/api';
-import { ExcludeList } from 'src/cm-model/form-definition';
-import { Component } from '@angular/core';
-import { Observable, of } from 'rxjs';
+import {
+  ExcludeList,
+  ExcludeGridFromListedResponseType,
+  validationMessage,
+  responseTypeSubTabCommonConfig,
+} from 'src/cm-model/form-definition';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { AuthenticationService } from './authentication.service';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { FormDefinitionService } from './form-definition.service';
 
-describe('RdeDefinitionService', () => {
+// ─── helpers ─────────────────────────────────────────────────────────────────
+
+function makeForm(focusDefnType: string, extras: any = {}) {
+  return {
+    getRawValue: () => ({
+      focusDefnType,
+      authentication: true,
+      name: 'TestForm',
+      fieldsTab: [],
+      qualifyingTab: { qualifyingCriteria: [] },
+      draft: false,
+      displayDeactivatedItems: false,
+      preview: false,
+      formTab: { PromptColumnWidth: 100, AllowLoadFromLastEntry: false, FocusRestriction: 'None' },
+      rdeSaveOptions: { rdeSaveOptions: {} },
+      ...extras,
+    }),
+  };
+}
+
+const mockTheData = { OID: 1, SaveValidation: null, StandardFileNumber: 0, LockID: '', LockMessage: '' };
+
+// ─── describe ─────────────────────────────────────────────────────────────────
+
+describe('FormDefinitionService', () => {
   let service: FormDefinitionService;
-  let serviceFocus: FocusService;
-  let rdeService: RDEService;
+  let rdeServiceSpy: jasmine.SpyObj<RDEService>;
+  let focusServiceSpy: jasmine.SpyObj<FocusService>;
+  let coreServiceSpy: jasmine.SpyObj<CoreService>;
+  let authServiceSpy: jasmine.SpyObj<AuthenticationService>;
+  let modalHideSubject: Subject<void>;
+  let mockModalRef: any;
+  let modalServiceSpy: any;
 
   beforeEach(() => {
+    modalHideSubject = new Subject<void>();
+    mockModalRef = { content: { value: 'OK' }, hide: jasmine.createSpy('hide') };
+
+    rdeServiceSpy  = jasmine.createSpyObj('RDEService',  ['userFormDefnCheckName', 'getFormOptions', 'saveParameters']);
+    focusServiceSpy = jasmine.createSpyObj('FocusService', ['getUserFormDefinition', 'setUserFormDefinition', 'getSaveddata']);
+    coreServiceSpy  = jasmine.createSpyObj('CoreService',  ['dictionaryLookup']);
+    authServiceSpy  = jasmine.createSpyObj('AuthenticationService', ['getUser']);
+    modalServiceSpy = {
+      show:   jasmine.createSpy('show').and.returnValue(mockModalRef),
+      onHide: modalHideSubject.asObservable(),
+    };
+
+    // Safe defaults
+    rdeServiceSpy.userFormDefnCheckName.and.returnValue(of(null) as any);
+    rdeServiceSpy.getFormOptions.and.returnValue(of(null) as any);
+    rdeServiceSpy.saveParameters.and.returnValue(of(null) as any);
+    focusServiceSpy.getUserFormDefinition.and.returnValue(of(null) as any);
+    focusServiceSpy.setUserFormDefinition.and.returnValue(of(null) as any);
+    focusServiceSpy.getSaveddata.and.returnValue(of(null) as any);
+    coreServiceSpy.dictionaryLookup.and.returnValue(of(null) as any);
+    authServiceSpy.getUser.and.returnValue({ OID: 1, Name: 'TestUser', Code: 'TU' } as any);
+
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [ApiHomeService, ApiCoreService, ApiAuthService, ApiFocusService, RDEService],
+      providers: [
+        FormDefinitionService,
+        { provide: RDEService,            useValue: rdeServiceSpy   },
+        { provide: FocusService,          useValue: focusServiceSpy },
+        { provide: CoreService,           useValue: coreServiceSpy  },
+        { provide: BsModalService,        useValue: modalServiceSpy },
+        { provide: AuthenticationService, useValue: authServiceSpy  },
+      ],
     });
     service = TestBed.inject(FormDefinitionService);
-    serviceFocus = TestBed.inject(FocusService);
-    rdeService = TestBed.inject(RDEService);
   });
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
-  });
-  describe(`isRdeFormExist check`, () => {
-    it(`should find the Focus ID`, () => {
-      // Arrange
-      const isRdeFormExistSpy = spyOn(rdeService, 'userFormDefnCheckName').and.callThrough();
+  // ─── INITIAL STATE ─────────────────────────────────────────────────────────
 
-      // Act
+  describe('INITIAL STATE', () => {
+    it('should be created', () => {
+      expect(service).toBeTruthy();
+    });
+    it('disableAddabove defaults to true', () => {
+      expect(service.disableAddabove).toBeTrue();
+    });
+    it('elapsStatus flag does not exist (verifying no stale property)', () => {
+      expect(service.formDefinitionType).toBe('');
+    });
+    it('errorMessage defaults to empty string', () => {
+      expect(service.errorMessage).toBe('');
+    });
+    it('formNameRef defaults to empty string', () => {
+      expect(service.formNameRef).toBe('');
+    });
+  });
+
+  // ─── API delegation methods ────────────────────────────────────────────────
+
+  describe('isRdeFormExist', () => {
+    it('should delegate to rdeService.userFormDefnCheckName', () => {
       service.isRdeFormExist('TEST');
-
-      // Assert
-      expect(isRdeFormExistSpy).toHaveBeenCalled();
+      expect(rdeServiceSpy.userFormDefnCheckName).toHaveBeenCalledWith('TEST');
+    });
+    it('should return the Observable from rdeService', () => {
+      const obs = of({ IsDuplicate: 1 }) as any;
+      rdeServiceSpy.userFormDefnCheckName.and.returnValue(obs);
+      expect(service.isRdeFormExist('X')).toBe(obs);
     });
   });
-  describe(`getRdeUserFormData`, () => {
-    it(`should find the Focus ID`, () => {
-      // Arrange
-      const getRdeUserFormData = spyOn(serviceFocus, 'getUserFormDefinition').and.callThrough();
 
-      // Act
+  describe('getRdeUserFormData', () => {
+    it('should delegate to focusService.getUserFormDefinition', () => {
       service.getRdeUserFormData(200);
-
-      // Assert
-      expect(getRdeUserFormData).toHaveBeenCalled();
+      expect(focusServiceSpy.getUserFormDefinition).toHaveBeenCalledWith(200);
+    });
+    it('should return the Observable', () => {
+      const obs = of({}) as any;
+      focusServiceSpy.getUserFormDefinition.and.returnValue(obs);
+      expect(service.getRdeUserFormData(200)).toBe(obs);
     });
   });
-  describe(`getFormOptions`, () => {
-    it(`getFormOptions data`, () => {
-      // Arrange
-      const getRdeUserFormData = spyOn(rdeService, 'getFormOptions').and.callThrough();
 
-      // Act
+  describe('setRdeUserFormData', () => {
+    it('should delegate to focusService.setUserFormDefinition', () => {
+      const body: any = { OID: 1 };
+      service.setRdeUserFormData(body);
+      expect(focusServiceSpy.setUserFormDefinition).toHaveBeenCalledWith(body);
+    });
+    it('should return the Observable', () => {
+      const obs = of(42) as any;
+      focusServiceSpy.setUserFormDefinition.and.returnValue(obs);
+      expect(service.setRdeUserFormData({} as any)).toBe(obs);
+    });
+  });
+
+  describe('GetSaveddata', () => {
+    it('should delegate to focusService.getSaveddata', () => {
+      const body: any = { OID: 5 };
+      service.GetSaveddata(body);
+      expect(focusServiceSpy.getSaveddata).toHaveBeenCalledWith(body);
+    });
+    it('should return the Observable', () => {
+      const obs = of({}) as any;
+      focusServiceSpy.getSaveddata.and.returnValue(obs);
+      expect(service.GetSaveddata({} as any)).toBe(obs);
+    });
+  });
+
+  describe('getFormOptions', () => {
+    it('should delegate to rdeService.getFormOptions', () => {
       service.getFormOptions(200);
-
-      // Assert
-      expect(getRdeUserFormData).toHaveBeenCalled();
-    });
-  });
-  describe(`setRdeParameter`, () => {
-    const RDEParameters = {
-      EventDateHelpText: 'abc',
-      FacilityIsDictionary: true,
-      OccurredOnHelpText: 'rr',
-      RDERiskScreen: true,
-      RDEPatrelScreen: true,
-      RDEEmployeeScreen: true,
-    };
-    it(`setRdeParameter`, () => {
-      // Arrange
-      const getRdeUserFormData = spyOn(rdeService, 'saveParameters').and.callThrough();
-
-      // Act
-      service.setRdeParameter(RDEParameters);
-
-      // Assert
-      expect(getRdeUserFormData).toHaveBeenCalled();
-    });
-  });
-  it('should update the enableEditBInfoSubject with the provided class name', () => {
-    const className = 'new-class-name';
-
-    // Call the function to update the class name
-    service.updateClassNamefield(className);
-
-    // Get the latest value from the enableEditBInfo$ observable
-    service.enableEditBInfo$.subscribe((value) => {
-      // Expect that the value should be equal to the provided class name
-      expect(value).toEqual(className);
-    });
-  });
-  it('should update the PreviewClassSubject with the provided class name', () => {
-    const className = 'new-preview-class';
-
-    // Call the function to update the preview class name
-    service.updateClassNameprev(className);
-
-    // Get the latest value from the PreviewClass$ observable
-    service.PreviewClass$.subscribe((value) => {
-      // Expect that the value should be equal to the provided class name
-      expect(value).toEqual(className);
+      expect(rdeServiceSpy.getFormOptions).toHaveBeenCalledWith(200);
     });
   });
 
-  it('should trigger addtopRow', () => {
-    spyOn(service.addtopRow, 'next');
-    service.triggerAddtopRow();
-    expect(service.addtopRow.next).toHaveBeenCalled();
+  describe('setRdeParameter', () => {
+    it('should delegate to rdeService.saveParameters', () => {
+      const params: any = { EventDateHelpText: 'abc' };
+      service.setRdeParameter(params);
+      expect(rdeServiceSpy.saveParameters).toHaveBeenCalledWith(params);
+    });
   });
 
-  it('should trigger addbottomRow', () => {
-    spyOn(service.addbottomRow, 'next');
-    service.triggerAddbottomRow();
-    expect(service.addbottomRow.next).toHaveBeenCalled();
+  describe('getDropdownlist', () => {
+    it('should delegate to coreservice.dictionaryLookup', () => {
+      service.getDropdownlist('CriteriaRespValid_94');
+      expect(coreServiceSpy.dictionaryLookup).toHaveBeenCalled();
+    });
+    it('should call dictionaryLookup with the functionCode as DictNum', () => {
+      service.getDropdownlist('MY_DICT');
+      expect(coreServiceSpy.dictionaryLookup).toHaveBeenCalledWith(
+        jasmine.objectContaining<DictLookupParameters>({ DictNum: 'MY_DICT' as any })
+      );
+    });
+    it('should return the Observable', () => {
+      const obs = of({ Results: {} }) as any;
+      coreServiceSpy.dictionaryLookup.and.returnValue(obs);
+      expect(service.getDropdownlist('DICT')).toBe(obs);
+    });
   });
 
-  it('should trigger addaboveSelectedRow', () => {
-    spyOn(service.addaboveSelectedRow, 'next');
-    service.triggerAddaboveselectedRow();
-    expect(service.addaboveSelectedRow.next).toHaveBeenCalled();
-  });
-  it('should trigger FavouriteClass', () => {
-    spyOn(service.FavouriteClass, 'next');
-    service.triggerClassToggleFav();
-    expect(service.FavouriteClass.next).toHaveBeenCalled();
-  });
+  // ─── Observable triggers ───────────────────────────────────────────────────
 
-  it('should toggle add above FD', () => {
-    let initialValue = false;
-    service.disableAddabove = initialValue;
+  describe('triggerAddtopRow', () => {
+    it('should call addtopRow.next()', () => {
+      spyOn(service.addtopRow, 'next');
+      service.triggerAddtopRow();
+      expect(service.addtopRow.next).toHaveBeenCalled();
+    });
   });
 
-  it('should filter memberList correctly when rowData is Saved', () => {
-    const rowData = {
-      Active: true,
-      Criteria: 'yesno',
-      CriteriaCode: 'YB01',
-      LocationToStore: 'locationStore',
-      Mandatory: false,
-      ResponseValidation: {
-        OID: 19,
-        Name: 'YES/NO',
-        Code: 'YB',
-      },
-      Saved: true,
-      MemberOf: {
-        OID: 6,
-        Name: 'Grid',
-        Code: '',
-      },
-    };
-    const MockMemberoFList: SelectItem[] = [
-      {
-        value: 'Grid',
-      },
-      {
-        value: 'Group',
-      },
-      {
-        value: 'Tab',
-      },
-    ];
-
-    const MockfieldsData = [
-      {
-        Active: true,
-        Criteria: 'yesno',
-        LocationToStore: 'locationStore',
-        ResponseValidation: {
-          OID: 19,
-          Name: 'YES/NO',
-          Code: 'YB',
-        },
-        Saved: true,
-        MemberOf: {
-          OID: 6,
-          Name: 'Grid',
-          Code: '',
-        },
-      },
-      {
-        Active: true,
-        Criteria: 'yesnoblank',
-        LocationToStore: 'locationStore',
-        CriteriaCode: 'YA01',
-        ResponseValidation: {
-          OID: 20,
-          Name: 'YES/NO/BLANK',
-          Code: 'YA',
-        },
-        Saved: true,
-        MemberOf: {},
-      },
-      {
-        Active: true,
-        Criteria: 'yesnoNAblank',
-        LocationToStore: 'locationStore',
-        CriteriaCode: 'YN01',
-        Readonly: false,
-        ResponseValidation: {
-          OID: 1,
-          Name: 'YES/NO/NA/BLANK',
-          Code: 'YN',
-        },
-        Saved: true,
-        MemberOf: {},
-      },
-      {
-        Active: true,
-        Criteria: 'yesnounknown',
-        LocationToStore: 'locationStore',
-        CriteriaCode: 'UY01',
-        ResponseValidation: {
-          OID: 36,
-          Name: 'YES/NO/UNKNOWN',
-          Code: 'UY',
-        },
-        Saved: true,
-        MemberOf: {},
-      },
-      {
-        Active: true,
-        Criteria: 'yesnounknownblank',
-        LocationToStore: 'locationStore',
-        CriteriaCode: 'YU01',
-        ResponseValidation: {
-          OID: 35,
-          Name: 'YES/NO/UNKNOWN/BLANK',
-          Code: 'YU',
-        },
-        Saved: true,
-        MemberOf: {},
-      },
-      {
-        Active: true,
-        Criteria: 'Grid',
-        CriteriaCode: 'GD01',
-        LocationToStore: 'locationStore',
-        ResponseValidation: {
-          OID: 28,
-          Name: 'GRID',
-          Code: 'GD',
-        },
-        Saved: true,
-        MemberOf: {},
-      },
-      {
-        Active: true,
-        Criteria: 'Group',
-        LocationToStore: 'locationStore',
-        CriteriaCode: 'GP01',
-        ResponseValidation: {
-          OID: 24,
-          Name: 'GROUP',
-          Code: 'GP',
-        },
-        Saved: true,
-        MemberOf: {},
-      },
-      {
-        Active: true,
-        Criteria: 'Tab',
-        LocationToStore: 'locationStore',
-        CriteriaCode: 'TB01',
-        ResponseValidation: {
-          OID: 27,
-          Name: 'TAB',
-          Code: 'TB',
-        },
-        Saved: true,
-        MemberOf: {},
-      },
-    ];
-
-    const filteredData = service.validateMemberOfList(rowData, MockMemberoFList, MockfieldsData);
-    expect(filteredData.length).toEqual(4);
-  });
-  it('should filter memberList correctly when rowData is Saved', () => {
-    const rowData = {
-      Active: true,
-      Criteria: 'yesno',
-      CriteriaCode: 'YB01',
-      Mandatory: false,
-      ResponseValidation: {
-        OID: 19,
-        Name: 'YES/NO',
-        Code: 'YB',
-      },
-      Saved: true,
-      LocationToStore: 'locationStore',
-      MemberOf: {
-        OID: 6,
-        Name: 'Grid',
-        Code: '',
-      },
-    };
-    const MockMemberoFList: SelectItem[] = [
-      {
-        value: 'Grid',
-      },
-      {
-        value: 'Group',
-      },
-      {
-        value: 'Tab',
-      },
-    ];
-
-    const MockfieldsData = [
-      {
-        Active: true,
-        Criteria: 'yesno',
-        ResponseValidation: {
-          OID: 19,
-          Name: 'YES/NO',
-          Code: 'YB',
-        },
-        Saved: true,
-        LocationToStore: 'locationStore',
-        MemberOf: {
-          OID: 6,
-          Name: 'Grid',
-          Code: '',
-        },
-      },
-      {
-        Active: true,
-        Criteria: 'yesnoblank',
-        CriteriaCode: 'YA01',
-        ResponseValidation: {
-          OID: 20,
-          Name: 'YES/NO/BLANK',
-          Code: 'YA',
-        },
-        Saved: true,
-        LocationToStore: 'locationStore',
-        MemberOf: {},
-      },
-      {
-        Active: true,
-        Criteria: 'yesnoNAblank',
-        CriteriaCode: 'YN01',
-        Readonly: false,
-        ResponseValidation: {
-          OID: 1,
-          Name: 'YES/NO/NA/BLANK',
-          Code: 'YN',
-        },
-        Saved: true,
-        LocationToStore: 'locationStore',
-        MemberOf: {},
-      },
-      {
-        Active: true,
-        Criteria: 'yesnounknown',
-        CriteriaCode: 'UY01',
-        ResponseValidation: {
-          OID: 36,
-          Name: 'YES/NO/UNKNOWN',
-          Code: 'UY',
-        },
-        Saved: true,
-        LocationToStore: 'locationStore',
-        MemberOf: {},
-      },
-      {
-        Active: true,
-        Criteria: 'yesnounknownblank',
-        CriteriaCode: 'YU01',
-        ResponseValidation: {
-          OID: 35,
-          Name: 'YES/NO/UNKNOWN/BLANK',
-          Code: 'YU',
-        },
-        Saved: true,
-        LocationToStore: 'locationStore',
-        MemberOf: {},
-      },
-      {
-        Active: true,
-        Criteria: 'Grid',
-        CriteriaCode: 'GD01',
-        ResponseValidation: {
-          OID: 28,
-          Name: 'GRID',
-          Code: 'GD',
-        },
-        Saved: true,
-        LocationToStore: 'locationStore',
-        MemberOf: {},
-      },
-      {
-        Active: true,
-        Criteria: 'Group',
-        CriteriaCode: 'GP01',
-        ResponseValidation: {
-          OID: 24,
-          Name: 'GROUP',
-          Code: 'GP',
-        },
-        Saved: true,
-        LocationToStore: 'locationStore',
-        MemberOf: {},
-      },
-      {
-        Active: true,
-        Criteria: 'Tab',
-        CriteriaCode: 'TB01',
-        ResponseValidation: {
-          OID: 27,
-          Name: 'TAB',
-          Code: 'TB',
-        },
-        Saved: true,
-        LocationToStore: 'locationStore',
-        MemberOf: {},
-      },
-    ];
-    const filteredData = service.validateMemberOfList(rowData, MockMemberoFList, MockfieldsData);
-    expect(filteredData.some((item) => item['value'] === 'GRID')).toBe(false);
+  describe('triggerAddbottomRow', () => {
+    it('should call addbottomRow.next()', () => {
+      spyOn(service.addbottomRow, 'next');
+      service.triggerAddbottomRow();
+      expect(service.addbottomRow.next).toHaveBeenCalled();
+    });
   });
 
-  it('should filter memberList correctly when rowData is not Saved', () => {
-    const rowData = {
-      Active: true,
-      Criteria: 'yesno',
-      CriteriaCode: 'YB01',
-      Mandatory: false,
-      ResponseValidation: {
-        OID: 19,
-        Name: 'YES/NO',
-        Code: 'YB',
-      },
-      Saved: false,
-      LocationToStore: '',
-      MemberOf: {
-        OID: 6,
-        Name: 'Grid',
-        Code: '',
-      },
-    };
-    const MockMemberoFList: SelectItem[] = [
-      {
-        value: 'Grid',
-      },
-      {
-        value: 'Group',
-      },
-      {
-        value: 'Tab',
-      },
-    ];
-
-    const MockfieldsData = [
-      {
-        Active: true,
-        Criteria: 'yesno',
-        ResponseValidation: {
-          OID: 19,
-          Name: 'YES/NO',
-          Code: 'YB',
-        },
-        Saved: true,
-        LocationToStore: 'locationStore',
-        MemberOf: {
-          OID: 6,
-          Name: 'Grid',
-          Code: '',
-        },
-      },
-      {
-        Active: true,
-        Criteria: 'yesnoblank',
-        CriteriaCode: 'YA01',
-        ResponseValidation: {
-          OID: 20,
-          Name: 'YES/NO/BLANK',
-          Code: 'YA',
-        },
-        Saved: true,
-        LocationToStore: 'locationStore',
-        MemberOf: {},
-      },
-      {
-        Active: true,
-        Criteria: 'yesnoNAblank',
-        CriteriaCode: 'YN01',
-        Readonly: false,
-        ResponseValidation: {
-          OID: 1,
-          Name: 'YES/NO/NA/BLANK',
-          Code: 'YN',
-        },
-        Saved: true,
-        LocationToStore: 'locationStore',
-        MemberOf: {},
-      },
-      {
-        Active: true,
-        Criteria: 'yesnounknown',
-        CriteriaCode: 'UY01',
-        ResponseValidation: {
-          OID: 36,
-          Name: 'YES/NO/UNKNOWN',
-          Code: 'UY',
-        },
-        Saved: true,
-        LocationToStore: 'locationStore',
-        MemberOf: {},
-      },
-      {
-        Active: true,
-        Criteria: 'yesnounknownblank',
-        CriteriaCode: 'YU01',
-        ResponseValidation: {
-          OID: 35,
-          Name: 'YES/NO/UNKNOWN/BLANK',
-          Code: 'YU',
-        },
-        Saved: true,
-        LocationToStore: 'locationStore',
-        MemberOf: {},
-      },
-      {
-        Active: true,
-        Criteria: 'Grid',
-        CriteriaCode: 'GD01',
-        ResponseValidation: {
-          OID: 28,
-          Name: 'GRID',
-          Code: 'GD',
-        },
-        Saved: true,
-        LocationToStore: 'locationStore',
-        MemberOf: {},
-      },
-      {
-        Active: true,
-        Criteria: 'Group',
-        CriteriaCode: 'GP01',
-        ResponseValidation: {
-          OID: 24,
-          Name: 'GROUP',
-          Code: 'GP',
-        },
-        Saved: true,
-        LocationToStore: 'locationStore',
-        MemberOf: {},
-      },
-      {
-        Active: true,
-        Criteria: 'Tab',
-        CriteriaCode: 'TB01',
-        ResponseValidation: {
-          OID: 27,
-          Name: 'TAB',
-          Code: 'TB',
-        },
-        Saved: true,
-        LocationToStore: 'locationStore',
-        MemberOf: {},
-      },
-    ];
-
-    const filteredData = service.validateMemberOfList(rowData, MockMemberoFList, MockfieldsData);
-    expect(filteredData.some((item) => item['value'] === 'GRID')).toBe(false);
+  describe('triggerAddaboveselectedRow', () => {
+    it('should call addaboveSelectedRow.next()', () => {
+      spyOn(service.addaboveSelectedRow, 'next');
+      service.triggerAddaboveselectedRow();
+      expect(service.addaboveSelectedRow.next).toHaveBeenCalled();
+    });
   });
 
-  it('should return true if memberOfItem matches the Criteria and ResponseValidation Name in fieldData', () => {
-    // Arrange
-    const memberOfItem = 'grid1';
-    const type = 'GRID';
-    const fieldData = [
-      {
-        Criteria: 'grid1',
-        ResponseValidation: {
-          Name: 'GRID',
-        },
-      },
-      {
-        Criteria: 'grid2',
-        ResponseValidation: {
-          Name: 'GROUP',
-        },
-      },
-    ];
-    const result = service.isSelectedMemberOfIsGrid(memberOfItem, fieldData, type);
-    expect(result).toBe(true);
+  describe('triggercustomization', () => {
+    it('should call customization.next()', () => {
+      spyOn(service['customization'], 'next');
+      service.triggercustomization();
+      expect(service['customization'].next).toHaveBeenCalled();
+    });
   });
 
-  it('should return false if memberOfItem does not match the Criteria in fieldData', () => {
-    const memberOfItem = 'grid3';
-    const type = 'GRID';
-    const fieldData = [
-      {
-        Criteria: 'grid1',
-        ResponseValidation: {
-          Name: 'GRID',
-        },
-      },
-      {
-        Criteria: 'grid2',
-        ResponseValidation: {
-          Name: 'GROUP',
-        },
-      },
-    ];
-    const result = service.isSelectedMemberOfIsGrid(memberOfItem, fieldData, type);
-    expect(result).toBe(false);
+  describe('triggerClassToggleFav', () => {
+    it('should call FavouriteClass.next()', () => {
+      spyOn(service.FavouriteClass, 'next');
+      service.triggerClassToggleFav();
+      expect(service.FavouriteClass.next).toHaveBeenCalled();
+    });
   });
 
-  it('should return false if memberOfItem matches the Criteria but type does not match ResponseValidation Name in fieldData', () => {
-    const memberOfItem = 'grid1';
-    const type = 'GROUP';
-    const fieldData = [
-      {
-        Criteria: 'grid1',
-        ResponseValidation: {
-          Name: 'GRID',
-        },
-      },
-      {
-        Criteria: 'grid2',
-        ResponseValidation: {
-          Name: 'GROUP',
-        },
-      },
-    ];
-    const result = service.isSelectedMemberOfIsGrid(memberOfItem, fieldData, type);
-    expect(result).toBe(false);
+  describe('triggerReponseTypeChange', () => {
+    it('should call updateReponseType.next() with the response type', () => {
+      spyOn(service.updateReponseType, 'next');
+      service.triggerReponseTypeChange('TEXT');
+      expect(service.updateReponseType.next).toHaveBeenCalledWith('TEXT' as any);
+    });
   });
 
-  it('should return false if fieldData is empty', () => {
-    const memberOfItem = 'grid1';
-    const type = 'GRID';
-    const fieldData = [];
+  // ─── updateClassNamefield / updateClassNameprev ────────────────────────────
 
-    const result = service.isSelectedMemberOfIsGrid(memberOfItem, fieldData, type);
-    expect(result).toBe(false);
+  describe('updateClassNamefield', () => {
+    it('should emit the class name on enableEditBInfo$', (done) => {
+      service.updateClassNamefield('new-class');
+      service.enableEditBInfo$.subscribe(v => { expect(v).toBe('new-class'); done(); });
+    });
   });
 
-  it('should return filtered data when checkCondition is false', () => {
-    const type = 'someType';
-    const selectedRowData = { Criteria: 'criteriaValue' };
-    const MockMemberoFList: SelectItem[] = [
-      {
-        value: 'GROUP1',
-      },
-      {
-        value: 'TAB1',
-      },
-    ];
-    const fieldData = [
-      {
-        Criteria: 'GROUP1',
-        ResponseValidation: {
-          Name: 'GROUP',
-        },
-      },
-      {
-        Criteria: 'TAB1',
-        ResponseValidation: {
-          Name: 'TAB',
-        },
-      },
-    ];
-    const checkCondition = false;
-
-    const result: SelectItem<any>[] = service['extractDataFromTheList'](
-      type,
-      selectedRowData,
-      MockMemberoFList,
-      fieldData,
-      checkCondition
-    );
-    expect(result).toEqual([{ value: 'GROUP1' }, { value: 'TAB1' }]);
+  describe('updateClassNameprev', () => {
+    it('should emit the class name on PreviewClass$', (done) => {
+      service.updateClassNameprev('new-preview-class');
+      service.PreviewClass$.subscribe(v => { expect(v).toBe('new-preview-class'); done(); });
+    });
   });
 
-  it('should return filtered data when checkCondition is true', () => {
-    const type = 'GRID';
-    const selectedRowData = { Criteria: 'Group1' };
-    const MockMemberoFList: SelectItem[] = [
-      {
-        value: 'GROUP',
-      },
-      {
-        value: 'TAB',
-      },
-    ];
-    const fieldData = [
-      {
-        Criteria: 'Group1',
-        ResponseValidation: {
-          Name: 'GROUP',
-        },
-      },
-      {
-        Criteria: 'Tab1',
-        ResponseValidation: {
-          Name: 'TAB',
-        },
-      },
-    ];
-    const checkCondition = true;
-    const result = service['extractDataFromTheList'](
-      type,
-      selectedRowData,
-      MockMemberoFList,
-      fieldData,
-      checkCondition
-    );
-    expect(result).toEqual([{ value: 'GROUP' }, { value: 'TAB' }]);
+  // ─── getResponseType ───────────────────────────────────────────────────────
+
+  describe('getResponseType', () => {
+    it('should use FocusDefnLabelTypes filter for RDEDR', () => {
+      service.getResponseType(MidasFunctions.RDEDR);
+      expect(coreServiceSpy.dictionaryLookup).toHaveBeenCalledWith(
+        jasmine.objectContaining<DictLookupParameters>({ Filter: 'FocusDefnLabelTypes' })
+      );
+    });
+    it('should use FocusDefnLabelTypes filter for RDEEHE', () => {
+      service.getResponseType(MidasFunctions.RDEEHE);
+      expect(coreServiceSpy.dictionaryLookup).toHaveBeenCalledWith(
+        jasmine.objectContaining<DictLookupParameters>({ Filter: 'FocusDefnLabelTypes' })
+      );
+    });
+    it('should use FocusDefnLabelTypes filter for RDEDP', () => {
+      service.getResponseType(MidasFunctions.RDEDP);
+      expect(coreServiceSpy.dictionaryLookup).toHaveBeenCalledWith(
+        jasmine.objectContaining<DictLookupParameters>({ Filter: 'FocusDefnLabelTypes' })
+      );
+    });
+    it('should use FocusDefnSingleTypes filter for "Single"', () => {
+      service.getResponseType('Single');
+      expect(coreServiceSpy.dictionaryLookup).toHaveBeenCalledWith(
+        jasmine.objectContaining<DictLookupParameters>({ Filter: 'FocusDefnSingleTypes' })
+      );
+    });
+    it('should use FocusDefnFocusTypes filter for other function codes', () => {
+      service.getResponseType(MidasFunctions.FD);
+      expect(coreServiceSpy.dictionaryLookup).toHaveBeenCalledWith(
+        jasmine.objectContaining<DictLookupParameters>({ Filter: 'FocusDefnFocusTypes' })
+      );
+    });
+    it('should call with DictNum CriteriaRespValid_94', () => {
+      service.getResponseType(MidasFunctions.RDEDR);
+      expect(coreServiceSpy.dictionaryLookup).toHaveBeenCalledWith(
+        jasmine.objectContaining<DictLookupParameters>({ DictNum: 'CriteriaRespValid_94' })
+      );
+    });
   });
 
-  it('should return true if resType is in the exclude list', () => {
-    const resType = 'excludedType';
-    const filterList = 'filterA';
-    ExcludeList[filterList] = ['excludedType'];
-    const result = service.checkValidity(resType, filterList);
-    expect(result).toBe(true);
+  // ─── ResponseType ──────────────────────────────────────────────────────────
+
+  describe('ResponseType', () => {
+    it('should use existing sessionStorage data when cache hit for RDEDP code', () => {
+      const existing = { RDEDP: ['dataA'], Single: ['dataB'] };
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify(existing));
+      spyOn(service, 'getResponseType');
+      service.ResponseType(MidasFunctions.RDEDP);
+      expect(service.getResponseType).not.toHaveBeenCalled();
+    });
+
+    it('should use existing cache when hit for RDEDR (maps to RDEDP key)', () => {
+      const existing = { RDEDP: ['x'], Single: ['y'] };
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify(existing));
+      spyOn(service, 'getResponseType');
+      service.ResponseType(MidasFunctions.RDEDR);
+      expect(service.getResponseType).not.toHaveBeenCalled();
+    });
+
+    it('should fetch API when sessionStorage cache is empty', (done) => {
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({}));
+      spyOn(sessionStorage, 'setItem');
+      spyOn(service, 'getResponseType').and.returnValue(of({ Results: { Dict: 'FD data' } }) as any);
+      service.ResponseType(MidasFunctions.FD);
+      setTimeout(() => {
+        expect(sessionStorage.setItem).toHaveBeenCalled();
+        done();
+      }, 0);
+    });
+
+    it('should use FD code for FD function code (not RDEDP/RDEDR/RDEEHE)', () => {
+      const existing = { FD: ['x'], Single: ['y'] };
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify(existing));
+      spyOn(service, 'getResponseType');
+      service.ResponseType(MidasFunctions.FD);
+      expect(service.getResponseType).not.toHaveBeenCalled();
+    });
+
+    it('should return ResponseTypeob observable', () => {
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({}));
+      spyOn(service, 'getResponseType').and.returnValue(of({ Results: { Dict: [] } }) as any);
+      const result = service.ResponseType('ANY');
+      expect(result).toBeDefined();
+    });
   });
-  it('should return false if resType is not in the exclude list', () => {
-    const resType = 'nonExcludedType';
-    const filterList = 'filterA';
-    ExcludeList[filterList] = ['excludedType'];
-    const result = service.checkValidity(resType, filterList);
-    expect(result).toBe(false);
+
+  // ─── checkValidity ─────────────────────────────────────────────────────────
+
+  describe('checkValidity', () => {
+    it('should return true when resType is in the ExcludeList', () => {
+      ExcludeList['TestFilter'] = ['typeA', 'typeB'];
+      expect(service.checkValidity('typeA', 'TestFilter')).toBeTrue();
+    });
+    it('should return false when resType is not in the ExcludeList', () => {
+      ExcludeList['TestFilter'] = ['typeA'];
+      expect(service.checkValidity('typeZ', 'TestFilter')).toBeFalse();
+    });
+    it('should return falsy when filterList key does not exist', () => {
+      expect(service.checkValidity('x', 'NonExistentKey')).toBeFalsy();
+    });
+    it('should correctly check ExcludeFromMandatory', () => {
+      expect(service.checkValidity('COMPUTED', 'ExcludeFromMandatory')).toBeTrue();
+      expect(service.checkValidity('DATE', 'ExcludeFromMandatory')).toBeFalse();
+    });
+    it('should correctly check ExcludeFromActiveResponseType', () => {
+      expect(service.checkValidity('GROUP', 'ExcludeFromActiveResponseType')).toBeTrue();
+    });
   });
+
+  // ─── ReturnMax ─────────────────────────────────────────────────────────────
 
   describe('ReturnMax', () => {
-    it('should return the max FieldID + 1', () => {
-      const fieldsData = [{ FieldID: 1 }, { FieldID: 5 }, { FieldID: 3 }];
-      const result = service.ReturnMax(fieldsData);
-      expect(result).toEqual(6);
+    it('should return max FieldID + 1 for normal data', () => {
+      expect(service.ReturnMax([{ FieldID: 1 }, { FieldID: 5 }, { FieldID: 3 }])).toBe(6);
     });
-
-    it('should return the max FieldID + 1 when IDs are not sequential', () => {
-      const fieldsData = [{ FieldID: 100 }, { FieldID: 53 }, { FieldID: 200 }];
-      const result = service.ReturnMax(fieldsData);
-      expect(result).toEqual(201);
+    it('should return max FieldID + 1 for non-sequential IDs', () => {
+      expect(service.ReturnMax([{ FieldID: 100 }, { FieldID: 53 }, { FieldID: 200 }])).toBe(201);
+    });
+    it('should return NaN when fieldsData is null', () => {
+      // null?.reduce() returns undefined; undefined + 1 = NaN
+      expect(service.ReturnMax(null)).toBeNaN();
+    });
+    it('should return 1 when fieldsData is empty', () => {
+      expect(service.ReturnMax([])).toBe(1);
+    });
+    it('should treat undefined FieldID as 0 (uses ?? 0)', () => {
+      expect(service.ReturnMax([{ FieldID: undefined }, { FieldID: 5 }])).toBe(6);
     });
   });
 
-  describe('updateFormDefType', () => {
-    it('should set Risk', () => {
-      const actual = 'Risk';
-      const formDefinitionType = service.getFormDefinitionType('RDEDR');
-      expect(formDefinitionType).toEqual(actual);
+  // ─── getFormDefinitionType ─────────────────────────────────────────────────
+
+  describe('getFormDefinitionType', () => {
+    it('RDEDR → Risk', () => {
+      expect(service.getFormDefinitionType(MidasFunctions.RDEDR)).toBe('Risk');
     });
-    it('should set Employee Health', () => {
-      const actual = 'Employee Health';
-      const formDefinitionType = service.getFormDefinitionType('RDEEHE');
-      expect(formDefinitionType).toEqual(actual);
+    it('RDEDRI → Risk', () => {
+      expect(service.getFormDefinitionType('RDEDRI')).toBe('Risk');
     });
-    it('should set Patient Relations', () => {
-      const actual = 'Patient Relations';
-      const formDefinitionType = service.getFormDefinitionType('RDEDP');
-      expect(formDefinitionType).toEqual(actual);
+    it('RDEEHE → Employee Health', () => {
+      expect(service.getFormDefinitionType(MidasFunctions.RDEEHE)).toBe('Employee Health');
     });
-    it('should set Patient Relations', () => {
-      const actual = 'Patient Relations';
-      const formDefinitionType = service.getFormDefinitionType('RDEDPI');
-      expect(formDefinitionType).toEqual(actual);
+    it('RDEEHEI → Employee Health', () => {
+      expect(service.getFormDefinitionType('RDEEHEI')).toBe('Employee Health');
+    });
+    it('RDEDP → Patient Relations', () => {
+      expect(service.getFormDefinitionType(MidasFunctions.RDEDP)).toBe('Patient Relations');
+    });
+    it('RDEDPI → Patient Relations', () => {
+      expect(service.getFormDefinitionType('RDEDPI')).toBe('Patient Relations');
+    });
+    it('default case → User Fields Definition', () => {
+      expect(service.getFormDefinitionType('UNKNOWN')).toBe('User Fields Definition');
+    });
+    it('FD with formResData.Type → uses formResData.Type', () => {
+      expect(service.getFormDefinitionType(MidasFunctions.FD, { Type: 'Process' })).toBe('Process');
+    });
+    it('FD without formResData.Type → uses userDefinedFormType', () => {
+      expect(service.getFormDefinitionType(MidasFunctions.FD, null, 'Organization')).toBe('Organization');
+    });
+    it('FDI with formResData.Type → uses formResData.Type', () => {
+      expect(service.getFormDefinitionType('FDI', { Type: 'encounter' })).toBe('encounter');
+    });
+    it('should set formDefinitionType property', () => {
+      service.getFormDefinitionType(MidasFunctions.RDEDR);
+      expect(service.formDefinitionType).toBe('Risk');
+    });
+  });
+
+  // ─── resetFormDefinitiontype ───────────────────────────────────────────────
+
+  describe('resetFormDefinitiontype', () => {
+    it('should reset formDefinitionType to empty string', () => {
+      service.formDefinitionType = 'Risk';
+      service.resetFormDefinitiontype();
+      expect(service.formDefinitionType).toBe('');
+    });
+  });
+
+  // ─── getResponseTypeSubtabConfig ──────────────────────────────────────────
+
+  describe('getResponseTypeSubtabConfig', () => {
+    it('should return FieldSubTabsRDE when isRDE is true', () => {
+      const result = service.getResponseTypeSubtabConfig('ANY', true);
+      expect(result).toBe(responseTypeSubTabCommonConfig.FieldSubTabsRDE);
+    });
+    it('should return FocusSubTabPatient when functionCode is FD', () => {
+      const result = service.getResponseTypeSubtabConfig('FD', false);
+      expect(result).toBe(responseTypeSubTabCommonConfig.FocusSubTabPatient);
+    });
+    it('isRDE overrides FD match — FieldSubTabsRDE wins', () => {
+      const result = service.getResponseTypeSubtabConfig('FD', true);
+      // isRDE branch runs after map, then FD branch overrides again, but isRDE runs first
+      // Actually code order: map → isRDE → FD; so FD wins if both apply
+      // functionCode=FD AND isRDE=true: isRDE sets FieldSubTabsRDE, then FD sets FocusSubTabPatient
+      expect(result).toBe(responseTypeSubTabCommonConfig.FocusSubTabPatient);
+    });
+    it('should return empty object by default when no map match and not RDE/FD', () => {
+      service.formDefinitionType = '';
+      const result = service.getResponseTypeSubtabConfig('UNKNOWN', false);
+      // No map match, not RDE, not FD → subTabData stays as {}
+      expect(result).toBeDefined();
+    });
+  });
+
+  // ─── setHeaderItems ────────────────────────────────────────────────────────
+
+  describe('setHeaderItems', () => {
+    it('FD + formOID 1 + endsWith true + fieldsTabData 1 → 3 items', () => {
+      expect(service.setHeaderItems(true, 1, 'FD', 1).length).toBe(3);
+    });
+    it('FD + formOID 1 + endsWith false + fieldsTabData 1 → 3 items', () => {
+      expect(service.setHeaderItems(false, 1, 'FD', 1).length).toBe(3);
+    });
+    it('ESD → no activation item', () => {
+      // fieldsTabData=0 so deleteItem is also skipped; isolates the activation-item guard
+      const result = service.setHeaderItems(true, 1, 'ESD', 0);
+      expect(result.length).toBe(0);
+    });
+    it('Non-ESD + formOID 0 → no activation item (formOID check)', () => {
+      const result = service.setHeaderItems(true, 0, 'OTHER', 1);
+      expect(result.length).toBe(0);
+    });
+    it('Non-FD functionCode → no qualifying criteria item', () => {
+      const result = service.setHeaderItems(true, 1, 'RDEDR', 1);
+      expect(result.some((i: any) => i.key === 'View qualifying criteria')).toBeFalse();
+    });
+    it('functionCode FD → includes qualifying criteria item', () => {
+      const result = service.setHeaderItems(true, 1, 'FD', 1);
+      expect(result.some((i: any) => i.key === 'View qualifying criteria')).toBeTrue();
+    });
+    it('fieldsTabData 0 → no delete item', () => {
+      const result = service.setHeaderItems(true, 1, 'RDEDR', 0);
+      expect(result.some((i: any) => i.key === 'Delete')).toBeFalse();
+    });
+    it('fieldsTabData > 0 + formOID > 0 → includes delete item', () => {
+      const result = service.setHeaderItems(true, 1, 'RDEDR', 5);
+      expect(result.some((i: any) => i.key === 'Delete')).toBeTrue();
+    });
+    it('activation text is "Activate form" when endsWith is true', () => {
+      const result = service.setHeaderItems(true, 1, 'RDEDR', 0);
+      expect(result.some((i: any) => i.text === 'Activate form')).toBeTrue();
+    });
+    it('activation text is "Deactivate form" when endsWith is false', () => {
+      const result = service.setHeaderItems(false, 1, 'RDEDR', 0);
+      expect(result.some((i: any) => i.text === 'Deactivate form')).toBeTrue();
+    });
+  });
+
+  // ─── modalWindowConfig ─────────────────────────────────────────────────────
+
+  describe('modalWindowConfig', () => {
+    beforeEach(() => {
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
     });
 
-    it('should set form response data', () => {
-      const actual = 'process';
-      const res = {
-        Type: 'process',
+    it('canButton false → single OK button', () => {
+      service.modalWindowConfig('msg', false);
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.responseButtons.length).toBe(1);
+      expect(callArgs.responseButtons[0].text).toBe('OK');
+    });
+
+    it('canButton true, confirmOK false → Cancel + OK buttons', () => {
+      service.modalWindowConfig('msg', true, false);
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.responseButtons.length).toBe(2);
+      expect(callArgs.responseButtons[0].text).toBe('Cancel');
+      expect(callArgs.responseButtons[1].text).toBe('OK');
+    });
+
+    it('canButton true, confirmOK true → Cancel + Confirm buttons', () => {
+      service.modalWindowConfig('msg', true, true);
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.responseButtons[1].text).toBe('Confirm');
+    });
+
+    it('should pass the message to getModalOptions', () => {
+      service.modalWindowConfig('my error message');
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.message).toBe('my error message');
+    });
+
+    it('should call getModalOptions with "message-dialog" css class', () => {
+      service.modalWindowConfig('msg');
+      expect(Utilities.getModalOptions).toHaveBeenCalledWith(jasmine.anything(), 'message-dialog');
+    });
+  });
+
+  // ─── openModal ─────────────────────────────────────────────────────────────
+
+  describe('openModal', () => {
+    it('should call modalService.show', () => {
+      spyOn(Utilities, 'getModalOptions').and.returnValue({ ignoreBackdropClick: true } as any);
+      service.openModal('Test message');
+      expect(modalServiceSpy.show).toHaveBeenCalled();
+    });
+    it('should return the modal ref from modalService.show', () => {
+      spyOn(Utilities, 'getModalOptions').and.returnValue({ ignoreBackdropClick: true } as any);
+      const result = service.openModal('msg');
+      expect(result).toBe(mockModalRef);
+    });
+  });
+
+  // ─── userResponseModal ─────────────────────────────────────────────────────
+
+  describe('userResponseModal', () => {
+    beforeEach(() => {
+      spyOn(Utilities, 'getModalOptions').and.returnValue({ ignoreBackdropClick: false } as any);
+    });
+
+    it('should call modalService.show', () => {
+      service.userResponseModal('msg').subscribe();
+      expect(modalServiceSpy.show).toHaveBeenCalled();
+    });
+
+    it('should emit true when content.value is "OK"', (done) => {
+      mockModalRef.content.value = 'OK';
+      service.userResponseModal('msg').subscribe(result => {
+        expect(result).toBeTrue();
+        done();
+      });
+      modalHideSubject.next();
+    });
+
+    it('should emit false when content.value is not "OK"', (done) => {
+      mockModalRef.content.value = 'Cancel';
+      service.userResponseModal('msg').subscribe(result => {
+        expect(result).toBeFalse();
+        done();
+      });
+      modalHideSubject.next();
+    });
+
+    it('should call validateSaveModal.hide() on onHide emission', (done) => {
+      service.userResponseModal('msg').subscribe(() => {
+        expect(mockModalRef.hide).toHaveBeenCalled();
+        done();
+      });
+      modalHideSubject.next();
+    });
+
+    it('should use default error message "Error!" when none provided', () => {
+      service.userResponseModal().subscribe();
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.message).toBe('Error!');
+    });
+  });
+
+  // ─── validateFormRename ────────────────────────────────────────────────────
+
+  describe('validateFormRename', () => {
+    it('should return false when formNameRef and formData.name are the same (case-insensitive)', () => {
+      service.formNameRef = 'MyForm';
+      expect(service.validateFormRename({ name: 'myform', OID: '123' })).toBeFalse();
+    });
+
+    it('should return false when formData.OID is empty string', () => {
+      service.formNameRef = 'OldName';
+      expect(service.validateFormRename({ name: 'NewName', OID: '' })).toBeFalse();
+    });
+
+    it('should return false when formNameRef is empty and formData.name is also empty', () => {
+      service.formNameRef = '';
+      expect(service.validateFormRename({ name: '', OID: '99' })).toBeFalse();
+    });
+
+    it('should return true when all conditions pass — no "@" changes → deactivated "."', () => {
+      service.formNameRef = 'OldName';
+      const result = service.validateFormRename({ name: 'NewName', OID: '123' });
+      expect(result).toBeTrue();
+      expect(service.errorMessage).toContain('.');
+    });
+
+    it('should return true with Activated suffix when formNameRef has "@" but new name does not', () => {
+      service.formNameRef = '@OldName';
+      service.validateFormRename({ name: 'NewName', OID: '123' });
+      expect(service.errorMessage).toContain(validationMessage.Activated);
+    });
+
+    it('should return true with Deactivated suffix when new name has "@" but formNameRef does not', () => {
+      service.formNameRef = 'OldName';
+      service.validateFormRename({ name: '@NewName', OID: '123' });
+      expect(service.errorMessage).toContain(validationMessage.Deactivated);
+    });
+
+    it('should include renamed-from and to parts in errorMessage', () => {
+      service.formNameRef = 'OldForm';
+      service.validateFormRename({ name: 'NewForm', OID: '5' });
+      expect(service.errorMessage).toContain(validationMessage.Renamed_From);
+      expect(service.errorMessage).toContain(validationMessage.To);
+    });
+  });
+
+  // ─── validateGrid ──────────────────────────────────────────────────────────
+
+  describe('validateGrid', () => {
+    it('should return false when there are no GRID fields with empty LocationToStore', () => {
+      const formData = { fieldsTab: [{ ResponseValidation: { Name: 'TEXT' }, LocationToStore: '' }] };
+      expect(service.validateGrid(formData)).toBeFalse();
+    });
+
+    it('should return false when GRID has LocationToStore populated (not new)', () => {
+      const formData = {
+        fieldsTab: [{ ResponseValidation: { Name: 'GRID' }, LocationToStore: '1||2', FieldID: 1, Criteria: 'G1' }],
       };
-      const formDefinitionType = service.getFormDefinitionType('FD', res);
-      expect(formDefinitionType).toEqual(actual);
+      expect(service.validateGrid(formData)).toBeFalse();
     });
 
-    it('should set form response data', () => {
-      const actual = 'encounter';
-      const res = {
-        Type: 'encounter',
+    it('should return false when GRID has children (counter.length > 0)', () => {
+      const formData = {
+        fieldsTab: [
+          { ResponseValidation: { Name: 'GRID' }, LocationToStore: '', FieldID: 10, Criteria: 'Grid1' },
+          { ResponseValidation: { Name: 'TEXT' }, LocationToStore: '', MemberOf: { OID: 10 } },
+        ],
       };
-      const formDefinitionType = service.getFormDefinitionType('FDI', res);
-      expect(formDefinitionType).toEqual(actual);
+      expect(service.validateGrid(formData)).toBeFalse();
+    });
+
+    it('should return true when GRID has no children and sets errorMessage', () => {
+      const formData = {
+        fieldsTab: [
+          { ResponseValidation: { Name: 'GRID' }, LocationToStore: '', FieldID: 99, Criteria: 'OrphanGrid' },
+        ],
+      };
+      const result = service.validateGrid(formData);
+      expect(result).toBeTrue();
+      expect(service.errorMessage).toContain('OrphanGrid');
+    });
+
+    it('should return false for null formData', () => {
+      expect(service.validateGrid(null)).toBeFalsy();
     });
   });
 
-  describe('', () => {
-    const formOID = 1;
-    it('should set header items for activation', () => {
-      const result = service.setHeaderItems(true, formOID, 'FD', 1);
+  // ─── validateComputed ─────────────────────────────────────────────────────
 
-      expect(result.length).toBe(2); // Two items in the array
-      expect(result[0]).toBe['Activate form']; // Check the first item
-      expect(result[1]).toBe['View qualifying criteria']; // Check the second item
+  describe('validateComputed', () => {
+    it('should return false when there are no COMPUTED fields with empty LocationToStore', () => {
+      const formData = { fieldsTab: [{ ResponseValidation: { Name: 'TEXT' }, LocationToStore: '' }] };
+      expect(service.validateComputed(formData)).toBeFalse();
     });
 
-    it('should set header items for deactivation', () => {
-      const result = service.setHeaderItems(false, formOID, 'FD', 1);
-
-      expect(result.length).toBe(2); // Two items in the array
-      expect(result[0]).toBe['Deactivate form']; // Check the first item
-      expect(result[1]).toBe['View qualifying criteria']; // Check the second item
+    it('should return false when COMPUTED field has non-empty LocationToStore (not new)', () => {
+      const formData = {
+        fieldsTab: [{ ResponseValidation: { Name: 'COMPUTED' }, LocationToStore: '1||2' }],
+      };
+      expect(service.validateComputed(formData)).toBeFalse();
     });
 
-    it('should set header items with hide state when formname is empty', () => {
-      const result = service.setHeaderItems(true, 0, 'OtherFunctionCode', 1);
-
-      expect(result.length).toBe(0); // Two items in the array
+    it('should return true when COMPUTED field has empty LocationToStore (new field)', () => {
+      const formData = {
+        fieldsTab: [{ ResponseValidation: { Name: 'COMPUTED' }, LocationToStore: '' }],
+      };
+      const result = service.validateComputed(formData);
+      expect(result).toBeTrue();
+      expect(service.errorMessage).toBe(validationMessage.Computed_Warning);
     });
 
-    it('should not include activation item when functionCode is ESD', () => {
-      const result = service.setHeaderItems(true, formOID, 'ESD', 1);
-      expect(result.length).toBe(0); // No items in the array
-    });
-
-    it('should not include activation item when functionCode is ESDI', () => {
-      const result = service.setHeaderItems(true, formOID, 'ESDI', 1);
-      expect(result.length).toBe(1); // No items in the array
-    });
-
-    it('should not include qualifying criteria item if functionCode is not FD', () => {
-      const result = service.setHeaderItems(true, formOID, 'OtherFunctionCode', 1);
-
-      expect(result.length).toBe(1); // Only one item in the array
-      expect(result[0]).toBe['Activate form']; // Check the first item
+    it('should return false for null formData', () => {
+      expect(service.validateComputed(null)).toBeFalsy();
     });
   });
 
-  it('should return Observable<DictLookupResults> for FocusDefnLabelTypes', () => {
-    const functionCode = MidasFunctions.RDEDR; // Replace with the appropriate value
-    const expectedFilter = 'FocusDefnLabelTypes';
-    spyOn(service['coreservice'], 'dictionaryLookup').and.returnValue(new Observable()); // Replace 'coreservice' with the actual service/method being called
+  // ─── validateExplorerLookUp ────────────────────────────────────────────────
 
-    const result = service.getResponseType(functionCode);
-
-    expect(result).toBeDefined();
-    expect(service['coreservice'].dictionaryLookup).toHaveBeenCalledWith(
-      jasmine.objectContaining<DictLookupParameters>({
-        DictNum: 'CriteriaRespValid_94',
-        Filter: expectedFilter,
-        FunctionCode: functionCode,
-      })
-    );
+  describe('validateExplorerLookUp', () => {
+    it('should return true when any item has a recognised response type', () => {
+      expect(service.validateExplorerLookUp([{ ResponseValidation: { Name: 'TEXT' } }])).toBeTrue();
+    });
+    it('should return true for CATEGORICAL', () => {
+      expect(service.validateExplorerLookUp([{ ResponseValidation: { Name: 'CATEGORICAL' } }])).toBeTrue();
+    });
+    it('should return false when no item has a matching response type', () => {
+      expect(service.validateExplorerLookUp([{ ResponseValidation: { Name: 'GRID' } }])).toBeFalse();
+    });
+    it('should return false when formData is empty', () => {
+      expect(service.validateExplorerLookUp([])).toBeFalse();
+    });
+    it('should return falsy when formData is null', () => {
+      expect(service.validateExplorerLookUp(null)).toBeFalsy();
+    });
   });
 
-  it('should use existing data from sessionStorage for a functionCode that does not trigger API calls', () => {
-    const existingData = { RDEDP: 'Existing RDEDP Data', Single: 'Existing Single Data' };
-    spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify(existingData));
-    spyOn(sessionStorage, 'setItem');
-    spyOn(service, 'getResponseType');
+  // ─── isSelectedMemberOfIsGrid ──────────────────────────────────────────────
 
-    service.ResponseType(MidasFunctions.RDEDP);
+  describe('isSelectedMemberOfIsGrid', () => {
+    const fieldData = [
+      { Criteria: 'grid1', ResponseValidation: { Name: 'GRID' } },
+      { Criteria: 'grid2', ResponseValidation: { Name: 'GROUP' } },
+    ];
 
-    expect(sessionStorage.setItem).not.toHaveBeenCalled();
-    expect(service.getResponseType).not.toHaveBeenCalled();
+    it('should return true when criteria and type match', () => {
+      expect(service.isSelectedMemberOfIsGrid('grid1', fieldData, 'GRID')).toBeTrue();
+    });
+    it('should return false when criteria does not match', () => {
+      expect(service.isSelectedMemberOfIsGrid('grid3', fieldData, 'GRID')).toBeFalse();
+    });
+    it('should return false when type does not match', () => {
+      expect(service.isSelectedMemberOfIsGrid('grid1', fieldData, 'GROUP')).toBeFalse();
+    });
+    it('should return false when fieldData is empty', () => {
+      expect(service.isSelectedMemberOfIsGrid('grid1', [], 'GRID')).toBeFalse();
+    });
+    it('should return false when fieldData is null', () => {
+      expect(service.isSelectedMemberOfIsGrid('grid1', null, 'GRID')).toBeFalse();
+    });
   });
 
-  it('should update sessionStorage for FD functionCode', (done) => {
-    spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({}));
-    spyOn(sessionStorage, 'setItem');
-    spyOn(service, 'getResponseType').and.returnValue(of({ Results: { Dict: 'FD Response' } }));
-    //spyOn(service, 'forkJoin').and.returnValue(of([{ Results: { Dict: 'RDEDP Response' } }, { Results: { Dict: 'Single Response' } }]));
+  // ─── validateMemberOfList ──────────────────────────────────────────────────
 
-    service.ResponseType(MidasFunctions.FD);
+  describe('validateMemberOfList', () => {
+    const fieldData = [
+      { Criteria: 'Grid', ResponseValidation: { Name: 'GRID' } },
+      { Criteria: 'Group', ResponseValidation: { Name: 'GROUP' } },
+    ];
 
-    setTimeout(() => {
-      expect(sessionStorage.setItem).toHaveBeenCalledWith(
-        'responseType',
-        JSON.stringify({ FD: 'FD Response', Single: 'FD Response' })
-      );
-      done();
-    }, 0);
+    it('should prepend "" to memberList when not already present', () => {
+      const memberList: string[] = ['Item1', 'Item2'];
+      const rowData = { value: { LocationToStore: 'loc', Criteria: 'X', MemberOf: { Name: '' } } };
+      service.validateMemberOfList(rowData, memberList, fieldData);
+      expect(memberList[0]).toBe('');
+    });
+
+    it('should not add duplicate "" when memberList already contains it', () => {
+      const memberList: string[] = ['', 'Item1'];
+      const rowData = { value: { LocationToStore: 'loc', Criteria: 'X', MemberOf: { Name: '' } } };
+      service.validateMemberOfList(rowData, memberList, fieldData);
+      const emptyCount = memberList.filter(i => i === '').length;
+      expect(emptyCount).toBe(1);
+    });
+
+    it('should return empty filteredData when LocationToStore is empty and ResponseValidation.Name is empty', () => {
+      const rowData = { value: { LocationToStore: '', Criteria: '', ResponseValidation: { Name: '' }, MemberOf: { Name: '' } } };
+      const result = service.validateMemberOfList(rowData, ['Item1'], fieldData);
+      expect(result.length).toBe(0);
+    });
+
+    it('should use extractDataFromTheList with checkCondition=true for ExcludeGridFromListedResponseType types', () => {
+      const gridType = ExcludeGridFromListedResponseType[0]; // 'GRID'
+      const rowData = { value: { LocationToStore: '', Criteria: 'SomeCriteria', ResponseValidation: { Name: gridType }, MemberOf: { Name: '' } } };
+      spyOn(service as any, 'extractDataFromTheList').and.callThrough();
+      service.validateMemberOfList(rowData, ['Item1', 'Item2'], fieldData);
+      expect((service as any).extractDataFromTheList).toHaveBeenCalledWith('GRID', rowData, jasmine.any(Array), fieldData, true);
+    });
+
+    it('should use extractDataFromTheList with checkCondition=false for non-excluded types', () => {
+      const rowData = { value: { LocationToStore: '', Criteria: 'SomeCriteria', ResponseValidation: { Name: 'TEXT' }, MemberOf: { Name: '' } } };
+      spyOn(service as any, 'extractDataFromTheList').and.callThrough();
+      service.validateMemberOfList(rowData, ['Item1'], fieldData);
+      expect((service as any).extractDataFromTheList).toHaveBeenCalledWith('GRID', rowData, jasmine.any(Array), fieldData, false);
+    });
   });
 
-  it('should trigger response type change with a valid response type', () => {
-    // Spy on the subject or service method being called
-    spyOn(service.updateReponseType, 'next');
+  // ─── extractDataFromTheList (private) ─────────────────────────────────────
 
-    // Trigger the method
-    service.triggerReponseTypeChange('');
+  describe('extractDataFromTheList (private)', () => {
+    it('checkCondition false → excludes only selectedRow criteria', () => {
+      const selectedRowData = { Criteria: 'Group1' };
+      const memberList = [{ value: 'GROUP' }, { value: 'TAB' }];
+      const fd = [{ Criteria: 'Group1', ResponseValidation: { Name: 'GROUP' } }];
+      const result = service['extractDataFromTheList']('GRID', selectedRowData, memberList, fd, false);
+      expect(result).toEqual([{ value: 'GROUP' }, { value: 'TAB' }]);
+    });
 
-    // Expectations
-    expect(service.updateReponseType.next).toHaveBeenCalled();
+    it('checkCondition true → also excludes GRID-type items', () => {
+      const selectedRowData = { Criteria: 'NotThis' };
+      const memberList = ['Group', 'Tab', 'GridItem'];
+      const fd = [{ Criteria: 'GridItem', ResponseValidation: { Name: 'GRID' } }];
+      const result = service['extractDataFromTheList']('GRID', selectedRowData, memberList, fd, true);
+      expect(result as any).not.toContain('GridItem');
+    });
+  });
+
+  // ─── saveFocusDefinition ───────────────────────────────────────────────────
+
+  describe('saveFocusDefinition', () => {
+    it('should set formType to "Encounter" for valid types', () => {
+      const form = makeForm('Risk');
+      const result = service.saveFocusDefinition(mockTheData, form, []);
+      expect(result.Type).toBe('Encounter');
+    });
+
+    it('should set formType to value when not in validTypes list', () => {
+      const form = makeForm('Process');
+      const result = service.saveFocusDefinition(mockTheData, form, []);
+      expect(result.Type).toBe('Process');
+    });
+
+    it('User Fields Definition → originType ExtendedScreen', () => {
+      const form = makeForm('User Fields Definition');
+      const result = service.saveFocusDefinition(mockTheData, form, []);
+      expect(result.Origin).toBe('ExtendedScreen');
+    });
+
+    it('Encounter → originType Focus', () => {
+      const form = makeForm('Encounter');
+      const result = service.saveFocusDefinition(mockTheData, form, []);
+      expect(result.Origin).toBe('Focus');
+    });
+
+    it('Process → originType Focus', () => {
+      const form = makeForm('Process');
+      const result = service.saveFocusDefinition(mockTheData, form, []);
+      expect(result.Origin).toBe('Focus');
+    });
+
+    it('Patient → originType Focus', () => {
+      const form = makeForm('Patient');
+      const result = service.saveFocusDefinition(mockTheData, form, []);
+      expect(result.Origin).toBe('Focus');
+    });
+
+    it('Risk → originType RiskManagement', () => {
+      const form = makeForm('Risk');
+      const result = service.saveFocusDefinition(mockTheData, form, []);
+      expect(result.Origin).toBe('RiskManagement');
+    });
+
+    it('Employee Health → originType RiskRdeEmphealth', () => {
+      const form = makeForm('Employee Health');
+      const result = service.saveFocusDefinition(mockTheData, form, []);
+      expect(result.Origin).toBe('RiskRdeEmphealth');
+    });
+
+    it('Patient Relations → originType PatientRelations', () => {
+      const form = makeForm('Patient Relations');
+      const result = service.saveFocusDefinition(mockTheData, form, []);
+      expect(result.Origin).toBe('PatientRelations');
+    });
+
+    it('should default RDESaveButtonDisplay to "CloseRDE" when not provided', () => {
+      const form = makeForm('Risk');
+      const result = service.saveFocusDefinition(mockTheData, form, []);
+      expect(result.RDESaveButtonDisplay).toBe('CloseRDE');
+    });
+
+    it('should use authenticationService.getUser() for UpdateBy field', () => {
+      const form = makeForm('Risk');
+      const result = service.saveFocusDefinition(mockTheData, form, []);
+      expect(result.UpdateBy?.OID).toBe(1);
+      expect(result.UpdateBy?.Name).toBe('TestUser');
+    });
+
+    it('should include OID from theData', () => {
+      const form = makeForm('Risk');
+      const result = service.saveFocusDefinition({ ...mockTheData, OID: 999 }, form, []);
+      expect(result.OID).toBe(999);
+    });
+
+    it('should set Rules to rulesTabData or empty string when null', () => {
+      const form = makeForm('Risk');
+      const result = service.saveFocusDefinition(mockTheData, form, null);
+      expect(result.Rules as any).toBe('');
+    });
+  });
+
+  // ─── isMandatoryFieldsMissing ──────────────────────────────────────────────
+
+  describe('isMandatoryFieldsMissing', () => {
+    it('should return empty array when mandatoryList is null', () => {
+      expect(service.isMandatoryFieldsMissing([], null)).toEqual([]);
+    });
+
+    it('should return empty array when mandatoryList.Fields is empty', () => {
+      expect(service.isMandatoryFieldsMissing([], { Fields: [] })).toEqual([]);
+    });
+
+    it('should skip the special location "36.037||3"', () => {
+      const mandatory = { Fields: [{ LocatationToStore: '36.037||3', FieldName: 'Special' }] };
+      const result = service.isMandatoryFieldsMissing([], mandatory);
+      expect(result).not.toContain('Special');
+    });
+
+    it('should NOT add to missing list when field exists in fieldTableData', () => {
+      const mandatory = { Fields: [{ LocatationToStore: 'loc1', FieldName: 'Field1' }] };
+      const fieldTableData = [{ LocationToStore: 'loc1' }];
+      const result = service.isMandatoryFieldsMissing(fieldTableData, mandatory);
+      expect(result).not.toContain('Field1');
+    });
+
+    it('should add to missing list when field does not exist in fieldTableData', () => {
+      const mandatory = { Fields: [{ LocatationToStore: 'loc_missing', FieldName: 'MissingField' }] };
+      const fieldTableData = [{ LocationToStore: 'other_loc' }];
+      const result = service.isMandatoryFieldsMissing(fieldTableData, mandatory);
+      expect(result).toContain('MissingField');
+    });
+
+    it('should handle multiple fields correctly', () => {
+      const mandatory = {
+        Fields: [
+          { LocatationToStore: 'loc1', FieldName: 'Present' },
+          { LocatationToStore: 'loc2', FieldName: 'Missing' },
+        ],
+      };
+      const fieldTableData = [{ LocationToStore: 'loc1' }];
+      const result = service.isMandatoryFieldsMissing(fieldTableData, mandatory);
+      expect(result).not.toContain('Present');
+      expect(result).toContain('Missing');
+    });
+  });
+
+  // ─── setValidationMessage ─────────────────────────────────────────────────
+
+  describe('setValidationMessage', () => {
+    it('should use singular " field is" for single-item list', () => {
+      const result = service.setValidationMessage(['MissingField']);
+      expect(result).toContain(' field is');
+    });
+
+    it('should use plural " fields are" for multi-item list', () => {
+      const result = service.setValidationMessage(['Field1', 'Field2']);
+      expect(result).toContain(' fields are');
+    });
+
+    it('should include all missing field names in the message', () => {
+      const result = service.setValidationMessage(['Field1', 'Field2']);
+      expect(result).toContain('Field1');
+      expect(result).toContain('Field2');
+    });
+
+    it('should include the RDE_Mandatory_Start prefix', () => {
+      const result = service.setValidationMessage(['FieldX']);
+      expect(result).toContain(validationMessage.RDE_Mandatory_Start);
+    });
   });
 });

@@ -14,6 +14,7 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 
 /** Feature component for encounter selection screen */
 @Component({
+  standalone: false,
   selector: 'lib-cm-focus-unauth-select-encounter',
   templateUrl: './focus-unauth-select-encounter.component.html',
   styleUrls: [

@@ -9,6 +9,7 @@ import { EncounterModel } from '../../classes/encounter-model';
 
 /** Other tab component declarator */
 @Component({
+  standalone: false,
   selector: 'cm-encounter-other',
   templateUrl: './other.component.html',
   styleUrls: ['./other.component.scss'],

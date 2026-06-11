@@ -1,143 +1,143 @@
-import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
-import { UntypedFormArray, UntypedFormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterTestingModule } from '@angular/router/testing';
-import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ReactiveFormsModule, UntypedFormBuilder, Validators } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
-import { ToastrModule } from 'ngx-toastr';
-import { Utilities } from 'src/cm-core/classes/utilities';
-import { CMValidators } from 'src/cm-core/classes/validators';
-import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
-import { TextComponent } from 'src/cm-core/controls/text/text.component';
-import {
-  AuthService as ApiAuthService,
-  CoreService as ApiCoreService,
-  HomeService as ApiHomeService,
-  PatientService as ApiPatientService,
-} from 'projects/cm-midas-api';
 import { RGWorkComponent } from './work.component';
 
 describe('RGWorkComponent', () => {
   let component: RGWorkComponent;
   let fixture: ComponentFixture<RGWorkComponent>;
-  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
-  const customValidators = new CMValidators();
+  const fb = new UntypedFormBuilder();
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
-      declarations: [RGWorkComponent, DictionaryComponent, TextComponent],
-      imports: [
-        ReactiveFormsModule,
-        HttpClientTestingModule,
-        RouterTestingModule,
-        FormsModule,
-        TypeaheadModule.forRoot(),
-        NgIdleKeepaliveModule.forRoot(),
-        ToastrModule.forRoot({
-          positionClass: 'toast-bottom-center',
-          preventDuplicates: true,
-          timeOut: 4000,
-          closeButton: true,
-          tapToDismiss: true,
-        }),
-        TooltipModule.forRoot(),
+  const mockModalService = {
+    show: jasmine.createSpy('show'),
+    onHide: jasmine.createSpy('onHide'),
+    onHidden: jasmine.createSpy('onHidden'),
+  };
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [ReactiveFormsModule],
+      declarations: [RGWorkComponent],
+      providers: [
+        { provide: BsModalService, useValue: mockModalService },
       ],
       schemas: [NO_ERRORS_SCHEMA],
-      providers: [
-        { provide: UntypedFormBuilder, useValue: formBuilder },
-        BsModalService,
-        ApiCoreService,
-        ApiHomeService,
-        ApiAuthService,
-        ApiPatientService,
-        Utilities,
-      ],
-      teardown: { destroyAfterEach: false },
-    }).compileComponents();
-  }));
+    })
+      .overrideComponent(RGWorkComponent, { set: { template: '' } })
+      .compileComponents();
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(RGWorkComponent);
     component = fixture.componentInstance;
+    component.theModel = {} as any;
+    component.theForm = fb.group({
+      WorkEmail: [''],
+      WorkZIP: [''],
+      WorkState: [{ OID: 1, Code: 'CA', Name: 'California' }],
+    });
+  });
 
-    component.theModel = {};
-    component.theForm = formBuilder.group({
-      /** Demographic Tab */
-      Name: ['', Validators.required],
-      UNVID: ['', Validators.required],
-      PatientIDNumbers: new UntypedFormArray([]),
-      DOB: [
-        '',
-        [Validators.required, , customValidators.noFutureDateValidator(), customValidators.dateSyntaxValidator()],
-      ],
-      Age: '',
-      Sex: ['', Validators.required],
-      DateOfDeath: [
-        '',
-        [
-          customValidators.noFutureDateValidator(),
-          customValidators.dateSyntaxValidator(),
-          customValidators.notBeforeOtherDateValidator('DOB'),
-        ],
-      ],
-      Hispanic: '',
-      MaritalStatus: '',
-      Language: '',
-      Citizenship: '',
-      Religion: '',
-      Races: new UntypedFormArray([]),
-      /** PhysiciansDirectives Tab */
-      Physicians: new UntypedFormArray([]),
-      AdvanceDirective: new UntypedFormArray([]),
-      /** Home Tab */
-      Address1: '',
-      Address2: '',
-      City: '',
-      HomeCounty: '',
-      State: '',
-      ZIP: '',
-      HomeCountry: '',
-      HomePhoneNumber: '',
-      HomeEmail: '',
-      /** Work Tab */
-      WorkAddress1: '',
-      WorkAddress2: '',
-      WorkCity: '',
-      WorkCounty: '',
-      WorkState: '',
-      WorkZIP: '',
-      WorkCountry: '',
-      WorkPhoneNumber: '',
-      WorkEmail: '',
-      Organization: '',
-      Occupation: '',
-      VocationalEffort: '',
-      /** Contacts Tab */
-      Contacts: new UntypedFormArray([]),
-      /** Insurance Tab */
-      Payer: new UntypedFormArray([]),
+  // ──────────────────────────────────────────────────
+  // INITIAL STATE
+  // ──────────────────────────────────────────────────
+  describe('INITIAL STATE', () => {
+    it('should create with correct defaults, inputs, and utility references', () => {
+      expect(component).toBeTruthy();
+      expect(component.invalidEmail).toBeFalse();
+      expect(component.invalidZip).toBeFalse();
+      expect(component.utils).toBeDefined();
+      expect(component.theForm).toBeDefined();
+      expect(component.theModel).toBeDefined();
+    });
+  });
+
+  // ──────────────────────────────────────────────────
+  // ngOnInit
+  // ──────────────────────────────────────────────────
+  describe('ngOnInit', () => {
+    it('should call checkForValidEmail and checkForValidZip', () => {
+      const emailSpy = spyOn(component, 'checkForValidEmail');
+      const zipSpy = spyOn(component, 'checkForValidZip');
+
+      component.ngOnInit();
+
+      expect(emailSpy).toHaveBeenCalled();
+      expect(zipSpy).toHaveBeenCalled();
+    });
+  });
+
+  // ──────────────────────────────────────────────────
+  // checkForValidEmail
+  // ──────────────────────────────────────────────────
+  describe('checkForValidEmail', () => {
+    it('should set invalidEmail to false when WorkEmail is valid', () => {
+      component.theForm.get('WorkEmail').setValidators(Validators.email);
+      component.theForm.get('WorkEmail').setValue('test@test.com');
+      component.theForm.get('WorkEmail').updateValueAndValidity();
+
+      component.checkForValidEmail();
+
+      expect(component.invalidEmail).toBeFalse();
     });
 
-    fixture.detectChanges();
+    it('should set invalidEmail to true when WorkEmail is invalid (email or required)', () => {
+      // email validation failure
+      component.theForm.get('WorkEmail').setValidators(Validators.email);
+      component.theForm.get('WorkEmail').setValue('not-an-email');
+      component.theForm.get('WorkEmail').updateValueAndValidity();
+      component.checkForValidEmail();
+      expect(component.invalidEmail).toBeTrue();
+
+      // required validation failure
+      component.theForm.get('WorkEmail').setValidators(Validators.required);
+      component.theForm.get('WorkEmail').setValue('');
+      component.theForm.get('WorkEmail').updateValueAndValidity();
+      component.checkForValidEmail();
+      expect(component.invalidEmail).toBeTrue();
+    });
   });
 
-  xit('should create', () => {
-    expect(component).toBeTruthy();
+  // ──────────────────────────────────────────────────
+  // checkForValidZip
+  // ──────────────────────────────────────────────────
+  describe('checkForValidZip', () => {
+    it('should set invalidZip based on WorkZIP validity', () => {
+      // valid zip
+      component.theForm.get('WorkZIP').setValue('12345');
+      component.checkForValidZip();
+      expect(component.invalidZip).toBeFalse();
+
+      // invalid zip (required but empty)
+      component.theForm.get('WorkZIP').setValidators(Validators.required);
+      component.theForm.get('WorkZIP').setValue('');
+      component.theForm.get('WorkZIP').updateValueAndValidity();
+      component.checkForValidZip();
+      expect(component.invalidZip).toBeTrue();
+    });
   });
 
-  describe(`stateChanged`, () => {
-    it(`should description`, () => {
-      // Arrange
-      const getSpy = spyOn(component.theForm, 'get').and.callThrough();
+  // ──────────────────────────────────────────────────
+  // stateChanged
+  // ──────────────────────────────────────────────────
+  describe('stateChanged', () => {
+    it('should return early without modifying value when Code equals Name', () => {
+      component.theForm.get('WorkState').setValue({ OID: 1, Code: 'CA', Name: 'CA' });
+      const setValueSpy = spyOn(component.theForm.get('WorkState'), 'setValue');
 
-      // Act
       component.stateChanged();
 
-      // Assert
-      expect(getSpy).toHaveBeenCalled();
+      expect(setValueSpy).not.toHaveBeenCalled();
+    });
+
+    it('should set WorkState Name to Code value when Code differs from Name', () => {
+      component.theForm.get('WorkState').setValue({ OID: 1, Code: 'CA', Name: 'California' });
+
+      component.stateChanged();
+
+      const updatedState = component.theForm.get('WorkState').value;
+      expect(updatedState).toEqual({ OID: 1, Code: 'CA', Name: 'CA' });
     });
   });
 });

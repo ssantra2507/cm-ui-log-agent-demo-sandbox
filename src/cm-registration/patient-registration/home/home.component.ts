@@ -6,6 +6,7 @@ import { PatReg } from 'src/cm-model/public-api';
 
 /** Component declarator for the Registration Home component */
 @Component({
+  standalone: false,
   selector: 'cm-rg-home',
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.scss'],

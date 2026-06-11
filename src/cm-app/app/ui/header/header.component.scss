@@ -1,6 +1,6 @@
 // Import Color Variables
-@import 'src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 
 .main-nav {
   min-width: 40.625rem;
@@ -165,29 +165,65 @@
 
 :host ::ng-deep .mirror-sympl-header-menu {
   .p-menubar-root-list > .p-menuitem {
-    > .p-menuitem-link {
+    > .p-menuitem-content {
+      background: transparent !important;
+      color: #ffffff !important;
+      border: none !important;
+      border-radius: 0;
+      outline: none !important;
+      box-shadow: none !important;
+    }
+    > .p-menuitem-content > .p-menuitem-link {
       padding: 0.5rem 0.25rem;
       margin: 0.5rem 0.25rem;
     }
-    > .p-menuitem-link:hover {
+    > .p-menuitem-content > .p-menuitem-link:hover {
       background-color: var(--alloy-alias-color-background-dark) !important;
     }
+  }
+  .p-menubar-root-list > .p-menuitem.p-highlight > .p-menuitem-content,
+  .p-menubar-root-list > .p-menuitem.p-focus > .p-menuitem-content,
+  .p-menubar-root-list > .p-menuitem:not(.p-highlight):not(.p-disabled).p-focus > .p-menuitem-content,
+  .p-menubar-root-list > .p-menuitem:not(.p-highlight):not(.p-disabled) > .p-menuitem-content:hover {
+    background: transparent !important;
+    color: #ffffff !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
   }
 }
 
 :host ::ng-deep .mirror-sympl-utility-menu {
   .p-menubar-root-list > .p-menuitem {
-    width: 32px;
-    > .p-menuitem-link {
+    width: 33px;
+    > .p-menuitem-content {
+      background: transparent !important;
+      color: #ffffff !important;
+      border: none !important;
+      border-radius: 0;
+      outline: none !important;
+      box-shadow: none !important;
+    }
+    > .p-menuitem-content > .p-menuitem-link {
       padding: 0.5rem 0.25rem;
     }
-    > .p-menuitem-link:hover {
+    > .p-menuitem-content > .p-menuitem-link:hover {
       background-color: var(--alloy-alias-color-background-dark) !important;
       border-radius: 0.5rem;
       padding: 0.5rem 0.25rem !important;
       height: 2rem;
       width: 2rem;
     }
+  }
+  .p-menubar-root-list > .p-menuitem.p-highlight > .p-menuitem-content,
+  .p-menubar-root-list > .p-menuitem.p-focus > .p-menuitem-content,
+  .p-menubar-root-list > .p-menuitem:not(.p-highlight):not(.p-disabled).p-focus > .p-menuitem-content,
+  .p-menubar-root-list > .p-menuitem:not(.p-highlight):not(.p-disabled) > .p-menuitem-content:hover {
+    background: transparent !important;
+    color: #ffffff !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
   }
 }
 
@@ -225,6 +261,12 @@ a.app-title:hover {
   width: 100%;
   z-index: 999;
   flex-wrap: nowrap;
+
+  // Bootstrap 5 sets a { text-decoration: underline } which overrides
+  // PrimeNG v17's layered text-decoration: none on menu links
+  ::ng-deep .p-menuitem-link {
+    text-decoration: none !important;
+  }
 }
 
 @media (max-width: 840px) {
@@ -315,7 +357,8 @@ a.app-title:hover {
   font-size: 14px;
 }
 
-::ng-deep .no-drop-down > .p-menuitem-link > .p-icon-wrapper {
+::ng-deep .no-drop-down > .p-menuitem-content > .p-menuitem-link > .p-icon-wrapper,
+::ng-deep .no-drop-down > .p-menuitem-content > .p-menuitem-link > .p-submenu-icon {
   display: none;
 }
 /** Mega Menu Styling */
@@ -339,6 +382,19 @@ a.app-title:hover {
   align-items: center;
 }
 
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-content,
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem.p-highlight > .p-menuitem-content,
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem.p-focus > .p-menuitem-content,
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem:not(.p-highlight):not(.p-disabled).p-focus > .p-menuitem-content,
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem:not(.p-highlight):not(.p-disabled) > .p-menuitem-content:hover {
+  background: transparent !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 0;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 :host ::ng-deep .p-megamenu .p-menuitem-text {
   font-family: 'Lato';
   font-style: normal;
@@ -347,13 +403,13 @@ a.app-title:hover {
 }
 
 :host ::ng-deep .p-megamenu .p-menuitem-active {
-  > .p-menuitem-link {
+  > .p-menuitem-content > .p-menuitem-link {
     border-radius: 0px;
-    border-bottom: 2px solid $activeLink !important;
+    border-bottom: none !important;
   }
 }
 
-:host ::ng-deep .p-megamenu .p-menuitem-active > .p-menuitem-link .p-icon-wrapper {
+:host ::ng-deep .p-megamenu .p-menuitem-active > .p-menuitem-content > .p-menuitem-link .p-submenu-icon {
   color: $activeLink !important;
 }
 
@@ -361,32 +417,28 @@ a.app-title:hover {
   border-bottom: 1px solid rgb(39, 68, 99);
 }
 
-:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link {
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-content > .p-menuitem-link {
   padding: 0.5rem 0.25rem;
   margin: 0.5rem 0.25rem;
 }
 
-:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link .p-menuitem-text {
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-content > .p-menuitem-link .p-menuitem-text {
   color: #ffffff;
   padding-right: 5px;
 }
 
-:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link:hover {
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-content:hover > .p-menuitem-link {
   background-color: var(--alloy-alias-color-background-dark) !important;
   > .p-menuitem-text {
     color: $activeLink !important;
   }
 }
 
-:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link .p-icon-wrapper {
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-content > .p-menuitem-link .p-submenu-icon {
   color: #ffffff;
 }
 
-:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link:hover .p-icon-wrapper {
-  color: $activeLink !important;
-}
-
-:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link:hover .p-submenu-icon::before {
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-content:hover > .p-menuitem-link .p-submenu-icon {
   color: $activeLink !important;
 }
 

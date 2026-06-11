@@ -15,10 +15,8 @@
         </div>
       </div>
       <div class="min-h-50-px flex-grow-1 over-flow-y-auto over-flow-x-hidden px-0 border-view">
-        <div
-          *ngFor="let item of get('LocationHistory'); let i = index; trackBy: trackByFn"
-          class="form-row row grid-row m-0 pe-0"
-        >
+        @for (item of get('LocationHistory'); track trackByFn(item); let i = $index) {
+        <div class="form-row row grid-row m-0 pe-0">
           <div class="col-2 py-1">
             {{ item.LocHistoryLocation.Name }}
           </div>
@@ -38,6 +36,7 @@
             {{ item.DaysInLocation }}
           </div>
         </div>
+        }
       </div>
     </div>
   </div>
@@ -54,10 +53,8 @@
         </div>
       </div>
       <div class="min-h-20-px over-flow-y-auto over-flow-x-hidden flex-grow-1 border-view">
-        <div
-          *ngFor="let item of get('TypeHistory'); let i = index; trackBy: trackByFn"
-          class="form-row row grid-row p-0"
-        >
+        @for (item of get('TypeHistory'); track trackByFn(item); let i = $index) {
+        <div class="form-row row grid-row p-0">
           <div class="col-6 py-1">
             {{ item.HistoryType }}
           </div>
@@ -68,6 +65,7 @@
             {{ item.DaysInType }}
           </div>
         </div>
+        }
       </div>
     </div>
   </div>
@@ -84,10 +82,8 @@
         </div>
       </div>
       <div class="min-h-20-px over-flow-y-auto over-flow-x-hidden flex-grow-1 border-view">
-        <div
-          *ngFor="let item of get('AccommodationHistory'); let i = index; trackBy: trackByFn"
-          class="form-row row grid-row m-0 p-0"
-        >
+        @for (item of get('AccommodationHistory'); track trackByFn(item); let i = $index) {
+        <div class="form-row row grid-row m-0 p-0">
           <div class="col-6 px-0 py-1">
             {{ item.AccommodationType.Name }}
           </div>
@@ -98,6 +94,7 @@
             {{ item.DaysInAccommodation }}
           </div>
         </div>
+        }
       </div>
     </div>
   </div>

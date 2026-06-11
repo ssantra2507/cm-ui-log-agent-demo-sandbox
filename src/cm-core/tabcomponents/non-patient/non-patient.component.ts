@@ -1,5 +1,5 @@
 import { AfterViewInit, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
-import * as moment from 'moment';
+import moment from 'moment';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { PatientRelationsEvent, RiskEvent } from 'src/cm-model/public-api';
 import { PatientService } from 'src/cm-services/public-api';
@@ -8,6 +8,7 @@ import { Utilities } from '../../classes/utilities';
 
 /** component declaration for the non-patient tab */
 @Component({
+  standalone: false,
   selector: 'cm-tab-non-patient',
   templateUrl: './non-patient.component.html',
   styleUrls: ['./non-patient.component.scss'],

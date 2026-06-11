@@ -172,37 +172,37 @@
   >
     @if (areThereReminderNotes() > 0) {
     <div>
-      <ng-template ngFor let-reminder [ngForOf]="getReminderNotes().Notes" let-i="index">
-        <div
-          class="row ms-0 me-0"
-          [class]="!editReminderNotes ? 'reminder-box-display' : 'reminder-box-edit'"
-          id="Reminder_Row_{{ i }}"
-        >
-          <div class="sidenav-item my-1 pt-1">
-            <div class="input-group w-100">
-              <label class="checkboxControl" [hidden]="!editReminderNotes">
-                <input
-                  class="form-check-input"
-                  type="checkbox"
-                  [(ngModel)]="reminder.Select"
-                  ng-true-value="true"
-                  ng-false-value="false"
-                />
-              </label>
-              <div
-                class="ms-1 check-box-item"
-                [ngClass]="!editReminderNotes ? 'sidenav-item-notes' : ''"
-                (click)="AddEditReminderNote(i)"
-              >
-                {{ reminder.Subject }}
-                <div [hidden]="!editReminderNotes" class="time-stamp">
-                  {{ reminder.CreationDate }} {{ reminder.CreationTime }}
-                </div>
+      @for (reminder of getReminderNotes().Notes; track reminder; let i = $index) {
+      <div
+        class="row ms-0 me-0"
+        [class]="!editReminderNotes ? 'reminder-box-display' : 'reminder-box-edit'"
+        id="Reminder_Row_{{ i }}"
+      >
+        <div class="sidenav-item my-1 pt-1">
+          <div class="input-group w-100">
+            <label class="checkboxControl" [hidden]="!editReminderNotes">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                [(ngModel)]="reminder.Select"
+                ng-true-value="true"
+                ng-false-value="false"
+              />
+            </label>
+            <div
+              class="ms-1 check-box-item"
+              [ngClass]="!editReminderNotes ? 'sidenav-item-notes' : ''"
+              (click)="AddEditReminderNote(i)"
+            >
+              {{ reminder.Subject }}
+              <div [hidden]="!editReminderNotes" class="time-stamp">
+                {{ reminder.CreationDate }} {{ reminder.CreationTime }}
               </div>
             </div>
           </div>
         </div>
-      </ng-template>
+      </div>
+      }
     </div>
     } @else {
     <p align="center">&nbsp;<br /><i>No Reminder Notes</i></p>
@@ -230,13 +230,15 @@
           ></sympl-icon-button>
         </div>
 
-        <div *ngFor="let BoardMessage of this.homePageUpdate?.MessageBoardMessages?.Messages">
+        @for (BoardMessage of this.homePageUpdate?.MessageBoardMessages?.Messages; track BoardMessage) {
+        <div>
           <div class="card-text">
             <div class="msg-subject">{{ BoardMessage?.Subject }}</div>
             <div class="time-stamp">{{ BoardMessage?.ClientStartDate }} {{ BoardMessage?.ClientStartTime }}</div>
             <div class="msg-content mt-3 mb-3">{{ BoardMessage?.Message }}</div>
           </div>
         </div>
+        }
       </div>
     </div>
   </div>

@@ -14,6 +14,7 @@ import { FocusRestrictionInnerModalComponent } from '../forms-tab/focus-restrict
 import { ADD_TITLE, DICTIONARY_NAME, EDIT_TITLE } from './focus-restriction.modal.const';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-focus-restriction-modal',
   templateUrl: './focus-restriction-modal.component.html',
   styleUrls: ['./focus-restriction-modal.component.scss'],

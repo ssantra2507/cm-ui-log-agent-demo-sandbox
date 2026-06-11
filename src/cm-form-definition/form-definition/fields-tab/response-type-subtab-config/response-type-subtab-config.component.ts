@@ -27,6 +27,7 @@ export interface TabConfig {
   active: boolean;
 }
 @Component({
+  standalone: false,
   selector: 'cm-app-response-type-subtab-config',
   templateUrl: './response-type-subtab-config.component.html',
   styleUrls: ['./response-type-subtab-config.component.scss'],

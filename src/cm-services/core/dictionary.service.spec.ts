@@ -1,106 +1,593 @@
+import { EventEmitter } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ModalModule } from 'ngx-bootstrap/modal';
-import { DictionaryService } from 'src/cm-services/public-api';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { HttpClient } from '@angular/common/http';
-import { RouterTestingModule } from '@angular/router/testing';
-import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { ToastrModule } from 'ngx-toastr';
-import { CoreService as ApiCoreService, AuthService as ApiAuthService, Dictionary } from 'projects/cm-midas-api';
+import {
+  CoreService as ApiCoreService,
+  Dictionary,
+  MidasFunctions,
+} from 'projects/cm-midas-api';
 import { of } from 'rxjs';
+import { FavoritesService } from 'src/cm-services/public-api';
+import { AuthenticationService } from './authentication.service';
+import { DictionaryService } from './dictionary.service';
 
 describe('DictionaryService', () => {
   let service: DictionaryService;
-  let http: HttpClient;
-  let apiCoreService: ApiCoreService;
-
-  beforeEach(() =>
-    TestBed.configureTestingModule({
-      imports: [
-        HttpClientTestingModule,
-        ModalModule.forRoot(),
-        RouterTestingModule,
-        NgIdleKeepaliveModule.forRoot(),
-        ToastrModule.forRoot({
-          positionClass: 'toast-bottom-center',
-          preventDuplicates: true,
-          timeOut: 4000,
-          closeButton: true,
-          tapToDismiss: true,
-        }),
-      ],
-      providers: [ApiCoreService, ApiAuthService],
-    })
-  );
+  let apiCoreMock: jasmine.SpyObj<ApiCoreService>;
+  let authServiceMock: {
+    logoutEvent: EventEmitter<void>;
+    Config: { DictLookupMaxToReturn: number; DictLookupDefaultPageSize: number };
+    isFunctionSupported: jasmine.Spy;
+    hasFunctionOrWorklistFunctionSecurity: jasmine.Spy;
+  };
+  let favoriteServiceMock: { isFocusFunction: jasmine.Spy; getFocusText: jasmine.Spy };
 
   beforeEach(() => {
+    apiCoreMock = jasmine.createSpyObj('CoreService', [
+      'dictionaryLookup',
+      'dictionariesLookup',
+      'nextDictionaryPage',
+      'previousDictionaryPage',
+      'getDictionaryPage',
+      'nextDictionaryCode',
+      'cancelDictionaryCode',
+      'saveDictionaryEntry',
+      'hasAddOrEditPermission',
+      'isDictionaryVersionOK',
+    ]);
+
+    authServiceMock = {
+      logoutEvent: new EventEmitter<void>(),
+      Config: { DictLookupMaxToReturn: 100, DictLookupDefaultPageSize: 25 },
+      isFunctionSupported: jasmine.createSpy('isFunctionSupported').and.returnValue(true),
+      hasFunctionOrWorklistFunctionSecurity: jasmine
+        .createSpy('hasFunctionOrWorklistFunctionSecurity')
+        .and.returnValue(false),
+    };
+
+    favoriteServiceMock = {
+      isFocusFunction: jasmine.createSpy('isFocusFunction').and.returnValue(false),
+      getFocusText: jasmine.createSpy('getFocusText').and.callFake((text: string) => text),
+    };
+
+    TestBed.configureTestingModule({
+      providers: [
+        DictionaryService,
+        { provide: ApiCoreService, useValue: apiCoreMock },
+        { provide: AuthenticationService, useValue: authServiceMock },
+        { provide: FavoritesService, useValue: favoriteServiceMock },
+      ],
+    });
+
     service = TestBed.inject(DictionaryService);
-    http = TestBed.inject(HttpClient);
-    apiCoreService = TestBed.inject(ApiCoreService);
+
+    // Static cache persists across tests — clear it
+    (DictionaryService as any).dictionaryCache.clear();
   });
 
-  it('should be created', () => {
-    const service: DictionaryService = TestBed.inject(DictionaryService);
-    expect(service).toBeTruthy();
+  // ─── INITIAL STATE ──────────────────────────────────────────────────────────
+
+  describe('INITIAL STATE', () => {
+    it('should be created', () => {
+      expect(service).toBeTruthy();
+    });
+
+    it('should initialise careManagementFunctions', () => {
+      expect(service['careManagementFunctions']).toBeDefined();
+    });
   });
 
-  describe(`getBatch`, () => {
-    it(`should get next`, () => {
-      // Arrange
-      const nextDictionaryPageSpy = spyOn(apiCoreService, 'nextDictionaryPage').and.callThrough();
+  // ─── Constructor – logoutEvent clears dictionaryCache ───────────────────────
 
-      // Act
-      service.getBatch('next', 1, 1);
+  describe('Constructor – logoutEvent subscription', () => {
+    it('should clear dictionaryCache when logoutEvent fires', () => {
+      (DictionaryService as any).dictionaryCache.set('MIDRSK' as Dictionary, { DictNum: 'MIDRSK' });
+      expect((DictionaryService as any).dictionaryCache.size).toBe(1);
 
-      // Assert
-      expect(nextDictionaryPageSpy).toHaveBeenCalled();
+      authServiceMock.logoutEvent.emit();
+
+      expect((DictionaryService as any).dictionaryCache.size).toBe(0);
+    });
+  });
+
+  // ─── getDictionary ───────────────────────────────────────────────────────────
+
+  describe('getDictionary', () => {
+    beforeEach(() => {
+      apiCoreMock.dictionaryLookup.and.returnValue(of(null) as any);
+      spyOn(sessionStorage, 'getItem').and.returnValue(null);
     });
 
-    it(`should get previous`, () => {
-      // Arrange
-      const previousDictionaryPageSpy = spyOn(apiCoreService, 'previousDictionaryPage').and.callThrough();
-
-      // Act
-      service.getBatch('previous', 1, 1);
-
-      // Assert
-      expect(previousDictionaryPageSpy).toHaveBeenCalled();
+    it('should call apiCoreService.dictionaryLookup', () => {
+      service.getDictionary(Dictionary.FocusRestriction105);
+      expect(apiCoreMock.dictionaryLookup).toHaveBeenCalled();
     });
 
-    it(`should get page`, () => {
-      // Arrange
-      const getDictionaryPageSpy = spyOn(apiCoreService, 'getDictionaryPage').and.callThrough();
-
-      // Act
-      service.getBatch('page', 1, 1);
-
-      // Assert
-      expect(getDictionaryPageSpy).toHaveBeenCalled();
+    it('should include DictNum in request body', () => {
+      service.getDictionary(Dictionary.FocusRestriction105);
+      const [body] = apiCoreMock.dictionaryLookup.calls.mostRecent().args;
+      expect((body as any).DictNum).toBe(Dictionary.FocusRestriction105);
     });
 
-    it('should get autoAssigned code', () => {
-      const autoAssignCodeSpy = spyOn(apiCoreService, "nextDictionaryCode").and.callThrough();
+    it('should set FacilityOID when rdeFormParams is present in sessionStorage', () => {
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({ FacilityOID: 99 }));
+      service.getDictionary(Dictionary.FocusRestriction105, {});
+      const [body] = apiCoreMock.dictionaryLookup.calls.mostRecent().args;
+      expect((body as any).FacilityOID).toBe(99);
+    });
 
+    it('should NOT set FacilityOID when rdeFormParams is null', () => {
+      service.getDictionary(Dictionary.FocusRestriction105, {});
+      const [body] = apiCoreMock.dictionaryLookup.calls.mostRecent().args;
+      expect((body as any).FacilityOID).toBeUndefined();
+    });
+
+    it('should use addlParameters.SearchColumn when truthy', () => {
+      service.getDictionary(Dictionary.FocusRestriction105, { SearchColumn: 2 } as any);
+      const [body] = apiCoreMock.dictionaryLookup.calls.mostRecent().args;
+      expect((body as any).SearchColumn).toBe(2);
+    });
+
+    it('should default SearchColumn to empty string when falsy', () => {
+      service.getDictionary(Dictionary.FocusRestriction105, {});
+      const [body] = apiCoreMock.dictionaryLookup.calls.mostRecent().args;
+      expect((body as any).SearchColumn).toBe('');
+    });
+
+    it('should use addlParameters.EncounterOID when set', () => {
+      service.getDictionary(Dictionary.FocusRestriction105, { EncounterOID: 77 });
+      const [body] = apiCoreMock.dictionaryLookup.calls.mostRecent().args;
+      expect((body as any).EncounterOID).toBe(77);
+    });
+
+    it('should pass null EncounterOID through when explicitly set to null', () => {
+      // The ?? 0 default is overwritten by the addlParameters spread; null is passed as-is
+      service.getDictionary(Dictionary.FocusRestriction105, { EncounterOID: null });
+      const [body] = apiCoreMock.dictionaryLookup.calls.mostRecent().args;
+      expect((body as any).EncounterOID).toBeNull();
+    });
+
+    it('should use DictLookupMaxToReturn from Config', () => {
+      service.getDictionary(Dictionary.FocusRestriction105);
+      const [body] = apiCoreMock.dictionaryLookup.calls.mostRecent().args;
+      expect((body as any).MaxToReturn).toBe(100);
+    });
+
+    it('should add DictLookupDefaultPageSize when paging=true and no PageSize provided', () => {
+      service.getDictionary(Dictionary.FocusRestriction105, {}, true);
+      const [body] = apiCoreMock.dictionaryLookup.calls.mostRecent().args;
+      expect((body as any).PageSize).toBe(25);
+    });
+
+    it('should use provided PageSize over default when paging=true', () => {
+      service.getDictionary(Dictionary.FocusRestriction105, { PageSize: 50 }, true);
+      const [body] = apiCoreMock.dictionaryLookup.calls.mostRecent().args;
+      expect((body as any).PageSize).toBe(50);
+    });
+
+    it('should use addlParameters.PageSize when FromFocusList=true', () => {
+      service.getDictionary(Dictionary.FocusRestriction105, { FromFocusList: true, PageSize: 10 } as any, true);
+      const [body] = apiCoreMock.dictionaryLookup.calls.mostRecent().args;
+      expect((body as any).PageSize).toBe(10);
+    });
+
+    it('should NOT add PageSize when paging=false', () => {
+      service.getDictionary(Dictionary.FocusRestriction105, {}, false);
+      const [body] = apiCoreMock.dictionaryLookup.calls.mostRecent().args;
+      expect((body as any).PageSize).toBeUndefined();
+    });
+  });
+
+  // ─── getDictionaries ─────────────────────────────────────────────────────────
+
+  describe('getDictionaries', () => {
+    const DICT_A = Dictionary.FocusRestriction105;
+    const DICT_B = 'MIDUR' as Dictionary;
+
+    it('should call dictionariesLookup when no dictionaries are cached', (done) => {
+      const apiResult = [{ DictNum: DICT_A, Terms: [] }] as any;
+      apiCoreMock.dictionariesLookup.and.returnValue(of(apiResult));
+
+      service.getDictionaries([DICT_A]).subscribe((result) => {
+        expect(apiCoreMock.dictionariesLookup).toHaveBeenCalledWith([DICT_A]);
+        expect(result.length).toBe(1);
+        done();
+      });
+    });
+
+    it('should NOT call dictionariesLookup with cached dictionaries when all are cached', (done) => {
+      // iif evaluates its arguments eagerly, so dictionariesLookup is always called at the
+      // argument-evaluation site — but it is called with an empty array (nothing to fetch)
+      // and the cached item is returned from the pipe instead.
+      const cached = { DictNum: DICT_A, Terms: [] } as any;
+      (DictionaryService as any).dictionaryCache.set(DICT_A, cached);
+      apiCoreMock.dictionariesLookup.and.returnValue(of([]) as any);
+
+      service.getDictionaries([DICT_A]).subscribe((result) => {
+        expect(apiCoreMock.dictionariesLookup).toHaveBeenCalledWith([]);
+        expect(result).toContain(cached);
+        done();
+      });
+    });
+
+    it('should cache new dictionaries returned from API', (done) => {
+      const apiResult = [{ DictNum: DICT_A, Terms: [] }] as any;
+      apiCoreMock.dictionariesLookup.and.returnValue(of(apiResult));
+
+      service.getDictionaries([DICT_A]).subscribe(() => {
+        expect((DictionaryService as any).dictionaryCache.has(DICT_A)).toBeTrue();
+        done();
+      });
+    });
+
+    it('should merge cached and freshly fetched results when some are cached', (done) => {
+      const cachedResult = { DictNum: DICT_A, Terms: [] } as any;
+      const apiResult = [{ DictNum: DICT_B, Terms: [] }] as any;
+      (DictionaryService as any).dictionaryCache.set(DICT_A, cachedResult);
+      apiCoreMock.dictionariesLookup.and.returnValue(of(apiResult));
+
+      service.getDictionaries([DICT_A, DICT_B]).subscribe((result) => {
+        expect(result.length).toBe(2);
+        expect(result).toContain(cachedResult);
+        done();
+      });
+    });
+
+    it('should return empty array when all are cached and result from iif(false) is []', (done) => {
+      const cached = { DictNum: DICT_A } as any;
+      (DictionaryService as any).dictionaryCache.set(DICT_A, cached);
+
+      service.getDictionaries([DICT_A]).subscribe((result) => {
+        // of([]) path → after map: push cached → result = [cached]
+        expect(result).toContain(cached);
+        done();
+      });
+    });
+  });
+
+  // ─── getBatch ────────────────────────────────────────────────────────────────
+
+  describe('getBatch', () => {
+    it('should call nextDictionaryPage for "next"', () => {
+      apiCoreMock.nextDictionaryPage.and.returnValue(of(null) as any);
+      service.getBatch('next', 5, 1);
+      expect(apiCoreMock.nextDictionaryPage).toHaveBeenCalledWith(5);
+    });
+
+    it('should call previousDictionaryPage for "previous"', () => {
+      apiCoreMock.previousDictionaryPage.and.returnValue(of(null) as any);
+      service.getBatch('previous', 5, 1);
+      expect(apiCoreMock.previousDictionaryPage).toHaveBeenCalledWith(5);
+    });
+
+    it('should call getDictionaryPage for "page" with workID and batchNumber', () => {
+      apiCoreMock.getDictionaryPage.and.returnValue(of(null) as any);
+      service.getBatch('page', 5, 3);
+      expect(apiCoreMock.getDictionaryPage).toHaveBeenCalledWith(5, 3);
+    });
+  });
+
+  // ─── getAutoAssignCode ───────────────────────────────────────────────────────
+
+  describe('getAutoAssignCode', () => {
+    it('should delegate to apiCoreService.nextDictionaryCode with provided fileManNo', () => {
+      apiCoreMock.nextDictionaryCode.and.returnValue(of('CODE') as any);
+      service.getAutoAssignCode(Dictionary.FocusRestriction105, 2);
+      expect(apiCoreMock.nextDictionaryCode).toHaveBeenCalledWith(Dictionary.FocusRestriction105, 2);
+    });
+
+    it('should default fileManNo to 0', () => {
+      apiCoreMock.nextDictionaryCode.and.returnValue(of('CODE') as any);
       service.getAutoAssignCode(Dictionary.FocusRestriction105);
+      expect(apiCoreMock.nextDictionaryCode).toHaveBeenCalledWith(Dictionary.FocusRestriction105, 0);
+    });
+  });
 
-      expect(autoAssignCodeSpy).toHaveBeenCalled();
-    })
+  // ─── cancelAutoAssignCode ────────────────────────────────────────────────────
 
-    it('should cancel autoAssigned code', () => {
-      const cancelAutoAssignCodeSpy = spyOn(apiCoreService, "cancelDictionaryCode").and.callThrough();
+  describe('cancelAutoAssignCode', () => {
+    it('should delegate to apiCoreService.cancelDictionaryCode with provided fileManNo', () => {
+      apiCoreMock.cancelDictionaryCode.and.returnValue(of(null) as any);
+      service.cancelAutoAssignCode(Dictionary.FocusRestriction105, '40', 1);
+      expect(apiCoreMock.cancelDictionaryCode).toHaveBeenCalledWith(Dictionary.FocusRestriction105, '40', 1);
+    });
 
-      service.cancelAutoAssignCode(Dictionary.FocusRestriction105, "40");
+    it('should default fileManNo to 0', () => {
+      apiCoreMock.cancelDictionaryCode.and.returnValue(of(null) as any);
+      service.cancelAutoAssignCode(Dictionary.FocusRestriction105, '40');
+      expect(apiCoreMock.cancelDictionaryCode).toHaveBeenCalledWith(Dictionary.FocusRestriction105, '40', 0);
+    });
+  });
 
-      expect(cancelAutoAssignCodeSpy).toHaveBeenCalled();
-    })
+  // ─── saveDictionaryEntry ─────────────────────────────────────────────────────
 
-    it('should get if user has permission', () => {
-      const permissionSpy = spyOn(apiCoreService, "hasAddOrEditPermission").and.callThrough();
+  describe('saveDictionaryEntry', () => {
+    it('should delegate to apiCoreService.saveDictionaryEntry with provided fileManNo', () => {
+      apiCoreMock.saveDictionaryEntry.and.returnValue(of(1) as any);
+      const entry = { DictNum: Dictionary.FocusRestriction105 } as any;
+      service.saveDictionaryEntry(entry, 2);
+      expect(apiCoreMock.saveDictionaryEntry).toHaveBeenCalledWith(entry, 2);
+    });
 
+    it('should default fileManNo to 0', () => {
+      apiCoreMock.saveDictionaryEntry.and.returnValue(of(1) as any);
+      const entry = { DictNum: Dictionary.FocusRestriction105 } as any;
+      service.saveDictionaryEntry(entry);
+      expect(apiCoreMock.saveDictionaryEntry).toHaveBeenCalledWith(entry, 0);
+    });
+  });
+
+  // ─── getDictionaryLookup ─────────────────────────────────────────────────────
+
+  describe('getDictionaryLookup', () => {
+    it('should build correct body and call apiCoreService.dictionaryLookup', () => {
+      apiCoreMock.dictionaryLookup.and.returnValue(of(null) as any);
+      service.getDictionaryLookup({ Dictionary: 'MIDRSK', DictLookupID: 1, DictSortID: 2 });
+      const [body] = apiCoreMock.dictionaryLookup.calls.mostRecent().args;
+      expect((body as any).DictNum).toBe('MIDRSK');
+      expect((body as any).LookupID).toBe(1);
+      expect((body as any).SortID).toBe(2);
+      expect((body as any).MaxToReturn).toBe(1000);
+    });
+  });
+
+  // ─── isDictionaryVersionOK ───────────────────────────────────────────────────
+
+  describe('isDictionaryVersionOK', () => {
+    it('should use default dictionary 20 when not provided', () => {
+      apiCoreMock.isDictionaryVersionOK.and.returnValue(of(true) as any);
+      service.isDictionaryVersionOK(100, '01/01/2024');
+      expect(apiCoreMock.isDictionaryVersionOK).toHaveBeenCalledWith(20, 100, '01/01/2024');
+    });
+
+    it('should pass provided dictionary value', () => {
+      apiCoreMock.isDictionaryVersionOK.and.returnValue(of(true) as any);
+      service.isDictionaryVersionOK(100, '01/01/2024', 5);
+      expect(apiCoreMock.isDictionaryVersionOK).toHaveBeenCalledWith(5, 100, '01/01/2024');
+    });
+  });
+
+  // ─── hasAddOrEditPermission ──────────────────────────────────────────────────
+
+  describe('hasAddOrEditPermission', () => {
+    it('should delegate to apiCoreService.hasAddOrEditPermission', () => {
+      apiCoreMock.hasAddOrEditPermission.and.returnValue(of(true) as any);
       service.hasAddOrEditPermission(Dictionary.FocusRestriction105);
+      expect(apiCoreMock.hasAddOrEditPermission).toHaveBeenCalledWith(Dictionary.FocusRestriction105);
+    });
+  });
 
-      expect(permissionSpy).toHaveBeenCalled();
-    })
+  // ─── selectedValuePass / getSelectedValue ────────────────────────────────────
 
+  describe('selectedValuePass / getSelectedValue', () => {
+    it('should emit value to getSelectedValue observable', (done) => {
+      const mockValue = { Code: 'TEST', Name: 'Test Item' } as any;
+      service.getSelectedValue().subscribe((val) => {
+        expect(val).toBe(mockValue);
+        done();
+      });
+      service.selectedValuePass(mockValue);
+    });
+
+    it('getSelectedValue should return a truthy observable', () => {
+      expect(service.getSelectedValue()).toBeTruthy();
+    });
+  });
+
+  // ─── focusOutObsMethod / getfocusOutObs ─────────────────────────────────────
+
+  describe('focusOutObsMethod / getfocusOutObs', () => {
+    it('should emit value to getfocusOutObs observable', (done) => {
+      const mockValue = 'blur-event';
+      service.getfocusOutObs().subscribe((val) => {
+        expect(val).toBe(mockValue);
+        done();
+      });
+      service.focusOutObsMethod(mockValue);
+    });
+
+    it('getfocusOutObs should return a truthy observable', () => {
+      expect(service.getfocusOutObs()).toBeTruthy();
+    });
+  });
+
+  // ─── updateFavoriteList ──────────────────────────────────────────────────────
+
+  describe('updateFavoriteList', () => {
+    beforeEach(() => {
+      authServiceMock.isFunctionSupported.and.returnValue(true);
+      favoriteServiceMock.isFocusFunction.and.returnValue(false);
+      authServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+    });
+
+    // ── Null / unsupported guard ───────────────────────────────────────────────
+
+    it('should return undefined when data is null', () => {
+      expect(service.updateFavoriteList(null, 'Code', 'Name')).toBeUndefined();
+    });
+
+    it('should filter out items where isFunctionSupported returns false', () => {
+      authServiceMock.isFunctionSupported.and.returnValue(false);
+      const data = [{ FunctionCode: 'BOGUS', ButtonText: 'Unsupported' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(0);
+    });
+
+    it('should return empty array when data is empty', () => {
+      const result = service.updateFavoriteList([], 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(0);
+    });
+
+    // ── code='Code' + isFocusFunction early exit ──────────────────────────────
+
+    it('should keep focus item immediately when code=Code and isFocusFunction=true (no rename)', () => {
+      favoriteServiceMock.isFocusFunction.and.returnValue(true);
+      const data = [{ Code: 'FEE', Name: 'Focus Entry' }];
+      const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
+      expect(result.length).toBe(1);
+      expect(favoriteServiceMock.getFocusText).not.toHaveBeenCalled();
+    });
+
+    // ── Edit function (isEdit found) – kept + label rename ─────────────────────
+
+    it('should keep edit function and strip " Entry" from label', () => {
+      const data = [{ FunctionCode: MidasFunctions.URE, ButtonText: 'Concurrent Review Entry' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].ButtonText).not.toContain(' Entry');
+      expect(result[0].ButtonText).toContain('Concurrent Review');
+    });
+
+    it('should rename "Quality Management" to "Quality Event"', () => {
+      const data = [{ FunctionCode: MidasFunctions.QAE, ButtonText: 'Quality Management Entry' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result[0].ButtonText).toBe('Quality Event');
+    });
+
+    it('should skip label rename for RDE function codes', () => {
+      const originalLabel = 'RDE Definition Risk';
+      const data = [{ FunctionCode: 'RDEDR', ButtonText: originalLabel }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result[0].ButtonText).toBe(originalLabel);
+    });
+
+    it('should call getFocusText for focus edit function (non-Code path)', () => {
+      favoriteServiceMock.isFocusFunction.and.callFake((code: string) => code === MidasFunctions.ANGFE);
+      const data = [{ FunctionCode: MidasFunctions.ANGFE, ButtonText: 'Focus Study Entry' }];
+      service.updateFavoriteList(data, 'FunctionCode', 'ButtonText');
+      expect(favoriteServiceMock.getFocusText).toHaveBeenCalled();
+    });
+
+    // ── Neither isEdit nor isView – return true fallthrough ───────────────────
+
+    it('should keep functions that are neither in editFunctions nor viewFunctions', () => {
+      // STW (worklist) is in functionList but not in CMFunctionsTree edit/view arrays
+      const data = [{ FunctionCode: MidasFunctions.STW, ButtonText: 'Worklist' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+    });
+
+    // ── code='FunctionCode', non-focus view: edit found in data → filter ──────
+
+    it('should filter out view function when corresponding edit exists in data (FunctionCode)', () => {
+      const data = [
+        { FunctionCode: MidasFunctions.URE, ButtonText: 'Concurrent Review' },
+        { FunctionCode: MidasFunctions.URI, ButtonText: 'Concurrent Review Inquiry' },
+      ];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.some((i: any) => i.FunctionCode === MidasFunctions.URI)).toBeFalse();
+      expect(result.some((i: any) => i.FunctionCode === MidasFunctions.URE)).toBeTrue();
+    });
+
+    // ── code='FunctionCode', non-focus view: edit NOT in data + has security → upgrade ──
+
+    it('should upgrade view item code to editFunc when user has edit security (FunctionCode)', () => {
+      authServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      const data = [{ FunctionCode: MidasFunctions.URI, ButtonText: 'Concurrent Review Inquiry' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].FunctionCode).toBe(MidasFunctions.URE);
+    });
+
+    // ── code='FunctionCode', non-focus view: edit NOT in data + no security → keep as-is ──
+
+    it('should keep view item without upgrade when user lacks edit security (FunctionCode)', () => {
+      authServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      const data = [{ FunctionCode: MidasFunctions.URI, ButtonText: 'Concurrent Review Inquiry' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].FunctionCode).toBe(MidasFunctions.URI);
+    });
+
+    // ── code='FunctionCode', non-focus view: view-only (no editFunc) → keep ───
+
+    it('should keep view-only function with no edit counterpart (NAV)', () => {
+      // NAV is IDView-only in CMFunctionsTree — getEditFromView returns ''
+      const data = [{ FunctionCode: MidasFunctions.NAV, ButtonText: 'Patient Explorer' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].FunctionCode).toBe(MidasFunctions.NAV);
+    });
+
+    // ── code='Code', view item: edit Code found in data → filter ─────────────
+
+    it('should filter out view Code item when corresponding edit Code exists in data', () => {
+      const data = [
+        { Code: MidasFunctions.URE, Name: 'Concurrent Review' },
+        { Code: MidasFunctions.URI, Name: 'Concurrent Review Inquiry' },
+      ];
+      const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
+      expect(result.some((i: any) => i.Code === MidasFunctions.URI)).toBeFalse();
+    });
+
+    // ── code='Code', view item: edit Code NOT in data → keep ─────────────────
+
+    it('should keep view Code item when no corresponding edit Code exists in data', () => {
+      const data = [{ Code: MidasFunctions.URI, Name: 'Concurrent Review Inquiry' }];
+      const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
+      expect(result.length).toBe(1);
+    });
+
+    // ── code=unknown, isView found: falls through to return true ──────────────
+
+    it('should keep view item when code is neither FunctionCode nor Code (fallthrough)', () => {
+      // URI is in viewFunctions; using unknown code property falls through to return true
+      const data = [{ OtherCode: MidasFunctions.URI, Name: 'Inquiry' }];
+      const result = service.updateFavoriteList(data, 'OtherCode', 'Name') as any[];
+      expect(result.length).toBe(1);
+    });
+
+    // ── Focus FunctionCode branches ───────────────────────────────────────────
+
+    it('should filter Focus view item (FCI) when FEE with same Focus.Name exists in data', () => {
+      favoriteServiceMock.isFocusFunction.and.callFake(
+        (code: string) => code === MidasFunctions.FCI || code === MidasFunctions.FEE
+      );
+      const data = [
+        { FunctionCode: MidasFunctions.FEE, ButtonText: 'Focus Entry', Focus: { Name: 'Form A' } },
+        { FunctionCode: MidasFunctions.FCI, ButtonText: 'Focus Inquiry', Focus: { Name: 'Form A' } },
+      ];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.some((i: any) => i.FunctionCode === MidasFunctions.FCI)).toBeFalse();
+    });
+
+    it('should keep Focus view item (FCI) when no same-name FEE/FPE/FPRE exists in data', () => {
+      favoriteServiceMock.isFocusFunction.and.callFake(
+        (code: string) => code === MidasFunctions.FCI
+      );
+      const data = [
+        { FunctionCode: MidasFunctions.FCI, ButtonText: 'Focus Inquiry', Focus: { Name: 'Unique Form' } },
+      ];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+    });
+
+    it('should filter Focus view item (FCI) without Focus object when FEE exists in data', () => {
+      favoriteServiceMock.isFocusFunction.and.callFake(
+        (code: string) => code === MidasFunctions.FCI || code === MidasFunctions.FEE
+      );
+      const data = [
+        { FunctionCode: MidasFunctions.FEE, ButtonText: 'Focus Entry' },
+        { FunctionCode: MidasFunctions.FCI, ButtonText: 'Focus Inquiry' },
+      ];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.some((i: any) => i.FunctionCode === MidasFunctions.FCI)).toBeFalse();
+    });
+
+    it('should keep Focus view item (FCI) without Focus object when no FEE/FPE in data', () => {
+      favoriteServiceMock.isFocusFunction.and.callFake(
+        (code: string) => code === MidasFunctions.FCI
+      );
+      const data = [{ FunctionCode: MidasFunctions.FCI, ButtonText: 'Focus Inquiry' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+    });
+
+    // ── strip " Inquiry" label ────────────────────────────────────────────────
+
+    it('should strip " Inquiry" from view function label', () => {
+      const data = [{ FunctionCode: MidasFunctions.URI, ButtonText: 'Concurrent Review Inquiry' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result[0].ButtonText).not.toContain(' Inquiry');
+    });
   });
 });

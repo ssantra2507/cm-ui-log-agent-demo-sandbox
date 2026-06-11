@@ -78,8 +78,8 @@
                     class="container-fluid over-flow-x-auto"
                     [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                   >
+                    @if (!isLoading) {
                     <cm-encounter-encounter-general
-                      *ngIf="!isLoading"
                       [theForm]="theForm?.get('GeneralTab')"
                       [submittedInvalid]="submittedInvalid"
                       [functionCode]="functionCode"
@@ -99,6 +99,7 @@
                       (viewMoreLessBtnClicked)="viewMoreLessBtnClicked($event)"
                       (validateEncounterAccountNumber)="validateEncounterAccountNumber($event)"
                     ></cm-encounter-encounter-general>
+                    }
                   </div>
                 </div>
               </tab>
@@ -116,13 +117,14 @@
                     class="container-fluid over-flow-x-auto"
                     [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                   >
+                    @if (!isLoading) {
                     <cm-encounter-other
-                      *ngIf="!isLoading"
                       [theForm]="theForm.get('OtherTab')"
                       [theModel]="theModel"
                       [submittedInvalid]="submittedInvalid"
                       [isInquiry]="isInquiryMode"
                     ></cm-encounter-other>
+                    }
                   </div>
                 </div>
               </tab>
@@ -140,10 +142,9 @@
                     class="container-fluid over-flow-x-auto"
                     [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                   >
-                    <cm-encounter-medical
-                      [theForm]="theForm.get('MedicalTab')"
-                      *ngIf="!isLoading"
-                    ></cm-encounter-medical>
+                    @if (!isLoading) {
+                    <cm-encounter-medical [theForm]="theForm.get('MedicalTab')"></cm-encounter-medical>
+                    }
                   </div>
                 </div>
               </tab>
@@ -161,7 +162,9 @@
                     class="container-fluid p-0 over-flow-x-auto"
                     [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                   >
-                    <cm-encounter-history [theData]="encounter" *ngIf="!isLoading"></cm-encounter-history>
+                    @if (!isLoading) {
+                    <cm-encounter-history [theData]="encounter"></cm-encounter-history>
+                    }
                   </div>
                 </div>
               </tab>
@@ -179,8 +182,8 @@
                     class="container-fluid over-flow-x-auto"
                     [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                   >
+                    @if (!isLoading) {
                     <cm-encounter-diagnosis
-                      *ngIf="!isLoading"
                       [theForm]="theForm.get('DiagnosesTab')"
                       [theModel]="theModel"
                       [submittedInvalid]="submittedInvalid"
@@ -189,6 +192,7 @@
                       [isDiagnosisTabBtnClicked]="diagnosistabBtnClicked"
                       (viewMoreLessDiagnosisBtnClicked)="viewMoreLessDiagnosisBtnClicked($event)"
                     ></cm-encounter-diagnosis>
+                    }
                   </div>
                 </div>
               </tab>
@@ -206,8 +210,8 @@
                     class="container-fluid over-flow-x-auto"
                     [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                   >
+                    @if (!isLoading) {
                     <cm-encounter-procedures-drgs
-                      *ngIf="!isLoading"
                       [theForm]="theForm.get('ProceduresDRGsTab')"
                       [theModel]="theModel"
                       [isInquiry]="isInquiryMode"
@@ -219,6 +223,7 @@
                       [isProceduresDependentGridExpanded]="isProceduresDependentGridExpanded"
                       (proceduresGridDependentClicked)="proceduresGridDependentClicked($event)"
                     ></cm-encounter-procedures-drgs>
+                    }
                   </div>
                 </div>
               </tab>
@@ -237,13 +242,14 @@
                     class="container-fluid userfields-tab-overflow"
                     [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                   >
+                    @if (!isLoading && extScreenData && extScreenData.RootField) {
                     <cm-tab-user-fields
-                      *ngIf="!isLoading && extScreenData && extScreenData.RootField"
                       [formRawData]="extScreenData"
                       [isInquiry]="isInquiryMode"
                       [deferRenderUntilSelected]="true"
                       [tabIsSelected]="activeTabHeading === 'User Fields'"
                     ></cm-tab-user-fields>
+                    }
                   </div>
                 </div>
               </tab>
@@ -262,11 +268,9 @@
   class="container-fluid bottom-buttons global-actions lower-button-bar"
 >
   <div class="col-md-12 lower-btn-row d-flex align-items-center form-lower-button-row">
-    <div
-      *ngIf="cptCopyright$ | async"
-      class="cpt-copyright me-auto"
-      [innerHtml]="cptCopyright$ | async | sanitizeHtml"
-    ></div>
+    @if (cptCopyright$ | async) {
+    <div class="cpt-copyright me-auto" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+    }
 
     <div class="button-section ms-auto float-end lower-btn-section padding-right">
       <sympl-primary-button

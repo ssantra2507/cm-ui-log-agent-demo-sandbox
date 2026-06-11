@@ -1,5 +1,5 @@
-@import 'src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins.scss';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 
 .customLinkWidth {
   width: calc(100% - 11.75rem) !important;
@@ -51,7 +51,7 @@
     border-width: 0 !important;
   }
   .ng-arrow-wrapper {
-    background-image: URL('assets/down-arrows.png');
+    background-image: URL('/assets/down-arrows.png');
     background-repeat: no-repeat;
     background-size: 20px 20.5px;
   }

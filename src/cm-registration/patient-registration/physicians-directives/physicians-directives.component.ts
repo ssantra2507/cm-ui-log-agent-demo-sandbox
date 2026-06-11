@@ -2,13 +2,14 @@ import { Component, OnInit, Input, EventEmitter, Output } from '@angular/core';
 import { UntypedFormGroup, UntypedFormArray } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { hasValue } from 'src/cm-core/classes/utilities';
-import * as $ from 'jquery';
+import $ from 'jquery';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { PatReg } from 'src/cm-model/public-api';
 
 /** Component declarator for the Registration Physicians / Directives component */
 @Component({
+  standalone: false,
   selector: 'cm-rg-physicians-directives',
   templateUrl: './physicians-directives.component.html',
   styleUrls: ['./physicians-directives.component.scss'],

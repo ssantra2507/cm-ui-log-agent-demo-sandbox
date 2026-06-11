@@ -29,7 +29,8 @@
           : 'pt-explorer-tree-container-collapsed'
       "
     >
-      <div *ngIf="dataTree" class="row pt-explorer-tree-header m-0 p-2">
+      @if (dataTree) {
+      <div class="row pt-explorer-tree-header m-0 p-2">
         <span>
           <sympl-icon-button
             icon="si-chevrons-down"
@@ -49,6 +50,7 @@
           ></sympl-icon-button>
         </span>
       </div>
+      }
       <p-tree
         #expandingTree
         [value]="dataTree"
@@ -63,7 +65,8 @@
       </p-tree>
     </div>
 
-    <div *ngIf="records; else patientNode" class="col-6 px-0">
+    @if (records) {
+    <div class="col-6 px-0">
       <div #eContainer class="encounter-container row w-100 ms-0">
         <div
           class="col-12 px-0"
@@ -88,9 +91,11 @@
           >
             <ng-template pTemplate="header" let-columns>
               <tr>
-                <th *ngFor="let col of columns" class="selected_node_header" pResizableColumn>
+                @for (col of columns; track col) {
+                <th class="selected_node_header" pResizableColumn>
                   {{ col.header }}
                 </th>
+                }
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-rowData let-columns="columns">
@@ -102,7 +107,8 @@
                   (rowData.isSecured && !rowData.isReadOnly) || isFutureConcurrentReview(rowData['Review Date'])
                 "
               >
-                <td *ngFor="let col of columns; let i = index" class="p-resizable-column px-2 pt-12px">
+                @for (col of columns; track col; let i = $index) {
+                <td class="p-resizable-column px-2 pt-12px">
                   <span
                     [ngClass]="
                       returnPrivacyStyle(rowData[col.field], rowData.isSecured, col.index, rowData.isReadOnly) ||
@@ -114,43 +120,40 @@
                     </span>
                   </span>
                 </td>
+                }
               </tr>
             </ng-template>
           </p-table>
         </div>
       </div>
     </div>
-    <ng-template #patientNode>
-      <div #eContainer *ngIf="patient" class="col-6 px-0">
-        <p-table [value]="patient" tableStyleClass="ptEpisode" [resizableColumns]="true" class="100vw color-table">
-          <ng-template pTemplate="header">
-            <tr>
-              <th pResizableColumn>Name</th>
-              <th pResizableColumn>Universal ID</th>
-              <th pResizableColumn>Birth Date</th>
-            </tr>
-          </ng-template>
-          <ng-template pTemplate="body" let-pat>
-            <tr
-              *ngIf="!patientSecurityMessage || !patientInquirySecurityMessage"
-              (click)="singleClick($event)"
-              class="pat-node"
-            >
-              <td class="p-resizable-column pt-12px">{{ pat.Info.Name }}</td>
-              <td class="p-resizable-column pt-12px">{{ pat.Info.PatientID1 || pat.Info.PatientID2 }}</td>
-              <td class="p-resizable-column pt-12px">{{ pat.Info.DOB }}</td>
-            </tr>
-            <tr
-              *ngIf="patientSecurityMessage && patientInquirySecurityMessage"
-              tooltip="No security to open this Registration"
-            >
-              <td>
-                <span class="private private-content text-nowrap lightgrey">Secured Entry</span>
-              </td>
-            </tr>
-          </ng-template>
-        </p-table>
-      </div>
-    </ng-template>
+    } @else { @if (patient) {
+    <div #eContainer class="col-6 px-0">
+      <p-table [value]="patient" tableStyleClass="ptEpisode" [resizableColumns]="true" class="100vw color-table">
+        <ng-template pTemplate="header">
+          <tr>
+            <th pResizableColumn>Name</th>
+            <th pResizableColumn>Universal ID</th>
+            <th pResizableColumn>Birth Date</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-pat>
+          @if (!patientSecurityMessage || !patientInquirySecurityMessage) {
+          <tr (click)="singleClick($event)" class="pat-node">
+            <td class="p-resizable-column pt-12px">{{ pat.Info.Name }}</td>
+            <td class="p-resizable-column pt-12px">{{ pat.Info.PatientID1 || pat.Info.PatientID2 }}</td>
+            <td class="p-resizable-column pt-12px">{{ pat.Info.DOB }}</td>
+          </tr>
+          } @if (patientSecurityMessage && patientInquirySecurityMessage) {
+          <tr tooltip="No security to open this Registration">
+            <td>
+              <span class="private private-content text-nowrap lightgrey">Secured Entry</span>
+            </td>
+          </tr>
+          }
+        </ng-template>
+      </p-table>
+    </div>
+    } }
   </div>
 </div>

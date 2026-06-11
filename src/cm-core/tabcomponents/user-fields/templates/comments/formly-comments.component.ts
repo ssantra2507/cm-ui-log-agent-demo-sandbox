@@ -11,6 +11,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
 
 /** Component declaration */
 @Component({
+  standalone: false,
   selector: 'cm-formly-comments',
   templateUrl: './formly-comments.component.html',
   styleUrls: ['./formly-comments.component.scss'],

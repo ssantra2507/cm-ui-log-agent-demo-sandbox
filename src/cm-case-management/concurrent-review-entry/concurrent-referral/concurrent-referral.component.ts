@@ -142,9 +142,8 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
       });
     }
   }
-  @HostListener('window:resize', ['$event'])
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  onResize(event: Event) {
+  @HostListener('window:resize')
+  onResize() {
     this.capturePotrait();
   }
   private capturePotrait() {

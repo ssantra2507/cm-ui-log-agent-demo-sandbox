@@ -13,13 +13,11 @@
     >
       <ng-template pTemplate="header" let-columns>
         <tr>
-          <th
-            [ngClass]="{ 'required-table-header': col === 'Apply Rule' || col === 'Rule Name' }"
-            *ngFor="let col of columns"
-            pResizableColumn
-          >
+          @for (col of columns; track col) {
+          <th [ngClass]="{ 'required-table-header': col === 'Apply Rule' || col === 'Rule Name' }" pResizableColumn>
             {{ col }}
           </th>
+          }
         </tr>
       </ng-template>
       <ng-template pTemplate="body" let-ruleGridData>

@@ -31,76 +31,96 @@
     </div>
     <div class="grid col-12 responseType_sub_tab">
       <tabset #tabElemnt>
+        @for (tabItem of tabSetConfig; track tabName($index, tabItem)) {
         <tab
           id="{{ tabItem?.tabTitle?.replace('/', '-').replace(' ', '') }}"
-          *ngFor="let tabItem of tabSetConfig; trackBy: tabName"
           heading="{{ tabItem?.tabTitle }}"
           (selectTab)="tabSelect(tabItem?.tabTitle)"
           [active]="tabItem?.active"
         >
-          <div class="form-group px-3 pb-1" [ngSwitch]="tabItem?.tabTitle">
-            <div *ngSwitchCase="'Instructions'">
+          <div class="form-group px-3 pb-1">
+            @switch (tabItem?.tabTitle) { @case ('Instructions') {
+            <div>
               <cm-app-instructions-tab [definitionGridData]="defGridRowData"></cm-app-instructions-tab>
             </div>
-            <div *ngSwitchCase="'Prompt'">
+            } @case ('Prompt') {
+            <div>
               <cm-app-prompt-tab [definitionGridData]="defGridRowData"></cm-app-prompt-tab>
             </div>
-            <div *ngSwitchCase="'Layout'">
+            } @case ('Layout') {
+            <div>
               <cm-app-layout-tab [definitionGridData]="defGridRowData"></cm-app-layout-tab>
             </div>
-            <div *ngSwitchCase="'Line'">
+            } @case ('Line') {
+            <div>
               <cm-app-line-tab [definitionGridData]="defGridRowData"></cm-app-line-tab>
             </div>
-            <div *ngSwitchCase="'Label'">
+            } @case ('Label') {
+            <div>
               <cm-app-label-tab [definitionGridData]="defGridRowData"></cm-app-label-tab>
             </div>
-            <div *ngSwitchCase="'Single/Multi-Select'">
+            } @case ('Single/Multi-Select') {
+            <div>
               <cm-app-response-select-multiple [definitionGridData]="defGridRowData"></cm-app-response-select-multiple>
             </div>
-            <div *ngSwitchCase="'HTML'">
+            } @case ('HTML') {
+            <div>
               <cm-app-html-tab [definitionGridData]="defGridRowData"></cm-app-html-tab>
             </div>
-            <div *ngSwitchCase="'Image'">
+            } @case ('Image') {
+            <div>
               <cm-app-image-tab [definitionGridData]="defGridRowData"></cm-app-image-tab>
             </div>
-            <div *ngSwitchCase="'Numeric'">
+            } @case ('Numeric') {
+            <div>
               <cm-app-numeric-tab [definitionGridData]="defGridRowData"></cm-app-numeric-tab>
             </div>
-            <div *ngSwitchCase="'Radio Group'">
+            } @case ('Radio Group') {
+            <div>
               <cm-app-response-radiogroup [definitionGridData]="defGridRowData"></cm-app-response-radiogroup>
             </div>
-            <div *ngSwitchCase="'Text'">
+            } @case ('Text') {
+            <div>
               <cm-app-text-tab [definitionGridData]="defGridRowData"></cm-app-text-tab>
             </div>
-            <div *ngSwitchCase="'Elapsed Combo'">
+            } @case ('Elapsed Combo') {
+            <div>
               <cm-app-elapsed [tabName]="tabItem?.tabTitle" [definitionGridData]="defGridRowData"></cm-app-elapsed>
             </div>
-            <div *ngSwitchCase="'Elapsed Days'">
+            } @case ('Elapsed Days') {
+            <div>
               <cm-app-elapsed [tabName]="tabItem?.tabTitle" [definitionGridData]="defGridRowData"></cm-app-elapsed>
             </div>
-            <div *ngSwitchCase="'Elapsed Time'">
+            } @case ('Elapsed Time') {
+            <div>
               <cm-app-elapsed [tabName]="tabItem?.tabTitle" [definitionGridData]="defGridRowData"></cm-app-elapsed>
             </div>
-            <div *ngSwitchCase="'Comments'">
+            } @case ('Comments') {
+            <div>
               <cm-app-comments-tab [definitionGridData]="defGridRowData"></cm-app-comments-tab>
             </div>
-            <div *ngSwitchCase="'Categorical'">
+            } @case ('Categorical') {
+            <div>
               <cm-app-categorical-tab [definitionGridData]="defGridRowData"></cm-app-categorical-tab>
             </div>
-            <div *ngSwitchCase="'Explorer'">
+            } @case ('Explorer') {
+            <div>
               <cm-app-explorer-tab
                 [tabName]="tabItem?.tabTitle"
                 [definitionGridData]="defGridRowData"
               ></cm-app-explorer-tab>
             </div>
-            <div *ngSwitchCase="'Lookup'">
+            } @case ('Lookup') {
+            <div>
               <cm-app-lookup-tab
                 [tabName]="tabItem?.tabTitle"
                 [definitionGridData]="defGridRowData"
               ></cm-app-lookup-tab>
             </div>
+            } }
           </div>
         </tab>
+        }
       </tabset>
     </div>
   </div>

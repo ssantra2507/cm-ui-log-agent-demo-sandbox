@@ -1,7 +1,8 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 
-@Pipe({ name: 'sanitizeUrl' })
+@Pipe({
+  standalone: false, name: 'sanitizeUrl' })
 export class SanitizeUrlPipe implements PipeTransform {
   constructor(private sanitized: DomSanitizer) {}
   /**

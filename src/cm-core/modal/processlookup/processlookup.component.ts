@@ -36,6 +36,7 @@ import { CMValidators } from '../../classes/validators';
  * for a certain form instance once a focus process form has been selected.
  */
 @Component({
+  standalone: false,
   selector: 'cm-core-processlookup',
   templateUrl: './processlookup.component.html',
   styleUrls: ['./processlookup.component.scss'],

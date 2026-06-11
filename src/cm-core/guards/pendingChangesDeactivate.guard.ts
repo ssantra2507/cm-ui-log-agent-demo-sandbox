@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { CanDeactivate } from '@angular/router';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { Observable, of } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 import { WorklistComponent } from 'src/cm-worklist/containers/worklist/worklist.component';
 
 /** worklist specific guard for unsaved changes */
@@ -29,20 +29,18 @@ export class PendingChangesGuard implements CanDeactivate<WorklistComponent> {
       return component.worklistService
         .saveWorklistBatch(reviewerOID, assignedToOID, component.reviewDate, locationOID, component.getBatchPayload())
         .pipe(
-          map(
-            (successful) => {
-              if (successful) {
-                component.isDirty = false;
-                component.saveToast(true);
-                return true;
-              }
-            },
-            (err) => {
-              component.saveToast(false);
-              console.log(err);
-              return false;
+          map((successful) => {
+            if (successful) {
+              component.isDirty = false;
+              component.saveToast(true);
+              return true;
             }
-          )
+          }),
+          catchError((err) => {
+            component.saveToast(false);
+            console.log(err);
+            return of(false);
+          })
         );
     }
   }

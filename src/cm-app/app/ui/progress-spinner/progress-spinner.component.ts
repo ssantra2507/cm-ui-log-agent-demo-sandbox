@@ -3,6 +3,7 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 
 /** component declaration */
 @Component({
+  standalone: false,
   // tslint:disable-next-line: component-selector
   selector: 'cm-app-progress-spinner',
   templateUrl: './progress-spinner.component.html',

@@ -1,14 +1,24 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormsModule } from '@angular/forms';
+import { Component } from '@angular/core';
 import { PasswordComponent } from './password.component';
 
-xdescribe('PasswordComponent', () => {
+@Component({
+  standalone: false,
+  template: '<cm-password [(ngModel)]="val"></cm-password>',
+})
+class TestHostComponent {
+  val = '';
+}
+
+describe('PasswordComponent', () => {
   let component: PasswordComponent;
   let fixture: ComponentFixture<PasswordComponent>;
 
-  beforeEach(async() => {
+  beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [PasswordComponent],
+      imports: [FormsModule],
+      declarations: [PasswordComponent, TestHostComponent],
     }).compileComponents();
   });
 
@@ -22,67 +32,130 @@ xdescribe('PasswordComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  /* General Component Tests */
-  it('disable', () => {
-    component.setDisabledState(true);
-    expect(component.disabled).toBeTruthy();
+  describe('ControlValueAccessor', () => {
+    it('setDisabledState should set disabled to true', () => {
+      component.setDisabledState(true);
+      expect(component.disabled).toBeTruthy();
+    });
+
+    it('setDisabledState should set disabled to false', () => {
+      component.setDisabledState(true);
+      component.setDisabledState(false);
+      expect(component.disabled).toBeFalsy();
+    });
+
+    it('writeValue should set value when defined', () => {
+      component.writeValue('password123');
+      expect(component.value).toEqual('password123');
+    });
+
+    it('writeValue should not set value when undefined', () => {
+      component.writeValue('existing');
+      component.writeValue(undefined);
+      expect(component.value).toEqual('existing');
+    });
+
+    it('registerOnChange should register the function', () => {
+      const fn = jasmine.createSpy('changeFn');
+      component.registerOnChange(fn);
+      component.value = 'test';
+      expect(fn).toHaveBeenCalledWith('test');
+    });
+
+    it('registerOnTouched should register the function', () => {
+      const fn = jasmine.createSpy('touchedFn');
+      component.registerOnTouched(fn);
+      component.value = 'test';
+      expect(fn).toHaveBeenCalled();
+    });
   });
 
-  it('clear', () => {
-    component.value = '10:23 AM';
-    component.clear();
-    expect(component.value).toBeNull();
+  describe('value getter/setter', () => {
+    it('should get the value', () => {
+      component.value = 'test';
+      expect(component.value).toEqual('test');
+    });
+
+    it('should call onChangeFn and onTouchedFn when value is set', () => {
+      const changeFn = jasmine.createSpy('changeFn');
+      const touchedFn = jasmine.createSpy('touchedFn');
+      component.registerOnChange(changeFn);
+      component.registerOnTouched(touchedFn);
+      component.value = 'new password';
+      expect(changeFn).toHaveBeenCalledWith('new password');
+      expect(touchedFn).toHaveBeenCalled();
+    });
   });
 
-  it('registerOnTouched', () => {
-    const f = () => {};
-    component.registerOnTouched(f);
-    expect(component).toBeTruthy();
+  describe('onChange', () => {
+    it('should set value from event srcElement', () => {
+      const ce = { srcElement: component.inp.nativeElement };
+      component.inp.nativeElement.value = 'typed-password';
+      component.onChange(ce);
+      expect(component.value).toEqual('typed-password');
+    });
   });
 
-  it('writeValue', () => {
-    component.writeValue('10:23 AM');
-    expect(component.value).toEqual('10:23 AM');
+  describe('clear', () => {
+    it('should clear value when not readonly', () => {
+      component.value = 'password';
+      component.clear();
+      expect(component.value).toBeNull();
+    });
+
+    it('should not clear value when readonly', () => {
+      component.readonly = true;
+      component.value = 'password';
+      component.clear();
+      expect(component.value).toEqual('password');
+    });
   });
 
-  it('registerOnChange', () => {
-    const f = () => {};
-    component.registerOnChange(f);
-    expect(component).toBeTruthy();
+  describe('readonly', () => {
+    it('should set and get readonly', () => {
+      component.readonly = true;
+      expect(component.readonly).toBeTruthy();
+      component.readonly = false;
+      expect(component.readonly).toBeFalsy();
+    });
   });
 
-  it('readonly', () => {
-    component.readonly = true;
-    expect(component.readonly).toBeTruthy();
-    component.readonly = false;
-    expect(component.readonly).toBeFalsy();
+  describe('disabled', () => {
+    it('should set and get disabled', () => {
+      component.disabled = true;
+      expect(component.disabled).toBeTruthy();
+      component.disabled = false;
+      expect(component.disabled).toBeFalsy();
+    });
   });
 
-  it('disabled', () => {
-    component.disabled = true;
-    expect(component.disabled).toBeTruthy();
-    component.disabled = false;
-    expect(component.disabled).toBeFalsy();
+  describe('id', () => {
+    it('should set and get id', () => {
+      component.id = 'pwdField';
+      expect(component.id).toEqual('pwdField');
+    });
   });
 
-  it('id', () => {
-    component.id = 'timetest';
-    expect(component.id).toEqual('timetest');
+  describe('cmclass', () => {
+    it('should set and get cmclass', () => {
+      component.cmclass = 'custom-class';
+      expect(component.cmclass).toEqual('custom-class');
+    });
   });
 
-  it('cmclass', () => {
-    component.cmclass = 'timetest';
-    expect(component.cmclass).toEqual('timetest');
+  describe('placeholder', () => {
+    it('should set and get placeholder', () => {
+      component.placeholder = 'Enter password';
+      expect(component.placeholder).toEqual('Enter password');
+    });
   });
 
-  it('placeholder', () => {
-    component.placeholder = 'Enter Time';
-    expect(component.placeholder).toEqual('Enter Time');
-  });
-
-  it('onChange', () => {
-    const ce = { srcElement: component.inp.nativeElement };
-    component.onChange(ce);
-    expect(component).toBeTruthy();
+  describe('NG_VALUE_ACCESSOR forwardRef', () => {
+    it('should resolve PasswordComponent as a NG_VALUE_ACCESSOR provider when used with ngModel', () => {
+      const hostFixture = TestBed.createComponent(TestHostComponent);
+      hostFixture.detectChanges();
+      const passwordEl = hostFixture.debugElement.children[0];
+      expect(passwordEl.componentInstance).toBeInstanceOf(PasswordComponent);
+    });
   });
 });

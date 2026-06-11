@@ -32,19 +32,22 @@ import { UserFieldsModel } from 'src/cm-model/user-fields';
 })
 /** Core Service declarator */
 export class CoreService {
-
   // Set common codes
- public setCommonCodes(functionCode: MidasFunctions, episodeOID: number, patientOID: number, encounterOID: number) {
-   this.functionCode = functionCode;
+  public setCommonCodes(functionCode: MidasFunctions, episodeOID: number, patientOID: number, encounterOID: number) {
+    this.functionCode = functionCode;
     this.episodeOID = episodeOID;
     this.patientOID = patientOID;
     this.encounterOID = encounterOID;
   }
-// Get common codes
+  // Get common codes
   public getCommonCodes() {
-    return {functionCode: this.functionCode, episodeOID: this.episodeOID, patientOID: this.patientOID, encounterOID: this.encounterOID};
+    return {
+      functionCode: this.functionCode,
+      episodeOID: this.episodeOID,
+      patientOID: this.patientOID,
+      encounterOID: this.encounterOID,
+    };
   }
-
 
   /** The model on user fields */
   private theModel: UserFieldsModel;
@@ -77,7 +80,7 @@ export class CoreService {
 
   public listOfDocument = signal<boolean>(null);
 
-  public fileDirty =  new BehaviorSubject<Boolean>(false);
+  public fileDirty = new BehaviorSubject<Boolean>(false);
 
   public focusFunctionCode = new BehaviorSubject<string>(null);
 
@@ -414,6 +417,66 @@ export class CoreService {
   }
 
   /**
+   * Builds text multiple data - creates separate rows for each value
+   * @param array of field values to iterate through
+   * @param data data to build
+   * @param fieldTypes fieldtypes
+   * @param fieldID the field ID
+   */
+  private buildTextMultipleData(
+    array: unknown[],
+    data: UserFormFieldData[],
+    fieldTypes: UserFormField[],
+    fieldID: string
+  ): void {
+    // Remove all existing entries for this field
+    _remove(data, (field) => {
+      return field.FieldID === fieldID;
+    });
+
+    // Extract string values from array
+    const values = array
+      .map((item) => {
+        if (typeof item === 'string') {
+          return item;
+        }
+        if (typeof item === 'object' && item !== null) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const obj = item as any;
+          // Try common field names: value, then any other string property
+          if (obj.value !== undefined && typeof obj.value === 'string') {
+            return obj.value as string;
+          }
+          // Find first string property
+          for (const key in obj) {
+            if (obj.hasOwnProperty(key)) {
+              const val = obj[key];
+              if (typeof val === 'string') {
+                return val;
+              }
+            }
+          }
+        }
+        return null;
+      })
+      .filter((val) => val && val.trim().length > 0);
+
+    // Create a separate entry for each value with incrementing RowID
+    values.forEach((value, index) => {
+      const newItem = {
+        DisplayValue: value,
+        LogicalValue: '',
+        FieldID: fieldID,
+        ParentRowID: 0,
+        RowID: index,
+        OID: 0,
+        ApplicationVariableOID: 0,
+      };
+      data.push(newItem);
+    });
+  }
+
+  /**
    * Builds field
    * @param theField theField
    * @param data the Data
@@ -530,6 +593,19 @@ export class CoreService {
           theField.ApplicationVariableOID = 0;
           break;
         }
+        case BaseFieldTypes.TextMultiple:
+          // Create separate rows for each value (similar to SelectMultipleFromLookup)
+          if (Array.isArray(baseForm.value)) {
+            this.buildTextMultipleData(baseForm.value, data, fieldTypes, fieldID);
+          } else {
+            theField.DisplayValue = baseForm.value || '';
+            theField.LogicalValue = '';
+            theField.ParentRowID = 0;
+            theField.RowID = 0;
+            theField.OID = 0;
+            theField.ApplicationVariableOID = 0;
+          }
+          break;
         default:
           theField.DisplayValue = baseForm.value;
           // theField.LogicalValue = baseForm.value;
@@ -614,6 +690,14 @@ export class CoreService {
               } else {
                 newDisplayValue = 'False';
               }
+            }
+            break;
+          case BaseFieldTypes.TextMultiple:
+            // Create separate rows for each value
+            if (Array.isArray(baseForm?.value)) {
+              this.buildTextMultipleData(baseForm.value, data, fieldTypes, fieldID);
+            } else {
+              newDisplayValue = baseForm?.value || '';
             }
             break;
           default:

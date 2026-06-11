@@ -10,6 +10,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
 import { FocusRestrictionModalComponent } from '../focus-restriction-modal/focus-restriction-modal.component';
 import { FocusRestrictionResponse } from '../focus-restriction-modal/focus-restriction.modal.const';
 @Component({
+  standalone: false,
   selector: 'cm-app-forms-tab',
   templateUrl: './forms-tab.component.html',
   styleUrls: ['./forms-tab.component.scss'],

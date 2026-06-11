@@ -12,7 +12,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 import { AbstractControl, FormArray, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
-import { CommonModule } from '@angular/common';
+
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
@@ -28,7 +28,7 @@ import { GridComponent } from '../grid/grid.component';
   encapsulation: ViewEncapsulation.None,
   templateUrl: './appeal-tab.component.html',
   styleUrl: './appeal-tab.component.scss',
-  imports: [CmCoreModule, CommonModule, GridComponent],
+  imports: [CmCoreModule, GridComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {

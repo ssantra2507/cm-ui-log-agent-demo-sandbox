@@ -29,6 +29,7 @@ enum defaultminWidth {
 
 /** Component declaration */
 @Component({
+  standalone: false,
   selector: 'cm-formly-base-control',
   template: '',
 })
@@ -79,10 +80,11 @@ export class FormlyBaseComponent extends FieldType<ExtendedFormlyFieldConfig> im
   }
 
   //get fields width and applied for each concerned control in their HTML
-  public getFieldWidthValue(dynamicWidthValue) {
+  public getFieldWidthValue(dynamicWidthValue: FieldData): string {
     //accessing the type of the field from the response
     const fieldType: string = dynamicWidthValue?.fieldType;
     //accessing the defined width from response
+    if(dynamicWidthValue?.fieldWidth === '100%') return dynamicWidthValue?.fieldWidth;
     const fieldWidthDefined: number = parseInt(dynamicWidthValue?.fieldWidth.slice(0, -2));
     //accessing the default width from enum by the fieldType for each type
     let Defaultwidth: defaultminWidth = defaultminWidth[fieldType];
@@ -111,7 +113,6 @@ export class FormlyBaseComponent extends FieldType<ExtendedFormlyFieldConfig> im
       Defaultwidth = (defaultminWidth as unknown)[fieldType];
       return `${Defaultwidth}px`;
     } else {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
       return dynamicWidthValue?.fieldWidth;
     }
   }

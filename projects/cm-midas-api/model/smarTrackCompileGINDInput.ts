@@ -26,4 +26,6 @@ export interface SmarTrackCompileGINDInput {
     ProfileType?: SmarTrackCompileProfileType;
     StartDate?: string;
     Trend?: SmarTrackCompileTrend;
+    IndicatorDatesRelative?:boolean,
+    SchedRecurrenceOID?:number
 }

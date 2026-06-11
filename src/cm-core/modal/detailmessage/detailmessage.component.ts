@@ -8,6 +8,7 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 
 /** class declarator for DetailMessageComponent */
 @Component({
+  standalone: false,
   selector: 'cm-core-detailmessage',
   templateUrl: './detailmessage.component.html',
   styleUrls: ['./detailmessage.component.scss'],

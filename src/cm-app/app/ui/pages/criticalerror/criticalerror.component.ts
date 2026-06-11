@@ -7,6 +7,7 @@ import { AuthenticationService, OpenitemsService, PatientService } from 'src/cm-
 
 /** Component declaration for the security/error component */
 @Component({
+  standalone: false,
   selector: 'app-criticalerror',
   templateUrl: './criticalerror.component.html',
   styleUrls: ['./criticalerror.component.scss'],

@@ -31,6 +31,7 @@ import { Utilities } from '../../classes/utilities';
  * a focus study.  This will allow bringing up module forms.
  */
 @Component({
+  standalone: false,
   selector: 'cm-core-openremotedataentry',
   templateUrl: './openremotedataentry.component.html',
   styleUrls: ['./openremotedataentry.component.scss'],

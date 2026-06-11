@@ -1,7 +1,8 @@
 <div [formGroup]="definitionGridData">
   <div class="row mt-0">
     <div class="row">
-      <div *ngIf="fieldsToShow?.promptWidth" class="form-group col-sm-4">
+      @if (fieldsToShow?.promptWidth) {
+      <div class="form-group col-sm-4">
         <label class="mb-0">Prompt width</label>
         <cm-text
           type="text"
@@ -18,8 +19,10 @@
           (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
         ></cm-text>
       </div>
-      <div *ngIf="layoutColRow1 === 'FieldWidth'" class="form-group col-sm-4">
-        <div *ngIf="fieldsToShow?.fieldWidth">
+      } @if (layoutColRow1 === 'FieldWidth') {
+      <div class="form-group col-sm-4">
+        @if (fieldsToShow?.fieldWidth) {
+        <div>
           <label class="mb-0">Field width</label>
           <cm-text
             type="text"
@@ -36,8 +39,10 @@
             (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
           ></cm-text>
         </div>
+        }
       </div>
-      <div *ngIf="fieldsToShow?.layoutRow" class="form-group col-sm-4">
+      } @if (fieldsToShow?.layoutRow) {
+      <div class="form-group col-sm-4">
         <label class="mb-0">Row</label>
         <cm-text
           type="text"
@@ -54,31 +59,46 @@
           (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
         ></cm-text>
       </div>
+      }
     </div>
     <div class="row">
-      <div *ngIf="fieldsToShow?.promptWidth" class="col-sm-4">
-        <span *ngIf="definitionGridData?.get('PromptWidth')?.invalid" class="d-block hasTexError text-invalid">
+      @if (fieldsToShow?.promptWidth) {
+      <div class="col-sm-4">
+        @if (definitionGridData?.get('PromptWidth')?.invalid) {
+        <span class="d-block hasTexError text-invalid">
           {{ validationError(definitionGridData?.get('PromptWidth'), '') }}
         </span>
+        }
       </div>
-      <div *ngIf="layoutColRow1 === 'FieldWidth'" class="col-sm-4">
-        <div *ngIf="fieldsToShow?.fieldWidth">
-          <span *ngIf="definitionGridData?.get('FieldWidth')?.invalid" class="d-block hasTexError text-invalid">
+      } @if (layoutColRow1 === 'FieldWidth') {
+      <div class="col-sm-4">
+        @if (fieldsToShow?.fieldWidth) {
+        <div>
+          @if (definitionGridData?.get('FieldWidth')?.invalid) {
+          <span class="d-block hasTexError text-invalid">
             {{ validationError(definitionGridData?.get('FieldWidth'), '') }}
           </span>
+          }
         </div>
+        }
       </div>
-      <div *ngIf="fieldsToShow?.layoutRow" class="col-sm-4">
-        <span *ngIf="definitionGridData?.get('LayoutRow')?.invalid" class="d-block hasTexError text-invalid">
+      } @if (fieldsToShow?.layoutRow) {
+      <div class="col-sm-4">
+        @if (definitionGridData?.get('LayoutRow')?.invalid) {
+        <span class="d-block hasTexError text-invalid">
           {{ validationError(definitionGridData?.get('LayoutRow'), '') }}
         </span>
+        }
       </div>
+      }
     </div>
   </div>
   <div class="row mt-0">
     <div class="row">
-      <div *ngIf="layoutColRow2 !== 'LayoutColumn' && layoutColRow2 !== 'FieldHeight'" class="form-group col-sm-4">
-        <div *ngIf="fieldsToShow?.fieldWidth">
+      @if (layoutColRow2 !== 'LayoutColumn' && layoutColRow2 !== 'FieldHeight') {
+      <div class="form-group col-sm-4">
+        @if (fieldsToShow?.fieldWidth) {
+        <div>
           <label class="mb-0">Field width</label>
           <cm-text
             type="text"
@@ -95,9 +115,12 @@
             (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
           ></cm-text>
         </div>
+        }
       </div>
-      <div *ngIf="layoutColRow2 === 'FieldHeight'" class="form-group col-sm-4">
-        <div *ngIf="fieldsToShow?.fieldHeight">
+      } @if (layoutColRow2 === 'FieldHeight') {
+      <div class="form-group col-sm-4">
+        @if (fieldsToShow?.fieldHeight) {
+        <div>
           <label class="mb-0">Field height</label>
           <cm-text
             type="text"
@@ -114,8 +137,10 @@
             (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
           ></cm-text>
         </div>
+        }
       </div>
-      <div *ngIf="fieldsToShow?.layoutColumn" class="form-group col-sm-4">
+      } @if (fieldsToShow?.layoutColumn) {
+      <div class="form-group col-sm-4">
         <label class="mb-0">Column</label>
         <cm-text
           type="text"
@@ -132,25 +157,37 @@
           (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
         ></cm-text>
       </div>
+      }
     </div>
     <div class="row">
-      <div *ngIf="layoutColRow2 !== 'LayoutColumn' && layoutColRow2 !== 'FieldHeight'" class="col-sm-4">
-        <div *ngIf="fieldsToShow?.fieldWidth">
-          <span *ngIf="definitionGridData?.get('FieldWidth')?.invalid" class="d-block hasTexError text-invalid">
+      @if (layoutColRow2 !== 'LayoutColumn' && layoutColRow2 !== 'FieldHeight') {
+      <div class="col-sm-4">
+        @if (fieldsToShow?.fieldWidth) {
+        <div>
+          @if (definitionGridData?.get('FieldWidth')?.invalid) {
+          <span class="d-block hasTexError text-invalid">
             {{ validationError(definitionGridData?.get('FieldWidth'), '') }}
           </span>
+          }
         </div>
+        }
       </div>
-      <div *ngIf="layoutColRow2 === 'FieldHeight'" class="col-sm-4">
-        <div *ngIf="fieldsToShow?.fieldHeight">
-          <span *ngIf="definitionGridData?.get('FieldHeight')?.invalid" class="d-block hasTexError text-invalid">
+      } @if (layoutColRow2 === 'FieldHeight') {
+      <div class="col-sm-4">
+        @if (fieldsToShow?.fieldHeight) {
+        <div>
+          @if (definitionGridData?.get('FieldHeight')?.invalid) {
+          <span class="d-block hasTexError text-invalid">
             {{ validationError(definitionGridData?.get('FieldHeight'), '') }}
           </span>
+          }
         </div>
+        }
       </div>
-      <div *ngIf="fieldsToShow?.layoutColumn" class="col-sm-4">
+      } @if (fieldsToShow?.layoutColumn) {
+      <div class="col-sm-4">
+        @if (definitionGridData?.get('LayoutColumn')?.invalid) {
         <span
-          *ngIf="definitionGridData?.get('LayoutColumn')?.invalid"
           [ngClass]="
             layoutColRow2 !== 'LayoutColumn'
               ? 'd-block hasTexError text-invalid pl-2'
@@ -159,13 +196,17 @@
         >
           {{ validationError(definitionGridData?.get('LayoutColumn'), '') }}
         </span>
+        }
       </div>
+      }
     </div>
   </div>
   <div class="row mt-0">
     <div class="row">
-      <div *ngIf="layoutColRow2 !== 'FieldHeight'" class="form-group col-sm-4">
-        <div *ngIf="fieldsToShow?.fieldHeight">
+      @if (layoutColRow2 !== 'FieldHeight') {
+      <div class="form-group col-sm-4">
+        @if (fieldsToShow?.fieldHeight) {
+        <div>
           <label class="mb-0">Field height</label>
           <cm-text
             type="text"
@@ -182,14 +223,20 @@
             (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
           ></cm-text>
         </div>
+        }
       </div>
+      }
     </div>
     <div class="row">
-      <div *ngIf="fieldsToShow?.fieldHeight" class="col-sm-4">
-        <span *ngIf="definitionGridData?.get('FieldHeight')?.invalid" class="d-block hasTexError text-invalid">
+      @if (fieldsToShow?.fieldHeight) {
+      <div class="col-sm-4">
+        @if (definitionGridData?.get('FieldHeight')?.invalid) {
+        <span class="d-block hasTexError text-invalid">
           {{ validationError(definitionGridData?.get('FieldHeight'), '') }}
         </span>
+        }
       </div>
+      }
     </div>
   </div>
 </div>

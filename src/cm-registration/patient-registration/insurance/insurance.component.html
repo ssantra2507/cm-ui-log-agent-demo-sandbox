@@ -33,8 +33,8 @@
         formArrayName="Payer"
         class="table-overflow border-view"
       >
+        @for (item of this.getControls(theForm, 'Payer'); track item; let i = $index) {
         <div
-          *ngFor="let item of this.getControls(theForm, 'Payer'); let i = index"
           class="form-row row p-0 bg-fff"
           [ngClass]="
             !isInquiry && i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'
@@ -204,9 +204,11 @@
             </ul>
           </div>
         </div>
+        }
       </div>
     </div>
-    <div *ngIf="insuranceGridLength > intialNumofRows" class="cm-view-more-background">
+    @if (insuranceGridLength > intialNumofRows) {
+    <div class="cm-view-more-background">
       <div class="btn-view-more-less-container">
         <sympl-tertiary-button
           type="button"
@@ -216,18 +218,17 @@
         ></sympl-tertiary-button>
       </div>
     </div>
+    }
     <div class="row validation-row mb-3">
       <div class="col text-invalid payer-invalid">&nbsp;{{ payerErrorMessage ? payerErrorMessage : '' }}</div>
     </div>
     <div formArrayName="Payer">
-      <div
-        *ngFor="let item of this.getControls(theForm, 'Payer'); let childi = index"
-        formGroupName="{{ childi }}"
-        [hidden]="childi !== this.currentRow"
-      >
-        <div *ngIf="isInsuranceDependentGridExpanded; else collapsed">
+      @for (item of this.getControls(theForm, 'Payer'); track item; let childi = $index) {
+      <div formGroupName="{{ childi }}" [hidden]="childi !== this.currentRow">
+        @if (isInsuranceDependentGridExpanded) {
+        <div>
+          @if (childi === this.currentRow) {
           <div
-            *ngIf="childi === this.currentRow"
             class="dependent-grid-styling border-alloy-subtle border-rounded contact-expand-container border-mediumgrey bg-white mt-2 mx-1 px-3"
           >
             <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn()">
@@ -288,9 +289,9 @@
                 </div>
                 <div class="row validation-row">
                   <div class="col-lg-8 col-md-12 ms-auto">
-                    <span *ngIf="hasError(item.get('PolicyNumber'))" class="text-invalid">
-                      {{ validationError(item.get('PolicyNumber'), 'Policy Number') }} </span
-                    >&nbsp;
+                    @if (hasError(item.get('PolicyNumber'))) {
+                    <span class="text-invalid"> {{ validationError(item.get('PolicyNumber'), 'Policy Number') }} </span>
+                    }&nbsp;
                   </div>
                 </div>
               </div>
@@ -309,9 +310,11 @@
                 </div>
                 <div class="row validation-row">
                   <div class="col-lg-8 col-md-12 ms-auto">
-                    <span *ngIf="hasError(item.get('Subscriber'))" class="text-invalid">
+                    @if (hasError(item.get('Subscriber'))) {
+                    <span class="text-invalid">
                       {{ validationError(item.get('Subscriber'), 'Subscriber') }}
                     </span>
+                    }
                   </div>
                 </div>
               </div>
@@ -336,9 +339,11 @@
                 </div>
                 <div class="row validation-row">
                   <div class="col-lg-8 col-md-12 ms-auto">
-                    <span *ngIf="invalidSSN && hasError(item.get('SubscribersSSN'))" class="text-invalid">
-                      {{ validationError(item.get('SubscribersSSN'), 'Subscriber SSN') }} </span
-                    >&nbsp;
+                    @if (invalidSSN && hasError(item.get('SubscribersSSN'))) {
+                    <span class="text-invalid">
+                      {{ validationError(item.get('SubscribersSSN'), 'Subscriber SSN') }}
+                    </span>
+                    }&nbsp;
                   </div>
                 </div>
               </div>
@@ -361,21 +366,25 @@
               </div>
             </div>
           </div>
+          }
         </div>
-        <ng-template #collapsed>
-          <div (click)="toggleExpandCollapseBtn()">
-            <span [ngClass]="getDependentGridClass(isInsuranceDependentGridExpanded)" class="cm-twisty-icon">
-              <span #collapseTitle class="mr-4">
-                <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
-                <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
-              </span>
-              <span #firtFieldLabel class="mr-3">
-                <label class="cm-contains-label" *ngIf="getReimbursementFieldData()">Contains data</label>
-              </span>
+        } @else {
+        <div (click)="toggleExpandCollapseBtn()">
+          <span [ngClass]="getDependentGridClass(isInsuranceDependentGridExpanded)" class="cm-twisty-icon">
+            <span #collapseTitle class="mr-4">
+              <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
+              <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
             </span>
-          </div>
-        </ng-template>
+            <span #firtFieldLabel class="mr-3">
+              @if (getReimbursementFieldData()) {
+              <label class="cm-contains-label">Contains data</label>
+              }
+            </span>
+          </span>
+        </div>
+        }
       </div>
+      }
     </div>
   </form>
 </div>

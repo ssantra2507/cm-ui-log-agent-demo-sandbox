@@ -10,6 +10,9 @@ import { RedirectionComponent } from './resetpassword/redirection/redirection.co
 import { ResetpasswordComponent } from './resetpassword/resetpassword/resetpassword.component';
 import { PdfViewerComponent } from './ui/pdf-viewer/pdf-viewer.component';
 import { DocumentViewerComponent } from './ui/document-viewer/document-viewer.component';
+import { ReportCompileViewerComponent } from './ui/report-compile-viewer/report-compile-viewer.component';
+import { HomeComponent } from './home/home.component';
+import { AddReminderComponent } from './addreminder/addreminder.component';
 export const routes: Routes = [
   {
     path: '',
@@ -46,6 +49,12 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
   },
   {
+    path: 'reporting',
+    loadChildren: () => import('src/cm-reporting/cm-reporting.routes').then((m) => m.REPORTS_ROUTES),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  {
     path: 'preview',
     loadChildren: () => import('src/cm-form-preview/cm-form-preview.module').then((m) => m.CmFormPreviewModule),
   },
@@ -57,12 +66,12 @@ export const routes: Routes = [
   },
   {
     path: 'home',
-    loadComponent: () => import('src/cm-app/app/home/home.component').then((m) => m.HomeComponent),
+    component: HomeComponent,
     canActivate: [AuthenticationGuard],
   },
   {
     path: 'home/:AccessGUID',
-    loadComponent: () => import('src/cm-app/app/home/home.component').then((m) => m.HomeComponent),
+    component: HomeComponent,
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
@@ -106,14 +115,14 @@ export const routes: Routes = [
   },
   {
     path: 'remindernote/:action/:NoteIndex',
-    loadComponent: () => import('src/cm-app/app/addreminder/addreminder.component').then((m) => m.AddReminderComponent),
+    component: AddReminderComponent,
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'remindernote/:OpenItemsIndex',
-    loadComponent: () => import('src/cm-app/app/addreminder/addreminder.component').then((m) => m.AddReminderComponent),
+    component: AddReminderComponent,
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
@@ -138,6 +147,10 @@ export const routes: Routes = [
   {
     path: 'pdf-viewer',
     component: PdfViewerComponent,
+  },
+  {
+    path: 'report-compile-viewer',
+    component: ReportCompileViewerComponent,
   },
   {
     path: 'casemanagement/concurrentreview/mcgexit',

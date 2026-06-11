@@ -15,6 +15,7 @@ import {
   TemplateRef,
   ViewChild,
   ViewEncapsulation,
+  HostBinding,
 } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import {
@@ -68,6 +69,7 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
   @Input() enableSearch: boolean = false;
   @Input() sortFieldDocument: string;
   @Input() sortOrderDocument: number;
+  @Input() fromUtility: boolean=false;
   @Output() getExpandedRowIndexFromStore = new EventEmitter<{ ID; Status }>();
   @Output() selectedRowIndex = new EventEmitter<number>();
   @Output() getDeletedRow = new EventEmitter<number>();
@@ -79,6 +81,9 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
   @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number; control; index }>();
   @Output() pageChange = new EventEmitter<{ page: number; pageSize: number }>();
   @Output() sortChange = new EventEmitter<SortEvent>();
+  @HostBinding('class.isFromDocUtility') get isStyleGrid() {
+    return this.fromUtility;
+  }
   public isIpadAir: boolean = false;
   public isQualityManagementRoute: boolean = false;
   public isQualityReviewRoute: boolean = false;
@@ -102,6 +107,7 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
   sortOrder: number = 1;
   PaginateFieldSort: string;
   isPortrait: boolean;
+  initialLoadComplete: boolean = false;
   constructor(
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
@@ -143,7 +149,7 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
         this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
         this.selectedRow = this.expandedRowIndex?.ID;
       });
-    this.theForm.valueChanges.subscribe((formContols) => {
+    this.theForm?.valueChanges?.subscribe((formContols) => {
       if (this.enableSearch && this.totalRows !== formContols.length) {
         this.totalRows = formContols.length;
         this.triggerSearch(this.pTableParam.searchData.searchValue);
@@ -152,14 +158,17 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
   }
 
   ngOnChanges() {
-    if (this.pTableParam.documentList && this.theForm.valid) {
+    if (!this.initialLoadComplete && this.pTableParam?.pagination && !this.pTableParam?.isLoading && this.pTableParam?.documentTotalCount > 0) {
+      this.initialLoadComplete = true;
+    }
+    if (this.pTableParam?.documentList && this.theForm?.valid) {
       this.tableHeight = this.pTableParam.tableHeight;
     }
     of({})
       .pipe(delay(100))
       .subscribe(() => {
         this.formArray$ = this.formArray;
-        this.totalRows = this.formArray.length;
+        this.totalRows = this.formArray?.length;
         this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
         this.selectedRow = this.expandedRowIndex?.ID;
         if (this.enableSearch && this.pTableParam?.searchData?.searchValue) {
@@ -247,7 +256,7 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + expandRowIndex + ` input`, index);
     } else {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);
-      if (this.theForm.invalid) {
+      if (this.theForm?.invalid) {
         this.entrySelectedRow = [];
         setTimeout(() => {
           this.collapseAttempted.emit();
@@ -267,10 +276,11 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
 
   public scrollToTop() {
     requestAnimationFrame(() => {
+      const documentNameHeader = this.elementRef?.nativeElement?.querySelector('.document-name-header');
       const InputField =
         this.selectedRow === 0 || (this.isTabDevice && this.pTableParam?.documentLength && this.pTableParam?.isPortrait)
           ? this.elementRef?.nativeElement?.querySelector(`#${this.pTableParam?.id}`)
-          : this.elementRef?.nativeElement?.querySelector('.expandedBackground');
+          : documentNameHeader || this.elementRef?.nativeElement?.querySelector('.expandedBackground');
       if (InputField !== null) {
         if (!this.pTableParam.expandViewGrid) {
           (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start' });

@@ -1,6 +1,6 @@
 @use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
-@import 'src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins.scss';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 .main-title-container {
   justify-content: space-between;
   display: flex;

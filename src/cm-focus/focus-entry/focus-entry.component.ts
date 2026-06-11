@@ -7,6 +7,7 @@ import {
   Component,
   effect,
   EffectRef,
+  HostListener,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -80,6 +81,7 @@ type stateNavParams = { navParams: navParams };
 
 /** Component decorator for the FocusEntryComponent. */
 @Component({
+  standalone: false,
   selector: 'lib-focus-entry',
   templateUrl: './focus-entry.component.html',
   styleUrls: ['./focus-entry.component.scss'],
@@ -131,6 +133,7 @@ export class FocusEntryComponent
 
   isPatientType: boolean = true;
   saveOnly: number = 0;
+  isFocusIDFocused: boolean = false;
 
   public focusFiles: FileDictTerm[];
   private documentSidebarEnable: boolean;
@@ -518,6 +521,49 @@ export class FocusEntryComponent
     this.coreService.closePill.next(true);
   }
 
+  /** Track focus state of focusID field using focusin/focusout (these bubble unlike focus/blur) */
+  @HostListener('focusin', ['$event'])
+  onFocusIn(event: FocusEvent) {
+    const target = event.target as HTMLElement;
+    if (target.closest('[name="focusID"]') || target.closest('[formcontrolname="focusID"]')) {
+      this.isFocusIDFocused = false;
+    }
+  }
+
+  @HostListener('focusout', ['$event'])
+  onFocusOut(event: FocusEvent) {
+    const target = event.target as HTMLElement;
+    if (target.closest('[name="focusID"]') || target.closest('[formcontrolname="focusID"]')) {
+      this.isFocusIDFocused = true;
+    }
+  }
+
+  /** HostListener to handle blur + save scenario */
+  @HostListener('click', ['$event'])
+  onDocumentClick(event: MouseEvent) {
+    const target = event.target as HTMLElement;
+
+    // Check if the click is NOT on the focusID field or its parent elements
+    const clickedOnFocusIDField = target.closest('[name="focusID"]') || target.closest('[formcontrolname="focusID"]');
+    const isClickApartFromFocusID = !clickedOnFocusIDField;
+
+    // If focusID was focused AND click is outside focusID field
+    if (this.isFocusIDFocused && isClickApartFromFocusID) {
+      // Uppercase the focusID value immediately
+      const focusIDControl = this.theForm.get('focusID');
+      if (focusIDControl && focusIDControl.value) {
+        const currentValue = focusIDControl.value;
+        const upperValue = currentValue.toUpperCase();
+
+        // Only update if the value actually changed to avoid unnecessary validation cycles
+        if (currentValue !== upperValue) {
+          // Set value with emitEvent: true to trigger async validation
+          focusIDControl.setValue(upperValue);
+        }
+      }
+    }
+  }
+
   /** Save Focus Entry */
   async saveForm(saveAndClose: boolean = false) {
     this.saveOnly = !saveAndClose ? 1 : 0;
@@ -650,7 +696,7 @@ export class FocusEntryComponent
       // Get the User Fields Data
       this.theData = this.child.userFieldsData();
     }
-    this.focusID = this.theForm.get('focusID').value;
+    this.focusID = this.theForm.get('focusID').value?.toUpperCase() || '';
     this.focusDate = this.theForm.get('focusDate').value;
     this.focusCompleted = this.theForm.get('completed').value;
     this.focusFiles = this.theForm.get('Files').value;
@@ -687,7 +733,7 @@ export class FocusEntryComponent
       this.theData = this.child.userFieldsData();
       this.coreService.cleanupSecureCommentsFrom(this.theData);
 
-      this.theData.FocusIDNumber = this.theForm.get('focusID').value;
+      this.theData.FocusIDNumber = this.theForm.get('focusID').value?.toUpperCase() || '';
       this.theData.DateOfFocus = this.theForm.get('focusDate').value;
       this.theData.Completed = this.theForm.get('completed').value;
     } else {
@@ -822,7 +868,7 @@ export class FocusEntryComponent
         this.subSink.sink = this.focusService.autoAssignFocusID(focusDate).subscribe(
           (response) => {
             if (response) {
-              this.focusID = response;
+              this.focusID = response.toUpperCase();
               this.theForm.get('focusID').setValue(this.focusID);
             }
             this.finishLoading();
@@ -854,8 +900,8 @@ export class FocusEntryComponent
       if (response) {
         this.theData = response;
         this.focusName = response.Name;
-        this.focusID = response.FocusIDNumber;
-        this.originalFocusID = response.FocusIDNumber;
+        this.focusID = response.FocusIDNumber?.toUpperCase() || '';
+        this.originalFocusID = response.FocusIDNumber?.toUpperCase() || '';
         this.focusDate = response.DateOfFocus;
         this.qualifyingCriteria = response.HelpText;
         this.focusCompleted = response.Completed;
@@ -908,11 +954,16 @@ export class FocusEntryComponent
    */
   validateNoDuplicateFocusID(): AsyncValidatorFn {
     return (control: AbstractControl): Observable<ValidationErrors | null> => {
-      if (control.value === this.originalFocusID) {
+      // Normalize to uppercase for case-insensitive comparison
+      const normalizedValue = control.value?.toUpperCase() || '';
+      const normalizedOriginal = this.originalFocusID?.toUpperCase() || '';
+
+      if (normalizedValue === normalizedOriginal) {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-return
         return of(null);
       } else {
-        return this.focusService.checkForDuplicateFocusID(control.value, this.formOID, this.episodeOID).pipe(
+        // Send uppercased value for case-insensitive duplicate check
+        return this.focusService.checkForDuplicateFocusID(normalizedValue, this.formOID, this.episodeOID).pipe(
           map((result) => {
             return result ? { duplicateID: true } : null;
           })

@@ -10,6 +10,7 @@ import { hasValue } from '../../classes/utilities';
 
 /** component declarator for the Outcomes Tab on the Risk Event form */
 @Component({
+  standalone: false,
   selector: 'cm-tab-outcomes',
   templateUrl: './outcomes.component.html',
   styleUrls: ['./outcomes.component.scss'],

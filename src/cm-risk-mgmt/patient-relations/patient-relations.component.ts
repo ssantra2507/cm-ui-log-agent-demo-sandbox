@@ -69,6 +69,7 @@ import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-
 
 /** component declaration for the Patient Relations component */
 @Component({
+  standalone: false,
   selector: 'cm-risk-mgmt-patient-relations',
   templateUrl: './patient-relations.component.html',
   styleUrls: ['./patient-relations.component.scss'],
@@ -967,8 +968,6 @@ export class PatientRelationsComponent
     this.saveClicked = true;
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(this.saveClicked);
-    // force a recheck on the Event Number.
-    this.duplicateEventNo = false;
 
     // Clear invalid tabs and fields prior to save attempt
     this.invalidTabAndFields.clear();

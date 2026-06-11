@@ -9,6 +9,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 
 import { SubSink } from 'subsink';
 @Component({
+  standalone: false,
   selector: 'cm-app-explorer-tab',
   templateUrl: './explorer-tab.component.html',
   styleUrls: ['./explorer-tab.component.scss'],

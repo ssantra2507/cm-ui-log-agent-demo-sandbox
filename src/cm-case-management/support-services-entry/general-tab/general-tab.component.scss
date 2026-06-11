@@ -1,7 +1,7 @@
 @use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 @import '@symplr-ux/alloy-icons/dist/icons.css';
-@import 'src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins.scss';
 
 .pt-info-popover {
   transform: translate3d(90px, 675px, 0px) !important;

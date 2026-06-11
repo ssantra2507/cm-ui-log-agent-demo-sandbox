@@ -6,6 +6,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { AuthService, CoreService, FocusService, RDEService } from 'projects/cm-midas-api';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -13,13 +14,13 @@ import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { Idle, IdleExpiry } from '@ng-idle/core';
 import { RouterTestingModule } from '@angular/router/testing';
 import { ToastrModule } from 'ngx-toastr';
+import { FormControl, FormGroup } from '@angular/forms';
+import { BehaviorSubject } from 'rxjs';
 describe('HtmlTabComponent', () => {
   let component: HtmlTabComponent;
   let fixture: ComponentFixture<HtmlTabComponent>;
-  let modalService: BsModalService;
-  let customValidators: CMValidators;
-  let RdeService: RDEService;
   let fieldTabService: FieldTabService;
+  let commonPropertiesService: CommonPropertiesService;
   class MockExpiry extends IdleExpiry {
     public lastDate: Date;
     public mockNow: Date;
@@ -48,7 +49,7 @@ describe('HtmlTabComponent', () => {
         { provide: IdleExpiry, useClass: MockExpiry },
         FieldTabService,
         RDEService,
-
+        CommonPropertiesService,
         CoreService,
         FocusService,
         AuthService,
@@ -57,10 +58,8 @@ describe('HtmlTabComponent', () => {
 
     fixture = TestBed.createComponent(HtmlTabComponent);
     component = fixture.componentInstance;
-    modalService = TestBed.inject(BsModalService);
-    customValidators = TestBed.inject(CMValidators);
-
     fieldTabService = TestBed.inject(FieldTabService);
+    commonPropertiesService = TestBed.inject(CommonPropertiesService);
     fixture.detectChanges();
   });
 
@@ -81,6 +80,73 @@ describe('HtmlTabComponent', () => {
       //component.spellCheckerInit = true;
       component.checkSpelling();
       expect(Utilities.refreshKeyotiControls).toHaveBeenCalled();
+    });
+  });
+
+  describe('onChange', () => {
+    let mockFormGroup: FormGroup;
+    let mockCheckForm: FormGroup;
+
+    beforeEach(() => {
+      mockFormGroup = new FormGroup({
+        HTMLCode: new FormControl(''),
+        OtherControl: new FormControl(''),
+      });
+
+      mockCheckForm = new FormGroup({
+        HTMLCode: new FormControl(''),
+        OtherControl: new FormControl(''),
+      });
+
+      component.definitionGridData = mockFormGroup;
+    });
+
+    it('should call customizeFormValidate with definitionGridData', () => {
+      spyOn(fieldTabService, 'customizeFormValidate').and.returnValue(mockCheckForm);
+      commonPropertiesService.inlineError = new BehaviorSubject<boolean>(false);
+
+      component.onChange();
+
+      expect(fieldTabService.customizeFormValidate).toHaveBeenCalledWith(mockFormGroup);
+    });
+
+    it('should remove HTMLCode control from checkform', () => {
+      spyOn(fieldTabService, 'customizeFormValidate').and.returnValue(mockCheckForm);
+      commonPropertiesService.inlineError = new BehaviorSubject<boolean>(false);
+      spyOn(mockCheckForm, 'removeControl').and.callThrough();
+
+      component.onChange();
+
+      expect(mockCheckForm.removeControl).toHaveBeenCalledWith('HTMLCode');
+    });
+
+    it('should subscribe to inlineError and call validateAddrow', () => {
+      const mockData = { field: 'test', error: 'error message' };
+      commonPropertiesService.inlineError = new BehaviorSubject<any>(mockData);
+      spyOn(fieldTabService, 'customizeFormValidate').and.returnValue(mockCheckForm);
+      spyOn(fieldTabService, 'validateAddrow');
+
+      component.onChange();
+
+      expect(fieldTabService.validateAddrow).toHaveBeenCalledWith(mockCheckForm, jasmine.anything());
+    });
+
+    it('should handle when commonProperties.inlineError is null', () => {
+      spyOn(fieldTabService, 'customizeFormValidate').and.returnValue(mockCheckForm);
+      commonPropertiesService.inlineError = null;
+
+      expect(() => component.onChange()).not.toThrow();
+    });
+  });
+
+  describe('ngOnDestroy', () => {
+    it('should unsubscribe from all subscriptions', () => {
+      const subSink = component['subSink'];
+      spyOn(subSink, 'unsubscribe');
+
+      component.ngOnDestroy();
+
+      expect(subSink.unsubscribe).toHaveBeenCalled();
     });
   });
 });

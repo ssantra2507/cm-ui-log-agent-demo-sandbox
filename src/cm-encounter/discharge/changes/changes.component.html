@@ -28,9 +28,11 @@
               </div>
               <div class="row validation-row">
                 <div class="ml-auto ps-lg-3 ps-sm-4 col-lg-8 col-md-12">
-                  <span *ngIf="isInvalid('DRGReimbursement')" class="text-invalid">{{
+                  @if (isInvalid('DRGReimbursement')) {
+                  <span class="text-invalid">{{
                     validationError(theForm.get('DRGReimbursement'), 'DRGReimbursement')
                   }}</span>
+                  }
                 </div>
               </div>
             </div>
@@ -48,9 +50,11 @@
               </div>
               <div class="row validation-row">
                 <div class="ml-auto ps-lg-3 ps-md-4 ps-sm-4 col-lg-8 col-md-12 text-wrap">
-                  <span *ngIf="isInvalid('ActualReimbursement')" class="text-invalid">{{
+                  @if (isInvalid('ActualReimbursement')) {
+                  <span class="text-invalid">{{
                     validationError(theForm.get('ActualReimbursement'), 'ActualReimbursement')
                   }}</span>
+                  }
                 </div>
               </div>
             </div>
@@ -89,9 +93,9 @@
           </div>
           <div class="row validation-row">
             <div class="ml-auto ps-lg-3 ps-sm-4 col-lg-8 col-md-12">
-              <span *ngIf="isInvalid('Charge')" class="text-invalid">{{
-                validationError(theForm.get('Charge'), 'Charge')
-              }}</span>
+              @if (isInvalid('Charge')) {
+              <span class="text-invalid">{{ validationError(theForm.get('Charge'), 'Charge') }}</span>
+              }
             </div>
           </div>
         </div>
@@ -109,9 +113,9 @@
           </div>
           <div class="row validation-row">
             <div class="ml-auto ps-lg-3 ps-sm-4 col-lg-8 col-md-12 text-wrap">
-              <span *ngIf="isInvalid('Cost')" class="text-invalid">{{
-                validationError(theForm.get('Cost'), 'Cost')
-              }}</span>
+              @if (isInvalid('Cost')) {
+              <span class="text-invalid">{{ validationError(theForm.get('Cost'), 'Cost') }}</span>
+              }
             </div>
           </div>
         </div>
@@ -136,8 +140,8 @@
             formArrayName="CostCenters"
             class="over-flow-x-hidden cost-center-div pb-0 border-view"
           >
+            @for (item of this.getControls(theForm, 'CostCenters'); track item; let i = $index) {
             <div
-              *ngFor="let item of this.getControls(theForm, 'CostCenters'); let i = index"
               class="form-row row p-0 pe-2 m-0"
               [ngClass]="
                 i === currentRow && !isInquiry
@@ -243,8 +247,10 @@
                 </ul>
               </div>
             </div>
+            }
           </div>
-          <div *ngIf="changesGridLength > intialNumofRows" class="cm-view-more-background">
+          @if (changesGridLength > intialNumofRows) {
+          <div class="cm-view-more-background">
             <div class="btn-view-more-less-container border-alloy-subtle">
               <sympl-tertiary-button
                 type="button"
@@ -254,6 +260,7 @@
               ></sympl-tertiary-button>
             </div>
           </div>
+          }
           <div class="row validation-row">
             <div class="ps-0 col-lg-12 col-md-12">
               <div class="col ps-2 text-invalid">&nbsp;{{ chargesErrorMessage }}</div>

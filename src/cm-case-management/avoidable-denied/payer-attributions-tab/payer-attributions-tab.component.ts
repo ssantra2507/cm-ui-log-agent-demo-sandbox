@@ -14,7 +14,7 @@ import { HCMAvoidDeniedDaysPayerInfo, HCMConcurrentReview, HCMService, PatientSe
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute } from '@angular/router';
 import { CausesComponent } from '../causes/causes.component';
 @Component({
@@ -23,7 +23,7 @@ import { CausesComponent } from '../causes/causes.component';
   encapsulation: ViewEncapsulation.None,
   templateUrl: './payer-attributions-tab.component.html',
   styleUrl: './payer-attributions-tab.component.scss',
-  imports: [CmCoreModule, CommonModule, CausesComponent],
+  imports: [CmCoreModule, CausesComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class PayerAttributionsTabComponent

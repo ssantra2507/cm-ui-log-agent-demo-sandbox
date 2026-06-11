@@ -18,8 +18,11 @@
   </div>
   <div class="row mx-0 px-3 flex-grow-1">
     <div class="border-rounded px-2 flex-grow-1 detail-outer-box border-alloy-subtle">
-      <span *ngIf="iSurgOID" class="px-2 cm-feild-position">{{ this.dictionaryEntry?.Name }}</span>
-      <span *ngIf="subTitle" class="px-2 cm-feild-position" [innerText]="subTitle"></span>
+      @if (iSurgOID) {
+      <span class="px-2 cm-feild-position">{{ this.dictionaryEntry?.Name }}</span>
+      } @if (subTitle) {
+      <span class="px-2 cm-feild-position" [innerText]="subTitle"></span>
+      }
       <div class="detail-message-box default-text">
         {{ detailText }}
       </div>
