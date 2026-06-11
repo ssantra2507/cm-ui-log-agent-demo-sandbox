@@ -5,7 +5,7 @@ import { of, throwError, Subject } from 'rxjs';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { ScheduledReportsSidebarComponent } from './scheduled-reports-sidebar.component';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
-import { ReportItem, SidebarReportDetail } from 'src/cm-model/report-timeline';
+import { ReportItem, SidebarReportDetail } from 'src/cm-model/scheduled-reports';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 
 const mockDate = new Date('2025-05-21T12:23:00');

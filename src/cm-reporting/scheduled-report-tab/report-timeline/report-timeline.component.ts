@@ -9,7 +9,8 @@ import {
   CellTemplateOptions,
   SidebarReportDetail,
   DateRange,
-} from 'src/cm-model/report-timeline';
+  TimelineStateSnapshot,
+} from 'src/cm-model/scheduled-reports';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { ClickOutsideDirective } from 'src/cm-core/directives/click-outside.directive';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
@@ -46,6 +47,7 @@ export class ReportTimelineComponent implements OnDestroy {
   readonly includeAllReports = input<boolean>(false);
   readonly reportsData = input<ReportItem[]>([]);
   @Output() reportDeleted = new EventEmitter<SidebarReportDetail>();
+  @Output() stateChanged = new EventEmitter<TimelineStateSnapshot>();
 
   private lastClickedCellKey: string | null = null;
   private selectedCellElement: HTMLElement | null = null;
@@ -138,11 +140,15 @@ get thenBy2Options(): ISymplDropdownOption[] {
     }
   }
 
+
   /**
-   * DevExtreme fires this after each render. We use it to attach a one-time scroll
-   * listener that appends the next batch of recipients as the user nears the bottom.
+   * DevExtreme fires this after each render. We use it to:
+   *  - attach a one-time scroll listener for incremental batch loading
+   *  - re-apply any pending expanded-row state (after rows are mounted)
    */
   onContentReady(e: { element: HTMLElement }): void {
+    this.applyPendingExpandedRows();
+
     if (this.scrollListenerAttached) return;
     const scrollContainer = e.element.querySelector('.dx-scrollable-container') as HTMLElement | null;
     if (!scrollContainer) return;
@@ -166,11 +172,13 @@ get thenBy2Options(): ISymplDropdownOption[] {
     }
   }
 
+
   onViewModeChange(mode: 'week' | 'month' | 'quarter'): void {
     this.closeSidebar();
     this.viewMode.set(mode);
     this.generateColumns();
     this.generateDataSource();
+    this.emitStateChanged();
 
     // Force TreeList refresh
     setTimeout(() => {
@@ -219,6 +227,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
     this.lastClickedCellKey = cellKey;
     this.sidebar.openSidebar(targetDate, this.reportsList, recipientName, reportName);
+    this.emitStateChanged();
   }
 
   ngOnDestroy(): void {
@@ -229,6 +238,19 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.lastClickedCellKey = null;
     this.clearSelectedCell();
     this.sidebar?.closeSidebar();
+    this.emitStateChanged();
+  }
+
+  private emitStateChanged(): void {
+    this.stateChanged.emit(this.getStateForStorage());
+  }
+
+  onRowExpanded(): void {
+    this.emitStateChanged();
+  }
+
+  onRowCollapsed(): void {
+    this.emitStateChanged();
   }
 
   private clearSelectedCell(): void {
@@ -238,6 +260,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
     }
   }
 
+  /** Re-apply the .selected-cell class on every render so the highlight survives expand/collapse and batch loading. */
   onCellPrepared(e: { rowType?: string; data?: TimelineRow; column?: { dataField?: string }; cellElement?: HTMLElement }): void {
     if (e.rowType !== 'data' || !e.data || !e.column?.dataField || !e.cellElement) return;
     const cellKey = `${e.data.id}_${e.column.dataField}`;
@@ -245,6 +268,95 @@ get thenBy2Options(): ISymplDropdownOption[] {
       e.cellElement.classList.add('selected-cell');
       this.selectedCellElement = e.cellElement;
     }
+  }
+  getStateForStorage(): TimelineStateSnapshot {
+    const expandedRowIds: number[] = [];
+    if (this.treeList?.instance) {
+      this.dataSource.forEach((row) => {
+        if (row.isRecipient && this.treeList.instance.isRowExpanded(row.id)) {
+          expandedRowIds.push(row.id);
+        }
+      });
+    }
+    return {
+      viewMode: this.viewMode(),
+      currentDate: this.currentDate(),
+      expandedRowIds,
+      lastClickedCellKey: this.lastClickedCellKey,
+      sidebar: this.sidebar?.getStateForStorage() ?? null,
+      groupBy: {
+        showGroupDropdown: this.showGroupDropdown,
+        groupBy: this.groupBy,
+        thenBy1: this.thenBy1,
+        thenBy2: this.thenBy2,
+        groupBySortAsc: this.groupBySortAsc,
+        thenBy1SortAsc: this.thenBy1SortAsc,
+        thenBy2SortAsc: this.thenBy2SortAsc,
+      },
+    };
+  }
+
+  restoreState(state: TimelineStateSnapshot | null): void {
+    if (!state) return;
+    this.viewMode.set(state.viewMode);
+    this.currentDate.set(state.currentDate ? new Date(state.currentDate) : new Date());
+
+    if (state.groupBy) {
+      this.groupBy = state.groupBy.groupBy;
+      this.thenBy1 = state.groupBy.thenBy1;
+      this.thenBy2 = state.groupBy.thenBy2;
+      this.groupBySortAsc = state.groupBy.groupBySortAsc;
+      this.thenBy1SortAsc = state.groupBy.thenBy1SortAsc;
+      this.thenBy2SortAsc = state.groupBy.thenBy2SortAsc;
+      this.showGroupDropdown = state.groupBy.showGroupDropdown;
+    }
+
+    this.generateColumns();
+    this.generateDataSource();
+    this.lastClickedCellKey = state.lastClickedCellKey;
+    this.pendingExpandedRowIds = [...(state.expandedRowIds || [])];
+
+    setTimeout(() => {
+      this.applyPendingExpandedRows();
+      if (state.sidebar) {
+        this.sidebar?.restoreState(state.sidebar, this.reportsList);
+      }
+    }, 0);
+  }
+
+  private pendingExpandedRowIds: number[] = [];
+
+  /**
+   * Re-applies expanded rows after DevExtreme renders the dataset. Only clears
+   * the pending list once we've confirmed each requested row actually exists
+   * in the current dataSource AND was expanded successfully — that way an
+   * early `onContentReady` (fired before the rows are mounted) won't drop
+   * the state.
+   */
+  private applyPendingExpandedRows(): void {
+    if (!this.pendingExpandedRowIds.length || !this.treeList?.instance) return;
+
+    const knownIds = new Set(this.dataSource.map((r) => r.id));
+    const stillPending: number[] = [];
+    let appliedAny = false;
+
+    for (const id of this.pendingExpandedRowIds) {
+      if (!knownIds.has(id)) {
+        stillPending.push(id);
+        continue;
+      }
+      try {
+        if (!this.treeList.instance.isRowExpanded(id)) {
+          this.treeList.instance.expandRow(id);
+        }
+        appliedAny = true;
+      } catch {
+        stillPending.push(id);
+      }
+    }
+
+    this.pendingExpandedRowIds = stillPending;
+    if (appliedAny) this.treeList.instance.repaint();
   }
 
   onReportDeleted(report: SidebarReportDetail): void {
@@ -281,6 +393,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.currentDate.set(new Date());
     this.generateColumns();
     this.generateDataSource();
+    this.emitStateChanged();
   }
 
   navigatePrevious(): void {
@@ -296,6 +409,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.currentDate.set(newDate);
     this.generateColumns();
     this.generateDataSource();
+    this.emitStateChanged();
 
     // Force TreeList refresh
     setTimeout(() => {
@@ -318,6 +432,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.currentDate.set(newDate);
     this.generateColumns();
     this.generateDataSource();
+    this.emitStateChanged();
 
     // Force TreeList refresh
     setTimeout(() => {
@@ -785,11 +900,13 @@ get thenBy2Options(): ISymplDropdownOption[] {
       }
     }, 0);
   }
+  this.emitStateChanged();
 }
 
 applyGrouping() {
   this.showGroupDropdown = false;
   this.applyGroupingLogic();
+  this.emitStateChanged();
 }
 
 clearGrouping() {
@@ -800,6 +917,7 @@ clearGrouping() {
   this.thenBy1SortAsc = true;
   this.thenBy2SortAsc = true;
   this.applyGroupingLogic();
+  this.emitStateChanged();
 }
 
 private applyGroupingLogic() {
@@ -810,18 +928,22 @@ private applyGroupingLogic() {
 
 toggleGroupBySort() {
   this.groupBySortAsc = !this.groupBySortAsc;
+  this.emitStateChanged();
 }
 
 toggleThenBy1Sort() {
   this.thenBy1SortAsc = !this.thenBy1SortAsc;
+  this.emitStateChanged();
 }
 
 toggleThenBy2Sort() {
   this.thenBy2SortAsc = !this.thenBy2SortAsc;
+  this.emitStateChanged();
 }
 
 closeGroupDropdown() {
   this.showGroupDropdown = false;
+  this.emitStateChanged();
 }
 
 onGroupByChange(value: string) {
@@ -833,6 +955,7 @@ onGroupByChange(value: string) {
     this.thenBy1 = '';
     this.thenBy2 = '';
   }
+  this.emitStateChanged();
 }
 
 onThenBy1Change(value: string) {
@@ -845,9 +968,11 @@ onThenBy1Change(value: string) {
     // Clear THEN BY 2 when THEN BY 1 changes (not on first selection)
     this.thenBy2 = '';
   }
+  this.emitStateChanged();
 }
 
 onThenBy2Change(value: string) {
   this.thenBy2 = value;
+  this.emitStateChanged();
 }
 }

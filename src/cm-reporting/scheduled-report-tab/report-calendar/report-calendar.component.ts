@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { DxSchedulerModule, DxSchedulerComponent, DxTemplateModule } from 'devextreme-angular';
 import { AppointmentClickEvent, CellClickEvent, ContentReadyEvent } from 'devextreme/ui/scheduler';
 import { animationFrameScheduler } from 'rxjs';
-import { ReportItem, SidebarReportDetail, DateRange } from 'src/cm-model/report-timeline';
+import { ReportItem, SidebarReportDetail, DateRange } from 'src/cm-model/scheduled-reports';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 
 export interface CalendarAppointment {

@@ -134,7 +134,7 @@
 
                   <!-- Footer -->
                   <div class="dropdown-footer">
-                   <sympl-tertiary-button text="Clear" size="sm" (click)="clearGrouping()"></sympl-tertiary-button>
+                    <sympl-tertiary-button text="Clear" size="sm" (click)="clearGrouping()"></sympl-tertiary-button>
                     <sympl-primary-button text="Apply" size="sm" (click)="applyGrouping()"></sympl-primary-button>
                   </div>
 
@@ -170,6 +170,9 @@
           (onContentReady)="onContentReady($event)"
           (onCellClick)="onCellClick($event)"
           [height]="'100%'"
+          (onRowExpanded)="onRowExpanded()"
+          (onRowCollapsed)="onRowCollapsed()"
+
           width="100%"
           noDataText=""
         >

@@ -3,7 +3,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { animationFrameScheduler, of } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ReportCalendarComponent, CalendarAppointment } from './report-calendar.component';
-import { ReportItem, SidebarReportDetail } from 'src/cm-model/report-timeline';
+import { ReportItem, SidebarReportDetail } from 'src/cm-model/scheduled-reports';
 
 describe('ReportCalendarComponent', () => {
   let component: ReportCalendarComponent;

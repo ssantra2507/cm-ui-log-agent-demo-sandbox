@@ -129,7 +129,7 @@ cm-scheduled-reports-sidebar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.75rem 0rem;
+  padding: 0.75rem 0.65rem;
   background: var(--Background-light, #fff);
 
   .left-controls {
@@ -283,7 +283,11 @@ cm-scheduled-reports-sidebar {
       }
     }
   }
-
+.dx-treelist-container{
+      border-left: .063rem solid var(--alloy-comp-color-table-border-default);
+      border-right: .063rem solid var(--alloy-comp-color-table-border-default);
+       
+}
   // DevExtreme TreeList customization
   // NOTE: Do NOT set display:flex / flex-direction here. DevExtreme computes
   // its own header + rowsview heights; a flex override collapses the internal
@@ -622,16 +626,10 @@ cm-scheduled-reports-sidebar {
   .dx-treelist .dx-treelist-cell-expandable {
     padding-left: 0.5rem !important;
   }
+.dx-treelist .dx-treelist-sticky-columns .dx-treelist-table .dx-row td.dx-treelist-sticky-column-border-right {
+     border-right:1px solid #ddd;
+}
 
-  .dx-treelist .dx-row > td {
-    border-bottom: 1px solid #e5e7eb !important;
-    border-right: 1px solid #e5e7eb !important;
-  }
-
-  .dx-treelist-headers .dx-header-row > td {
-    border-bottom: 1px solid #e5e7eb !important;
-    border-right: 1px solid #e5e7eb !important;
-  }
 
   // Keep header text visible when sort arrow appears.
   .dx-treelist-headers .dx-header-row > td {
