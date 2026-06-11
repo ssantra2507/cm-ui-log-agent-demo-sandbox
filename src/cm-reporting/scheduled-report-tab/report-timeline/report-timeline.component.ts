@@ -338,9 +338,16 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
   private generateColumns(): void {
     this.columns = [];
+    const recipientColumnWidth = 200;
+    const scrollbarWidth = 10;
+    const containerWidth = window.innerWidth - recipientColumnWidth - scrollbarWidth - 20; // 20px padding
+    let columnCount = 0;
+    let columnWidth = 60; // default
 
     if (this.viewMode() ==='month') {
       const daysInMonth = new Date(this.currentDate().getFullYear(), this.currentDate().getMonth() + 1, 0).getDate();
+      columnCount = daysInMonth;
+      columnWidth = Math.floor(containerWidth / columnCount);
       const today = new Date();
 
       for (let day = 1; day <= daysInMonth; day++) {
@@ -352,8 +359,8 @@ get thenBy2Options(): ISymplDropdownOption[] {
         this.columns.push({
           dataField: `day_${day}`,
           caption: day.toString(),
-          width: 45,
-          minWidth: 35,
+          width: columnWidth,
+          minWidth: columnWidth,
           alignment: 'center',
           cssClass: isToday ? 'today-column' : '',
         });
@@ -361,6 +368,8 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
       this.headerLabel = this.currentDate().toLocaleString('default', { month: 'long', year: 'numeric' });
     } else if (this.viewMode() ==='week') {
+      columnCount = 7;
+      columnWidth = Math.floor(containerWidth / columnCount);
       const monday = this.getMonday(this.currentDate());
       const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       const today = new Date();
@@ -377,8 +386,8 @@ get thenBy2Options(): ISymplDropdownOption[] {
         this.columns.push({
           dataField: `day_${i}`,
           caption: `${dayNames[i]} ${colDate.getDate()}`,
-          width: 80,
-          minWidth: 50,
+          width: columnWidth,
+          minWidth: columnWidth,
           alignment: 'center',
           cssClass: isToday ? 'today-column' : '',
         });
@@ -399,6 +408,16 @@ get thenBy2Options(): ISymplDropdownOption[] {
       const today = new Date();
       const currentWeekStart = this.getMonday(today);
 
+      // Calculate quarter weeks
+      let tempWeekCounter = 0;
+      const tempCurrentWeek = new Date(quarterStart);
+      while (tempCurrentWeek < quarterEnd) {
+        tempWeekCounter++;
+        tempCurrentWeek.setDate(tempCurrentWeek.getDate() + 7);
+      }
+      columnCount = tempWeekCounter;
+      columnWidth = Math.floor(containerWidth / columnCount);
+
       // Generate week columns
       let weekCounter = 1;
       const currentWeek = quarterStart;
@@ -410,8 +429,8 @@ get thenBy2Options(): ISymplDropdownOption[] {
         this.columns.push({
           dataField: `week_${weekCounter}`,
           caption: `W${weekCounter}`,
-          width: 45,
-          minWidth: 35,
+          width: columnWidth,
+          minWidth: columnWidth,
           alignment: 'center',
           cssClass: isCurrentWeek ? 'today-column' : '',
           monthName: weekStart.toLocaleString('default', { month: 'long' }),
@@ -430,7 +449,6 @@ get thenBy2Options(): ISymplDropdownOption[] {
   }
 
   private generateDataSource(): void {
-    const rows: TimelineRow[] = [];
     const rowId = 1;
 
     // Use selected groupBy value, default to 'recipient' if empty
