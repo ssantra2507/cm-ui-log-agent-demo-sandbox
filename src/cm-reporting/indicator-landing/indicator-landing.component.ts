@@ -2,7 +2,6 @@ import { CommonModule } from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
-  computed,
   CUSTOM_ELEMENTS_SCHEMA,
   inject,
   OnDestroy,
