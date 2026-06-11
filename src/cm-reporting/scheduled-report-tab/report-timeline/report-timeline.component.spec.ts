@@ -3,7 +3,7 @@ import { NO_ERRORS_SCHEMA, Component } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { ReportTimelineComponent } from './report-timeline.component';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
-import { ReportItem, RowPreparedEvent, CellTemplateOptions, TimelineRow, SidebarStateSnapshot } from 'src/cm-model/scheduled-reports';
+import { ReportItem, RowPreparedEvent, CellTemplateOptions, TimelineRow, SidebarStateSnapshot, SidebarReportDetail } from 'src/cm-model/scheduled-reports';
 
 // Stub out DevExtreme and sidebar to prevent load failures
 @Component({ selector: 'dx-tree-list', template: '', standalone: true })
