@@ -612,6 +612,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       component.openReport(makeReport());
       const url: string = windowOpenSpy.calls.mostRecent().args[0];
       expect(url.startsWith('http://app.test/')).toBe(true);
+      expect(url).not.toContain('some-page');
     });
   });
 

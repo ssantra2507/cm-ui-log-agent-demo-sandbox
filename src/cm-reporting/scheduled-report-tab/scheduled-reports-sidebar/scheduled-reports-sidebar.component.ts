@@ -135,7 +135,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
   openReport(report: SidebarReportDetail): void {
     const reportName = report.userReportName || report.reportName || 'Report';
-    const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    const baseHref = window.location.href.split('#')[0];
     const url = `${baseHref}#/pdf-viewer?schedOid=${encodeURIComponent(report.oid)}&name=${encodeURIComponent(
       reportName
     )}`;
