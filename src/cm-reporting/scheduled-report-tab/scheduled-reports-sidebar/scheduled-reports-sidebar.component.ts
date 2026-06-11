@@ -124,6 +124,15 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     this.closed.emit();
   }
 
+  openReport(report: SidebarReportDetail): void {
+    const reportName = report.userReportName || report.reportName || 'Report';
+    const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    const url = `${baseHref}#/pdf-viewer?schedOid=${encodeURIComponent(report.oid)}&name=${encodeURIComponent(
+      reportName
+    )}`;
+    window.open(url, '_blank');
+  }
+
   confirmDelete(report: SidebarReportDetail): void {
     const reportName = report?.reportName || report?.userReportName;
     const reportDate = report.scheduledStart
@@ -267,6 +276,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
           reportName: r.reportName,
           userReportName: r.userReportName,
           recipientName: r.recipientName,
+          recipientOID: r.recipientOID,
           scheduledStart: r.scheduledStart,
           processingStarted: r.processingStarted,
           reportType: r.reportType,
@@ -276,6 +286,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
           lockID: r.lockID,
           reportGroupComplete: r.reportGroupComplete,
           isSchedReportInFuture: r.isSchedReportInFuture,
+          resultDataFile: r.resultDataFile,
         });
       }
     }

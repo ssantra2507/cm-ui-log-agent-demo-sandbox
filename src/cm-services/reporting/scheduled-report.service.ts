@@ -22,6 +22,7 @@ export interface ScheduledReport {
   lockID: number;
   reportGroupComplete: boolean;
   isSchedReportInFuture: boolean;
+  resultDataFile: string;
 }
 
 @Injectable({
@@ -50,6 +51,10 @@ export class ScheduledReportService {
     );
   }
 
+  openSchedReport(schedReportOID: string): Observable<Blob> {
+    return this.scheduleReportingService.schedReportOpen(schedReportOID) as Observable<Blob>;
+  }
+
   private mapResponse(response: SchedReports): ScheduledReport[] {
     const reportsArray = response?.SchedReport || [];
     return reportsArray.map((r: SchedReport) => ({
@@ -67,6 +72,7 @@ export class ScheduledReportService {
       lockID: r.LockID ?? 0,
       reportGroupComplete: r.ReportGroupComplete ?? false,
       isSchedReportInFuture: r.IsSchedReportInFuture ?? false,
+      resultDataFile: r.ResultDataFile || '',
     }));
   }
 

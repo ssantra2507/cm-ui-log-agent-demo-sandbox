@@ -244,6 +244,7 @@ export class ScheduledReportTabComponent implements OnInit {
             oid: r.oid,
             recipientId: recipientIdMap.get(recipientKey) || 0,
             recipientName: r.recipientName,
+            recipientOID: r.recipientOID,
             reportName: r.reportName,
             userReportName: r.userReportName,
             date: r.scheduledStart,
@@ -256,6 +257,7 @@ export class ScheduledReportTabComponent implements OnInit {
             lockID: r.lockID,
             reportGroupComplete: r.reportGroupComplete,
             isSchedReportInFuture: r.isSchedReportInFuture,
+            resultDataFile: r.resultDataFile,
           };
         }));
       },

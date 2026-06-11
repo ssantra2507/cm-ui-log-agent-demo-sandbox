@@ -16,6 +16,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 
 describe('PdfViewerComponent', () => {
   let component: PdfViewerComponent;
@@ -24,18 +25,15 @@ describe('PdfViewerComponent', () => {
   let mockSpinner: any;
   let mockSanitizer: any;
   let mockDocumentService: any;
+  let mockScheduledReportService: jasmine.SpyObj<ScheduledReportService>;
   let mockRoute: any;
   let modalServiceSpy: jasmine.SpyObj<BsModalService>;
   let modalRef: any;
 
-  function setupRoute(id: string | null, name: string | null) {
+  function setupRoute(params: Record<string, string | null>) {
     mockRoute = {
       queryParamMap: of({
-        get: (key: string) => {
-          if (key === 'id') return id;
-          if (key === 'name') return name;
-          return null;
-        },
+        get: (key: string) => params[key] ?? null,
       }),
     };
   }
@@ -63,9 +61,12 @@ describe('PdfViewerComponent', () => {
 
     mockDocumentService = {
       getFileByOID: jasmine.createSpy('getFileByOID'),
+      downloadDocumentViewer: jasmine.createSpy('downloadDocumentViewer'),
     };
 
-    setupRoute('123', 'TestDocument');
+    mockScheduledReportService = jasmine.createSpyObj('ScheduledReportService', ['openSchedReport']);
+
+    setupRoute({ id: '123', name: 'TestDocument' });
 
     await TestBed.configureTestingModule({
       imports: [PdfViewerComponent, HttpClientModule],
@@ -73,6 +74,7 @@ describe('PdfViewerComponent', () => {
         { provide: NgxSpinnerService, useValue: mockSpinner },
         { provide: DomSanitizer, useValue: mockSanitizer },
         { provide: DocumentViewerService, useValue: mockDocumentService },
+        { provide: ScheduledReportService, useValue: mockScheduledReportService },
         { provide: ActivatedRoute, useValue: mockRoute },
         { provide: BsModalService, useValue: modalServiceSpy },
       ],
@@ -169,16 +171,106 @@ describe('PdfViewerComponent', () => {
 
     describe('when fileId is null', () => {
       it('should not call documentService.getFileByOID', () => {
-        // Override the route's queryParamMap to return null for 'id'
         (component as any).route = {
-          queryParamMap: of({
-            get: (key: string) => null,
-          }),
+          queryParamMap: of({ get: (_key: string) => null }),
         };
 
         component.ngOnInit();
 
         expect(mockDocumentService.getFileByOID).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('when schedOid param is present (no id, no filePath)', () => {
+      beforeEach(() => {
+        setupRoute({ id: null, name: 'ScheduledRpt', schedOid: '6667||35986', filePath: null });
+        (component as any).route = mockRoute;
+      });
+
+      it('should call scheduledReportService.openSchedReport with the OID', () => {
+        const fakeBlob = new Blob(['pdf'], { type: 'application/pdf' });
+        mockScheduledReportService.openSchedReport.and.returnValue(of(fakeBlob));
+        spyOn(URL, 'createObjectURL').and.returnValue('blob:http://dummy/sched');
+
+        component.ngOnInit();
+
+        expect(mockScheduledReportService.openSchedReport).toHaveBeenCalledWith('6667||35986');
+      });
+
+      it('should set pdfSrc and pdfBlob on success', () => {
+        const fakeBlob = new Blob(['pdf'], { type: 'application/pdf' });
+        mockScheduledReportService.openSchedReport.and.returnValue(of(fakeBlob));
+        spyOn(URL, 'createObjectURL').and.returnValue('blob:http://dummy/sched');
+
+        component.ngOnInit();
+
+        expect(component.pdfBlob).toBe(fakeBlob);
+        expect(component.pdfSrc).toBeTruthy();
+        expect(component.loading).toBeFalse();
+        expect(mockSpinner.hide).toHaveBeenCalled();
+      });
+
+      it('should show error modal and not set pdfSrc when openSchedReport fails', () => {
+        mockScheduledReportService.openSchedReport.and.returnValue(
+          throwError(() => new Error('render error'))
+        );
+        spyOn(console, 'error');
+        spyOn(component, 'openMessage');
+
+        component.ngOnInit();
+
+        expect(component.pdfSrc).toBeUndefined();
+        expect(component.loading).toBeFalse();
+        expect(mockSpinner.hide).toHaveBeenCalled();
+        expect(component.openMessage).toHaveBeenCalledWith(
+          'API error:Failed to load pdf',
+          '',
+          MessageIcon.error,
+          jasmine.any(Array),
+          false
+        );
+      });
+
+      it('should not call documentService.getFileByOID when schedOid is present', () => {
+        mockScheduledReportService.openSchedReport.and.returnValue(of(new Blob()));
+        spyOn(URL, 'createObjectURL').and.returnValue('blob:x');
+
+        component.ngOnInit();
+
+        expect(mockDocumentService.getFileByOID).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('when filePath param is present (takes precedence over id and schedOid)', () => {
+      beforeEach(() => {
+        setupRoute({ id: '123', name: 'Doc', schedOid: '6667||35986', filePath: '/docs/report.pdf' });
+        (component as any).route = mockRoute;
+      });
+
+      it('should call documentService.downloadDocumentViewer with filePath', () => {
+        const fakeBlob = new Blob(['pdf'], { type: 'application/pdf' });
+        mockDocumentService.downloadDocumentViewer.and.returnValue(of(fakeBlob));
+        spyOn(URL, 'createObjectURL').and.returnValue('blob:http://dummy/file');
+
+        component.ngOnInit();
+
+        expect(mockDocumentService.downloadDocumentViewer).toHaveBeenCalledWith('/docs/report.pdf');
+        expect(mockDocumentService.getFileByOID).not.toHaveBeenCalled();
+        expect(mockScheduledReportService.openSchedReport).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('when no id, filePath, or schedOid is present', () => {
+      it('should not call any document service and blob$ should be null', () => {
+        (component as any).route = {
+          queryParamMap: of({ get: (_key: string) => null }),
+        };
+
+        component.ngOnInit();
+
+        expect(mockDocumentService.getFileByOID).not.toHaveBeenCalled();
+        expect(mockDocumentService.downloadDocumentViewer).not.toHaveBeenCalled();
+        expect(mockScheduledReportService.openSchedReport).not.toHaveBeenCalled();
       });
     });
 
