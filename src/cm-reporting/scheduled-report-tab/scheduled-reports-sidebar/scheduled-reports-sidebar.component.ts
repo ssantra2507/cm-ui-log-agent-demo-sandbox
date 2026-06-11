@@ -2,7 +2,7 @@ import { Component, Input, Output, EventEmitter, CUSTOM_ELEMENTS_SCHEMA, OnDestr
 import { CommonModule } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
-import { ReportItem, SidebarReportDetail } from 'src/cm-model/report-timeline';
+import { ReportItem, SidebarReportDetail, SidebarStateSnapshot } from 'src/cm-model/scheduled-reports';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
 import {
@@ -33,6 +33,8 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   sidebarDate: Date | null = null;
   sidebarReports: SidebarReportDetail[] = [];
   private activeRecipientName: string | null = null;
+  private lastFilterRecipientName: string | undefined;
+  private lastFilterReportName: string | undefined;
 
   private messageRef: BsModalRef<MessageComponent> | null = null;
   private closeRequestSub: Subscription;
@@ -55,6 +57,8 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   }
 
   openSidebar(date: Date, allReports: ReportItem[], recipientName?: string, reportName?: string): void {
+    this.lastFilterRecipientName = recipientName;
+    this.lastFilterReportName = reportName;
     let dateReports: ReportItem[];
     if (this.viewMode === 'quarter') {
       const weekStart = this.getMonday(date);
@@ -65,13 +69,18 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       dateReports = allReports.filter((r) => this.isSameDay(r.date, date));
     }
 
+    // Strict filtering: only show reports that match the clicked context.
+    // - recipientName clicked: only that recipient's reports.
+    // - reportName clicked (report sub-row): only that report's reports.
+    // - both: intersection.
+    // - neither: all reports for the date (calendar cell click).
     let matchingReports: ReportItem[];
     if (recipientName && reportName) {
-      const recipientReports = dateReports.filter(
+      matchingReports = dateReports.filter(
         (r) => r.recipientName === recipientName && (r.userReportName || r.reportName) === reportName
       );
       const timeKeys = new Set(
-        recipientReports.map((r) => {
+        matchingReports.map((r) => {
           const compiledKey = Math.floor(r.scheduledStart.getTime() / 60000);
           const serverKey = r.processingStarted ? Math.floor(r.processingStarted.getTime() / 60000) : 0;
           return `${r.userReportName || r.reportName}|${r.reportType}|${compiledKey}|${serverKey}`;
@@ -213,6 +222,24 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     });
   }
 
+  getStateForStorage(): SidebarStateSnapshot {
+    return {
+      showSidebar: this.showSidebar,
+      sidebarDate: this.sidebarDate,
+      viewMode: this.viewMode,
+      activeRecipientName: this.activeRecipientName,
+      filterRecipientName: this.lastFilterRecipientName,
+      filterReportName: this.lastFilterReportName,
+    };
+  }
+
+  restoreState(state: SidebarStateSnapshot | null, allReports: ReportItem[]): void {
+    if (!state || !state.showSidebar || !state.sidebarDate) return;
+    const date = new Date(state.sidebarDate);
+    this.viewMode = state.viewMode;
+    this.openSidebar(date, allReports, state.filterRecipientName, state.filterReportName);
+  }
+
   getSidebarDateLabel(): string {
     if (!this.sidebarDate) return '';
     if (this.viewMode === 'quarter') {
@@ -257,6 +284,11 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     );
   }
 
+  /**
+   * Build one sidebar card per report instance — no merging by recipient.
+   * Keeping cards 1:1 with reports guarantees the delete API always has the
+   * correct OID, and works identically across timeline and calendar views.
+   */
   private groupReportsByName(reports: ReportItem[]): SidebarReportDetail[] {
     const grouped = new Map<string, SidebarReportDetail>();
     for (const r of reports) {

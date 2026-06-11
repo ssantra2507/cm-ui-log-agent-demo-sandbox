@@ -80,19 +80,6 @@
               Update months automatically{{ monthRangeCount() > 0 ? ': ' + monthRangeCount() + '-month range' : '' }}
             </label>
           </div>
-
-          <!-- Monthly: gated by relative ('auto') dates, mirrors legacy Report_RelativeDates -->
-          <div class="radio-option-item monthly-option mt-2">
-            <input
-              type="checkbox"
-              id="monthly-dates"
-              [checked]="monthly()"
-              [disabled]="dateSettings() !== 'auto'"
-              (change)="monthly.set($any($event.target).checked)"
-              class="radio-input"
-            />
-            <label for="monthly-dates" class="radio-text mb-0">Monthly</label>
-          </div>
         </div>
       </div>
     </div>

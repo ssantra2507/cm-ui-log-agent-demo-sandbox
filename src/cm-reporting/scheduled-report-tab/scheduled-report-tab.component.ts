@@ -1,4 +1,4 @@
-import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit, signal, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, inject, OnInit, Output, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
@@ -6,7 +6,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
-import { ReportItem, DateRange } from 'src/cm-model/report-timeline';
+import { ReportItem, DateRange, ScheduledReportsState, TimelineStateSnapshot, CalendarStateSnapshot } from 'src/cm-model/scheduled-reports';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
 import { ReportCalendarComponent } from './report-calendar/report-calendar.component';
 
@@ -21,10 +21,31 @@ import { ReportCalendarComponent } from './report-calendar/report-calendar.compo
 })
 export class ScheduledReportTabComponent implements OnInit {
   @ViewChild('reportTimeline') reportTimeline!: ReportTimelineComponent;
+  @ViewChild('reportCalendar') reportCalendar!: ReportCalendarComponent;
+
+  @Output() stateChanged = new EventEmitter<ScheduledReportsState>();
+
+  private cachedTimelineState: TimelineStateSnapshot | null = null;
+  private cachedCalendarState: CalendarStateSnapshot | null = null;
 
   private fb = inject(FormBuilder);
   private scheduledReportService = inject(ScheduledReportService);
   private customValidators = inject(CMValidators);
+  private cdRef = inject(ChangeDetectorRef);
+
+  onTimelineStateChanged(state: TimelineStateSnapshot): void {
+    this.cachedTimelineState = state;
+    this.emitStateChanged();
+  }
+
+  onCalendarStateChanged(state: CalendarStateSnapshot): void {
+    this.cachedCalendarState = state;
+    this.emitStateChanged();
+  }
+
+  private emitStateChanged(): void {
+    this.stateChanged.emit(this.getStateForStorage());
+  }
 
   reports = signal<ReportItem[]>([]);
   reportCount = signal<number>(0);
@@ -224,6 +245,91 @@ export class ScheduledReportTabComponent implements OnInit {
       default: return null;
     }
     return { start, end: today };
+  }
+
+  getStateForStorage(): ScheduledReportsState {
+    // Try live state from children; fall back to cached state if children
+    // are unavailable (e.g., view not active or already destroyed).
+    const liveTimeline = this.reportTimeline?.getStateForStorage() ?? null;
+    // const liveCalendar = this.reportCalendar?.getStateForStorage() ?? null;
+    if (liveTimeline) this.cachedTimelineState = liveTimeline;
+    // if (liveCalendar) this.cachedCalendarState = liveCalendar;
+
+    return {
+      formValues: {
+        dateRange: this.scheduledForm.get('dateRange')?.value || '',
+        includeAllReports: this.scheduledForm.get('includeAllReports')?.value || false,
+        fromDate: this.scheduledForm.get('fromDate')?.value || '',
+        toDate: this.scheduledForm.get('toDate')?.value || '',
+      },
+      scheduledDateRange: this.scheduledDateRange(),
+      includeAllReports: this.includeAllReports(),
+      customRange: this.customRange(),
+      reportsLoaded: this.reportsLoaded(),
+      dateRangeLabel: this.dateRangeLabel(),
+      viewMode: this.viewMode,
+      reports: this.reports(),
+      reportCount: this.reportCount(),
+      timeline: liveTimeline ?? this.cachedTimelineState,
+      // calendar: liveCalendar ?? this.cachedCalendarState,
+    };
+  }
+
+  restoreState(state: ScheduledReportsState | null): void {
+    if (!state) return;
+
+    this.scheduledForm.patchValue(
+      {
+        dateRange: state.formValues.dateRange,
+        includeAllReports: state.formValues.includeAllReports,
+        fromDate: state.formValues.fromDate,
+        toDate: state.formValues.toDate,
+      },
+      { emitEvent: false }
+    );
+
+    this.scheduledDateRange.set(state.scheduledDateRange);
+    this.includeAllReports.set(state.includeAllReports);
+    this.customRange.set(
+      state.customRange
+        ? { start: new Date(state.customRange.start), end: new Date(state.customRange.end) }
+        : null
+    );
+    this.reportsLoaded.set(state.reportsLoaded);
+    this.dateRangeLabel.set(state.dateRangeLabel);
+    this.viewMode = state.viewMode;
+    this.reportCount.set(state.reportCount);
+
+    const restoredReports = (state.reports || []).map((r) => ({
+      ...r,
+      date: new Date(r.date),
+      scheduledStart: new Date(r.scheduledStart),
+      processingStarted: r.processingStarted ? new Date(r.processingStarted) : null,
+    }));
+    this.reports.set(restoredReports);
+
+    this.cachedTimelineState = state.timeline;
+    // this.cachedCalendarState = state.calendar;
+
+    // Force CD so the @if (reportsLoaded()) gated view-controls-header row
+    // (with the Table/Calendar/Timeline buttons) re-renders after restore.
+    this.cdRef.detectChanges();
+
+    this.tryRestoreChildState();
+  }
+
+  private tryRestoreChildState(attempt = 0): void {
+    setTimeout(() => {
+      if (this.viewMode === 'timeline' && this.reportTimeline) {
+        this.reportTimeline.restoreState(this.cachedTimelineState);
+      } else if (this.viewMode === 'calendar' && this.reportCalendar) {
+        // this.reportCalendar.restoreState(this.cachedCalendarState);
+      } else if (attempt < 10 && this.viewMode) {
+        // Child component not yet rendered (Angular may still be processing the
+        // @if branch switch). Retry up to 10 times (~500ms).
+        this.tryRestoreChildState(attempt + 1);
+      }
+    }, 50);
   }
 
   private loadScheduledReports(): void {

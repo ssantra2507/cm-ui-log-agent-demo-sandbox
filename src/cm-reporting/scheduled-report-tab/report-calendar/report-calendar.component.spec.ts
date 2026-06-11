@@ -1,9 +1,9 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { of } from 'rxjs';
+import { animationFrameScheduler, of } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ReportCalendarComponent, CalendarAppointment } from './report-calendar.component';
-import { ReportItem, SidebarReportDetail } from 'src/cm-model/report-timeline';
+import { ReportItem, SidebarReportDetail } from 'src/cm-model/scheduled-reports';
 
 describe('ReportCalendarComponent', () => {
   let component: ReportCalendarComponent;
@@ -124,14 +124,6 @@ describe('ReportCalendarComponent', () => {
 
     it('should initialize reports signal as empty array', () => {
       expect(component.reports()).toEqual([]);
-    });
-
-    it('should set maxAppointmentsPerCell based on window height', () => {
-      if (window.innerHeight >= 800) {
-        expect(component.maxAppointmentsPerCell).toBe(2);
-      } else {
-        expect(component.maxAppointmentsPerCell).toBe(1);
-      }
     });
 
     it('should initialize schedulerElement as null', () => {
@@ -554,6 +546,354 @@ describe('ReportCalendarComponent', () => {
 
       expect(component['applyCellStyling']).toHaveBeenCalled();
     }));
+
+    it('should call observeLayoutAndRepaintOnce only on the first content-ready', () => {
+      spyOn<any>(component, 'observeLayoutAndRepaintOnce');
+      spyOn<any>(component, 'scheduleCollectorReposition');
+      spyOn<any>(component, 'ensureCollectorObserver');
+      const mockElement = document.createElement('div');
+
+      component.onContentReady({ element: mockElement } as any);
+      component.onContentReady({ element: mockElement } as any);
+
+      expect(component['observeLayoutAndRepaintOnce']).toHaveBeenCalledTimes(1);
+      expect(component['firstContentReadyHandled']).toBeTrue();
+    });
+
+    it('should call scheduleCollectorReposition and ensureCollectorObserver every time', () => {
+      spyOn<any>(component, 'observeLayoutAndRepaintOnce');
+      spyOn<any>(component, 'scheduleCollectorReposition');
+      spyOn<any>(component, 'ensureCollectorObserver');
+      const mockElement = document.createElement('div');
+
+      component.onContentReady({ element: mockElement } as any);
+      component.onContentReady({ element: mockElement } as any);
+
+      expect(component['scheduleCollectorReposition']).toHaveBeenCalledTimes(2);
+      expect(component['ensureCollectorObserver']).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('PRIVATE METHODS - ensureCollectorObserver', () => {
+    it('should return early when schedulerElement is null', () => {
+      component['schedulerElement'] = null;
+      component['ensureCollectorObserver']();
+      expect(component['collectorObserver']).toBeNull();
+    });
+
+    it('should return early when collectorObserver already exists', () => {
+      component['schedulerElement'] = document.createElement('div');
+      const existing = { disconnect: jasmine.createSpy('disconnect'), observe: jasmine.createSpy('observe') } as unknown as MutationObserver;
+      component['collectorObserver'] = existing;
+      component['ensureCollectorObserver']();
+      expect(component['collectorObserver']).toBe(existing);
+    });
+
+    it('should return early when overlay element is missing', () => {
+      component['schedulerElement'] = document.createElement('div');
+      component['ensureCollectorObserver']();
+      expect(component['collectorObserver']).toBeNull();
+    });
+
+    it('should attach a MutationObserver to the appointments overlay', () => {
+      const root = document.createElement('div');
+      const overlay = document.createElement('div');
+      overlay.classList.add('dx-scheduler-appointments');
+      root.appendChild(overlay);
+      component['schedulerElement'] = root;
+
+      component['ensureCollectorObserver']();
+      expect(component['collectorObserver']).toBeTruthy();
+
+      component['collectorObserver']?.disconnect();
+      component['collectorObserver'] = null;
+    });
+
+    function withSyncMutationObserver<T>(run: (invoke: (records: Array<Partial<MutationRecord>>) => void) => T): T {
+      const original = (window as any).MutationObserver;
+      let stored: ((records: any) => void) | undefined;
+      (window as any).MutationObserver = function (cb: (records: any) => void) {
+        stored = cb;
+        return { observe: () => undefined, disconnect: () => undefined };
+      };
+      try {
+        return run((records) => stored?.(records));
+      } finally {
+        (window as any).MutationObserver = original;
+      }
+    }
+
+    it('should schedule reposition when DX adds a child collector node', () => {
+      withSyncMutationObserver((invoke) => {
+        const root = document.createElement('div');
+        const overlay = document.createElement('div');
+        overlay.classList.add('dx-scheduler-appointments');
+        root.appendChild(overlay);
+        component['schedulerElement'] = root;
+        const spy = spyOn<any>(component, 'scheduleCollectorReposition');
+
+        component['ensureCollectorObserver']();
+        invoke([{ type: 'childList', target: overlay }]);
+
+        expect(spy).toHaveBeenCalled();
+      });
+    });
+
+    it('should not schedule reposition for unrelated style mutations', () => {
+      withSyncMutationObserver((invoke) => {
+        const root = document.createElement('div');
+        const overlay = document.createElement('div');
+        overlay.classList.add('dx-scheduler-appointments');
+        const child = document.createElement('div');
+        overlay.appendChild(child);
+        root.appendChild(overlay);
+        component['schedulerElement'] = root;
+        const spy = spyOn<any>(component, 'scheduleCollectorReposition');
+
+        component['ensureCollectorObserver']();
+        invoke([{ type: 'attributes', target: child }]);
+
+        expect(spy).not.toHaveBeenCalled();
+      });
+    });
+
+    it('should not schedule reposition when collector style.top matches lastAppliedTop (our own write)', () => {
+      withSyncMutationObserver((invoke) => {
+        const root = document.createElement('div');
+        const overlay = document.createElement('div');
+        overlay.classList.add('dx-scheduler-appointments');
+        const collector = document.createElement('div');
+        collector.classList.add('dx-scheduler-appointment-collector');
+        collector.style.top = '50px';
+        collector.dataset.lastAppliedTop = '50px';
+        overlay.appendChild(collector);
+        root.appendChild(overlay);
+        component['schedulerElement'] = root;
+        const spy = spyOn<any>(component, 'scheduleCollectorReposition');
+
+        component['ensureCollectorObserver']();
+        invoke([{ type: 'attributes', target: collector }]);
+
+        expect(spy).not.toHaveBeenCalled();
+      });
+    });
+
+    it('should schedule reposition when collector style.top differs from lastAppliedTop (DX moved it)', () => {
+      withSyncMutationObserver((invoke) => {
+        const root = document.createElement('div');
+        const overlay = document.createElement('div');
+        overlay.classList.add('dx-scheduler-appointments');
+        const collector = document.createElement('div');
+        collector.classList.add('dx-scheduler-appointment-collector');
+        collector.style.top = '120px';
+        collector.dataset.lastAppliedTop = '174px';
+        overlay.appendChild(collector);
+        root.appendChild(overlay);
+        component['schedulerElement'] = root;
+        const spy = spyOn<any>(component, 'scheduleCollectorReposition');
+
+        component['ensureCollectorObserver']();
+        invoke([{ type: 'attributes', target: collector }]);
+
+        expect(spy).toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('PRIVATE METHODS - scheduleCollectorReposition', () => {
+    it('should run repositionCollectors via requestAnimationFrame', (done) => {
+      const spy = spyOn<any>(component, 'repositionCollectors');
+      component['scheduleCollectorReposition']();
+      expect(component['collectorRepositionScheduled']).toBeTrue();
+
+      requestAnimationFrame(() => {
+        expect(spy).toHaveBeenCalled();
+        expect(component['collectorRepositionScheduled']).toBeFalse();
+        done();
+      });
+    });
+
+    it('should de-duplicate concurrent schedule calls', (done) => {
+      const spy = spyOn<any>(component, 'repositionCollectors');
+      component['scheduleCollectorReposition']();
+      component['scheduleCollectorReposition']();
+      component['scheduleCollectorReposition']();
+
+      requestAnimationFrame(() => {
+        expect(spy).toHaveBeenCalledTimes(1);
+        done();
+      });
+    });
+  });
+
+  describe('PRIVATE METHODS - repositionCollectors', () => {
+    it('should return early when schedulerElement is null', () => {
+      component['schedulerElement'] = null;
+      expect(() => component['repositionCollectors']()).not.toThrow();
+    });
+
+    it('should return early when there are no collectors', () => {
+      component['schedulerElement'] = document.createElement('div');
+      expect(() => component['repositionCollectors']()).not.toThrow();
+    });
+
+    it('should return early when there is no date-table cell', () => {
+      const root = document.createElement('div');
+      const collector = document.createElement('div');
+      collector.classList.add('dx-scheduler-appointment-collector');
+      root.appendChild(collector);
+      component['schedulerElement'] = root;
+      expect(() => component['repositionCollectors']()).not.toThrow();
+    });
+
+    it('should return early when row height is zero', () => {
+      const root = document.createElement('div');
+      const cell = document.createElement('div');
+      cell.classList.add('dx-scheduler-date-table-cell');
+      // jsdom returns 0 for height by default, which is what we want here.
+      const collector = document.createElement('div');
+      collector.classList.add('dx-scheduler-appointment-collector');
+      collector.style.top = '0px';
+      root.appendChild(cell);
+      root.appendChild(collector);
+      component['schedulerElement'] = root;
+      component['repositionCollectors']();
+      // Without rowHeight, we should never have written lastAppliedTop.
+      expect(collector.dataset.lastAppliedTop).toBeUndefined();
+    });
+
+    it('should snap collector to the bottom of its row using DX natural top', () => {
+      const root = document.createElement('div');
+      const cell = document.createElement('div');
+      cell.classList.add('dx-scheduler-date-table-cell');
+      spyOn(cell, 'getBoundingClientRect').and.returnValue({ height: 100 } as DOMRect);
+      const collector = document.createElement('div');
+      collector.classList.add('dx-scheduler-appointment-collector');
+      collector.style.top = '120px'; // row 1 (120 / 100 = 1)
+      Object.defineProperty(collector, 'offsetHeight', { value: 20, configurable: true });
+      root.appendChild(cell);
+      root.appendChild(collector);
+      component['schedulerElement'] = root;
+
+      component['repositionCollectors']();
+      // (1 + 1) * 100 - 20 - 6 = 174
+      expect(collector.style.top).toBe('174px');
+      expect(collector.dataset.lastAppliedTop).toBe('174px');
+      expect(collector.dataset.dxNaturalTop).toBe('120px');
+    });
+
+    it('should reuse the cached natural top when style.top equals our last write', () => {
+      const root = document.createElement('div');
+      const cell = document.createElement('div');
+      cell.classList.add('dx-scheduler-date-table-cell');
+      spyOn(cell, 'getBoundingClientRect').and.returnValue({ height: 100 } as DOMRect);
+      const collector = document.createElement('div');
+      collector.classList.add('dx-scheduler-appointment-collector');
+      collector.style.top = '174px';
+      collector.dataset.lastAppliedTop = '174px';
+      collector.dataset.dxNaturalTop = '120px';
+      Object.defineProperty(collector, 'offsetHeight', { value: 20, configurable: true });
+      root.appendChild(cell);
+      root.appendChild(collector);
+      component['schedulerElement'] = root;
+
+      component['repositionCollectors']();
+      expect(collector.dataset.dxNaturalTop).toBe('120px');
+      expect(collector.style.top).toBe('174px');
+    });
+  });
+
+  describe('PRIVATE METHODS - observeLayoutAndRepaintOnce', () => {
+    it('should return early when schedulerElement is null', () => {
+      component['schedulerElement'] = null;
+      expect(() => component['observeLayoutAndRepaintOnce']()).not.toThrow();
+      expect(component['layoutResizeObserver']).toBeNull();
+    });
+
+    it('should return early when layoutResizeObserver already exists', () => {
+      component['schedulerElement'] = document.createElement('div');
+      const existing = { observe: jasmine.createSpy('observe'), disconnect: jasmine.createSpy('disconnect') } as unknown as ResizeObserver;
+      component['layoutResizeObserver'] = existing;
+      component['observeLayoutAndRepaintOnce']();
+      expect(component['layoutResizeObserver']).toBe(existing);
+    });
+
+    it('should fall back to a single repaint when ResizeObserver is unavailable', () => {
+      const original = (window as any).ResizeObserver;
+      (window as any).ResizeObserver = undefined;
+      try {
+        component['schedulerElement'] = document.createElement('div');
+        const repaintSpy = jasmine.createSpy('repaint');
+        component.scheduler = { instance: { repaint: repaintSpy } } as any;
+        const scheduleSpy = spyOn(animationFrameScheduler, 'schedule').and.callFake((work: any) => {
+          work();
+          return { unsubscribe: () => undefined } as any;
+        });
+
+        component['observeLayoutAndRepaintOnce']();
+
+        expect(scheduleSpy).toHaveBeenCalled();
+        expect(repaintSpy).toHaveBeenCalled();
+        expect(component['layoutResizeObserver']).toBeNull();
+      } finally {
+        (window as any).ResizeObserver = original;
+      }
+    });
+
+    it('should observe scheduler element and trigger repaint after debounce', fakeAsync(() => {
+      const root = document.createElement('div');
+      component['schedulerElement'] = root;
+      const repaintSpy = jasmine.createSpy('repaint');
+      component.scheduler = { instance: { repaint: repaintSpy } } as any;
+      const observeSpy = jasmine.createSpy('observe');
+      let storedCallback: ResizeObserverCallback | undefined;
+      const original = (window as any).ResizeObserver;
+      (window as any).ResizeObserver = function (cb: ResizeObserverCallback) {
+        storedCallback = cb;
+        return { observe: observeSpy, disconnect: jasmine.createSpy('disconnect') };
+      };
+
+      try {
+        component['observeLayoutAndRepaintOnce']();
+        expect(observeSpy).toHaveBeenCalledWith(root);
+        storedCallback?.([] as any, {} as any);
+        tick(99);
+        expect(repaintSpy).not.toHaveBeenCalled();
+        tick(1);
+        expect(repaintSpy).toHaveBeenCalled();
+        expect(component['layoutResizeObserver']).toBeNull();
+        expect(component['layoutSettledTimer']).toBeNull();
+      } finally {
+        (window as any).ResizeObserver = original;
+      }
+    }));
+
+    it('should reset the debounce timer on consecutive resize events', fakeAsync(() => {
+      const root = document.createElement('div');
+      component['schedulerElement'] = root;
+      const repaintSpy = jasmine.createSpy('repaint');
+      component.scheduler = { instance: { repaint: repaintSpy } } as any;
+      let storedCallback: ResizeObserverCallback | undefined;
+      const original = (window as any).ResizeObserver;
+      (window as any).ResizeObserver = function (cb: ResizeObserverCallback) {
+        storedCallback = cb;
+        return { observe: jasmine.createSpy('observe'), disconnect: jasmine.createSpy('disconnect') };
+      };
+
+      try {
+        component['observeLayoutAndRepaintOnce']();
+        storedCallback?.([] as any, {} as any);
+        tick(80);
+        // Second event resets the timer
+        storedCallback?.([] as any, {} as any);
+        tick(80);
+        expect(repaintSpy).not.toHaveBeenCalled();
+        tick(20);
+        expect(repaintSpy).toHaveBeenCalledTimes(1);
+      } finally {
+        (window as any).ResizeObserver = original;
+      }
+    }));
   });
 
   describe('PUBLIC METHODS - closeSidebar', () => {
@@ -863,6 +1203,32 @@ describe('ReportCalendarComponent', () => {
     it('should not throw when sidebar is undefined', () => {
       component.sidebar = undefined as any;
       expect(() => component.ngOnDestroy()).not.toThrow();
+    });
+
+    it('should disconnect layoutResizeObserver and collectorObserver', () => {
+      const layoutDisconnect = jasmine.createSpy('layoutDisconnect');
+      const collectorDisconnect = jasmine.createSpy('collectorDisconnect');
+      component['layoutResizeObserver'] = { disconnect: layoutDisconnect } as unknown as ResizeObserver;
+      component['collectorObserver'] = { disconnect: collectorDisconnect } as unknown as MutationObserver;
+      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false } as any;
+
+      component.ngOnDestroy();
+
+      expect(layoutDisconnect).toHaveBeenCalled();
+      expect(collectorDisconnect).toHaveBeenCalled();
+      expect(component['layoutResizeObserver']).toBeNull();
+      expect(component['collectorObserver']).toBeNull();
+    });
+
+    it('should clear pending layoutSettledTimer', () => {
+      spyOn(window, 'clearTimeout');
+      component['layoutSettledTimer'] = 123 as unknown as number;
+      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false } as any;
+
+      component.ngOnDestroy();
+
+      expect(window.clearTimeout).toHaveBeenCalledWith(123 as any);
+      expect(component['layoutSettledTimer']).toBeNull();
     });
   });
 
