@@ -1535,10 +1535,10 @@ describe('ReportTimelineComponent', () => {
 
   // ─── ngOnDestroy ──────────────────────────────────────────────────────────
 
-  describe('ngOnDestroy', () => {
-    it('should remove timeline-sidebar-open class from body', () => {
+  describe('destroy cleanup', () => {
+    it('should remove timeline-sidebar-open class from body on destroy', () => {
       document.body.classList.add('timeline-sidebar-open');
-      component.ngOnDestroy();
+      fixture.destroy();
       expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
     });
   });
