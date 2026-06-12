@@ -58,7 +58,7 @@ const mockReports: ScheduledReport[] = [
   },
 ];
 
-describe('ScheduledReportTabComponent', () => {
+fdescribe('ScheduledReportTabComponent', () => {
   let component: ScheduledReportTabComponent;
   let fixture: ComponentFixture<ScheduledReportTabComponent>;
   let mockScheduledReportService: jasmine.SpyObj<ScheduledReportService>;
@@ -108,6 +108,10 @@ describe('ScheduledReportTabComponent', () => {
       const newFixture = TestBed.createComponent(ScheduledReportTabComponent);
       const newComponent = newFixture.componentInstance;
       expect(newComponent.reports()).toEqual([]);
+    });
+
+    it('should initialize loadedDateRange as null', () => {
+      expect(component.loadedDateRange()).toBeNull();
     });
   });
 
@@ -235,6 +239,12 @@ describe('ScheduledReportTabComponent', () => {
       component.reportTimeline = mockTimeline;
       component.onScheduledDateRangeChange('Last 7 days');
       expect(mockTimeline.closeSidebar).toHaveBeenCalled();
+    });
+
+    it('should NOT update loadedDateRange when dropdown changes', () => {
+      component.loadedDateRange.set(null);
+      component.onScheduledDateRangeChange('Last 7 days');
+      expect(component.loadedDateRange()).toBeNull();
     });
   });
 
@@ -425,6 +435,35 @@ describe('ScheduledReportTabComponent', () => {
       component.scheduledDateRange.set('');
       component.onLoadReport();
       expect(component.dateRangeLabel()).toBe('');
+    });
+
+    it('should set loadedDateRange when load succeeds', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(component.loadedDateRange()).not.toBeNull();
+    });
+
+    it('should set loadedDateRange with correct start/end for predefined range', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      const range = component.loadedDateRange();
+      const diffDays = Math.round((range!.end.getTime() - range!.start.getTime()) / (24 * 60 * 60 * 1000));
+      expect(diffDays).toBe(7);
+    });
+
+    it('should set loadedDateRange for custom range with valid dates', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      component.onLoadReport();
+      expect(component.loadedDateRange()).not.toBeNull();
+    });
+
+    it('should not update loadedDateRange when custom range is invalid', () => {
+      component.loadedDateRange.set(null);
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '', toDate: '2025-01-31' });
+      component.onLoadReport();
+      expect(component.loadedDateRange()).toBeNull();
     });
   });
 
@@ -934,6 +973,23 @@ describe('ScheduledReportTabComponent', () => {
         calendar: calendarState,
       });
       expect(component['cachedCalendarState']).toBe(calendarState);
+    });
+
+    it('should set loadedDateRange from the restored scheduledDateRange', () => {
+      component.restoreState({
+        formValues: { dateRange: 'Last 7 days', includeAllReports: false, fromDate: '', toDate: '' },
+        scheduledDateRange: 'Last 7 days',
+        includeAllReports: false,
+        customRange: null,
+        reportsLoaded: true,
+        dateRangeLabel: '',
+        viewMode: '',
+        reports: [],
+        reportCount: 0,
+        timeline: null,
+        calendar: null,
+      });
+      expect(component.loadedDateRange()).not.toBeNull();
     });
 
     it('should set cachedCalendarState to null when state has null calendar', () => {

@@ -65,6 +65,9 @@ export class ScheduledReportTabComponent implements OnInit {
   /** Custom From/To range, captured on "Load reports" since form-control values aren't reactive signals. */
   private customRange = signal<DateRange | null>(null);
 
+  /** Date range committed on "Load reports" — drives calendar/timeline nav. Stays frozen until next load. */
+  loadedDateRange = signal<DateRange | null>(null);
+
   dateRangeDates = computed<DateRange | null>(() => {
     const range = this.scheduledDateRange();
     if (!range) return null;
@@ -200,6 +203,7 @@ export class ScheduledReportTabComponent implements OnInit {
       this.viewMode = 'table';
     }
     this.dateRangeLabel.set(this.computeDateRangeLabel());
+    this.loadedDateRange.set(this.dateRangeDates());
     this.loadScheduledReports();
   }
 
@@ -307,6 +311,7 @@ export class ScheduledReportTabComponent implements OnInit {
     this.reportsLoaded.set(state.reportsLoaded);
     this.dateRangeLabel.set(state.dateRangeLabel);
     this.viewMode = state.viewMode;
+    this.loadedDateRange.set(this.dateRangeDates());
     this.reportCount.set(state.reportCount);
 
     const restoredReports = (state.reports || []).map((r) => ({
