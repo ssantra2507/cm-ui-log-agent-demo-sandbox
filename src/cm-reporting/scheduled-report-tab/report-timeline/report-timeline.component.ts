@@ -929,16 +929,21 @@ private applyGroupingLogic() {
 toggleGroupBySort() {
   this.groupBySortAsc = !this.groupBySortAsc;
   this.emitStateChanged();
+  this.applyGroupingLogic();
 }
 
 toggleThenBy1Sort() {
+  if (!this.thenBy1) return;
   this.thenBy1SortAsc = !this.thenBy1SortAsc;
   this.emitStateChanged();
+  this.applyGroupingLogic();
 }
 
 toggleThenBy2Sort() {
+  if (!this.thenBy2) return;
   this.thenBy2SortAsc = !this.thenBy2SortAsc;
   this.emitStateChanged();
+  this.applyGroupingLogic();
 }
 
 closeGroupDropdown() {
