@@ -101,7 +101,6 @@ export class ScheduledReportTabComponent implements OnInit {
         this.customValidators.dateSyntaxValidator(),
         this.customValidators.notBeforeOtherDateValidator('fromDate', 'from date'),
       ]);
-      // Reset touched state when switching back to Custom range to avoid showing stale errors
       this.scheduledForm.get('fromDate')?.markAsUntouched();
       this.scheduledForm.get('toDate')?.markAsUntouched();
     } else {
@@ -109,7 +108,6 @@ export class ScheduledReportTabComponent implements OnInit {
       this.scheduledForm.get('toDate')?.clearValidators();
       this.scheduledForm.patchValue({ fromDate: '', toDate: '' });
       this.customRange.set(null);
-      // Reset touched state when switching away from Custom range
       this.scheduledForm.get('fromDate')?.markAsUntouched();
       this.scheduledForm.get('toDate')?.markAsUntouched();
     }
