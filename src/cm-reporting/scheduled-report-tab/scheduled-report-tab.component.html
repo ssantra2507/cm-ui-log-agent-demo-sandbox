@@ -13,7 +13,7 @@
     </div>
     @if (isCustomRange()) {
     <div class="col-lg-2 col-md-3 custom-date-field">
-      <label class="form-label">From</label>
+      <label class="form-label requiredAfter">From</label>
       <cm-date
         formControlName="fromDate"
         (changed)="validationOfDate()"
@@ -30,7 +30,7 @@
       }
     </div>
     <div class="col-lg-2 col-md-3 custom-date-field">
-      <label class="form-label">To</label>
+      <label class="form-label requiredAfter">To</label>
       <cm-date
         formControlName="toDate"
         (changed)="validationOfDate()"
