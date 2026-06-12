@@ -23,6 +23,7 @@ const mockReports: ScheduledReport[] = [
     lockID: 0,
     reportGroupComplete: false,
     isSchedReportInFuture: false,
+    resultDataFile: "",
   },
   {
     oid: '1002',
@@ -39,6 +40,7 @@ const mockReports: ScheduledReport[] = [
     lockID: 0,
     reportGroupComplete: false,
     isSchedReportInFuture: false,
+    resultDataFile: "",
   },
   {
     oid: '1003',
@@ -55,6 +57,7 @@ const mockReports: ScheduledReport[] = [
     lockID: 0,
     reportGroupComplete: false,
     isSchedReportInFuture: false,
+    resultDataFile: "",
   },
 ];
 
