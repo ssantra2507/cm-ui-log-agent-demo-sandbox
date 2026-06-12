@@ -14,6 +14,7 @@ const mockReports: ReportItem[] = [
   {
     oid: '1001',
     recipientId: 1,
+    recipientOID: '1',
     recipientName: 'Nikhil,Arya',
     reportName: 'NT_TEST_New',
     userReportName: 'NT_TEST_NEW',
@@ -27,10 +28,12 @@ const mockReports: ReportItem[] = [
     lockID: 0,
     reportGroupComplete: false,
     isSchedReportInFuture: false,
+    resultDataFile: '',
   },
   {
     oid: '1002',
     recipientId: 2,
+    recipientOID: '2',
     recipientName: 'nt,mv',
     reportName: 'NT_TEST_New',
     userReportName: 'NT_TEST_NEW',
@@ -44,10 +47,12 @@ const mockReports: ReportItem[] = [
     lockID: 0,
     reportGroupComplete: false,
     isSchedReportInFuture: false,
+    resultDataFile: '',
   },
   {
     oid: '1003',
     recipientId: 2,
+    recipientOID: '2',
     recipientName: 'nt,mv',
     reportName: 'RYH_RptTackGroup',
     userReportName: 'RYH_RPTTACKGROUP',
@@ -61,10 +66,12 @@ const mockReports: ReportItem[] = [
     lockID: 0,
     reportGroupComplete: false,
     isSchedReportInFuture: false,
+    resultDataFile: 'file.xml',
   },
   {
     oid: '1004',
     recipientId: 3,
+    recipientOID: '3',
     recipientName: 'Rupesh,Yadav',
     reportName: 'RYH_RptTackGroup',
     userReportName: 'RYH_RPTTACKGROUP',
@@ -78,6 +85,7 @@ const mockReports: ReportItem[] = [
     lockID: 0,
     reportGroupComplete: false,
     isSchedReportInFuture: false,
+    resultDataFile: 'file2.xml',
   },
 ];
 
@@ -271,6 +279,8 @@ describe('ScheduledReportsSidebarComponent', () => {
       lockID: 0,
       reportGroupComplete: false,
       isSchedReportInFuture: false,
+      resultDataFile: '',
+      recipientOID: "",
     };
 
     it('should open confirmation modal', () => {
@@ -370,6 +380,8 @@ describe('ScheduledReportsSidebarComponent', () => {
         lockID: 0,
         reportGroupComplete: false,
         isSchedReportInFuture: false,
+        resultDataFile: "",
+        recipientOID: "",
       };
       component.sidebarReports = [mockReport];
       spyOn(component.deleted, 'emit');
@@ -399,6 +411,8 @@ describe('ScheduledReportsSidebarComponent', () => {
         lockID: 0,
         reportGroupComplete: false,
         isSchedReportInFuture: false,
+        resultDataFile: "",
+        recipientOID: "",
       };
       component.showSidebar = true;
       component.sidebarReports = [mockReport];
@@ -427,6 +441,8 @@ describe('ScheduledReportsSidebarComponent', () => {
         lockID: 0,
         reportGroupComplete: false,
         isSchedReportInFuture: false,
+        resultDataFile: "",
+        recipientOID: "",
       };
       const report2: SidebarReportDetail = { ...report1, oid: '1002', reportName: 'B' };
       component.showSidebar = true;
@@ -455,6 +471,8 @@ describe('ScheduledReportsSidebarComponent', () => {
         lockID: 0,
         reportGroupComplete: false,
         isSchedReportInFuture: false,
+        resultDataFile: "",
+        recipientOID: "",
       };
       spyOn(console, 'error');
       const error = new Error('Server error');
@@ -484,6 +502,8 @@ describe('ScheduledReportsSidebarComponent', () => {
         lockID: 0,
         reportGroupComplete: false,
         isSchedReportInFuture: false,
+        resultDataFile: "",
+        recipientOID: "",
       };
       component.sidebarReports = [mockReport];
       (component as unknown as { activeRecipientName: string }).activeRecipientName = 'nt,mv';
@@ -514,6 +534,8 @@ describe('ScheduledReportsSidebarComponent', () => {
         lockID: 0,
         reportGroupComplete: false,
         isSchedReportInFuture: false,
+        resultDataFile: "",
+        recipientOID: "",
       };
       component.sidebarReports = [mockReport];
       (component as unknown as { activeRecipientName: string | null }).activeRecipientName = null;
@@ -523,6 +545,74 @@ describe('ScheduledReportsSidebarComponent', () => {
 
       const callArgs = mockScheduledReportService.schedReportMaint.calls.mostRecent().args[0];
       expect(callArgs.Schobj.SchedReport[0].OID).toBe('1001');
+    });
+  });
+
+  describe('openReport', () => {
+    let windowOpenSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      windowOpenSpy = spyOn(window, 'open');
+      // Give window.location.href a predictable value with a # anchor
+      spyOnProperty(window, 'location').and.returnValue({
+        href: 'http://app.test/#/some-page',
+      } as Location);
+    });
+
+    const makeReport = (overrides: Partial<SidebarReportDetail> = {}): SidebarReportDetail => ({
+      oid: '6667||35986',
+      items: [],
+      reportName: 'MyReport',
+      userReportName: 'My Custom Report',
+      recipientName: 'John,Doe',
+      recipientOID: '42',
+      scheduledStart: new Date('2025-05-21'),
+      processingStarted: null,
+      reportType: 'ReporTrack',
+      recurrencePatternOID: '10',
+      reportStyle: 0,
+      compress: false,
+      lockID: 0,
+      reportGroupComplete: false,
+      isSchedReportInFuture: false,
+      resultDataFile: '',
+      ...overrides,
+    });
+
+    it('should open a new tab with the pdf-viewer URL', () => {
+      component.openReport(makeReport());
+      expect(windowOpenSpy).toHaveBeenCalledWith(jasmine.stringContaining('#/pdf-viewer'), '_blank');
+    });
+
+    it('should include schedOid query param with encoded OID', () => {
+      component.openReport(makeReport({ oid: '6667||35986' }));
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('schedOid=6667%7C%7C35986');
+    });
+
+    it('should include name param using userReportName when present', () => {
+      component.openReport(makeReport({ userReportName: 'My Custom Report', reportName: 'Fallback' }));
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('name=My%20Custom%20Report');
+    });
+
+    it('should fall back to reportName when userReportName is empty', () => {
+      component.openReport(makeReport({ userReportName: '', reportName: 'Fallback Report' }));
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('name=Fallback%20Report');
+    });
+
+    it('should fall back to "Report" when both userReportName and reportName are empty', () => {
+      component.openReport(makeReport({ userReportName: '', reportName: '' }));
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('name=Report');
+    });
+
+    it('should use the base href (everything before #) in the constructed URL', () => {
+      component.openReport(makeReport());
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url.startsWith('http://app.test/')).toBe(true);
+      expect(url).not.toContain('some-page');
     });
   });
 
@@ -616,6 +706,8 @@ describe('ScheduledReportsSidebarComponent', () => {
             lockID: 0,
             reportGroupComplete: false,
             isSchedReportInFuture: false,
+            resultDataFile: '',
+      recipientOID: "",
           },
         ];
         openFixture.detectChanges();

@@ -37,6 +37,8 @@ describe('ReportCalendarComponent', () => {
       lockID: 0,
       reportGroupComplete: false,
       isSchedReportInFuture: false,
+      recipientOID: "",
+      resultDataFile: "",
     },
     {
       oid: '2',
@@ -54,6 +56,8 @@ describe('ReportCalendarComponent', () => {
       lockID: 0,
       reportGroupComplete: false,
       isSchedReportInFuture: false,
+      recipientOID: "",
+      resultDataFile: "",
     },
     {
       oid: '3',
@@ -71,6 +75,8 @@ describe('ReportCalendarComponent', () => {
       lockID: 0,
       reportGroupComplete: false,
       isSchedReportInFuture: false,
+      recipientOID: "",
+      resultDataFile: "",
     },
   ];
 
@@ -997,6 +1003,8 @@ describe('ReportCalendarComponent', () => {
         lockID: 0,
         reportGroupComplete: false,
         isSchedReportInFuture: false,
+        recipientOID: "",
+        resultDataFile: "",
       };
 
       component.onReportDeleted(deletedReport);
@@ -1022,6 +1030,8 @@ describe('ReportCalendarComponent', () => {
         lockID: 0,
         reportGroupComplete: false,
         isSchedReportInFuture: false,
+        recipientOID: "",
+        resultDataFile: "",
       };
 
       component.onReportDeleted(deletedReport);
@@ -1047,6 +1057,8 @@ describe('ReportCalendarComponent', () => {
         lockID: 0,
         reportGroupComplete: false,
         isSchedReportInFuture: false,
+        recipientOID: "",
+        resultDataFile: "",
       };
 
       let emittedReport: SidebarReportDetail | undefined;
