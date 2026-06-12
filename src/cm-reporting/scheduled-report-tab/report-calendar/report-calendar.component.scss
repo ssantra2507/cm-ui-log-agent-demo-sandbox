@@ -26,10 +26,20 @@ cm-scheduled-reports-sidebar {
 }
 
 .report-calendar-container {
-  padding-top: 0.5rem;
   height: 140vh;
   display: flex;
   flex-direction: column;
+}
+
+.calendar-grid-wrapper {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+
+  &.overflow-auto {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
 }
 
 // Toolbar
@@ -37,70 +47,48 @@ cm-scheduled-reports-sidebar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.75rem;
+  padding: 0.75rem 0;
   flex-shrink: 0;
 }
 
 .toolbar-left {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-}
+  gap: 1.5rem;
 
-.btn-today,
-.btn-filters {
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--alloy-comp-color-action-secondarycta-border-default, var(--alloy-alias-color-border-subtle));
-  border-radius: 0.25rem;
-  background: var(--alloy-comp-color-action-secondarycta-background-default, var(--alloy-alias-color-background-default));
-  font-size: $font-size-base;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  color: var(--alloy-comp-color-action-secondarycta-text-default, var(--alloy-alias-color-text-default));
-
-  &:hover:not(:disabled) {
-    background: var(--alloy-comp-color-action-secondarycta-background-hover, var(--alloy-alias-color-background-subtle));
+  sympl-secondary-button {
+    margin: 0;
   }
 
-  &:disabled {
-    opacity: 0.4;
-  }
-}
-
-.btn-nav {
-  padding: 0.4rem 0.6rem;
-  border: 1px solid var(--alloy-comp-color-action-secondarycta-border-default, var(--alloy-alias-color-border-subtle));
-  border-radius: 0.25rem;
-  background: var(--alloy-comp-color-action-secondarycta-background-default, var(--alloy-alias-color-background-default));
-  font-size: 0.875rem;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--alloy-comp-color-action-secondarycta-text-default, var(--alloy-alias-color-text-default));
-
-  &:hover:not(.disabled) {
-    background: var(--alloy-comp-color-action-secondarycta-background-hover, var(--alloy-alias-color-background-subtle));
-  }
-
-  &.disabled {
-    opacity: 0.4;
+  sympl-secondary-button[icon='si-chevron-left']::part(button),
+  sympl-secondary-button[icon='si-chevron-right']::part(button) {
+    min-width: 28px !important;
+    width: 28px !important;
+    padding: 0 !important;
   }
 }
 
 .month-title {
-  font-size: 1.25rem;
-  font-weight: 600;
-  margin: 0 0 0 0.5rem;
-  color: var(--alloy-alias-color-text-default);
+  font-family: 'Lato', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 24px;
+  letter-spacing: 0;
+  color: var(--alloy-alias-color-text-strong);
+  margin: 0 0 0 1rem;
+  text-align: center;
+  font-feature-settings: 'liga' off;
 }
 
 .toolbar-right {
   display: flex;
   align-items: center;
+  gap: 0.5rem;
   position: relative;
+
+  sympl-secondary-button {
+    margin: 0;
+  }
 }
 
 // Filter Overlay Panel
@@ -213,6 +201,21 @@ sympl-overlay-panel {
 
 // Scheduler overrides
 ::ng-deep {
+  // Compact chevron nav buttons
+  .toolbar-left {
+    sympl-secondary-button[icon='si-chevron-left'],
+    sympl-secondary-button[icon='si-chevron-right'] {
+      button,
+      .sympl-secondary-button,
+      .sympl-secondary-button--sm {
+        min-width: 28px !important;
+        width: 28px !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+    }
+  }
+
   .dx-scheduler-header {
     display: none !important;
   }
