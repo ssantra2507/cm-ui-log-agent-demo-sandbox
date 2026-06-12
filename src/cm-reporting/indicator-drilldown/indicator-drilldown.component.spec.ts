@@ -179,8 +179,13 @@ describe('IndicatorDrilldownComponent', () => {
   };
 
   const spinnerServiceMock = {
-    show: jasmine.createSpy('show'),
-    hide: jasmine.createSpy('hide'),
+    show: jasmine.createSpy('show').and.returnValue(Promise.resolve()),
+    hide: jasmine.createSpy('hide').and.returnValue(Promise.resolve()),
+    getSpinner: jasmine.createSpy('getSpinner').and.returnValue(of({ name: 'primary', show: false })),
+  };
+
+  const hcmServiceMock = {
+    getHCMSupport: jasmine.createSpy('getHCMSupport').and.returnValue(of({})),
   };
 
   const modalServiceMock = {
@@ -196,10 +201,12 @@ describe('IndicatorDrilldownComponent', () => {
   };
 
   beforeEach(() => {
-    spyOn(sessionStorage, 'getItem').and.callFake((key: string) => {
-      if (key === 'MidasUser') return JSON.stringify({ SessionID: '123' });
-      return null;
-    });
+    if (!jasmine.isSpy(sessionStorage.getItem)) {
+      spyOn(sessionStorage, 'getItem').and.callFake((key: string) => {
+        if (key === 'MidasUser') return JSON.stringify({ SessionID: '123' });
+        return null;
+      });
+    }
   });
 
   beforeEach(async () => {
@@ -220,12 +227,22 @@ describe('IndicatorDrilldownComponent', () => {
         { provide: ToastrService, useValue: toastrServiceMock },
         { provide: ToastNotificationService, useValue: toastNotificationServiceMock },
         { provide: NgxSpinnerService, useValue: spinnerServiceMock },
+        { provide: HCMService, useValue: hcmServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(IndicatorDrilldownComponent);
     component = fixture.componentInstance;
+
+    // Mock navigation for all tests to prevent "Cannot read properties of undefined (reading 'navigate')" errors
+    (component as any).navigation = {
+      navigate: jasmine.createSpy('navigate'),
+    };
+  });
+
+  afterEach(() => {
+    fixture?.destroy();
   });
 
   it('should create', () => {
@@ -589,6 +606,10 @@ describe('IndicatorDrilldownComponent', () => {
     beforeEach(() => {
       coreServiceMock.userHasSecurityForEncounter.calls.reset();
       toastNotificationServiceMock.genericToast.calls.reset();
+      // Mock navigation for tests that use openModule
+      (component as any).navigation = {
+        navigate: jasmine.createSpy('navigate'),
+      };
     });
 
     it('should check security before navigation', () => {
@@ -727,6 +748,10 @@ describe('IndicatorDrilldownComponent', () => {
       authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.URI);
       authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue(MidasFunctions.URE);
       authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      // Mock navigation for payer check tests
+      (component as any).navigation = {
+        navigate: jasmine.createSpy('navigate'),
+      };
     });
 
     it('should check patient security first for concurrent review (URE)', () => {
@@ -809,6 +834,136 @@ describe('IndicatorDrilldownComponent', () => {
       (component as any).openModule(ureCmFunction, moduleConfig, encounter);
 
       expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Failed to check security', '', 'error');
+    });
+
+    it('should use original entry code for encounter check when patient entry passes for non-Focus modules', () => {
+      coreServiceMock.userHasSecurityForPatient.and.returnValue(of(''));
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+      authenticationServiceMock.isAFocusRule.and.returnValue(false);
+      spyOn<any>(component, 'checkEncounterSecurityWithInquiryFallback');
+
+      (component as any).openModule(ureCmFunction, moduleConfig, encounter);
+
+      expect((component as any).checkEncounterSecurityWithInquiryFallback).toHaveBeenCalledWith(
+        MidasFunctions.URE,
+        123,
+        ureCmFunction,
+        moduleConfig,
+        456,
+        undefined
+      );
+    });
+
+    it('should use original entry code for encounter check even when patient inquiry passes for non-Focus modules', () => {
+      coreServiceMock.userHasSecurityForPatient.and.returnValues(
+        of('Payer restriction - entry denied'),
+        of('')
+      );
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+      authenticationServiceMock.isAFocusRule.and.returnValue(false);
+      spyOn<any>(component, 'checkEncounterSecurityWithInquiryFallback');
+
+      (component as any).openModule(ureCmFunction, moduleConfig, encounter);
+
+      // Non-Focus: should still use URE (entry) for encounter check even though patient only passed for URI
+      expect((component as any).checkEncounterSecurityWithInquiryFallback).toHaveBeenCalledWith(
+        MidasFunctions.URE,
+        123,
+        ureCmFunction,
+        moduleConfig,
+        456,
+        undefined
+      );
+    });
+  });
+
+  describe('Focus module payer restrictions', () => {
+    const feeCmFunction: CMFunction = {
+      FunctionCode: MidasFunctions.FEE,
+      DisplayName: 'Focus Encounter Entry',
+    } as CMFunction;
+
+    const moduleConfig = {
+      FunctionCode: MidasFunctions.FEE,
+      FeatureLevel: 'EPI',
+    };
+
+    const encounter: SmarTrackCompileEncounterItem = {
+      EncounterLFN: 123,
+      PatientLFN: 456,
+      DisplayData: [],
+    };
+
+    beforeEach(() => {
+      coreServiceMock.userHasSecurityForPatient.calls.reset();
+      coreServiceMock.userHasSecurityForEncounter.calls.reset();
+      toastNotificationServiceMock.genericToast.calls.reset();
+      authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.FCI);
+      authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue(MidasFunctions.FEE);
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      authenticationServiceMock.isAFocusRule.and.returnValue('Encounter');
+      authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
+        FunctionCode: MidasFunctions.FCI,
+        DisplayName: 'Focus Encounter Inquiry',
+      } as CMFunction);
+      // Mock navigation for Focus module tests
+      (component as any).navigation = {
+        navigate: jasmine.createSpy('navigate'),
+      };
+    });
+
+    it('should use entry code for encounter check when patient entry passes for Focus modules', () => {
+      coreServiceMock.userHasSecurityForPatient.and.returnValue(of(''));
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+      spyOn<any>(component, 'checkEncounterSecurityWithInquiryFallback');
+
+      (component as any).openModule(feeCmFunction, moduleConfig, encounter);
+
+      // Focus: patient Entry passed, use FEE for encounter check
+      expect((component as any).checkEncounterSecurityWithInquiryFallback).toHaveBeenCalledWith(
+        MidasFunctions.FEE,
+        123,
+        feeCmFunction,
+        moduleConfig,
+        456,
+        undefined
+      );
+    });
+
+    it('should use inquiry code for encounter check when patient entry fails but inquiry passes for Focus modules', () => {
+      coreServiceMock.userHasSecurityForPatient.and.returnValues(
+        of('You do not have security to open this patient.'),
+        of('')
+      );
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+      spyOn<any>(component, 'checkEncounterSecurityWithInquiryFallback');
+
+      (component as any).openModule(feeCmFunction, moduleConfig, encounter);
+
+      // Focus: patient Entry failed but Inquiry passed, use FCI for encounter check
+      expect(coreServiceMock.userHasSecurityForPatient).toHaveBeenCalledWith(MidasFunctions.FEE, 456);
+      expect(coreServiceMock.userHasSecurityForPatient).toHaveBeenCalledWith(MidasFunctions.FCI, 456);
+      expect((component as any).checkEncounterSecurityWithInquiryFallback).toHaveBeenCalledWith(
+        MidasFunctions.FCI,
+        123,
+        jasmine.objectContaining({ FunctionCode: MidasFunctions.FCI }),
+        moduleConfig,
+        456,
+        MidasFunctions.FCI
+      );
+    });
+
+    it('should show warning when both patient entry and inquiry fail for Focus modules', () => {
+      coreServiceMock.userHasSecurityForPatient.and.returnValues(
+        of('Payer restriction - entry denied'),
+        of('Payer restriction - inquiry denied')
+      );
+      spyOn<any>(component, 'showSecurityWarning');
+
+      (component as any).openModule(feeCmFunction, moduleConfig, encounter);
+
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('Payer restriction - inquiry denied');
+      expect(coreServiceMock.userHasSecurityForEncounter).not.toHaveBeenCalled();
     });
   });
 
@@ -1686,90 +1841,98 @@ describe('IndicatorDrilldownComponent', () => {
     beforeEach(() => {
       component.encounterItems.set(mockEncounterItems.EncounterItems);
       component.encounterLabels.set(mockEncounterItems.Labels);
+      // Mock fetchAllEncounters to return the mock data immediately
+      spyOn<any>(component, 'fetchAllEncounters').and.returnValue(Promise.resolve(mockEncounterItems.EncounterItems));
     });
 
-    it('should return early when no encounters', () => {
-      component.encounterItems.set([]);
+    it('should return early when no encounters', async () => {
+      (component as any).fetchAllEncounters.and.returnValue(Promise.resolve([]));
       spyOn<any>(component, 'downloadCsv');
-      (component as any).exportEncountersToExcel();
+      await (component as any).exportEncountersToExcel();
       expect((component as any).downloadCsv).not.toHaveBeenCalled();
     });
 
-    it('should build CSV with headers', () => {
+    it('should build CSV with headers', async () => {
       spyOn<any>(component, 'downloadCsv');
-      (component as any).exportEncountersToExcel();
+      await (component as any).exportEncountersToExcel();
       const csv = (component as any).downloadCsv.calls.mostRecent().args[0];
       expect(csv).toContain('Acct number,Name');
     });
 
-    it('should include all encounter data rows', () => {
+    it('should include all encounter data rows', async () => {
       spyOn<any>(component, 'downloadCsv');
-      (component as any).exportEncountersToExcel();
+      await (component as any).exportEncountersToExcel();
       const csv = (component as any).downloadCsv.calls.mostRecent().args[0];
       expect(csv).toContain('110012031,Aaron, Macy');
       expect(csv).toContain('200489321,John, Smith');
     });
 
-    it('should escape CSV values with commas', () => {
-      component.encounterItems.set([
+    it('should escape CSV values with commas', async () => {
+      const mockDataWithCommas = [
         { DisplayData: [{ DisplayText: 'Value, with comma' }], EncounterLFN: 1, PatientLFN: 1 },
-      ]);
+      ];
+      (component as any).fetchAllEncounters.and.returnValue(Promise.resolve(mockDataWithCommas));
+      component.encounterItems.set(mockDataWithCommas);
       component.encounterLabels.set([{ Label: 'Field', Width: 100 }]);
       spyOn<any>(component, 'downloadCsv');
-      (component as any).exportEncountersToExcel();
+      await (component as any).exportEncountersToExcel();
       const csv = (component as any).downloadCsv.calls.mostRecent().args[0];
       expect(csv).toContain('"Value, with comma"');
     });
 
-    it('should use indicator name in filename', () => {
+    it('should use indicator name in filename', async () => {
       component.summary.set({ indicatorName: 'Test Indicator', startMonth: '', endMonth: '', trend: '', facilities: [], profileDetails: [] });
       spyOn<any>(component, 'downloadCsv');
-      (component as any).exportEncountersToExcel();
+      await (component as any).exportEncountersToExcel();
       const fileName = (component as any).downloadCsv.calls.mostRecent().args[1];
       expect(fileName).toBe('Test Indicator_Encounters');
     });
 
-    it('should use default filename when indicator name is empty', () => {
+    it('should use default filename when indicator name is empty', async () => {
       component.summary.set({ indicatorName: '', startMonth: '', endMonth: '', trend: '', facilities: [], profileDetails: [] });
       spyOn<any>(component, 'downloadCsv');
-      (component as any).exportEncountersToExcel();
+      await (component as any).exportEncountersToExcel();
       const fileName = (component as any).downloadCsv.calls.mostRecent().args[1];
       expect(fileName).toBe('Indicator_Drilldown_Encounters');
     });
   });
 
   describe('exportNonPatientsToExcel', () => {
+    const mockNonPatients = [
+      { NonPatientID: 'NP-001', Name: 'Test Name', EventDate: '01/2024', DateOfBirth: '01/1990', Age: '34', Sex: 'M', HomePhone: '555-1234' },
+    ];
+
     beforeEach(() => {
-      component.nonPatients.set([
-        { NonPatientID: 'NP-001', Name: 'Test Name', EventDate: '01/2024', DateOfBirth: '01/1990', Age: '34', Sex: 'M', HomePhone: '555-1234' },
-      ]);
+      component.nonPatients.set(mockNonPatients);
+      // Mock fetchAllNonPatients to return the mock data immediately
+      spyOn<any>(component, 'fetchAllNonPatients').and.returnValue(Promise.resolve(mockNonPatients));
     });
 
-    it('should return early when no non-patients', () => {
-      component.nonPatients.set([]);
+    it('should return early when no non-patients', async () => {
+      (component as any).fetchAllNonPatients.and.returnValue(Promise.resolve([]));
       spyOn<any>(component, 'downloadCsv');
-      (component as any).exportNonPatientsToExcel();
+      await (component as any).exportNonPatientsToExcel();
       expect((component as any).downloadCsv).not.toHaveBeenCalled();
     });
 
-    it('should build CSV with headers', () => {
+    it('should build CSV with headers', async () => {
       spyOn<any>(component, 'downloadCsv');
-      (component as any).exportNonPatientsToExcel();
+      await (component as any).exportNonPatientsToExcel();
       const csv = (component as any).downloadCsv.calls.mostRecent().args[0];
       expect(csv).toContain('Non-Patient ID,Name,Event date,Date of birth,Age,Sex,Home phone');
     });
 
-    it('should include all non-patient data rows', () => {
+    it('should include all non-patient data rows', async () => {
       spyOn<any>(component, 'downloadCsv');
-      (component as any).exportNonPatientsToExcel();
+      await (component as any).exportNonPatientsToExcel();
       const csv = (component as any).downloadCsv.calls.mostRecent().args[0];
       expect(csv).toContain('NP-001,Test Name,01/2024,01/1990,34,M,555-1234');
     });
 
-    it('should use indicator name in filename', () => {
+    it('should use indicator name in filename', async () => {
       component.summary.set({ indicatorName: 'My Indicator', startMonth: '', endMonth: '', trend: '', facilities: [], profileDetails: [] });
       spyOn<any>(component, 'downloadCsv');
-      (component as any).exportNonPatientsToExcel();
+      await (component as any).exportNonPatientsToExcel();
       const fileName = (component as any).downloadCsv.calls.mostRecent().args[1];
       expect(fileName).toBe('My Indicator_Non_Patients');
     });
@@ -1869,6 +2032,8 @@ describe('IndicatorDrilldownComponent', () => {
   });
 
   describe('copyEncountersAsText', () => {
+    let clipboardWriteSpy: jasmine.Spy;
+
     beforeEach(() => {
       toastNotificationServiceMock.genericToast.calls.reset();
       component.encounterItems.set(mockEncounterItems.EncounterItems);
@@ -1881,18 +2046,28 @@ describe('IndicatorDrilldownComponent', () => {
         facilities: ['Facility 1'],
         profileDetails: [],
       });
-      spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
+
+      // Mock fetchAllEncounters to return the mock data immediately
+      spyOn<any>(component, 'fetchAllEncounters').and.returnValue(Promise.resolve(mockEncounterItems.EncounterItems));
+
+      // Create clipboard spy once and reuse
+      if (!jasmine.isSpy(navigator.clipboard.writeText)) {
+        clipboardWriteSpy = spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
+      } else {
+        clipboardWriteSpy = navigator.clipboard.writeText as jasmine.Spy;
+        clipboardWriteSpy.and.returnValue(Promise.resolve());
+      }
     });
 
-    it('should return early when no encounters', () => {
-      component.encounterItems.set([]);
-      (component as any).copyEncountersAsText();
+    it('should return early when no encounters', async () => {
+      (component as any).fetchAllEncounters.and.returnValue(Promise.resolve([]));
+      await (component as any).copyEncountersAsText();
       expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
     });
 
-    it('should include summary section in copied text', () => {
-      (component as any).copyEncountersAsText();
-      const copiedText = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
+    it('should include summary section in copied text', async () => {
+      await (component as any).copyEncountersAsText();
+      const copiedText = clipboardWriteSpy.calls.mostRecent().args[0];
       expect(copiedText).toContain('Indicator: Test Indicator');
       expect(copiedText).toContain('Start Month: 01/2024');
       expect(copiedText).toContain('End Month: 12/2024');
@@ -1901,61 +2076,62 @@ describe('IndicatorDrilldownComponent', () => {
       expect(copiedText).toContain('Total Records: 2');
     });
 
-    it('should include table header', () => {
-      (component as any).copyEncountersAsText();
-      const copiedText = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
+    it('should include table header', async () => {
+      await (component as any).copyEncountersAsText();
+      const copiedText = clipboardWriteSpy.calls.mostRecent().args[0];
       expect(copiedText).toContain('Acct number\tName');
     });
 
-    it('should include all encounter data rows', () => {
-      (component as any).copyEncountersAsText();
-      const copiedText = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
+    it('should include all encounter data rows', async () => {
+      await (component as any).copyEncountersAsText();
+      const copiedText = clipboardWriteSpy.calls.mostRecent().args[0];
       expect(copiedText).toContain('110012031\tAaron, Macy');
       expect(copiedText).toContain('200489321\tJohn, Smith');
     });
 
-    it('should separate summary and table with empty line', () => {
-      (component as any).copyEncountersAsText();
-      const copiedText = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
+    it('should separate summary and table with empty line', async () => {
+      await (component as any).copyEncountersAsText();
+      const copiedText = clipboardWriteSpy.calls.mostRecent().args[0];
       const lines = copiedText.split('\n');
       const summaryEndIndex = lines.findIndex(line => line.startsWith('Total Records'));
       expect(lines[summaryEndIndex + 1]).toBe('');
     });
 
-    it('should show success toast when copy succeeds', (done) => {
+    it('should show success toast when copy succeeds', fakeAsync(() => {
       (component as any).copyEncountersAsText();
-      setTimeout(() => {
-        expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
-          'Data copied as text',
-          'You can now paste it anywhere you need.',
-          'success'
-        );
-        done();
-      }, 0);
-    });
+      tick(); // Wait for fetchAllEncounters promise
+      tick(); // Wait for clipboard writeText promise
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+        'Data copied as text',
+        'You can now paste it anywhere you need.',
+        'success'
+      );
+    }));
 
-    it('should show error toast and log error when copy fails', (done) => {
+    it('should show error toast and log error when copy fails', fakeAsync(() => {
       spyOn(console, 'error');
-      (navigator.clipboard.writeText as jasmine.Spy).and.returnValue(Promise.reject('Copy failed'));
+      clipboardWriteSpy.and.returnValue(Promise.reject('Copy failed'));
       (component as any).copyEncountersAsText();
-      setTimeout(() => {
-        expect(console.error).toHaveBeenCalledWith('Failed to copy data:', 'Copy failed');
-        expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
-          'Failed to copy data as text',
-          'Please try again.',
-          'error'
-        );
-        done();
-      }, 0);
-    });
+      tick(); // Wait for fetchAllEncounters promise
+      tick(); // Wait for clipboard writeText promise
+      expect(console.error).toHaveBeenCalledWith('Failed to copy data:', 'Copy failed');
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+        'Failed to copy data as text',
+        'Please try again.',
+        'error'
+      );
+    }));
   });
 
   describe('copyNonPatientsAsText', () => {
+    let clipboardWriteSpy: jasmine.Spy;
+    const mockNonPatients = [
+      { NonPatientID: 'NP-001', Name: 'Test Name', EventDate: '01/2024', DateOfBirth: '01/1990', Age: '34', Sex: 'M', HomePhone: '555-1234' },
+    ];
+
     beforeEach(() => {
       toastNotificationServiceMock.genericToast.calls.reset();
-      component.nonPatients.set([
-        { NonPatientID: 'NP-001', Name: 'Test Name', EventDate: '01/2024', DateOfBirth: '01/1990', Age: '34', Sex: 'M', HomePhone: '555-1234' },
-      ]);
+      component.nonPatients.set(mockNonPatients);
       component.summary.set({
         indicatorName: 'Test Indicator',
         startMonth: '01/2024',
@@ -1964,18 +2140,28 @@ describe('IndicatorDrilldownComponent', () => {
         facilities: ['Facility A'],
         profileDetails: [],
       });
-      spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
+
+      // Mock fetchAllNonPatients to return the mock data immediately
+      spyOn<any>(component, 'fetchAllNonPatients').and.returnValue(Promise.resolve(mockNonPatients));
+
+      // Create clipboard spy once and reuse
+      if (!jasmine.isSpy(navigator.clipboard.writeText)) {
+        clipboardWriteSpy = spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
+      } else {
+        clipboardWriteSpy = navigator.clipboard.writeText as jasmine.Spy;
+        clipboardWriteSpy.and.returnValue(Promise.resolve());
+      }
     });
 
-    it('should return early when no non-patients', () => {
-      component.nonPatients.set([]);
-      (component as any).copyNonPatientsAsText();
+    it('should return early when no non-patients', async () => {
+      (component as any).fetchAllNonPatients.and.returnValue(Promise.resolve([]));
+      await (component as any).copyNonPatientsAsText();
       expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
     });
 
-    it('should include summary section in copied text', () => {
-      (component as any).copyNonPatientsAsText();
-      const copiedText = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
+    it('should include summary section in copied text', async () => {
+      await (component as any).copyNonPatientsAsText();
+      const copiedText = clipboardWriteSpy.calls.mostRecent().args[0];
       expect(copiedText).toContain('Indicator: Test Indicator');
       expect(copiedText).toContain('Start Month: 01/2024');
       expect(copiedText).toContain('End Month: 12/2024');
@@ -1984,44 +2170,42 @@ describe('IndicatorDrilldownComponent', () => {
       expect(copiedText).toContain('Total Records: 1');
     });
 
-    it('should include table header', () => {
-      (component as any).copyNonPatientsAsText();
-      const copiedText = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
+    it('should include table header', async () => {
+      await (component as any).copyNonPatientsAsText();
+      const copiedText = clipboardWriteSpy.calls.mostRecent().args[0];
       expect(copiedText).toContain('Non-Patient ID\tName\tEvent date\tDate of birth\tAge\tSex\tHome phone');
     });
 
-    it('should include all non-patient data rows', () => {
-      (component as any).copyNonPatientsAsText();
-      const copiedText = (navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0];
+    it('should include all non-patient data rows', async () => {
+      await (component as any).copyNonPatientsAsText();
+      const copiedText = clipboardWriteSpy.calls.mostRecent().args[0];
       expect(copiedText).toContain('NP-001\tTest Name\t01/2024\t01/1990\t34\tM\t555-1234');
     });
 
-    it('should show success toast when copy succeeds', (done) => {
+    it('should show success toast when copy succeeds', fakeAsync(() => {
       (component as any).copyNonPatientsAsText();
-      setTimeout(() => {
-        expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
-          'Data copied as text',
-          'You can now paste it anywhere you need.',
-          'success'
-        );
-        done();
-      }, 0);
-    });
+      tick(); // Wait for fetchAllNonPatients promise
+      tick(); // Wait for clipboard writeText promise
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+        'Data copied to clipboard',
+        '',
+        'success'
+      );
+    }));
 
-    it('should show error toast and log error when copy fails', (done) => {
+    it('should show error toast and log error when copy fails', fakeAsync(() => {
       spyOn(console, 'error');
-      (navigator.clipboard.writeText as jasmine.Spy).and.returnValue(Promise.reject('Copy failed'));
+      clipboardWriteSpy.and.returnValue(Promise.reject('Copy failed'));
       (component as any).copyNonPatientsAsText();
-      setTimeout(() => {
-        expect(console.error).toHaveBeenCalledWith('Failed to copy data:', 'Copy failed');
-        expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
-          'Failed to copy data as text',
-          'Please try again.',
-          'error'
-        );
-        done();
-      }, 0);
-    });
+      tick(); // Wait for fetchAllNonPatients promise
+      tick(); // Wait for clipboard writeText promise
+      expect(console.error).toHaveBeenCalledWith('Failed to copy data:', 'Copy failed');
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
+        'Failed to copy data',
+        '',
+        'error'
+      );
+    }));
   });
 
   describe('encounterColumns computed signal', () => {
@@ -2070,6 +2254,8 @@ describe('IndicatorDrilldownComponent', () => {
     beforeEach(() => {
       toastNotificationServiceMock.genericToast.calls.reset();
       modalServiceMock.show.calls.reset();
+      coreServiceMock.userHasSecurityForPatient.and.returnValue(of(''));
+      coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
       component.allowedModules.set('CI');
       authenticationServiceMock.cmFunctions.getFavoriteListDataForItem.and.returnValue({
         FunctionCode: MidasFunctions.CI,
@@ -2160,6 +2346,10 @@ describe('IndicatorDrilldownComponent', () => {
       });
       authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
       authenticationServiceMock.isFunctionSupported.and.returnValue(true);
+      // Mock navigation for tests that trigger actual navigation
+      (component as any).navigation = {
+        navigate: jasmine.createSpy('navigate'),
+      };
       fixture.detectChanges();
     });
 
@@ -2326,6 +2516,10 @@ describe('IndicatorDrilldownComponent', () => {
     beforeEach(() => {
       toastNotificationServiceMock.genericToast.calls.reset();
       authenticationServiceMock.isFunctionSupported.and.returnValue(true);
+      // Mock navigation for tests that trigger actual navigation
+      (component as any).navigation = {
+        navigate: jasmine.createSpy('navigate'),
+      };
     });
 
     it('should proceed to openModule when module is web-supported', () => {
@@ -2406,6 +2600,10 @@ describe('IndicatorDrilldownComponent', () => {
     beforeEach(() => {
       toastNotificationServiceMock.genericToast.calls.reset();
       authenticationServiceMock.isFunctionSupported.and.returnValue(true);
+      // Mock navigation for tests that trigger actual navigation
+      (component as any).navigation = {
+        navigate: jasmine.createSpy('navigate'),
+      };
     });
 
     it('should proceed to navigateToModule when module is web-supported', () => {
@@ -2478,7 +2676,7 @@ describe('IndicatorDrilldownComponent', () => {
     });
 
     it('should return exact access when user has requested function', () => {
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.CI, FuncText: 'CM Inquiry' }],
@@ -2491,7 +2689,7 @@ describe('IndicatorDrilldownComponent', () => {
     });
 
     it('should upgrade inquiry to entry rights when user has entry access', () => {
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.CME, FuncText: 'CM Entry' }],
@@ -2504,7 +2702,7 @@ describe('IndicatorDrilldownComponent', () => {
     });
 
     it('should downgrade entry to inquiry when user only has inquiry access', () => {
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.CI, FuncText: 'CM Inquiry' }],
@@ -2518,7 +2716,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     it('should handle comma-separated entry function codes', () => {
       authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('CME,CM');
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.CME, FuncText: 'CM Entry' }],
@@ -2530,7 +2728,7 @@ describe('IndicatorDrilldownComponent', () => {
     });
 
     it('should handle null MidasUser in session storage', () => {
-      spyOn(sessionStorage, 'getItem').and.returnValue(null);
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(null);
 
       const result = (component as any).checkFunctionAccessAndDowngrade(MidasFunctions.CI);
 
@@ -2539,7 +2737,7 @@ describe('IndicatorDrilldownComponent', () => {
     });
 
     it('should handle null AuthFunctions array', () => {
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: null,
@@ -2560,7 +2758,7 @@ describe('IndicatorDrilldownComponent', () => {
         return false;
       });
 
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.FCI, FuncText: 'Focus Patient Inquiry' }],
@@ -2583,7 +2781,7 @@ describe('IndicatorDrilldownComponent', () => {
         return false;
       });
 
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.FCI, FuncText: 'Focus Patient Inquiry' }],
@@ -2604,7 +2802,7 @@ describe('IndicatorDrilldownComponent', () => {
         return false;
       });
 
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.FCI, FuncText: 'Focus Patient Inquiry' }],
@@ -2624,7 +2822,7 @@ describe('IndicatorDrilldownComponent', () => {
         return false;
       });
 
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.CI, FuncText: 'CM Inquiry' }],
@@ -2926,7 +3124,7 @@ describe('IndicatorDrilldownComponent', () => {
     });
 
     it('should downgrade to inquiry when user only has inquiry access', () => {
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.CI, FuncText: 'CM Inquiry' }],
@@ -2946,7 +3144,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     it('should use entry for security when user has entry and indicator is inquiry', () => {
       component.allowedModules.set('CI');
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.CME, FuncText: 'CM Entry' }],
@@ -3000,7 +3198,7 @@ describe('IndicatorDrilldownComponent', () => {
     });
 
     it('should pass securityCode when downgrade occurs', () => {
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.CI, FuncText: 'CM Inquiry' }],
@@ -3033,7 +3231,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     describe('Scenario 1: User has RE (Entry), Indicator requires RI (Inquiry)', () => {
       it('should navigate in RI mode and validate with RE security', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           SessionID: 'test',
           OID: 999,
           AuthFunctions: [{ FuncCode: MidasFunctions.RE, FuncText: 'Risk Management Entry' }],
@@ -3048,7 +3246,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     describe('Scenario 2: User has RI (Inquiry), Indicator requires RI (Inquiry)', () => {
       it('should use exact match - navigate and validate with RI', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           SessionID: 'test',
           OID: 999,
           AuthFunctions: [{ FuncCode: MidasFunctions.RI, FuncText: 'Risk Management Inquiry' }],
@@ -3063,7 +3261,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     describe('Scenario 3: User has All Access (RE+RI), Indicator requires RE (Entry)', () => {
       it('should use exact match - navigate and validate with RE', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           SessionID: 'test',
           OID: 999,
           AuthFunctions: [
@@ -3081,7 +3279,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     describe('Scenario 4: User has RE (Entry), Indicator requires RE (Entry)', () => {
       it('should use exact match - navigate and validate with RE', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           SessionID: 'test',
           OID: 999,
           AuthFunctions: [{ FuncCode: MidasFunctions.RE, FuncText: 'Risk Management Entry' }],
@@ -3096,7 +3294,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     describe('Scenario 5: User has All Access (RE+RI), Indicator requires RI (Inquiry)', () => {
       it('should use exact match - navigate and validate with RI', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           SessionID: 'test',
           OID: 999,
           AuthFunctions: [
@@ -3114,7 +3312,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     describe('Scenario 6: User has No Access, Indicator requires RE (Entry)', () => {
       it('should return original code - will fail security check', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           SessionID: 'test',
           OID: 999,
           AuthFunctions: [],
@@ -3129,7 +3327,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     describe('Scenario 7: User has No Access, Indicator requires RI (Inquiry)', () => {
       it('should return original code - will fail security check', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           SessionID: 'test',
           OID: 999,
           AuthFunctions: [],
@@ -3144,7 +3342,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     describe('Scenario 8: User has RI (Inquiry), Indicator requires RE (Entry)', () => {
       it('should downgrade to RI - navigate and validate with RI', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           SessionID: 'test',
           OID: 999,
           AuthFunctions: [{ FuncCode: MidasFunctions.RI, FuncText: 'Risk Management Inquiry' }],
@@ -3198,7 +3396,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     it('should open RI mode with RE security when user has RE and indicator requires RI', () => {
       component.allowedModules.set('RI');
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.RE, FuncText: 'Risk Management Entry' }],
@@ -3218,7 +3416,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     it('should open RE mode when user has RE and indicator requires RE', () => {
       component.allowedModules.set('RE');
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.RE, FuncText: 'Risk Management Entry' }],
@@ -3238,7 +3436,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     it('should downgrade to RI when user has RI and indicator requires RE', () => {
       component.allowedModules.set('RE');
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.RI, FuncText: 'Risk Management Inquiry' }],
@@ -3298,7 +3496,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     it('should open RI mode for non-patient when user has RE and indicator requires RI', () => {
       component.allowedModules.set('RI');
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.RE, FuncText: 'Risk Management Entry' }],
@@ -3317,7 +3515,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     it('should open RE mode for non-patient when user has RE and indicator requires RE', () => {
       component.allowedModules.set('RE');
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.RE, FuncText: 'Risk Management Entry' }],
@@ -3336,7 +3534,7 @@ describe('IndicatorDrilldownComponent', () => {
 
     it('should downgrade to RI for non-patient when user has RI and indicator requires RE', () => {
       component.allowedModules.set('RE');
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.RI, FuncText: 'Risk Management Inquiry' }],
@@ -3358,7 +3556,7 @@ describe('IndicatorDrilldownComponent', () => {
     it('should enable buttons when user has RE access for RI indicator', () => {
       component.allowedModules.set('RI');
       component.isLoadingModules.set(false);
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.RE, FuncText: 'Risk Management Entry' }],
@@ -3376,7 +3574,7 @@ describe('IndicatorDrilldownComponent', () => {
     it('should enable buttons when user has RI access for RI indicator', () => {
       component.allowedModules.set('RI');
       component.isLoadingModules.set(false);
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.RI, FuncText: 'Risk Management Inquiry' }],
@@ -3390,7 +3588,7 @@ describe('IndicatorDrilldownComponent', () => {
     it('should disable buttons when user has no RE or RI access', () => {
       component.allowedModules.set('RE');
       component.isLoadingModules.set(false);
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
         SessionID: 'test',
         OID: 999,
         AuthFunctions: [{ FuncCode: MidasFunctions.CI, FuncText: 'Case Management Inquiry' }],
@@ -3514,7 +3712,7 @@ describe('IndicatorDrilldownComponent', () => {
       allAccessScenarios.forEach(({ indicator, functions, label }) => {
         it(`should disable buttons when user has ${label} (All Access)`, () => {
           setupHistoryIndicatorTest(indicator);
-          spyOn(sessionStorage, 'getItem').and.returnValue(createMockUser(functions));
+          (sessionStorage.getItem as jasmine.Spy).and.returnValue(createMockUser(functions));
 
           expect(component.hasConfiguredModules()).toBe(false);
         });
@@ -3523,7 +3721,7 @@ describe('IndicatorDrilldownComponent', () => {
       historyOnlyScenarios.forEach(({ indicator, function: func, label }) => {
         it(`should disable buttons when user has ${label} (History-only access)`, () => {
           setupHistoryIndicatorTest(indicator);
-          spyOn(sessionStorage, 'getItem').and.returnValue(createMockUser([func]));
+          (sessionStorage.getItem as jasmine.Spy).and.returnValue(createMockUser([func]));
 
           expect(component.hasConfiguredModules()).toBe(false);
         });
@@ -3532,7 +3730,7 @@ describe('IndicatorDrilldownComponent', () => {
       enabledAccessScenarios.forEach(({ indicator, function: func, label }) => {
         it(`should enable buttons when user has ${label}`, () => {
           setupHistoryIndicatorTest(indicator);
-          spyOn(sessionStorage, 'getItem').and.returnValue(createMockUser([func]));
+          (sessionStorage.getItem as jasmine.Spy).and.returnValue(createMockUser([func]));
           authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
 
           expect(component.hasConfiguredModules()).toBe(true);
@@ -3582,7 +3780,7 @@ describe('IndicatorDrilldownComponent', () => {
 
       blockScenarios.forEach(({ desc, functions, original, accessible, expectedReason }) => {
         it(`should block opening when user has ${desc}`, () => {
-          spyOn(sessionStorage, 'getItem').and.returnValue(createMockUser(functions));
+          (sessionStorage.getItem as jasmine.Spy).and.returnValue(createMockUser(functions));
 
           const result = (component as any).checkFunctionAccessAndDowngrade(original, accessible);
 
@@ -3593,7 +3791,7 @@ describe('IndicatorDrilldownComponent', () => {
 
       allowScenarios.forEach(({ desc, functions, original, accessible, expectedNav }) => {
         it(`should allow opening when user has ${desc}`, () => {
-          spyOn(sessionStorage, 'getItem').and.returnValue(createMockUser(functions));
+          (sessionStorage.getItem as jasmine.Spy).and.returnValue(createMockUser(functions));
 
           const result = (component as any).checkFunctionAccessAndDowngrade(original, accessible);
 
@@ -3618,7 +3816,7 @@ describe('IndicatorDrilldownComponent', () => {
 
       it('should show security warning when user has no access to URSH indicator', () => {
         setupHistoryIndicatorTest(MidasFunctions.URSH);
-        spyOn(sessionStorage, 'getItem').and.returnValue(createMockUser([AUTH_FUNCTIONS.CI]));
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(createMockUser([AUTH_FUNCTIONS.CI]));
         authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
 
         component.onOpenEncounter(mockEncounter);
@@ -3630,7 +3828,7 @@ describe('IndicatorDrilldownComponent', () => {
 
       it('should use URSE when user has URSE access for URSH indicator', () => {
         setupHistoryIndicatorTest(MidasFunctions.URSH);
-        spyOn(sessionStorage, 'getItem').and.returnValue(createMockUser([AUTH_FUNCTIONS.URSE]));
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(createMockUser([AUTH_FUNCTIONS.URSE]));
         authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.callFake(
           (code) => code === MidasFunctions.URSE
         );
@@ -3646,7 +3844,7 @@ describe('IndicatorDrilldownComponent', () => {
 
       it('should block opening when user has URSH + URSE (All Access)', () => {
         setupHistoryIndicatorTest(MidasFunctions.URSH);
-        spyOn(sessionStorage, 'getItem').and.returnValue(
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(
           createMockUser([AUTH_FUNCTIONS.URSH, AUTH_FUNCTIONS.URSE])
         );
         authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
@@ -3672,7 +3870,7 @@ describe('IndicatorDrilldownComponent', () => {
 
       it('should show security warning when user has no access to URH indicator', () => {
         setupHistoryIndicatorTest(MidasFunctions.URH);
-        spyOn(sessionStorage, 'getItem').and.returnValue(createMockUser([]));
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(createMockUser([]));
         authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
 
         component.onOpenNonPatient(mockNonPatient);
@@ -3684,7 +3882,7 @@ describe('IndicatorDrilldownComponent', () => {
 
       it('should use URE when user has URE access for URH indicator', () => {
         setupHistoryIndicatorTest(MidasFunctions.URH);
-        spyOn(sessionStorage, 'getItem').and.returnValue(createMockUser([AUTH_FUNCTIONS.URE]));
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(createMockUser([AUTH_FUNCTIONS.URE]));
         authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.callFake(
           (code) => code === MidasFunctions.URE
         );
@@ -3700,7 +3898,7 @@ describe('IndicatorDrilldownComponent', () => {
 
       it('should block opening when user has URH + URI (All Access)', () => {
         setupHistoryIndicatorTest(MidasFunctions.URH);
-        spyOn(sessionStorage, 'getItem').and.returnValue(
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(
           createMockUser([AUTH_FUNCTIONS.URH, AUTH_FUNCTIONS.URI])
         );
         authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
@@ -3799,7 +3997,7 @@ describe('IndicatorDrilldownComponent', () => {
       });
 
       it('should return true when user has entry access (funcCode is entry)', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           AuthFunctions: [{ FuncCode: 'CI' }],
         }));
         authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue('CIV');
@@ -3809,7 +4007,7 @@ describe('IndicatorDrilldownComponent', () => {
       });
 
       it('should return true when user has inquiry access only (funcCode is entry)', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           AuthFunctions: [{ FuncCode: 'CIV' }],
         }));
         authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue('CIV');
@@ -3819,7 +4017,7 @@ describe('IndicatorDrilldownComponent', () => {
       });
 
       it('should return false when user has neither entry nor inquiry access', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           AuthFunctions: [{ FuncCode: 'OTHER' }],
         }));
         authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue('CIV');
@@ -3829,14 +4027,14 @@ describe('IndicatorDrilldownComponent', () => {
       });
 
       it('should return false when MidasUser is null in session storage', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(null);
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(null);
 
         const result = (component as any).checkEntryOrInquiryAccess('CI');
         expect(result).toBe(false);
       });
 
       it('should return false when AuthFunctions is empty', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           AuthFunctions: [],
         }));
         authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue('CIV');
@@ -3846,7 +4044,7 @@ describe('IndicatorDrilldownComponent', () => {
       });
 
       it('should use first function code when allowFunction is comma-separated', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           AuthFunctions: [{ FuncCode: 'CI' }],
         }));
         authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue('CIV');
@@ -3856,7 +4054,7 @@ describe('IndicatorDrilldownComponent', () => {
       });
 
       it('should return false when getViewFromEdit returns null and no entry access', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           AuthFunctions: [{ FuncCode: 'OTHER' }],
         }));
         authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(null);
@@ -3866,7 +4064,7 @@ describe('IndicatorDrilldownComponent', () => {
       });
 
       it('should convert inquiry funcCode (ending with I) to entry code using getEditFromView', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           AuthFunctions: [{ FuncCode: 'URSE' }],
         }));
         authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('URSE');
@@ -3879,7 +4077,7 @@ describe('IndicatorDrilldownComponent', () => {
       });
 
       it('should return true when funcCode ends with I and user has inquiry access only', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           AuthFunctions: [{ FuncCode: 'URSI' }],
         }));
         authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('URSE');
@@ -3890,7 +4088,7 @@ describe('IndicatorDrilldownComponent', () => {
       });
 
       it('should return false when funcCode ends with I and user has neither entry nor inquiry access', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           AuthFunctions: [{ FuncCode: 'OTHER' }],
         }));
         authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('URSE');
@@ -3901,7 +4099,7 @@ describe('IndicatorDrilldownComponent', () => {
       });
 
       it('should handle inquiry funcCode when getEditFromView returns null', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           AuthFunctions: [{ FuncCode: 'URSI' }],
         }));
         authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue(null);
@@ -3911,7 +4109,7 @@ describe('IndicatorDrilldownComponent', () => {
       });
 
       it('should handle inquiry funcCode with comma-separated getEditFromView result', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           AuthFunctions: [{ FuncCode: 'URSE' }],
         }));
         authenticationServiceMock.cmFunctions.getEditFromView.and.returnValue('URSE,URS');
@@ -3923,7 +4121,7 @@ describe('IndicatorDrilldownComponent', () => {
       });
 
       it('should set hasFunctionAccess to true when user has access', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           AuthFunctions: [{ FuncCode: 'CI' }],
         }));
         authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue('CIV');
@@ -3935,7 +4133,7 @@ describe('IndicatorDrilldownComponent', () => {
       });
 
       it('should set hasFunctionAccess to false when user has no access', () => {
-        spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({
           AuthFunctions: [{ FuncCode: 'OTHER' }],
         }));
         authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue('CIV');
