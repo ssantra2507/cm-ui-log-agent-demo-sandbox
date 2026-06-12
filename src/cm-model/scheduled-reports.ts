@@ -23,6 +23,7 @@ export interface ReportItem {
   oid: string;
   recipientId: number;
   recipientName: string;
+  recipientOID: string;
   reportName: string;
   userReportName: string;
   date: Date;
@@ -35,6 +36,7 @@ export interface ReportItem {
   lockID: number;
   reportGroupComplete: boolean;
   isSchedReportInFuture: boolean;
+  resultDataFile: string;
 }
 
 export interface SidebarReportDetailItem {
@@ -48,6 +50,7 @@ export interface SidebarReportDetail {
   reportName: string;
   userReportName: string;
   recipientName: string;
+  recipientOID: string;
   scheduledStart: Date;
   processingStarted: Date | null;
   reportType: string;
@@ -57,6 +60,7 @@ export interface SidebarReportDetail {
   lockID: number;
   reportGroupComplete: boolean;
   isSchedReportInFuture: boolean;
+  resultDataFile: string;
 }
 
 export interface TimelineColumn {
