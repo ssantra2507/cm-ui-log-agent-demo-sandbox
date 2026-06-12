@@ -107,12 +107,10 @@
 @if (reportsLoaded() && reportCount() === 0) {
  <div class="view-controls-header mt-3">
   <div class="report-count-badge">
-    <span class="daterangedisplay">
 <div class="scheduled-empty-data">
   <sympl-icon name="si-calendar-clock" size="lg"></sympl-icon>
   <p>No scheduled reports for {{ dateRangeLabel() }}</p>
 </div>
-</span>
 </div>
 </div>
 } @if (viewMode === '') {
