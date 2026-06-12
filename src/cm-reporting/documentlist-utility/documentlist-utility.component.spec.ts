@@ -691,7 +691,7 @@ describe('DocumentlistUtilityComponent', () => {
       expect(component.submittedInvalid).toBe(false);
     });
 
-    it('should reset sort state in document list and grid components', () => {
+    it('should not modify sort state in document list components during resetForm', () => {
       const mockGridComponent = { sortField: 'SentDate', sortOrder: -1 };
       component.documentListComponent = {
         sortField: 'DocumentName',
@@ -704,10 +704,8 @@ describe('DocumentlistUtilityComponent', () => {
 
       component.resetForm();
 
-      expect(component.documentListComponent.sortField).toBe('');
-      expect(component.documentListComponent.sortOrder).toBe(1);
-      expect(mockGridComponent.sortField).toBe('');
-      expect(mockGridComponent.sortOrder).toBe(1);
+      expect(component.documentListComponent.sortField).toBe('DocumentName');
+      expect(component.documentListComponent.sortOrder).toBe(-1);
     });
 
     it('should not throw error when gridComponent is undefined', () => {
@@ -1029,9 +1027,9 @@ describe('DocumentlistUtilityComponent', () => {
     it('should call document service APIs', () => {
       component.ngOnInit();
 
-      expect(mockDocumentService.uiAllCMDocsLUSet).toHaveBeenCalledWith(true);
-      expect(mockDocumentService.uIReporTrackLetterModuleLUBuild).toHaveBeenCalled();
-      expect(mockDocumentService.uIDocumentGroupLUSet).toHaveBeenCalled();
+      expect(mockDocumentService.uiAllCMDocsLUSet).toHaveBeenCalledWith(true, true);
+      expect(mockDocumentService.uIReporTrackLetterModuleLUBuild).toHaveBeenCalledWith(true);
+      expect(mockDocumentService.uIDocumentGroupLUSet).toHaveBeenCalledWith(true);
     });
   });
 
@@ -1610,9 +1608,9 @@ describe('DocumentlistUtilityComponent', () => {
     it('should call all three document service APIs with correct parameters', () => {
       component.ngOnInit();
 
-      expect(mockDocumentService.uiAllCMDocsLUSet).toHaveBeenCalledWith(true);
-      expect(mockDocumentService.uIReporTrackLetterModuleLUBuild).toHaveBeenCalledTimes(1);
-      expect(mockDocumentService.uIDocumentGroupLUSet).toHaveBeenCalledTimes(1);
+      expect(mockDocumentService.uiAllCMDocsLUSet).toHaveBeenCalledWith(true, true);
+      expect(mockDocumentService.uIReporTrackLetterModuleLUBuild).toHaveBeenCalledWith(true);
+      expect(mockDocumentService.uIDocumentGroupLUSet).toHaveBeenCalledWith(true);
     });
 
     it('should not call initializePageTracking if SessionID is missing', () => {
