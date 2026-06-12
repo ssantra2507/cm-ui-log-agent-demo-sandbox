@@ -1818,6 +1818,7 @@ describe('Utilities.copySvgAsImage', () => {
   let originalCreateElement: typeof document.createElement;
   let originalCreateObjectURL: typeof URL.createObjectURL;
   let originalRevokeObjectURL: typeof URL.revokeObjectURL;
+  let originalImage: typeof Image;
 
   beforeEach(() => {
     mockSvgElement = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1844,6 +1845,7 @@ describe('Utilities.copySvgAsImage', () => {
 
     originalCreateObjectURL = URL.createObjectURL;
     originalRevokeObjectURL = URL.revokeObjectURL;
+    originalImage = (window as any).Image;
     spyOn(URL, 'createObjectURL').and.returnValue('blob:mock-url');
     spyOn(URL, 'revokeObjectURL');
   });
@@ -1851,6 +1853,7 @@ describe('Utilities.copySvgAsImage', () => {
   afterEach(() => {
     URL.createObjectURL = originalCreateObjectURL;
     URL.revokeObjectURL = originalRevokeObjectURL;
+    (window as any).Image = originalImage;
   });
 
   it('should reject when svgElement is null', async () => {
@@ -1891,12 +1894,14 @@ describe('Utilities.copySvgAsImage', () => {
     mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(mockBlob));
     spyOn(navigator.clipboard, 'write').and.returnValue(Promise.resolve());
 
-    let imgOnload: () => void;
-    spyOn(window, 'Image').and.callFake(() => {
-      const fakeImg = { onload: null, onerror: null, src: '', width: 800, height: 600 };
-      setTimeout(() => fakeImg.onload?.());
-      return fakeImg as unknown as HTMLImageElement;
-    });
+    (window as any).Image = class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      src = '';
+      width = 800;
+      height = 600;
+      constructor() { setTimeout(() => this.onload?.()); }
+    };
 
     Utilities.copySvgAsImage(mockSvgElement);
     tick();
@@ -1909,11 +1914,14 @@ describe('Utilities.copySvgAsImage', () => {
     mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(mockBlob));
     spyOn(navigator.clipboard, 'write').and.returnValue(Promise.resolve());
 
-    spyOn(window, 'Image').and.callFake(() => {
-      const fakeImg = { onload: null, onerror: null, src: '', width: 800, height: 600 };
-      setTimeout(() => fakeImg.onload?.());
-      return fakeImg as unknown as HTMLImageElement;
-    });
+    (window as any).Image = class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      src = '';
+      width = 800;
+      height = 600;
+      constructor() { setTimeout(() => this.onload?.()); }
+    };
 
     const titles = [
       { text: 'Main Title', font: 'bold 18px Tahoma', color: '#000', lineHeight: 28 },
@@ -1932,11 +1940,14 @@ describe('Utilities.copySvgAsImage', () => {
     mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(mockBlob));
     spyOn(navigator.clipboard, 'write').and.returnValue(Promise.resolve());
 
-    spyOn(window, 'Image').and.callFake(() => {
-      const fakeImg = { onload: null, onerror: null, src: '', width: 800, height: 600 };
-      setTimeout(() => fakeImg.onload?.());
-      return fakeImg as unknown as HTMLImageElement;
-    });
+    (window as any).Image = class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      src = '';
+      width = 800;
+      height = 600;
+      constructor() { setTimeout(() => this.onload?.()); }
+    };
 
     Utilities.copySvgAsImage(mockSvgElement, []);
     tick();
@@ -1949,11 +1960,14 @@ describe('Utilities.copySvgAsImage', () => {
     mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(mockBlob));
     spyOn(navigator.clipboard, 'write').and.returnValue(Promise.resolve());
 
-    spyOn(window, 'Image').and.callFake(() => {
-      const fakeImg = { onload: null, onerror: null, src: '', width: 800, height: 600 };
-      setTimeout(() => fakeImg.onload?.());
-      return fakeImg as unknown as HTMLImageElement;
-    });
+    (window as any).Image = class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      src = '';
+      width = 800;
+      height = 600;
+      constructor() { setTimeout(() => this.onload?.()); }
+    };
 
     const titles = [{ text: 'Title', font: 'bold 18px Tahoma', color: '#000', lineHeight: 28 }];
 
@@ -1969,11 +1983,14 @@ describe('Utilities.copySvgAsImage', () => {
     mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(mockBlob));
     const clipboardSpy = spyOn(navigator.clipboard, 'write').and.returnValue(Promise.resolve());
 
-    spyOn(window, 'Image').and.callFake(() => {
-      const fakeImg = { onload: null, onerror: null, src: '', width: 800, height: 600 };
-      setTimeout(() => fakeImg.onload?.());
-      return fakeImg as unknown as HTMLImageElement;
-    });
+    (window as any).Image = class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      src = '';
+      width = 800;
+      height = 600;
+      constructor() { setTimeout(() => this.onload?.()); }
+    };
 
     Utilities.copySvgAsImage(mockSvgElement);
     tick();
@@ -1986,11 +2003,14 @@ describe('Utilities.copySvgAsImage', () => {
     mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(mockBlob));
     spyOn(navigator.clipboard, 'write').and.returnValue(Promise.resolve());
 
-    spyOn(window, 'Image').and.callFake(() => {
-      const fakeImg: any = { onload: null, onerror: null, src: '', width: 800, height: 600 };
-      Promise.resolve().then(() => fakeImg.onload?.());
-      return fakeImg as HTMLImageElement;
-    });
+    (window as any).Image = class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      src = '';
+      width = 800;
+      height = 600;
+      constructor() { Promise.resolve().then(() => this.onload?.()); }
+    };
 
     await expectAsync(Utilities.copySvgAsImage(mockSvgElement)).toBeResolved();
   });
@@ -1999,21 +2019,27 @@ describe('Utilities.copySvgAsImage', () => {
     mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(null));
     spyOn(navigator.clipboard, 'write');
 
-    spyOn(window, 'Image').and.callFake(() => {
-      const fakeImg: any = { onload: null, onerror: null, src: '', width: 800, height: 600 };
-      Promise.resolve().then(() => fakeImg.onload?.());
-      return fakeImg as HTMLImageElement;
-    });
+    (window as any).Image = class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      src = '';
+      width = 800;
+      height = 600;
+      constructor() { Promise.resolve().then(() => this.onload?.()); }
+    };
 
     await expectAsync(Utilities.copySvgAsImage(mockSvgElement)).toBeRejectedWithError('Failed to create image blob');
   });
 
   it('should reject when image fails to load', async () => {
-    spyOn(window, 'Image').and.callFake(() => {
-      const fakeImg: any = { onload: null, onerror: null, src: '', width: 0, height: 0 };
-      Promise.resolve().then(() => fakeImg.onerror?.());
-      return fakeImg as HTMLImageElement;
-    });
+    (window as any).Image = class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      src = '';
+      width = 0;
+      height = 0;
+      constructor() { Promise.resolve().then(() => this.onerror?.()); }
+    };
 
     await expectAsync(Utilities.copySvgAsImage(mockSvgElement)).toBeRejectedWithError('Failed to load SVG image');
   });
@@ -2023,11 +2049,14 @@ describe('Utilities.copySvgAsImage', () => {
     mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(mockBlob));
     spyOn(navigator.clipboard, 'write').and.returnValue(Promise.resolve());
 
-    spyOn(window, 'Image').and.callFake(() => {
-      const fakeImg = { onload: null, onerror: null, src: '', width: 800, height: 600 };
-      setTimeout(() => fakeImg.onload?.());
-      return fakeImg as unknown as HTMLImageElement;
-    });
+    (window as any).Image = class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      src = '';
+      width = 800;
+      height = 600;
+      constructor() { setTimeout(() => this.onload?.()); }
+    };
 
     Utilities.copySvgAsImage(mockSvgElement);
     tick();
@@ -2036,11 +2065,14 @@ describe('Utilities.copySvgAsImage', () => {
   }));
 
   it('should revoke object URL on image error', async () => {
-    spyOn(window, 'Image').and.callFake(() => {
-      const fakeImg: any = { onload: null, onerror: null, src: '', width: 0, height: 0 };
-      Promise.resolve().then(() => fakeImg.onerror?.());
-      return fakeImg as HTMLImageElement;
-    });
+    (window as any).Image = class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      src = '';
+      width = 0;
+      height = 0;
+      constructor() { Promise.resolve().then(() => this.onerror?.()); }
+    };
 
     await expectAsync(Utilities.copySvgAsImage(mockSvgElement)).toBeRejected();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
@@ -2051,11 +2083,14 @@ describe('Utilities.copySvgAsImage', () => {
     mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(mockBlob));
     spyOn(navigator.clipboard, 'write').and.returnValue(Promise.resolve());
 
-    spyOn(window, 'Image').and.callFake(() => {
-      const fakeImg = { onload: null, onerror: null, src: '', width: 800, height: 600 };
-      setTimeout(() => fakeImg.onload?.());
-      return fakeImg as unknown as HTMLImageElement;
-    });
+    (window as any).Image = class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      src = '';
+      width = 800;
+      height = 600;
+      constructor() { setTimeout(() => this.onload?.()); }
+    };
 
     const titles = [{ text: 'Title', font: 'bold 18px Tahoma', color: '#000', lineHeight: 28 }];
     Utilities.copySvgAsImage(mockSvgElement, titles);
