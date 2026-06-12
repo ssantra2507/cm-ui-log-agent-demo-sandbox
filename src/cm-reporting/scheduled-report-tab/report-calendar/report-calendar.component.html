@@ -1,0 +1,115 @@
+<section class="calendar-layout-container">
+  <div class="calendar-content-area">
+    <section class="report-calendar-container">
+      <nav class="scheduler-toolbar" aria-label="Scheduler navigation">
+        <div class="toolbar-left">
+          <sympl-secondary-button text="Today" size="sm" [disabled]="isTodayDisabled()" (click)="goToToday()"></sympl-secondary-button>
+          <sympl-secondary-button
+            icon="si-chevron-left"
+            size="sm"
+            aria-label="Previous month"
+            [disabled]="isPrevDisabled()"
+            (click)="navigatePrevious()"
+          ></sympl-secondary-button>
+          <sympl-secondary-button
+            icon="si-chevron-right"
+            size="sm"
+            aria-label="Next month"
+            [disabled]="isNextDisabled()"
+            (click)="navigateNext()"
+          ></sympl-secondary-button>
+          <h2 class="month-title">{{ currentMonthYear() }}</h2>
+        </div>
+        <div class="toolbar-right">
+          <sympl-secondary-button
+            #filterBtn
+            icon="si-filter"
+            text="Filters"
+            size="sm"
+            [disabled]="!reports().length"
+            (click)="toggleFilterPopup()"
+          ></sympl-secondary-button>
+          <sympl-overlay-panel #filterOverlay direction="bottom">
+            <section class="filter-section">
+              <h4 class="filter-section-title">RECIPIENTS</h4>
+              @for (recipient of recipientFilters(); track recipient.name) {
+                <label class="filter-option">
+                  <input type="checkbox" class="form-check-input mt-0" [checked]="recipient.checked"
+                    (change)="onRecipientCheckChange(recipient.name)" />
+                  <span class="filter-option-name">{{ recipient.name }}</span>
+                  <span class="filter-option-count">{{ recipient.count }}</span>
+                </label>
+              }
+            </section>
+            <section class="filter-section">
+              <h4 class="filter-section-title">REPORT TYPE</h4>
+              @for (type of reportTypeFilters(); track type.name) {
+                <label class="filter-option">
+                  <input type="checkbox" class="form-check-input mt-0" [checked]="type.checked"
+                    (change)="onReportTypeCheckChange(type.name)" />
+                  <span class="filter-option-name">{{ type.name }}</span>
+                  <span class="filter-option-count">{{ type.count }}</span>
+                </label>
+              }
+            </section>
+            <footer class="filter-actions">
+              <button class="btn-clear" [disabled]="allFiltersSelected()" (click)="clearFilters()">Clear all</button>
+              <sympl-primary-button text="Apply filters" (click)="applyFilters()"></sympl-primary-button>
+            </footer>
+          </sympl-overlay-panel>
+        </div>
+      </nav>
+
+      <section class="calendar-grid-wrapper" aria-label="Calendar grid" [class.overflow-auto]="isSidebarVisible">
+        <dx-scheduler
+          [dataSource]="appointments()"
+          [currentDate]="currentDate()"
+          [views]="['month']"
+          currentView="month"
+          height="100%"
+          [style.min-width]="calendarMinWidth"
+          [maxAppointmentsPerCell]="2"
+          [showAllDayPanel]="false"
+          [editing]="{ allowAdding: false, allowDeleting: false, allowUpdating: false, allowResizing: false, allowDragging: false }"
+          (onAppointmentClick)="onAppointmentClick($event)"
+          (onCellClick)="onCellClick($event)"
+          (onContentReady)="onContentReady($event)"
+          appointmentTemplate="appointmentTpl"
+          appointmentCollectorTemplate="collectorTpl">
+          <div *dxTemplate="let appointment of 'appointmentTpl'">
+            <article class="custom-appointment">
+              <header class="appointment-title">{{ appointment.appointmentData.text }}</header>
+              <footer class="appointment-meta">
+                <span>{{ appointment.appointmentData.scheduledTime }}</span>
+                <span class="separator">&nbsp;&nbsp;</span>
+                @if (appointment.appointmentData.recipients === 1) {
+                  <span>{{ appointment.appointmentData.recipientName }}</span>
+                } @else {
+                  <span>{{ appointment.appointmentData.recipients }} Recipients</span>
+                }
+              </footer>
+            </article>
+          </div>
+          <div *dxTemplate="let data of 'collectorTpl'">
+            <span class="collector-text">
+              @if (data.appointmentCount === 1) {
+                1 more report
+              } @else {
+                {{ data.appointmentCount }} more reports
+              }
+            </span>
+          </div>
+        </dx-scheduler>
+      </section>
+    </section>
+  </div>
+
+  <cm-scheduled-reports-sidebar
+    #sidebarRef
+    [class.sidebar-visible]="isSidebarVisible"
+    [viewMode]="'month'"
+    (closed)="closeSidebar()"
+    (deleted)="onReportDeleted($event)"
+  >
+  </cm-scheduled-reports-sidebar>
+</section>

@@ -36,6 +36,7 @@ export class CMFunction {
   icon?: string;
   inDevelopmentStatus?: EnvironmentType;
   columnSection?: number;
+  AlternateFunctionCodes?: MidasFunctions[];
 }
 
 export enum FeatureLevel {
@@ -705,6 +706,20 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+
+  public static ScheduledReports: CMModuleFunction = {
+    IDEdit: MidasFunctions.RSPRE,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/userreportprocessing/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.RSPRE],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
 }
 
 /** Reference Class for all Care Management Functions */
@@ -1044,6 +1059,12 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.GRPT,
       DisplayName: 'Reports',
       ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      FunctionCode: MidasFunctions.RSPRE,
+      DisplayName: 'Reports',
+      ClickAction: 'openDefaultRouteFunction',
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       FunctionCode: MidasFunctions.GIND,
@@ -1396,6 +1417,7 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.GRPT,
+            AlternateFunctionCodes: [MidasFunctions.RSPRE],
           },
           {
             FunctionCode: MidasFunctions.GIND,

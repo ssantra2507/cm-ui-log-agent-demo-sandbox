@@ -1,0 +1,316 @@
+@import 'src/cm-app/variables.scss';
+
+.calendar-layout-container {
+  display: block;
+  width: 100%;
+}
+
+.calendar-content-area {
+  width: 100%;
+}
+
+cm-scheduled-reports-sidebar {
+  position: fixed;
+  top: 48px;
+  right: 0;
+  bottom: 38px;
+  width: 0;
+  display: none;
+  z-index: 980;
+  transition: width 0.3s ease;
+
+  &.sidebar-visible {
+    display: block;
+    width: 30%;
+  }
+}
+
+.report-calendar-container {
+  height: 140vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.calendar-grid-wrapper {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+
+  &.overflow-auto {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+}
+
+// Toolbar
+.scheduler-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0;
+  flex-shrink: 0;
+}
+
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+
+  sympl-secondary-button {
+    margin: 0;
+  }
+
+  sympl-secondary-button[icon='si-chevron-left']::part(button),
+  sympl-secondary-button[icon='si-chevron-right']::part(button) {
+    min-width: 28px !important;
+    width: 28px !important;
+    padding: 0 !important;
+  }
+}
+
+.month-title {
+  font-family: 'Lato', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 24px;
+  letter-spacing: 0;
+  color: var(--alloy-alias-color-text-strong);
+  margin: 0 0 0 1rem;
+  text-align: center;
+  font-feature-settings: 'liga' off;
+}
+
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  position: relative;
+
+  sympl-secondary-button {
+    margin: 0;
+  }
+}
+
+// Filter Overlay Panel
+sympl-overlay-panel {
+  --sympl-overlay-panel-width: 20rem;
+}
+
+::ng-deep sympl-overlay-panel {
+  .sympl-callout {
+    min-width: 20rem;
+    right: 0 !important;
+    left: auto !important;
+  }
+
+  .sympl-overlay-panel-header {
+    display: none;
+  }
+}
+
+.filter-section {
+  margin-bottom: 0.75rem;
+}
+
+.filter-section-title {
+  font-size: 0.688rem;
+  font-weight: 400;
+  color: var(--alloy-alias-color-text-subtle);
+  letter-spacing: 0.031rem;
+  margin: 0 0 0.5rem;
+}
+
+.filter-option {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0;
+  cursor: pointer;
+  font-size: 0.813rem;
+
+  input[type='checkbox'] {
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+}
+
+.filter-option-name {
+  flex: 1;
+  color: var(--alloy-alias-color-text-default);
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.filter-option-count {
+  color: var(--alloy-alias-color-text-subtle);
+  font-size: 0.75rem;
+}
+
+.filter-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--alloy-alias-color-border-subtle);
+}
+
+.btn-clear {
+  background: none;
+  border: none;
+  color: var(--alloy-alias-color-text-subtle);
+  font-size: 0.813rem;
+  cursor: pointer;
+  padding: 0;
+
+  &:hover:not(:disabled) {
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
+
+// Custom Appointment Template
+.custom-appointment {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  overflow: hidden;
+}
+
+.appointment-title {
+  font-weight: 700;
+  font-size: 0.625rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--alloy-alias-color-text-strong);
+}
+
+.appointment-meta {
+  color: var(--alloy-alias-color-text-subtle);
+  font-size: 0.625rem;
+  line-height: 1rem;
+  margin-top: 0.188rem;
+  white-space: nowrap;
+}
+
+// Scheduler overrides
+::ng-deep {
+  // Compact chevron nav buttons
+  .toolbar-left {
+    sympl-secondary-button[icon='si-chevron-left'],
+    sympl-secondary-button[icon='si-chevron-right'] {
+      button,
+      .sympl-secondary-button,
+      .sympl-secondary-button--sm {
+        min-width: 28px !important;
+        width: 28px !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+    }
+  }
+
+  .dx-scheduler-header {
+    display: none !important;
+  }
+
+  .dx-scheduler {
+    flex: 1;
+    min-height: 0;
+  }
+
+
+  .dx-scheduler-appointment {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+
+    &::before {
+      content: none !important;
+    }
+  }
+
+  .dx-scheduler .dx-scheduler-date-table-cell {
+    &.dx-state-focused,
+    &.dx-state-active {
+      background: none !important;
+      box-shadow: none !important;
+      outline: none !important;
+    }
+
+    &::after {
+      content: none !important;
+    }
+  }
+
+  .dx-scheduler-appointment-content {
+    border: 0.063rem solid var(--alloy-alias-color-border-subtle) !important;
+    border-radius: 0.25rem !important;
+    margin: 0.063rem 1rem !important;
+    padding: 0 !important;
+    height: unset !important;
+  }
+
+  .dx-scheduler-appointment-collector {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: var(--alloy-alias-color-text-subtle) !important;
+    font-size: 0.688rem !important;
+    font-weight: 500 !important;
+    pointer-events: none !important;
+    cursor: default !important;
+
+    .dx-button-content {
+      display: flex !important;
+      justify-content: center !important;
+      padding: 0 !important;
+
+      &::after {
+        display: none !important;
+      }
+    }
+  }
+
+  .dx-scheduler-date-table-cell-text {
+    text-align: left !important;
+    padding-left: 0.375rem !important;
+    font-size: 0.75rem !important;
+    color: var(--alloy-alias-color-text-strong) !important;
+    font-weight: 700 !important;
+  }
+
+  .dx-scheduler-header-panel-cell {
+    text-align: center !important;
+    padding-left: 0 !important;
+    border-top: none !important;
+    border-left: none !important;
+    border-right: none !important;
+    color: var(--alloy-alias-color-text-strong) !important;
+    background: var(--Background-skyBlue-tint-30, #D9E4F1) !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    line-height: 1.25rem !important;
+  }
+
+  .future-date-disabled {
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  .dx-scheduler-date-table-other-month,
+  .future-date-disabled {
+    background-color: var(--alloy-alias-color-background-subtle) !important;
+  }
+
+  .dx-scheduler .dx-scheduler-date-table-cell.selected-date {
+    background-color: var(--alloy-comp-color-action-secondarycta-background-hover, var(--alloy-alias-color-background-subtle)) !important;
+  }
+}

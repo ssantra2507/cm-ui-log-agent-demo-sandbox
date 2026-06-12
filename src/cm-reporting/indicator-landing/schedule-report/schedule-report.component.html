@@ -1,0 +1,267 @@
+<div class="schedule-sidebar-container">
+  <!-- View 1: General Settings -->
+  @if (currentView() === 'general') {
+  <div class="sidebar-header">
+    <div class="d-flex align-items-center justify-content-between">
+      <h3 class="sidebar-title mb-0">
+        @if (scheduleType() === 'user-report') { Schedule report } @else { Schedule indicator
+        {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
+        }
+      </h3>
+      <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
+    </div>
+    <sympl-separator type="horizontal"></sympl-separator>
+  </div>
+
+  <div class="sidebar-content">
+    <div class="sidebar-body">
+      <!-- Report Name (graph/profile only — user-report name comes from the left selector) -->
+      @if (!isUserReport()) {
+      <div class="form-group mb-3">
+        <label class="field-label required mb-2">Report name</label>
+        <cm-text
+          [formControl]="reportNameCtrl"
+          [maxlength]="25"
+          [cmclass]="
+            reportNameCtrl.hasError('invalidCacheCharacters') || reportNameCtrl.hasError('duplicate')
+              ? 'form-icon-field-invalid'
+              : ''
+          "
+          placeholder="Maximum 25 characters"
+        ></cm-text>
+        @if (reportNameCtrl.hasError('invalidCacheCharacters')) {
+        <span class="text-invalid pt-1 d-block mt-1"
+          >Cannot contain {{ reportNameCtrl.errors?.['invalidCacheCharacters'] }}</span
+        >
+        } @else if (reportNameCtrl.hasError('duplicate')) {
+        <span class="text-invalid pt-1 d-block mt-1">{{ reportName() }} already exists. Enter a different name.</span>
+        } @else if (reportName().length > 0) {
+        <small class="help-text d-block mt-1">{{ reportName().length }}/25 characters</small>
+        }
+      </div>
+      } @else {
+      <p class="report-name-title">{{ reportName() }}</p>
+      }
+
+      <!-- Date Settings -->
+      <div class="form-group">
+        <label class="field-label required mb-2">Date settings</label>
+        <p class="help-description mb-3">
+          Choose whether the selected months stay the same or update automatically relative to the report date.
+        </p>
+
+        <div class="radio-options">
+          <div class="radio-option-item mb-2">
+            <input
+              type="radio"
+              id="keep-months"
+              name="dateSettings"
+              value="keep"
+              [checked]="dateSettings() === 'keep'"
+              (change)="onDateSettingsChange('keep')"
+              class="radio-input"
+            />
+            <label for="keep-months" class="radio-text mb-0">
+              Keep selected months{{ monthRangeLabel() ? ': ' + monthRangeLabel() : '' }}
+            </label>
+          </div>
+
+          <div class="radio-option-item">
+            <input
+              type="radio"
+              id="auto-update"
+              name="dateSettings"
+              value="auto"
+              [checked]="dateSettings() === 'auto'"
+              (change)="onDateSettingsChange('auto')"
+              class="radio-input"
+            />
+            <label for="auto-update" class="radio-text mb-0">
+              Update months automatically{{ monthRangeCount() > 0 ? ': ' + monthRangeCount() + '-month range' : '' }}
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <sympl-separator type="horizontal"></sympl-separator>
+      <div class="footer-actions">
+        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
+        <div class="d-flex align-items-center gap-2">
+          @if (isUserReport() && hasSelectionCriteria()) {
+          <sympl-secondary-button
+            type="button"
+            text="Back"
+            icon="si-chevron-left"
+            icon-position="left"
+            size="sm"
+            (click)="onGeneralBack()"
+          ></sympl-secondary-button>
+          }
+          <sympl-primary-button
+            type="button"
+            text="Schedule Settings"
+            icon="si-chevron-right"
+            icon-position="right"
+            size="sm"
+            [disabled]="!isScheduleFormValid()"
+            (click)="onScheduleSettings()"
+          ></sympl-primary-button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- View: Selection Criteria (user-report only) -->
+  @if (currentView() === 'criteria') {
+  <div class="sidebar-header">
+    <div class="d-flex align-items-center justify-content-between">
+      <h3 class="sidebar-title mb-0">Schedule report</h3>
+      <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
+    </div>
+    <sympl-separator type="horizontal"></sympl-separator>
+  </div>
+
+  <div class="sidebar-content">
+    <div class="sidebar-body">
+      <p class="report-name-title">{{ reportName() }}</p>
+      @if ( reportParameters().length || (reportType() === 'ReporTrack Document' && functionList().length > 0) ||
+      (reportType() === 'ReporTrack Group' && groupItemDefinitions().length > 0) ) {
+      <cm-report-selection-criteria
+        [parameters]="reportParameters()"
+        [reportType]="reportType()"
+        [functionList]="functionList()"
+        [hasDocumentSelectionCriteria]="hasDocumentSelectionCriteria()"
+        [groupItemDefinitions]="groupItemDefinitions()"
+        [initialSnapshot]="selectionSnapshot()"
+      ></cm-report-selection-criteria>
+      } @else {
+      <p class="help-description mb-0">This report has no selection criteria.</p>
+      }
+    </div>
+
+    <div class="sidebar-footer">
+      <sympl-separator type="horizontal"></sympl-separator>
+      <div class="footer-actions">
+        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
+        <sympl-primary-button
+          type="button"
+          text="Schedule Settings"
+          icon="si-chevron-right"
+          icon-position="right"
+          size="sm"
+          (click)="onCriteriaContinue()"
+        ></sympl-primary-button>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- View 2: Schedule Settings -->
+  @if (currentView() === 'settings') {
+  <div class="sidebar-header">
+    <div class="d-flex align-items-center justify-content-between">
+      <h3 class="sidebar-title mb-0">
+        @if (scheduleType() === 'user-report') { Schedule report } @else { Schedule indicator
+        {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
+        }
+      </h3>
+      <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
+    </div>
+    <sympl-separator type="horizontal"></sympl-separator>
+  </div>
+
+  <div class="sidebar-content">
+    <div class="sidebar-body">
+      <p class="report-name-title">{{ reportName() }}</p>
+      <!-- Date and Time Row -->
+      <div class="row g-3 mb-3">
+        <!-- Start Date -->
+        <div class="col-6 form-icon-wrapper">
+          <label class="field-label required mb-2">Start date</label>
+          <cm-date
+            [formControl]="startDateCtrl"
+            [dpConfig]="baseDpConfig"
+            [cmclass]="(startDateCtrl.invalid && settingsSubmitted()) || startDateCtrl.hasError('dateSyntax') || startDateCtrl.hasError('yearTooHigh') ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-date>
+          @if (startDateCtrl.hasError('required') && settingsSubmitted()) {
+          <span class="text-invalid pt-1 d-block mt-1">Required</span>
+          } @else if (startDateCtrl.hasError('dateSyntax')) {
+          <span class="text-invalid pt-1 d-block mt-1">Invalid date</span>
+          } @else if (startDateCtrl.hasError('yearTooHigh')) {
+          <span class="text-invalid pt-1 d-block mt-1">Must be before 2700</span>
+          } @else if (serverDate()) {
+          <small class="server-text d-block mt-1">Server: {{ serverDate() }}</small>
+          }
+        </div>
+
+        <!-- Start Time -->
+        <div class="col-6 form-icon-wrapper">
+          <label class="field-label required mb-2">Start time</label>
+          <cm-time
+            [formControl]="startTimeCtrl"
+            [cmclass]="(startTimeCtrl.invalid && settingsSubmitted()) || startTimeCtrl.hasError('invalidTime') ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-time>
+          @if (startTimeCtrl.hasError('required') && settingsSubmitted()) {
+          <span class="text-invalid pt-1 d-block mt-1">Required</span>
+          } @else if (startTimeCtrl.hasError('invalidTime')) {
+          <span class="text-invalid pt-1 d-block mt-1">Invalid time</span>
+          } @else if (serverTime()) {
+          <small class="server-text d-block mt-1">Server: {{ serverTime() }}</small>
+          }
+        </div>
+      </div>
+
+      <!-- Set up recurrence -->
+      <div class="form-group mb-4">
+        <div class="checkbox-wrapper d-flex align-items-center">
+          <i class="si si-refresh recurrence-icon"></i>
+          <sympl-toggle
+            class="mirror-sympl-toggle"
+            [value]="setupRecurrence()"
+            text-on="Set up recurrence"
+            text-off="Set up recurrence"
+            (symplvalue)="setupRecurrence.set($event.detail)"
+          ></sympl-toggle>
+        </div>
+      </div>
+
+      <!-- Recipients -->
+      <div class="form-group recipients-section">
+        <recipient-multiselect
+          label="Recipients"
+          [required]="true"
+          (recipientsChanged)="recipients.set($event)"
+        ></recipient-multiselect>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <sympl-separator type="horizontal"></sympl-separator>
+      <div class="footer-actions">
+        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
+        <div class="d-flex align-items-center gap-2">
+          @if (canGoBackFromSettings()) {
+          <sympl-secondary-button
+            type="button"
+            text="Back"
+            icon="si-chevron-left"
+            icon-position="left"
+            size="sm"
+            (click)="onBack()"
+          ></sympl-secondary-button>
+          }
+          <sympl-primary-button
+            type="button"
+            [text]="scheduleButtonText()"
+            size="sm"
+            (click)="onScheduleGraph()"
+          ></sympl-primary-button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+</div>

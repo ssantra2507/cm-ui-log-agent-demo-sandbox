@@ -8,9 +8,11 @@ import {
   OnDestroy,
   OnInit,
   signal,
+  ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ISymplDropdownOption, ISymplRadioGroupOption, SymplRadioGroupCustomEvent } from '@symplr-ux/alloy-components';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
@@ -58,6 +60,13 @@ import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-p
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { extReporTrackDocument } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+import { ScheduledReportTabComponent } from 'src/cm-reporting/scheduled-report-tab/scheduled-report-tab.component';
+import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
+import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
+import {
+  GroupItemDefinition,
+  SelectionCriteriaSnapshot,
+} from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
 import { CommonModule } from '@angular/common';
 
 enum ReportType {
@@ -144,6 +153,8 @@ interface ReportProcessingPillState {
   predefinedSelectionCriteria: ReporTrackReportParameter[];
   currentReportTypeInfo: UserReportDefn | null;
   currentReportDefinition: ReporTrackReport | null;
+  scheduledReports?: ScheduledReportsState | null;
+  activeTab?: string;
 }
 
 const OUTPUT_DEVICE_MAP: Record<string, string> = {
@@ -170,6 +181,8 @@ const OUTPUT_OPTIONS_BY_TYPE: Record<string, string[]> = {
     FormlyBootstrapModule,
     NgxSpinnerModule,
     CmCoreModule,
+    ScheduledReportTabComponent,
+    ScheduleReportComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './user-report-processing.component.html',
@@ -181,6 +194,7 @@ export class UserReportProcessComponent
 {
   private midasUser: MidasUser;
   private readonly nonNullableFb = inject(FormBuilder).nonNullable;
+  private location = inject(Location);
   private reportTrackService = inject(ReporTrackService);
   private documentViewerService = inject(DocumentViewerService);
   private destroyRef = inject(DestroyRef);
@@ -256,8 +270,8 @@ export class UserReportProcessComponent
   // Report definition
   private currentParameters: ReporTrackReportParameter[] = [];
   private predefinedSelectionCriteria: ReporTrackReportParameter[] = [];
-  private currentReportDefinition: ReporTrackReport | null = null;
-  private currentReportTypeInfo: UserReportDefn | null = null;
+  public currentReportDefinition: ReporTrackReport | null = null;
+  public currentReportTypeInfo: UserReportDefn | null = null;
   private currentDocumentFunctions: ReporTrackDocumentFunction[] = [];
 
   private cmFunctions = new CareManagementFunctions();
@@ -266,6 +280,26 @@ export class UserReportProcessComponent
 
   public copyright = toSignal(this.cptCopyright$ ?? EMPTY, { initialValue: '' });
   public selectedPatients: ReportChosenPatient[] = [];
+
+  // Tab selection
+  public activeTab = signal<string>('User reports');
+
+  // Tab access control
+  public hasUserReportsAccess = signal<boolean>(true);
+  public hasScheduledReportsAccess = signal<boolean>(true);
+
+  // Schedule sidebar
+  public showScheduleSidebar = signal<boolean>(false);
+  public scheduleSnapshot = signal<SelectionCriteriaSnapshot | null>(null);
+  public scheduleGroupDefinitions = signal<GroupItemDefinition[]>([]);
+
+  @ViewChild('scheduledReportTab') scheduledReportTab?: ScheduledReportTabComponent;
+
+  private cachedScheduledReportsState: ScheduledReportsState | null = null;
+
+  onScheduledReportsStateChanged(state: ScheduledReportsState): void {
+    this.cachedScheduledReportsState = state;
+  }
 
   constructor() {
     super(
@@ -292,10 +326,17 @@ export class UserReportProcessComponent
     );
   }
 
+
   ngOnInit() {
     this.midasUser = this.authenticationService.getUser();
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     this.patientService.clearPatient();
+
+    this.setTabAccess();
+
+    if (this.functionCode === ('RSPRE' as MidasFunctions)) {
+      this.activeTab.set('Scheduled reports');
+    }
 
     let restoringFromPill = false;
     if (this.midasUser?.SessionID) {
@@ -304,10 +345,73 @@ export class UserReportProcessComponent
 
     this.loadReportList(restoringFromPill);
     this.setupFormSubscriptions();
+
+    this.openItemsService.pillTabSwitch.pipe(
+      filter(functionCode => functionCode === ('RSPRE' as MidasFunctions) || functionCode === ('GRPT' as MidasFunctions)),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe((functionCode) => {
+      this.onTabSelect(functionCode === ('RSPRE' as MidasFunctions) ? 'Scheduled reports' : 'User reports');
+    });
+  }
+
+  private setTabAccess(): void {
+    const userReportsAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'GRPT' as MidasFunctions,
+      true,
+      false,
+      false,
+      false
+    );
+    const scheduledReportsAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'RSPRE' as MidasFunctions,
+      true,
+      false,
+      false,
+      false
+    );
+
+    this.hasUserReportsAccess.set(userReportsAccess);
+    this.hasScheduledReportsAccess.set(scheduledReportsAccess);
+
+    // Default to the first visible tab
+    if (userReportsAccess) {
+      this.activeTab.set('User reports');
+    } else if (scheduledReportsAccess) {
+      this.activeTab.set('Scheduled reports');
+    }
   }
 
   ngOnDestroy() {
     super.ngOnDestroy();
+  }
+
+  onTabSelect(tab: string): void {
+    if (this.activeTab() === tab) return;
+    this.activeTab.set(tab);
+    const displayName = this.careManagementFunctions.getFavoriteListDataForItem(this.functionCode)?.DisplayName || 'Reports';
+    if (tab === 'Scheduled reports') {
+      this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Scheduled reports');
+      this.openItemsService.setItemDescription(this.footerItemIndex, '');
+      this.rewriteURL('RSPRE' as MidasFunctions);
+    } else {
+      // Leaving Scheduled reports — strip the sidebar body class so the User
+      // reports tab content gets the full page width back.
+      document.body.classList.remove('timeline-sidebar-open');
+      this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - User reports');
+      const selectedReportKey = this.userReportForm.controls.ReportCreteria.controls.report.value;
+      const reportOption = this.reportList().find((r) => r.key === selectedReportKey);
+      this.openItemsService.setItemDescription(this.footerItemIndex, reportOption?.text || '');
+      this.rewriteURL('GRPT' as MidasFunctions);
+    }
+  }
+
+  private rewriteURL(newFunctionCode: MidasFunctions): void {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    segments[segments.length - 1].path = newFunctionCode;
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.location.go(newUrl);
   }
 
   initializePageTracking(parameters): boolean {
@@ -320,6 +424,13 @@ export class UserReportProcessComponent
       componentKey: 'UserReportProcessing|' + parameters.FunctionCode + '|',
     };
     const fromStorage = this.getOrInitializePill(pillParams);
+
+    if (this.functionCode === ('RSPRE' as MidasFunctions)) {
+      this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Scheduled reports');
+      this.openItemsService.setItemDescription(this.footerItemIndex, '');
+    } else {
+      this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - User reports');
+    }
 
     if (fromStorage) {
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
@@ -376,6 +487,8 @@ export class UserReportProcessComponent
         predefinedSelectionCriteria: this.predefinedSelectionCriteria,
         currentReportTypeInfo: this.currentReportTypeInfo,
         currentReportDefinition: this.currentReportDefinition,
+        scheduledReports: this.scheduledReportTab?.getStateForStorage() ?? this.cachedScheduledReportsState,
+        activeTab: this.activeTab(),
       },
     };
   }
@@ -471,10 +584,12 @@ export class UserReportProcessComponent
         });
     }
 
-    // Update pill description with the report name
-    const reportOption = this.reportList().find((r) => r.key === pillState.formValues.report);
-    if (reportOption) {
-      this.updateMyFooter({ description: reportOption.text });
+    // Update pill description with the report name (skip if on Scheduled reports tab)
+    if (this.activeTab() !== 'Scheduled reports') {
+      const reportOption = this.reportList().find((r) => r.key === pillState.formValues.report);
+      if (reportOption) {
+        this.updateMyFooter({ description: reportOption.text });
+      }
     }
 
     // Phase 1: Set report value so @if(controls.report.value) renders the gated content
@@ -493,6 +608,18 @@ export class UserReportProcessComponent
         this.restoringPillState = false;
       });
     });
+
+    // Restore active tab and Scheduled Reports child state
+    if (pillState.activeTab) {
+      this.activeTab.set(pillState.activeTab);
+    }
+    if (pillState.scheduledReports) {
+      this.cachedScheduledReportsState = pillState.scheduledReports;
+      setTimeout(() => {
+        this.scheduledReportTab?.restoreState(pillState.scheduledReports);
+        this.cdRef.detectChanges();
+      }, 0);
+    }
   }
 
   protected cleanUpForm(): void {
@@ -569,6 +696,11 @@ export class UserReportProcessComponent
       .pipe(
         filter(() => !this.restoringPillState),
         tap((reportKey) => {
+          // Switching reports invalidates the captured selection-criteria snapshot the
+          // sidebar is bound to. Close it so it reopens with the new report's snapshot.
+          if (this.showScheduleSidebar()) {
+            this.closeScheduleSidebar();
+          }
           if (!reportKey) {
             this.clearSelectionCriteria();
             criteria.reportType.setValue('');
@@ -817,6 +949,9 @@ export class UserReportProcessComponent
       if (this.lookupFieldActive) {
         return;
       }
+      if (this.showScheduleSidebar()) {
+        return;
+      }
       const entry: EpisodeEntry = {
         patientName: details.Name,
         patientOID: details.OID,
@@ -920,6 +1055,61 @@ export class UserReportProcessComponent
 
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('User_Reports');
+  }
+
+  public openScheduleSidebar(): void {
+    const willOpen = !this.showScheduleSidebar();
+    if (willOpen) {
+      this.scheduleGroupDefinitions.set(this.captureGroupDefinitions());
+      this.scheduleSnapshot.set(this.captureSelectionSnapshot());
+    } else {
+      this.scheduleSnapshot.set(null);
+      this.scheduleGroupDefinitions.set([]);
+    }
+    this.showScheduleSidebar.set(willOpen);
+  }
+
+  public closeScheduleSidebar(): void {
+    this.showScheduleSidebar.set(false);
+    this.scheduleSnapshot.set(null);
+    this.scheduleGroupDefinitions.set([]);
+  }
+
+  private captureGroupDefinitions(): GroupItemDefinition[] {
+    return this.groupItems().map((g) => ({
+      reportOID: g.item.ReportOID,
+      reportName: g.item.ReportName,
+      functionCode: this.groupFunctionCode() || g.item.FunctionCode?.toString() || '',
+      parameters: g.report?.Parameters ? [...g.report.Parameters] : [],
+    }));
+  }
+
+  private captureSelectionSnapshot(): SelectionCriteriaSnapshot {
+    return {
+      documentFunction: this.userReportForm.controls.ReportCreteria.controls.documentFunction.value,
+      recordSelection: this.userReportForm.controls.ReportCreteria.controls.recordSelection.value,
+      selectedEpisodes: this.selectedEpisodes().map((e) => ({ ...e })),
+      selectionCriteriaModel: { ...this.selectionCriteriaModel },
+      multiTextEntries: Object.fromEntries(
+        Object.entries(this.multiTextEntries).map(([k, v]) => [k, [...v]])
+      ),
+      multiDictEntries: Object.fromEntries(
+        Object.entries(this.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))])
+      ),
+      groupRecordSelection: this.groupRecordSelection(),
+      groupSelectedEpisodes: this.groupSelectedEpisodes().map((e) => ({ ...e })),
+      groupFunctionCode: this.groupFunctionCode(),
+      groupItems: this.groupItems().map((g) => ({
+        reportOID: g.item.ReportOID,
+        selectionCriteriaModel: { ...g.selectionCriteriaModel },
+        multiTextEntries: Object.fromEntries(
+          Object.entries(g.multiTextEntries).map(([k, v]) => [k, [...v]])
+        ),
+        multiDictEntries: Object.fromEntries(
+          Object.entries(g.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))])
+        ),
+      })),
+    };
   }
 
   public compileReport(): void {

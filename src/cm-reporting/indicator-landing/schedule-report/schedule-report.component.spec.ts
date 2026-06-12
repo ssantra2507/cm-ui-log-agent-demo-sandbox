@@ -1,0 +1,268 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ReactiveFormsModule } from '@angular/forms';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { of, throwError } from 'rxjs';
+
+import { ScheduleReportComponent } from './schedule-report.component';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+
+const mockScheduledReportService = {
+  scheduleReport: jasmine.createSpy('scheduleReport').and.returnValue(of(123)),
+};
+
+const mockToastService = {
+  genericToast: jasmine.createSpy('genericToast'),
+};
+
+const mockAuthService = {
+  getUser: jasmine.createSpy('getUser').and.returnValue({ OID: 1 }),
+  getSessionId: jasmine.createSpy('getSessionId').and.returnValue(99),
+};
+
+describe('ScheduleReportComponent', () => {
+  let component: ScheduleReportComponent;
+  let fixture: ComponentFixture<ScheduleReportComponent>;
+
+  beforeEach(async () => {
+    mockScheduledReportService.scheduleReport.calls.reset();
+    mockScheduledReportService.scheduleReport.and.returnValue(of(123));
+    mockToastService.genericToast.calls.reset();
+
+    await TestBed.configureTestingModule({
+      imports: [ScheduleReportComponent, HttpClientTestingModule],
+      providers: [
+        { provide: ScheduledReportService, useValue: mockScheduledReportService },
+        { provide: ToastNotificationService, useValue: mockToastService },
+        { provide: AuthenticationService, useValue: mockAuthService },
+      ],
+    })
+      .overrideComponent(ScheduleReportComponent, {
+        remove: { imports: [CmCoreModule] },
+        add: { imports: [ReactiveFormsModule] },
+      })
+      .compileComponents();
+
+    fixture = TestBed.createComponent(ScheduleReportComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+
+  describe('user-report mode', () => {
+    it('should report isUserReport=true when scheduleType is user-report', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.detectChanges();
+      expect(component.isUserReport()).toBeTrue();
+    });
+
+    it('should report isUserReport=false for graph and profile', () => {
+      fixture.componentRef.setInput('scheduleType', 'graph');
+      fixture.detectChanges();
+      expect(component.isUserReport()).toBeFalse();
+
+      fixture.componentRef.setInput('scheduleType', 'profile');
+      fixture.detectChanges();
+      expect(component.isUserReport()).toBeFalse();
+    });
+
+    it('should jump straight to criteria view when scheduleType=user-report', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.detectChanges();
+      expect(component.currentView()).toBe('criteria');
+    });
+
+    it('should keep general view as the entry point for graph mode', () => {
+      // graph is the default; ensure the user-report effect did not flip to criteria
+      expect(component.currentView()).toBe('general');
+    });
+
+    it('should seed reportNameCtrl from initialReportName when in user-report mode', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('initialReportName', 'My Report');
+      fixture.detectChanges();
+      expect(component.reportNameCtrl.value).toBe('My Report');
+    });
+
+    it('should not overwrite reportNameCtrl with initialReportName outside user-report mode', () => {
+      // graph mode: user-report seed effect is gated on isUserReport, so the field
+      // remains empty unless the user types into it.
+      fixture.componentRef.setInput('initialReportName', 'My Report');
+      fixture.detectChanges();
+      expect(component.reportNameCtrl.value).toBe('');
+    });
+  });
+
+  describe('reportParameters computed', () => {
+    it('should default to empty array when reportDefinition is null', () => {
+      expect(component.reportParameters()).toEqual([]);
+    });
+
+    it('should expose Parameters from reportDefinition input', () => {
+      fixture.componentRef.setInput('reportDefinition', {
+        Parameters: [
+          { OID: 1, DisplayName: 'P1' },
+          { OID: 2, DisplayName: 'P2' },
+        ],
+      });
+      fixture.detectChanges();
+      expect(component.reportParameters().length).toBe(2);
+    });
+  });
+
+  describe('scheduleButtonText', () => {
+    it('should return "Schedule graph" for graph mode (default)', () => {
+      expect(component.scheduleButtonText()).toBe('Schedule graph');
+    });
+
+    it('should return "Schedule profile" for profile mode', () => {
+      fixture.componentRef.setInput('scheduleType', 'profile');
+      fixture.detectChanges();
+      expect(component.scheduleButtonText()).toBe('Schedule profile');
+    });
+
+    it('should return "Schedule report" for user-report mode', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.detectChanges();
+      expect(component.scheduleButtonText()).toBe('Schedule report');
+    });
+  });
+
+  describe('view navigation', () => {
+    it('onCriteriaContinue should advance to settings view', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.detectChanges();
+      component.onCriteriaContinue();
+      expect(component.currentView()).toBe('settings');
+    });
+
+    it('onBack should return to criteria view in user-report mode', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.detectChanges();
+      component.currentView.set('settings');
+      component.onBack();
+      expect(component.currentView()).toBe('criteria');
+    });
+
+    it('onBack should return to general view in graph mode', () => {
+      // default scheduleType=graph, currentView starts at 'general'.
+      component.currentView.set('settings');
+      component.onBack();
+      expect(component.currentView()).toBe('general');
+    });
+  });
+
+  describe('closeSidebar', () => {
+    it('should emit closeSidebarEvent', () => {
+      const spy = spyOn(component.closeSidebarEvent, 'emit');
+      component.closeSidebar();
+      expect(spy).toHaveBeenCalled();
+    });
+  });
+
+  describe('onScheduleGraph (save)', () => {
+    const fillSettings = () => {
+      component.reportNameCtrl.setValue('NIGHTLY_GRAPH');
+      component.startDateCtrl.setValue('06/09/2026');
+      component.startTimeCtrl.setValue('08:00 AM');
+      component.recipients.set([{ id: 5, name: 'Jane', sendEmail: true, hasEmail: true }]);
+    };
+
+    it('should not call the service when settings form is invalid', () => {
+      component.onScheduleGraph();
+      expect(mockScheduledReportService.scheduleReport).not.toHaveBeenCalled();
+    });
+
+    it('should warn and not save when there are no recipients', () => {
+      fillSettings();
+      component.recipients.set([]);
+      component.onScheduleGraph();
+      expect(mockScheduledReportService.scheduleReport).not.toHaveBeenCalled();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(jasmine.any(String), jasmine.any(String), 'warning');
+    });
+
+    it('should send IndGraph report type and a descriptor param row for graph mode', () => {
+      fillSettings();
+      component.onScheduleGraph();
+      const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+      expect(req.reportType).toBe('IndGraph');
+      expect(req.params?.length).toBe(1);
+      expect(req.params[0].ReportType).toBe('IndGraph');
+      expect(req.params[0].ProductAccess).toBe('Credentialling');
+      expect(req.recipients).toEqual([{ id: 5, name: 'Jane', sendEmail: true }]);
+    });
+
+    it('should send IndProfile report type for profile mode', () => {
+      fixture.componentRef.setInput('scheduleType', 'profile');
+      fixture.detectChanges();
+      fillSettings();
+      component.onScheduleGraph();
+      const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+      expect(req.reportType).toBe('IndProfile');
+    });
+
+    it('should normalize ReporTrack descriptor to "ReporTrack" and carry no params for user reports', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportType', 'ReporTrack Document');
+      fixture.componentRef.setInput('initialReportName', 'MY_USER_REPORT');
+      fixture.componentRef.setInput('reportDefinition', { Name: 'UNDERLYING_RPT' });
+      fixture.detectChanges();
+      component.startDateCtrl.setValue('06/09/2026');
+      component.startTimeCtrl.setValue('08:00 AM');
+      component.recipients.set([{ id: 5, name: 'Jane', sendEmail: false, hasEmail: false }]);
+
+      component.onScheduleGraph();
+      const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+      expect(req.reportType).toBe('ReporTrack');
+      expect(req.reportName).toBe('UNDERLYING_RPT');
+      expect(req.userReportName).toBe('MY_USER_REPORT');
+      expect(req.params).toBeUndefined();
+      expect(req.reportGroup).toBeFalsy();
+    });
+
+    it('should use the group name and group report names for ReporTrack Group', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportType', 'ReporTrack Group');
+      fixture.componentRef.setInput('initialReportName', 'MY_GROUP_REPORT');
+      fixture.componentRef.setInput('groupName', 'GROUP_KEY');
+      fixture.componentRef.setInput('groupItemDefinitions', [
+        { reportOID: 1, reportName: 'ITEM_A', parameters: [] },
+        { reportOID: 2, reportName: 'ITEM_B', parameters: [] },
+      ]);
+      fixture.detectChanges();
+      component.startDateCtrl.setValue('06/09/2026');
+      component.startTimeCtrl.setValue('08:00 AM');
+      component.recipients.set([{ id: 5, name: 'Jane', sendEmail: false, hasEmail: false }]);
+
+      component.onScheduleGraph();
+      const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+      expect(req.reportType).toBe('ReporTrack');
+      expect(req.reportName).toBe('GROUP_KEY');
+      expect(req.reportGroup).toBeTrue();
+      expect(req.groupReportNames).toEqual(['ITEM_A', 'ITEM_B']);
+    });
+
+    it('should emit scheduled with the returned OID and close on success', () => {
+      const scheduledSpy = spyOn(component.scheduled, 'emit');
+      const closeSpy = spyOn(component.closeSidebarEvent, 'emit');
+      fillSettings();
+      component.onScheduleGraph();
+      expect(scheduledSpy).toHaveBeenCalledWith(123);
+      expect(closeSpy).toHaveBeenCalled();
+      expect(component.isSaving()).toBeFalse();
+    });
+
+    it('should surface an error toast and clear saving state on failure', () => {
+      mockScheduledReportService.scheduleReport.and.returnValue(throwError(() => new Error('boom')));
+      fillSettings();
+      component.onScheduleGraph();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(jasmine.any(String), jasmine.any(String), 'error');
+      expect(component.isSaving()).toBeFalse();
+    });
+  });
+});

@@ -1,0 +1,373 @@
+import { ChangeDetectorRef, Component, computed, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, inject, OnInit, Output, signal, ViewChild } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
+import { ReportItem, DateRange, ScheduledReportsState, TimelineStateSnapshot, CalendarStateSnapshot } from 'src/cm-model/scheduled-reports';
+import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
+import { ReportCalendarComponent } from './report-calendar/report-calendar.component';
+
+@Component({
+  selector: 'cm-scheduled-report-tab',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, ReportTimelineComponent, ReportCalendarComponent],
+  providers: [CMValidators],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './scheduled-report-tab.component.html',
+  styleUrl: './scheduled-report-tab.component.scss',
+})
+export class ScheduledReportTabComponent implements OnInit {
+  @ViewChild('reportTimeline') reportTimeline!: ReportTimelineComponent;
+  @ViewChild('reportCalendar') reportCalendar!: ReportCalendarComponent;
+
+  @Output() stateChanged = new EventEmitter<ScheduledReportsState>();
+
+  private cachedTimelineState: TimelineStateSnapshot | null = null;
+  private cachedCalendarState: CalendarStateSnapshot | null = null;
+
+  private fb = inject(FormBuilder);
+  private scheduledReportService = inject(ScheduledReportService);
+  private customValidators = inject(CMValidators);
+  private cdRef = inject(ChangeDetectorRef);
+
+  onTimelineStateChanged(state: TimelineStateSnapshot): void {
+    this.cachedTimelineState = state;
+    this.emitStateChanged();
+  }
+
+  onCalendarStateChanged(state: CalendarStateSnapshot): void {
+    this.cachedCalendarState = state;
+    this.emitStateChanged();
+  }
+
+  private emitStateChanged(): void {
+    this.stateChanged.emit(this.getStateForStorage());
+  }
+
+  reports = signal<ReportItem[]>([]);
+  reportCount = signal<number>(0);
+
+  scheduledForm: FormGroup = this.fb.group({
+    dateRange: [''],
+    includeAllReports: [false],
+    fromDate: [''],
+    toDate: [''],
+  });
+
+  scheduledDateRange = signal<string>('');
+  includeAllReports = signal<boolean>(false);
+  isCustomRange = computed(() => this.scheduledDateRange() === 'Custom range');
+  reportsLoaded = signal<boolean>(false);
+
+  /** Custom From/To range, captured on "Load reports" since form-control values aren't reactive signals. */
+  private customRange = signal<DateRange | null>(null);
+
+  dateRangeDates = computed<DateRange | null>(() => {
+    const range = this.scheduledDateRange();
+    if (!range) return null;
+    if (range === 'Custom range') return this.customRange();
+    const today = new Date();
+    const end = new Date(today);
+    const start = new Date(today);
+    switch (range) {
+      case 'Last 7 days':   start.setDate(today.getDate() - 7); break;
+      case 'Last 15 days':  start.setDate(today.getDate() - 15); break;
+      case 'Last 30 days':  start.setDate(today.getDate() - 30); break;
+      case 'Last 90 days':  start.setDate(today.getDate() - 90); break;
+      case 'Last 6 months': start.setMonth(today.getMonth() - 6); break;
+      case 'Last year':     start.setFullYear(today.getFullYear() - 1); break;
+      default: return null;
+    }
+    return { start, end };
+  });
+
+  dateRangeLabel = signal<string>('');
+
+  dateRangeOptions: ISymplDropdownOption[] = [
+    { key: 'Last 7 days', text: 'Last 7 days' },
+    { key: 'Last 15 days', text: 'Last 15 days' },
+    { key: 'Last 30 days', text: 'Last 30 days' },
+    { key: 'Last 90 days', text: 'Last 90 days' },
+    { key: 'Last 6 months', text: 'Last 6 months' },
+    { key: 'Last year', text: 'Last year' },
+    { key: 'Custom range', text: 'Custom range' },
+  ];
+
+  viewMode: 'table' | 'calendar' | 'timeline' | '' = '';
+
+  ngOnInit(): void {
+  }
+
+  onViewModeChange(mode: 'table' | 'calendar' | 'timeline'): void {
+    this.reportTimeline?.closeSidebar();
+    this.viewMode = mode;
+  }
+
+  onScheduledDateRangeChange(value: string): void {
+    this.reportTimeline?.closeSidebar();
+    this.scheduledDateRange.set(value);
+    this.scheduledForm.patchValue({ dateRange: value });
+
+    if (value === 'Custom range') {
+      this.scheduledForm.get('fromDate')?.setValidators([
+        Validators.required,
+        this.customValidators.dateSyntaxValidator(),
+        this.customValidators.notAfterOtherDateValidator('toDate', 'to date'),
+      ]);
+      this.scheduledForm.get('toDate')?.setValidators([
+        Validators.required,
+        this.customValidators.dateSyntaxValidator(),
+        this.customValidators.notBeforeOtherDateValidator('fromDate', 'from date'),
+      ]);
+    } else {
+      this.scheduledForm.get('fromDate')?.clearValidators();
+      this.scheduledForm.get('toDate')?.clearValidators();
+      this.scheduledForm.patchValue({ fromDate: '', toDate: '' });
+      this.customRange.set(null);
+      this.reportsLoaded.set(false);
+    }
+    this.scheduledForm.get('fromDate')?.updateValueAndValidity();
+    this.scheduledForm.get('toDate')?.updateValueAndValidity();
+  }
+
+  validationOfDate(): void {
+    this.scheduledForm.get('fromDate')?.updateValueAndValidity();
+    this.scheduledForm.get('toDate')?.updateValueAndValidity();
+    if (this.reportsLoaded() && this.isCustomRange()) {
+      const fromCtrl = this.scheduledForm.get('fromDate');
+      const toCtrl = this.scheduledForm.get('toDate');
+      if (!fromCtrl?.value || !toCtrl?.value || fromCtrl?.invalid || toCtrl?.invalid) {
+        this.reportsLoaded.set(false);
+        this.reports.set([]);
+        this.reportCount.set(0);
+      }
+    }
+  }
+
+  validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
+  }
+
+  isLoadDisabled(): boolean {
+    if (!this.scheduledDateRange()) return true;
+    if (this.isCustomRange()) {
+      const fromCtrl = this.scheduledForm.get('fromDate');
+      const toCtrl = this.scheduledForm.get('toDate');
+      return !fromCtrl?.value || !toCtrl?.value || fromCtrl?.invalid || toCtrl?.invalid;
+    }
+    return false;
+  }
+
+  onIncludeAllReportsChange(checked: boolean): void {
+    this.includeAllReports.set(checked);
+    this.scheduledForm.patchValue({ includeAllReports: checked });
+  }
+
+  onReportDeleted(report: { oid: string }): void {
+    this.reports.update((list) => list.filter((r) => r.oid !== report.oid));
+    this.reportCount.set(this.reports().length);
+  }
+
+  getTotalReportCount(): number {
+    return this.reportTimeline?.getTotalReportCount() ?? 0;
+  }
+
+  onLoadReport(): void {
+    if (this.isCustomRange()) {
+      this.scheduledForm.get('fromDate')?.markAsTouched();
+      this.scheduledForm.get('toDate')?.markAsTouched();
+      if (this.scheduledForm.get('fromDate')?.invalid || this.scheduledForm.get('toDate')?.invalid) {
+        return;
+      }
+      const from = this.scheduledForm.get('fromDate')?.value;
+      const to = this.scheduledForm.get('toDate')?.value;
+      this.customRange.set(from && to ? { start: new Date(from), end: new Date(to) } : null);
+    }
+    this.reportsLoaded.set(true);
+    if (!this.viewMode) {
+      this.viewMode = 'table';
+    }
+    this.dateRangeLabel.set(this.computeDateRangeLabel());
+    this.loadScheduledReports();
+  }
+
+  private computeDateRangeLabel(): string {
+    const range = this.scheduledDateRange();
+    if (!range) return '';
+    const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' });
+
+    if (range === 'Custom range') {
+      const from = this.scheduledForm.get('fromDate')?.value;
+      const to = this.scheduledForm.get('toDate')?.value;
+      if (from && to) {
+        return `${fmt(new Date(from))} – ${fmt(new Date(to))}`;
+      }
+      return '';
+    }
+
+    const today = new Date();
+    const end = fmt(today);
+    const start = new Date(today);
+    switch (range) {
+      case 'Last 7 days':   start.setDate(today.getDate() - 7); break;
+      case 'Last 15 days':  start.setDate(today.getDate() - 15); break;
+      case 'Last 30 days':  start.setDate(today.getDate() - 30); break;
+      case 'Last 90 days':  start.setDate(today.getDate() - 90); break;
+      case 'Last 6 months': start.setMonth(today.getMonth() - 6); break;
+      case 'Last year':     start.setFullYear(today.getFullYear() - 1); break;
+      default: return '';
+    }
+    return `${fmt(start)} – ${end}`;
+  }
+
+  private getDateRange(): { start: Date; end: Date } | null {
+    const range = this.scheduledDateRange();
+    if (range === 'Custom range') {
+      const from = this.scheduledForm.get('fromDate')?.value;
+      const to = this.scheduledForm.get('toDate')?.value;
+      if (from && to) {
+        return { start: new Date(from), end: new Date(to) };
+      }
+      return null;
+    }
+    const today = new Date();
+    const start = new Date(today);
+    switch (range) {
+      case 'Last 7 days':   start.setDate(today.getDate() - 7); break;
+      case 'Last 15 days':  start.setDate(today.getDate() - 15); break;
+      case 'Last 30 days':  start.setDate(today.getDate() - 30); break;
+      case 'Last 90 days':  start.setDate(today.getDate() - 90); break;
+      case 'Last 6 months': start.setMonth(today.getMonth() - 6); break;
+      case 'Last year':     start.setFullYear(today.getFullYear() - 1); break;
+      default: return null;
+    }
+    return { start, end: today };
+  }
+
+  getStateForStorage(): ScheduledReportsState {
+    // Try live state from children; fall back to cached state if children
+    // are unavailable (e.g., view not active or already destroyed).
+    const liveTimeline = this.reportTimeline?.getStateForStorage() ?? null;
+    // const liveCalendar = this.reportCalendar?.getStateForStorage() ?? null;
+    if (liveTimeline) this.cachedTimelineState = liveTimeline;
+    // if (liveCalendar) this.cachedCalendarState = liveCalendar;
+
+    return {
+      formValues: {
+        dateRange: this.scheduledForm.get('dateRange')?.value || '',
+        includeAllReports: this.scheduledForm.get('includeAllReports')?.value || false,
+        fromDate: this.scheduledForm.get('fromDate')?.value || '',
+        toDate: this.scheduledForm.get('toDate')?.value || '',
+      },
+      scheduledDateRange: this.scheduledDateRange(),
+      includeAllReports: this.includeAllReports(),
+      customRange: this.customRange(),
+      reportsLoaded: this.reportsLoaded(),
+      dateRangeLabel: this.dateRangeLabel(),
+      viewMode: this.viewMode,
+      reports: this.reports(),
+      reportCount: this.reportCount(),
+      timeline: liveTimeline ?? this.cachedTimelineState,
+      // calendar: liveCalendar ?? this.cachedCalendarState,
+    };
+  }
+
+  restoreState(state: ScheduledReportsState | null): void {
+    if (!state) return;
+
+    this.scheduledForm.patchValue(
+      {
+        dateRange: state.formValues.dateRange,
+        includeAllReports: state.formValues.includeAllReports,
+        fromDate: state.formValues.fromDate,
+        toDate: state.formValues.toDate,
+      },
+      { emitEvent: false }
+    );
+
+    this.scheduledDateRange.set(state.scheduledDateRange);
+    this.includeAllReports.set(state.includeAllReports);
+    this.customRange.set(
+      state.customRange
+        ? { start: new Date(state.customRange.start), end: new Date(state.customRange.end) }
+        : null
+    );
+    this.reportsLoaded.set(state.reportsLoaded);
+    this.dateRangeLabel.set(state.dateRangeLabel);
+    this.viewMode = state.viewMode;
+    this.reportCount.set(state.reportCount);
+
+    const restoredReports = (state.reports || []).map((r) => ({
+      ...r,
+      date: new Date(r.date),
+      scheduledStart: new Date(r.scheduledStart),
+      processingStarted: r.processingStarted ? new Date(r.processingStarted) : null,
+    }));
+    this.reports.set(restoredReports);
+
+    this.cachedTimelineState = state.timeline;
+    // this.cachedCalendarState = state.calendar;
+
+    // Force CD so the @if (reportsLoaded()) gated view-controls-header row
+    // (with the Table/Calendar/Timeline buttons) re-renders after restore.
+    this.cdRef.detectChanges();
+
+    this.tryRestoreChildState();
+  }
+
+  private tryRestoreChildState(attempt = 0): void {
+    setTimeout(() => {
+      if (this.viewMode === 'timeline' && this.reportTimeline) {
+        this.reportTimeline.restoreState(this.cachedTimelineState);
+      } else if (this.viewMode === 'calendar' && this.reportCalendar) {
+        // this.reportCalendar.restoreState(this.cachedCalendarState);
+      } else if (attempt < 10 && this.viewMode) {
+        // Child component not yet rendered (Angular may still be processing the
+        // @if branch switch). Retry up to 10 times (~500ms).
+        this.tryRestoreChildState(attempt + 1);
+      }
+    }, 50);
+  }
+
+  private loadScheduledReports(): void {
+    const range = this.getDateRange();
+    this.scheduledReportService.getScheduledReports(this.includeAllReports(), range?.start, range?.end).subscribe({
+      next: (reports) => {
+        const recipientIdMap = new Map<string, number>();
+        let nextId = 1;
+
+        const sorted = [...reports].sort((a, b) => a.recipientName.localeCompare(b.recipientName));
+        this.reportCount.set(reports.length);
+        this.reports.set(sorted.map((r) => {
+          const recipientKey = r.recipientOID;
+          if (!recipientIdMap.has(recipientKey)) {
+            recipientIdMap.set(recipientKey, nextId++);
+          }
+          return {
+            oid: r.oid,
+            recipientId: recipientIdMap.get(recipientKey) || 0,
+            recipientName: r.recipientName,
+            reportName: r.reportName,
+            userReportName: r.userReportName,
+            date: r.scheduledStart,
+            scheduledStart: r.scheduledStart,
+            processingStarted: r.processingStarted,
+            reportType: r.reportType,
+            recurrencePatternOID: r.recurrencePatternOID,
+            reportStyle: r.reportStyle,
+            compress: r.compress,
+            lockID: r.lockID,
+            reportGroupComplete: r.reportGroupComplete,
+            isSchedReportInFuture: r.isSchedReportInFuture,
+          };
+        }));
+      },
+      error: (err) => {
+        console.error('Failed to load scheduled reports:', err);
+      },
+    });
+  }
+}

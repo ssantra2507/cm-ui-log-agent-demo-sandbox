@@ -1,0 +1,850 @@
+/// <reference types="jasmine" />
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { ReactiveFormsModule } from '@angular/forms';
+import { of, throwError } from 'rxjs';
+import { ScheduledReportTabComponent } from './scheduled-report-tab.component';
+import { ScheduledReportService, ScheduledReport } from 'src/cm-services/reporting/scheduled-report.service';
+import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
+
+const mockReports: ScheduledReport[] = [
+  {
+    oid: '1001',
+    recipientOID: '101',
+    recipientName: 'John Smith',
+    reportName: 'Monthly Summary',
+    userReportName: 'My Monthly Report',
+    scheduledStart: new Date('2025-03-01'),
+    processingStarted: null,
+    reportType: 'Standard',
+    recurrencePatternOID: '1',
+    reportStyle: 0,
+    compress: false,
+    lockID: 0,
+    reportGroupComplete: false,
+    isSchedReportInFuture: false,
+  },
+  {
+    oid: '1002',
+    recipientOID: '102',
+    recipientName: 'Alice Johnson',
+    reportName: 'Weekly Stats',
+    userReportName: 'Weekly Overview',
+    scheduledStart: new Date('2025-03-05'),
+    processingStarted: new Date('2025-03-05T08:00:00'),
+    reportType: 'Custom',
+    recurrencePatternOID: '2',
+    reportStyle: 2,
+    compress: false,
+    lockID: 0,
+    reportGroupComplete: false,
+    isSchedReportInFuture: false,
+  },
+  {
+    oid: '1003',
+    recipientOID: '101',
+    recipientName: 'John Smith',
+    reportName: 'Daily Check',
+    userReportName: 'Daily Report',
+    scheduledStart: new Date('2025-03-10'),
+    processingStarted: null,
+    reportType: 'Standard',
+    recurrencePatternOID: '3',
+    reportStyle: 0,
+    compress: false,
+    lockID: 0,
+    reportGroupComplete: false,
+    isSchedReportInFuture: false,
+  },
+];
+
+describe('ScheduledReportTabComponent', () => {
+  let component: ScheduledReportTabComponent;
+  let fixture: ComponentFixture<ScheduledReportTabComponent>;
+  let mockScheduledReportService: jasmine.SpyObj<ScheduledReportService>;
+
+  beforeEach(async () => {
+    mockScheduledReportService = jasmine.createSpyObj('ScheduledReportService', ['getScheduledReports']);
+    mockScheduledReportService.getScheduledReports.and.returnValue(of(mockReports));
+
+    await TestBed.configureTestingModule({
+      imports: [ScheduledReportTabComponent, ReactiveFormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [{ provide: ScheduledReportService, useValue: mockScheduledReportService }],
+    })
+    .overrideComponent(ScheduledReportTabComponent, {
+      remove: { imports: [ReportTimelineComponent] },
+    })
+    .compileComponents();
+
+    fixture = TestBed.createComponent(ScheduledReportTabComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should create the component', () => {
+    expect(component).toBeTruthy();
+  });
+
+  describe('Initial state', () => {
+    it('should initialize viewMode as empty string', () => {
+      expect(component.viewMode).toBe('');
+    });
+
+    it('should initialize scheduledDateRange as empty string', () => {
+      expect(component.scheduledDateRange()).toBe('');
+    });
+
+    it('should initialize includeAllReports as false', () => {
+      expect(component.includeAllReports()).toBe(false);
+    });
+
+    it('should have 7 date range options', () => {
+      expect(component.dateRangeOptions.length).toBe(7);
+    });
+
+    it('should initialize reports as an empty array before API response', () => {
+      mockScheduledReportService.getScheduledReports.and.returnValue(of([]));
+      const newFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      const newComponent = newFixture.componentInstance;
+      expect(newComponent.reports()).toEqual([]);
+    });
+  });
+
+  describe('loadScheduledReports (via onLoadReport)', () => {
+    beforeEach(() => {
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+    });
+
+    it('should call getScheduledReports on service', () => {
+      expect(mockScheduledReportService.getScheduledReports).toHaveBeenCalled();
+    });
+
+    it('should populate reports after successful API call', () => {
+      expect(component.reports().length).toBe(3);
+    });
+
+    it('should sort reports by recipientName alphabetically', () => {
+      expect(component.reports()[0].recipientName).toBe('Alice Johnson');
+      expect(component.reports()[1].recipientName).toBe('John Smith');
+      expect(component.reports()[2].recipientName).toBe('John Smith');
+    });
+
+    it('should assign unique recipientId per recipientOID', () => {
+      const aliceReport = component.reports().find((r) => r.recipientName === 'Alice Johnson');
+      const johnReports = component.reports().filter((r) => r.recipientName === 'John Smith');
+      expect(aliceReport?.recipientId).toBe(1);
+      expect(johnReports[0].recipientId).toBe(2);
+      expect(johnReports[1].recipientId).toBe(2);
+    });
+
+    it('should map report fields correctly', () => {
+      const aliceReport = component.reports().find((r) => r.recipientName === 'Alice Johnson');
+      expect(aliceReport?.reportName).toBe('Weekly Stats');
+      expect(aliceReport?.userReportName).toBe('Weekly Overview');
+      expect(aliceReport?.reportType).toBe('Custom');
+      expect(aliceReport?.recurrencePatternOID).toBe('2');
+      expect(aliceReport?.processingStarted).toEqual(new Date('2025-03-05T08:00:00'));
+    });
+
+    it('should set date field to scheduledStart value', () => {
+      const report = component.reports()[0];
+      expect(report.date).toEqual(report.scheduledStart);
+    });
+
+    it('should handle empty API response', () => {
+      mockScheduledReportService.getScheduledReports.and.returnValue(of([]));
+      component.onLoadReport();
+      expect(component.reports().length).toBe(0);
+    });
+
+    it('should handle API error gracefully', () => {
+      spyOn(console, 'error');
+      mockScheduledReportService.getScheduledReports.and.returnValue(throwError(() => new Error('Network error')));
+      component.onLoadReport();
+      expect(console.error).toHaveBeenCalledWith('Failed to load scheduled reports:', jasmine.any(Error));
+    });
+
+    it('should set reportCount to number of returned reports', () => {
+      expect(component.reportCount()).toBe(3);
+    });
+
+    it('should preserve oid from API response', () => {
+      const report = component.reports().find((r) => r.recipientName === 'Alice Johnson');
+      expect(report?.oid).toBe('1002');
+    });
+  });
+
+  describe('onViewModeChange', () => {
+    it('should set viewMode to table', () => {
+      component.onViewModeChange('table');
+      expect(component.viewMode).toBe('table');
+    });
+
+    it('should set viewMode to calendar', () => {
+      component.onViewModeChange('calendar');
+      expect(component.viewMode).toBe('calendar');
+    });
+
+    it('should set viewMode to timeline', () => {
+      component.onViewModeChange('timeline');
+      expect(component.viewMode).toBe('timeline');
+    });
+  });
+
+  describe('onScheduledDateRangeChange', () => {
+    it('should update scheduledDateRange signal', () => {
+      component.onScheduledDateRangeChange('Last 7 days');
+      expect(component.scheduledDateRange()).toBe('Last 7 days');
+    });
+
+    it('should patch form value with selected date range', () => {
+      component.onScheduledDateRangeChange('Last 30 days');
+      expect(component.scheduledForm.get('dateRange')?.value).toBe('Last 30 days');
+    });
+
+    it('should reset reportsLoaded when changing to a non-custom date range', () => {
+      component.reportsLoaded.set(true);
+      component.onScheduledDateRangeChange('Last 7 days');
+      expect(component.reportsLoaded()).toBe(false);
+    });
+
+    it('should set required validators on fromDate and toDate when Custom range selected', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      expect(component.scheduledForm.get('fromDate')?.valid).toBe(false);
+      expect(component.scheduledForm.get('toDate')?.valid).toBe(false);
+    });
+
+    it('should clear validators on fromDate and toDate when non-custom range selected', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.onScheduledDateRangeChange('Last 7 days');
+      expect(component.scheduledForm.get('fromDate')?.valid).toBe(true);
+      expect(component.scheduledForm.get('toDate')?.valid).toBe(true);
+    });
+
+    it('should clear fromDate and toDate values when non-custom range selected', () => {
+      component.scheduledForm.patchValue({ fromDate: '2025-01-01', toDate: '2025-01-31' });
+      component.onScheduledDateRangeChange('Last 7 days');
+      expect(component.scheduledForm.get('fromDate')?.value).toBe('');
+      expect(component.scheduledForm.get('toDate')?.value).toBe('');
+    });
+
+    it('should call closeSidebar on reportTimeline if available', () => {
+      const mockTimeline = jasmine.createSpyObj('ReportTimelineComponent', ['closeSidebar', 'getTotalReportCount']);
+      component.reportTimeline = mockTimeline;
+      component.onScheduledDateRangeChange('Last 7 days');
+      expect(mockTimeline.closeSidebar).toHaveBeenCalled();
+    });
+  });
+
+  describe('dateRangeDates', () => {
+    const dayMs = 24 * 60 * 60 * 1000;
+
+    it('should return null when no range is selected', () => {
+      component.scheduledDateRange.set('');
+      expect(component.dateRangeDates()).toBeNull();
+    });
+
+    it('should compute a 7-day window for "Last 7 days"', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      const dates = component.dateRangeDates();
+      expect(dates).not.toBeNull();
+      const diffDays = Math.round((dates!.end.getTime() - dates!.start.getTime()) / dayMs);
+      expect(diffDays).toBe(7);
+    });
+
+    it('should compute a 30-day window for "Last 30 days"', () => {
+      component.scheduledDateRange.set('Last 30 days');
+      const dates = component.dateRangeDates();
+      const diffDays = Math.round((dates!.end.getTime() - dates!.start.getTime()) / dayMs);
+      expect(diffDays).toBe(30);
+    });
+
+    it('should set start 6 months before end for "Last 6 months"', () => {
+      component.scheduledDateRange.set('Last 6 months');
+      const dates = component.dateRangeDates();
+      expect(dates!.end.getMonth()).toBe((dates!.start.getMonth() + 6) % 12);
+    });
+
+    it('should set start a year before end for "Last year"', () => {
+      component.scheduledDateRange.set('Last year');
+      const dates = component.dateRangeDates();
+      expect(dates!.end.getFullYear()).toBe(dates!.start.getFullYear() + 1);
+    });
+
+    it('should return null for "Custom range" (not yet wired up)', () => {
+      component.scheduledDateRange.set('Custom range');
+      expect(component.dateRangeDates()).toBeNull();
+    });
+
+    it('should return null for an unrecognized range', () => {
+      component.scheduledDateRange.set('Unknown');
+      expect(component.dateRangeDates()).toBeNull();
+    });
+  });
+
+  describe('dateRangeLabel', () => {
+    it('should return empty string when no range is selected', () => {
+      component.scheduledDateRange.set('');
+      component.onLoadReport();
+      expect(component.dateRangeLabel()).toBe('');
+    });
+
+    it('should return a formatted start – end label for a known range after load', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(component.dateRangeLabel()).toContain('–');
+    });
+
+    it('should return empty string for an unrecognized range', () => {
+      component.scheduledDateRange.set('Unknown');
+      component.onLoadReport();
+      expect(component.dateRangeLabel()).toBe('');
+    });
+  });
+
+  describe('onIncludeAllReportsChange', () => {
+    it('should update includeAllReports signal to true', () => {
+      component.onIncludeAllReportsChange(true);
+      expect(component.includeAllReports()).toBe(true);
+    });
+
+    it('should update includeAllReports signal to false', () => {
+      component.onIncludeAllReportsChange(true);
+      component.onIncludeAllReportsChange(false);
+      expect(component.includeAllReports()).toBe(false);
+    });
+
+    it('should patch form value with checked state', () => {
+      component.onIncludeAllReportsChange(true);
+      expect(component.scheduledForm.get('includeAllReports')?.value).toBe(true);
+    });
+  });
+
+  describe('onLoadReport', () => {
+    it('should set reportsLoaded to true for non-custom range', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(component.reportsLoaded()).toBe(true);
+    });
+
+    it('should set viewMode to table', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(component.viewMode).toBe('table');
+    });
+
+    it('should call getScheduledReports', () => {
+      mockScheduledReportService.getScheduledReports.calls.reset();
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(mockScheduledReportService.getScheduledReports).toHaveBeenCalled();
+    });
+
+    it('should not load reports when custom range fromDate is invalid', () => {
+      mockScheduledReportService.getScheduledReports.calls.reset();
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '', toDate: '2025-01-31' });
+      component.scheduledForm.get('fromDate')?.markAsTouched();
+      component.onLoadReport();
+      expect(component.reportsLoaded()).toBe(false);
+      expect(mockScheduledReportService.getScheduledReports).not.toHaveBeenCalled();
+    });
+
+    it('should not load reports when custom range toDate is invalid', () => {
+      mockScheduledReportService.getScheduledReports.calls.reset();
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '2025-01-01', toDate: '' });
+      component.scheduledForm.get('toDate')?.markAsTouched();
+      component.onLoadReport();
+      expect(component.reportsLoaded()).toBe(false);
+      expect(mockScheduledReportService.getScheduledReports).not.toHaveBeenCalled();
+    });
+
+    it('should load reports when custom range has valid dates', () => {
+      mockScheduledReportService.getScheduledReports.calls.reset();
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      component.onLoadReport();
+      expect(component.reportsLoaded()).toBe(true);
+      expect(mockScheduledReportService.getScheduledReports).toHaveBeenCalled();
+    });
+
+    it('should mark fromDate as touched when custom range', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.onLoadReport();
+      expect(component.scheduledForm.get('fromDate')?.touched).toBe(true);
+    });
+
+    it('should mark toDate as touched when custom range', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.onLoadReport();
+      expect(component.scheduledForm.get('toDate')?.touched).toBe(true);
+    });
+
+    it('should set dateRangeLabel for predefined range', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(component.dateRangeLabel()).toContain('–');
+    });
+
+    it('should set dateRangeLabel for custom range with valid dates', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      component.onLoadReport();
+      expect(component.dateRangeLabel()).toContain('–');
+      expect(component.dateRangeLabel()).toContain('1/1/2025');
+      expect(component.dateRangeLabel()).toContain('1/31/2025');
+    });
+
+    it('should return empty dateRangeLabel when scheduledDateRange is empty', () => {
+      component.scheduledDateRange.set('');
+      component.onLoadReport();
+      expect(component.dateRangeLabel()).toBe('');
+    });
+  });
+
+  describe('isCustomRange computed signal', () => {
+    it('should return true when scheduledDateRange is Custom range', () => {
+      component.scheduledDateRange.set('Custom range');
+      expect(component.isCustomRange()).toBe(true);
+    });
+
+    it('should return false when scheduledDateRange is a predefined range', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      expect(component.isCustomRange()).toBe(false);
+    });
+
+    it('should return false when scheduledDateRange is empty', () => {
+      expect(component.isCustomRange()).toBe(false);
+    });
+  });
+
+  describe('getTotalReportCount', () => {
+    it('should return 0 when reportTimeline is not available', () => {
+      expect(component.getTotalReportCount()).toBe(0);
+    });
+
+    it('should delegate to reportTimeline when available', () => {
+      const mockTimeline = jasmine.createSpyObj('ReportTimelineComponent', ['closeSidebar', 'getTotalReportCount']);
+      mockTimeline.getTotalReportCount.and.returnValue(5);
+      component.reportTimeline = mockTimeline;
+      expect(component.getTotalReportCount()).toBe(5);
+    });
+  });
+
+  describe('onViewModeChange with sidebar', () => {
+    it('should call closeSidebar on reportTimeline if available', () => {
+      const mockTimeline = jasmine.createSpyObj('ReportTimelineComponent', ['closeSidebar', 'getTotalReportCount']);
+      component.reportTimeline = mockTimeline;
+      component.onViewModeChange('calendar');
+      expect(mockTimeline.closeSidebar).toHaveBeenCalled();
+    });
+  });
+
+  describe('onIncludeAllReportsChange with sidebar', () => {
+    it('should not trigger API call', () => {
+      mockScheduledReportService.getScheduledReports.calls.reset();
+      component.onIncludeAllReportsChange(true);
+      expect(mockScheduledReportService.getScheduledReports).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('reportCount signal', () => {
+    it('should be set to the number of reports after loading', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(component.reportCount()).toBe(3);
+    });
+
+    it('should be 0 when API returns empty array', () => {
+      mockScheduledReportService.getScheduledReports.and.returnValue(of([]));
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(component.reportCount()).toBe(0);
+    });
+  });
+
+  describe('Template rendering', () => {
+    it('should not show view-controls-header when reportsLoaded is false', () => {
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.view-controls-header')).toBeNull();
+    });
+
+    it('should show view-controls-header when reportsLoaded is true', () => {
+      component.reportsLoaded.set(true);
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.view-controls-header')).not.toBeNull();
+    });
+
+    it('should show custom date fields when Custom range is selected', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const customFields = el.querySelectorAll('.custom-date-field');
+      expect(customFields.length).toBe(2);
+    });
+
+    it('should not show custom date fields when predefined range is selected', () => {
+      component.onScheduledDateRangeChange('Last 7 days');
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const customFields = el.querySelectorAll('.custom-date-field');
+      expect(customFields.length).toBe(0);
+    });
+
+    it('should render Load reports button as disabled when no date range selected', () => {
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const btn = el.querySelector('sympl-primary-button[text="Load reports"]') as any;
+      expect(btn).not.toBeNull();
+      expect(component.scheduledDateRange()).toBe('');
+    });
+
+    it('should render Load reports button as enabled when date range is selected', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const btn = el.querySelector('sympl-primary-button[text="Load reports"]') as any;
+      expect(btn).not.toBeNull();
+      expect(component.scheduledDateRange()).toBe('Last 7 days');
+    });
+
+    it('should show report-calendar when viewMode is calendar', () => {
+      const freshFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      freshFixture.componentInstance.viewMode = 'calendar';
+      freshFixture.detectChanges();
+      const el: HTMLElement = freshFixture.nativeElement;
+      expect(el.querySelector('app-report-calendar')).not.toBeNull();
+      freshFixture.destroy();
+    });
+
+    it('should not show report-calendar when viewMode is table', () => {
+      const freshFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      freshFixture.componentInstance.viewMode = 'table';
+      freshFixture.detectChanges();
+      const el: HTMLElement = freshFixture.nativeElement;
+      expect(el.querySelector('app-report-calendar')).toBeNull();
+      freshFixture.destroy();
+    });
+
+    it('should show report-timeline when viewMode is timeline', () => {
+      const freshFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      freshFixture.componentInstance.viewMode = 'timeline';
+      freshFixture.detectChanges();
+      const el: HTMLElement = freshFixture.nativeElement;
+      expect(el.querySelector('cm-report-timeline')).not.toBeNull();
+      freshFixture.destroy();
+    });
+
+    it('should not show report-timeline when viewMode is table', () => {
+      const freshFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      freshFixture.componentInstance.viewMode = 'table';
+      freshFixture.detectChanges();
+      const el: HTMLElement = freshFixture.nativeElement;
+      expect(el.querySelector('cm-report-timeline')).toBeNull();
+      freshFixture.destroy();
+    });
+
+    it('should display dateRangeLabel text when reportsLoaded', () => {
+      component.reportsLoaded.set(true);
+      component.dateRangeLabel.set('1/1/2025 – 1/31/2025');
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const dateDisplay = el.querySelector('.daterangedisplay');
+      expect(dateDisplay?.textContent).toContain('1/1/2025 – 1/31/2025');
+    });
+
+    it('should show report count when reportCount is non-zero', () => {
+      component.reportsLoaded.set(true);
+      component.reportCount.set(5);
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const countSpan = el.querySelector('.count');
+      expect(countSpan?.textContent).toContain('5 reports');
+    });
+
+    it('should not show count span when reportCount is zero', () => {
+      component.reportsLoaded.set(true);
+      component.reportCount.set(0);
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.count')).toBeNull();
+    });
+
+    it('should show empty state when viewMode is empty string', () => {
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.scheduled-empty-state')).not.toBeNull();
+    });
+
+    it('should hide empty state when viewMode is set', () => {
+      const freshFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      freshFixture.componentInstance.viewMode = 'timeline';
+      freshFixture.detectChanges();
+      const el: HTMLElement = freshFixture.nativeElement;
+      expect(el.querySelector('.scheduled-empty-state')).toBeNull();
+      freshFixture.destroy();
+    });
+
+    it('should render three view mode buttons when reportsLoaded', () => {
+      component.reportsLoaded.set(true);
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const buttons = el.querySelectorAll('.view-type-tabs sympl-secondary-button');
+      expect(buttons.length).toBe(3);
+    });
+
+    it('should set data-active attribute on selected view mode button', () => {
+      component.reportsLoaded.set(true);
+      component.onViewModeChange('table');
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const tableBtn = el.querySelector('sympl-secondary-button[text="Table"]');
+      expect(tableBtn?.getAttribute('data-active')).toBe('true');
+    });
+
+    it('should not set data-active on non-selected buttons', () => {
+      component.reportsLoaded.set(true);
+      component.onViewModeChange('table');
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const calendarBtn = el.querySelector('sympl-secondary-button[text="Calendar"]');
+      expect(calendarBtn?.getAttribute('data-active')).toBeNull();
+    });
+
+    it('should render checkbox for include all reports', () => {
+      const el: HTMLElement = fixture.nativeElement;
+      const checkbox = el.querySelector('.include-all-reports input[type="checkbox"]');
+      expect(checkbox).not.toBeNull();
+    });
+
+    it('should render icons on view mode buttons', () => {
+      component.reportsLoaded.set(true);
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('sympl-secondary-button[icon="si-table"]')).not.toBeNull();
+      expect(el.querySelector('sympl-secondary-button[icon="si-calendar-days"]')).not.toBeNull();
+      expect(el.querySelector('sympl-secondary-button[icon="si-clock"]')).not.toBeNull();
+    });
+  });
+
+  describe('validationOfDate', () => {
+    it('should update validity of fromDate and toDate', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      component.validationOfDate();
+      expect(component.scheduledForm.get('fromDate')?.valid).toBe(true);
+      expect(component.scheduledForm.get('toDate')?.valid).toBe(true);
+    });
+
+    it('should clear reports when reportsLoaded and custom range fromDate becomes empty', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      component.onLoadReport();
+      expect(component.reportsLoaded()).toBe(true);
+
+      component.scheduledForm.patchValue({ fromDate: '' });
+      component.validationOfDate();
+      expect(component.reportsLoaded()).toBe(false);
+      expect(component.reports().length).toBe(0);
+      expect(component.reportCount()).toBe(0);
+    });
+
+    it('should clear reports when reportsLoaded and custom range toDate becomes empty', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      component.onLoadReport();
+      expect(component.reportsLoaded()).toBe(true);
+
+      component.scheduledForm.patchValue({ toDate: '' });
+      component.validationOfDate();
+      expect(component.reportsLoaded()).toBe(false);
+      expect(component.reports().length).toBe(0);
+      expect(component.reportCount()).toBe(0);
+    });
+
+    it('should not clear reports when not in custom range mode', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(component.reportsLoaded()).toBe(true);
+
+      component.validationOfDate();
+      expect(component.reportsLoaded()).toBe(true);
+      expect(component.reports().length).toBe(3);
+    });
+
+    it('should not clear reports when reportsLoaded is false', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '', toDate: '' });
+      component.validationOfDate();
+      expect(component.reportsLoaded()).toBe(false);
+    });
+  });
+
+  describe('validationError', () => {
+    it('should return false when field is valid', () => {
+      component.onScheduledDateRangeChange('Last 7 days');
+      const result = component.validationError(component.scheduledForm.get('fromDate')!);
+      expect(result).toBeFalsy();
+    });
+
+    it('should return error string when field is invalid', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.get('fromDate')?.markAsTouched();
+      const result = component.validationError(component.scheduledForm.get('fromDate')!);
+      expect(result).toBeTruthy();
+    });
+  });
+
+  describe('isLoadDisabled', () => {
+    it('should return true when no date range is selected', () => {
+      expect(component.isLoadDisabled()).toBe(true);
+    });
+
+    it('should return false when a predefined range is selected', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      expect(component.isLoadDisabled()).toBe(false);
+    });
+
+    it('should return true when custom range is selected with empty dates', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      expect(component.isLoadDisabled()).toBe(true);
+    });
+
+    it('should return true when custom range fromDate is empty', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '', toDate: '01/31/2025' });
+      expect(component.isLoadDisabled()).toBe(true);
+    });
+
+    it('should return true when custom range toDate is empty', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '' });
+      expect(component.isLoadDisabled()).toBe(true);
+    });
+
+    it('should return false when custom range has valid from and to dates', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      expect(component.isLoadDisabled()).toBe(false);
+    });
+
+    it('should return true when custom range fromDate is invalid (after toDate)', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '02/01/2025', toDate: '01/01/2025' });
+      component.validationOfDate();
+      expect(component.isLoadDisabled()).toBe(true);
+    });
+  });
+
+  describe('Date validation error display in template', () => {
+    beforeEach(() => {
+      component.onScheduledDateRangeChange('Custom range');
+      fixture.detectChanges();
+    });
+
+    it('should not show error messages when fields are untouched', () => {
+      const el: HTMLElement = fixture.nativeElement;
+      const errors = el.querySelectorAll('.text-invalid');
+      expect(errors.length).toBe(0);
+    });
+
+    it('should show fromDate error when field is invalid and touched', () => {
+      component.scheduledForm.get('fromDate')?.markAsTouched();
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const customFields = el.querySelectorAll('.custom-date-field');
+      const fromFieldErrors = customFields[0]?.querySelectorAll('.text-invalid');
+      expect(fromFieldErrors?.length).toBe(1);
+    });
+
+    it('should show toDate error when field is invalid and touched', () => {
+      component.scheduledForm.get('toDate')?.markAsTouched();
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const customFields = el.querySelectorAll('.custom-date-field');
+      const toFieldErrors = customFields[1]?.querySelectorAll('.text-invalid');
+      expect(toFieldErrors?.length).toBe(1);
+    });
+
+    it('should evaluate form-icon-field-invalid expression when fromDate is invalid and touched', () => {
+      component.scheduledForm.get('fromDate')?.markAsTouched();
+      fixture.detectChanges();
+      const fromCtrl = component.scheduledForm.get('fromDate');
+      expect(fromCtrl?.invalid && fromCtrl?.touched).toBe(true);
+    });
+
+    it('should evaluate form-icon-field expression when fromDate is valid', () => {
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      fixture.detectChanges();
+      const fromCtrl = component.scheduledForm.get('fromDate');
+      expect(fromCtrl?.invalid).toBe(false);
+    });
+
+    it('should not show error when field has valid value', () => {
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      component.scheduledForm.get('fromDate')?.markAsTouched();
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const customFields = el.querySelectorAll('.custom-date-field');
+      const fromFieldErrors = customFields[0]?.querySelectorAll('.text-invalid');
+      expect(fromFieldErrors?.length).toBe(0);
+    });
+
+    it('should use position-absolute class on error messages', () => {
+      component.scheduledForm.get('fromDate')?.markAsTouched();
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const errorSpan = el.querySelector('.text-invalid');
+      expect(errorSpan?.classList.contains('position-absolute')).toBe(true);
+    });
+
+    it('should use prompt-required-error class on error messages', () => {
+      component.scheduledForm.get('fromDate')?.markAsTouched();
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const errorSpan = el.querySelector('.prompt-required-error');
+      expect(errorSpan).not.toBeNull();
+    });
+  });
+
+  describe('CSS classes applied', () => {
+    it('should have scheduled-date-range class on dropdown container', () => {
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.scheduled-date-range')).not.toBeNull();
+    });
+
+    it('should have include-all-reports class on checkbox container', () => {
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.include-all-reports')).not.toBeNull();
+    });
+
+    it('should have report-count-badge class when reportsLoaded', () => {
+      component.reportsLoaded.set(true);
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.report-count-badge')).not.toBeNull();
+    });
+
+    it('should have view-type-tabs class when reportsLoaded', () => {
+      component.reportsLoaded.set(true);
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.view-type-tabs')).not.toBeNull();
+    });
+
+    it('should have daterangedisplay span when reportsLoaded', () => {
+      component.reportsLoaded.set(true);
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.daterangedisplay')).not.toBeNull();
+    });
+
+    it('should have scheduled-empty-state class when viewMode is empty', () => {
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.scheduled-empty-state')).not.toBeNull();
+    });
+  });
+});
