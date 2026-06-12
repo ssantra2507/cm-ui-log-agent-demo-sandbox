@@ -323,6 +323,29 @@ describe('ScheduledReportTabComponent', () => {
   });
 
   describe('onLoadReport', () => {
+    it('should call closeSidebar on reportTimeline if available', () => {
+      const mockTimeline = jasmine.createSpyObj('ReportTimelineComponent', ['closeSidebar', 'getTotalReportCount']);
+      component.reportTimeline = mockTimeline;
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(mockTimeline.closeSidebar).toHaveBeenCalled();
+    });
+
+    it('should call closeSidebar on reportCalendar if available', () => {
+      const mockCalendar = jasmine.createSpyObj('ReportCalendarComponent', ['closeSidebar', 'getStateForStorage']);
+      component.reportCalendar = mockCalendar;
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(mockCalendar.closeSidebar).toHaveBeenCalled();
+    });
+
+    it('should not throw when reportTimeline and reportCalendar are undefined', () => {
+      component.reportTimeline = undefined as any;
+      component.reportCalendar = undefined as any;
+      component.scheduledDateRange.set('Last 7 days');
+      expect(() => component.onLoadReport()).not.toThrow();
+    });
+
     it('should set reportsLoaded to true for non-custom range', () => {
       component.scheduledDateRange.set('Last 7 days');
       component.onLoadReport();

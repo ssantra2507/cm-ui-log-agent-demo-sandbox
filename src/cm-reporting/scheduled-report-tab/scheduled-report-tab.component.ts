@@ -183,6 +183,8 @@ export class ScheduledReportTabComponent implements OnInit {
   }
 
   onLoadReport(): void {
+    this.reportTimeline?.closeSidebar();
+    this.reportCalendar?.closeSidebar();
     if (this.isCustomRange()) {
       this.scheduledForm.get('fromDate')?.markAsTouched();
       this.scheduledForm.get('toDate')?.markAsTouched();
