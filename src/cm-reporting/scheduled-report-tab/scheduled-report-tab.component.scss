@@ -24,9 +24,9 @@
   justify-content: center;
   align-items: center;
   gap: var(--alloy-150, 12px);
-  align-self: stretch;
+  flex: 1;
   border-radius: 4px;
-background: var(--Alias-Background-default, #F2F6FA);
+  background: var(--Alias-Background-default, #F2F6FA);
 }
 
 .report-count-badge .count {
@@ -43,7 +43,8 @@ background: var(--Alias-Background-default, #F2F6FA);
 }
 
 .view-controls-header {
-  gap: var(--alloy-150, 12px);
+  display: flex;
+  align-items: center;
 }
 
 .view-type-tabs {
