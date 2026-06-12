@@ -58,7 +58,7 @@ const mockReports: ScheduledReport[] = [
   },
 ];
 
-fdescribe('ScheduledReportTabComponent', () => {
+describe('ScheduledReportTabComponent', () => {
   let component: ScheduledReportTabComponent;
   let fixture: ComponentFixture<ScheduledReportTabComponent>;
   let mockScheduledReportService: jasmine.SpyObj<ScheduledReportService>;
