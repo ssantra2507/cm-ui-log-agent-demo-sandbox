@@ -892,8 +892,8 @@ applyGrouping() {
 
 clearGrouping() {
   this.groupBy = 'recipient';
-  this.thenBy1 = 'None';
-  this.thenBy2 = 'None';
+  this.thenBy1 = '(None)';
+  this.thenBy2 = '(None)';
   this.groupBySortAsc = true;
   this.thenBy1SortAsc = true;
   this.thenBy2SortAsc = true;
