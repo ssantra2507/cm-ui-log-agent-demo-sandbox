@@ -41,7 +41,13 @@ export interface GroupItemDefinition {
   functionCode?: string;
   parameters: ReporTrackReportParameter[];
 }
-
+interface EpisodeEntry {
+  patientName: string;
+  patientOID: number;
+  encounterOID?: number;
+  encounterStartDate?: string;
+  episodeOID?: number;
+}
 export interface GroupItemSnapshot {
   reportOID: number;
   selectionCriteriaModel?: Record<string, unknown>;
@@ -266,17 +272,48 @@ export class ReportSelectionCriteriaComponent {
     });
   }
 
-  public openGroupEpisodeLookup(): void {
-    this.runPatientLookup(this.groupFunctionCode(), (entry) => {
-      const isDuplicate = this.groupSelectedEpisodes().some(
-        (e) =>
-          e.patientOID === entry.patientOID &&
-          e.encounterOID === entry.encounterOID &&
-          e.episodeOID === entry.episodeOID
-      );
-      if (!isDuplicate) this.groupSelectedEpisodes.update((list) => [...list, entry]);
-      this.emitValidity();
-    });
+  openGroupEpisodeLookup(): void {
+    const functionCode = (this.groupFunctionCode() || 'CMDL') as MidasFunctions;
+    const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
+    const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
+    const isPatientLevel = featureLevel === FeatureLevel.Patient;
+    const cmFunction: CMFunction = {
+      FunctionCode: functionCode,
+      ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
+      DisplayName: isPatientLevel ? 'Patient' : 'Encounter',
+      LookupOptions: {
+        FormLevel: isPatientLevel ? 'Patient' : 'Encounter',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
+    };
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+
+    this.modalService.show(PatientlookupComponent, modalOptions);
+
+    let sub: { unsubscribe(): void } | null = null;
+    sub = this.patientService.patientLookupDetails
+      .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((details) => {
+        if (!details?.OID && !details?.Name) return;
+        sub?.unsubscribe();
+        const entry: EpisodeEntry = {
+          patientName: details.Name,
+          patientOID: details.OID,
+          encounterOID: details.SelectedEncounter?.OID,
+          encounterStartDate: details.SelectedEncounter?.StartDate,
+          episodeOID: details.SelectedEpisodeOID ?? 0,
+        };
+        const isDuplicate = this.groupSelectedEpisodes().some(
+          (e) =>
+            e.patientOID === entry.patientOID &&
+            e.encounterOID === entry.encounterOID &&
+            e.episodeOID === entry.episodeOID
+        );
+        if (!isDuplicate) {
+          this.groupSelectedEpisodes.update((episodes) => [...episodes, entry]);
+        }
+      });
   }
 
   public removeGroupEpisode(index: number): void {
