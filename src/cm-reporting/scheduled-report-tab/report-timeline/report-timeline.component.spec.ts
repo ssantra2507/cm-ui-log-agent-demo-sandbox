@@ -1185,6 +1185,8 @@ describe('ReportTimelineComponent', () => {
         lockID: 0,
         reportGroupComplete: false,
         isSchedReportInFuture: false,
+        recipientOID: "",
+        resultDataFile: "",
       };
       component.onReportDeleted(deletedReport);
 
@@ -1209,6 +1211,8 @@ describe('ReportTimelineComponent', () => {
         lockID: 0,
         reportGroupComplete: false,
         isSchedReportInFuture: false,
+        recipientOID: "",
+        resultDataFile: "",
       };
       component.onReportDeleted(deletedReport);
 
@@ -1540,7 +1544,7 @@ describe('ReportTimelineComponent', () => {
   describe('ngOnDestroy', () => {
     it('should remove timeline-sidebar-open class from body', () => {
       document.body.classList.add('timeline-sidebar-open');
-      component.ngOnDestroy();
+      fixture.destroy();
       expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
     });
   });
