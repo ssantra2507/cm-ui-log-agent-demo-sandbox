@@ -32,7 +32,7 @@
           <sympl-overlay-panel #filterOverlay direction="bottom">
             <section class="filter-section">
               <h4 class="filter-section-title">RECIPIENTS</h4>
-              @for (recipient of recipientFilters(); track recipient.name) {
+              @for (recipient of draftRecipientFilters(); track recipient.name) {
                 <label class="filter-option">
                   <input type="checkbox" class="form-check-input mt-0" [checked]="recipient.checked"
                     (change)="onRecipientCheckChange(recipient.name)" />
@@ -43,7 +43,7 @@
             </section>
             <section class="filter-section">
               <h4 class="filter-section-title">REPORT TYPE</h4>
-              @for (type of reportTypeFilters(); track type.name) {
+              @for (type of draftReportTypeFilters(); track type.name) {
                 <label class="filter-option">
                   <input type="checkbox" class="form-check-input mt-0" [checked]="type.checked"
                     (change)="onReportTypeCheckChange(type.name)" />
@@ -53,7 +53,7 @@
               }
             </section>
             <footer class="filter-actions">
-              <button class="btn-clear" [disabled]="allFiltersSelected()" (click)="clearFilters()">Clear all</button>
+              <sympl-secondary-button text="Clear all" [disabled]="allFiltersSelected()" (click)="clearFilters()"></sympl-secondary-button>
               <sympl-primary-button text="Apply filters" (click)="applyFilters()"></sympl-primary-button>
             </footer>
           </sympl-overlay-panel>

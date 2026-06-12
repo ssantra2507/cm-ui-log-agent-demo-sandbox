@@ -175,6 +175,13 @@ export class ScheduledReportTabComponent implements OnInit {
     return this.reportTimeline?.getTotalReportCount() ?? 0;
   }
 
+  /** True when the active view's sidebar is currently open. */
+  isSidebarOpen(): boolean {
+    if (this.viewMode === 'calendar') return this.reportCalendar?.isSidebarVisible ?? false;
+    if (this.viewMode === 'timeline') return this.reportTimeline?.isSidebarVisible ?? false;
+    return false;
+  }
+
   onLoadReport(): void {
     if (this.isCustomRange()) {
       this.scheduledForm.get('fromDate')?.markAsTouched();
@@ -251,9 +258,9 @@ export class ScheduledReportTabComponent implements OnInit {
     // Try live state from children; fall back to cached state if children
     // are unavailable (e.g., view not active or already destroyed).
     const liveTimeline = this.reportTimeline?.getStateForStorage() ?? null;
-    // const liveCalendar = this.reportCalendar?.getStateForStorage() ?? null;
+    const liveCalendar = this.reportCalendar?.getStateForStorage() ?? null;
     if (liveTimeline) this.cachedTimelineState = liveTimeline;
-    // if (liveCalendar) this.cachedCalendarState = liveCalendar;
+    if (liveCalendar) this.cachedCalendarState = liveCalendar;
 
     return {
       formValues: {
@@ -271,7 +278,7 @@ export class ScheduledReportTabComponent implements OnInit {
       reports: this.reports(),
       reportCount: this.reportCount(),
       timeline: liveTimeline ?? this.cachedTimelineState,
-      // calendar: liveCalendar ?? this.cachedCalendarState,
+      calendar: liveCalendar ?? this.cachedCalendarState,
     };
   }
 
@@ -309,7 +316,7 @@ export class ScheduledReportTabComponent implements OnInit {
     this.reports.set(restoredReports);
 
     this.cachedTimelineState = state.timeline;
-    // this.cachedCalendarState = state.calendar;
+    this.cachedCalendarState = state.calendar;
 
     // Force CD so the @if (reportsLoaded()) gated view-controls-header row
     // (with the Table/Calendar/Timeline buttons) re-renders after restore.
@@ -323,7 +330,7 @@ export class ScheduledReportTabComponent implements OnInit {
       if (this.viewMode === 'timeline' && this.reportTimeline) {
         this.reportTimeline.restoreState(this.cachedTimelineState);
       } else if (this.viewMode === 'calendar' && this.reportCalendar) {
-        // this.reportCalendar.restoreState(this.cachedCalendarState);
+        this.reportCalendar.restoreState(this.cachedCalendarState);
       } else if (attempt < 10 && this.viewMode) {
         // Child component not yet rendered (Angular may still be processing the
         // @if branch switch). Retry up to 10 times (~500ms).

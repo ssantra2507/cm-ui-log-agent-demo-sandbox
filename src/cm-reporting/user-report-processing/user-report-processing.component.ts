@@ -393,6 +393,13 @@ export class UserReportProcessComponent
       this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Scheduled reports');
       this.openItemsService.setItemDescription(this.footerItemIndex, '');
       this.rewriteURL('RSPRE' as MidasFunctions);
+      // Re-add the body class so the page content compresses around the
+      // sidebar that's still open from before the tab switch.
+      setTimeout(() => {
+        if (this.scheduledReportTab?.isSidebarOpen()) {
+          document.body.classList.add('timeline-sidebar-open');
+        }
+      });
     } else {
       // Leaving Scheduled reports — strip the sidebar body class so the User
       // reports tab content gets the full page width back.

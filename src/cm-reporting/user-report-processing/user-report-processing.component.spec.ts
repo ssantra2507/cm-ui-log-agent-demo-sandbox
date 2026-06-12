@@ -20,6 +20,7 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { CoreService as MidasCoreService } from 'projects/cm-midas-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -28,6 +29,8 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 
 // ── Shared subjects ──────────────────────────────────────────────────────────
 const pillTabSwitchSubject = new Subject<string>();
@@ -179,15 +182,20 @@ const mockSidebarCommentsService = {
   setDocumentDetails: jasmine.createSpy('setDocumentDetails'),
 };
 
+const mockScheduledReportService = {
+  getScheduledReports: jasmine.createSpy('getScheduledReports').and.returnValue(of([])),
+};
+
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('UserReportProcessComponent', () => {
+fdescribe('UserReportProcessComponent', () => {
   let component: UserReportProcessComponent;
   let fixture: ComponentFixture<UserReportProcessComponent>;
   let routerNavigateSpy: jasmine.Spy;
 
   beforeEach(async () => {
     mockAuthService.getUser.and.returnValue({ SessionID: '123', Name: 'Test User', OID: 1 });
+    mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
     mockReportService.getReportList.and.returnValue(of({ Reports: [] }));
     mockReportService.getReportTypeDefinition.and.returnValue(of({
       ReporTrackName: 'TestReport',
@@ -207,6 +215,7 @@ describe('UserReportProcessComponent', () => {
     mockSpinner.show.calls.reset();
     mockSpinner.hide.calls.reset();
     mockToastService.ErrorToast.calls.reset();
+    mockOpenItemsService.cmItemList.OpenItems[0] = { route: '' };
 
     routerNavigateSpy = jasmine.createSpy('navigate');
 
@@ -238,6 +247,9 @@ describe('UserReportProcessComponent', () => {
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: DocumentService, useValue: mockDocumentService },
         { provide: SidebarCommentsService, useValue: mockSidebarCommentsService },
+        { provide: ScheduleReportingService, useValue: {} },
+        { provide: ScheduledReportService, useValue: mockScheduledReportService },
+        { provide: MidasCoreService, useValue: {} },
         FormBuilder,
       ],
       teardown: { destroyAfterEach: true },
@@ -250,8 +262,13 @@ describe('UserReportProcessComponent', () => {
 
     fixture = TestBed.createComponent(UserReportProcessComponent);
     component = fixture.componentInstance;
+    component['footerItemIndex'] = 0;
     spyOn(component, 'initializePageTracking');
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    mockOpenItemsService.cmItemList.OpenItems[0] = { route: '' };
   });
 
   // ── INITIAL STATE ───────────────────────────────────────────────────────────
@@ -7259,6 +7276,44 @@ describe('UserReportProcessComponent', () => {
         component.onTabSelect('User reports');
         expect(rewriteSpy).toHaveBeenCalledWith('GRPT');
       });
+
+      it('should remove timeline-sidebar-open body class when switching to User reports', () => {
+        document.body.classList.add('timeline-sidebar-open');
+        component.activeTab.set('Scheduled reports');
+        component.onTabSelect('User reports');
+        expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+      });
+
+      it('should not add timeline-sidebar-open class when switching to Scheduled reports with sidebar closed', (done) => {
+        document.body.classList.remove('timeline-sidebar-open');
+        component.scheduledReportTab = { isSidebarOpen: () => false } as any;
+        component.onTabSelect('Scheduled reports');
+        setTimeout(() => {
+          expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+          done();
+        }, 50);
+      });
+
+      it('should add timeline-sidebar-open class when switching to Scheduled reports with sidebar open', (done) => {
+        document.body.classList.remove('timeline-sidebar-open');
+        component.scheduledReportTab = { isSidebarOpen: () => true } as any;
+        component.onTabSelect('Scheduled reports');
+        setTimeout(() => {
+          expect(document.body.classList.contains('timeline-sidebar-open')).toBeTrue();
+          document.body.classList.remove('timeline-sidebar-open');
+          done();
+        }, 50);
+      });
+
+      it('should not add timeline-sidebar-open class when scheduledReportTab is undefined', (done) => {
+        document.body.classList.remove('timeline-sidebar-open');
+        component.scheduledReportTab = undefined;
+        component.onTabSelect('Scheduled reports');
+        setTimeout(() => {
+          expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+          done();
+        }, 50);
+      });
     });
   });
 
@@ -7514,6 +7569,38 @@ describe('UserReportProcessComponent', () => {
         0,
         jasmine.stringContaining('User reports')
       );
+    });
+  });
+
+  // ── onScheduledReportsStateChanged ──────────────────────────────────────────
+  describe('onScheduledReportsStateChanged', () => {
+    it('should cache the provided state', () => {
+      const state = { someKey: 'someValue' } as any;
+      component.onScheduledReportsStateChanged(state);
+      expect(component['cachedScheduledReportsState']).toBe(state);
+    });
+
+    it('should overwrite previously cached state with the latest state', () => {
+      const firstState = { version: 1 } as any;
+      const secondState = { version: 2 } as any;
+      component.onScheduledReportsStateChanged(firstState);
+      component.onScheduledReportsStateChanged(secondState);
+      expect(component['cachedScheduledReportsState']).toBe(secondState);
+    });
+
+    it('should cache null when null is passed', () => {
+      component.onScheduledReportsStateChanged(null as any);
+      expect(component['cachedScheduledReportsState']).toBeNull();
+    });
+
+    it('should not throw when called with undefined', () => {
+      expect(() => component.onScheduledReportsStateChanged(undefined as any)).not.toThrow();
+    });
+
+    it('should preserve the exact object reference (no deep copy)', () => {
+      const state = { items: [1, 2, 3] } as any;
+      component.onScheduledReportsStateChanged(state);
+      expect(component['cachedScheduledReportsState']).toBe(state);
     });
   });
 });

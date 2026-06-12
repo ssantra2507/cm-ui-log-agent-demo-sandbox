@@ -149,5 +149,5 @@ export interface ScheduledReportsState {
   reports: ReportItem[];
   reportCount: number;
   timeline: TimelineStateSnapshot | null;
-  // calendar: CalendarStateSnapshot | null;
+  calendar: CalendarStateSnapshot | null;
 }
