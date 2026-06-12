@@ -8,6 +8,7 @@ import {
   OnInit,
   DoCheck,
   AfterViewInit,
+  signal,
   ViewChild,
 } from '@angular/core';
 import {
@@ -34,6 +35,7 @@ import {
   SmarTrackCompileCrossTabs,
   SmarTrackCompileIndicators,
   SmarTrackCompileInput,
+  SmarTrackCompileGINDInput,
   SmarTrackCompileProfileType,
   SmarTrackCompileProviders,
 } from 'projects/cm-midas-api/';
@@ -59,7 +61,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { BehaviorSubject, Observable, catchError, map, of, switchMap } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, debounceTime, map, merge, of, switchMap } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
@@ -99,6 +101,7 @@ export class IndicatorLandingComponent
 {
   @ViewChild(CrosstabSidebarComponent) crosstabSidebarComponent: CrosstabSidebarComponent;
   @ViewChild(ProfileTabComponent) profileTabComponent: ProfileTabComponent;
+  @ViewChild(ScheduleReportComponent) scheduleReportComponent: ScheduleReportComponent;
 
   private indicatorService = inject(IndicatorProfileService);
   public isSmartMenuCountUpdated = false;
@@ -228,6 +231,8 @@ export class IndicatorLandingComponent
     providerGroup: 'ProviderGroups',
   };
   buildPayload: SmarTrackCompile;
+  scheduleGraphPayload: SmarTrackCompileGINDInput | null = null;
+  scheduleProfilePayload: SmarTrackCompileInput | null = null;
 
   private readonly profileTypeMap: Record<string, SmarTrackCompileProfileType> = {
     Total: SmarTrackCompileProfileType.Total,
@@ -258,7 +263,7 @@ export class IndicatorLandingComponent
     });
   }
 
-  activeTab: TabKey | 'ManualEntryTab' = 'GraphTab';
+  activeTab: TabKey | 'ManualEntryTab' | null = 'GraphTab';
 
   title: string = 'Indicator';
 
@@ -281,13 +286,13 @@ export class IndicatorLandingComponent
     manualEntry: false,
   };
 
-  public showCrossTabSidebar: boolean = false;
-  public showScheduleSidebar: boolean = false;
+  public showCrossTabSidebar = signal(false);
+  public showScheduleSidebar = signal(false);
 
-  get showWithSidebar(): boolean {
+  public showWithSidebar(): boolean {
     return (
-      (this.showCrossTabSidebar && this.activeTab === 'ProfileTab') ||
-      (this.showScheduleSidebar && (this.activeTab === 'ProfileTab' || this.activeTab === 'GraphTab'))
+      (this.showCrossTabSidebar() && this.activeTab === 'ProfileTab') ||
+      (this.showScheduleSidebar() && (this.activeTab === 'ProfileTab' || this.activeTab === 'GraphTab'))
     );
   }
 
@@ -374,16 +379,15 @@ export class IndicatorLandingComponent
 
     // Subscribe to crosstab sidebar visibility
     this.subSink.sink = this.sidebarService.getCrossTabSidebarStatus().subscribe((status) => {
-      this.showCrossTabSidebar = status;
+      this.showCrossTabSidebar.set(status);
       if (status) {
-        this.showScheduleSidebar = false;
+        this.showScheduleSidebar.set(false);
       }
-      this.cd.markForCheck();
     });
 
     // Close schedule sidebar if active tab's form becomes invalid
     this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
-      if (!this.showScheduleSidebar) return;
+      if (!this.showScheduleSidebar()) return;
       if (this.activeTab === 'ProfileTab' && !this.isProfileFormValid()) {
         this.closeScheduleSidebar();
       } else if (this.activeTab === 'GraphTab' && !this.isGraphFormValid()) {
@@ -429,10 +433,16 @@ export class IndicatorLandingComponent
 
     switch (name) {
       case 'graph':
+        if (this.activeTab !== 'GraphTab') {
+          this.closeScheduleSidebar();
+        }
         this.activeTab = 'GraphTab';
         this.updateMyFooter({ description: 'Graph' });
         break;
       case 'profile': {
+        if (this.activeTab !== 'ProfileTab') {
+          this.closeScheduleSidebar();
+        }
         this.activeTab = 'ProfileTab';
         this.updateMyFooter({ description: 'Profile' });
         if (!this.isSmartMenuCountUpdated) {
@@ -513,10 +523,9 @@ export class IndicatorLandingComponent
       this.sidebarService.setCrossTabSidebarStatus(false);
       this.sidebarService.setCrossTabDetails(null);
       this.sidebarService.crossTabCheckedCount.set(0);
-      this.showCrossTabSidebar = false;
-      this.showScheduleSidebar = false;
+      this.showCrossTabSidebar.set(false);
+      this.showScheduleSidebar.set(false);
       this.sidebarService.setScheduleSidebarStatus(false);
-      this.cd.detectChanges();
     });
 
     // Close schedule sidebar when requested (e.g. from favourites toggle)
@@ -547,6 +556,36 @@ export class IndicatorLandingComponent
       // Ensure the UI paints the updated value
       this.cd.detectChanges();
     }, 0);
+    // Watch mandatory fields on both tabs; when any change occurs while the schedule
+    // sidebar is open, reset and close the schedule sidebar.
+    const graphControls: Observable<unknown>[] = [
+      this.theForm.get('GraphTab.startMonth')?.valueChanges,
+      this.theForm.get('GraphTab.endMonth')?.valueChanges,
+      this.theForm.get('GraphTab.indicators')?.valueChanges,
+      this.theForm.get('GraphTab.facilities')?.valueChanges,
+      this.theForm.get('GraphTab.selectAllFacilitiesCheckBox')?.valueChanges,
+    ].filter(Boolean) as Observable<unknown>[];
+
+    const profileControls: Observable<unknown>[] = [
+      this.theForm.get('ProfileTab.startMonth')?.valueChanges,
+      this.theForm.get('ProfileTab.endMonth')?.valueChanges,
+      this.theForm.get('ProfileTab.profileType')?.valueChanges,
+      this.theForm.get('ProfileTab.profile')?.valueChanges,
+      this.theForm.get('ProfileTab.facilities')?.valueChanges,
+      this.theForm.get('ProfileTab.selectAllFacilitiesCheckBox')?.valueChanges,
+    ].filter(Boolean) as Observable<unknown>[];
+
+    if (graphControls.length || profileControls.length) {
+      const changes$ = merge(...graphControls, ...profileControls).pipe(debounceTime(150));
+      this.subSink.sink = changes$.subscribe(() => {
+        // Only act when the schedule sidebar is currently open
+        if (!this.showScheduleSidebar()) return;
+
+        this.scheduleReportComponent?.resetState();
+        this.showScheduleSidebar.set(false);
+        this.sidebarService.setScheduleSidebarStatus(false);
+      });
+    }
   }
   getDefaultForm(): UntypedFormGroup {
     const graphTab = this.fb.group(
@@ -648,7 +687,7 @@ export class IndicatorLandingComponent
     });
     profileTab?.updateValueAndValidity({ emitEvent: false });
 
-    if (this.showCrossTabSidebar && this.crosstabSidebarComponent?.hasValidationErrors()) {
+    if (this.showCrossTabSidebar() && this.crosstabSidebarComponent?.hasValidationErrors()) {
       this.crosstabSidebarComponent.focusOnFirstError();
       this.reEnableControls(disabledArrays);
       return;
@@ -757,28 +796,96 @@ export class IndicatorLandingComponent
       });
   }
 
+  /** Build the graph payload for step-2 scheduling (same structure as onViewGraph builds). */
+  private buildGraphPayloadForSchedule(): SmarTrackCompileGINDInput | null {
+    const graphTab = this.theForm.get('GraphTab');
+    if (!graphTab || graphTab.invalid) return null;
+
+    const graph = graphTab.getRawValue();
+    const indicators: DictItem[] = (graph.indicators ?? [])
+      .filter((r): r is { SmarTrackRules: DictItem } => !!r?.SmarTrackRules?.OID)
+      .map((r) => this.mapToDictItem(r.SmarTrackRules));
+
+    const facilitiesSelected: DictItem[] = (graph.facilities ?? [])
+      .filter((r): r is { facility: DictItem } => !!r?.facility?.OID)
+      .map((r) => this.mapToDictItem(r.facility));
+
+    return {
+      Indicators: indicators,
+      Facilities: {
+        AllFacilities: graph.selectAllFacilitiesCheckBox || false,
+        Facilities: facilitiesSelected,
+      },
+      Trend: graph.trend,
+      ByFiscalYear: graph.referenceByFiscalYear,
+      CurrentTypeOID: 0,
+      StartDate: graph.startMonth,
+      EndDate: graph.endMonth,
+      NoofComparisonPeriods: graph.numberOfComparisonYears,
+      ProfileType: 'Provider' as SmarTrackCompileProfileType,
+    };
+  }
+
+  /** Build the profile payload for step-2 scheduling (same structure as viewProfile builds). */
+  private buildProfilePayloadForSchedule(): SmarTrackCompileInput | null {
+    const profileTab = this.theForm.get('ProfileTab');
+    if (!profileTab || profileTab.invalid) return null;
+
+    const profile = profileTab.getRawValue();
+    const profileType: string = profile.profileType;
+    const selectAllFacilitiesChecked = profile.selectAllFacilitiesCheckBox === true;
+    const profileOID = this.profileTabComponent?.selectedProfileOID;
+
+    if (!profileOID) return null;
+
+    const facilitiesPayload = {
+      AllFacilities: selectAllFacilitiesChecked,
+      Facilities: this.extractFacilities(profile.facilities),
+    };
+
+    // For scheduling, we build a minimal payload with the essential fields.
+    // The full indicators/crossTab/typeItems are fetched in viewProfile but not
+    // needed for the recurrence record. The server's InsertIndicatorProfileData
+    // will use the profile OID to resolve them.
+    return {
+      StartDate: profile.startMonth,
+      EndDate: profile.endMonth,
+      Trend: profile.trend,
+      ByFiscalYear: profile.referenceByFiscalYear,
+      NoofComparisonPeriods: profile.numberOfComparisonYears || 0,
+      ProfileType: this.profileTypeMap[profileType] || SmarTrackCompileProfileType.Total,
+      Profile: { OID: profileOID, Name: profile.profile?.Name, Code: profile.profile?.Code },
+      Facilities: facilitiesPayload,
+    };
+  }
+
   openScheduleSidebar(): void {
-    if (this.showCrossTabSidebar) {
+    if (this.showCrossTabSidebar()) {
       this.sidebarService.setCrossTabSidebarStatus(false);
     }
 
-    this.showScheduleSidebar = !this.showScheduleSidebar;
-    this.sidebarService.setScheduleSidebarStatus(this.showScheduleSidebar);
-    this.cd.detectChanges();
+    // Build the payload for the current tab so the schedule sidebar can attach it in step 2
+    if (this.activeTab === 'GraphTab') {
+      this.scheduleGraphPayload = this.buildGraphPayloadForSchedule();
+    } else if (this.activeTab === 'ProfileTab') {
+      this.scheduleProfilePayload = this.buildProfilePayloadForSchedule();
+    }
+
+    this.showScheduleSidebar.set(!this.showScheduleSidebar());
+    this.sidebarService.setScheduleSidebarStatus(this.showScheduleSidebar());
   }
 
   closeScheduleSidebar(): void {
-    this.showScheduleSidebar = false;
+    this.scheduleReportComponent?.resetState();
+    this.showScheduleSidebar.set(false);
     this.sidebarService.setScheduleSidebarStatus(false);
-    this.cd.detectChanges();
   }
 
   isProfileFormValid(): boolean {
     const profileTab = this.theForm.get('ProfileTab');
-    if (!profileTab) {
+    if (!profileTab || (profileTab?.errors && Object.keys(profileTab.errors).length > 0)) {
       return false;
     }
-
     const startMonth = profileTab.get('startMonth')?.value as string | null | undefined;
     const endMonth = profileTab.get('endMonth')?.value as string | null | undefined;
     const trend = profileTab.get('trend')?.value as string | null | undefined;
@@ -792,16 +899,49 @@ export class IndicatorLandingComponent
     const hasTrend = !!trend;
     const hasProfileType = !!profileType;
     const hasProfile = !!profile;
-    const hasFacilities = Boolean(selectAllFacilities) || (Array.isArray(facilities) && facilities.some((f: Record<string, { OID?: number }>) => f?.facility?.OID > 0));
+    const hasFacilities =
+      Boolean(selectAllFacilities) ||
+      (Array.isArray(facilities) && facilities.some((f: Record<string, { OID?: number }>) => f?.facility?.OID > 0));
 
-    return Boolean(
-      hasStartMonth && hasEndMonth && hasTrend && hasProfileType && hasProfile && hasFacilities
-    );
+    if (!(hasStartMonth && hasEndMonth && hasTrend && hasProfileType && hasProfile && hasFacilities)) {
+      return false;
+    }
+
+    // Additional mandatory fields depending on profile type
+    const hasArraySelection = (arrayName: string, key: string, allCheckboxName?: string) => {
+      const allChecked = allCheckboxName ? !!profileTab.get(allCheckboxName)?.value : false;
+      if (allChecked) return true;
+      const arr = profileTab.get(arrayName)?.value as unknown[] | undefined;
+      if (!Array.isArray(arr)) return false;
+      return arr.some((item) => {
+        const obj = item as Record<string, { OID?: number }> | undefined;
+        return Boolean(obj && obj[key] && Number(obj[key].OID) > 0);
+      });
+    };
+
+    switch (profileType) {
+      case 'Service':
+        // require at least one service (or select all services)
+        return hasArraySelection('services', 'service', 'selectAllServicesCheckBox');
+      case 'Specialty':
+        // require at least one specialty (or select all specialties)
+        return hasArraySelection('specialty', 'specialty', 'selectAllSpecialitiesCheckBox');
+      case 'Provider':
+        // require at least one provider (or include all providers)
+        return hasArraySelection('provider', 'provider', 'includeAllProvidersCheckBox');
+      case 'Provider Group':
+        // require at least one provider group (or select all provider groups)
+        return hasArraySelection('providerGroups', 'providerGroup', 'selectAllProviderGroupsCheckBox');
+      case 'Total':
+      default:
+        // For Total (and unknown types), facilities are already validated above
+        return true;
+    }
   }
 
   isGraphFormValid(): boolean {
     const graphTab = this.theForm.get('GraphTab');
-    if (!graphTab) {
+    if (!graphTab || (graphTab?.errors && Object.keys(graphTab.errors).length > 0)) {
       return false;
     }
 
@@ -815,12 +955,13 @@ export class IndicatorLandingComponent
     const hasStartMonth = !!startMonth;
     const hasEndMonth = !!endMonth;
     const hasTrend = !!trend;
-    const hasIndicators = Array.isArray(indicators) && indicators.some((i: Record<string, { OID?: number }>) => i?.SmarTrackRules?.OID > 0);
-    const hasFacilities = Boolean(selectAllFacilities) || (Array.isArray(facilities) && facilities.some((f: Record<string, { OID?: number }>) => f?.facility?.OID > 0));
+    const hasIndicators =
+      Array.isArray(indicators) && indicators.some((i: Record<string, { OID?: number }>) => i?.SmarTrackRules?.OID > 0);
+    const hasFacilities =
+      Boolean(selectAllFacilities) ||
+      (Array.isArray(facilities) && facilities.some((f: Record<string, { OID?: number }>) => f?.facility?.OID > 0));
 
-    return Boolean(
-      hasStartMonth && hasEndMonth && hasTrend && hasIndicators && hasFacilities
-    );
+    return Boolean(hasStartMonth && hasEndMonth && hasTrend && hasIndicators && hasFacilities);
   }
 
   /**

@@ -653,7 +653,7 @@
             }
             @if (hasScheduledReportsAccess()) {
             <sympl-tab name="Scheduled reports" icon="si-calendar-clock" [selected]="activeTab() === 'Scheduled reports'">
-              <cm-scheduled-report-tab></cm-scheduled-report-tab>
+          <cm-scheduled-report-tab #scheduledReportTab (stateChanged)="onScheduledReportsStateChanged($event)"></cm-scheduled-report-tab>
             </sympl-tab>
             }
           </sympl-tabs>
@@ -716,11 +716,13 @@
       [reportDefinition]="currentReportDefinition"
       [initialReportName]="currentReportTypeInfo?.Name || ''"
       [reportType]="currentReportTypeInfo?.ReportType || ''"
+      [groupName]="currentReportTypeInfo?.ReporTrackName || ''"
       [functionList]="functionList()"
       [hasDocumentSelectionCriteria]="hasDocumentSelectionCriteria()"
       [groupItemDefinitions]="scheduleGroupDefinitions()"
       [selectionSnapshot]="scheduleSnapshot()"
       (closeSidebarEvent)="closeScheduleSidebar()"
+      (scheduled)="closeScheduleSidebar()"
     ></schedule-report>
   }
 </div>
