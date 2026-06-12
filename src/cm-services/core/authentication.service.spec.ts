@@ -694,8 +694,8 @@ describe('AuthenticationService', () => {
       expect(service.getFunctionLevel('FD')).toBe(2);
     });
 
-    it('should return 1 for a QA-gated function (CMDL)', () => {
-      expect(service.getFunctionLevel('CMDL')).toBe(1);
+    it('should return 0 for a Production function (CMDL)', () => {
+      expect(service.getFunctionLevel('CMDL')).toBe(0);
     });
 
     it('should return 0 for a Production function (REG)', () => {
@@ -725,12 +725,12 @@ describe('AuthenticationService', () => {
       expect(service.isFunctionSupported('FD')).toBeTrue();
     });
 
-    it('should return false for a QA function in a Production env', () => {
+    it('should return true for a Production function (CMDL) in a Production env', () => {
       mocks.environmentServiceMock.Config.EnvironmentType = EnvironmentType.Production;
-      expect(service.isFunctionSupported('CMDL')).toBeFalse();
+      expect(service.isFunctionSupported('CMDL')).toBeTrue();
     });
 
-    it('should return true for a QA function in a QA env', () => {
+    it('should return true for a Production function (CMDL) in a QA env', () => {
       mocks.environmentServiceMock.Config.EnvironmentType = EnvironmentType.QA;
       expect(service.isFunctionSupported('CMDL')).toBeTrue();
     });
