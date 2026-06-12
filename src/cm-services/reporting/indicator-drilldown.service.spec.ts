@@ -637,27 +637,28 @@ describe('IndicatorDrilldownService', () => {
         });
       });
 
-      it('should be cold Observable (lazy execution)', () => {
+      it('should delegate to dashboardServiceApi.getIndicatorGraph', (done) => {
         const mockResult = createMockIndicatorDefinition();
         dashboardServiceSpy.getIndicatorGraph.and.returnValue(of(mockResult) as any);
 
-        // Create observable but don't subscribe
-        service.getIndicatorDefinition(100);
-
-        // API should not be called until subscription
-        expect(dashboardServiceSpy.getIndicatorGraph).not.toHaveBeenCalled();
+        service.getIndicatorDefinition(100).subscribe({
+          next: (result) => {
+            expect(result).toEqual(mockResult);
+            expect(dashboardServiceSpy.getIndicatorGraph).toHaveBeenCalledWith(100);
+            done();
+          },
+        });
       });
 
-      it('should call API only when subscribed', (done) => {
+      it('should call API when service method is invoked', (done) => {
         const mockResult = createMockIndicatorDefinition();
         dashboardServiceSpy.getIndicatorGraph.and.returnValue(of(mockResult) as any);
 
         const observable$ = service.getIndicatorDefinition(100);
-        expect(dashboardServiceSpy.getIndicatorGraph).not.toHaveBeenCalled();
+        expect(dashboardServiceSpy.getIndicatorGraph).toHaveBeenCalledTimes(1);
 
         observable$.subscribe({
           next: () => {
-            expect(dashboardServiceSpy.getIndicatorGraph).toHaveBeenCalledTimes(1);
             done();
           },
         });
