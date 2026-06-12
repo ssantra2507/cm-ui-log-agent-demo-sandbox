@@ -302,7 +302,7 @@ export class ReportSelectionCriteriaComponent {
           patientOID: details.OID,
           encounterOID: details.SelectedEncounter?.OID,
           encounterStartDate: details.SelectedEncounter?.StartDate,
-          episodeOID: details.SelectedEpisodeOID ?? 0,
+          episodeOID: details.SelectedEpisodeOID,
         };
         const isDuplicate = this.groupSelectedEpisodes().some(
           (e) =>
