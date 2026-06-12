@@ -29,6 +29,7 @@ export class ReportTimelineComponent implements OnDestroy {
 
   dataSource: TimelineRow[] = [];
   columns: TimelineColumn[] = [];
+  expandedRowKeys: number[] = [];
 
   /** Incremental loading: build the full tree once, then reveal top-level groups in batches on scroll. */
   private readonly recipientBatchSize = 20;
@@ -147,7 +148,9 @@ get thenBy2Options(): ISymplDropdownOption[] {
    *  - re-apply any pending expanded-row state (after rows are mounted)
    */
   onContentReady(e: { element: HTMLElement }): void {
-    this.applyPendingExpandedRows();
+    if (this.expandedRowKeys.length === 0) {
+      this.expandDefaultRecipientRows();
+    }
 
     if (this.scrollListenerAttached) return;
     const scrollContainer = e.element.querySelector('.dx-scrollable-container') as HTMLElement | null;
@@ -245,11 +248,17 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.stateChanged.emit(this.getStateForStorage());
   }
 
-  onRowExpanded(): void {
+  onRowExpanded(e: any): void {
+    if (e?.data?.id !== undefined && !this.expandedRowKeys.includes(e.data.id)) {
+      this.expandedRowKeys = [...this.expandedRowKeys, e.data.id];
+    }
     this.emitStateChanged();
   }
 
-  onRowCollapsed(): void {
+  onRowCollapsed(e: any): void {
+    if (e?.data?.id !== undefined) {
+      this.expandedRowKeys = this.expandedRowKeys.filter(id => id !== e.data.id);
+    }
     this.emitStateChanged();
   }
 
@@ -270,14 +279,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
     }
   }
   getStateForStorage(): TimelineStateSnapshot {
-    const expandedRowIds: number[] = [];
-    if (this.treeList?.instance) {
-      this.dataSource.forEach((row) => {
-        if (row.isRecipient && this.treeList.instance.isRowExpanded(row.id)) {
-          expandedRowIds.push(row.id);
-        }
-      });
-    }
+    const expandedRowIds: number[] = [...this.expandedRowKeys];
     return {
       viewMode: this.viewMode(),
       currentDate: this.currentDate(),
@@ -314,10 +316,9 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.generateColumns();
     this.generateDataSource();
     this.lastClickedCellKey = state.lastClickedCellKey;
-    this.pendingExpandedRowIds = [...(state.expandedRowIds || [])];
+    this.expandedRowKeys = [...(state.expandedRowIds || [])];
 
     setTimeout(() => {
-      this.applyPendingExpandedRows();
       if (state.sidebar) {
         this.sidebar?.restoreState(state.sidebar, this.reportsList);
       }
@@ -327,36 +328,14 @@ get thenBy2Options(): ISymplDropdownOption[] {
   private pendingExpandedRowIds: number[] = [];
 
   /**
-   * Re-applies expanded rows after DevExtreme renders the dataset. Only clears
-   * the pending list once we've confirmed each requested row actually exists
-   * in the current dataSource AND was expanded successfully — that way an
-   * early `onContentReady` (fired before the rows are mounted) won't drop
-   * the state.
+   * Expands all group rows (all hierarchy levels) by default on datasource generation.
    */
-  private applyPendingExpandedRows(): void {
-    if (!this.pendingExpandedRowIds.length || !this.treeList?.instance) return;
-
-    const knownIds = new Set(this.dataSource.map((r) => r.id));
-    const stillPending: number[] = [];
-    let appliedAny = false;
-
-    for (const id of this.pendingExpandedRowIds) {
-      if (!knownIds.has(id)) {
-        stillPending.push(id);
-        continue;
-      }
-      try {
-        if (!this.treeList.instance.isRowExpanded(id)) {
-          this.treeList.instance.expandRow(id);
-        }
-        appliedAny = true;
-      } catch {
-        stillPending.push(id);
-      }
-    }
-
-    this.pendingExpandedRowIds = stillPending;
-    if (appliedAny) this.treeList.instance.repaint();
+  private expandDefaultRecipientRows(): void {
+    const groupRowIds = this.dataSource
+      .filter((row) => row.isRecipient) // All recipient rows are group rows
+      .map((row) => row.id);
+    
+    this.expandedRowKeys = groupRowIds;
   }
 
   onReportDeleted(report: SidebarReportDetail): void {
@@ -570,6 +549,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
     this.loadedRecipientCount = 0;
     this.dataSource = [];
+    this.expandedRowKeys = []; // Reset expanded keys on new grouping
     this.appendRecipientBatch();
   }
 
@@ -591,6 +571,15 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.loadedRecipientCount = end;
     // New array reference so DevExtreme/Angular detects the change.
     this.dataSource = [...this.dataSource, ...this.allRows.slice(sliceStart, sliceEnd)];
+    this.expandNewLoadedRecipientRows();
+  }
+
+  private expandNewLoadedRecipientRows(): void {
+    const newGroupRowIds = this.dataSource
+      .filter((row) => row.isRecipient && !this.expandedRowKeys.includes(row.id))
+      .map((row) => row.id);
+    
+    this.expandedRowKeys = [...this.expandedRowKeys, ...newGroupRowIds];
   }
 
   private groupReportsByDimensions(reports: ReportItem[], dimensions: string[]): ReportItem[] | Record<string, unknown> {
