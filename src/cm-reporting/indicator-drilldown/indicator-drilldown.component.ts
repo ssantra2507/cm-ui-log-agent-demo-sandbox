@@ -936,6 +936,23 @@ export class IndicatorDrilldownComponent
     codeForSecurity: MidasFunctions,
     encounterOID: number
   ): Observable<{ Message?: string; isInquiry?: boolean }> {
+    // Determine if user has entry, inquiry, or both access for Discharge (DC/DI)
+    const isDischargeEntry = codeForSecurity === MidasFunctions.DC;
+    const isDischargeInquiry = codeForSecurity === MidasFunctions.DI;
+
+    if (isDischargeEntry || isDischargeInquiry) {
+      // Only entry or only inquiry: check only that specific function code, no fallback
+      return this.coreService.userHasSecurityForEncounter(codeForSecurity, encounterOID, '1').pipe(
+        switchMap((securityResponse) => {
+          if (!securityResponse?.Message) {
+            return of({ isInquiry: false });
+          }
+          return of({ Message: securityResponse.Message });
+        })
+      );
+    }
+
+    // Non-discharge functions: existing behavior
     return this.coreService
       .userHasSecurityForEncounter(codeForSecurity, encounterOID, '0')
       .pipe(
