@@ -226,15 +226,11 @@ export class MenuService {
         }
       }
       // If user does not have access to primary menu function (which should equal one of the sub-menu functions for tracking purposes)...
-      if (
-        !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
-          jsonArray[i].FunctionCode,
-          true,
-          false,
-          false,
-          true
-        )
-      ) {
+      const accessCodes = jsonArray[i].accessFunctionCodes ?? [jsonArray[i].FunctionCode];
+      const hasAccess = accessCodes.some((code) =>
+        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(code, true, false, false, true)
+      );
+      if (!hasAccess) {
         // And sub-menu is empty altogether...
         if (!jsonArray[i].SubMenus) {
           // Remove primary menu entry from the array and subtract 1 from i to avoid skipping an entry

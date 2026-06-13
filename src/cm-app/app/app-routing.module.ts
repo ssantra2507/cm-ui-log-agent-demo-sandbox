@@ -86,6 +86,12 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
   },
   {
+    path: 'hcm-maintenance',
+    loadChildren: () =>
+      import('src/cm-hcm-maintenance/cm-hcm-maintenance.module').then((m) => m.CmHcmMaintenanceModule),
+    canActivate: [AuthenticationGuard],
+  },
+  {
     path: 'risk-mgmt',
     loadChildren: () => import('src/cm-risk-mgmt/cm-risk-mgmt.module').then((m) => m.CmRiskMgmtModule),
     canActivate: [AuthenticationGuard],

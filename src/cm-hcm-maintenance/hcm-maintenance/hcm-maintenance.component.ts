@@ -1,0 +1,62 @@
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { MidasFunctions } from 'projects/cm-midas-api';
+import { OpenComponent } from 'src/cm-core/classes/opencomponent';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { OpenitemsService } from 'src/cm-services/public-api';
+import { PillEntity } from 'src/cm-model/core';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { CommonModule } from '@angular/common';
+
+export interface HcmMaintenanceStorageEntity extends PillEntity {
+  Title: string;
+}
+
+@Component({
+  selector: 'cm-hcm-maintenance',
+  templateUrl: './hcm-maintenance.component.html',
+  styleUrls: ['./hcm-maintenance.component.scss'],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  standalone: true,
+  imports: [CommonModule],
+})
+export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorageEntity> implements OnInit, OnDestroy {
+  title: string = 'HCM Maintenance';
+  functionCode: MidasFunctions;
+
+  constructor(
+    openItemsService: OpenitemsService,
+    modalService: BsModalService,
+    router: Router,
+    fieldRulesService: FieldRulesService,
+    sessionStorage: SessionStorageService,
+    private route: ActivatedRoute
+  ) {
+    super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
+  }
+
+  ngOnInit(): void {
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+
+    const moduleFunction = CMFunctionsTree.HcmMaintenance;
+    const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
+    const routeParams = moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode, 0);
+
+    this.getOrInitializePill({
+      Name: this.title,
+      Description: this.title,
+      Route: routeParams.join(''),
+      componentKey: pillKey,
+    });
+  }
+
+  protected getDataToStore(): HcmMaintenanceStorageEntity {
+    return { Title: this.title };
+  }
+
+  override ngOnDestroy(): void {
+    super.ngOnDestroy();
+  }
+}

@@ -36,6 +36,8 @@ export class CMFunction {
   icon?: string;
   inDevelopmentStatus?: EnvironmentType;
   columnSection?: number;
+  /** When set, security check passes if the user has access to ANY of these codes instead of FunctionCode */
+  accessFunctionCodes?: MidasFunctions[];
 }
 
 export enum FeatureLevel {
@@ -644,6 +646,19 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+  public static HcmMaintenance: CMModuleFunction = {
+    IDEdit: MidasFunctions.URCES,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/hcm-maintenance/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.URCES],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
 
   public static FocusSearch: CMModuleFunction = {
     IDEdit: MidasFunctions.ANGFE,
@@ -1148,6 +1163,12 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.DBM,
       ClickAction: 'openDefaultRouteFunction',
     },
+    {
+      DisplayName: 'HCM Maintenance',
+      FunctionCode: MidasFunctions.URCES,
+      ClickAction: 'openDefaultRouteFunction',
+      accessFunctionCodes: [MidasFunctions.URCES, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.URS],
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -1477,6 +1498,17 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.DBM,
+          },
+        ],
+      },
+      {
+        FunctionCode: MidasFunctions.URCES,
+        DisplayName: 'HCM Maintenance',
+        icon: 'si-settings',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.URCES,
+            accessFunctionCodes: [MidasFunctions.URCES, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.URS],
           },
         ],
       },
