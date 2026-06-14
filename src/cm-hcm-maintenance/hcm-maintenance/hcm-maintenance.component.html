@@ -1,12 +1,67 @@
-<div class="container-fluid px-3 pt-3">
-  <div class="row">
-    <div class="col">
-      <h4 class="body-lg--bold">{{ title }}</h4>
+<div class="position-relative">
+  <div class="container-fluid no-padding alloybody form-background ind-scrollbar">
+    <div class="d-flex flex-column pb-1">
+      <div class="d-flex justify-content-between align-items-center">
+        <div class="form-header page-title">HCM Maintenance</div>
+      </div>
+    </div>
+    <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border">
+      <!-- Tabs -->
+      <div class="px-3">
+        <div class="tabs-with-help">
+          <sympl-tabs has-separator="false" has-extended-separator="false" class="hydrated">
+            <sympl-tab name="Comments Template Definition" icon="si-file-text" [selected]="true">
+              <div class="container-fluid py-3">
+                <!-- Comments Template Definition content goes here -->
+              </div>
+            </sympl-tab>
+            <sympl-tab name="Concurrent Review Staff Assignment" icon="si-users">
+              <div class="container-fluid py-3">
+                <!-- Concurrent Review Staff Assignment content goes here -->
+              </div>
+            </sympl-tab>
+            <sympl-tab name="Critical Event Scan" icon="si-alert-triangle">
+              <cm-critical-event-scan></cm-critical-event-scan>
+            </sympl-tab>
+            <sympl-tab name="Missing Data" icon="si-file-search_v4">
+              <div class="container-fluid py-3">
+                <!-- Missing Data content goes here -->
+              </div>
+            </sympl-tab>
+          </sympl-tabs>
+        </div>
+      </div>
     </div>
   </div>
-  <div class="row mt-3">
-    <div class="col">
-      <p class="body-md">HCM Maintenance content goes here.</p>
+  <!-- Footer -->
+  <div class="container-fluid lower-button-bar bottom-buttons global-actions">
+    <div class="row">
+      <div class="col">
+        <div class="row">
+          <div class="col-md-12 lower-btn-row form-lower-button-row px-0">
+            <div class="button-section float-end lower-btn-section padding-right mr-6">
+              <sympl-primary-button
+                type="button"
+                text="Save & close"
+                class="text-nowrap button-pad float-end"
+                (click)="saveForm(true)"
+              ></sympl-primary-button>
+              <sympl-secondary-button
+                type="button"
+                text="Save"
+                class="text-nowrap button-pad float-end"
+                (click)="saveForm(false)"
+              ></sympl-secondary-button>
+              <sympl-tertiary-button
+                type="button"
+                text="Cancel"
+                class="text-nowrap button-pad float-end"
+                (click)="cancelForm()"
+              ></sympl-tertiary-button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>

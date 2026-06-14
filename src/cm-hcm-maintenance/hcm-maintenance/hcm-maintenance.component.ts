@@ -9,6 +9,8 @@ import { OpenitemsService } from 'src/cm-services/public-api';
 import { PillEntity } from 'src/cm-model/core';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { CommonModule } from '@angular/common';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+import { CriticalEventScanComponent } from '../critical-event-scan/critical-event-scan.component';
 
 export interface HcmMaintenanceStorageEntity extends PillEntity {
   Title: string;
@@ -20,7 +22,7 @@ export interface HcmMaintenanceStorageEntity extends PillEntity {
   styleUrls: ['./hcm-maintenance.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, AlloyFormsModule, CriticalEventScanComponent],
 })
 export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorageEntity> implements OnInit, OnDestroy {
   title: string = 'HCM Maintenance';
@@ -44,12 +46,36 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
     const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
     const routeParams = moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode, 0);
 
-    this.getOrInitializePill({
+    const foundPill = this.getOrInitializePill({
       Name: this.title,
       Description: this.title,
       Route: routeParams.join(''),
       componentKey: pillKey,
     });
+
+    if (foundPill) {
+      const storedData = this.getStoredData();
+      if (storedData) {
+        this.title = storedData.Title;
+      }
+    }
+
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm();
+      }
+    });
+  }
+
+  cancelForm(): void {
+    this.purgeSelf();
+    this.router.navigate([this.getReturnRoute()]);
+  }
+
+  saveForm(closeForm: boolean = false): void {
+    if (closeForm) {
+      this.cancelForm();
+    }
   }
 
   protected getDataToStore(): HcmMaintenanceStorageEntity {
