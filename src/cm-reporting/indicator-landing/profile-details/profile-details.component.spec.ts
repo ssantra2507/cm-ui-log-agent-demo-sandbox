@@ -132,6 +132,7 @@ describe('ProfileDetailsComponent', () => {
 
     modalServiceMock = {
       show: jasmine.createSpy('show'),
+      onHidden: new Subject(),
     };
 
     spinnerMock = {

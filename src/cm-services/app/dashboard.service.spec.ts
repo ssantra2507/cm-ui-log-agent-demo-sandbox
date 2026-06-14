@@ -6,7 +6,7 @@ import { DashboardService, MidasGridsterItem } from './dashboard.service';
 import { AuthenticationService, OpenitemsService } from 'src/cm-services/public-api';
 import { LockingService } from 'src/cm-services/public-api';
 import { DashboardService as ApiDashboardService } from 'projects/cm-midas-api/api/dashboard.service';
-import { Dashboard, LockFunction, UserDashboardReferenceItem } from 'projects/cm-midas-api';
+import { Dashboard, LockFunction, UserDashboardReferenceItem, CoreService as ApiCoreService } from 'projects/cm-midas-api';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 
 describe('DashboardService', () => {
@@ -33,6 +33,10 @@ describe('DashboardService', () => {
     getIndicatorData: jasmine.createSpy('getIndicatorData').and.returnValue(of([])),
   };
 
+  const mockApiCoreService = {
+    getSiteParameter: jasmine.createSpy('getSiteParameter').and.returnValue(of('N')),
+  };
+
   const mockRouter = {
     navigate: jasmine.createSpy('navigate'),
   };
@@ -47,6 +51,7 @@ describe('DashboardService', () => {
         { provide: OpenitemsService, useValue: mockOpenItemsService },
         { provide: LockingService, useValue: mockLockingService },
         { provide: ApiDashboardService, useValue: mockApiDashboardService },
+        { provide: ApiCoreService, useValue: mockApiCoreService },
         { provide: Router, useValue: mockRouter },
         { provide: ActivatedRoute, useValue: mockActivatedRoute },
       ],
