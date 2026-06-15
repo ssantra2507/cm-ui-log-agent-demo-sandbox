@@ -47,6 +47,7 @@
       }
     </div>
     }
+    @if (canIncludeAllReports()) {
     <div class="col-auto d-flex align-items-end include-all-reports">
       <label class="form-check d-inline-flex align-items-center mb-0">
         <input
@@ -58,6 +59,7 @@
         <span class="form-check-label">Include all reports</span>
       </label>
     </div>
+    }
     <div class="col-auto d-flex align-items-end load-reports-btn">
       <sympl-primary-button
         text="Load reports"
