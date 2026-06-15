@@ -153,13 +153,13 @@ get thenBy2Options(): ISymplDropdownOption[] {
    *  - attach a one-time scroll listener for incremental batch loading
    *  - re-apply any pending expanded-row state (after rows are mounted)
    */
-  onContentReady(e: { element: HTMLElement }): void {
+  onContentReady(domRef: { element: HTMLElement }): void {
     if (this.expandedRowKeys.length === 0) {
       this.expandDefaultRecipientRows();
     }
 
     if (this.scrollListenerAttached) return;
-    const scrollContainer = e.element.querySelector('.dx-scrollable-container') as HTMLElement | null;
+    const scrollContainer = domRef.element.querySelector('.dx-scrollable-container') as HTMLElement | null;
     if (!scrollContainer) return;
 
     this.scrollListenerAttached = true;
