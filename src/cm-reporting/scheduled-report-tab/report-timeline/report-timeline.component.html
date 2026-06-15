@@ -146,6 +146,14 @@
         </div>
 
         <!-- DevExtreme TreeList -->
+        @if (isGroupingLoading) {
+          <app-loader
+            [open]="isGroupingLoading"
+            title="Updating timeline"
+            subtitle="Please wait while grouping is applied."
+          ></app-loader>
+        }
+
         <dx-tree-list
           [dataSource]="dataSource"
           [showBorders]="true"

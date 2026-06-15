@@ -60,21 +60,22 @@ cm-scheduled-reports-sidebar {
 .timeline-view {
   display: flex;
   flex-direction: column;
-  background: var(--Background-light, #fff);
-  // border: 1px solid var(--alloy-alias-color-border-subtle);
-  border-radius: 6px;
-  overflow: hidden;
-  // Definite height (not max-height) so dx-tree-list [height]="100%" resolves and
-  // DevExtreme's internal scroll container gets a bounded viewport for batch loading.
-  height: calc(100vh - 320px);
-  min-height: 200px;
+    position: relative;
+    background: var(--Background-light, #fff);
+    // border: 1px solid var(--alloy-alias-color-border-subtle);
+    border-radius: 6px;
+    overflow: hidden;
+    // Definite height (not max-height) so dx-tree-list [height]="100%" resolves and
+    // DevExtreme's internal scroll container gets a bounded viewport for batch loading.
+    height: calc(100vh - 320px);
+    min-height: 200px;
 
-  dx-tree-list {
-    flex: 1;
-    min-height: 0;
-    // No overflow here — DevExtreme owns scrolling internally.
+    dx-tree-list {
+      flex: 1;
+      min-height: 0;
+      // No overflow here — DevExtreme owns scrolling internally.
+    }
   }
-}
 
 // View Controls Header
 .view-controls-header {
