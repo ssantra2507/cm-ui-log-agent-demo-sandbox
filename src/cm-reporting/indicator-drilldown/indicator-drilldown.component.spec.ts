@@ -733,6 +733,84 @@ describe('IndicatorDrilldownComponent', () => {
       (component as any).openModule(cmFunction, moduleConfig, encounter);
       expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('Failed to check security', '', 'error');
     });
+
+    describe('discharge entry/inquiry security check (DC/DI)', () => {
+      const dcFunction: CMFunction = {
+        FunctionCode: MidasFunctions.DC,
+        DisplayName: 'Discharge Entry',
+      } as CMFunction;
+
+      const dcModuleConfig = {
+        FunctionCode: MidasFunctions.DC,
+        FeatureLevel: 'ENC',
+      };
+
+      const diFunction: CMFunction = {
+        FunctionCode: MidasFunctions.DI,
+        DisplayName: 'Discharge Inquiry',
+      } as CMFunction;
+
+      const diModuleConfig = {
+        FunctionCode: MidasFunctions.DI,
+        FeatureLevel: 'ENC',
+      };
+
+      it('should call userHasSecurityForEncounter with "1" for DC (discharge entry)', () => {
+        coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+        (component as any).openModule(dcFunction, dcModuleConfig, encounter, MidasFunctions.DC);
+        expect(coreServiceMock.userHasSecurityForEncounter).toHaveBeenCalledWith(MidasFunctions.DC, 123, '1');
+      });
+
+      it('should call userHasSecurityForEncounter with "1" for DI (discharge inquiry)', () => {
+        coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+        (component as any).openModule(diFunction, diModuleConfig, encounter, MidasFunctions.DI);
+        expect(coreServiceMock.userHasSecurityForEncounter).toHaveBeenCalledWith(MidasFunctions.DI, 123, '1');
+      });
+
+      it('should navigate when DC security check passes (no Message)', () => {
+        coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+        spyOn<any>(component, 'checkAndNavigate');
+        (component as any).openModule(dcFunction, dcModuleConfig, encounter, MidasFunctions.DC);
+        expect((component as any).checkAndNavigate).toHaveBeenCalledWith(dcFunction, dcModuleConfig, 456, 123, MidasFunctions.DC);
+      });
+
+      it('should navigate when DI security check passes (no Message)', () => {
+        coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({}));
+        spyOn<any>(component, 'checkAndNavigate');
+        (component as any).openModule(diFunction, diModuleConfig, encounter, MidasFunctions.DI);
+        expect((component as any).checkAndNavigate).toHaveBeenCalledWith(diFunction, diModuleConfig, 456, 123, MidasFunctions.DI);
+      });
+
+      it('should show security warning when DC security check returns Message', () => {
+        coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({ Message: 'Discharge access denied' }));
+        spyOn<any>(component, 'showSecurityWarning');
+        (component as any).openModule(dcFunction, dcModuleConfig, encounter, MidasFunctions.DC);
+        expect((component as any).showSecurityWarning).toHaveBeenCalledWith('Discharge access denied');
+      });
+
+      it('should show security warning when DI security check returns Message', () => {
+        coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({ Message: 'Inquiry access denied' }));
+        spyOn<any>(component, 'showSecurityWarning');
+        (component as any).openModule(diFunction, diModuleConfig, encounter, MidasFunctions.DI);
+        expect((component as any).showSecurityWarning).toHaveBeenCalledWith('Inquiry access denied');
+      });
+
+      it('should NOT attempt inquiry fallback for DC when security check fails', () => {
+        coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({ Message: 'Access denied' }));
+        spyOn<any>(component, 'showSecurityWarning');
+        (component as any).openModule(dcFunction, dcModuleConfig, encounter, MidasFunctions.DC);
+        expect(coreServiceMock.userHasSecurityForEncounter).toHaveBeenCalledTimes(1);
+        expect((component as any).showSecurityWarning).toHaveBeenCalledWith('Access denied');
+      });
+
+      it('should NOT attempt inquiry fallback for DI when security check fails', () => {
+        coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({ Message: 'Access denied' }));
+        spyOn<any>(component, 'showSecurityWarning');
+        (component as any).openModule(diFunction, diModuleConfig, encounter, MidasFunctions.DI);
+        expect(coreServiceMock.userHasSecurityForEncounter).toHaveBeenCalledTimes(1);
+        expect((component as any).showSecurityWarning).toHaveBeenCalledWith('Access denied');
+      });
+    });
   });
 
   describe('openConcurrentReviewWithPayerCheck', () => {
