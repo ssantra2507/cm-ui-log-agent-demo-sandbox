@@ -5,6 +5,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { of, throwError } from 'rxjs';
 import { ScheduledReportTabComponent } from './scheduled-report-tab.component';
 import { ScheduledReportService, ScheduledReport } from 'src/cm-services/reporting/scheduled-report.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
 
 const mockReports: ScheduledReport[] = [
@@ -65,15 +66,49 @@ describe('ScheduledReportTabComponent', () => {
   let component: ScheduledReportTabComponent;
   let fixture: ComponentFixture<ScheduledReportTabComponent>;
   let mockScheduledReportService: jasmine.SpyObj<ScheduledReportService>;
+  let mockAuthService: jasmine.SpyObj<AuthenticationService>;
+
+  // Helper to create fixture with specific RSMGR access
+  async function createComponent(hasRsmgrInAuth: boolean): Promise<void> {
+    mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake(
+      (funcCode, checkAuth) => {
+        if (funcCode === 'RSMGR' && checkAuth) return hasRsmgrInAuth;
+        return false;
+      }
+    );
+    await TestBed.configureTestingModule({
+      imports: [ScheduledReportTabComponent, ReactiveFormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: ScheduledReportService, useValue: mockScheduledReportService },
+        { provide: AuthenticationService, useValue: mockAuthService },
+      ],
+    })
+    .overrideComponent(ScheduledReportTabComponent, {
+      remove: { imports: [ReportTimelineComponent] },
+    })
+    .compileComponents();
+
+    fixture = TestBed.createComponent(ScheduledReportTabComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  }
 
   beforeEach(async () => {
     mockScheduledReportService = jasmine.createSpyObj('ScheduledReportService', ['getScheduledReports']);
     mockScheduledReportService.getScheduledReports.and.returnValue(of(mockReports));
 
+    mockAuthService = jasmine.createSpyObj('AuthenticationService', ['hasFunctionOrWorklistFunctionSecurity']);
+    // Default: user has RSMGR access (in AuthFunctionsObj)
+    mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+
     await TestBed.configureTestingModule({
       imports: [ScheduledReportTabComponent, ReactiveFormsModule],
       schemas: [NO_ERRORS_SCHEMA],
-      providers: [{ provide: ScheduledReportService, useValue: mockScheduledReportService }],
+      providers: [
+        { provide: ScheduledReportService, useValue: mockScheduledReportService },
+        { provide: AuthenticationService, useValue: mockAuthService },
+      ],
     })
     .overrideComponent(ScheduledReportTabComponent, {
       remove: { imports: [ReportTimelineComponent] },
@@ -111,6 +146,19 @@ describe('ScheduledReportTabComponent', () => {
       const newFixture = TestBed.createComponent(ScheduledReportTabComponent);
       const newComponent = newFixture.componentInstance;
       expect(newComponent.reports()).toEqual([]);
+    });
+
+    it('should set canIncludeAllReports to true when RSMGR is in AuthFunctionsObj', () => {
+      expect(component.canIncludeAllReports()).toBe(true);
+    });
+
+    it('should set canIncludeAllReports to false when RSMGR is not in AuthFunctionsObj', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      const newFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      const newComponent = newFixture.componentInstance;
+      newFixture.detectChanges();
+      expect(newComponent.canIncludeAllReports()).toBe(false);
+      newFixture.destroy();
     });
   });
 
@@ -332,6 +380,63 @@ describe('ScheduledReportTabComponent', () => {
       component.scheduledDateRange.set('Unknown');
       component.onLoadReport();
       expect(component.dateRangeLabel()).toBe('');
+    });
+  });
+
+  describe('canIncludeAllReports access control', () => {
+    it('should check RSMGR via AuthFunctionsObj only (checkAuth=true, checkWorklist=false)', () => {
+      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith(
+        'RSMGR',
+        true,   // checkAuth
+        false,  // checkWorklist
+        false,
+        false
+      );
+    });
+
+    it('should enable includeAllReports form control when user has RSMGR access', () => {
+      expect(component.scheduledForm.get('includeAllReports')?.disabled).toBe(false);
+    });
+
+    it('should disable includeAllReports form control when user does not have RSMGR access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      const newFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      const newComponent = newFixture.componentInstance;
+      newFixture.detectChanges();
+      expect(newComponent.scheduledForm.get('includeAllReports')?.disabled).toBe(true);
+      newFixture.destroy();
+    });
+
+    it('should set includeAllReports to false when user does not have RSMGR access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      const newFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      const newComponent = newFixture.componentInstance;
+      newFixture.detectChanges();
+      expect(newComponent.includeAllReports()).toBe(false);
+      newFixture.destroy();
+    });
+
+    it('should pass UserOID=0 to service when includeAllReports is true (user has RSMGR access)', () => {
+      component.includeAllReports.set(true);
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(mockScheduledReportService.getScheduledReports).toHaveBeenCalledWith(
+        true,
+        jasmine.any(Date),
+        jasmine.any(Date)
+      );
+    });
+
+    it('should not show canIncludeAllReports checkbox when user has RSMGR only in WorklistFunctions', () => {
+      // RSMGR in WorklistFunctions only → checkAuth=true returns false
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake(
+        (_funcCode, checkAuth) => checkAuth ? false : true
+      );
+      const newFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      const newComponent = newFixture.componentInstance;
+      newFixture.detectChanges();
+      expect(newComponent.canIncludeAllReports()).toBe(false);
+      newFixture.destroy();
     });
   });
 
@@ -648,10 +753,22 @@ describe('ScheduledReportTabComponent', () => {
       expect(calendarBtn?.getAttribute('data-active')).toBeNull();
     });
 
-    it('should render checkbox for include all reports', () => {
+    it('should render checkbox for include all reports when user has RSMGR access', () => {
+      // Default beforeEach has RSMGR access → checkbox visible
+      fixture.detectChanges();
       const el: HTMLElement = fixture.nativeElement;
       const checkbox = el.querySelector('.include-all-reports input[type="checkbox"]');
       expect(checkbox).not.toBeNull();
+    });
+
+    it('should not render checkbox for include all reports when user does not have RSMGR access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      const newFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      newFixture.detectChanges();
+      const el: HTMLElement = newFixture.nativeElement;
+      const checkbox = el.querySelector('.include-all-reports input[type="checkbox"]');
+      expect(checkbox).toBeNull();
+      newFixture.destroy();
     });
 
     it('should render icons on view mode buttons', () => {
@@ -877,9 +994,20 @@ describe('ScheduledReportTabComponent', () => {
       expect(el.querySelector('.scheduled-date-range')).not.toBeNull();
     });
 
-    it('should have include-all-reports class on checkbox container', () => {
+    it('should have include-all-reports class on checkbox container when user has RSMGR access', () => {
+      // Default beforeEach has RSMGR access
+      fixture.detectChanges();
       const el: HTMLElement = fixture.nativeElement;
       expect(el.querySelector('.include-all-reports')).not.toBeNull();
+    });
+
+    it('should not have include-all-reports class when user does not have RSMGR access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      const newFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      newFixture.detectChanges();
+      const el: HTMLElement = newFixture.nativeElement;
+      expect(el.querySelector('.include-all-reports')).toBeNull();
+      newFixture.destroy();
     });
 
     it('should have report-count-badge class when reportsLoaded and reportCount > 0', () => {
