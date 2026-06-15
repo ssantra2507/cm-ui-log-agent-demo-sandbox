@@ -387,4 +387,100 @@ describe('SidebarCommentsService', () => {
       expect(result.hostElem).toBeNull();
     });
   });
+
+  // ─── GRAPH SCHEDULE SIDEBAR ───────────────────────────────────────────────
+
+  describe('GRAPH SCHEDULE SIDEBAR', () => {
+    describe('initial state', () => {
+      it('should initialize showGraphScheduleSidebar as BehaviorSubject with false', () => {
+        expect(service.showGraphScheduleSidebar.getValue()).toBeFalse();
+      });
+    });
+
+    describe('getGraphScheduleSidebarStatus', () => {
+      it('should return an observable of showGraphScheduleSidebar', (done) => {
+        service.getGraphScheduleSidebarStatus().subscribe((status) => {
+          expect(status).toBeFalse();
+          done();
+        });
+      });
+    });
+
+    describe('setGraphScheduleSidebarStatus', () => {
+      it('should set showGraphScheduleSidebar to true', (done) => {
+        service.setGraphScheduleSidebarStatus(true);
+        service.getGraphScheduleSidebarStatus().subscribe((status) => {
+          expect(status).toBeTrue();
+          done();
+        });
+      });
+
+      it('should set showGraphScheduleSidebar to false after being true', (done) => {
+        service.setGraphScheduleSidebarStatus(true);
+        service.setGraphScheduleSidebarStatus(false);
+        service.getGraphScheduleSidebarStatus().subscribe((status) => {
+          expect(status).toBeFalse();
+          done();
+        });
+      });
+    });
+  });
+
+  // ─── PROFILE SCHEDULE SIDEBAR ─────────────────────────────────────────────
+
+  describe('PROFILE SCHEDULE SIDEBAR', () => {
+    describe('initial state', () => {
+      it('should initialize showProfileScheduleSidebar as BehaviorSubject with false', () => {
+        expect(service.showProfileScheduleSidebar.getValue()).toBeFalse();
+      });
+    });
+
+    describe('getProfileScheduleSidebarStatus', () => {
+      it('should return an observable of showProfileScheduleSidebar', (done) => {
+        service.getProfileScheduleSidebarStatus().subscribe((status) => {
+          expect(status).toBeFalse();
+          done();
+        });
+      });
+    });
+
+    describe('setProfileScheduleSidebarStatus', () => {
+      it('should set showProfileScheduleSidebar to true', (done) => {
+        service.setProfileScheduleSidebarStatus(true);
+        service.getProfileScheduleSidebarStatus().subscribe((status) => {
+          expect(status).toBeTrue();
+          done();
+        });
+      });
+
+      it('should set showProfileScheduleSidebar to false after being true', (done) => {
+        service.setProfileScheduleSidebarStatus(true);
+        service.setProfileScheduleSidebarStatus(false);
+        service.getProfileScheduleSidebarStatus().subscribe((status) => {
+          expect(status).toBeFalse();
+          done();
+        });
+      });
+    });
+
+    describe('independence from graph sidebar', () => {
+      it('should not affect graph sidebar when profile sidebar is toggled', (done) => {
+        service.setGraphScheduleSidebarStatus(true);
+        service.setProfileScheduleSidebarStatus(false);
+        service.getGraphScheduleSidebarStatus().subscribe((status) => {
+          expect(status).toBeTrue();
+          done();
+        });
+      });
+
+      it('should not affect profile sidebar when graph sidebar is toggled', (done) => {
+        service.setProfileScheduleSidebarStatus(true);
+        service.setGraphScheduleSidebarStatus(false);
+        service.getProfileScheduleSidebarStatus().subscribe((status) => {
+          expect(status).toBeTrue();
+          done();
+        });
+      });
+    });
+  });
 });

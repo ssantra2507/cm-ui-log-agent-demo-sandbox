@@ -8,6 +8,7 @@ import {
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -42,6 +43,7 @@ import {
   ReportSelectionCriteriaComponent,
   SelectionCriteriaSnapshot,
 } from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
+import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 
 const MONTH_NAMES = [
   'January',
@@ -105,6 +107,7 @@ export class ScheduleReportComponent {
   private customValidators = new CMValidators();
 
   public scheduleType = input<'graph' | 'profile' | 'user-report'>('graph');
+  public restoredState = input<ScheduleReportState | null>(null);
   public startMonth = input<string>('');
   public endMonth = input<string>('');
   public graphPayload = input<SmarTrackCompileGINDInput | null>(null);
@@ -172,6 +175,12 @@ export class ScheduleReportComponent {
   private entryRedirectDone = false;
 
   constructor() {
+    effect(() => {
+      const state = this.restoredState();
+      if (state) {
+        untracked(() => { this.restoreState(state); });
+      }
+    });
     effect(() => {
       if (this.isUserReport()) {
         const name = this.initialReportName();
@@ -334,6 +343,29 @@ export class ScheduleReportComponent {
     this.enteredDateRange.set(null);
     this.currentView.set('general');
     this.entryRedirectDone = false;
+  }
+
+  public getStateForStorage(): ScheduleReportState {
+    return {
+      reportName: this.reportNameCtrl.value,
+      startDate: this.startDateCtrl.value,
+      startTime: this.startTimeCtrl.value,
+      dateSettings: this.dateSettings(),
+      recipients: this.recipients(),
+      setupRecurrence: this.setupRecurrence(),
+      currentView: this.currentView(),
+    };
+  }
+
+  public restoreState(state: ScheduleReportState): void {
+    if (!state) return;
+    if (state.reportName) this.reportNameCtrl.setValue(state.reportName);
+    if (state.startDate) this.startDateCtrl.setValue(state.startDate, { emitEvent: false });
+    if (state.startTime) this.startTimeCtrl.setValue(state.startTime, { emitEvent: false });
+    this.dateSettings.set(state.dateSettings ?? 'keep');
+    this.recipients.set(state.recipients ?? []);
+    this.setupRecurrence.set(state.setupRecurrence ?? false);
+    this.currentView.set(state.currentView ?? 'general');
   }
 
   public onScheduleSettings(): void {
