@@ -309,10 +309,15 @@ export class ScheduledReportTabComponent implements OnInit {
   restoreState(state: ScheduledReportsState | null): void {
     if (!state) return;
 
+    // Re-check access on restore to prevent security bypass
+    // Only restore includeAllReports=true if user has RSMGR access
+    const canIncludeAll = this.canIncludeAllReports();
+    const includeAllReportsValue = canIncludeAll ? state.includeAllReports : false;
+
     this.scheduledForm.patchValue(
       {
         dateRange: state.formValues.dateRange,
-        includeAllReports: state.formValues.includeAllReports,
+        includeAllReports: includeAllReportsValue,
         fromDate: state.formValues.fromDate,
         toDate: state.formValues.toDate,
       },
@@ -320,7 +325,7 @@ export class ScheduledReportTabComponent implements OnInit {
     );
 
     this.scheduledDateRange.set(state.scheduledDateRange);
-    this.includeAllReports.set(state.includeAllReports);
+    this.includeAllReports.set(includeAllReportsValue);
     this.customRange.set(
       state.customRange
         ? { start: new Date(state.customRange.start), end: new Date(state.customRange.end) }
