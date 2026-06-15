@@ -141,7 +141,6 @@ export class ScheduledReportTabComponent implements OnInit {
   }
 
   onScheduledDateRangeChange(value: string): void {
-    this.reportTimeline?.closeSidebar();
     this.scheduledDateRange.set(value);
     this.scheduledForm.patchValue({ dateRange: value });
 

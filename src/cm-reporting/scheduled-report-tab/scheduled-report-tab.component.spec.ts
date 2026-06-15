@@ -313,12 +313,6 @@ describe('ScheduledReportTabComponent', () => {
       expect(component.scheduledForm.get('toDate')?.touched).toBe(false);
     });
 
-    it('should call closeSidebar on reportTimeline if available', () => {
-      const mockTimeline = jasmine.createSpyObj('ReportTimelineComponent', ['closeSidebar', 'getTotalReportCount']);
-      component.reportTimeline = mockTimeline;
-      component.onScheduledDateRangeChange('Last 7 days');
-      expect(mockTimeline.closeSidebar).toHaveBeenCalled();
-    });
 
     it('should NOT update loadedDateRange when dropdown changes', () => {
       component.loadedDateRange.set(null);
