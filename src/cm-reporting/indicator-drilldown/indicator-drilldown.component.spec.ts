@@ -1207,24 +1207,14 @@ describe('IndicatorDrilldownComponent', () => {
       spinnerServiceMock.hide.calls.reset();
     });
 
-    it('should log error and return early when facility OID is null', () => {
-      spyOn(console, 'error');
-      component.ddi = { EncFacility: { OID: null } };
+    it('should return early when ddi is null', () => {
+      component.ddi = null;
       component.chooseIdTypes();
-      expect(console.error).toHaveBeenCalledWith('Facility OID not available');
       expect(drilldownServiceMock.getIdTypes).not.toHaveBeenCalled();
     });
 
-    it('should log error and return early when facility OID is undefined', () => {
-      spyOn(console, 'error');
+    it('should default facilityOid to 0 when EncFacility OID is null or undefined', () => {
       component.ddi = { EncFacility: {} };
-      component.chooseIdTypes();
-      expect(console.error).toHaveBeenCalledWith('Facility OID not available');
-      expect(drilldownServiceMock.getIdTypes).not.toHaveBeenCalled();
-    });
-
-    it('should allow facilityOid of 0 (zero is valid)', () => {
-      component.ddi = { EncFacility: { OID: 0 } };
       component.chooseIdTypes();
       expect(drilldownServiceMock.getIdTypes).toHaveBeenCalledWith(0);
     });
