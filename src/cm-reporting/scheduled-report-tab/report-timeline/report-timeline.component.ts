@@ -327,8 +327,6 @@ get thenBy2Options(): ISymplDropdownOption[] {
     }, 0);
   }
 
-  private pendingExpandedRowIds: number[] = [];
-
   /**
    * Expands all group rows (all hierarchy levels) by default on datasource generation.
    */
