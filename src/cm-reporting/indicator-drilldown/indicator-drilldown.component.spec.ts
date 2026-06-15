@@ -144,8 +144,9 @@ describe('IndicatorDrilldownComponent', () => {
       },
     };
 
-    mockCoreService = jasmine.createSpyObj('CoreService', ['userHasSecurityForEncounter', 'getEpisodes']);
+    mockCoreService = jasmine.createSpyObj('CoreService', ['userHasSecurityForEncounter', 'userHasSecurityForPatient', 'getEpisodes']);
     mockCoreService.userHasSecurityForEncounter.and.returnValue(of({ Message: '' }));
+    mockCoreService.userHasSecurityForPatient.and.returnValue(of(''));
     mockCoreService.getEpisodes.and.returnValue(of({ Episodes: [], EncounterOID: 100 } as any));
 
     mockLockingService = jasmine.createSpyObj('LockingService', ['lock', 'unlock']);
