@@ -1118,10 +1118,10 @@ export class AuthenticationService {
     const dirtyItemsCount = this.openItemsService.getDirtyItemsCount();
     if (dirtyItemsCount === 1 && thisItem?.name !== 'Worklist') {
       this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
-     if (dirtyItemsCount > 0) {
+    }
+    if (dirtyItemsCount > 0) {
        this.idleReset();
      }
-    }
     if (dirtyItemsCount > 1) {
       return;
     } else if (dirtyItemsCount === 1) {
