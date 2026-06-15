@@ -122,7 +122,7 @@ export class ScheduledReportTabComponent implements OnInit {
     const hasAccess = this.authService.hasFunctionOrWorklistFunctionSecurity(
       MidasFunctions.RSMGR,
       true,   // checkAuth - check AuthFunctionsObj
-      false,  // checkWorklist 
+      false,  // checkWorklist
       false,  // checkEditFromView
       false   // moduleFunction
     );
