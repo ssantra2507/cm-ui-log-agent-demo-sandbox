@@ -7,7 +7,7 @@
     </div>
     <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border">
       <!-- Tabs -->
-      <div class="px-3">
+      <div class="pt-3 pb-3 px-3">
         <div class="tabs-with-help">
           <sympl-tabs has-separator="false" has-extended-separator="false" class="hydrated">
             <sympl-tab name="Comments Template Definition" icon="si-file-text" [selected]="true">
@@ -33,20 +33,14 @@
       </div>
     </div>
   </div>
-  <!-- Footer -->
+  <!-- bottom bar -->
   <div class="container-fluid lower-button-bar bottom-buttons global-actions">
     <div class="row">
       <div class="col">
         <div class="row">
-          <div class="col-md-12 lower-btn-row form-lower-button-row px-0">
-            <div class="button-section float-end lower-btn-section padding-right mr-6">
-              <sympl-primary-button
-                type="button"
-                text="Save & close"
-                class="text-nowrap button-pad float-end"
-                (click)="saveForm(true)"
-              ></sympl-primary-button>
-              <sympl-secondary-button
+          <div class="col-md-12 lower-btn-row form-lower-button-row padding-fix">
+            <div class="button-section float-end lower-btn-section padding-right">
+<sympl-secondary-button
                 type="button"
                 text="Save"
                 class="text-nowrap button-pad float-end"
