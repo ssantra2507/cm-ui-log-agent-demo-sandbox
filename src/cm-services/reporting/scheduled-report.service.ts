@@ -27,6 +27,7 @@ export interface ScheduledReport {
   lockID: number;
   reportGroupComplete: boolean;
   isSchedReportInFuture: boolean;
+  resultDataFile: string;
 }
 
 /** One recipient picked in the schedule sidebar (mirrors RecipientMultiselectComponent.Recipient). */
@@ -72,6 +73,10 @@ export class ScheduledReportService {
     return this.scheduleReportingService.schedReportsPost(payload).pipe(
       map((response) => this.mapResponse(response as SchedReports))
     );
+  }
+
+  openSchedReport(schedReportOID: string): Observable<Blob> {
+    return this.scheduleReportingService.schedReportOpen(schedReportOID) as Observable<Blob>;
   }
 
   /**
@@ -190,6 +195,7 @@ export class ScheduledReportService {
       lockID: r.LockID ?? 0,
       reportGroupComplete: r.ReportGroupComplete ?? false,
       isSchedReportInFuture: r.IsSchedReportInFuture ?? false,
+      resultDataFile: r.ResultDataFile || '',
     }));
   }
 
