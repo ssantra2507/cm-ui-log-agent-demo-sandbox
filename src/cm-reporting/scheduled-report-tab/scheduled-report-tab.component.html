@@ -13,7 +13,7 @@
     </div>
     @if (isCustomRange()) {
     <div class="col-lg-2 col-md-3 custom-date-field">
-      <label class="form-label">From</label>
+      <label class="form-label requiredAfter">From</label>
       <cm-date
         formControlName="fromDate"
         (changed)="validationOfDate()"
@@ -30,7 +30,7 @@
       }
     </div>
     <div class="col-lg-2 col-md-3 custom-date-field">
-      <label class="form-label">To</label>
+      <label class="form-label requiredAfter">To</label>
       <cm-date
         formControlName="toDate"
         (changed)="validationOfDate()"
@@ -69,17 +69,12 @@
     </div>
   </div>
 </form>
-@if (reportsLoaded() || reports().length > 0) {
-<div class="view-controls-header py-2">
+@if (reportsLoaded() && reportCount() > 0) {
+<div class="view-controls-header mt-3">
   <div class="report-count-badge">
     <span class="daterangedisplay">
-      @if (reportCount() === 0) {
-      <span>No scheduled reports for {{ dateRangeLabel() }}</span>
-      } @else {
       <span> Scheduled reports {{ dateRangeLabel() }} </span>
-      } @if (reportCount()) {
       <span class="count">{{ reportCount() }} reports</span>
-      }
     </span>
 
     <div class="view-type-tabs" role="tablist" aria-label="View type tabs">
@@ -109,6 +104,16 @@
       </sympl-secondary-button>
     </div>
   </div>
+</div>
+}
+@if (reportsLoaded() && reportCount() === 0) {
+ <div class="view-controls-header mt-3">
+  <div class="report-count-badge">
+<div class="scheduled-empty-data">
+  <sympl-icon name="si-calendar-clock" size="lg"></sympl-icon>
+  <p>No scheduled reports for {{ dateRangeLabel() }}</p>
+</div>
+</div>
 </div>
 } @if (viewMode === '') {
 <div class="scheduled-empty-state">

@@ -153,12 +153,15 @@ export class ScheduledReportTabComponent implements OnInit {
         this.customValidators.dateSyntaxValidator(),
         this.customValidators.notBeforeOtherDateValidator('fromDate', 'from date'),
       ]);
+      this.scheduledForm.get('fromDate')?.markAsUntouched();
+      this.scheduledForm.get('toDate')?.markAsUntouched();
     } else {
       this.scheduledForm.get('fromDate')?.clearValidators();
       this.scheduledForm.get('toDate')?.clearValidators();
       this.scheduledForm.patchValue({ fromDate: '', toDate: '' });
       this.customRange.set(null);
-      this.reportsLoaded.set(false);
+      this.scheduledForm.get('fromDate')?.markAsUntouched();
+      this.scheduledForm.get('toDate')?.markAsUntouched();
     }
     this.scheduledForm.get('fromDate')?.updateValueAndValidity();
     this.scheduledForm.get('toDate')?.updateValueAndValidity();
@@ -167,15 +170,6 @@ export class ScheduledReportTabComponent implements OnInit {
   validationOfDate(): void {
     this.scheduledForm.get('fromDate')?.updateValueAndValidity();
     this.scheduledForm.get('toDate')?.updateValueAndValidity();
-    if (this.reportsLoaded() && this.isCustomRange()) {
-      const fromCtrl = this.scheduledForm.get('fromDate');
-      const toCtrl = this.scheduledForm.get('toDate');
-      if (!fromCtrl?.value || !toCtrl?.value || fromCtrl?.invalid || toCtrl?.invalid) {
-        this.reportsLoaded.set(false);
-        this.reports.set([]);
-        this.reportCount.set(0);
-      }
-    }
   }
 
   validationError(field: AbstractControl): string | boolean {
@@ -386,6 +380,7 @@ export class ScheduledReportTabComponent implements OnInit {
             oid: r.oid,
             recipientId: recipientIdMap.get(recipientKey) || 0,
             recipientName: r.recipientName,
+            recipientOID: r.recipientOID,
             reportName: r.reportName,
             userReportName: r.userReportName,
             date: r.scheduledStart,
@@ -398,6 +393,7 @@ export class ScheduledReportTabComponent implements OnInit {
             lockID: r.lockID,
             reportGroupComplete: r.reportGroupComplete,
             isSchedReportInFuture: r.isSchedReportInFuture,
+            resultDataFile: r.resultDataFile,
           };
         }));
       },
