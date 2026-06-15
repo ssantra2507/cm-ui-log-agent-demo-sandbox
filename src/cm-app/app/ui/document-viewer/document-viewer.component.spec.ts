@@ -25,6 +25,8 @@ import { DocumentListPopupComponent } from '../document-list-popup/document-list
 import { UserpromptsComponent } from '../../userprompts/userprompts.component';
 import { DocumentViewerComponent } from './document-viewer.component';
 import * as fileSaver from 'file-saver';
+import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { SafePipe } from 'src/cm-core/pipes/safe.pipe';
 
 describe('DocumentViewerComponent', () => {
   let component: DocumentViewerComponent;
@@ -118,6 +120,7 @@ describe('DocumentViewerComponent', () => {
   };
 
   let modalServiceMock: any;
+  let scheduleReportingServiceMock: any;
 
   function createDefaultModalRef() {
     return {
@@ -138,6 +141,15 @@ describe('DocumentViewerComponent', () => {
       show: jasmine.createSpy('show').and.returnValue(modalRef),
       onHide: new Subject<void>(),
       onHidden: of(undefined),
+    };
+
+    scheduleReportingServiceMock = {
+      schedReportPreview: jasmine.createSpy('schedReportPreview').and.returnValue(of({
+        ReporTrackDocumentItems: [],
+      })),
+      schedReportPreviewAsyncDocuments: jasmine.createSpy('schedReportPreviewAsyncDocuments').and.returnValue(of({
+        DocumentFiles: [{ FilePath: 'sched_file1.docx' }, { FilePath: 'sched_file2.docx' }],
+      })),
     };
 
     // Reset all spies
@@ -172,10 +184,17 @@ describe('DocumentViewerComponent', () => {
     envServiceMock.ApiToken = null;
     modalRefMock.hide.calls.reset();
 
+    scheduleReportingServiceMock.schedReportPreview.calls.reset();
+    scheduleReportingServiceMock.schedReportPreview.and.returnValue(of({ ReporTrackDocumentItems: [] }));
+    scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.calls.reset();
+    scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.and.returnValue(of({
+      DocumentFiles: [{ FilePath: 'sched_file1.docx' }, { FilePath: 'sched_file2.docx' }],
+    }));
+
     spyOn(fileSaver, 'saveAs');
 
     await TestBed.configureTestingModule({
-      imports: [DocumentViewerComponent],
+      imports: [DocumentViewerComponent, SafePipe],
       providers: [
         { provide: ChangeDetectorRef, useValue: cdMock },
         { provide: DomSanitizer, useValue: sanitizerMock },
@@ -189,11 +208,12 @@ describe('DocumentViewerComponent', () => {
         { provide: BsModalRef, useValue: modalRefMock },
         { provide: AuthenticationService, useValue: authServiceMock },
         { provide: SignalRNotificationService, useValue: signalRServiceMock },
+        { provide: ScheduleReportingService, useValue: scheduleReportingServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     })
       .overrideComponent(DocumentViewerComponent, {
-        set: { imports: [], schemas: [NO_ERRORS_SCHEMA] },
+        set: { imports: [SafePipe], schemas: [NO_ERRORS_SCHEMA] },
       })
       .compileComponents();
 
@@ -3033,6 +3053,577 @@ describe('DocumentViewerComponent', () => {
       expect(reportServiceMock.apiReporTrackCompilePost).toHaveBeenCalled();
       const callArgs = reportServiceMock.apiReporTrackCompilePost.calls.mostRecent().args[0];
       expect(callArgs.IsGroupItem).toBeUndefined();
+    }));
+  });
+
+  // ── SCHEDULED REPORT PATH ────────────────────────────────────────────────
+
+  describe('ngOnInit - scheduled report path', () => {
+    function makeScheduledParamMap(overrides: Record<string, string | null> = {}) {
+      return {
+        get: (key: string) => {
+          const map: Record<string, string | null> = {
+            type: 'scheduled',
+            schedOid: 'sched-oid-123',
+            name: 'ScheduledReport',
+            functionCode: null,
+            outputOption: null,
+            isSingle: null,
+            userId: null,
+            sessionID: null,
+            downloadId: null,
+            ...overrides,
+          };
+          return map[key] ?? null;
+        },
+      };
+    }
+
+    it('should call schedReportPreview with the schedOid from params', () => {
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+      expect(scheduleReportingServiceMock.schedReportPreview).toHaveBeenCalledWith('sched-oid-123');
+    });
+
+    it('should set isDocTypeWordDocument to true for scheduled reports', () => {
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+      expect(component.isDocTypeWordDocument).toBeTrue();
+    });
+
+    it('should NOT call getDocument for scheduled reports', () => {
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+      expect(docViewerServiceMock.getDocument).not.toHaveBeenCalled();
+    });
+
+    it('should NOT start SignalR for scheduled reports', () => {
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+      expect(signalRServiceMock.startConnection).not.toHaveBeenCalled();
+    });
+
+    it('should call schedReportPreviewAsyncDocuments after preview', () => {
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+      expect(scheduleReportingServiceMock.schedReportPreviewAsyncDocuments).toHaveBeenCalled();
+    });
+
+    it('should pass SchedReportResults to schedReportPreviewAsyncDocuments', () => {
+      const previewResult = { ReporTrackDocumentItems: [] };
+      scheduleReportingServiceMock.schedReportPreview.and.returnValue(of(previewResult));
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+      const callArgs = scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.calls.mostRecent().args[0];
+      expect(callArgs.SchedReportResults).toEqual(previewResult);
+    });
+
+    it('should display files when DocumentFiles are returned', () => {
+      scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.and.returnValue(of({
+        DocumentFiles: [{ FilePath: 'sched1.docx' }, { FilePath: 'sched2.docx' }],
+      }));
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+
+      expect(component.files).toEqual(['sched1.docx', 'sched2.docx']);
+      expect(component.filePath).toBe('sched1.docx');
+      expect(component.numOfDocuments).toBe(2);
+      expect(component.loading).toBeFalse();
+      expect(spinnerMock.hide).toHaveBeenCalled();
+    });
+
+    it('should set frameSource via sanitizer when files are returned', () => {
+      scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.and.returnValue(of({
+        DocumentFiles: [{ FilePath: 'sched1.docx' }],
+      }));
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+
+      expect(sanitizerMock.bypassSecurityTrustResourceUrl)
+        .toHaveBeenCalledWith('http://doc-viewer?encodedFilePath=sched1.docx');
+    });
+
+    it('should filter out null FilePaths from DocumentFiles', () => {
+      scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.and.returnValue(of({
+        DocumentFiles: [{ FilePath: 'file1.docx' }, { FilePath: null }, { FilePath: 'file3.docx' }],
+      }));
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+
+      expect(component.files).toEqual(['file1.docx', 'file3.docx']);
+      expect(component.numOfDocuments).toBe(2);
+    });
+
+    it('should call showScheduledError when DocumentFiles is empty', () => {
+      spyOn(component as any, 'showScheduledError');
+      scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.and.returnValue(of({ DocumentFiles: [] }));
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+
+      expect((component as any).showScheduledError)
+        .toHaveBeenCalledWith('No documents available for this scheduled report');
+    });
+
+    it('should call showScheduledError when DocumentFiles is null', () => {
+      spyOn(component as any, 'showScheduledError');
+      scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.and.returnValue(of({ DocumentFiles: null }));
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+
+      expect((component as any).showScheduledError)
+        .toHaveBeenCalledWith('No documents available for this scheduled report');
+    });
+
+    it('should call showScheduledError on API error', () => {
+      spyOn(component as any, 'showScheduledError');
+      spyOn(console, 'error');
+      scheduleReportingServiceMock.schedReportPreview.and.returnValue(throwError(() => new Error('fail')));
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+
+      expect((component as any).showScheduledError)
+        .toHaveBeenCalledWith('Failed to preview scheduled report');
+      expect(console.error).toHaveBeenCalled();
+    });
+
+    it('should set loading=false and error=true on API error', () => {
+      scheduleReportingServiceMock.schedReportPreview.and.returnValue(throwError(() => new Error('fail')));
+      spyOn(component, 'openMessage');
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+
+      expect(component.loading).toBeFalse();
+      expect(component.error).toBeTrue();
+      expect(spinnerMock.hide).toHaveBeenCalled();
+    });
+
+    it('should NOT enter scheduled path when schedOid is null', () => {
+      component['route'] = { queryParamMap: of(makeScheduledParamMap({ schedOid: null })) } as any;
+      component.ngOnInit();
+      expect(docViewerServiceMock.getDocument).toHaveBeenCalled();
+      expect(scheduleReportingServiceMock.schedReportPreview).not.toHaveBeenCalled();
+    });
+
+    it('should NOT enter scheduled path when type is not "scheduled"', () => {
+      component['route'] = { queryParamMap: of(makeScheduledParamMap({ type: 'other', schedOid: 'oid123' })) } as any;
+      component.ngOnInit();
+      expect(scheduleReportingServiceMock.schedReportPreview).not.toHaveBeenCalled();
+      expect(docViewerServiceMock.getDocument).toHaveBeenCalled();
+    });
+
+    it('should keep spinner/loading while API is pending (EMPTY)', () => {
+      scheduleReportingServiceMock.schedReportPreview.and.returnValue(EMPTY);
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+
+      expect(spinnerMock.show).toHaveBeenCalled();
+      expect(component.loading).toBeTrue();
+    });
+
+    it('should call openPrompt$ when Prompt ReportItems exist', () => {
+      scheduleReportingServiceMock.schedReportPreview.and.returnValue(of({
+        ReporTrackDocumentItems: [{
+          ReporTrackDocument: {
+            Report: {
+              ReportItems: [
+                { DisplayName: 'Prompt 1 Enter Name' },
+                { DisplayName: 'Prompt 2 Enter Date' },
+              ],
+            },
+          },
+        }],
+      }));
+      spyOn(component, 'openPrompt$').and.returnValue(of({ 'Enter Name': 'John' }));
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+
+      expect(component.openPrompt$).toHaveBeenCalledWith(['Enter Name', 'Enter Date']);
+    });
+
+    it('should pass userPrompts to schedReportPreviewAsyncDocuments', () => {
+      const previewResult = {
+        ReporTrackDocumentItems: [{
+          ReporTrackDocument: {
+            Report: { ReportItems: [{ DisplayName: 'Prompt 1 Enter Name' }] },
+          },
+        }],
+      };
+      scheduleReportingServiceMock.schedReportPreview.and.returnValue(of(previewResult));
+      spyOn(component, 'openPrompt$').and.returnValue(of({ 'Enter Name': 'John' }));
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+
+      const callArgs = scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.calls.mostRecent().args[0];
+      expect(callArgs.userPrompts).toEqual({ 'Enter Name': 'John' });
+    });
+
+    it('should pass empty userPrompts when openPrompt$ returns null', () => {
+      scheduleReportingServiceMock.schedReportPreview.and.returnValue(of({
+        ReporTrackDocumentItems: [{
+          ReporTrackDocument: {
+            Report: { ReportItems: [{ DisplayName: 'Prompt 1 Enter Name' }] },
+          },
+        }],
+      }));
+      spyOn(component, 'openPrompt$').and.returnValue(of(null));
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+
+      const callArgs = scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.calls.mostRecent().args[0];
+      expect(callArgs.userPrompts).toEqual({});
+    });
+
+    it('should NOT call openPrompt$ when no Prompt items exist', () => {
+      scheduleReportingServiceMock.schedReportPreview.and.returnValue(of({
+        ReporTrackDocumentItems: [{
+          ReporTrackDocument: {
+            Report: { ReportItems: [{ DisplayName: 'Regular Item' }] },
+          },
+        }],
+      }));
+      spyOn(component, 'openPrompt$').and.callThrough();
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+
+      expect(component.openPrompt$).not.toHaveBeenCalled();
+    });
+
+    it('should NOT call openPrompt$ when ReporTrackDocumentItems is empty', () => {
+      scheduleReportingServiceMock.schedReportPreview.and.returnValue(of({ ReporTrackDocumentItems: [] }));
+      spyOn(component, 'openPrompt$').and.callThrough();
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+
+      expect(component.openPrompt$).not.toHaveBeenCalled();
+    });
+
+    it('should push null to promptItems when Prompt has no regex match', () => {
+      scheduleReportingServiceMock.schedReportPreview.and.returnValue(of({
+        ReporTrackDocumentItems: [{
+          ReporTrackDocument: {
+            Report: { ReportItems: [{ DisplayName: 'Prompt' }] },
+          },
+        }],
+      }));
+      spyOn(component, 'openPrompt$').and.returnValue(of({}));
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+
+      expect(component.openPrompt$).toHaveBeenCalledWith([null]);
+    });
+
+    it('should set promptItem to null when label trims to empty string', () => {
+      scheduleReportingServiceMock.schedReportPreview.and.returnValue(of({
+        ReporTrackDocumentItems: [{
+          ReporTrackDocument: {
+            Report: { ReportItems: [{ DisplayName: 'Prompt 1 ' }] },
+          },
+        }],
+      }));
+      spyOn(component, 'openPrompt$').and.returnValue(of({}));
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+
+      expect(component.openPrompt$).toHaveBeenCalledWith([null]);
+    });
+
+    it('should skip ReportItem with null DisplayName', () => {
+      scheduleReportingServiceMock.schedReportPreview.and.returnValue(of({
+        ReporTrackDocumentItems: [{
+          ReporTrackDocument: {
+            Report: {
+              ReportItems: [{ DisplayName: null }, { DisplayName: 'Prompt 1 Name' }],
+            },
+          },
+        }],
+      }));
+      spyOn(component, 'openPrompt$').and.returnValue(of({ Name: 'Alice' }));
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+
+      expect(() => component.ngOnInit()).not.toThrow();
+      expect(component.openPrompt$).toHaveBeenCalledWith(['Name']);
+    });
+  });
+
+  // ── displayScheduledFiles (private) ──────────────────────────────────────
+
+  describe('displayScheduledFiles (private)', () => {
+    it('should set files, filePath, numOfDocuments and frameSource', () => {
+      (component as any).displayScheduledFiles([{ FilePath: 'a.docx' }, { FilePath: 'b.docx' }]);
+
+      expect(component.files).toEqual(['a.docx', 'b.docx']);
+      expect(component.filePath).toBe('a.docx');
+      expect(component.numOfDocuments).toBe(2);
+      expect(sanitizerMock.bypassSecurityTrustResourceUrl)
+        .toHaveBeenCalledWith('http://doc-viewer?encodedFilePath=a.docx');
+    });
+
+    it('should set loading=false and hide spinner', () => {
+      (component as any).displayScheduledFiles([{ FilePath: 'a.docx' }]);
+      expect(component.loading).toBeFalse();
+      expect(spinnerMock.hide).toHaveBeenCalled();
+    });
+
+    it('should call cd.detectChanges', () => {
+      (component as any).displayScheduledFiles([{ FilePath: 'a.docx' }]);
+      expect(cdMock.detectChanges).toHaveBeenCalled();
+    });
+
+    it('should filter out null FilePaths', () => {
+      (component as any).displayScheduledFiles([{ FilePath: null }, { FilePath: 'b.docx' }]);
+      expect(component.files).toEqual(['b.docx']);
+      expect(component.filePath).toBe('b.docx');
+    });
+  });
+
+  // ── showScheduledError (private) ─────────────────────────────────────────
+
+  describe('showScheduledError (private)', () => {
+    it('should set loading=false, error=true and hide spinner', () => {
+      spyOn(component, 'openMessage');
+      (component as any).showScheduledError('Test error');
+
+      expect(component.loading).toBeFalse();
+      expect(component.error).toBeTrue();
+      expect(spinnerMock.hide).toHaveBeenCalled();
+    });
+
+    it('should call openMessage with the error text', () => {
+      spyOn(component, 'openMessage');
+      (component as any).showScheduledError('Something went wrong');
+
+      expect(component.openMessage).toHaveBeenCalledWith(
+        '',
+        'Something went wrong',
+        MessageIcon.error,
+        jasmine.any(Array),
+        true
+      );
+    });
+  });
+
+  // ── cleanupDocumentCompileData (private) ─────────────────────────────────
+
+  describe('cleanupDocumentCompileData (private)', () => {
+    it('should remove localStorage entry when documentName matches', () => {
+      component['compileDataStorageKey'] = 'test-key';
+      component.documentName = 'MyDoc';
+      spyOn(localStorage, 'getItem').and.returnValue(JSON.stringify({ documentName: 'MyDoc' }));
+      spyOn(localStorage, 'removeItem');
+
+      component['cleanupDocumentCompileData']();
+
+      expect(localStorage.removeItem).toHaveBeenCalledWith('test-key');
+    });
+
+    it('should NOT remove entry when documentName does not match', () => {
+      component['compileDataStorageKey'] = 'test-key';
+      component.documentName = 'MyDoc';
+      spyOn(localStorage, 'getItem').and.returnValue(JSON.stringify({ documentName: 'OtherDoc' }));
+      spyOn(localStorage, 'removeItem');
+
+      component['cleanupDocumentCompileData']();
+
+      expect(localStorage.removeItem).not.toHaveBeenCalled();
+    });
+
+    it('should NOT remove entry when localStorage key is absent', () => {
+      component['compileDataStorageKey'] = 'test-key';
+      spyOn(localStorage, 'getItem').and.returnValue(null);
+      spyOn(localStorage, 'removeItem');
+
+      component['cleanupDocumentCompileData']();
+
+      expect(localStorage.removeItem).not.toHaveBeenCalled();
+    });
+
+    it('should use default key "document-compile-data" when compileDataStorageKey is null', () => {
+      component['compileDataStorageKey'] = null;
+      component.documentName = 'MyDoc';
+      spyOn(localStorage, 'getItem').and.callFake((key: string) =>
+        key === 'document-compile-data' ? JSON.stringify({ documentName: 'MyDoc' }) : null
+      );
+      spyOn(localStorage, 'removeItem');
+
+      component['cleanupDocumentCompileData']();
+
+      expect(localStorage.removeItem).toHaveBeenCalledWith('document-compile-data');
+    });
+
+    it('should swallow JSON.parse errors and log to console.error', () => {
+      component['compileDataStorageKey'] = 'test-key';
+      spyOn(localStorage, 'getItem').and.returnValue('not-valid-json{{{');
+      spyOn(console, 'error');
+
+      expect(() => component['cleanupDocumentCompileData']()).not.toThrow();
+      expect(console.error).toHaveBeenCalled();
+    });
+  });
+
+  // ── ngOnDestroy - cleanupDocumentCompileData called ──────────────────────
+
+  describe('ngOnDestroy - cleanup integration', () => {
+    it('should call cleanupDocumentCompileData on destroy', () => {
+      spyOn<any>(component, 'cleanupDocumentCompileData');
+      component.ngOnDestroy();
+      expect(component['cleanupDocumentCompileData']).toHaveBeenCalled();
+    });
+  });
+
+  // ── window blur handler ───────────────────────────────────────────────────
+
+  describe('ngOnInit - window blur handler', () => {
+    it('should hide both dropdowns and detectChanges on window blur', () => {
+      spyOn(component, 'openMessage');
+      component.ngOnInit();
+
+      component.showDownloadOptions = true;
+      component.showDocumentListOptions = true;
+      cdMock.detectChanges.calls.reset();
+
+      window.dispatchEvent(new Event('blur'));
+
+      expect(component.showDownloadOptions).toBeFalse();
+      expect(component.showDocumentListOptions).toBeFalse();
+      expect(cdMock.detectChanges).toHaveBeenCalled();
+    });
+  });
+
+  // ── workerStatus isWorkerRunning: false ───────────────────────────────────
+
+  describe('ngOnInit - workerStatus returns isWorkerRunning: false', () => {
+    it('should set error=true, loading=false and show service-unavailable message', fakeAsync(() => {
+      spyOn(component, 'openMessage');
+      const doc = {
+        Report: { ReportStyle: 0, ReportItems: [], Message: '', Name: 'test' },
+      };
+      docViewerServiceMock.getDocument.and.returnValue(of(doc));
+      docViewerServiceMock.workerStatus.and.returnValue(of({ isWorkerRunning: false }));
+
+      component.ngOnInit();
+      tick();
+
+      expect(component.error).toBeTrue();
+      expect(component.loading).toBeFalse();
+      expect(spinnerMock.hide).toHaveBeenCalled();
+      expect(component.openMessage).toHaveBeenCalledWith(
+        '',
+        'Service is currently unavailable. Please try again later or contact your admin if the issue persists.',
+        MessageIcon.error,
+        jasmine.any(Array),
+        true
+      );
+    }));
+  });
+
+  // ── localStorage restore branches in ngOnInit ─────────────────────────────
+
+  describe('ngOnInit - localStorage selectionCriteria / outputOption restore', () => {
+    it('should restore selectionCriteria and outputOption from localStorage when not already set', fakeAsync(() => {
+      spyOn(component, 'openMessage');
+      const storageKey = 'my-storage-key';
+      const compileData = {
+        documentName: 'TestDoc',
+        outputOption: 'pdf',
+        selectionCriteria: [{ DisplayName: 'param1', ParameterType: 'v1' }],
+        selectedPatients: [],
+      };
+      const customParamMap = {
+        get: (key: string) => {
+          const map: any = {
+            type: 'single',
+            isSingle: 'true',
+            userId: '5',
+            sessionID: '100',
+            name: 'TestDoc',
+            functionCode: null,
+            patientOID: '1',
+            encounterOID: '2',
+            episodeOID: '3',
+            storageKey,
+            outputOption: null,
+          };
+          return map[key] ?? null;
+        },
+      };
+      component['route'] = { queryParamMap: of(customParamMap) } as any;
+      spyOn(localStorage, 'getItem').and.callFake((key: string) =>
+        key === storageKey ? JSON.stringify(compileData) : null
+      );
+
+      const doc = { Report: { ReportStyle: 0, ReportItems: [], Message: '', Name: 'TestDoc' } };
+      docViewerServiceMock.getDocument.and.returnValue(of(doc));
+      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-xyz'));
+
+      component.ngOnInit();
+      tick();
+
+      expect(component.outputOption).toBe('pdf');
+      expect(component.selectionCriteria).toEqual([{ DisplayName: 'param1', ParameterType: 'v1' }]);
+    }));
+
+    it('should NOT overwrite outputOption already set from params', fakeAsync(() => {
+      spyOn(component, 'openMessage');
+      const storageKey = 'my-storage-key';
+      const compileData = { documentName: 'TestDoc', outputOption: 'docx', selectedPatients: [] };
+      const customParamMap = {
+        get: (key: string) => {
+          const map: any = {
+            type: 'single',
+            isSingle: 'true',
+            userId: '5',
+            sessionID: '100',
+            name: 'TestDoc',
+            outputOption: 'pdf',
+            storageKey,
+          };
+          return map[key] ?? null;
+        },
+      };
+      component['route'] = { queryParamMap: of(customParamMap) } as any;
+      spyOn(localStorage, 'getItem').and.callFake((key: string) =>
+        key === storageKey ? JSON.stringify(compileData) : null
+      );
+
+      const doc = { Report: { ReportStyle: 0, ReportItems: [], Message: '', Name: 'TestDoc' } };
+      docViewerServiceMock.getDocument.and.returnValue(of(doc));
+      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-xyz'));
+
+      component.ngOnInit();
+      tick();
+
+      expect(component.outputOption).toBe('pdf');
+    }));
+
+    it('should skip restore when documentName does not match localStorage', fakeAsync(() => {
+      spyOn(component, 'openMessage');
+      const storageKey = 'my-storage-key';
+      const compileData = { documentName: 'DifferentDoc', outputOption: 'pdf', selectedPatients: [] };
+      const customParamMap = {
+        get: (key: string) => {
+          const map: any = {
+            type: 'single',
+            isSingle: 'true',
+            userId: '5',
+            sessionID: '100',
+            name: 'TestDoc',
+            storageKey,
+          };
+          return map[key] ?? null;
+        },
+      };
+      component['route'] = { queryParamMap: of(customParamMap) } as any;
+      spyOn(localStorage, 'getItem').and.callFake((key: string) =>
+        key === storageKey ? JSON.stringify(compileData) : null
+      );
+
+      const doc = { Report: { ReportStyle: 0, ReportItems: [], Message: '', Name: 'TestDoc' } };
+      docViewerServiceMock.getDocument.and.returnValue(of(doc));
+
+      component.ngOnInit();
+      tick();
+
+      expect(component.outputOption).toBeNull();
     }));
   });
 });
