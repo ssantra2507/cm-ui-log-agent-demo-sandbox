@@ -133,6 +133,15 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     this.closed.emit();
   }
 
+  openReport(report: SidebarReportDetail): void {
+    const reportName = report.userReportName || report.reportName || 'Report';
+    const baseHref = window.location.href.split('#')[0];
+    const url = `${baseHref}#/pdf-viewer?schedOid=${encodeURIComponent(report.oid)}&name=${encodeURIComponent(
+      reportName
+    )}`;
+    window.open(url, '_blank');
+  }
+
   confirmDelete(report: SidebarReportDetail): void {
     const reportName = report?.reportName || report?.userReportName;
     const reportDate = report.scheduledStart
@@ -294,20 +303,22 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
         }
       } else {
         grouped.set(key, {
-      oid: r.oid,
-      items: [{ oid: r.oid, recipientName: r.recipientName }],
-      reportName: r.reportName,
-      userReportName: r.userReportName,
-      recipientName: r.recipientName,
-      scheduledStart: r.scheduledStart,
-      processingStarted: r.processingStarted,
-      reportType: r.reportType,
-      recurrencePatternOID: r.recurrencePatternOID,
-      reportStyle: r.reportStyle,
-      compress: r.compress,
-      lockID: r.lockID,
-      reportGroupComplete: r.reportGroupComplete,
-      isSchedReportInFuture: r.isSchedReportInFuture,
+          oid: r.oid,
+          items: [{ oid: r.oid, recipientName: r.recipientName }],
+          reportName: r.reportName,
+          userReportName: r.userReportName,
+          recipientName: r.recipientName,
+          recipientOID: r.recipientOID,
+          scheduledStart: r.scheduledStart,
+          processingStarted: r.processingStarted,
+          reportType: r.reportType,
+          recurrencePatternOID: r.recurrencePatternOID,
+          reportStyle: r.reportStyle,
+          compress: r.compress,
+          lockID: r.lockID,
+          reportGroupComplete: r.reportGroupComplete,
+          isSchedReportInFuture: r.isSchedReportInFuture,
+          resultDataFile: r.resultDataFile,
         });
       }
     }

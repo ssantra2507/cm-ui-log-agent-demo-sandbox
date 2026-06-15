@@ -1,5 +1,4 @@
-import { Component, OnDestroy, CUSTOM_ELEMENTS_SCHEMA, ViewChild, input, computed, signal, Output, EventEmitter, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, ViewChild, input, computed, signal, Output, EventEmitter, effect } from '@angular/core';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
 import {
   TimelineRow,
@@ -18,12 +17,13 @@ import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/s
 @Component({
   selector: 'cm-report-timeline',
   standalone: true,
-  imports: [CommonModule, DxTreeListModule, ScheduledReportsSidebarComponent,ClickOutsideDirective,],
+  imports: [DxTreeListModule, ScheduledReportsSidebarComponent, ClickOutsideDirective],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './report-timeline.component.html',
   styleUrl: './report-timeline.component.scss',
 })
-export class ReportTimelineComponent implements OnDestroy {
+export class ReportTimelineComponent {
+  private destroyRef = inject(DestroyRef);
   @ViewChild(DxTreeListComponent) treeList!: DxTreeListComponent;
   @ViewChild('sidebarRef') sidebar!: ScheduledReportsSidebarComponent;
 
@@ -120,6 +120,10 @@ get thenBy2Options(): ISymplDropdownOption[] {
       this.reportsList = [...data];
       this.generateColumns();
       this.generateDataSource();
+    });
+
+    this.destroyRef.onDestroy(() => {
+      document.body.classList.remove('timeline-sidebar-open');
     });
   }
 
@@ -231,10 +235,6 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.lastClickedCellKey = cellKey;
     this.sidebar.openSidebar(targetDate, this.reportsList, recipientName, reportName);
     this.emitStateChanged();
-  }
-
-  ngOnDestroy(): void {
-    document.body.classList.remove('timeline-sidebar-open');
   }
 
   closeSidebar(): void {
@@ -432,9 +432,16 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
   private generateColumns(): void {
     this.columns = [];
+    const recipientColumnWidth = 200;
+    const scrollbarWidth = 10;
+    const containerWidth = window.innerWidth - recipientColumnWidth - scrollbarWidth - 20; // 20px padding
+    let columnCount = 0;
+    let columnWidth = 60; // default
 
     if (this.viewMode() ==='month') {
       const daysInMonth = new Date(this.currentDate().getFullYear(), this.currentDate().getMonth() + 1, 0).getDate();
+      columnCount = daysInMonth;
+      columnWidth = Math.floor(containerWidth / columnCount);
       const today = new Date();
 
       for (let day = 1; day <= daysInMonth; day++) {
@@ -446,8 +453,8 @@ get thenBy2Options(): ISymplDropdownOption[] {
         this.columns.push({
           dataField: `day_${day}`,
           caption: day.toString(),
-          width: 45,
-          minWidth: 35,
+          width: columnWidth,
+          minWidth: columnWidth,
           alignment: 'center',
           cssClass: isToday ? 'today-column' : '',
         });
@@ -455,6 +462,8 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
       this.headerLabel = this.currentDate().toLocaleString('default', { month: 'long', year: 'numeric' });
     } else if (this.viewMode() ==='week') {
+      columnCount = 7;
+      columnWidth = Math.floor(containerWidth / columnCount);
       const monday = this.getMonday(this.currentDate());
       const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       const today = new Date();
@@ -471,8 +480,8 @@ get thenBy2Options(): ISymplDropdownOption[] {
         this.columns.push({
           dataField: `day_${i}`,
           caption: `${dayNames[i]} ${colDate.getDate()}`,
-          width: 80,
-          minWidth: 50,
+          width: columnWidth,
+          minWidth: columnWidth,
           alignment: 'center',
           cssClass: isToday ? 'today-column' : '',
         });
@@ -493,6 +502,16 @@ get thenBy2Options(): ISymplDropdownOption[] {
       const today = new Date();
       const currentWeekStart = this.getMonday(today);
 
+      // Calculate quarter weeks
+      let tempWeekCounter = 0;
+      const tempCurrentWeek = new Date(quarterStart);
+      while (tempCurrentWeek < quarterEnd) {
+        tempWeekCounter++;
+        tempCurrentWeek.setDate(tempCurrentWeek.getDate() + 7);
+      }
+      columnCount = tempWeekCounter;
+      columnWidth = Math.floor(containerWidth / columnCount);
+
       // Generate week columns
       let weekCounter = 1;
       const currentWeek = quarterStart;
@@ -504,8 +523,8 @@ get thenBy2Options(): ISymplDropdownOption[] {
         this.columns.push({
           dataField: `week_${weekCounter}`,
           caption: `W${weekCounter}`,
-          width: 45,
-          minWidth: 35,
+          width: columnWidth,
+          minWidth: columnWidth,
           alignment: 'center',
           cssClass: isCurrentWeek ? 'today-column' : '',
           monthName: weekStart.toLocaleString('default', { month: 'long' }),
@@ -899,16 +918,21 @@ private applyGroupingLogic() {
 toggleGroupBySort() {
   this.groupBySortAsc = !this.groupBySortAsc;
   this.emitStateChanged();
+  this.applyGroupingLogic();
 }
 
 toggleThenBy1Sort() {
+  if (!this.thenBy1) return;
   this.thenBy1SortAsc = !this.thenBy1SortAsc;
   this.emitStateChanged();
+  this.applyGroupingLogic();
 }
 
 toggleThenBy2Sort() {
+  if (!this.thenBy2) return;
   this.thenBy2SortAsc = !this.thenBy2SortAsc;
   this.emitStateChanged();
+  this.applyGroupingLogic();
 }
 
 closeGroupDropdown() {
