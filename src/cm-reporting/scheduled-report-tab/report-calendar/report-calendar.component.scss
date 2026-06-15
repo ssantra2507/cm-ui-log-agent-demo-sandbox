@@ -156,22 +156,6 @@ sympl-overlay-panel {
   border-top: 1px solid var(--alloy-alias-color-border-subtle);
 }
 
-.btn-clear {
-  background: none;
-  border: none;
-  color: var(--alloy-alias-color-text-subtle);
-  font-size: 0.813rem;
-  cursor: pointer;
-  padding: 0;
-
-  &:hover:not(:disabled) {
-    color: var(--alloy-alias-color-text-default);
-  }
-
-  &:disabled {
-    opacity: 0.4;
-  }
-}
 
 
 // Custom Appointment Template

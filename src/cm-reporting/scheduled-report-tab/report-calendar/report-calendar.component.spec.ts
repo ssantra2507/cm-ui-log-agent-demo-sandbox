@@ -3,7 +3,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { animationFrameScheduler, of } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ReportCalendarComponent, CalendarAppointment } from './report-calendar.component';
-import { ReportItem, SidebarReportDetail } from 'src/cm-model/scheduled-reports';
+import { ReportItem, SidebarReportDetail, CalendarStateSnapshot, SidebarStateSnapshot } from 'src/cm-model/scheduled-reports';
 
 describe('ReportCalendarComponent', () => {
   let component: ReportCalendarComponent;
@@ -95,6 +95,8 @@ describe('ReportCalendarComponent', () => {
       openSidebar: jasmine.createSpy('openSidebar'),
       closeSidebar: jasmine.createSpy('closeSidebar'),
       showSidebar: false,
+      getStateForStorage: jasmine.createSpy('getStateForStorage').and.returnValue({ showSidebar: false, sidebarDate: null, viewMode: 'month', activeRecipientName: null }),
+      restoreState: jasmine.createSpy('restoreState'),
     } as any;
   });
 
@@ -138,6 +140,18 @@ describe('ReportCalendarComponent', () => {
       expect(component.calendarMinWidth).toBeNull();
     });
 
+    it('should initialize sidebarVisible signal as false', () => {
+      expect(component.sidebarVisible()).toBeFalse();
+    });
+
+    it('should initialize draftRecipientFilters as empty array', () => {
+      expect(component.draftRecipientFilters()).toEqual([]);
+    });
+
+    it('should initialize draftReportTypeFilters as empty array', () => {
+      expect(component.draftReportTypeFilters()).toEqual([]);
+    });
+
     it('should initialize isPrevDisabled as true when no dateRange', () => {
       expect(component.isPrevDisabled()).toBeTrue();
     });
@@ -146,7 +160,7 @@ describe('ReportCalendarComponent', () => {
       expect(component.isNextDisabled()).toBeTrue();
     });
 
-    it('should return false for isSidebarVisible when sidebar is not set', () => {
+    it('should return false for isSidebarVisible when sidebarVisible signal is false', () => {
       expect(component.isSidebarVisible).toBeFalse();
     });
 
@@ -262,18 +276,32 @@ describe('ReportCalendarComponent', () => {
   });
 
   describe('GETTER - isSidebarVisible', () => {
-    it('should return true when sidebar showSidebar is true', () => {
-      component.sidebar = { showSidebar: true, closeSidebar: jasmine.createSpy() } as any;
+    it('should return true when sidebarVisible signal is true', () => {
+      component.sidebarVisible.set(true);
       expect(component.isSidebarVisible).toBeTrue();
     });
 
-    it('should return false when sidebar showSidebar is false', () => {
-      component.sidebar = { showSidebar: false, closeSidebar: jasmine.createSpy() } as any;
+    it('should return false when sidebarVisible signal is false', () => {
+      component.sidebarVisible.set(false);
       expect(component.isSidebarVisible).toBeFalse();
+    });
+
+    it('should reflect changes to sidebarVisible signal', () => {
+      component.sidebarVisible.set(false);
+      expect(component.isSidebarVisible).toBeFalse();
+      component.sidebarVisible.set(true);
+      expect(component.isSidebarVisible).toBeTrue();
     });
   });
 
   describe('PUBLIC METHODS - goToToday', () => {
+    it('should close sidebar before navigating', () => {
+      component.sidebarVisible.set(true);
+      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+      component.goToToday();
+      expect(component.sidebar.closeSidebar).toHaveBeenCalled();
+    });
+
     it('should set currentDate to today', () => {
       component.currentDate.set(new Date(2020, 0, 1));
       component.goToToday();
@@ -396,6 +424,15 @@ describe('ReportCalendarComponent', () => {
       fixture.componentRef.setInput('dateRange', { start: rangeStart, end: rangeEnd });
     });
 
+    it('should close sidebar before navigating', () => {
+      component.sidebarVisible.set(true);
+      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+      const twoMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 2, 1);
+      component.currentDate.set(twoMonthsAgo);
+      component.navigatePrevious();
+      expect(component.sidebar.closeSidebar).toHaveBeenCalled();
+    });
+
     it('should navigate to previous month', () => {
       const start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
       component.currentDate.set(start);
@@ -419,6 +456,15 @@ describe('ReportCalendarComponent', () => {
       const rangeStart = new Date(today.getFullYear(), today.getMonth() - 6, 1);
       const rangeEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate());
       fixture.componentRef.setInput('dateRange', { start: rangeStart, end: rangeEnd });
+    });
+
+    it('should close sidebar before navigating', () => {
+      component.sidebarVisible.set(true);
+      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+      const twoMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 2, 1);
+      component.currentDate.set(twoMonthsAgo);
+      component.navigateNext();
+      expect(component.sidebar.closeSidebar).toHaveBeenCalled();
     });
 
     it('should navigate to next month when not disabled', () => {
@@ -446,7 +492,7 @@ describe('ReportCalendarComponent', () => {
     it('should set selectedDate and call openSidebarForDate when appointmentData has startDate', fakeAsync(() => {
       const apptDate = new Date(reportDate1.getFullYear(), reportDate1.getMonth(), reportDate1.getDate());
       component.reports.set(mockReports);
-      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false } as any;
+      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
       const mockElement = createMockSchedulerElement(35);
       component['schedulerElement'] = mockElement;
       component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
@@ -483,7 +529,7 @@ describe('ReportCalendarComponent', () => {
 
     it('should set selectedDate when cell date is today or in the past', fakeAsync(() => {
       const pastDate = new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 5);
-      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false } as any;
+      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
       const mockElement = createMockSchedulerElement(35);
       component['schedulerElement'] = mockElement;
       component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
@@ -498,7 +544,7 @@ describe('ReportCalendarComponent', () => {
 
     it('should call applyCellStyling after setTimeout', fakeAsync(() => {
       const pastDate = new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 5);
-      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false } as any;
+      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
       const mockElement = createMockSchedulerElement(35);
       component['schedulerElement'] = mockElement;
       component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
@@ -514,7 +560,7 @@ describe('ReportCalendarComponent', () => {
     it('should call sidebar.openSidebar with date and reports', fakeAsync(() => {
       const cellDate = new Date(reportDate1.getFullYear(), reportDate1.getMonth(), reportDate1.getDate());
       component.reports.set(mockReports);
-      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false } as any;
+      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
       const mockElement = createMockSchedulerElement(35);
       component['schedulerElement'] = mockElement;
       component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
@@ -572,6 +618,34 @@ describe('ReportCalendarComponent', () => {
       expect(component['scheduleCollectorReposition']).toHaveBeenCalledTimes(2);
       expect(component['ensureCollectorObserver']).toHaveBeenCalledTimes(2);
     });
+
+    it('should call scheduler repaint on subsequent content-ready when sidebar is visible', fakeAsync(() => {
+      spyOn<any>(component, 'observeLayoutAndRepaintOnce');
+      const repaintSpy = jasmine.createSpy('repaint');
+      component.scheduler = { instance: { repaint: repaintSpy } } as any;
+      component.sidebarVisible.set(true);
+      const mockElement = document.createElement('div');
+
+      component.onContentReady({ element: mockElement } as any); // first — observeLayoutAndRepaintOnce
+      component.onContentReady({ element: mockElement } as any); // second — should repaint
+      tick();
+
+      expect(repaintSpy).toHaveBeenCalled();
+    }));
+
+    it('should NOT call scheduler repaint on subsequent content-ready when sidebar is not visible', fakeAsync(() => {
+      spyOn<any>(component, 'observeLayoutAndRepaintOnce');
+      const repaintSpy = jasmine.createSpy('repaint');
+      component.scheduler = { instance: { repaint: repaintSpy } } as any;
+      component.sidebarVisible.set(false);
+      const mockElement = document.createElement('div');
+
+      component.onContentReady({ element: mockElement } as any);
+      component.onContentReady({ element: mockElement } as any);
+      tick();
+
+      expect(repaintSpy).not.toHaveBeenCalled();
+    }));
   });
 
   describe('PRIVATE METHODS - ensureCollectorObserver', () => {
@@ -750,7 +824,6 @@ describe('ReportCalendarComponent', () => {
       const root = document.createElement('div');
       const cell = document.createElement('div');
       cell.classList.add('dx-scheduler-date-table-cell');
-      // jsdom returns 0 for height by default, which is what we want here.
       const collector = document.createElement('div');
       collector.classList.add('dx-scheduler-appointment-collector');
       collector.style.top = '0px';
@@ -758,7 +831,6 @@ describe('ReportCalendarComponent', () => {
       root.appendChild(collector);
       component['schedulerElement'] = root;
       component['repositionCollectors']();
-      // Without rowHeight, we should never have written lastAppliedTop.
       expect(collector.dataset.lastAppliedTop).toBeUndefined();
     });
 
@@ -769,14 +841,13 @@ describe('ReportCalendarComponent', () => {
       spyOn(cell, 'getBoundingClientRect').and.returnValue({ height: 100 } as DOMRect);
       const collector = document.createElement('div');
       collector.classList.add('dx-scheduler-appointment-collector');
-      collector.style.top = '120px'; // row 1 (120 / 100 = 1)
+      collector.style.top = '120px';
       Object.defineProperty(collector, 'offsetHeight', { value: 20, configurable: true });
       root.appendChild(cell);
       root.appendChild(collector);
       component['schedulerElement'] = root;
 
       component['repositionCollectors']();
-      // (1 + 1) * 100 - 20 - 6 = 174
       expect(collector.style.top).toBe('174px');
       expect(collector.dataset.lastAppliedTop).toBe('174px');
       expect(collector.dataset.dxNaturalTop).toBe('120px');
@@ -884,7 +955,6 @@ describe('ReportCalendarComponent', () => {
         component['observeLayoutAndRepaintOnce']();
         storedCallback?.([] as any, {} as any);
         tick(80);
-        // Second event resets the timer
         storedCallback?.([] as any, {} as any);
         tick(80);
         expect(repaintSpy).not.toHaveBeenCalled();
@@ -897,13 +967,15 @@ describe('ReportCalendarComponent', () => {
   });
 
   describe('PUBLIC METHODS - closeSidebar', () => {
-    it('should call sidebar.closeSidebar and reset calendarMinWidth', () => {
-      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true } as any;
+    it('should call sidebar.closeSidebar, set sidebarVisible to false, and reset calendarMinWidth', () => {
+      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+      component.sidebarVisible.set(true);
       component.calendarMinWidth = '800px';
 
       component.closeSidebar();
 
       expect(component.sidebar.closeSidebar).toHaveBeenCalled();
+      expect(component.sidebarVisible()).toBeFalse();
       expect(component.calendarMinWidth).toBeNull();
     });
 
@@ -1062,7 +1134,8 @@ describe('ReportCalendarComponent', () => {
   describe('PRIVATE METHODS - openSidebarForDate', () => {
     it('should call sidebar.openSidebar with correct date and reports', () => {
       component.reports.set(mockReports);
-      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false } as any;
+      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+      component.sidebarVisible.set(false);
       const targetDate = new Date(reportDate1.getFullYear(), reportDate1.getMonth(), reportDate1.getDate());
 
       component['openSidebarForDate'](targetDate);
@@ -1070,9 +1143,10 @@ describe('ReportCalendarComponent', () => {
       expect(component.sidebar.openSidebar).toHaveBeenCalledWith(targetDate, mockReports);
     });
 
-    it('should set calendarMinWidth when container element exists', () => {
+    it('should set calendarMinWidth when sidebar is not visible and container element exists', () => {
       component.reports.set(mockReports);
-      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false } as any;
+      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+      component.sidebarVisible.set(false);
       const containerEl = document.createElement('section');
       containerEl.classList.add('report-calendar-container');
       component['el'].nativeElement.appendChild(containerEl);
@@ -1082,6 +1156,18 @@ describe('ReportCalendarComponent', () => {
 
       expect(component.calendarMinWidth).toContain('px');
       component['el'].nativeElement.removeChild(containerEl);
+    });
+
+    it('should NOT update calendarMinWidth when sidebar is already visible', () => {
+      component.reports.set(mockReports);
+      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: true }) } as any;
+      component.sidebarVisible.set(true);
+      component.calendarMinWidth = '900px';
+      const targetDate = new Date(reportDate1.getFullYear(), reportDate1.getMonth(), reportDate1.getDate());
+
+      component['openSidebarForDate'](targetDate);
+
+      expect(component.calendarMinWidth).toBe('900px');
     });
   });
 
@@ -1120,8 +1206,8 @@ describe('ReportCalendarComponent', () => {
 
     it('should not add future-date-disabled to cells when viewing a past month', () => {
       const today = component.today;
-      const pastMonth = new Date(today.getFullYear() - 2, today.getMonth(), 1);
-      component.currentDate.set(pastMonth);
+      const past = new Date(today.getFullYear() - 2, today.getMonth(), 1);
+      component.currentDate.set(past);
       const mockElement = createMockSchedulerElement(35);
       component['schedulerElement'] = mockElement;
 
@@ -1178,8 +1264,8 @@ describe('ReportCalendarComponent', () => {
 
     it('should remove previous future-date-disabled and selected-date classes', () => {
       const today = component.today;
-      const pastMonth = new Date(today.getFullYear() - 2, 0, 1);
-      component.currentDate.set(pastMonth);
+      const past = new Date(today.getFullYear() - 2, 0, 1);
+      component.currentDate.set(past);
       const mockElement = createMockSchedulerElement(35);
       const cells = mockElement.querySelectorAll('.dx-scheduler-date-table-cell');
       cells[0].classList.add('future-date-disabled');
@@ -1194,10 +1280,16 @@ describe('ReportCalendarComponent', () => {
   });
 
   describe('LIFECYCLE - ngOnDestroy', () => {
-    it('should call sidebar.closeSidebar', () => {
-      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true } as any;
+    it('should NOT call sidebar.closeSidebar (matches timeline pattern)', () => {
+      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: true }) } as any;
       component.ngOnDestroy();
-      expect(component.sidebar.closeSidebar).toHaveBeenCalled();
+      expect(component.sidebar.closeSidebar).not.toHaveBeenCalled();
+    });
+
+    it('should remove timeline-sidebar-open body class', () => {
+      document.body.classList.add('timeline-sidebar-open');
+      component.ngOnDestroy();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
     });
 
     it('should not throw when sidebar is undefined', () => {
@@ -1210,7 +1302,6 @@ describe('ReportCalendarComponent', () => {
       const collectorDisconnect = jasmine.createSpy('collectorDisconnect');
       component['layoutResizeObserver'] = { disconnect: layoutDisconnect } as unknown as ResizeObserver;
       component['collectorObserver'] = { disconnect: collectorDisconnect } as unknown as MutationObserver;
-      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false } as any;
 
       component.ngOnDestroy();
 
@@ -1223,12 +1314,16 @@ describe('ReportCalendarComponent', () => {
     it('should clear pending layoutSettledTimer', () => {
       spyOn(window, 'clearTimeout');
       component['layoutSettledTimer'] = 123 as unknown as number;
-      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false } as any;
 
       component.ngOnDestroy();
 
       expect(window.clearTimeout).toHaveBeenCalledWith(123 as any);
       expect(component['layoutSettledTimer']).toBeNull();
+    });
+
+    it('should set isDestroying to true so emitStateChanged is suppressed', () => {
+      component.ngOnDestroy();
+      expect(component['isDestroying']).toBeTrue();
     });
   });
 
@@ -1240,22 +1335,33 @@ describe('ReportCalendarComponent', () => {
       expect(component['buildFilterOptions']).toHaveBeenCalled();
     });
 
-    it('should call show when panel is not visible', () => {
+    it('should initialise draft signals from committed state on open', () => {
       spyOn<any>(component, 'buildFilterOptions');
+      component.recipientFilters.set([{ name: 'John Doe', checked: false, count: 2 }]);
+      component.reportTypeFilters.set([{ name: 'Compliance', checked: true, count: 1 }]);
       const panel = { visible: false, show: jasmine.createSpy('show'), hide: jasmine.createSpy('hide') };
       component.filterOverlay = { nativeElement: panel } as any;
+
       component.toggleFilterPopup();
+
+      expect(component.draftRecipientFilters()).toEqual([{ name: 'John Doe', checked: false, count: 2 }]);
+      expect(component.draftReportTypeFilters()).toEqual([{ name: 'Compliance', checked: true, count: 1 }]);
       expect(panel.show).toHaveBeenCalled();
-      expect(panel.hide).not.toHaveBeenCalled();
     });
 
-    it('should call hide when panel is visible', () => {
+    it('should discard draft changes and reset to committed state on close', () => {
       spyOn<any>(component, 'buildFilterOptions');
+      component.recipientFilters.set([{ name: 'John Doe', checked: true, count: 2 }]);
+      // Simulate user unchecking something in the draft
+      component.draftRecipientFilters.set([{ name: 'John Doe', checked: false, count: 2 }]);
       const panel = { visible: true, show: jasmine.createSpy('show'), hide: jasmine.createSpy('hide') };
       component.filterOverlay = { nativeElement: panel } as any;
+
       component.toggleFilterPopup();
+
+      // Draft should be reset to committed (checked: true)
+      expect(component.draftRecipientFilters()[0].checked).toBeTrue();
       expect(panel.hide).toHaveBeenCalled();
-      expect(panel.show).not.toHaveBeenCalled();
     });
 
     it('should not throw when filterOverlay nativeElement is null', () => {
@@ -1266,85 +1372,84 @@ describe('ReportCalendarComponent', () => {
   });
 
   describe('PUBLIC METHODS - onRecipientCheckChange', () => {
-    it('should toggle checked state for matching recipient', () => {
-      component.recipientFilters.set([
+    it('should toggle checked state in draftRecipientFilters for matching recipient', () => {
+      component.draftRecipientFilters.set([
         { name: 'John Doe', checked: true, count: 3 },
         { name: 'Jane Smith', checked: true, count: 2 },
       ]);
       component.onRecipientCheckChange('John Doe');
-      expect(component.recipientFilters()[0].checked).toBeFalse();
-      expect(component.recipientFilters()[1].checked).toBeTrue();
+      expect(component.draftRecipientFilters()[0].checked).toBeFalse();
+      expect(component.draftRecipientFilters()[1].checked).toBeTrue();
+    });
+
+    it('should NOT modify committed recipientFilters', () => {
+      component.recipientFilters.set([{ name: 'John Doe', checked: true, count: 3 }]);
+      component.draftRecipientFilters.set([{ name: 'John Doe', checked: true, count: 3 }]);
+      component.onRecipientCheckChange('John Doe');
+      expect(component.recipientFilters()[0].checked).toBeTrue();
     });
 
     it('should not change non-matching recipients', () => {
-      component.recipientFilters.set([
+      component.draftRecipientFilters.set([
         { name: 'John Doe', checked: false, count: 3 },
         { name: 'Jane Smith', checked: true, count: 2 },
       ]);
       component.onRecipientCheckChange('John Doe');
-      expect(component.recipientFilters()[0].checked).toBeTrue();
-      expect(component.recipientFilters()[1].checked).toBeTrue();
+      expect(component.draftRecipientFilters()[1].checked).toBeTrue();
     });
   });
 
   describe('PUBLIC METHODS - onReportTypeCheckChange', () => {
-    it('should toggle checked state for matching report type', () => {
-      component.reportTypeFilters.set([
+    it('should toggle checked state in draftReportTypeFilters for matching report type', () => {
+      component.draftReportTypeFilters.set([
         { name: 'Compliance', checked: true, count: 5 },
         { name: 'Summary', checked: false, count: 3 },
       ]);
       component.onReportTypeCheckChange('Compliance');
-      expect(component.reportTypeFilters()[0].checked).toBeFalse();
-      expect(component.reportTypeFilters()[1].checked).toBeFalse();
+      expect(component.draftReportTypeFilters()[0].checked).toBeFalse();
+      expect(component.draftReportTypeFilters()[1].checked).toBeFalse();
     });
 
-    it('should not change non-matching report types', () => {
-      component.reportTypeFilters.set([
-        { name: 'Compliance', checked: true, count: 5 },
-        { name: 'Summary', checked: false, count: 3 },
-      ]);
-      component.onReportTypeCheckChange('Summary');
+    it('should NOT modify committed reportTypeFilters', () => {
+      component.reportTypeFilters.set([{ name: 'Compliance', checked: true, count: 5 }]);
+      component.draftReportTypeFilters.set([{ name: 'Compliance', checked: true, count: 5 }]);
+      component.onReportTypeCheckChange('Compliance');
       expect(component.reportTypeFilters()[0].checked).toBeTrue();
-      expect(component.reportTypeFilters()[1].checked).toBeTrue();
     });
   });
 
   describe('COMPUTED - allFiltersSelected', () => {
-    it('should return true when all recipient and type filters are checked', () => {
-      component.recipientFilters.set([
+    it('should return true when all draft recipient and type filters are checked', () => {
+      component.draftRecipientFilters.set([
         { name: 'John Doe', checked: true, count: 3 },
         { name: 'Jane Smith', checked: true, count: 2 },
       ]);
-      component.reportTypeFilters.set([
+      component.draftReportTypeFilters.set([
         { name: 'Compliance', checked: true, count: 5 },
       ]);
       expect(component.allFiltersSelected()).toBeTrue();
     });
 
-    it('should return false when a recipient filter is unchecked', () => {
-      component.recipientFilters.set([
+    it('should return false when a draft recipient filter is unchecked', () => {
+      component.draftRecipientFilters.set([
         { name: 'John Doe', checked: false, count: 3 },
         { name: 'Jane Smith', checked: true, count: 2 },
       ]);
-      component.reportTypeFilters.set([
+      component.draftReportTypeFilters.set([
         { name: 'Compliance', checked: true, count: 5 },
       ]);
       expect(component.allFiltersSelected()).toBeFalse();
     });
 
-    it('should return false when a report type filter is unchecked', () => {
-      component.recipientFilters.set([
-        { name: 'John Doe', checked: true, count: 3 },
-      ]);
-      component.reportTypeFilters.set([
-        { name: 'Compliance', checked: false, count: 5 },
-      ]);
+    it('should return false when a draft report type filter is unchecked', () => {
+      component.draftRecipientFilters.set([{ name: 'John Doe', checked: true, count: 3 }]);
+      component.draftReportTypeFilters.set([{ name: 'Compliance', checked: false, count: 5 }]);
       expect(component.allFiltersSelected()).toBeFalse();
     });
 
-    it('should return true when both filter arrays are empty', () => {
-      component.recipientFilters.set([]);
-      component.reportTypeFilters.set([]);
+    it('should return true when both draft filter arrays are empty', () => {
+      component.draftRecipientFilters.set([]);
+      component.draftReportTypeFilters.set([]);
       expect(component.allFiltersSelected()).toBeTrue();
     });
   });
@@ -1352,11 +1457,11 @@ describe('ReportCalendarComponent', () => {
   describe('PUBLIC METHODS - applyFilters', () => {
     beforeEach(() => {
       fixture.componentRef.setInput('reportData', mockReports);
-      component.recipientFilters.set([
+      component.draftRecipientFilters.set([
         { name: 'John Doe', checked: true, count: 2 },
         { name: 'Jane Smith', checked: true, count: 1 },
       ]);
-      component.reportTypeFilters.set([
+      component.draftReportTypeFilters.set([
         { name: 'Compliance', checked: true, count: 1 },
         { name: 'Summary', checked: true, count: 1 },
         { name: 'Daily', checked: true, count: 1 },
@@ -1364,8 +1469,14 @@ describe('ReportCalendarComponent', () => {
       component.filterOverlay = { nativeElement: { hide: jasmine.createSpy('hide') } } as any;
     });
 
-    it('should filter reports by selected recipients and types', () => {
-      component.recipientFilters.set([
+    it('should commit draft filters to committed state', () => {
+      component.draftRecipientFilters.set([{ name: 'John Doe', checked: false, count: 2 }]);
+      component.applyFilters();
+      expect(component.recipientFilters()[0].checked).toBeFalse();
+    });
+
+    it('should filter reports by selected recipients and types from draft', () => {
+      component.draftRecipientFilters.set([
         { name: 'John Doe', checked: true, count: 2 },
         { name: 'Jane Smith', checked: false, count: 1 },
       ]);
@@ -1374,8 +1485,8 @@ describe('ReportCalendarComponent', () => {
       expect(component.reports().every(r => r.recipientName === 'John Doe')).toBeTrue();
     });
 
-    it('should filter reports by selected report types', () => {
-      component.reportTypeFilters.set([
+    it('should filter reports by selected report types from draft', () => {
+      component.draftReportTypeFilters.set([
         { name: 'Compliance', checked: true, count: 1 },
         { name: 'Summary', checked: false, count: 1 },
         { name: 'Daily', checked: false, count: 1 },
@@ -1386,7 +1497,7 @@ describe('ReportCalendarComponent', () => {
     });
 
     it('should update appointments signal after filtering', () => {
-      component.reportTypeFilters.set([
+      component.draftReportTypeFilters.set([
         { name: 'Compliance', checked: true, count: 1 },
         { name: 'Summary', checked: false, count: 1 },
         { name: 'Daily', checked: false, count: 1 },
@@ -1397,26 +1508,25 @@ describe('ReportCalendarComponent', () => {
     });
 
     it('should close sidebar when no reports remain for selected date', () => {
-      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true } as any;
+      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+      component.sidebarVisible.set(true);
       component['selectedDate'] = new Date(2099, 0, 1);
-      component.recipientFilters.set([
-        { name: 'John Doe', checked: true, count: 2 },
-        { name: 'Jane Smith', checked: true, count: 1 },
-      ]);
       component.applyFilters();
       expect(component.sidebar.closeSidebar).toHaveBeenCalled();
     });
 
     it('should update sidebar when reports remain for selected date', () => {
       const selectedDate = new Date(reportDate1.getFullYear(), reportDate1.getMonth(), reportDate1.getDate());
-      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true } as any;
+      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: true }) } as any;
+      component.sidebarVisible.set(true);
       component['selectedDate'] = selectedDate;
       component.applyFilters();
       expect(component.sidebar.openSidebar).toHaveBeenCalled();
     });
 
     it('should not touch sidebar when sidebar is not visible', () => {
-      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false } as any;
+      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+      component.sidebarVisible.set(false);
       component['selectedDate'] = new Date(reportDate1.getFullYear(), reportDate1.getMonth(), reportDate1.getDate());
       component.applyFilters();
       expect(component.sidebar.openSidebar).not.toHaveBeenCalled();
@@ -1435,22 +1545,32 @@ describe('ReportCalendarComponent', () => {
   });
 
   describe('PUBLIC METHODS - clearFilters', () => {
-    it('should set all recipient filters to checked', () => {
-      component.recipientFilters.set([
+    it('should set all draft recipient filters to checked', () => {
+      component.draftRecipientFilters.set([
         { name: 'John Doe', checked: false, count: 3 },
         { name: 'Jane Smith', checked: false, count: 2 },
       ]);
       component.clearFilters();
-      expect(component.recipientFilters().every(f => f.checked)).toBeTrue();
+      expect(component.draftRecipientFilters().every(f => f.checked)).toBeTrue();
     });
 
-    it('should set all report type filters to checked', () => {
-      component.reportTypeFilters.set([
+    it('should set all draft report type filters to checked', () => {
+      component.draftReportTypeFilters.set([
         { name: 'Compliance', checked: false, count: 5 },
         { name: 'Summary', checked: false, count: 3 },
       ]);
       component.clearFilters();
-      expect(component.reportTypeFilters().every(f => f.checked)).toBeTrue();
+      expect(component.draftReportTypeFilters().every(f => f.checked)).toBeTrue();
+    });
+
+    it('should NOT modify committed filter signals', () => {
+      component.recipientFilters.set([{ name: 'John Doe', checked: false, count: 3 }]);
+      component.reportTypeFilters.set([{ name: 'Compliance', checked: false, count: 5 }]);
+      component.draftRecipientFilters.set([{ name: 'John Doe', checked: false, count: 3 }]);
+      component.draftReportTypeFilters.set([{ name: 'Compliance', checked: false, count: 5 }]);
+      component.clearFilters();
+      expect(component.recipientFilters()[0].checked).toBeFalse();
+      expect(component.reportTypeFilters()[0].checked).toBeFalse();
     });
   });
 
@@ -1497,6 +1617,126 @@ describe('ReportCalendarComponent', () => {
       component['buildFilterOptions']();
       expect(component.recipientFilters().length).toBe(0);
       expect(component.reportTypeFilters().length).toBe(0);
+    });
+  });
+
+  describe('PUBLIC METHODS - getStateForStorage', () => {
+    it('should return current date, selectedDate, sidebar state, and filters', () => {
+      const date = new Date(2026, 4, 1);
+      component.currentDate.set(date);
+      component['selectedDate'] = new Date(2026, 4, 10);
+      component.recipientFilters.set([{ name: 'John Doe', checked: true, count: 2 }]);
+      component.reportTypeFilters.set([{ name: 'Compliance', checked: false, count: 1 }]);
+
+      const state = component.getStateForStorage();
+
+      expect(state.currentDate.getFullYear()).toBe(2026);
+      expect(state.currentDate.getMonth()).toBe(4);
+      expect(state.selectedDate!.getDate()).toBe(10);
+      expect(state.filter!.recipientFilters[0].name).toBe('John Doe');
+      expect(state.filter!.reportTypeFilters[0].checked).toBeFalse();
+    });
+
+    it('should include sidebar state from sidebar.getStateForStorage', () => {
+      const sidebarState: SidebarStateSnapshot = { showSidebar: true, sidebarDate: new Date(), viewMode: 'month', activeRecipientName: null };
+      component.sidebar = {
+        getStateForStorage: jasmine.createSpy('getStateForStorage').and.returnValue(sidebarState),
+        closeSidebar: jasmine.createSpy(),
+        showSidebar: true,
+      } as any;
+
+      const state = component.getStateForStorage();
+
+      expect(state.sidebar).toEqual(sidebarState);
+    });
+
+    it('should return null sidebar when sidebar is not set', () => {
+      component.sidebar = undefined as any;
+      const state = component.getStateForStorage();
+      expect(state.sidebar).toBeNull();
+    });
+  });
+
+  describe('PUBLIC METHODS - restoreState', () => {
+    it('should do nothing when state is null', () => {
+      const before = component.currentDate();
+      component.restoreState(null);
+      expect(component.currentDate()).toEqual(before);
+    });
+
+    it('should restore currentDate from state', () => {
+      const state: CalendarStateSnapshot = {
+        currentDate: new Date(2025, 3, 1),
+        selectedDate: null,
+        sidebar: null,
+        filter: null,
+      };
+      component.restoreState(state);
+      expect(component.currentDate().getFullYear()).toBe(2025);
+      expect(component.currentDate().getMonth()).toBe(3);
+    });
+
+    it('should restore selectedDate from state', () => {
+      const state: CalendarStateSnapshot = {
+        currentDate: new Date(2025, 3, 1),
+        selectedDate: new Date(2025, 3, 15),
+        sidebar: null,
+        filter: null,
+      };
+      component.restoreState(state);
+      expect(component['selectedDate']!.getDate()).toBe(15);
+    });
+
+    it('should set selectedDate to null when state has null selectedDate', () => {
+      component['selectedDate'] = new Date();
+      const state: CalendarStateSnapshot = {
+        currentDate: new Date(),
+        selectedDate: null,
+        sidebar: null,
+        filter: null,
+      };
+      component.restoreState(state);
+      expect(component['selectedDate']).toBeNull();
+    });
+
+    it('should restore recipient and report type filter signals', () => {
+      const state: CalendarStateSnapshot = {
+        currentDate: new Date(),
+        selectedDate: null,
+        sidebar: null,
+        filter: {
+          showFilterPopup: false,
+          recipientFilters: [{ name: 'John Doe', checked: false, count: 2 }],
+          reportTypeFilters: [{ name: 'Compliance', checked: true, count: 1 }],
+        },
+      };
+      component.restoreState(state);
+      expect(component.recipientFilters()[0].checked).toBeFalse();
+      expect(component.reportTypeFilters()[0].name).toBe('Compliance');
+    });
+
+    it('should NOT call sidebar.restoreState when sidebar was closed', (done) => {
+      const sidebarState: SidebarStateSnapshot = { showSidebar: false, sidebarDate: null, viewMode: 'month', activeRecipientName: null };
+      const state: CalendarStateSnapshot = {
+        currentDate: new Date(),
+        selectedDate: null,
+        sidebar: sidebarState,
+        filter: null,
+      };
+      const restoreSpy = jasmine.createSpy('restoreState');
+      component.sidebar = {
+        restoreState: restoreSpy,
+        getStateForStorage: jasmine.createSpy().and.returnValue(sidebarState),
+        showSidebar: false,
+        closeSidebar: jasmine.createSpy(),
+      } as any;
+
+      component.restoreState(state);
+
+      setTimeout(() => {
+        expect(restoreSpy).not.toHaveBeenCalled();
+        done();
+      }, 50);
     });
   });
 
