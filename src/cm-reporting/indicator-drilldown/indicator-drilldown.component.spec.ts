@@ -32,7 +32,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 
-fdescribe('IndicatorDrilldownComponent', () => {
+describe('IndicatorDrilldownComponent', () => {
   let component: IndicatorDrilldownComponent;
   let fixture: ComponentFixture<IndicatorDrilldownComponent>;
 
