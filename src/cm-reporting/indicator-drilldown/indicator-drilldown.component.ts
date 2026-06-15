@@ -1609,12 +1609,10 @@ export class IndicatorDrilldownComponent
   }
 
   chooseIdTypes(): void {
-    const facilityOid = this.ddi?.EncFacility?.OID;
-
-    if (facilityOid === null || facilityOid === undefined) {
-      console.error('Facility OID not available');
+    if (!this.ddi) {
       return;
     }
+    const facilityOid = this.ddi.EncFacility?.OID ?? 0;
 
     this.isLoadingIdTypes.set(true);
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
