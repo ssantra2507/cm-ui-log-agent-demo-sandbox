@@ -159,6 +159,8 @@ describe('ScheduledReportTabComponent', () => {
       newFixture.detectChanges();
       expect(newComponent.canIncludeAllReports()).toBe(false);
       newFixture.destroy();
+    });
+
     it('should initialize loadedDateRange as null', () => {
       expect(component.loadedDateRange()).toBeNull();
     });
