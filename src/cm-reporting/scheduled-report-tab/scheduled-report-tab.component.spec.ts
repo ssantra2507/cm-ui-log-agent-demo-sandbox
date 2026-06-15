@@ -112,6 +112,10 @@ describe('ScheduledReportTabComponent', () => {
       const newComponent = newFixture.componentInstance;
       expect(newComponent.reports()).toEqual([]);
     });
+
+    it('should initialize loadedDateRange as null', () => {
+      expect(component.loadedDateRange()).toBeNull();
+    });
   });
 
   describe('loadScheduledReports (via onLoadReport)', () => {
@@ -267,6 +271,12 @@ describe('ScheduledReportTabComponent', () => {
       component.onScheduledDateRangeChange('Last 7 days');
       expect(mockTimeline.closeSidebar).toHaveBeenCalled();
     });
+
+    it('should NOT update loadedDateRange when dropdown changes', () => {
+      component.loadedDateRange.set(null);
+      component.onScheduledDateRangeChange('Last 7 days');
+      expect(component.loadedDateRange()).toBeNull();
+    });
   });
 
   describe('dateRangeDates', () => {
@@ -354,6 +364,29 @@ describe('ScheduledReportTabComponent', () => {
   });
 
   describe('onLoadReport', () => {
+    it('should call closeSidebar on reportTimeline if available', () => {
+      const mockTimeline = jasmine.createSpyObj('ReportTimelineComponent', ['closeSidebar', 'getTotalReportCount']);
+      component.reportTimeline = mockTimeline;
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(mockTimeline.closeSidebar).toHaveBeenCalled();
+    });
+
+    it('should call closeSidebar on reportCalendar if available', () => {
+      const mockCalendar = jasmine.createSpyObj('ReportCalendarComponent', ['closeSidebar', 'getStateForStorage']);
+      component.reportCalendar = mockCalendar;
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(mockCalendar.closeSidebar).toHaveBeenCalled();
+    });
+
+    it('should not throw when reportTimeline and reportCalendar are undefined', () => {
+      component.reportTimeline = undefined as any;
+      component.reportCalendar = undefined as any;
+      component.scheduledDateRange.set('Last 7 days');
+      expect(() => component.onLoadReport()).not.toThrow();
+    });
+
     it('should set reportsLoaded to true for non-custom range', () => {
       component.scheduledDateRange.set('Last 7 days');
       component.onLoadReport();
@@ -433,6 +466,35 @@ describe('ScheduledReportTabComponent', () => {
       component.scheduledDateRange.set('');
       component.onLoadReport();
       expect(component.dateRangeLabel()).toBe('');
+    });
+
+    it('should set loadedDateRange when load succeeds', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(component.loadedDateRange()).not.toBeNull();
+    });
+
+    it('should set loadedDateRange with correct start/end for predefined range', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      const range = component.loadedDateRange();
+      const diffDays = Math.round((range!.end.getTime() - range!.start.getTime()) / (24 * 60 * 60 * 1000));
+      expect(diffDays).toBe(7);
+    });
+
+    it('should set loadedDateRange for custom range with valid dates', () => {
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      component.onLoadReport();
+      expect(component.loadedDateRange()).not.toBeNull();
+    });
+
+    it('should not update loadedDateRange when custom range is invalid', () => {
+      component.loadedDateRange.set(null);
+      component.onScheduledDateRangeChange('Custom range');
+      component.scheduledForm.patchValue({ fromDate: '', toDate: '2025-01-31' });
+      component.onLoadReport();
+      expect(component.loadedDateRange()).toBeNull();
     });
   });
 
@@ -546,6 +608,7 @@ describe('ScheduledReportTabComponent', () => {
     it('should show report-calendar when viewMode is calendar', () => {
       const freshFixture = TestBed.createComponent(ScheduledReportTabComponent);
       freshFixture.componentInstance.viewMode = 'calendar';
+      freshFixture.componentInstance.reportCount.set(5);
       freshFixture.detectChanges();
       const el: HTMLElement = freshFixture.nativeElement;
       expect(el.querySelector('app-report-calendar')).not.toBeNull();
@@ -581,6 +644,7 @@ describe('ScheduledReportTabComponent', () => {
 
     it('should display dateRangeLabel text when reportsLoaded', () => {
       component.reportsLoaded.set(true);
+      component.reportCount.set(5);
       component.dateRangeLabel.set('1/1/2025 – 1/31/2025');
       fixture.detectChanges();
       const el: HTMLElement = fixture.nativeElement;
@@ -868,6 +932,145 @@ describe('ScheduledReportTabComponent', () => {
       const el: HTMLElement = fixture.nativeElement;
       const errorSpan = el.querySelector('.prompt-required-error');
       expect(errorSpan).not.toBeNull();
+    });
+  });
+
+  describe('onCalendarStateChanged', () => {
+    it('should cache the calendar state', () => {
+      const state = { currentDate: new Date(), selectedDate: null, sidebar: null, filter: null };
+      component.onCalendarStateChanged(state);
+      expect(component['cachedCalendarState']).toBe(state);
+    });
+
+    it('should emit stateChanged with updated calendar state', () => {
+      let emitted: any;
+      component.stateChanged.subscribe(s => emitted = s);
+      const state = { currentDate: new Date(), selectedDate: null, sidebar: null, filter: null };
+      component.onCalendarStateChanged(state);
+      expect(emitted).toBeTruthy();
+      expect(emitted.calendar).toBe(state);
+    });
+  });
+
+  describe('isSidebarOpen', () => {
+    it('should return false when viewMode is empty', () => {
+      component.viewMode = '';
+      expect(component.isSidebarOpen()).toBeFalse();
+    });
+
+    it('should return false when viewMode is table', () => {
+      component.viewMode = 'table';
+      expect(component.isSidebarOpen()).toBeFalse();
+    });
+
+    it('should return calendar sidebar visibility when viewMode is calendar', () => {
+      component.viewMode = 'calendar';
+      component.reportCalendar = { isSidebarVisible: true } as any;
+      expect(component.isSidebarOpen()).toBeTrue();
+    });
+
+    it('should return false when viewMode is calendar and sidebar is closed', () => {
+      component.viewMode = 'calendar';
+      component.reportCalendar = { isSidebarVisible: false } as any;
+      expect(component.isSidebarOpen()).toBeFalse();
+    });
+
+    it('should return false when viewMode is calendar and reportCalendar is undefined', () => {
+      component.viewMode = 'calendar';
+      component.reportCalendar = undefined as any;
+      expect(component.isSidebarOpen()).toBeFalse();
+    });
+
+    it('should return timeline sidebar visibility when viewMode is timeline', () => {
+      component.viewMode = 'timeline';
+      component.reportTimeline = { isSidebarVisible: true, getTotalReportCount: () => 0, closeSidebar: () => {} } as any;
+      expect(component.isSidebarOpen()).toBeTrue();
+    });
+
+    it('should return false when viewMode is timeline and sidebar is closed', () => {
+      component.viewMode = 'timeline';
+      component.reportTimeline = { isSidebarVisible: false, getTotalReportCount: () => 0, closeSidebar: () => {} } as any;
+      expect(component.isSidebarOpen()).toBeFalse();
+    });
+  });
+
+  describe('getStateForStorage (calendar additions)', () => {
+    it('should include calendar field in returned state', () => {
+      const calendarState = { currentDate: new Date(), selectedDate: null, sidebar: null, filter: null };
+      component['cachedCalendarState'] = calendarState;
+      const state = component.getStateForStorage();
+      expect(state.calendar).toBe(calendarState);
+    });
+
+    it('should return null calendar when no cached state and no live child', () => {
+      component['cachedCalendarState'] = null;
+      component.reportCalendar = undefined as any;
+      const state = component.getStateForStorage();
+      expect(state.calendar).toBeNull();
+    });
+
+    it('should prefer live calendar state over cached when reportCalendar is available', () => {
+      const cachedState = { currentDate: new Date(2025, 0, 1), selectedDate: null, sidebar: null, filter: null };
+      const liveState = { currentDate: new Date(2026, 5, 1), selectedDate: null, sidebar: null, filter: null };
+      component['cachedCalendarState'] = cachedState;
+      component.reportCalendar = { getStateForStorage: () => liveState, isSidebarVisible: false } as any;
+      const state = component.getStateForStorage();
+      expect(state.calendar).toBe(liveState);
+    });
+  });
+
+  describe('restoreState (calendar additions)', () => {
+    it('should cache the calendar state from restored state', () => {
+      const calendarState = { currentDate: new Date(), selectedDate: null, sidebar: null, filter: null };
+      component.restoreState({
+        formValues: { dateRange: '', includeAllReports: false, fromDate: '', toDate: '' },
+        scheduledDateRange: 'Last 7 days',
+        includeAllReports: false,
+        customRange: null,
+        reportsLoaded: false,
+        dateRangeLabel: '',
+        viewMode: '',
+        reports: [],
+        reportCount: 0,
+        timeline: null,
+        calendar: calendarState,
+      });
+      expect(component['cachedCalendarState']).toBe(calendarState);
+    });
+
+    it('should set loadedDateRange from the restored scheduledDateRange', () => {
+      component.restoreState({
+        formValues: { dateRange: 'Last 7 days', includeAllReports: false, fromDate: '', toDate: '' },
+        scheduledDateRange: 'Last 7 days',
+        includeAllReports: false,
+        customRange: null,
+        reportsLoaded: true,
+        dateRangeLabel: '',
+        viewMode: '',
+        reports: [],
+        reportCount: 0,
+        timeline: null,
+        calendar: null,
+      });
+      expect(component.loadedDateRange()).not.toBeNull();
+    });
+
+    it('should set cachedCalendarState to null when state has null calendar', () => {
+      component['cachedCalendarState'] = { currentDate: new Date(), selectedDate: null, sidebar: null, filter: null };
+      component.restoreState({
+        formValues: { dateRange: '', includeAllReports: false, fromDate: '', toDate: '' },
+        scheduledDateRange: '',
+        includeAllReports: false,
+        customRange: null,
+        reportsLoaded: false,
+        dateRangeLabel: '',
+        viewMode: '',
+        reports: [],
+        reportCount: 0,
+        timeline: null,
+        calendar: null,
+      });
+      expect(component['cachedCalendarState']).toBeNull();
     });
   });
 
