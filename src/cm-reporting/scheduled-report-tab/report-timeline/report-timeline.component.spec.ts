@@ -1404,6 +1404,7 @@ describe('ReportTimelineComponent', () => {
 
     describe('toggleThenBy1Sort', () => {
       it('should toggle thenBy1SortAsc', () => {
+        component.thenBy1 = 'reportName';
         const initial = component.thenBy1SortAsc;
         component.toggleThenBy1Sort();
         expect(component.thenBy1SortAsc).toBe(!initial);
@@ -1412,6 +1413,7 @@ describe('ReportTimelineComponent', () => {
 
     describe('toggleThenBy2Sort', () => {
       it('should toggle thenBy2SortAsc', () => {
+        component.thenBy2 = 'recipient';
         const initial = component.thenBy2SortAsc;
         component.toggleThenBy2Sort();
         expect(component.thenBy2SortAsc).toBe(!initial);

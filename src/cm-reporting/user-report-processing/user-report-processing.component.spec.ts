@@ -180,6 +180,8 @@ const mockSidebarCommentsService = {
   getDocumentSidebarStatus: jasmine.createSpy('getDocumentSidebarStatus').and.returnValue(of(false)),
   setDocumentSidebarStatus: jasmine.createSpy('setDocumentSidebarStatus'),
   setDocumentDetails: jasmine.createSpy('setDocumentDetails'),
+  scheduleCloseRequest$: new Subject<void>().asObservable(),
+  setScheduleSidebarStatus: jasmine.createSpy('setScheduleSidebarStatus'),
 };
 
 const mockScheduledReportService = {

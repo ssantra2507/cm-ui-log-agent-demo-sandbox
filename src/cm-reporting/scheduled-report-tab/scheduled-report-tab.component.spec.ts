@@ -608,6 +608,7 @@ describe('ScheduledReportTabComponent', () => {
     it('should show report-calendar when viewMode is calendar', () => {
       const freshFixture = TestBed.createComponent(ScheduledReportTabComponent);
       freshFixture.componentInstance.viewMode = 'calendar';
+      freshFixture.componentInstance.reportCount.set(5);
       freshFixture.detectChanges();
       const el: HTMLElement = freshFixture.nativeElement;
       expect(el.querySelector('app-report-calendar')).not.toBeNull();
@@ -643,6 +644,7 @@ describe('ScheduledReportTabComponent', () => {
 
     it('should display dateRangeLabel text when reportsLoaded', () => {
       component.reportsLoaded.set(true);
+      component.reportCount.set(5);
       component.dateRangeLabel.set('1/1/2025 – 1/31/2025');
       fixture.detectChanges();
       const el: HTMLElement = fixture.nativeElement;
