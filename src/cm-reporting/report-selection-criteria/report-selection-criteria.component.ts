@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { skip, take, takeUntil } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
@@ -95,21 +95,6 @@ interface GroupItemRuntime {
   showSelectionCriteria: boolean;
 }
 
-interface UserReportForm {
-  ReportCreteria: FormGroup<ReportCriteriaForm>;
-}
-
-interface ReportCriteriaForm {
-  report: FormControl<string>;
-  reportType: FormControl<string>;
-  output: FormControl<string>;
-  delimiter: FormControl<string>;
-  customDelimiter: FormControl<string>;
-  recordSelection: FormControl<boolean>;
-  episodeEntry: FormControl<unknown>;
-  documentFunction: FormControl<string>;
-}
-
 /**
  * Shared selection-criteria UI for ReporTrack reports. Renders prompt-for-values
  * parameter fields plus, for ReporTrack Document/Group reports, the function dropdown,
@@ -136,8 +121,6 @@ interface ReportCriteriaForm {
   styleUrl: './report-selection-criteria.component.scss',
 })
 export class ReportSelectionCriteriaComponent {
-  private readonly nonNullableFb = inject(FormBuilder).nonNullable;
-
   private parameterProcessor = inject(ParameterProcessorService);
   private patientService = inject(PatientService);
   private modalService = inject(BsModalService);
@@ -152,19 +135,6 @@ export class ReportSelectionCriteriaComponent {
   public compileAttempted = input<boolean>(false);
 
   public validityChanged = output<boolean>();
-
-  public userReportForm = this.nonNullableFb.group<UserReportForm>({
-    ReportCreteria: this.nonNullableFb.group<ReportCriteriaForm>({
-      report: this.nonNullableFb.control('', [Validators.required]),
-      reportType: this.nonNullableFb.control('', [Validators.required]),
-      output: this.nonNullableFb.control('', [Validators.required]),
-      delimiter: this.nonNullableFb.control(''),
-      customDelimiter: this.nonNullableFb.control(''),
-      recordSelection: this.nonNullableFb.control(false),
-      episodeEntry: new FormControl(null, [Validators.required]),
-      documentFunction: this.nonNullableFb.control(''),
-    }),
-  });
 
   public criteriaForm = new FormGroup({});
   public documentFunction = signal<string>('');
@@ -290,23 +260,18 @@ export class ReportSelectionCriteriaComponent {
   }
 
   public openEpisodeLookup(): void {
-    const selectedFunction = this.userReportForm.controls.ReportCreteria.controls.documentFunction.value;
-    const functionCode = (selectedFunction || 'CMDL') as MidasFunctions;
-    const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
-    const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
-    const isPatientLevel = featureLevel === FeatureLevel.Patient;
-    const cmFunction: CMFunction = {
-      FunctionCode: functionCode,
-      ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
-      DisplayName: isPatientLevel ? 'Patient' : 'Encounter',
-      LookupOptions: {
-        FormLevel: isPatientLevel ? 'Patient' : 'Encounter',
-        ReadOnly: true,
-        HideOptionOnlyFieldsWithData: true,
-      },
-    };
-    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    const selectedFunction = this.initialSnapshot().documentFunction || this.documentFunction();
+    this.runPatientLookup(selectedFunction, (entry) => {
+      const isDuplicate = this.selectedEpisodes().some(
+        (e) =>
+          e.patientOID === entry.patientOID &&
+          e.encounterOID === entry.encounterOID &&
+          e.episodeOID === entry.episodeOID
+      );
+
+      if (!isDuplicate) this.selectedEpisodes.update((list) => [...list, entry]);
+      this.emitValidity();
+    });
   }
 
   openGroupEpisodeLookup(): void {
@@ -392,19 +357,21 @@ export class ReportSelectionCriteriaComponent {
     // takeUntil(onHide) prevents the subscription from outliving the modal — without
     // it, a Cancel-without-pick leaves take(1) waiting and consumes the *next* unrelated
     // patientLookupDetails emission anywhere in the app.
-    this.patientService.patientLookupDetails
-      .pipe(skip(1), takeUntil(this.modalService.onHide), take(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe((details) => {
-        if (!details?.OID && !details?.Name) return;
-        const entry: SelectionCriteriaEpisode = {
-          patientName: details.Name,
-          patientOID: details.OID,
-          encounterOID: details.SelectedEncounter?.OID,
-          encounterStartDate: details.SelectedEncounter?.StartDate,
-          episodeOID: details.SelectedEpisodeOID ?? 0,
-        };
-        onResult(entry);
-      });
+    this.patientService.patientLookupDetails.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((details) => {
+      if (!details?.OID && !details?.Name) return;
+
+      if (this.lookupFieldActive) {
+        return;
+      }
+      const entry: SelectionCriteriaEpisode = {
+        patientName: details.Name,
+        patientOID: details.OID,
+        encounterOID: details.SelectedEncounter?.OID,
+        encounterStartDate: details.SelectedEncounter?.StartDate,
+        episodeOID: details.SelectedEpisodeOID ?? 0,
+      };
+      onResult(entry);
+    });
   }
 
   private applySnapshot(snap: SelectionCriteriaSnapshot): void {
@@ -667,21 +634,16 @@ export class ReportSelectionCriteriaComponent {
     return (field as FormlyFieldConfig & { data?: { fieldType?: string } }).data?.fieldType === 'MultiText';
   }
 
-  addMultiTextEntry(fieldKey: string): void {
-    const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
-    const control = criteriaGroup.get(fieldKey);
+  public addMultiTextEntry(fieldKey: string): void {
+    const control = this.criteriaForm.get(fieldKey);
     const value = control?.value?.trim();
     if (!value) return;
-
-    if (!this.multiTextEntries[fieldKey]) {
-      this.multiTextEntries[fieldKey] = [];
-    }
-
+    if (!this.multiTextEntries[fieldKey]) this.multiTextEntries[fieldKey] = [];
     if (this.multiTextEntries[fieldKey].includes(value)) return;
-
     this.multiTextEntries[fieldKey] = [...this.multiTextEntries[fieldKey], value];
     control.setValue('');
     this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
+    this.emitValidity();
   }
 
   public removeMultiTextEntry(fieldKey: string, index: number): void {
