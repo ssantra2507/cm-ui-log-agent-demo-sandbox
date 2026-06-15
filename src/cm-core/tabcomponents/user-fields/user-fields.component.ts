@@ -92,6 +92,7 @@ class GroupFieldData {
 
 /** Component declaration. */
 @Component({
+  standalone: false,
   selector: 'cm-tab-user-fields',
   templateUrl: './user-fields.component.html',
   styleUrls: ['./user-fields.component.scss'],
@@ -157,6 +158,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   public isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
 
   private subSink = new SubSink();
+
+  /** Subscription to visibility changes - tracked separately to prevent accumulation */
+  private visibilityChangeSubscription: Subscription;
 
   /** processes change from child component fields */
   public onChange = (fieldID: string, gridFieldID?: string) => {
@@ -285,7 +289,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     setTimeout(() => {
       const scrollBar = document.querySelector('.userfields-tab-overflow');
       scrollBar?.setAttribute('style', 'overflow: auto');
-    }, 500);
+    }, 0);
   }
 
   ngOnChanges(changes: SimpleChanges) {
@@ -373,6 +377,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   ngOnDestroy(): void {
     this.rulesService.clearGridFieldState();
     this.subSink.unsubscribe();
+    this.visibilityChangeSubscription?.unsubscribe();
     this.uiControlService.GenericUF.next(null);
     this.uiControlService.saveOrTabDeferGeneric.next(null);
     this.uiControlService.formPatchCompleted.set(false);
@@ -385,6 +390,14 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   /** establishContext sets the context for this instance of the component. */
   public establishContext(): void {
     this.rulesService.setContext(this);
+
+    // Unsubscribe previous visibility change subscription to prevent accumulation
+    this.visibilityChangeSubscription?.unsubscribe();
+
+    // Subscribe to visibility changes and trigger change detection
+    this.visibilityChangeSubscription = this.rulesService.fieldVisibilityChange$.subscribe(() => {
+      this.cd.markForCheck();
+    });
   }
 
   /** Send data to parent in order to save it back to cache when form is submitted */
@@ -668,7 +681,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           this.finishLoading();
         }
         this.userFieldsTabSelected();
-      }, 500);
+      }, 0);
     });
   }
   /**
@@ -1905,6 +1918,10 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     switch (conduentType) {
       case BaseFieldTypes.Categorical:
         formType = 'cm-formly-text'; // categorical
+        break;
+
+      case BaseFieldTypes.TextMultiple:
+        formType = 'cm-formly-multitext'; // multi text
         break;
 
       case BaseFieldTypes.CheckBox:

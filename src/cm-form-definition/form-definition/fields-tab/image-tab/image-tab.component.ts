@@ -4,6 +4,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-image-tab',
   templateUrl: './image-tab.component.html',
   styleUrls: ['./image-tab.component.scss'],

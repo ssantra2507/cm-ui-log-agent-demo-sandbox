@@ -1,0 +1,106 @@
+import {
+  DictItem,
+  IndicatorProfiles,
+  MidasFunctions,
+  SmarTrackCompileCompileResults,
+  SmarTrackCompileInput,
+  SmarTrackCompileProfileType,
+} from 'projects/cm-midas-api';
+import { EditAxisTabData } from 'src/cm-reporting/indicator-landing/display-graph/edit-axis-modal/edit-axis-modal.component';
+import { PillEntity } from './core';
+import { IndicatorEntity, TabBooleanMap } from './indicator';
+import { SmarTrackCompile } from './smarTrackCompile';
+
+export interface ProfileViewContext {
+  profileType: SmarTrackCompileProfileType;
+  /** Dropdown options based on profile type (services/specialties/providers/providerGroups) */
+  dropdownItems: DictItem[];
+  /** Label for dropdown (e.g., "Service", "Specialty", "Provider", "Provider group") */
+  dropdownLabel: string;
+  /** For Provider type: default service/specialty per provider OID */
+  providerDefaults?: Record<number, { defaultService: string; defaultSpecialty: string }>;
+  /** For Provider type: currently displayed default service name */
+  defaultService?: string;
+  /** For Provider type: currently displayed default specialty name */
+  defaultSpecialty?: string;
+  /**For holding indicator profiles properties */
+  IndicatorProfiles?: IndicatorProfiles;
+  confidentialityStatement?: string;
+  profileComment?: string;
+}
+export interface IndicatorStorageEntity extends PillEntity {
+  functionCode: MidasFunctions;
+  theData: IndicatorEntity;
+  activeTab?: 'GraphTab' | 'ProfileTab' | 'ManualEntryTab' | null;
+  isSmartMenuCountUpdated?: boolean;
+  restrictionData?: {
+    mbSingleFacility: boolean;
+    mbHasSecurityForAllFacilities: boolean;
+  };
+  spHasValue?: boolean;
+  siteParametersLoaded?: boolean;
+  facilityRestrictionsLoaded?: boolean;
+  disableLookupMap?: TabBooleanMap;
+  facilityCheckStatus?: {
+    value: boolean;
+    disabled: boolean;
+  };
+}
+export interface DisplayGraphStorageEntity extends PillEntity {
+  Title: string;
+  // Edit Title data (3 tabs)
+  graphPrimaryTitle?: string;
+  graphPrimaryTitleColor?: string;
+  graphPrimaryTitleFont?: string;
+  graphSecondaryTitle?: string;
+  graphSecondaryTitleColor?: string;
+  graphSecondaryTitleFont?: string;
+  graphTertiaryTitle?: string;
+  graphTertiaryTitleColor?: string;
+  graphTertiaryTitleFont?: string;
+  // Edit Axis data
+  valueAxisData?: EditAxisTabData;
+  timeLineAxisData?: EditAxisTabData;
+  // Chart theme
+  chartPalette?: string | number;
+  // Chart type (from graph gallery)
+  chartType?: string;
+  // X-axis flags
+  xGrid?: boolean;
+  verticalLabels?: boolean;
+  staggeredLabels?: boolean;
+  showXLabels?: boolean;
+  yGrid?: boolean;
+  yInterlaced?: boolean;
+  // Legend toggle
+  includeLegendToggle?: boolean;
+  // Chart data cache
+  indData?: unknown[];
+  chartData?: unknown[];
+  rawIndicatorData?: unknown[];
+  options?: SmarTrackCompile;
+  graphYears?: string[];
+  // Auto-open sidebar flag for new crosstab/provider pills
+  shouldAutoOpenSidebar?: boolean;
+  // Crosstab sidebar state
+  showCrossTabSidebar?: boolean;
+  // Sidebar state for persistence across pill switches
+  sidebarState?: {
+    wasSidebarOpen: boolean;
+    crossTabDetails: unknown;
+    checkedCount: number;
+  };
+  // Export note
+  exportNote?: string;
+}
+
+export interface ProfileDetailsStorageEntity extends PillEntity {
+  profileTitle?: string;
+  compileResults?: SmarTrackCompileCompileResults;
+  payload?: SmarTrackCompileInput;
+  viewContext?: ProfileViewContext;
+  selectedDropdownOID?: number;
+  sortField?: string;
+  sortOrder?: number;
+  showNotes?: boolean;
+}

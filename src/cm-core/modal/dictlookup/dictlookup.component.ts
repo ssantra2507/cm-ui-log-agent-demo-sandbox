@@ -22,6 +22,7 @@ import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DictionaryColumn, DictionaryEnum } from '../../classes/dictionaries';
 import { TextComponent } from '../../controls/text/text.component';
+import { IndicatordetailsComponent } from './indicatordetails/indicatordetails.component';
 import { AddToDictionaryModalComponent } from './addToDictionary/addToDictionary.component';
 
 /**
@@ -29,6 +30,7 @@ import { AddToDictionaryModalComponent } from './addToDictionary/addToDictionary
  * This is a generic tool designed to be embedded in a modal for both single and multi select dictionaries.
  */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'app-dictlookup',
   templateUrl: './dictlookup.component.html',
@@ -102,6 +104,8 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   public isDatainput = false;
   /**To pass custom Data to the dictionary  */
   public dataInput: DictTerm[];
+  /** dictionary name of the table */
+  public dictName: string;
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
 
@@ -157,7 +161,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   /** ngOnInit - Configures data table and sets the dictionary Contains search */
   ngOnInit() {
     this.dictContains = this.seedValue;
-
+    this.dictName = DictionaryEnum.SmarTrackRules;
     if (this.selectionMode === 'multiple') {
       this.setStyleProperty('0px', '--dictionary-bottom');
     } else {
@@ -239,6 +243,14 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
               if (this.filter === 'ManageFavoritesFunction') {
                 this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
               }
+              if (this.dictionary === DictionaryEnum.CareManagementDocFunctions) {
+                this.rowData = this.rowData.map((row) => ({
+                  ...row,
+                  OriginalName: row.Name,
+                  Name: row.Name?.replace(/\s+(Entry|Inquiry)$/i, '').trim(),
+                }));
+              }
+
               /** Special case for favorites: Paging will be off for now since we filter results */
               this.paging = {
                 TotalBatches: response.PageCount,
@@ -561,7 +573,9 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
       this.selectedRows = selected;
     }
 
-    this.selectedData = this.selectedRows;
+    this.selectedData = this.selectedRows.map((row: DictTerm & { OriginalName?: string }): DictTerm =>
+      row.OriginalName ? { ...row, Name: row.OriginalName } : row
+    );
 
     this.close();
   }
@@ -599,6 +613,20 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   }
   identify(selector: string) {
     return selector;
+  }
+
+  /** Modal for indicator details */
+  getIndicatorsDetails(indicatorData) {
+    const modalOptions = Utilities.getModalOptions<IndicatordetailsComponent>(
+      {
+        indicatorName: indicatorData?.Name,
+        code: indicatorData?.Code,
+        oid: indicatorData?.OID,
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    this.modalRef = this.modalService.show(IndicatordetailsComponent, modalOptions);
   }
 
   addToDictionaryModal() {

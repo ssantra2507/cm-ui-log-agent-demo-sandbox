@@ -56,29 +56,20 @@
             "
           >
           </cm-text>
-          <span
-            *ngIf="
-              restricionInnerForm.get('description')?.value === '' && restricionInnerForm.get('description')?.touched
-            "
-            class="d-block hasTexError text-invalid pt-1 error-required"
-            >Required
-          </span>
-          <span
-            *ngIf="!uniqueDescription && this.restricionInnerForm.get('description').valid"
-            class="d-block hasTexError text-alloy-warning pt-1 text-invalid descp-error"
-          >
+          @if ( restricionInnerForm.get('description')?.value === '' && restricionInnerForm.get('description')?.touched
+          ) {
+          <span class="d-block hasTexError text-invalid pt-1 error-required">Required </span>
+          } @if (!uniqueDescription && this.restricionInnerForm.get('description').valid) {
+          <span class="d-block hasTexError text-alloy-warning pt-1 text-invalid descp-error">
             <sympl-icon name="si-info-square" size="xs" class="info-icon"> </sympl-icon>
             <span class="pb-1 position-relative desc-align">This definition already exists</span>
           </span>
-          <span
-            class="d-block hasTexError text-invalid pt-1 error-required"
-            *ngIf="
-              validationError(restricionInnerForm.get('description'), 'invalidCacheCharacters') &&
-              restricionInnerForm.get('description')?.value !== ''
-            "
-          >
+          } @if ( validationError(restricionInnerForm.get('description'), 'invalidCacheCharacters') &&
+          restricionInnerForm.get('description')?.value !== '' ) {
+          <span class="d-block hasTexError text-invalid pt-1 error-required">
             {{ validationError(restricionInnerForm.get('description'), 'invalidCacheCharacters') }}
           </span>
+          }
         </div>
       </div>
     </div>
@@ -112,25 +103,16 @@
             "
           >
           </cm-text>
-          <span
-            *ngIf="restricionInnerForm.get('code')?.value === '' && restricionInnerForm.get('code')?.touched"
-            class="d-block hasTexError text-invalid error-required pt-1"
-            >Required
-          </span>
-          <span
-            *ngIf="!uniqueCode && this.restricionInnerForm.get('code').valid"
-            class="d-block hasTexError text-invalid pt-1 descp-error"
-            >Code should be unique
-          </span>
-          <span
-            class="d-block hasTexError text-invalid pt-1 error-required"
-            *ngIf="
-              validationError(restricionInnerForm.get('code'), 'invalidCacheCharacters') &&
-              restricionInnerForm.get('code')?.value !== ''
-            "
-          >
+          @if (restricionInnerForm.get('code')?.value === '' && restricionInnerForm.get('code')?.touched) {
+          <span class="d-block hasTexError text-invalid error-required pt-1">Required </span>
+          } @if (!uniqueCode && this.restricionInnerForm.get('code').valid) {
+          <span class="d-block hasTexError text-invalid pt-1 descp-error">Code should be unique </span>
+          } @if ( validationError(restricionInnerForm.get('code'), 'invalidCacheCharacters') &&
+          restricionInnerForm.get('code')?.value !== '' ) {
+          <span class="d-block hasTexError text-invalid pt-1 error-required">
             {{ validationError(restricionInnerForm.get('code'), 'invalidCacheCharacters') }}
           </span>
+          }
         </div>
       </div>
     </div>

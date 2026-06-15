@@ -10,8 +10,10 @@
  * Do not edit the class manually.
  */
 import { ReporTrackDocument } from './reporTrackDocument';
+import { ReporTrackReportParameter } from './reporTrackReportParameter';
+import { ReportChosenPatient } from './reportChosenPatient';
 
-export interface GetReportRequest { 
+export interface GetReportRequest {
     FileName?: string;
     Report?: ReporTrackDocument;
     functionCode?: string;
@@ -23,4 +25,8 @@ export interface GetReportRequest {
     sessionID?: number;
     userPrompts?: { [key: string]: string; };
     UserName?: string;
+    selectedPatients?: Array<ReportChosenPatient>;
+    selectionCriteria?: Array<ReporTrackReportParameter>;
+    UserReportName?: string;
+    IsGroupItem?: boolean;
 }

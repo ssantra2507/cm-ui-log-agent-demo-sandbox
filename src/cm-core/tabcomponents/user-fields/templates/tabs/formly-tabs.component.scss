@@ -1,4 +1,4 @@
-@import 'src/cm-app/commonmixins.scss';
+@use 'src/cm-app/commonmixins' as *;
 .tab-body {
   @include border(--alloy-alias-color-border-subtle);
 

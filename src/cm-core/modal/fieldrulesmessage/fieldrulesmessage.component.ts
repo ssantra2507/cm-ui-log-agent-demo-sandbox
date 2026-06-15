@@ -5,6 +5,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 
 /** class declarator for FieldRulesMessageComponent */
 @Component({
+  standalone: false,
   selector: 'cm-core-fieldRulesMessage',
   templateUrl: './fieldrulesmessage.component.html',
   styleUrls: ['./fieldrulesmessage.component.scss'],

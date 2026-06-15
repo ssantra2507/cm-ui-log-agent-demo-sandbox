@@ -50,6 +50,7 @@ export interface secureOldComment {
 
 /** component declaration for the dictionary common control */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-comment',
   providers: [
@@ -125,6 +126,10 @@ export class CommentComponent
   /** Below 4 variables are used for Qualifying Criteria */
   /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
   spellCheckerInit = false;
+  private readonly _isFocusStudy =
+    window.location.hash?.includes('focusstudy') || window.location.hash?.startsWith('#/focus/');
+  private _focusInterval: ReturnType<typeof setInterval>;
+  private _userClickedAway = false;
   protected maxlen: number = 32500;
   private charachtersCount: number;
   protected counter = signal(`0/${this.maxlen} characters`);
@@ -146,7 +151,7 @@ export class CommentComponent
   });
 
   /** fullheight allows for a custom care management class. */
-  @HostBinding('attr.fullheight') private _fullHeight = false;
+  @HostBinding('attr.fullheight') protected _fullHeight = false;
 
   /** fullheight allows for a custom care management class. */
   @Input()
@@ -162,6 +167,7 @@ export class CommentComponent
   }
 
   @Input() showCounter: boolean = true;
+  @Input() documentList: boolean = false;
 
   /** Defines if select template option should be available */
   showTemplateSelection: boolean = false;
@@ -181,7 +187,7 @@ export class CommentComponent
   templateFunction: CommentTemplateFunction;
 
   /**  Override indicates whether the end-user may modify older comments  */
-  @HostBinding('attr.override') private _override: boolean = null;
+  @HostBinding('attr.override') protected _override: boolean = null;
 
   /** Override indicates whether the end-user may modify older comments */
   @Input()
@@ -201,7 +207,7 @@ export class CommentComponent
   }
 
   /**  ViewOnly indicates whether the end-user may enter any data  */
-  @HostBinding('attr.viewonly') private _viewOnly: boolean = null;
+  @HostBinding('attr.viewonly') protected _viewOnly: boolean = null;
 
   /** ViewOnly indicates whether the end-user may enter any data */
   @Input()
@@ -224,7 +230,7 @@ export class CommentComponent
   }
 
   /**  Inquire is used for the special case where "No Comments Entered" should be displayed despite the field being disabled  */
-  @HostBinding('attr.inquire') private _inquire: boolean = null;
+  @HostBinding('attr.inquire') protected _inquire: boolean = null;
 
   /** Inquire is used for the special case where "No Comments Entered" should be displayed despite the field being disabled */
   @Input()
@@ -240,7 +246,7 @@ export class CommentComponent
   }
 
   /** Secure indicates whether the comments are secure */
-  @HostBinding('attr.secure') private _secure: boolean = null;
+  @HostBinding('attr.secure') protected _secure: boolean = null;
 
   /** Secure indicates whether the comments are secure */
   @Input()
@@ -354,11 +360,11 @@ export class CommentComponent
     this.PatientOID = this.route.snapshot.paramMap.get('PatientOID');
     this.EpisodeOID = this.route.snapshot.paramMap.get('EpisodeOID');
     //For static comment section we need this on page load then rapid shell will be integrated with text area. otherwise static textarea will get issue.
-     this.subSink.sink = this.uiControlService.GenericUF.subscribe((skipForDeferedModule) => {
-        if (!skipForDeferedModule) {
-          Utilities.refreshKeyotiControls();
-        }
-      });
+    this.subSink.sink = this.uiControlService.GenericUF.subscribe((skipForDeferedModule) => {
+      if (!skipForDeferedModule) {
+        Utilities.refreshKeyotiControls();
+      }
+    });
     this.subSink.sink = this.commonProperties.commentTextArea
       .pipe(filter((tb) => this.commentTextAreas.some((el) => el.nativeElement.id === tb.id)))
       .subscribe((tb) => {
@@ -429,24 +435,67 @@ export class CommentComponent
   }
 
   public onChanging() {
-    this.nospell = false;
-    if (!this.spellCheckerInit) {
-      Utilities.refreshKeyotiControls();
-      this.spellCheckerInit = true;
-       timer(700).subscribe(() => {
-        const iframe = this.elementRef?.nativeElement.querySelector('.new-comment > iframe');
-        const iframeDoc = iframe?.contentDocument || iframe?.contentWindow.document;
-        //Element which is content editable
-        const editable = iframeDoc.body;
-        editable?.focus();
+    if (this._isFocusStudy) {
+      this.nospell = false;
+      if (!this.spellCheckerInit) {
+        Utilities.refreshKeyotiControls();
+        this.spellCheckerInit = true;
+        this._userClickedAway = false;
+        const onMouseDown = (e: MouseEvent) => {
+          if (!this.elementRef?.nativeElement.contains(e.target)) {
+            this._userClickedAway = true;
+          }
+        };
+        document.addEventListener('mousedown', onMouseDown);
+        let attempts = 0;
+        const maxAttempts = 8;
+        this._focusInterval = setInterval(() => {
+          attempts++;
+          if (this._userClickedAway) {
+            clearInterval(this._focusInterval);
+            this._focusInterval = null;
+            document.removeEventListener('mousedown', onMouseDown);
+            return;
+          }
+          const iframe = this.elementRef?.nativeElement.querySelector('iframe') as HTMLIFrameElement;
+          if (iframe) {
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+            if (iframeDoc?.body) {
+              iframeDoc.body.focus();
+            }
+          }
+          if (attempts >= maxAttempts) {
+            clearInterval(this._focusInterval);
+            this._focusInterval = null;
+            document.removeEventListener('mousedown', onMouseDown);
+            const textarea = this.elementRef?.nativeElement.querySelector('textarea:not([readonly])') as HTMLTextAreaElement;
+            if (textarea) {
+              const pos = textarea.value?.length || 0;
+              textarea.focus();
+              textarea.setSelectionRange(pos, pos);
+            }
+          }
+        }, 300);
+      }
+    } else {
+      this.nospell = false;
+      if (!this.spellCheckerInit) {
+        Utilities.refreshKeyotiControls();
+        this.spellCheckerInit = true;
+        timer(700).subscribe(() => {
+          const iframe = this.elementRef?.nativeElement.querySelector('.new-comment > iframe');
+          const iframeDoc = iframe?.contentDocument || iframe?.contentWindow?.document;
+          const editable = iframeDoc?.body;
+          editable?.focus();
 
-        const selection = iframeDoc?.getSelection();
-        const range = iframeDoc?.createRange();
-        range?.selectNodeContents(editable);
-        range?.collapse(false); // Move caret to the end
-        selection?.removeAllRanges();
-        selection?.addRange(range);
-      });
+          const selection = iframeDoc?.getSelection();
+          const range = iframeDoc?.createRange();
+          range?.selectNodeContents(editable);
+          range?.collapse(false);
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+        });
+      }
     }
   }
 
@@ -973,6 +1022,7 @@ export class CommentComponent
   public onInput() {
     this.maximumCharacters(-1);
     this.commonProperties?.inlineError?.next(this.commentForm?.get('NewComment')?.status === 'INVALID' ? true : false);
+    this.uiControlService.onUIControlValueChange('NewComments', this.commentForm?.get('NewComment')?.status);
   }
 
   /**

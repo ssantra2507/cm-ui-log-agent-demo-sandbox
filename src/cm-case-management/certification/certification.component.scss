@@ -1,4 +1,4 @@
-@import 'src/cm-app/variables.scss';
+@use 'src/cm-app/variables' as *;
 
 .accordion-header {
   top: -0.5rem;

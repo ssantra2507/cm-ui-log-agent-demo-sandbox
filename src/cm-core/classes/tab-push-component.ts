@@ -3,6 +3,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from './tab-component';
 
 @Component({
+  standalone: false,
   template: '',
 })
 export abstract class MidasTabPushComponent<T> extends MidasTabComponent<T> implements AfterViewInit {

@@ -21,7 +21,7 @@ import {
   User,
   UserLoginStatus,
 } from 'projects/cm-midas-api';
-import { BehaviorSubject, Observable, expand, first, lastValueFrom, of, switchMap, timer } from 'rxjs';
+import { BehaviorSubject, Observable, lastValueFrom } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions, CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -146,18 +146,6 @@ export class AuthenticationService {
         if (nameId && userID) {
           this.authService
             .logout()
-            .pipe(
-              switchMap(() =>
-                timer(0).pipe(
-                  switchMap(() => this.authService.getIsLoggedInFlag(userID)),
-                  expand((isLoggedIn) => {
-                    if (!isLoggedIn) return of(isLoggedIn); // don’t retry if already logged out
-                    return timer(500).pipe(switchMap(() => this.authService.getIsLoggedInFlag(userID)));
-                  }),
-                  first((isLoggedIn) => !isLoggedIn) // only take first "false" result
-                )
-              )
-            )
             .subscribe(() => {
               this.logoutOktaUser(LogoutReason.SessionExpired); // fires only once
             });
@@ -573,7 +561,6 @@ export class AuthenticationService {
       localStorage.setItem('LOGOUT_SESSION', this.getSessionId().toString());
       localStorage.setItem('doc-viewer-session', Date.now().toString()); // using timestamp as value
     }
-
     this.clearAppMode();
     this.modalService.hide();
     this.logoutReason = logoutReason;
@@ -637,6 +624,7 @@ export class AuthenticationService {
     } else {
       const userID = this.getUser().Code;
       this.authService.logout().subscribe(() => {
+
         this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
           if (data) {
             this.logoutOkta();
@@ -854,6 +842,14 @@ export class AuthenticationService {
     if (this.midasUser) {
       if (checkAuth && this.midasUser.AuthFunctionsObj) {
         accessCode?.split(',').forEach((fc) => {
+          // This If condition is for indicator graphs alone In angular Indicators Graphs , Profile, Manual Entry are tabs not a sub menu.
+          // if (fc === 'GIND' && ['GIND', 'RIND', 'MIND', 'STP', 'QIND'].
+          if (
+            fc === 'GIND' &&
+            ['GIND', 'RIND'].some((indicatorsSubMenu) => this.midasUser.AuthFunctionsObj[indicatorsSubMenu] >= 0)
+          ) {
+            hasAccess = true;
+          }
           if (this.midasUser.AuthFunctionsObj[fc] >= 0) {
             hasAccess = true;
           }

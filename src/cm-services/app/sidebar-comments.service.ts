@@ -1,7 +1,34 @@
 import { DOCUMENT } from '@angular/common';
-import { Inject, Injectable } from '@angular/core';
+import { Inject, Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
-import { CommentsObj, DocumentObj } from 'src/cm-model/sidebarComments';
+import { CommentsObj, CrossTabObj, DocumentObj } from 'src/cm-model/sidebarComments';
+import { DictTerm } from 'projects/cm-midas-api';
+
+/** Selected item from sidebar (crosstab or provider) */
+export interface SelectedSidebarItem {
+  Value: string;
+  Count: number;
+  OID?: number;
+  Code?: string;
+}
+
+/** Data structure for crosstab/provider selection from sidebar */
+export interface SidebarSelectionData {
+  selectedItems: SelectedSidebarItem[];
+  indicator: {
+    indicatorOID: number;
+    indicatorName: string;
+    indicatorNameFromAPI?: string; // API indicator name without facility for payload
+    CrossTabVar?: DictTerm;
+    CrossTabDict?: DictTerm;
+    ProviderVar?: DictTerm;
+    allFacilitiesSelected?: boolean;
+    facilityOID?: number;
+    facilityName?: string;
+    facilityCode?: string;
+  };
+  apiResponses?: unknown[];
+}
 
 @Injectable({
   providedIn: 'root',
@@ -16,6 +43,24 @@ export class SidebarCommentsService {
   showDocumentSidebar = new BehaviorSubject<boolean>(false);
 
   DocumentDetails = new Subject<DocumentObj | string>();
+
+  showCrossTabSidebar = new BehaviorSubject<boolean>(false);
+
+  crossTabDetails = new BehaviorSubject<CrossTabObj | null>(null);
+
+  crossTabCheckedCount = signal<number>(0);
+
+  readonly #crossTabCloseRequest = new Subject<void>();
+  readonly crossTabCloseRequest$ = this.#crossTabCloseRequest.asObservable();
+
+  readonly #indicatorSelected = new Subject<number>();
+  readonly indicatorSelected$ = this.#indicatorSelected.asObservable();
+
+  readonly #crosstabApplied = new Subject<SidebarSelectionData>();
+  readonly crosstabApplied$ = this.#crosstabApplied.asObservable();
+
+  readonly #providerApplied = new Subject<SidebarSelectionData>();
+  readonly providerApplied$ = this.#providerApplied.asObservable();
 
   constructor(@Inject(DOCUMENT) private document: Document) {}
 
@@ -49,6 +94,38 @@ export class SidebarCommentsService {
 
   setDocumentDetails(commentsData): void {
     this.DocumentDetails.next(commentsData);
+  }
+
+  getCrossTabSidebarStatus(): Observable<boolean> {
+    return this.showCrossTabSidebar.asObservable();
+  }
+
+  setCrossTabSidebarStatus(state: boolean): void {
+    this.showCrossTabSidebar.next(state);
+  }
+
+  getCrossTabDetails(): Observable<CrossTabObj | null> {
+    return this.crossTabDetails.asObservable();
+  }
+
+  setCrossTabDetails(crossTabData: CrossTabObj | null): void {
+    this.crossTabDetails.next(crossTabData);
+  }
+
+  requestCloseCrossTabSidebar(): void {
+    this.#crossTabCloseRequest.next();
+  }
+
+  selectIndicatorForCrosstab(indicatorOID: number): void {
+    this.#indicatorSelected.next(indicatorOID);
+  }
+
+  applyCrosstabFromSidebar(data: SidebarSelectionData): void {
+    this.#crosstabApplied.next(data);
+  }
+
+  applyProviderFromSidebar(data: SidebarSelectionData): void {
+    this.#providerApplied.next(data);
   }
 
   adjustCommentSectionHeight(elemRef) {

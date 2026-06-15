@@ -48,7 +48,8 @@
         dataKey="{{ pTableParam?.dataKey }}"
         [scrollHeight]="tableHeight"
         [value]="formArray$"
-        [columnResizeMode]="'expand'"
+        [columnResizeMode]="fromUtility ? 'fit' :'expand'"
+        [resizableColumns]="fromUtility ? true : false"
         responsiveLayout="scroll"
         #customGrid
         [scrollable]="true"
@@ -73,6 +74,7 @@
               [ngClass]="[item?.tableHeader?.headerCssClass, item?.tableHeader?.isMandatory ? 'required' : '']"
               [pSortableColumnDisabled]="!item?.tableHeader?.isSortEnabled"
               [pSortableColumn]="item?.formControl"
+              pResizableColumn
             >
               {{ item?.tableHeader?.headerName }}
               <i
@@ -233,7 +235,10 @@
                   class="row mx-0 mt-2"
                   (click)="expandedGrid?.valid ? closeRowExpansion(index) : collapseAttempted.emit()"
                 >
-                  <div class="ps-0 col d-flex">
+                  <div
+                    class="ps-0 d-flex"
+                    [ngClass]="pTableParam?.expandViewGrid && fromUtility ? 'alignCloseButton forDocName' : 'col'"
+                  >
                     @if(expandedGrid?.invalid){
                     <sympl-icon name="si-chevron-down" size="md" class="mr-1 d-flex align-items-center"></sympl-icon>
                     }@else {
@@ -247,7 +252,7 @@
                       (keydown.space)="$event.preventDefault(); closeRowExpansion(index)"
                     ></sympl-icon>
                     }
-                    <header class="padding-left-header heading-xsmall d-flex align-items-center">
+                    <header class="padding-left-header heading-xsmall d-flex align-items-center document-name-header">
                       <span [ngClass]="pTableParam?.actionsButton ? 'text-wrap-document' : ''">
                         @if(expandedGrid?.get('isNew')?.value){
                         {{ this.pTableParam?.addText }}
@@ -259,7 +264,16 @@
                       </span>
                     </header>
                   </div>
-                  <div class="text-end pe-3 custom-width" [ngClass]="pTableParam?.tooltipEnable ? 'col-4' : 'col-md-6'">
+                  <div
+                    class="text-end pe-3 custom-width"
+                    [ngClass]="
+                      pTableParam?.tooltipEnable
+                        ? pTableParam?.expandViewGrid && fromUtility
+                          ? 'alignCloseButton portraitDocUtility'
+                          : 'col-4'
+                        : 'col-md-6'
+                    "
+                  >
                     <sympl-tertiary-button
                       icon="si-trash-2"
                       text="Delete"
@@ -300,20 +314,19 @@
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="10" class="text-center">{{ pTableParam?.emptyGridMessage }}</td>
+            <td colspan="10" class="text-center">{{ !pTableParam?.isLoading ? pTableParam?.emptyGridMessage : '' }}</td>
           </tr>
         </ng-template>
       </p-table>
-      @if(pTableParam?.pagination){
+      @if(pTableParam?.pagination && pTableParam?.documentTotalCount > 0 && pTableParam?.documentLength > 0 && initialLoadComplete ) {
       <sympl-paginator
         [current]="pTableParam?.currentPage"
         (paginate)="onPageChange($event)"
-        [page-size]="pTableParam?.documentTotalCount || 10"
+        [pageSize]="pTableParam?.documentTotalCount"
         [total]="pTableParam?.documentLength"
         class="pt-2"
         compact=""
         [ngClass]="{ 'padding-adjust': isQualityManagementRoute || isQualityReviewRoute }"
-        [hidden]="!pTableParam?.pagination"
       ></sympl-paginator>
       }
     </div>

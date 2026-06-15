@@ -526,7 +526,7 @@ export class DischargePlanningComponent
 
   private PatientCare(data?, index?): FormGroup {
     return this.fb.group({
-      FieldID: ['' || index],
+      FieldID: [index ?? ''],
       isNew: [data?.isNew || ''],
       Frequency: [data?.Frequency || '', this.customValidators.noInvalidCacheCharacters()],
       PatientCare: [this.emptyDictEntry || data?.PatientCare],
@@ -535,7 +535,7 @@ export class DischargePlanningComponent
 
   private DependentCare(data?, index?): FormGroup {
     return this.fb.group({
-      FieldID: ['' || index],
+      FieldID: [index ?? ''],
       isNew: [data?.isNew || ''],
       DependentCare: [this.emptyDictEntry || data?.DependentCare],
       DependentCareHours: [data?.DependentCareHours || '', this.customValidators.integer()],
@@ -544,7 +544,7 @@ export class DischargePlanningComponent
 
   private CurrentAgency(data?, index?): FormGroup {
     return this.fb.group({
-      FieldID: ['' || index],
+      FieldID: [index ?? ''],
       isNew: [data?.isNew || ''],
       Agency: [this.emptyDictEntry || data?.Agency],
       Type: [this.emptyDictEntry || data?.Type],
@@ -552,8 +552,8 @@ export class DischargePlanningComponent
   }
   private SDOHRaceEthnicityGroups(data?, index?): FormGroup {
     return this.fb.group({
-      FieldID: ['' || index],
-      isNew: ['' || data?.isNew],
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? ''],
       Race: [this.emptyDictEntry || data?.Race],
       RaceEthnicities: data?.RaceEthnicities
         ? this.fb.array(data?.RaceEthnicities.map((raceEthnicities) => this.RaceEthnicities(raceEthnicities, index)))
@@ -571,16 +571,16 @@ export class DischargePlanningComponent
   }
   private SDOHTerms(data?, index?): FormGroup {
     return this.fb.group({
-      FieldID: ['' || index],
-      isNew: ['' || data?.isNew],
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? ''],
       SDOHTermDate: [
-        '' || data?.SDOHTermDate,
+        data?.SDOHTermDate ?? '',
         [this.customValidators.dateSyntaxValidator(), this.customValidators.noFutureDateValidator()],
       ],
       Term: [this.emptyDictEntry || data?.Term],
-      Notes: ['' || data?.Notes, this.customValidators.noInvalidCacheCharacters()],
-      SDOHClassName: ['' || data?.SDOHClassName?.Name],
-      SDOHGroupName: ['' || data?.SDOHGroupName?.Name],
+      Notes: [data?.Notes ?? '', this.customValidators.noInvalidCacheCharacters()],
+      SDOHClassName: [data?.SDOHClassName?.Name ?? ''],
+      SDOHGroupName: [data?.SDOHGroupName?.Name ?? ''],
     });
   }
 

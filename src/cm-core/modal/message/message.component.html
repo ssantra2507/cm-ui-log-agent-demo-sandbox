@@ -1,6 +1,8 @@
 <div>
   <div class="row my-3">
-    <sympl-icon *ngIf="iconDisplay" [name]="getIcon()" size="xl" class="text-center"></sympl-icon>
+    @if (iconDisplay) {
+    <sympl-icon [name]="getIcon()" size="xl" class="text-center"></sympl-icon>
+    }
   </div>
   <div class="row my-3">
     <div class="col warning-heading text-center">
@@ -8,34 +10,40 @@
     </div>
   </div>
   <div class="row my-3 mx-3">
-    <div *ngIf="!idle" class="col warning-text pe-3 text-center" [innerHTML]="message"></div>
-    <div *ngIf="idle" class="col warning-text pe-3 text-center">{{ message }}</div>
+    @if (!idle) {
+    <div class="col warning-text pe-3 text-center" [innerHTML]="message"></div>
+    } @if (idle) {
+    <div class="col warning-text pe-3 text-center">{{ message }}</div>
+    }
   </div>
   <div class="row my-3">
     <div class="col button-section lower-btn-section d-flex justify-content-center">
-      <span *ngFor="let item of responseButtons; index as i">
+      @for (item of responseButtons; track item; let i = $index) {
+      <span>
+        @if (item.buttonType === 'primary') {
         <sympl-primary-button
-          *ngIf="item.buttonType === 'primary'"
           type="button"
           text="{{ item.text }}"
           class="m-2"
           (click)="clickAction(i, item.action)"
         ></sympl-primary-button>
+        } @if (item.buttonType === 'secondary') {
         <sympl-secondary-button
-          *ngIf="item.buttonType === 'secondary'"
           type="button"
           text="{{ item.text }}"
           class="m-2"
           (click)="clickAction(i, item.action)"
         ></sympl-secondary-button>
+        } @if (item.buttonType === 'tertiary') {
         <sympl-tertiary-button
-          *ngIf="item.buttonType === 'tertiary'"
           type="button"
           text="{{ item.text }}"
           class="m-2"
           (click)="clickAction(i, item.action)"
         ></sympl-tertiary-button>
+        }
       </span>
+      }
     </div>
   </div>
 </div>

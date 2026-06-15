@@ -7,6 +7,7 @@ import { Subscription } from 'rxjs';
 
 /** component declaration for the patient header */
 @Component({
+  standalone: false,
   selector: 'app-patheader',
   templateUrl: './patheader.component.html',
   styleUrls: ['./patheader.component.scss'],

@@ -3,6 +3,7 @@ import { UntypedFormGroup } from '@angular/forms';
 
 /** Component declaration for the medical tab */
 @Component({
+  standalone: false,
   selector: 'cm-encounter-medical',
   templateUrl: './medical.component.html',
   styleUrls: ['./medical.component.scss'],

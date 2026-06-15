@@ -20,6 +20,7 @@ import { Dictionary } from 'projects/cm-midas-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { SubSink } from 'subsink';
 @Component({
+  standalone: false,
   selector: 'cm-app-prompt-tab',
   templateUrl: './prompt-tab.component.html',
   styleUrls: ['./prompt-tab.component.scss'],
@@ -56,7 +57,8 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
   }
   getDropDownList() {
     const emptyListElement = { OID: '', DisplayValue: '', Code: '', Description: '' };
-    const dropDownListApi = this.formDefinitionService
+    let dropDownListApi;
+    dropDownListApi = this.formDefinitionService
       ?.getDropdownlist(this.FunctionCode)
       ?.pipe(
         map((res) => {
@@ -66,7 +68,7 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
       )
       .subscribe((response) => {
         this.position = [emptyListElement, ...response];
-        dropDownListApi.unsubscribe();
+        dropDownListApi?.unsubscribe();
       });
   }
   validationError(validate: AbstractControl) {

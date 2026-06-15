@@ -3,26 +3,28 @@ import { Routes, RouterModule } from '@angular/router';
 import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
+import { EncounterComponent } from './encounter/encounter.component';
+import { DischargeComponent } from './discharge/discharge.component';
 
 /** Encounter module routes */
 const routes: Routes = [
   {
     path: 'encounter/:FunctionCode/:PatientOID/:EncounterOID',
-    loadComponent: () => import('./encounter/encounter.component').then(m => m.EncounterComponent),
+    component: EncounterComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'encounter/:FunctionCode/:PatientOID/:EncounterOID/:EncounterTypeDefaultOID',
-    loadComponent: () => import('./encounter/encounter.component').then(m => m.EncounterComponent),
+    component: EncounterComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'discharge/:FunctionCode/:PatientOID/:EncounterOID',
-    loadComponent: () => import('./discharge/discharge.component').then(m => m.DischargeComponent),
+    component: DischargeComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],

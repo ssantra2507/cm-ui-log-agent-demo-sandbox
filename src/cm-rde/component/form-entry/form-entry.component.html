@@ -1,10 +1,14 @@
 <!-- Timeoout Screen -->
-<div *ngIf="!this.checkAccess() && this.rdeService.isRdeAccessLoaded" class="p-3">
+@if (!this.checkAccess() && this.rdeService.isRdeAccessLoaded) {
+<div class="p-3">
   <lib-cm-rde-timeout></lib-cm-rde-timeout>
 </div>
+}
 <!-- Main Form -->
-<div class="container-fluid form-divide" *ngIf="this.checkAccess()">
-  <div class="form-row rde-form-entry-card row" *ngIf="!formSaved; else saveSuccess">
+@if (this.checkAccess()) {
+<div class="container-fluid form-divide">
+  @if (!formSaved) {
+  <div class="form-row rde-form-entry-card row">
     <div class="col w-create-btn-space">
       <div class="row pt-3 mx-3 focus-header">
         <div class="col text-start rde-form-heading fa-md modal-subtitle">Enter Selected Form Details</div>
@@ -40,59 +44,64 @@
               : 'form-section-nonmodal-process'
           "
         >
+          @if (extScreenData?.RootField) {
           <cm-tab-user-fields
-            *ngIf="extScreenData?.RootField"
             [formRawData]="extScreenData"
             [formHeight]="600"
             (keydown)="this.rdeService.toggleTimeoutCheck()"
             (mousedown)="this.rdeService.toggleTimeoutCheck()"
           ></cm-tab-user-fields>
+          }
         </div>
       </div>
     </div>
   </div>
-  <ng-template #saveSuccess>
-    <div class="row mt-3">
-      <div class="col text-center">
-        <sympl-icon name="si-success-outline" size="xl"></sympl-icon>
-      </div>
+  } @else {
+  <div class="row mt-3">
+    <div class="col text-center">
+      <sympl-icon name="si-success-outline" size="xl"></sympl-icon>
     </div>
-    <div class="row mt-3">
-      <div class="col text-center font-weight-bold fa-md">
-        <span>Entry Has Been Saved Successfully</span>
-      </div>
+  </div>
+  <div class="row mt-3">
+    <div class="col text-center font-weight-bold fa-md">
+      <span>Entry Has Been Saved Successfully</span>
     </div>
-    <div class="row mt-3">
-      <div class="col text-center" [innerHTML]="saveSuccessData.RDESaveText || defaultSaveText"></div>
+  </div>
+  <div class="row mt-3">
+    <div class="col text-center" [innerHTML]="saveSuccessData.RDESaveText || defaultSaveText"></div>
+  </div>
+  @if (saveSuccessData.RDESaveLinkUrl) {
+  <div class="row mt-3">
+    <div class="col text-center">
+      <a [href]="saveSuccessData.RDESaveLinkUrl" target="blank" class="font-weight-bold">{{
+        saveSuccessData.RDESaveLinkLabel ? saveSuccessData.RDESaveLinkLabel : saveSuccessData.RDESaveLinkUrl
+      }}</a>
     </div>
-    <div *ngIf="saveSuccessData.RDESaveLinkUrl" class="row mt-3">
-      <div class="col text-center">
-        <a [href]="saveSuccessData.RDESaveLinkUrl" target="blank" class="font-weight-bold">{{
-          saveSuccessData.RDESaveLinkLabel ? saveSuccessData.RDESaveLinkLabel : saveSuccessData.RDESaveLinkUrl
-        }}</a>
-      </div>
-    </div>
-    <div class="row p-3">
-      <div class="col text-center">
-        <div class="row mt-2 mb-2">
-          <div class="col">
-            <sympl-secondary-button
-              *ngIf="showCloseRDEBtn"
-              type="button"
-              text="Close RDE"
-              class="text-nowrap button-pad"
-              (click)="this.authenticationService.logout()"
-            ></sympl-secondary-button>
-            <sympl-primary-button
-              *ngIf="showNewEntryBtn"
-              type="button"
-              text="New Entry"
-              class="text-nowrap button-pad"
-              (click)="this.gotoNewEntry()"
-            ></sympl-primary-button>
-          </div>
+  </div>
+  }
+  <div class="row p-3">
+    <div class="col text-center">
+      <div class="row mt-2 mb-2">
+        <div class="col">
+          @if (showCloseRDEBtn) {
+          <sympl-secondary-button
+            type="button"
+            text="Close RDE"
+            class="text-nowrap button-pad"
+            (click)="this.authenticationService.logout()"
+          ></sympl-secondary-button>
+          } @if (showNewEntryBtn) {
+          <sympl-primary-button
+            type="button"
+            text="New Entry"
+            class="text-nowrap button-pad"
+            (click)="this.gotoNewEntry()"
+          ></sympl-primary-button>
+          }
         </div>
       </div>
     </div>
-  </ng-template>
+  </div>
+  }
 </div>
+}

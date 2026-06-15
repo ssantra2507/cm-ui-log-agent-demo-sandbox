@@ -1,0 +1,34 @@
+.trend-dropdown {
+  position: relative;
+  top: 7px;
+}
+
+.fiscal-year-label {
+  position: relative;
+  bottom: 5px;
+}
+
+.facility-label {
+  position: relative;
+  bottom: 2px;
+  right: 5px;
+}
+
+.month-error-slot {
+  min-height: 18px; // reserve space
+  margin-top: 4px;
+  font-size: 0.875rem;
+}
+
+
+.req-color {
+  color: var(--alloy-alias-color-status-critical-strong) !important;
+}
+
+.required {
+  padding-left: 10px;
+}
+
+.error-slot {
+  min-height: 18px;
+}

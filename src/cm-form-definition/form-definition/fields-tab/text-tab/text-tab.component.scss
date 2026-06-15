@@ -1,4 +1,4 @@
-@import 'src/cm-app/variables.scss';
+@use 'src/cm-app/variables' as *;
 
 .inputstyle {
   border-radius: 0.125rem !important;

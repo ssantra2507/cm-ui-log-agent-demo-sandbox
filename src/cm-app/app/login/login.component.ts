@@ -35,6 +35,7 @@ import { SubmitusernameComponent } from '../submitusername/submitusername.compon
 
 /** component declarator for the login control. */
 @Component({
+  standalone: false,
   // tslint:disable-next-line: component-selector
   selector: 'cm-app-login',
   templateUrl: './login.component.html',

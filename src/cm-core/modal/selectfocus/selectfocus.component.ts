@@ -32,6 +32,7 @@ type FormResult = { initParams: InitParams; initResponse: UserFormForm };
  * a focus study.  This will allow bringing up module forms.
  */
 @Component({
+  standalone: false,
   selector: 'cm-core-selectfocus',
   templateUrl: './selectfocus.component.html',
   styleUrls: ['./selectfocus.component.scss'],

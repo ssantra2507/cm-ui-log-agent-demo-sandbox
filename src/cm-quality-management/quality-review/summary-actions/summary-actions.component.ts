@@ -6,6 +6,7 @@ import { trackByFn } from 'src/cm-core/classes/utilities';
 import { QREvent } from 'src/cm-model/public-api';
 
 @Component({
+  standalone: false,
   selector: 'cm-quality-review-summary-actions',
   templateUrl: './summary-actions.component.html',
   styleUrls: ['./summary-actions.component.scss'],

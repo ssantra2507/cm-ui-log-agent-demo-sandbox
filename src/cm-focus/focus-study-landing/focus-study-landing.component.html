@@ -72,7 +72,9 @@
                       placeholder="Search focus ID"
                       show-icon="false"
                     ></sympl-search-box>
-                    <span class="id-not-found" *ngIf="focusIdErrorMessage && focusId"> {{ focusIdErrorMessage }} </span>
+                    @if (focusIdErrorMessage && focusId) {
+                    <span class="id-not-found"> {{ focusIdErrorMessage }} </span>
+                    }
                   </div>
                   <div class="col-md-8 align-self-start">
                     <sympl-primary-button

@@ -70,6 +70,7 @@ import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { IndexDbService } from './service/index-db.service';
 @Component({
+  standalone: false,
   selector: 'cm-app-formdefinition',
   templateUrl: './form-definition.component.html',
   styleUrls: ['./form-definition.component.scss'],

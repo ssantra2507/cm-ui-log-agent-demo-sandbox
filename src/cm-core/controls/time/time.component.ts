@@ -1,10 +1,11 @@
 import { ChangeDetectorRef, Component, forwardRef } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
-import * as moment from 'moment';
+import moment from 'moment';
 import { UIControlComponent } from '../uicontrol.component';
 
 /** component declarator for the time field */
 @Component({
+  standalone: false,
   selector: 'cm-time',
   providers: [
     {

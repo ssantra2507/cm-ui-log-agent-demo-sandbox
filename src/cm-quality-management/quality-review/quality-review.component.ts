@@ -62,6 +62,7 @@ import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 
 @Component({
+  standalone: false,
   selector: 'cm-quality-review',
   templateUrl: './quality-review.component.html',
   styleUrls: ['./quality-review.component.scss'],

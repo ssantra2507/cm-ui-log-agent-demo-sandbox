@@ -120,11 +120,8 @@
     </div>
   </div>
   <div formArrayName="InterQualMRS">
-    <div
-      *ngFor="let item of this.getControls(theForm, 'InterQualMRS'); let childi = index"
-      formGroupName="{{ childi }}"
-      [hidden]="childi !== this.currentRow || interQualMRSData?.length === 0"
-    >
+    @for (item of this.getControls(theForm, 'InterQualMRS'); track item; let childi = $index) {
+    <div formGroupName="{{ childi }}" [hidden]="childi !== this.currentRow || interQualMRSData?.length === 0">
       <div class="border-rounded border-alloy-subtle bg-white mt-2 ms-1 me-1 pe-3 ps-3">
         <div #interqualMRSDetailsgrid>
           <span class="cm-twisty-icon">
@@ -144,5 +141,6 @@
         </div>
       </div>
     </div>
+    }
   </div>
 </form>

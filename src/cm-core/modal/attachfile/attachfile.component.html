@@ -21,14 +21,15 @@
   </div>
 
   <div class="button-section text-end mt-1" [ngStyle]="{ 'padding-bottom': ViewOnly && '25px' }">
+    @if (!ViewOnly) {
     <sympl-primary-button
-      *ngIf="!ViewOnly"
       type="button"
       text="Add File"
       class="m-1"
       (click)="addFile()"
       [disabled]="disableFields || isInquiry"
     ></sympl-primary-button>
+    }
     <input
       #fileSelector
       id="SelectedFile"
@@ -48,11 +49,8 @@
       <div class="row font-weight-bold separator-border ms-0 me-0 ps-1 pt-1 pb-1 attached-file">Attached files</div>
       <div class="row">
         <div class="col">
-          <div
-            *ngFor="let item of Files; let i = index"
-            class="row p-0 m-0 border-bottom pointer"
-            id="UploadRow_{{ i }}"
-          >
+          @for (item of Files; track item; let i = $index) {
+          <div class="row p-0 m-0 border-bottom pointer" id="UploadRow_{{ i }}">
             <div class="col-8 align-bottom ps-0 ms-1 pe-0" (click)="selectRow(i)">
               <div class="attached-file-name">{{ Files[i].Name }}</div>
             </div>
@@ -74,7 +72,8 @@
                 tooltip="Download"
               ></sympl-icon>
             </div>
-            <div *ngIf="!ViewOnly" class="col-1 pt-1">
+            @if (!ViewOnly) {
+            <div class="col-1 pt-1">
               <sympl-icon
                 name="si-trash-2"
                 size="sm"
@@ -85,20 +84,23 @@
                 [ngClass]="disableFields || isInquiry ? 'icon-disabled' : ''"
               ></sympl-icon>
             </div>
+            }
           </div>
+          }
         </div>
       </div>
     </div>
     <div class="col-6 right-column fs-lg ps-0 ms-0 d-flex align-items-center h-100" id="PreviewAreaRow">
       <img [src]="PreviewURL" [hidden]="!PreviewURL" class="h-100 w-100 obj-fit-contain" />
+      @if (!ViewOnly) {
       <div
         class="happy-text text-center w-100 h-100 align-items-center justify-content-center"
         [style.display]="'flex'"
-        *ngIf="!ViewOnly"
         [hidden]="ShowImagePreview >= 0"
       >
         Click Add File to add attachments.
       </div>
+      }
       <div
         class="happy-text text-center w-100 h-100 align-items-center justify-content-center"
         [hidden]="ShowImagePreview < 0 || PreviewURL"
@@ -114,30 +116,31 @@
 
   <div class="row mt-2 mb-2 btn-footer">
     <div class="col text-center">
+      @if (!ViewOnly) {
       <sympl-primary-button
-        *ngIf="!ViewOnly"
         type="submit"
         text="OK"
         class="m-2 text-nowrap button-pad float-end"
         (click)="save()"
         [disabled]="disableOK()"
       ></sympl-primary-button>
+      } @if (!ViewOnly) {
       <sympl-secondary-button
-        *ngIf="!ViewOnly"
         id="btnCancel"
         type="button"
         text="Cancel"
         class="m-2 text-nowrap button-pad float-end"
         (click)="cancel()"
       ></sympl-secondary-button>
+      } @if (ViewOnly) {
       <sympl-secondary-button
-        *ngIf="ViewOnly"
         id="btnCancel"
         type="button"
         text="Close"
         class="m-2 text-nowrap button-pad float-end"
         (click)="cancel()"
       ></sympl-secondary-button>
+      }
     </div>
   </div>
 </div>

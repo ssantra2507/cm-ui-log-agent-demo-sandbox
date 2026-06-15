@@ -38,7 +38,8 @@ export class NavigatePillsService {
     theData: any,
     messageRef: any,
     lockCheck: boolean,
-    fromMegaMenu?: boolean
+    fromMegaMenu?: boolean,
+    modalRef?: any
   ): void {
     if (this.fromNewReview) return;
 
@@ -47,6 +48,9 @@ export class NavigatePillsService {
 
     if (existingItem) {
       this.router.navigate([existingItem]);
+      if (modalRef) {
+        modalRef.hide();
+      }
       return;
     }
 
@@ -54,21 +58,24 @@ export class NavigatePillsService {
     if (openPillResult?.route) {
       if (fromMegaMenu) {
         this.apiCoreService.unlockFunction({ LockID: openPillResult.lockID }).subscribe(() => {
-          this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
+          this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef, modalRef);
         });
       } else {
         this.fromNewReview = true;
         this.router.navigate([openPillResult.route]);
+        if (modalRef) {
+          modalRef.hide();
+        }
       }
       return;
     }
 
     if (lockCheck) {
       this.apiCoreService.unlockFunction({ LockID: theData.LockID }).subscribe(() => {
-        this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
+        this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef, modalRef);
       });
     } else {
-      this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
+      this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef, modalRef);
     }
   }
 
@@ -115,7 +122,7 @@ export class NavigatePillsService {
     }
   }
 
-  public navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef) {
+  public navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef, modalRef?) {
     const nv = new Navigation(
       this.toastr,
       this.toastService,
@@ -126,6 +133,6 @@ export class NavigatePillsService {
       this.lockingService,
       this.encounterService
     );
-    nv.navigate(functionCode, patientOID, encounterOID, episodeOID, '', messageRef);
+    nv.navigate(functionCode, patientOID, encounterOID, episodeOID, '', messageRef, modalRef);
   }
 }

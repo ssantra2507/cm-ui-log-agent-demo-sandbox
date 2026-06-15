@@ -101,9 +101,11 @@
           </div>
           <div class="row validation-row">
             <div class="ml-auto col-lg-10 col-md-12">
-              <span *ngIf="hasError(theForm.get('SeverityAdmission'))" class="text-invalid ps-lg-1 ps-md-2">
+              @if (hasError(theForm.get('SeverityAdmission'))) {
+              <span class="text-invalid ps-lg-1 ps-md-2">
                 {{ validationError(theForm.get('SeverityAdmission'), 'Admission') }}
               </span>
+              }
             </div>
           </div>
         </div>
@@ -124,9 +126,11 @@
           </div>
           <div class="row validation-row">
             <div class="ml-auto col-lg-10 col-md-12">
-              <span *ngIf="hasError(theForm.get('SeverityOutcome'))" class="text-invalid ps-lg-1 ps-md-2">
+              @if (hasError(theForm.get('SeverityOutcome'))) {
+              <span class="text-invalid ps-lg-1 ps-md-2">
                 {{ validationError(theForm.get('SeverityOutcome'), 'Outcome') }}
               </span>
+              }
             </div>
           </div>
         </div>
@@ -147,9 +151,11 @@
           </div>
           <div class="row validation-row">
             <div class="ml-auto col-lg-10 col-md-12">
-              <span *ngIf="hasError(theForm.get('SeverityOther'))" class="text-invalid ps-lg-1 ps-md-2">
+              @if (hasError(theForm.get('SeverityOther'))) {
+              <span class="text-invalid ps-lg-1 ps-md-2">
                 {{ validationError(theForm.get('SeverityOther'), 'Other') }}
               </span>
+              }
             </div>
           </div>
         </div>

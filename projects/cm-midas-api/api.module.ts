@@ -7,13 +7,15 @@ import { AuthService } from './api/auth.service';
 import { BEEIntegrationService } from './api/bEEIntegration.service';
 import { CCMService } from './api/cCM.service';
 import { CoreService } from './api/core.service';
-import { DocumentViewerService } from './api/documentViewer.service';
 import { DashboardService } from './api/dashboard.service';
+import { DocumentListService } from './api/documentList.service';
+import { DocumentViewerService } from './api/documentViewer.service';
 import { EncounterService } from './api/encounter.service';
 import { FocusService } from './api/focus.service';
 import { HCMService } from './api/hCM.service';
 import { HelpService } from './api/help.service';
 import { HomeService } from './api/home.service';
+import { IndicatorProfileService } from './api/indicatorProfile.service';
 import { IntegrationService } from './api/integration.service';
 import { InterQualIntegrationService } from './api/interQualIntegration.service';
 import { MCGIntegrationService } from './api/mCGIntegration.service';
@@ -35,13 +37,15 @@ import { WorklistService } from './api/worklist.service';
     BEEIntegrationService,
     CCMService,
     CoreService,
-    DocumentViewerService,
     DashboardService,
+    DocumentListService,
+    DocumentViewerService,
     EncounterService,
     FocusService,
     HCMService,
     HelpService,
     HomeService,
+    IndicatorProfileService,
     IntegrationService,
     InterQualIntegrationService,
     MCGIntegrationService,

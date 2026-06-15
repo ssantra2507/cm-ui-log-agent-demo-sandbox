@@ -11,11 +11,11 @@
     />
     <div class="row ps-0">
       <div class="col-lg-13 col-md-13 ms-auto">
-        <span
-          *ngIf="defaultPromptWidth.hasError('required') || defaultPromptWidth.hasError('pattern')"
-          class="text-invalid pt-0 ps-0"
-          >{{ defaultPromptWidth.hasError('required') ? constantRDE.required : constantRDE.patterns }}</span
-        >
+        @if (defaultPromptWidth.hasError('required') || defaultPromptWidth.hasError('pattern')) {
+        <span class="text-invalid pt-0 ps-0">{{
+          defaultPromptWidth.hasError('required') ? constantRDE.required : constantRDE.patterns
+        }}</span>
+        }
       </div>
     </div>
   </div>

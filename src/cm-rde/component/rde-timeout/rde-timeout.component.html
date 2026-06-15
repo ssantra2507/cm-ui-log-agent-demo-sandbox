@@ -1,29 +1,7 @@
-<div *ngIf="this.rdeService.rdeAccess; else noAccess">
+@if (this.rdeService.rdeAccess) {
+<div>
   <div class="timeout-text pb-2">The Remote Data Entry web session has timed out or is no longer valid.</div>
-  <div *ngIf="!this.authenticationService.isGuestUser()">
-    <sympl-primary-button
-      type="button"
-      text="Return to Log In Page"
-      class="text-nowrap button-pad"
-      (click)="this.authenticationService.logout()"
-    ></sympl-primary-button>
-  </div>
-  <div *ngIf="this.authenticationService.isGuestUser()">
-    <sympl-primary-button
-      type="button"
-      text="Start Over"
-      class="text-nowrap button-pad"
-      [routerLink]="'/rde/home'"
-    ></sympl-primary-button>
-  </div>
-</div>
-
-<ng-template #noAccess>
-  <div class="timeout-text pb-2">
-    The Midas Remote Data Entry Parameters screen has not been configured to display any form types.
-    <br />
-    Please contact your Midas System Manager.
-  </div>
+  @if (!this.authenticationService.isGuestUser()) {
   <div>
     <sympl-primary-button
       type="button"
@@ -32,4 +10,29 @@
       (click)="this.authenticationService.logout()"
     ></sympl-primary-button>
   </div>
-</ng-template>
+  } @if (this.authenticationService.isGuestUser()) {
+  <div>
+    <sympl-primary-button
+      type="button"
+      text="Start Over"
+      class="text-nowrap button-pad"
+      [routerLink]="'/rde/home'"
+    ></sympl-primary-button>
+  </div>
+  }
+</div>
+} @else {
+<div class="timeout-text pb-2">
+  The Midas Remote Data Entry Parameters screen has not been configured to display any form types.
+  <br />
+  Please contact your Midas System Manager.
+</div>
+<div>
+  <sympl-primary-button
+    type="button"
+    text="Return to Log In Page"
+    class="text-nowrap button-pad"
+    (click)="this.authenticationService.logout()"
+  ></sympl-primary-button>
+</div>
+}

@@ -1,67 +1,106 @@
-<ng-container *ngIf="this.rdeService.isReady | async">
-  <div class="rde-bottom-bar background-light">
-    <div class="col-sm-12 text-center centered">
-      <span>
-        <span class="float-start float-start-padding">Version {{ version }} ({{ server }} on {{ namespace }})</span>
-        <!-- Home  (Focus Unauthenticated) -->
-        <span class="float-end float-end-padding py-2" *ngIf="
-            !this.rdeService.formEntry &&
-            this.authenticationService.isAppModeFOCUSRDE() &&
-            !this.rdeService.timeoutExpired
-          ">
-          <span>
-            <sympl-primary-button type="button" text="OK" class="text-nowrap float-end" (click)="this.launchForm()"
-              [disabled]="!this.rdeService.selectedPatient"></sympl-primary-button>
-          </span>
-          <span>
-            <sympl-secondary-button type="button" text="Cancel" class="text-nowrap button-pad float-end"
-              (click)="this.authenticationService.logout()"></sympl-secondary-button>
-          </span>
+@if (this.rdeService.isReady | async) {
+<div class="rde-bottom-bar background-light">
+  <div class="col-sm-12 text-center centered">
+    <span>
+      <span class="float-start float-start-padding">Version {{ version }} ({{ server }} on {{ namespace }})</span>
+      <!-- Home  (Focus Unauthenticated) -->
+      @if ( !this.rdeService.formEntry && this.authenticationService.isAppModeFOCUSRDE() &&
+      !this.rdeService.timeoutExpired ) {
+      <span class="float-end float-end-padding py-2">
+        <span>
+          <sympl-primary-button
+            type="button"
+            text="OK"
+            class="text-nowrap float-end"
+            (click)="this.launchForm()"
+            [disabled]="!this.rdeService.selectedPatient"
+          ></sympl-primary-button>
         </span>
-        <!-- Form Entry (Focus Unauthenticated) & Form Preview Mode (for all form types) -->
-        <span class="float-end d-flex float-end-padding py-2" *ngIf="
-            this.rdeService.formEntry &&
-            this.authenticationService.isAppModeFOCUSRDE() &&
-            !this.rdeService.timeoutExpired
-          ">
-          <span *ngIf="!this.rdeService.hideFormCompleteToggle" class="align-form-entry">
-            <div
-              class="custom-control custom-switch completed-margin d-flex align-items-center justify-content-center mt-2">
-              <sympl-toggle [disabled]="isInquiryMode ? true : false" class="mirror-sympl-toggle mt-2" label="" name=""
-                read-only="false" text-on="Completed" text-off="Completed" (symplvalue)="this.toggleFormComplete()">
-              </sympl-toggle>
-            </div>
-          </span>
-
-          <span>
-            <sympl-secondary-button type="button" text="{{ this.rdeService.displayCloseFormModal ? 'Close' : 'Done' }}"
-              class="text-nowrap button-pad float-end" (click)="this.closeForm()"
-              [disabled]="this.rdeService.formPreviewMode"></sympl-secondary-button>
-          </span>
-          <span>
-            <sympl-primary-button type="button" text="Save" class="text-nowrap float-end" (click)="this.saveForm()"
-              [disabled]="!this.rdeService.displayCloseFormModal"></sympl-primary-button>
-          </span>
-        </span>
-        <!-- Form Entry (RDE) -->
-        <span class="float-end float-end-padding py-2" *ngIf="
-            this.rdeService.formEntry && this.authenticationService.isAppModeRDE() && !this.rdeService.timeoutExpired
-          ">
-          <span>
-            <sympl-primary-button type="button" text="Submit" class="text-nowrap float-end"
-              (click)="this.submitForm()"></sympl-primary-button>
-          </span>
-          <span>
-            <sympl-secondary-button type="button" text="Cancel" class="text-nowrap button-pad float-end"
-              (click)="this.cancelForm()"></sympl-secondary-button>
-          </span>
+        <span>
+          <sympl-secondary-button
+            type="button"
+            text="Cancel"
+            class="text-nowrap button-pad float-end"
+            (click)="this.authenticationService.logout()"
+          ></sympl-secondary-button>
         </span>
       </span>
-    </div>
+      }
+      <!-- Form Entry (Focus Unauthenticated) & Form Preview Mode (for all form types) -->
+      @if ( this.rdeService.formEntry && this.authenticationService.isAppModeFOCUSRDE() &&
+      !this.rdeService.timeoutExpired ) {
+      <span class="float-end d-flex float-end-padding py-2">
+        @if (!this.rdeService.hideFormCompleteToggle) {
+        <span class="align-form-entry">
+          <div
+            class="custom-control custom-switch completed-margin d-flex align-items-center justify-content-center mt-2"
+          >
+            <sympl-toggle
+              [disabled]="isInquiryMode ? true : false"
+              class="mirror-sympl-toggle mt-2"
+              label=""
+              name=""
+              read-only="false"
+              text-on="Completed"
+              text-off="Completed"
+              (symplvalue)="this.toggleFormComplete()"
+            >
+            </sympl-toggle>
+          </div>
+        </span>
+        }
+        <span>
+          <sympl-secondary-button
+            type="button"
+            text="{{ this.rdeService.displayCloseFormModal ? 'Close' : 'Done' }}"
+            class="text-nowrap button-pad float-end"
+            (click)="this.closeForm()"
+            [disabled]="this.rdeService.formPreviewMode"
+          ></sympl-secondary-button>
+        </span>
+        <span>
+          <sympl-primary-button
+            type="button"
+            text="Save"
+            class="text-nowrap float-end"
+            (click)="this.saveForm()"
+            [disabled]="!this.rdeService.displayCloseFormModal"
+          ></sympl-primary-button>
+        </span>
+      </span>
+      }
+      <!-- Form Entry (RDE) -->
+      @if ( this.rdeService.formEntry && this.authenticationService.isAppModeRDE() && !this.rdeService.timeoutExpired )
+      {
+      <span class="float-end float-end-padding py-2">
+        <span>
+          <sympl-primary-button
+            type="button"
+            text="Submit"
+            class="text-nowrap float-end"
+            (click)="this.submitForm()"
+          ></sympl-primary-button>
+        </span>
+        <span>
+          <sympl-secondary-button
+            type="button"
+            text="Cancel"
+            class="text-nowrap button-pad float-end"
+            (click)="this.cancelForm()"
+          ></sympl-secondary-button>
+        </span>
+      </span>
+      }
+    </span>
   </div>
-  <div class="symplFooter">
-    <sympl-footer year="1987" [links]="this.symplFooterlinks" (logoSelected)="footerLinkClicked($event)"
-      (actionLink)="footerLinkClicked($event)">
-    </sympl-footer>
-  </div>
-</ng-container>
+</div>
+<div class="symplFooter">
+  <sympl-footer
+    year="1987"
+    [links]="this.symplFooterlinks"
+    (logoSelected)="footerLinkClicked($event)"
+    (actionLink)="footerLinkClicked($event)"
+  >
+  </sympl-footer>
+</div>
+}

@@ -16,8 +16,8 @@
 
       <div class="border-alloy-subtle border-top-0 pb-2" formArrayName="DependentCare">
         <div class="table-overflow">
+          @for (item of this.getControls(theForm, 'DependentCare'); track item; let i = $index) {
           <div
-            *ngFor="let item of this.getControls(theForm, 'DependentCare'); let i = index"
             class="form-row row border-top-0 border-start-0 border-end-0"
             formGroupName="{{ i }}"
             id="DependentCareGrid{{ i }}"
@@ -72,7 +72,6 @@
                     <sympl-tooltip text="Insert Row"></sympl-tooltip>
                   </sympl-icon>
                 </li>
-
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
@@ -112,6 +111,7 @@
               </ul>
             </div>
           </div>
+          }
         </div>
       </div>
     </div>
@@ -132,8 +132,8 @@
 
       <div class="border-alloy-subtle border-top-0 pb-2" formArrayName="PatientCare">
         <div class="table-overflow">
+          @for (item of this.getControls(theForm, 'PatientCare'); track item; let i = $index) {
           <div
-            *ngFor="let item of this.getControls(theForm, 'PatientCare'); let i = index"
             class="form-row row border-top-0 border-start-0 border-end-0"
             formGroupName="{{ i }}"
             id="PatientCareGrid{{ i }}"
@@ -188,7 +188,6 @@
                     <sympl-tooltip text="Insert Row"></sympl-tooltip>
                   </sympl-icon>
                 </li>
-
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
@@ -228,6 +227,7 @@
               </ul>
             </div>
           </div>
+          }
         </div>
       </div>
     </div>

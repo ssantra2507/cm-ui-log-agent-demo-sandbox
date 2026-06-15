@@ -11,6 +11,7 @@ import { DictLookupParameters, DictLookupResults, Dictionary } from 'projects/cm
 import { FocusRestrictionModalComponent } from '../../focus-restriction-modal/focus-restriction-modal.component';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-focus-restriction-inner-modal',
   templateUrl: './focus-restriction-inner-modal.component.html',
   styleUrls: ['./focus-restriction-inner-modal.component.scss'],

@@ -1,4 +1,4 @@
-@import 'src/cm-app/commonmixins.scss';
+@use 'src/cm-app/commonmixins' as *;
 .form-divide {
   padding: 1.25rem;
   border: 0.125rem;

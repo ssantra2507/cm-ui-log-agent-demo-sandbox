@@ -21,7 +21,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
-import * as moment from 'moment';
+import moment from 'moment';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
@@ -78,6 +78,7 @@ import { EncounterModel } from '../classes/encounter-model';
 
 /** Encounter Component used for the Encounter Page from the Encounter menu */
 @Component({
+  standalone: false,
   selector: 'cm-encounter-encounter',
   templateUrl: './encounter.component.html',
   styleUrls: ['./encounter.component.scss'],

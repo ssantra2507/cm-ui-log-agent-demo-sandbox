@@ -15,6 +15,7 @@ interface option {
 }
 
 @Component({
+  standalone: false,
   selector: 'cm-core-select-from-list',
   templateUrl: './select-from-list.component.html',
   styleUrls: ['./select-from-list.component.scss'],

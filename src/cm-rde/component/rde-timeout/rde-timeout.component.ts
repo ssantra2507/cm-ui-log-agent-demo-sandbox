@@ -6,6 +6,7 @@ import { EMRLinkService } from 'src/cm-services/core/emrlink.service';
 
 /** Feature component for timeout screen */
 @Component({
+  standalone: false,
   selector: 'lib-cm-rde-timeout',
   templateUrl: './rde-timeout.component.html',
   styleUrls: ['./rde-timeout.component.scss'],

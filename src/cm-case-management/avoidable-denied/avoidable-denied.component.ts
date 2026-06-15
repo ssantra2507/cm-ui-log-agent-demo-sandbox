@@ -389,7 +389,7 @@ export class AvoidableDeniedComponent
   private AvoidableDeniedDays(data?, index?) {
     return this.fb.group({
       isNew: [false],
-      FieldID: ['' || index],
+      FieldID: [index ?? ''],
       AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
       AvoidableDeniedDays: ['', this.customValidators.noInvalidCacheCharacters()],
       CaseIDNo: ['', this.customValidators.noInvalidCacheCharacters()],
@@ -479,9 +479,9 @@ export class AvoidableDeniedComponent
   private Causes(data, index?, causeType?) {
     return this.fb.group(
       {
-        FieldID: ['' || index],
-        causesType: ['' || causeType],
-        isNew: ['' || data?.isNew],
+        FieldID: [index ?? ''],
+        causesType: [causeType ?? ''],
+        isNew: [data?.isNew ?? ''],
         Physician: [{ value: data?.Physician || this.emptyDictEntry, disabled: causeType !== 'Physician' }],
         PhysicianCause: [data?.PhysicianCause || this.emptyDictEntry],
         PhysicianDays: [data?.PhysicianDays || '', this.customValidators.integer()],
@@ -578,8 +578,8 @@ export class AvoidableDeniedComponent
   }
   private Appeals(data?, index?): FormGroup {
     return this.fb.group({
-      FieldID: ['' || index],
-      isNew: ['' || data?.isNew],
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? ''],
       AppealStatus: [data?.AppealStatus || '', this.customValidators.noInvalidCacheCharacters()],
       DateOfAppeal: [data?.DateOfAppeal || '', this.customValidators.dateSyntaxValidator()],
       AppealEnteredBy: [data?.AppealEnteredBy || this.emptyDictEntry],
@@ -599,8 +599,8 @@ export class AvoidableDeniedComponent
   }
   private ShippingInformation(data?, index?) {
     return this.fb.group({
-      FieldID: ['' || index],
-      isNew: ['' || data?.isNew],
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? ''],
       Carrier: [data?.Carrier || this.emptyDictEntry],
       DateShipmentSent: [data?.DateShipmentSent || '', [this.customValidators?.dateSyntaxValidator()]],
       DateShipmentReceived: [data?.DateShipmentReceived || '', [this.customValidators?.dateSyntaxValidator()]],

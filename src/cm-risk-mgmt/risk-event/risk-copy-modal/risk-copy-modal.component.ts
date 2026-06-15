@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -7,7 +6,7 @@ import { RiskEventService } from 'src/cm-services/public-api';
 @Component({
   selector: 'cm-app-risk-copy-modal',
   standalone: true,
-  imports: [CommonModule, CmCoreModule],
+  imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './risk-copy-modal.component.html',
   styleUrl: './risk-copy-modal.component.scss',

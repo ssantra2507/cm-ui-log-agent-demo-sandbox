@@ -1,4 +1,4 @@
-@import 'src/cm-app/variables.scss';
+@use 'src/cm-app/variables' as *;
 
 ::ng-deep .new-comment-non-secure iframe {
   min-width: 10px !important ;

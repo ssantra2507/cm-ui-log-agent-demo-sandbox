@@ -6,11 +6,12 @@
     </div>
   </div>
   <div id="mcgIframeWrapperDiv" style="height: 600px; width: 100%">
+    @if (iframeUrl) {
     <iframe
       id="mcgIframe"
-      *ngIf="iframeUrl"
       allow="local-network-access https://symplricmtest17.carewebqi.com"
       [src]="this.sanitizeURL"
     ></iframe>
+    }
   </div>
 </div>

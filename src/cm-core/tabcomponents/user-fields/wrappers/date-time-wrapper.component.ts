@@ -31,6 +31,7 @@ enum defaultminWidth {
 
 /** component declarator for the Formly Date Time Wrapper component */
 @Component({
+  standalone: false,
   selector: 'formly-date-time-wrapper',
   template: `
     <ng-template #labelTooltip>
@@ -38,18 +39,16 @@ enum defaultminWidth {
         <div class="row">
           {{ to.label | removeChars : ':' }}
         </div>
-        <div class="row mt-2" *ngIf="to?.helpText">
+        @if (to?.helpText) {
+        <div class="row mt-2">
           <i>{{ to?.helpText }}</i>
         </div>
+        }
       </div>
     </ng-template>
     <div class="form-group row horizontal-wrapper clearfix">
-      <label
-        [attr.for]="id"
-        class="col-form-label col-12"
-        *ngIf="to.label"
-        [style.min-width]="calcWidth(fieldData.promptWidth)"
-      >
+      @if (to.label) {
+      <label [attr.for]="id" class="col-form-label col-12" [style.min-width]="calcWidth(fieldData.promptWidth)">
         <div
           [class]="rulesService.getHelpTextClass(to)"
           [tooltip]="to?.helpText !== '' ? '' : labelTooltip"
@@ -63,8 +62,8 @@ enum defaultminWidth {
             'ps-2': to.required && to.hideRequiredMarker !== true
           }"
         ></div>
+        @if (to?.helpText !== '') {
         <sympl-icon
-          *ngIf="to?.helpText !== ''"
           name="si-info-square"
           size="sm"
           class="clickable ml-2"
@@ -74,7 +73,9 @@ enum defaultminWidth {
           [triggers]="isIOSDevice() ? 'click' : 'hover'"
         >
         </sympl-icon>
+        }
       </label>
+      }
       <div
         [style.min-width]="calcWidth(fieldData.fieldWidth)"
         class="col-12"
@@ -83,43 +84,35 @@ enum defaultminWidth {
         <ng-template #fieldComponent></ng-template>
       </div>
     </div>
-    <div
-      *ngIf="this.isErrorRowVisible()"
-      class="row validation-row"
-      [ngClass]="!fieldData.inGrid ? 'wrapper-validation' : ''"
-    >
+    @if (this.isErrorRowVisible()) {
+    <div class="row validation-row" [ngClass]="!fieldData.inGrid ? 'wrapper-validation' : ''">
       <div class="col">
         <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
           <div class="col-6">
-            <span
-              class="invalid-feedback ps-3 text-invalid d-block"
-              *ngIf="
-                ((this.dateFC && !this.dateFC.value) || (this.timeFC && !this.timeFC.value)) &&
-                !to.disabled &&
-                this.to.required &&
-                !hasError(this.dateFC) &&
-                validationDisplayStatus
-              "
-              >This field is required.
+            @if ( ((this.dateFC && !this.dateFC.value) || (this.timeFC && !this.timeFC.value)) && !to.disabled &&
+            this.to.required && !hasError(this.dateFC) && validationDisplayStatus ) {
+            <span class="invalid-feedback ps-3 text-invalid d-block">This field is required. </span>
+            } @if (this.dateFC.value && !this.dateFC.valid && !to.disabled) {
+            <span class="invalid-feedback ps-2 text-invalid d-block">
+              @if (hasError(this.dateFC)) {
+              <span>{{ validationError(this.dateFC, '', false) }}</span>
+              }
             </span>
-            <span
-              *ngIf="this.dateFC.value && !this.dateFC.valid && !to.disabled"
-              class="invalid-feedback ps-2 text-invalid d-block"
-            >
-              <span *ngIf="hasError(this.dateFC)">{{ validationError(this.dateFC, '', false) }}</span>
-            </span>
+            }
           </div>
           <div class="col-6 align-error">
-            <span
-              *ngIf="this.timeFC.value && !this.timeFC.valid && !to.disabled"
-              class="invalid-feedback ps-2 text-invalid d-block"
-            >
-              <span *ngIf="hasError(this.timeFC)">{{ validationError(this.timeFC, '', false) }}</span>
+            @if (this.timeFC.value && !this.timeFC.valid && !to.disabled) {
+            <span class="invalid-feedback ps-2 text-invalid d-block">
+              @if (hasError(this.timeFC)) {
+              <span>{{ validationError(this.timeFC, '', false) }}</span>
+              }
             </span>
+            }
           </div>
         </div>
       </div>
     </div>
+    }
   `,
   styles: [
     `

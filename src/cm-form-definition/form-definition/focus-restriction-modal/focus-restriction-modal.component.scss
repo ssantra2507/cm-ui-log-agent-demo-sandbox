@@ -1,4 +1,4 @@
-@import 'src/cm-app/variables.scss';
+@use 'src/cm-app/variables' as *;
 
 .focus-restriction-dialog {
   max-width: 39rem !important;
@@ -184,7 +184,7 @@
       border-width: 0;
     }
     .ng-arrow-wrapper {
-      background-image: URL('assets/down-arrows.png');
+      background-image: URL('/assets/down-arrows.png');
       background-repeat: no-repeat;
       background-size: 1.125rem 1.125rem;
       height: 40%;

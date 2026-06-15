@@ -4,6 +4,7 @@ import { AuthenticationService, LogoutReason } from 'src/cm-services/core/authen
 
 /** Feature component for timeout screen */
 @Component({
+  standalone: false,
   selector: 'lib-cm-focus-unauth-timeout',
   templateUrl: './focus-unauth-timeout.component.html',
   styleUrls: ['./focus-unauth-timeout.component.scss'],

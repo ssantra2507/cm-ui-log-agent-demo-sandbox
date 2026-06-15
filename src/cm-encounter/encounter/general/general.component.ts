@@ -46,6 +46,7 @@ enum GridNameEnum {
 
 /** component declaration for encounter general */
 @Component({
+  standalone: false,
   selector: 'cm-encounter-encounter-general',
   templateUrl: './general.component.html',
   styleUrls: ['./general.component.scss'],

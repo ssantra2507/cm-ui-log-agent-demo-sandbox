@@ -6,6 +6,7 @@ import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { SubSink } from 'subsink';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-html-tab',
   templateUrl: './html-tab.component.html',
   styleUrls: ['./html-tab.component.scss'],

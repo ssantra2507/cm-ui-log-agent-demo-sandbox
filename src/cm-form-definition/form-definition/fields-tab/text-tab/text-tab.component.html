@@ -14,7 +14,8 @@
     </div>
   </div>
 
-  <div class="form-group col-sm-4" *ngIf="definitionGridData?.get('TextValidation').value.Name === 'Phone'">
+  @if (definitionGridData?.get('TextValidation').value.Name === 'Phone') {
+  <div class="form-group col-sm-4">
     <label class="mb-0">Default area code:</label>
     <cm-text
       type="text"
@@ -31,9 +32,12 @@
       (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
     ></cm-text>
   </div>
+  }
   <div class="col-sm-4">
-    <span *ngIf="definitionGridData?.get('DefaultAreaCode')?.invalid" class="d-block hasTexError text-invalid">
+    @if (definitionGridData?.get('DefaultAreaCode')?.invalid) {
+    <span class="d-block hasTexError text-invalid">
       {{ validationError(definitionGridData?.get('DefaultAreaCode'), '') }}
     </span>
+    }
   </div>
 </form>

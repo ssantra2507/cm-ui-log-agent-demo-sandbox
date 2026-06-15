@@ -10,7 +10,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import * as $ from 'jquery';
+import $ from 'jquery';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -18,9 +18,11 @@ import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.com
 import { DictionaryService } from 'src/cm-services/public-api';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { CommonDictionaryComponent, DictTermItem } from '../commondictionary.component';
+import { DictionaryEnum } from '../../classes/dictionaries';
 
 /** component declaration for the cm-dictionary control */
 @Component({
+  standalone: false,
   selector: 'cm-dictionary',
   providers: [
     {
@@ -54,9 +56,10 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   @Input() detachFromBody: boolean = false;
   @Input() removeCode: boolean = false;
   @Input() IsDisabledTooltip: boolean = false;
+  @Input() IsDocUtilityScreen: boolean = false;
   private elementTODisaplay;
   /** autofocus attribute declaration */
-  @HostBinding('attr.autofocus') private autoFocus: string = null;
+  @HostBinding('attr.autofocus') protected autoFocus: string = null;
   /** autofocus setter */
   @Input()
   public set autofocus(value: string) {
@@ -101,6 +104,15 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
 
   /** Readonly controls the control's read only state. */
   private pReadOnly: boolean = null;
+  private _valueNamePatient: string ='';
+  @Input()
+  set valueNamePatient(value: string) {
+    this._valueNamePatient = value;
+    this.valueName = value;
+  }
+  get valueNamePatient(): string {
+    return this._valueNamePatient;
+  }
 
   /** value input variable for the typeahead control */
   // eslint-disable-next-line @angular-eslint/no-input-rename, @typescript-eslint/naming-convention, no-underscore-dangle, id-blacklist, id-match
@@ -137,6 +149,10 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
       this.valueName = val.NonPatientName;
     } else {
       this.valueName = null;
+    }
+
+    if (this.valueName && this.dictionary === DictionaryEnum.CareManagementDocFunctions) {
+      this.valueName = this.valueName.replace(/\s+(Entry|Inquiry)$/i, '').trim();
     }
 
     if (tChanged && this.onChangeFn) {
@@ -221,11 +237,20 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
    */
   public onSelect(event: { item: DictTerm }): void {
     if (event?.item) {
-      this.valueName = event.item.Name;
-      this.onChange(event.item);
+      const item = event.item as DictTerm & { OriginalName?: string };
+      if (this.dictionary === DictionaryEnum.CareManagementDocFunctions && item.OriginalName) {
+        this.valueName = item.Name;
+        this.onChange({ ...item, Name: item.OriginalName });
+      } else {
+        this.valueName = event.item.Name;
+        this.onChange(event.item);
+      }
     } else {
       this.valueName = null;
       this.onChange({ OID: 0, Name: '', Code: '' });
+      if(this.IsDocUtilityScreen){
+        return;
+      }
     }
 
     this.cdr.detectChanges();

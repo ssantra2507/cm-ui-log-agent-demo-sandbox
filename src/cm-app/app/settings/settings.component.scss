@@ -1,5 +1,5 @@
 @use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
-@import 'src/cm-app/commonmixins.scss';
+@use 'src/cm-app/commonmixins' as *;
 .tab-selected {
   color: white;
   font-size: 12px;
