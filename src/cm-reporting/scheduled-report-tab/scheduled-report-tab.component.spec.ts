@@ -608,8 +608,9 @@ describe('ScheduledReportTabComponent', () => {
       expect(el.querySelector('.view-controls-header')).toBeNull();
     });
 
-    it('should show view-controls-header when reportsLoaded is true', () => {
+    it('should show view-controls-header when reportsLoaded is true and reportCount > 0', () => {
       component.reportsLoaded.set(true);
+      component.reportCount.set(3);
       fixture.detectChanges();
       const el: HTMLElement = fixture.nativeElement;
       expect(el.querySelector('.view-controls-header')).not.toBeNull();
@@ -686,6 +687,7 @@ describe('ScheduledReportTabComponent', () => {
 
     it('should display dateRangeLabel text when reportsLoaded', () => {
       component.reportsLoaded.set(true);
+      component.reportCount.set(3);
       component.dateRangeLabel.set('1/1/2025 – 1/31/2025');
       fixture.detectChanges();
       const el: HTMLElement = fixture.nativeElement;
