@@ -122,11 +122,11 @@
 </div>
 }
 <!-- you can display the screen as per viewmode selection  -->
-@if (viewMode === 'calendar') {
+@if (viewMode === 'calendar' && reportCount() > 0) {
   <app-report-calendar
     #reportCalendar
     [reportData]="reports()"
-    [dateRange]="dateRangeDates()"
+    [dateRange]="loadedDateRange()"
     (reportDeleted)="onReportDeleted($event)"
     (stateChanged)="onCalendarStateChanged($event)"
   ></app-report-calendar>
@@ -134,7 +134,7 @@
 <cm-report-timeline
   #reportTimeline
   [reportsData]="reports()"
-  [selectedRange]="dateRangeDates()"
+  [selectedRange]="loadedDateRange()"
   [includeAllReports]="includeAllReports()"
   (reportDeleted)="onReportDeleted($event)"
   (stateChanged)="onTimelineStateChanged($event)"
