@@ -1,5 +1,6 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, ViewChild, input, computed, signal, Output, EventEmitter, effect } from '@angular/core';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
+import { CommonModule } from '@angular/common';
 import {
   TimelineRow,
   ReportItem,
@@ -13,7 +14,7 @@ import {
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { ClickOutsideDirective } from 'src/cm-core/directives/click-outside.directive';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
-import { CommonModule } from '@angular/common';
+
 
 @Component({
   selector: 'cm-report-timeline',
@@ -249,14 +250,14 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.stateChanged.emit(this.getStateForStorage());
   }
 
-  onRowExpanded(e: any): void {
+  onRowExpanded(e): void {
     if (e?.data?.id !== undefined && !this.expandedRowKeys.includes(e.data.id)) {
       this.expandedRowKeys = [...this.expandedRowKeys, e.data.id];
     }
     this.emitStateChanged();
   }
 
-  onRowCollapsed(e: any): void {
+  onRowCollapsed(e): void {
     if (e?.data?.id !== undefined) {
       this.expandedRowKeys = this.expandedRowKeys.filter(id => id !== e.data.id);
     }
@@ -335,7 +336,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
     const groupRowIds = this.dataSource
       .filter((row) => row.isRecipient) // All recipient rows are group rows
       .map((row) => row.id);
-    
+
     this.expandedRowKeys = groupRowIds;
   }
 
@@ -598,7 +599,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
     const newGroupRowIds = this.dataSource
       .filter((row) => row.isRecipient && !this.expandedRowKeys.includes(row.id))
       .map((row) => row.id);
-    
+
     this.expandedRowKeys = [...this.expandedRowKeys, ...newGroupRowIds];
   }
 
