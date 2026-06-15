@@ -19,7 +19,7 @@ import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/s
 @Component({
   selector: 'cm-report-timeline',
   standalone: true,
-  imports: [CommonModule, DxTreeListModule, ScheduledReportsSidebarComponent, ClickOutsideDirective],
+  imports: [DxTreeListModule, ScheduledReportsSidebarComponent, ClickOutsideDirective, CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './report-timeline.component.html',
   styleUrl: './report-timeline.component.scss',

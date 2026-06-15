@@ -1404,6 +1404,7 @@ describe('ReportTimelineComponent', () => {
 
     describe('toggleThenBy1Sort', () => {
       it('should toggle thenBy1SortAsc', () => {
+        component.thenBy1 = 'reportName';
         const initial = component.thenBy1SortAsc;
         component.toggleThenBy1Sort();
         expect(component.thenBy1SortAsc).toBe(!initial);
@@ -1412,6 +1413,7 @@ describe('ReportTimelineComponent', () => {
 
     describe('toggleThenBy2Sort', () => {
       it('should toggle thenBy2SortAsc', () => {
+        component.thenBy2 = 'recipient';
         const initial = component.thenBy2SortAsc;
         component.toggleThenBy2Sort();
         expect(component.thenBy2SortAsc).toBe(!initial);
@@ -1541,8 +1543,8 @@ describe('ReportTimelineComponent', () => {
 
   // ─── ngOnDestroy ──────────────────────────────────────────────────────────
 
-  describe('ngOnDestroy', () => {
-    it('should remove timeline-sidebar-open class from body', () => {
+  describe('destroy cleanup', () => {
+    it('should remove timeline-sidebar-open class from body on destroy', () => {
       document.body.classList.add('timeline-sidebar-open');
       fixture.destroy();
       expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();

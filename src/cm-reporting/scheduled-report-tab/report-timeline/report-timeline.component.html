@@ -2,10 +2,10 @@
   <!-- Main Content Area -->
   <div class="timeline-content-area">
     <div class="reports-container">
+      <!-- Navigation and View Mode Controls -->
+      @if (dataSource.length>0) {
       <!-- Timeline View Container -->
       <div class="timeline-view">
-        <!-- Navigation and View Mode Controls -->
-        @if (dataSource.length) {
         <div class="timeline-controls">
           <div class="left-controls">
             <sympl-secondary-button text="Today" size="sm" (click)="navigateToday()"></sympl-secondary-button>
@@ -144,15 +144,7 @@
             </div>
           </div>
         </div>
-        }
 
-        <!-- No Reports Empty State -->
-        @if (dataSource.length === 0) {
-          <div class="timeline-empty-state">
-            <sympl-icon name="si-calendar" size="lg"></sympl-icon>
-            <p>No scheduled reports for the selected range</p>
-          </div>
-        } @else {
         <!-- DevExtreme TreeList -->
         <dx-tree-list
           [dataSource]="dataSource"
@@ -270,8 +262,8 @@
             }
           </div>
         </dx-tree-list>
-        }
       </div>
+    }
     </div>
   </div>
 
