@@ -10,6 +10,7 @@ import {
   DateRange,
   TimelineStateSnapshot,
 } from 'src/cm-model/scheduled-reports';
+import { CommonModule } from '@angular/common';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { ClickOutsideDirective } from 'src/cm-core/directives/click-outside.directive';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
@@ -17,7 +18,7 @@ import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/s
 @Component({
   selector: 'cm-report-timeline',
   standalone: true,
-  imports: [DxTreeListModule, ScheduledReportsSidebarComponent, ClickOutsideDirective],
+  imports: [DxTreeListModule, ScheduledReportsSidebarComponent, ClickOutsideDirective, CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './report-timeline.component.html',
   styleUrl: './report-timeline.component.scss',

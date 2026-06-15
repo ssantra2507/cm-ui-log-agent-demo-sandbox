@@ -2,9 +2,11 @@ import { ChangeDetectorRef, Component, computed, CUSTOM_ELEMENTS_SCHEMA, EventEm
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { MidasFunctions } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { ReportItem, DateRange, ScheduledReportsState, TimelineStateSnapshot, CalendarStateSnapshot } from 'src/cm-model/scheduled-reports';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
@@ -32,6 +34,7 @@ export class ScheduledReportTabComponent implements OnInit {
   private scheduledReportService = inject(ScheduledReportService);
   private customValidators = inject(CMValidators);
   private cdRef = inject(ChangeDetectorRef);
+  private authService = inject(AuthenticationService);
 
   onTimelineStateChanged(state: TimelineStateSnapshot): void {
     this.cachedTimelineState = state;
@@ -61,6 +64,9 @@ export class ScheduledReportTabComponent implements OnInit {
   includeAllReports = signal<boolean>(false);
   isCustomRange = computed(() => this.scheduledDateRange() === 'Custom range');
   reportsLoaded = signal<boolean>(false);
+
+  /** Control "Include all reports" checkbox visibility based on RSMGR function code access */
+  canIncludeAllReports = signal<boolean>(false);
 
   /** Custom From/To range, captured on "Load reports" since form-control values aren't reactive signals. */
   private customRange = signal<DateRange | null>(null);
@@ -102,6 +108,31 @@ export class ScheduledReportTabComponent implements OnInit {
   viewMode: 'table' | 'calendar' | 'timeline' | '' = '';
 
   ngOnInit(): void {
+    this.checkIncludeAllReportsAccess();
+  }
+
+  /**
+   * Check if user has access to "Include all reports" functionality.
+   * Only checks AuthFunctionsObj for RSMGR function code.
+   * Users with RSMGR in AuthFunctionsObj have elevated access to view all users' reports.
+   */
+  private checkIncludeAllReportsAccess(): void {
+    // Only check AuthFunctions
+    // RSMGR in AuthFunctionsObj = has access to include all reports
+    const hasAccess = this.authService.hasFunctionOrWorklistFunctionSecurity(
+      MidasFunctions.RSMGR,
+      true,   // checkAuth - check AuthFunctionsObj
+      false,  // checkWorklist
+      false,  // checkEditFromView
+      false   // moduleFunction
+    );
+
+    this.canIncludeAllReports.set(hasAccess);
+    // If user doesn't have access, ensure checkbox is unchecked and disabled
+    if (!hasAccess) {
+      this.includeAllReports.set(false);
+      this.scheduledForm.get('includeAllReports')?.disable();
+    }
   }
 
   onViewModeChange(mode: 'table' | 'calendar' | 'timeline'): void {
@@ -110,7 +141,6 @@ export class ScheduledReportTabComponent implements OnInit {
   }
 
   onScheduledDateRangeChange(value: string): void {
-    this.reportTimeline?.closeSidebar();
     this.scheduledDateRange.set(value);
     this.scheduledForm.patchValue({ dateRange: value });
 
@@ -285,10 +315,15 @@ export class ScheduledReportTabComponent implements OnInit {
   restoreState(state: ScheduledReportsState | null): void {
     if (!state) return;
 
+    // Re-check access on restore to prevent security bypass
+    // Only restore includeAllReports=true if user has RSMGR access
+    const canIncludeAll = this.canIncludeAllReports();
+    const includeAllReportsValue = canIncludeAll ? state.includeAllReports : false;
+
     this.scheduledForm.patchValue(
       {
         dateRange: state.formValues.dateRange,
-        includeAllReports: state.formValues.includeAllReports,
+        includeAllReports: includeAllReportsValue,
         fromDate: state.formValues.fromDate,
         toDate: state.formValues.toDate,
       },
@@ -296,7 +331,7 @@ export class ScheduledReportTabComponent implements OnInit {
     );
 
     this.scheduledDateRange.set(state.scheduledDateRange);
-    this.includeAllReports.set(state.includeAllReports);
+    this.includeAllReports.set(includeAllReportsValue);
     this.customRange.set(
       state.customRange
         ? { start: new Date(state.customRange.start), end: new Date(state.customRange.end) }

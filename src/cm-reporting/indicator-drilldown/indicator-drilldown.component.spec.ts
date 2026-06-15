@@ -48,11 +48,18 @@ describe('IndicatorDrilldownComponent', () => {
   let mockActivatedRoute: any;
 
   const mockPayload: SmarTrackCompileDrillDownResults = {
-    Encounters: [
-      { EncounterLFN: 100, PatientLFN: 200, Episodes: [{ EpisodeLFN: 10, SubLFN1: 20 }] },
-    ],
+    Encounters: [{ EncounterLFN: 100, PatientLFN: 200, Episodes: [{ EpisodeLFN: 10, SubLFN1: 20 }] }],
     NonPatients: [
-      { NonPatientID: 'NP1', Name: 'Test Non Patient', EventDate: '01/01/2025', DateOfBirth: '01/01/1990', Age: '35', Sex: 'M', HomePhone: '555-1234', ModuleLFN: 50 },
+      {
+        NonPatientID: 'NP1',
+        Name: 'Test Non Patient',
+        EventDate: '01/01/2025',
+        DateOfBirth: '01/01/1990',
+        Age: '35',
+        Sex: 'M',
+        HomePhone: '555-1234',
+        ModuleLFN: 50,
+      },
     ],
     PageCountEncounters: 2,
     PageCountNonPatients: 1,
@@ -72,7 +79,10 @@ describe('IndicatorDrilldownComponent', () => {
     EncounterItems: [
       { EncounterLFN: 100, PatientLFN: 200, DisplayData: [{ DisplayText: 'MRN001' }, { DisplayText: 'John Doe' }] },
     ],
-    Labels: [{ Label: 'MRN', Width: 100 }, { Label: 'Name', Width: 150 }],
+    Labels: [
+      { Label: 'MRN', Width: 100 },
+      { Label: 'Name', Width: 150 },
+    ],
     IDTypes: { Types: [{ OID: 1, Name: 'MRN' }] },
   } as any;
 
@@ -93,7 +103,10 @@ describe('IndicatorDrilldownComponent', () => {
     });
 
     // Set up history.state
-    (window as any).history.replaceState({ payload: mockPayload, ddi: mockDdi, drilldownContext: { source: 'graph', trend: 'Up' } }, '');
+    (window as any).history.replaceState(
+      { payload: mockPayload, ddi: mockDdi, drilldownContext: { source: 'graph', trend: 'Up' } },
+      ''
+    );
 
     mockRouter = jasmine.createSpyObj('Router', ['navigate']);
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
@@ -133,18 +146,28 @@ describe('IndicatorDrilldownComponent', () => {
 
     mockAuthService = {
       getUser: jasmine.createSpy('getUser').and.returnValue({ OID: 1 }),
-      hasFunctionOrWorklistFunctionSecurity: jasmine.createSpy('hasFunctionOrWorklistFunctionSecurity').and.returnValue(true),
+      hasFunctionOrWorklistFunctionSecurity: jasmine
+        .createSpy('hasFunctionOrWorklistFunctionSecurity')
+        .and.returnValue(true),
       isAFocusRule: jasmine.createSpy('isAFocusRule').and.returnValue(null),
       isFunctionSupported: jasmine.createSpy('isFunctionSupported').and.returnValue(true),
       cmFunctions: {
-        getFunctionFromFunctionCode: jasmine.createSpy('getFunctionFromFunctionCode').and.returnValue({ FeatureLevel: 'ENC', GlobalReference: '' }),
+        getFunctionFromFunctionCode: jasmine
+          .createSpy('getFunctionFromFunctionCode')
+          .and.returnValue({ FeatureLevel: 'ENC', GlobalReference: '' }),
         getViewFromEdit: jasmine.createSpy('getViewFromEdit').and.returnValue(null),
         getEditFromView: jasmine.createSpy('getEditFromView').and.returnValue(null),
-        getFavoriteListDataForItem: jasmine.createSpy('getFavoriteListDataForItem').and.returnValue({ FunctionCode: MidasFunctions.URSE }),
+        getFavoriteListDataForItem: jasmine
+          .createSpy('getFavoriteListDataForItem')
+          .and.returnValue({ FunctionCode: MidasFunctions.URSE }),
       },
     };
 
-    mockCoreService = jasmine.createSpyObj('CoreService', ['userHasSecurityForEncounter', 'userHasSecurityForPatient', 'getEpisodes']);
+    mockCoreService = jasmine.createSpyObj('CoreService', [
+      'userHasSecurityForEncounter',
+      'userHasSecurityForPatient',
+      'getEpisodes',
+    ]);
     mockCoreService.userHasSecurityForEncounter.and.returnValue(of({ Message: '' }));
     mockCoreService.userHasSecurityForPatient.and.returnValue(of(''));
     mockCoreService.getEpisodes.and.returnValue(of({ Episodes: [], EncounterOID: 100 } as any));
@@ -372,10 +395,7 @@ describe('IndicatorDrilldownComponent', () => {
 
   describe('onCustomSort', () => {
     it('should set sort field and order', () => {
-      const data = [
-        { DisplayData: [{ DisplayText: 'Banana' }] },
-        { DisplayData: [{ DisplayText: 'Apple' }] },
-      ];
+      const data = [{ DisplayData: [{ DisplayText: 'Banana' }] }, { DisplayData: [{ DisplayText: 'Apple' }] }];
       const event = { field: '0', order: 1, data } as any;
       component.onCustomSort(event);
       expect(component.sortField()).toBe('0');
@@ -385,10 +405,7 @@ describe('IndicatorDrilldownComponent', () => {
     });
 
     it('should sort in descending order', () => {
-      const data = [
-        { DisplayData: [{ DisplayText: 'Apple' }] },
-        { DisplayData: [{ DisplayText: 'Banana' }] },
-      ];
+      const data = [{ DisplayData: [{ DisplayText: 'Apple' }] }, { DisplayData: [{ DisplayText: 'Banana' }] }];
       const event = { field: '0', order: -1, data } as any;
       component.onCustomSort(event);
       expect(data[0].DisplayData[0].DisplayText).toBe('Banana');
@@ -400,13 +417,17 @@ describe('IndicatorDrilldownComponent', () => {
     it('should load graph help topic when source is graph', () => {
       (component as any).drilldownContext = { source: 'graph' };
       component.loadHelpDocument();
-      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Drilling_Down_to_Encounter_or_Non-patient_Data_graphs');
+      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith(
+        'Drilling_Down_to_Encounter_or_Non-patient_Data_graphs'
+      );
     });
 
     it('should load profiles help topic when source is not graph', () => {
       (component as any).drilldownContext = { source: 'profile' };
       component.loadHelpDocument();
-      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Drilling_Down_to_Encounter_or_Non-patient_Data_profiles');
+      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith(
+        'Drilling_Down_to_Encounter_or_Non-patient_Data_profiles'
+      );
     });
   });
 
@@ -488,27 +509,37 @@ describe('IndicatorDrilldownComponent', () => {
     it('should show security warning when encounter has no EncounterLFN', () => {
       spyOn(component as any, 'showSecurityWarning');
       component.onOpenEncounter({ EncounterLFN: 0, PatientLFN: 200 } as any);
-      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('You do not have security to open this encounter.');
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith(
+        'You do not have security to open this encounter.'
+      );
     });
 
     it('should show security warning when encounter has no PatientLFN', () => {
       spyOn(component as any, 'showSecurityWarning');
       component.onOpenEncounter({ EncounterLFN: 100, PatientLFN: 0 } as any);
-      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('You do not have security to open this encounter.');
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith(
+        'You do not have security to open this encounter.'
+      );
     });
 
     it('should show toast for desktop-only modules', () => {
       component.allowedModules.set('DESKTOP_ONLY');
       mockAuthService.isFunctionSupported.and.returnValue(false);
       component.onOpenEncounter({ EncounterLFN: 100, PatientLFN: 200 } as any);
-      expect(mockToastService.genericToast).toHaveBeenCalledWith('Cannot Open. Only available on desktop app.', '', 'warning');
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Cannot Open. Only available on desktop app.',
+        '',
+        'warning'
+      );
     });
 
     it('should show security warning when no accessible function code found', () => {
       spyOn(component as any, 'showSecurityWarning');
       mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
       component.onOpenEncounter({ EncounterLFN: 100, PatientLFN: 200 } as any);
-      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('You do not have security to open this encounter.');
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith(
+        'You do not have security to open this encounter.'
+      );
     });
 
     it('should call openModule when access is granted', () => {
@@ -543,14 +574,20 @@ describe('IndicatorDrilldownComponent', () => {
       component.allowedModules.set('DESKTOP_ONLY');
       mockAuthService.isFunctionSupported.and.returnValue(false);
       component.onOpenNonPatient({ NonPatientID: 'NP1', ModuleLFN: 50 } as any);
-      expect(mockToastService.genericToast).toHaveBeenCalledWith('Cannot Open. Only available on desktop app.', '', 'warning');
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Cannot Open. Only available on desktop app.',
+        '',
+        'warning'
+      );
     });
 
     it('should show security warning when no accessible function code found', () => {
       spyOn(component as any, 'showSecurityWarning');
       mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
       component.onOpenNonPatient({ NonPatientID: 'NP1', ModuleLFN: 50 } as any);
-      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('You do not have security to open this non-patient record.');
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith(
+        'You do not have security to open this non-patient record.'
+      );
     });
 
     it('should call openNonPatientModule when access is granted', () => {
@@ -711,9 +748,11 @@ describe('IndicatorDrilldownComponent', () => {
 
     it('should navigate directly when no matching support services for indicator', fakeAsync(() => {
       component.payload = { Encounters: [{ EncounterLFN: 100, Episodes: [{ SubLFN1: 999 }] }] } as any;
-      mockHcmService.getHCMSupport.and.returnValue(of({
-        Data: { PatientSupportServices: [{ OID: 50 }] }
-      } as any));
+      mockHcmService.getHCMSupport.and.returnValue(
+        of({
+          Data: { PatientSupportServices: [{ OID: 50 }] },
+        } as any)
+      );
       spyOn(component as any, 'navigateToModule');
       const cmFunc = { FunctionCode: MidasFunctions.URSE } as CMFunction;
       (component as any).handleSupportServiceEpisodeSelection(cmFunc, 200, 100);
@@ -723,9 +762,11 @@ describe('IndicatorDrilldownComponent', () => {
 
     it('should show selection modal when matching support services exist', fakeAsync(() => {
       component.payload = { Encounters: [{ EncounterLFN: 100, Episodes: [{ SubLFN1: 50 }] }] } as any;
-      mockHcmService.getHCMSupport.and.returnValue(of({
-        Data: { PatientSupportServices: [{ OID: 50, Name: 'Service 1' }] }
-      } as any));
+      mockHcmService.getHCMSupport.and.returnValue(
+        of({
+          Data: { PatientSupportServices: [{ OID: 50, Name: 'Service 1' }] },
+        } as any)
+      );
       mockPatientService.lookUp.and.returnValue(of({ Patients: [{ OID: 200, Encounters: [{ OID: 100 }] }] }));
       mockModalService.show.and.returnValue({ content: { formResult: null } } as any);
 
@@ -743,7 +784,9 @@ describe('IndicatorDrilldownComponent', () => {
       const cmFunc = { FunctionCode: MidasFunctions.DC } as CMFunction;
       (component as any).checkDischargeOutpatient(cmFunc, 200, 100);
       tick();
-      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('You cannot use the Discharge function with an outpatient encounter type.');
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith(
+        'You cannot use the Discharge function with an outpatient encounter type.'
+      );
     }));
 
     it('should navigate for non-outpatient encounter', fakeAsync(() => {
@@ -978,9 +1021,10 @@ describe('IndicatorDrilldownComponent', () => {
   describe('private checkFunctionAccessAndDowngrade', () => {
     it('should disable History indicator when user has History access', () => {
       (sessionStorage.getItem as jasmine.Spy).and.callFake((key: string) => {
-        if (key === 'MidasUser') return JSON.stringify({
-          AuthFunctions: [{ FuncCode: MidasFunctions.URSH }],
-        });
+        if (key === 'MidasUser')
+          return JSON.stringify({
+            AuthFunctions: [{ FuncCode: MidasFunctions.URSH }],
+          });
         return null;
       });
       mockAuthService.cmFunctions.getViewFromEdit.and.returnValue(null);
@@ -991,9 +1035,10 @@ describe('IndicatorDrilldownComponent', () => {
 
     it('should allow opening for non-History indicator with exact access', () => {
       (sessionStorage.getItem as jasmine.Spy).and.callFake((key: string) => {
-        if (key === 'MidasUser') return JSON.stringify({
-          AuthFunctions: [{ FuncCode: MidasFunctions.URSE }],
-        });
+        if (key === 'MidasUser')
+          return JSON.stringify({
+            AuthFunctions: [{ FuncCode: MidasFunctions.URSE }],
+          });
         return null;
       });
       mockAuthService.isAFocusRule.and.returnValue(null);
@@ -1006,9 +1051,10 @@ describe('IndicatorDrilldownComponent', () => {
 
     it('should downgrade to inquiry when user only has inquiry access', () => {
       (sessionStorage.getItem as jasmine.Spy).and.callFake((key: string) => {
-        if (key === 'MidasUser') return JSON.stringify({
-          AuthFunctions: [{ FuncCode: 'URSI' }],
-        });
+        if (key === 'MidasUser')
+          return JSON.stringify({
+            AuthFunctions: [{ FuncCode: 'URSI' }],
+          });
         return null;
       });
       mockAuthService.isAFocusRule.and.returnValue(null);
@@ -1043,9 +1089,10 @@ describe('IndicatorDrilldownComponent', () => {
 
     it('should return true when user has entry access', () => {
       (sessionStorage.getItem as jasmine.Spy).and.callFake((key: string) => {
-        if (key === 'MidasUser') return JSON.stringify({
-          AuthFunctions: [{ FuncCode: 'URSE' }],
-        });
+        if (key === 'MidasUser')
+          return JSON.stringify({
+            AuthFunctions: [{ FuncCode: 'URSE' }],
+          });
         return null;
       });
       mockAuthService.cmFunctions.getEditFromView.and.returnValue(null);
@@ -1056,9 +1103,10 @@ describe('IndicatorDrilldownComponent', () => {
 
     it('should return true when user has inquiry access', () => {
       (sessionStorage.getItem as jasmine.Spy).and.callFake((key: string) => {
-        if (key === 'MidasUser') return JSON.stringify({
-          AuthFunctions: [{ FuncCode: 'URSI' }],
-        });
+        if (key === 'MidasUser')
+          return JSON.stringify({
+            AuthFunctions: [{ FuncCode: 'URSI' }],
+          });
         return null;
       });
       mockAuthService.cmFunctions.getEditFromView.and.returnValue(null);
@@ -1069,9 +1117,10 @@ describe('IndicatorDrilldownComponent', () => {
 
     it('should return false when user has no access', () => {
       (sessionStorage.getItem as jasmine.Spy).and.callFake((key: string) => {
-        if (key === 'MidasUser') return JSON.stringify({
-          AuthFunctions: [],
-        });
+        if (key === 'MidasUser')
+          return JSON.stringify({
+            AuthFunctions: [],
+          });
         return null;
       });
       mockAuthService.cmFunctions.getEditFromView.and.returnValue(null);
@@ -1088,7 +1137,15 @@ describe('IndicatorDrilldownComponent', () => {
       const cmFunc = { FunctionCode: MidasFunctions.URSE } as CMFunction;
       (component as any).navigateToModule(cmFunc, 200, 100, 10, 'NonPatientName');
       expect((component as any).navigation.navigate).toHaveBeenCalledWith(
-        MidasFunctions.URSE, 200, 100, 10, 'NonPatientName', null, null, {}, 0
+        MidasFunctions.URSE,
+        200,
+        100,
+        10,
+        'NonPatientName',
+        null,
+        null,
+        {},
+        0
       );
     });
   });
@@ -1100,7 +1157,15 @@ describe('IndicatorDrilldownComponent', () => {
       const cmFunc = { FunctionCode: MidasFunctions.URSE } as CMFunction;
       (component as any).navigateToSupportServiceModule(cmFunc, 200, 100, 50);
       expect((component as any).navigation.navigate).toHaveBeenCalledWith(
-        MidasFunctions.URSE, 200, 100, 0, '', null, null, { episodeOID: 50 }, 0
+        MidasFunctions.URSE,
+        200,
+        100,
+        0,
+        '',
+        null,
+        null,
+        { episodeOID: 50 },
+        0
       );
     });
 
@@ -1110,7 +1175,15 @@ describe('IndicatorDrilldownComponent', () => {
       const cmFunc = { FunctionCode: MidasFunctions.URSE } as CMFunction;
       (component as any).navigateToSupportServiceModule(cmFunc, 200, 100, 0);
       expect((component as any).navigation.navigate).toHaveBeenCalledWith(
-        MidasFunctions.URSE, 200, 100, 0, '', null, null, {}, 0
+        MidasFunctions.URSE,
+        200,
+        100,
+        0,
+        '',
+        null,
+        null,
+        {},
+        0
       );
     });
   });
@@ -1266,7 +1339,9 @@ describe('IndicatorDrilldownComponent', () => {
     });
 
     it('should check Entry/Inquiry for History indicators', () => {
-      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code: string) => code === MidasFunctions.URSE);
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake(
+        (code: string) => code === MidasFunctions.URSE
+      );
       mockAuthService.cmFunctions.getViewFromEdit.and.returnValue(null);
       mockAuthService.cmFunctions.getEditFromView.and.returnValue(null);
       const result = (component as any).userHasAnyAccessToFunction(MidasFunctions.URSH);
@@ -1399,7 +1474,14 @@ describe('IndicatorDrilldownComponent', () => {
         encounterLabels: [],
         showEncountersTab: true,
         showNonPatientTab: true,
-        summary: { indicatorName: 'Restored', startMonth: '', endMonth: '', trend: '', facilities: [], profileDetails: [] },
+        summary: {
+          indicatorName: 'Restored',
+          startMonth: '',
+          endMonth: '',
+          trend: '',
+          facilities: [],
+          profileDetails: [],
+        },
       };
       spyOn(component as any, 'getOrInitializePill').and.returnValue(true);
       spyOn(component as any, 'getStoredData').and.returnValue(storedData);
