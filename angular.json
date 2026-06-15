@@ -11,7 +11,7 @@
         }
       },
       "root": "",
-      "sourceRoot": "src",
+      "sourceRoot": "src/cm-app",
       "prefix": "cm-app",
       "architect": {
         "build": {
