@@ -23,6 +23,7 @@ import { EncounterModel } from '../../classes/encounter-model';
 
 /** component declaration for discharge procedures */
 @Component({
+  standalone: false,
   selector: 'cm-encounter-discharge-procedures',
   templateUrl: './procedures.component.html',
   styleUrls: ['./procedures.component.scss'],

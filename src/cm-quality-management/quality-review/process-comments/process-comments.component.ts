@@ -13,6 +13,7 @@ import { QualityMgmtReviewReview } from 'projects/cm-midas-api/model/qualityMgmt
 import { QREvent } from 'src/cm-model/public-api';
 
 @Component({
+  standalone: false,
   selector: 'cm-quality-review-process-comments',
   templateUrl: './process-comments.component.html',
   styleUrls: ['./process-comments.component.scss'],

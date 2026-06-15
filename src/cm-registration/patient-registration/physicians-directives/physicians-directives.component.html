@@ -24,8 +24,8 @@
           "
           formArrayName="Physicians"
         >
+          @for (item of this.getControls(theForm, 'Physicians'); track item; let i = $index) {
           <div
-            *ngFor="let item of this.getControls(theForm, 'Physicians'); let i = index"
             class="form-row row p-0 pe-2 m-0 bg-fff"
             [ngClass]="
               !isInquiry && i === currentRow
@@ -140,8 +140,10 @@
               </ul>
             </div>
           </div>
+          }
         </div>
-        <div *ngIf="physiciansGridLength > intialNumofRows" class="cm-view-more-background">
+        @if (physiciansGridLength > intialNumofRows) {
+        <div class="cm-view-more-background">
           <div class="btn-view-more-less-container">
             <sympl-tertiary-button
               type="button"
@@ -151,6 +153,7 @@
             ></sympl-tertiary-button>
           </div>
         </div>
+        }
         <div class="row validation-row">
           <div class="col text-invalid physican-directive-invalid">&nbsp;{{ physiciansErrorMessage }}</div>
         </div>
@@ -179,8 +182,8 @@
           "
           formArrayName="AdvanceDirective"
         >
+          @for (item of this.getControls(theForm, 'AdvanceDirective'); track item; let i = $index) {
           <div
-            *ngFor="let item of this.getControls(theForm, 'AdvanceDirective'); let i = index"
             class="form-row row p-0 pe-2 m-0"
             [ngClass]="
               i === currentRow2 && !isInquiry
@@ -304,8 +307,10 @@
               </ul>
             </div>
           </div>
+          }
         </div>
-        <div *ngIf="directivesGridLength > intialNumofRows" class="cm-view-more-background">
+        @if (directivesGridLength > intialNumofRows) {
+        <div class="cm-view-more-background">
           <div class="btn-view-more-less-container">
             <sympl-tertiary-button
               type="button"
@@ -315,6 +320,7 @@
             ></sympl-tertiary-button>
           </div>
         </div>
+        }
         <div class="row validation-row">
           <div class="col text-invalid physican-directive-invalid">&nbsp;{{ advanceDirectiveErrorMessage }}</div>
         </div>

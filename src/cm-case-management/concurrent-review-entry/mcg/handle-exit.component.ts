@@ -1,4 +1,4 @@
-import { CommonModule, DOCUMENT } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import { CUSTOM_ELEMENTS_SCHEMA, Component, Inject, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -9,7 +9,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   templateUrl: './handle-exit.component.html',
   styleUrls: ['./handle-exit.component.scss'],
   encapsulation: ViewEncapsulation.None,
-  imports: [CmCoreModule, CommonModule],
+  imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
 })

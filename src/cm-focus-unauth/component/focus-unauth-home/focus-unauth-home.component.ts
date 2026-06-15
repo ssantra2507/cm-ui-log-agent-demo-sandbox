@@ -9,6 +9,7 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 
 /** Focus (Unauthenticated) Component */
 @Component({
+  standalone: false,
   selector: 'lib-focus-unauth-home',
   templateUrl: './focus-unauth-home.component.html',
   styleUrls: ['./focus-unauth-home.component.scss'],

@@ -11,7 +11,8 @@ import {
 } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 
-@Directive({ selector: '[appLongPress]' })
+@Directive({
+  standalone: false, selector: '[appLongPress]' })
 export class LongPressDirective implements AfterViewInit {
   @Output() longPress = new EventEmitter();
   @Output() clickOutside = new EventEmitter();

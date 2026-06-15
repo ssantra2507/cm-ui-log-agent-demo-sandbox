@@ -42,6 +42,7 @@ export interface ReminderStorageEntity extends PillEntity {
 
 /** Declaration for Add Reminder Component */
 @Component({
+  standalone: false,
   // tslint:disable-next-line: component-selector
   selector: 'cm-addreminder',
   templateUrl: './addreminder.component.html',

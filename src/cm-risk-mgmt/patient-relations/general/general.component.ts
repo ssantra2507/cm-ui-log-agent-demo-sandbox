@@ -14,6 +14,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 
 /** Component declaration for the patient relations general page */
 @Component({
+  standalone: false,
   selector: 'cm-patient-relations-general',
   templateUrl: './general.component.html',
   styleUrls: ['./general.component.scss'],
@@ -24,17 +25,17 @@ export class PatientRelationsGeneralComponent
   extends MidasTabComponent<PatientRelationsEvent>
   implements OnInit, OnDestroy, OnChanges
 {
-  @HostListener('wheel', ['$event'])
+  @HostListener('wheel')
   onWheel() {
     this.typeAh.updateTypeAheadPosition(0);
   }
 
-  @HostListener('touchend', ['$event'])
+  @HostListener('touchend')
   onTouchEnd() {
     this.typeAh.updateTypeAheadPosition(0);
   }
 
-  @HostListener('window:orientationchange', ['$event'])
+  @HostListener('window:orientationchange')
   onOrientationChange() {
     this.typeAh.updateTypeAheadPosition(0);
   }

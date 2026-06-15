@@ -15,6 +15,7 @@ import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-rde-save-options-tab',
   templateUrl: './rde-save-options-tab.component.html',
   styleUrls: ['./rde-save-options-tab.component.scss'],

@@ -5,7 +5,7 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
 import { HCMService } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
-import { CommonModule } from '@angular/common';
+
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 /** About component represents the Information about the CM Angular Application */
@@ -15,7 +15,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   styleUrls: ['./careport-launch.component.scss'],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [CmCoreModule, CommonModule],
+  imports: [CmCoreModule],
   encapsulation: ViewEncapsulation.None,
 })
 /**

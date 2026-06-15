@@ -21,7 +21,7 @@ import {
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { FormBuilder, FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { CommonModule } from '@angular/common';
+
 import { isEmpty, Utilities } from 'src/cm-core/classes/utilities';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { finalize, Subscription } from 'rxjs';
@@ -35,7 +35,7 @@ import { MCGReviewComponent } from '../mcg/mcgreview.component';
   encapsulation: ViewEncapsulation.None,
   templateUrl: './mcg-tab.component.html',
   styleUrl: './mcg-tab.component.scss',
-  imports: [CmCoreModule, CommonModule],
+  imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class MCGTabComponent

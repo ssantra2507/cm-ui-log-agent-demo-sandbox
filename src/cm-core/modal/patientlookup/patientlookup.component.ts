@@ -62,6 +62,7 @@ export interface PatientSecurityResult {
  * a patient, non-patient, and their encounters.  This will allow bringing up module forms.
  */
 @Component({
+  standalone: false,
   selector: 'cm-core-patientlookup',
   templateUrl: './patientlookup.component.html',
   styleUrls: ['./patientlookup.component.scss'],
@@ -488,21 +489,36 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         if (this.cmFunction?.LookupOptions?.ReadOnly) {
           this.cmFunction.FunctionCode = this.inquiryFunctionCode;
         }
-        this.cmFunction.LookupOptions.ReadOnly = this.cmFunction?.FunctionCode?.endsWith('I') ? true : false;
       }
-      switch (this.cmFunction.FunctionCode) {
-        case 'REG':
-        case 'REGI':
-          this.openPatientRegistration();
-          break;
-        case 'NAV':
-          this.openPatientExplorer();
-          break;
-        default:
-          this.openEncounterOrFocus(false, this.hasEntryAccess, this.hasInquiryAccess);
-          break;
+      if (this.cmFunction?.ClickAction === 'reportEncounterLookup') {
+        this.openPatientLookupDocumentUtility();
+      } else {
+        switch (this.cmFunction.FunctionCode) {
+          case 'REG':
+          case 'REGI':
+            this.openPatientRegistration();
+            break;
+          case 'NAV':
+            this.openPatientExplorer();
+            break;
+            case 'CMDL':
+              this.openPatientLookupDocumentUtility();
+              break;
+          default:
+            this.openEncounterOrFocus(false, this.hasEntryAccess, this.hasInquiryAccess);
+            break;
+        }
       }
     }
+  }
+  //this function when the functioncode is CMDL and invokes patient lookup and encounter lookup
+  openPatientLookupDocumentUtility() {
+    this.close();
+    this.opening = false;
+    this.patientservice.patientLookupDetails.next({
+      ...this.selectedPatient,
+      SelectedEncounter: this.selectedEncounter,
+    });
   }
 
   /**
@@ -878,10 +894,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.setCurrentEncounters();
 
           if (selEncounter) {
-            for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters.length; iEnc++) {
-              if (this.selectedPatient.Encounters[iEnc]?.OID === this.currentPatient.Info.EncounterOID) {
-                this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
-                this.openEncounterOrFocus(false, this.hasEntryAccess, this.hasInquiryAccess);
+            if (this.cmFunction?.ClickAction === 'reportEncounterLookup' || this.cmFunction?.ClickAction === 'reportEpisodeLookup') {
+              this.selectRecentPatient(this.selectedPatient);
+            } else {
+              for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters.length; iEnc++) {
+                if (this.selectedPatient.Encounters[iEnc]?.OID === this.currentPatient.Info.EncounterOID) {
+                  this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
+                  this.openEncounterOrFocus(false, this.hasEntryAccess, this.hasInquiryAccess);
+                }
               }
             }
           } else {
@@ -1352,6 +1372,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         this.inquiryFunctionCode = this.entryFunctionCode === 'NAV' ? 'NAV' : this.inquiryFunctionCode;
         if (curentPatient) {
           const patientDetails = this.cleanPatientResults(response[0]);
+
+          if (!patientDetails?.Patients || !this.results?.Patients) {
+            this.searchStatusMessage = 'No results found.';
+            return;
+          }
+
           const patientMap = new Map();
           let selectedPatientEncounter = null;
 
@@ -1368,6 +1394,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.selectedPatient = this.results.Patients[selectedPatientEncounter.ID];
         } else {
           this.results = this.cleanPatientResults(response[0]);
+          if (!this.results?.Patients) {
+            this.searchStatusMessage = 'No results found.';
+            return;
+          }
           this.selectedPatient = this.results.Patients[0];
         }
         this.hasSetCurrentPatient = true;
@@ -1378,7 +1408,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters?.length; iEnc++) {
             if (this.selectedPatient.Encounters[iEnc].OID === this.selectedRecent.EncOID) {
               this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
-              this.openEncounterOrFocus(true, this.hasEntryAccess, this.hasInquiryAccess);
+              if (this.functionCode === 'CMDL' || this.cmFunction?.ClickAction === 'reportEncounterLookup') {
+                this.openPatientLookupDocumentUtility();
+              } else {
+                this.openEncounterOrFocus(true, this.hasEntryAccess, this.hasInquiryAccess);
+              }
               encOpened = true;
             }
           }
@@ -1488,6 +1522,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         }
 
         const patientDetails = this.cleanPatientResults(response[0]);
+
+        if (!patientDetails?.Patients || !this.results?.Patients) {
+          this.searchStatusMessage = 'No results found.';
+          return;
+        }
+
         const patientMap = new Map();
         let selectedPatientEncounter = null;
 
@@ -1503,9 +1543,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           }
         });
         this.selectedPatient = this.results.Patients[selectedPatientEncounter.ID];
-        if (!this.results.Patients) {
-          this.searchStatusMessage = 'No results found.';
-        }
       },
       (err) => {
         this.searchStatusMessage = 'Error encountered while searching.';
@@ -2280,6 +2317,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       // Handle facility restriction
       if ((isRestrictedFacility && this.formLevel !== 'Patient') || (!hasEntryAccess && hasInquiryAccess)) {
         this.cmFunction.FunctionCode = this.inquiryFunctionCode;
+        if (this.cmFunction.LookupOptions) {
+          this.cmFunction.LookupOptions.ReadOnly = true;
+        }
       }
 
       // Handle encounter security
@@ -2310,6 +2350,15 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           )
           .subscribe(
             (response) => {
+              if (this.cmFunction?.ClickAction === 'reportEpisodeLookup') {
+                if (response.Episodes?.length > 0) {
+                  this.openEpisodeSelection(response);
+                } else {
+                  this.toastService.genericToast('No episode available for this patient/encounter', '', 'warning');
+                  this.opening = false;
+                }
+                return;
+              }
               if (response.Episodes) {
                 // direct user to appropriate episode select modal if any episodes are available, given sub-level securities
                 //  otherwise, skip selection screen and open form
@@ -2382,7 +2431,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     ? this.functionDefn?.FunctionText.replace('Inquiry', '').replace('Entry', '').trim()
                     : this.cmFunction?.LookupOptions?.LookupTitle.split(' ')
                         .map((word) => word[0].toLowerCase() + word.slice(1))
-                        // eslint-disable-next-line @typescript-eslint/quotes
                         .join(' ');
                   setTimeout(
                     () =>
@@ -2515,7 +2563,18 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
       finishedSubscriber.unsubscribe();
       if (episodeModal.content.formResult) {
-        if (episodeModal.content.formResult === 'NEW') {
+        if (this.cmFunction?.ClickAction === 'reportEpisodeLookup') {
+          const episodeOID = typeof episodeModal.content.formResult !== 'string'
+            ? episodeModal.content.formResult?.OID ?? 0
+            : 0;
+          this.close();
+          this.opening = false;
+          this.patientservice.patientLookupDetails.next({
+            ...this.selectedPatient,
+            SelectedEncounter: this.selectedEncounter,
+            SelectedEpisodeOID: episodeOID ?? 0,
+          });
+        } else if (episodeModal.content.formResult === 'NEW') {
           let encounterOID = 0;
           if (this.selectedEncounter?.OID) {
             encounterOID = this.selectedEncounter.OID;
@@ -2686,12 +2745,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           undefined,
           this.messageRef,
           undefined,
-          true
+          true,
+          this.modalRef
         );
-        if (this.modalRef) {
-          this.modalRef.hide();
-        }
-        this.toastr.clear();
       } else {
         nv.navigate(
           fc,

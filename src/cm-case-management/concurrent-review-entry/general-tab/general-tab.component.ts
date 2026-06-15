@@ -1,4 +1,4 @@
-import { CommonModule, formatDate } from '@angular/common';
+import { formatDate } from '@angular/common';
 import {
   AfterViewInit,
   CUSTOM_ELEMENTS_SCHEMA,
@@ -19,7 +19,7 @@ import { PatientService, WorklistService } from 'src/cm-services/public-api';
   selector: 'cm-app-general-tab',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [CmCoreModule, CommonModule],
+  imports: [CmCoreModule],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './general-tab.component.html',
   styleUrl: './general-tab.component.scss',
@@ -92,7 +92,9 @@ export class GeneralTabComponent implements AfterViewInit, OnChanges {
     } else if (
       this.formStatus === 'Pending' ||
       this.formStatus === 'Complete' ||
-      (this.formStatus === 'New' && this.theForm?.get('DateOfReview').value !== this.currentDate)
+      (this.formStatus === 'New' &&
+        this.theForm?.get('DateOfReview').value &&
+        this.theForm?.get('DateOfReview').value !== this.currentDate)
     ) {
       this.disableDateOfReview = true;
     }

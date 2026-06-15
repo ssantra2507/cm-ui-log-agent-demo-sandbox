@@ -21,6 +21,7 @@ import { PatReg } from 'src/cm-model/public-api';
 
 /** Component declarator for the Registration Contacts component */
 @Component({
+  standalone: false,
   selector: 'cm-rg-contacts',
   templateUrl: './contacts.component.html',
   styleUrls: ['./contacts.component.scss'],

@@ -1,17 +1,24 @@
-import { CommonModule } from '@angular/common';
-import { AfterViewInit, CUSTOM_ELEMENTS_SCHEMA, Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  CUSTOM_ELEMENTS_SCHEMA,
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  Output,
+  ViewChild,
+} from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 @Component({
   selector: 'hcm-payers-list',
   standalone: true,
-  imports: [CommonModule, CmCoreModule],
+  imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './payers-list.component.html',
-  styleUrl: './payers-list.component.scss'
+  styleUrl: './payers-list.component.scss',
 })
 export class HCMPayersListComponent implements AfterViewInit {
-
   @Input() isInquiryMode: boolean = false;
   @Input() payers = [];
   @Input() selectedIndex = 0;
@@ -21,16 +28,16 @@ export class HCMPayersListComponent implements AfterViewInit {
 
   ngAfterViewInit(): void {
     setTimeout(() => {
-      let selected = this.symplList.nativeElement?.querySelectorAll('sympl-list-item')[this.selectedIndex]?.firstChild as HTMLElement;
+      let selected = this.symplList.nativeElement?.querySelectorAll('sympl-list-item')[this.selectedIndex]
+        ?.firstChild as HTMLElement;
       if (selected) {
         selected.classList.add('sympl-list-item--selected');
         selected.ariaSelected = 'true';
       }
-    },150)
+    }, 150);
   }
 
   public openPayerModal(index = -1) {
     if (this.selectedIndex !== index) this.selectedPayer.emit(index);
   }
-
 }

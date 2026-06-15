@@ -1,4 +1,4 @@
-@import 'src/cm-app/commonmixins';
+@use 'src/cm-app/commonmixins' as *;
 .not-found-container {
   top: 40vh;
 

@@ -10,6 +10,7 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
 
 /** component declarator for the Formly Horizontal Wrapper component */
 @Component({
+  standalone: false,
   selector: 'formly-horizontal-wrapper',
   template: `
     <ng-template #labelTooltip>

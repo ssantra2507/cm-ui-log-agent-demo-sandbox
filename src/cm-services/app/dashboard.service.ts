@@ -1,6 +1,6 @@
 import { EventEmitter, Injectable } from '@angular/core';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
-import { GridsterConfig, GridsterItem, GridsterItemComponentInterface } from 'angular-gridster2/public_api';
+import { GridsterConfig, GridsterItemConfig, GridsterItem } from 'angular-gridster2';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { ISymplListOption } from '@symplr-ux/alloy-components';
 import { AuthenticationService, OpenitemsService } from 'src/cm-services/public-api';
@@ -13,6 +13,7 @@ import {
   PredefinedPeriods,
   SmarTrackCompileGINDIndicator,
   UserDashboardReferenceItem,
+  CoreService as ApiCoreService,
 } from 'projects/cm-midas-api';
 import { SubSink } from 'subsink';
 import { chartTypes, chartThemes, chartTrends, chartTimePeriods } from 'src/cm-dashboard/cm-dashboard';
@@ -28,7 +29,7 @@ export type WidgetOption = {
   type: WidgetType;
 };
 
-export class MidasGridsterItem implements DashboardWidget, GridsterItem {
+export class MidasGridsterItem implements DashboardWidget, GridsterItemConfig {
   ID?: string;
   type: string;
   options?: string;
@@ -36,10 +37,11 @@ export class MidasGridsterItem implements DashboardWidget, GridsterItem {
   y: number;
   rows: number;
   cols: number;
-  initCallback?: (item: GridsterItem, itemComponent: GridsterItemComponentInterface) => void;
+  initCallback?: (item: GridsterItemConfig, itemComponent: GridsterItem) => void;
   resizeEnabled?: boolean;
   minItemRows?: number;
   minItemCols?: number;
+  [propName: string]: unknown;
 }
 
 /** Injectable declarator for the service */
@@ -49,6 +51,8 @@ export class MidasGridsterItem implements DashboardWidget, GridsterItem {
 /** Export class for the service */
 export class DashboardService {
   showDashboardSidebar = new BehaviorSubject<boolean>(false);
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  graphPayload$ = new BehaviorSubject<any>(null);
 
   /** isReadOnly is a boolean to determine dashboard mode (view on Home Page or Edit in Dashboard Management) */
   isReadOnly: boolean = true;
@@ -141,20 +145,38 @@ export class DashboardService {
 
   protected subSink = new SubSink();
 
+  /** siteParameters - A JSON object containing all of the site parameters, all instantiated to false */
+  public siteParameters = {
+    INDSingleFacility: false,
+  };
+
   /** Constructor for current instance
    * @param authenticationService is the service that manages authentication
    * @param lockingService is the locking service
    * @param openItemService is the open item service
    * @param apiDashboardService is the API dashboard service
+   * @param apiCoreService - Core Service, used to access Cache backend through API.
    */
   constructor(
     private authenticationService: AuthenticationService,
     private lockingService: LockingService,
     private openItemsService: OpenitemsService,
     private apiDashboardService: ApiDashboardService,
+    private apiCoreService: ApiCoreService,
     protected router: Router,
     private route: ActivatedRoute
-  ) {}
+  ) {
+    this.loadParameters();
+  }
+
+  /** get IND-SINGLE FACILITY? site parameter to determine if single facility mode is enabled. This controls the 'Select all facilities' checkbox for widget definitions. */
+  private loadParameters(): void {
+    this.apiCoreService.getSiteParameter('IND-SINGLE FACILITY?').subscribe((parameter) => {
+      if (parameter === 'Y') {
+        this.siteParameters.INDSingleFacility = true;
+      }
+    });
+  }
 
   // Event Emitter for when Selected Dashboard changes
   public selectedDashboardChanged = new EventEmitter<Dashboard>();

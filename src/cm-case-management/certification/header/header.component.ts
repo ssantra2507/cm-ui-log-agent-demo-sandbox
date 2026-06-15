@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
@@ -24,7 +23,7 @@ import { DocumentService } from 'src/cm-services/core/document.service';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
-  imports: [CommonModule, GenerateDocumentsComponent, CmCoreModule, OutSideClickDirective, CareportLaunchComponent],
+  imports: [GenerateDocumentsComponent, CmCoreModule, OutSideClickDirective, CareportLaunchComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',

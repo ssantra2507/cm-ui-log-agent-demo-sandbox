@@ -1,74 +1,73 @@
-<ng-container *ngIf="!fieldData.inGrid; else ngSelectGridWrapperTemplate">
-  <div>
-    <div class="col">
-      <div class="row">
-        <div class="col d-inline-flex">
-          <div *ngIf="(to.disabled || this.fieldData.isInquiry) && !to.multiple; else ngSelectTemplate">
-            <cm-text
-              class="form-control-field"
-              [disabled]="to.disabled || this.fieldData.isInquiry"
-              [value]="getSelectFieldValues()"
-            >
-            </cm-text>
-          </div>
-          <div class="pl-4">
-            <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
-          </div>
+@if (!fieldData.inGrid) {
+<div>
+  <div class="col">
+    <div class="row">
+      <div class="col d-inline-flex">
+        @if ((to.disabled || this.fieldData.isInquiry) && !to.multiple) {
+        <div>
+          <cm-text
+            class="form-control-field"
+            [disabled]="to.disabled || this.fieldData.isInquiry"
+            [value]="getSelectFieldValues()"
+          >
+          </cm-text>
+        </div>
+        } @else {
+        <ng-select
+          #select
+          class="cm-select"
+          container="body"
+          [placeholder]="to.placeholder"
+          [items]="to.options"
+          [multiple]="to.multiple"
+          [formControl]="formControl"
+          [appendTo]="field?.appendToID ?? '#formly-wrapper'"
+          [name]="fieldID"
+          [attr.grid-name]="gridName"
+          [attr.grid-field-name]="fieldID"
+          (change)="onChange()"
+          [searchable]="false"
+          [disabled]="to.disabled"
+          [ngClass]="getFormlySelectCSS(this.rulesService.validationDisplayStatus$ | async)"
+          [tooltip]="this.field?.formControl?.value?.label"
+          [ngStyle]="{ width: getFieldWidthValue(fieldData) }"
+        >
+        </ng-select>
+        }
+        <div class="pl-4">
+          <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
         </div>
       </div>
     </div>
   </div>
-</ng-container>
-<ng-template #ngSelectTemplate>
-  <ng-select
-    #select
-    class="cm-select"
-    container="body"
-    [placeholder]="to.placeholder"
-    [items]="to.options"
-    [multiple]="to.multiple"
-    [formControl]="formControl"
-    [appendTo]="field?.appendToID ?? '#formly-wrapper'"
-    [name]="fieldID"
-    [attr.grid-name]="gridName"
-    [attr.grid-field-name]="fieldID"
-    (change)="onChange()"
-    [searchable]="false"
-    [disabled]="to.disabled"
-    [ngClass]="getFormlySelectCSS(this.rulesService.validationDisplayStatus$ | async)"
-    [tooltip]="this.field?.formControl?.value?.label"
-    [ngStyle]="{ width: getFieldWidthValue(fieldData) }"
+</div>
+} @else { @if ((to.disabled || this.fieldData.isInquiry) && !to.multiple) {
+<div>
+  <cm-text
+    class="form-control-field align-middle m-auto"
+    [disabled]="to.disabled || this.fieldData.isInquiry"
+    [value]="getSelectFieldValues()"
   >
-  </ng-select>
-</ng-template>
-<ng-template #ngSelectGridWrapperTemplate>
-  <div *ngIf="(to.disabled || this.fieldData.isInquiry) && !to.multiple; else ngSelectGridTemplate">
-    <cm-text
-      class="form-control-field align-middle m-auto"
-      [disabled]="to.disabled || this.fieldData.isInquiry"
-      [value]="getSelectFieldValues()"
-    >
-    </cm-text>
-  </div>
-</ng-template>
-<ng-template #ngSelectGridTemplate>
-  <!-- Spacing issue on required fields. -->
-  <ng-select
-    #select
-    class="cm-select"
-    container="body"
-    [placeholder]="to.placeholder"
-    [disabled]="to.disabled"
-    [items]="to.options"
-    [multiple]="to.multiple"
-    [formControl]="formControl"
-    [appendTo]="field?.appendToID ?? '#formly-wrapper'"
-    [name]="fieldID"
-    [attr.grid-name]="gridName"
-    [attr.grid-field-name]="fieldID"
-    (change)="onChange()"
-    [searchable]="false"
-    [tooltip]="this.field?.formControl?.value?.label"
-    [ngClass]="getFormlySelectCSS(this.rulesService.validationDisplayStatus$ | async)"
-  ></ng-select>
-</ng-template>
+  </cm-text>
+</div>
+} @else {
+<!-- Spacing issue on required fields. -->
+<ng-select
+  #select
+  class="cm-select"
+  container="body"
+  [placeholder]="to.placeholder"
+  [disabled]="to.disabled"
+  [items]="to.options"
+  [multiple]="to.multiple"
+  [formControl]="formControl"
+  [appendTo]="field?.appendToID ?? '#formly-wrapper'"
+  [name]="fieldID"
+  [attr.grid-name]="gridName"
+  [attr.grid-field-name]="fieldID"
+  (change)="onChange()"
+  [searchable]="false"
+  [tooltip]="this.field?.formControl?.value?.label"
+  [ngClass]="getFormlySelectCSS(this.rulesService.validationDisplayStatus$ | async)"
+></ng-select>
+} }

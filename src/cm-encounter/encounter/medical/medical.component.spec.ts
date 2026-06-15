@@ -1,65 +1,46 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
-import { MedicalComponent } from './medical.component';
-import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
-import { ReactiveFormsModule, FormsModule, UntypedFormBuilder } from '@angular/forms';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { RouterTestingModule } from '@angular/router/testing';
-import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import {
-  RegistrationService as ApiRegistrationService,
-  PatientService as ApiPatientService,
-  CoreService as ApiCoreService,
-  AuthService as ApiAuthService,
-  HelpService as ApiHelpService,
-} from 'projects/cm-midas-api';
-import { ToastrModule } from 'ngx-toastr';
-import { Utilities } from 'src/cm-core/classes/utilities';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { ReactiveFormsModule, FormsModule, UntypedFormBuilder, UntypedFormGroup, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { MedicalComponent } from './medical.component';
+import { Component, forwardRef } from '@angular/core';
+import { ControlValueAccessor } from '@angular/forms';
+
+// Stub for cm-dictionary to satisfy formControlName value accessor
+@Component({
+  standalone: false,
+  selector: 'cm-dictionary',
+  template: '',
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => DictionaryStubComponent),
+      multi: true,
+    },
+  ],
+})
+class DictionaryStubComponent implements ControlValueAccessor {
+  writeValue() {}
+  registerOnChange() {}
+  registerOnTouched() {}
+}
 
 describe('MedicalComponent', () => {
   let component: MedicalComponent;
   let fixture: ComponentFixture<MedicalComponent>;
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
 
-  beforeEach(async() => {
+  const emptyDictEntry = { OID: 0, Code: '', Name: '' };
+
+  beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [MedicalComponent, DictionaryComponent],
-      imports: [
-        FormsModule,
-        ReactiveFormsModule,
-        HttpClientTestingModule,
-        RouterTestingModule,
-        NgIdleKeepaliveModule.forRoot(),
-        TypeaheadModule.forRoot(),
-        ToastrModule.forRoot({
-          positionClass: 'toast-bottom-center',
-          preventDuplicates: true,
-          timeOut: 4000,
-          closeButton: true,
-          tapToDismiss: true,
-        }),
-        TooltipModule.forRoot(),
-      ],
+      declarations: [MedicalComponent, DictionaryStubComponent],
+      imports: [ReactiveFormsModule, FormsModule],
       schemas: [NO_ERRORS_SCHEMA],
-      providers: [
-        { provide: UntypedFormBuilder, useValue: formBuilder },
-        BsModalService,
-        ApiRegistrationService,
-        ApiPatientService,
-        ApiCoreService,
-        ApiAuthService,
-        ApiHelpService,
-        Utilities,
-      ],
     }).compileComponents();
   });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(MedicalComponent);
-    const emptyDictEntry = { OID: 0, Code: '', Name: '' };
     component = fixture.componentInstance;
 
     component.theForm = formBuilder.group({
@@ -72,7 +53,83 @@ describe('MedicalComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  describe('INITIAL STATE', () => {
+    it('should create the component', () => {
+      expect(component).toBeTruthy();
+    });
+
+    it('should implement OnInit', () => {
+      expect(component.ngOnInit).toBeDefined();
+    });
+  });
+
+  describe('INPUT / OUTPUT BINDINGS', () => {
+    it('should accept theForm as an Input', () => {
+      expect(component.theForm).toBeDefined();
+      expect(component.theForm instanceof UntypedFormGroup).toBeTrue();
+    });
+
+    it('should have AdmittingSource form control', () => {
+      expect(component.theForm.get('AdmittingSource')).toBeTruthy();
+    });
+
+    it('should have ReferralSource form control', () => {
+      expect(component.theForm.get('ReferralSource')).toBeTruthy();
+    });
+
+    it('should have MedicalGroup form control', () => {
+      expect(component.theForm.get('MedicalGroup')).toBeTruthy();
+    });
+
+    it('should have AdmittingSpecialty form control', () => {
+      expect(component.theForm.get('AdmittingSpecialty')).toBeTruthy();
+    });
+  });
+
+  describe('LIFECYCLE HOOKS', () => {
+    it('ngOnInit should execute without errors', () => {
+      expect(() => component.ngOnInit()).not.toThrow();
+    });
+  });
+
+  describe('TEMPLATE INTERACTIONS', () => {
+    it('should render the form element', () => {
+      const formEl = fixture.nativeElement.querySelector('form');
+      expect(formEl).toBeTruthy();
+    });
+
+    it('should have autocomplete turned off on the form', () => {
+      const formEl = fixture.nativeElement.querySelector('form');
+      expect(formEl.getAttribute('autocomplete')).toBe('off');
+    });
+
+    it('should render Specialty label', () => {
+      const labels = fixture.nativeElement.querySelectorAll('label');
+      const specialtyLabel = Array.from(labels).find((l: any) => l.textContent.includes('Specialty'));
+      expect(specialtyLabel).toBeTruthy();
+    });
+
+    it('should render Admit Source label', () => {
+      const labels = fixture.nativeElement.querySelectorAll('label');
+      const label = Array.from(labels).find((l: any) => l.textContent.includes('Admit Source'));
+      expect(label).toBeTruthy();
+    });
+
+    it('should render Medical Group label', () => {
+      const labels = fixture.nativeElement.querySelectorAll('label');
+      const label = Array.from(labels).find((l: any) => l.textContent.includes('Medical Group'));
+      expect(label).toBeTruthy();
+    });
+
+    it('should render Referral Source label', () => {
+      const labels = fixture.nativeElement.querySelectorAll('label');
+      const label = Array.from(labels).find((l: any) => l.textContent.includes('Referral Source'));
+      expect(label).toBeTruthy();
+    });
+
+    it('should render four cm-dictionary elements', () => {
+      const dictionaries = fixture.nativeElement.querySelectorAll('cm-dictionary');
+      expect(dictionaries.length).toBe(4);
+    });
   });
 });

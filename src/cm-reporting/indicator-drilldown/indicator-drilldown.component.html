@@ -1,0 +1,205 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<div class="drilldown-container">
+  <!-- Page Header -->
+  <div class="container-fluid no-padding alloybody form-background px-0">
+    <div class="d-flex justify-content-between align-items-center drilldown-header">
+      <div class="form-header page-title py-0">Indicator drilldown</div>
+      <sympl-tertiary-button icon="si-help-circle" text="Help" class="mirror-sympl-tools-menu"
+        (click)="loadHelpDocument()"></sympl-tertiary-button>
+    </div>
+  </div>
+
+  <!-- Summary Banner -->
+  <div class="summary-banner drilldown-section drilldown-section--banner">
+    <div class="summary-banner__item">
+      <span class="summary-banner__label">Indicator</span>
+      <span class="summary-banner__value">{{ summary().indicatorName }}</span>
+    </div>
+    @for (item of summary().profileDetails; track item.label) {
+    <div class="summary-banner__item">
+      <span class="summary-banner__label">{{ item.label }}</span>
+      <span class="summary-banner__value">{{ item.value }}</span>
+    </div>
+    }
+    <div class="summary-banner__item">
+      <span class="summary-banner__label">Start month</span>
+      <span class="summary-banner__value">{{ summary().startMonth }}</span>
+    </div>
+    <div class="summary-banner__item">
+      <span class="summary-banner__label">End month</span>
+      <span class="summary-banner__value">{{ summary().endMonth }}</span>
+    </div>
+    @if (summary().trend) {
+    <div class="summary-banner__item">
+      <span class="summary-banner__label">Trend</span>
+      <span class="summary-banner__value">{{ summary().trend }}</span>
+    </div>
+    }
+    <div class="summary-banner__item summary-banner__item--facilities">
+      <span class="summary-banner__label">Facility</span>
+      <span class="summary-banner__value text-truncate">{{ facilitiesDisplay() }}<sympl-tooltip
+          [text]="facilitiesDisplay()"></sympl-tooltip></span>
+    </div>
+  </div>
+
+  <!-- Action Bar -->
+  <div class="horizontal-action-bar py-0 drilldown-section drilldown-section--actions">
+    <sympl-tertiary-button icon="si-file-spreadsheet" text="Export to excel" class="mirror-sympl-tools-menu"
+      (click)="exportToExcel()"></sympl-tertiary-button>
+    <sympl-tertiary-button icon="si-align-left" text="Copy as text" class="mirror-sympl-tools-menu action-bar-divider"
+      (click)="copyAsText()"></sympl-tertiary-button>
+    <sympl-tertiary-button
+      icon="si-columns"
+      text="Choose ID Types"
+      class="mirror-sympl-tools-menu"
+      [disabled]="isLoadingIdTypes()"
+      (click)="chooseIdTypes()">
+    </sympl-tertiary-button>
+  </div>
+
+  <!-- Tabs & Grid Content -->
+  <div class="drilldown-content drilldown-section">
+    <div class="drilldown-tabs">
+      @if (hasEncounters()) {
+      <button class="drilldown-tab pt-3" [class.drilldown-tab--active]="activeTab() === 'encounters'"
+        (click)="selectTab('encounters')">
+        Encounters
+      </button>
+      }
+      @if (hasNonPatients()) {
+      <button class="drilldown-tab pt-3" [class.drilldown-tab--active]="activeTab() === 'nonPatient'"
+        (click)="selectTab('nonPatient')">
+        Non-Patient
+      </button>
+      }
+    </div>
+
+    <!-- Encounters Grid -->
+    @if (activeTab() === 'encounters') {
+    <div class="drilldown-grid-wrapper">
+      <p-table [value]="encounterItems()" [customSort]="true" (sortFunction)="onCustomSort($event)" responsiveLayout="scroll"
+        class="color-table drilldown-grid" [columnResizeMode]="'fit'" [resizableColumns]="true">
+        <ng-template pTemplate="header">
+          <tr>
+            @for (col of encounterColumns(); track col.field) {
+            <th [pSortableColumn]="col.field">
+              {{ col.header }}
+              <i class="si-sm float-end"
+                [ngClass]="{
+                  'si-arrow-up-down': sortField() !== col.field,
+                  'si-arrow-up': sortField() === col.field && sortOrder() === 1,
+                  'si-arrow-down': sortField() === col.field && sortOrder() === -1
+                }"></i>
+            </th>
+            }
+            @if (hasConfiguredModules() && hasFunctionAccess()) {
+            <th>Actions</th>
+            }
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-encounter>
+          <tr>
+            @for (col of encounterColumns(); track col.field) {
+            <td>
+              @if (getTruncateLimit(col.header) && (encounter.DisplayData?.[col.field]?.DisplayText || '').length > getTruncateLimit(col.header)) {
+                {{ encounter.DisplayData?.[col.field]?.DisplayText | slice:0:getTruncateLimit(col.header) }}...
+                <sympl-tooltip direction="top" [text]="encounter.DisplayData?.[col.field]?.DisplayText"></sympl-tooltip>
+              } @else {
+                {{ encounter.DisplayData?.[col.field]?.DisplayText || '—' }}
+              }
+            </td>
+            }
+            @if (hasConfiguredModules() && hasFunctionAccess()) {
+            <td class="actions-cell">
+              <sympl-tertiary-button
+                text="Open"
+                size="xs"
+                icon="si-chevron-right"
+                icon-position="right"
+                (click)="onOpenEncounter(encounter)"
+              ></sympl-tertiary-button>
+            </td>
+            }
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td [attr.colspan]="encounterColumns().length + 1" class="text-center">No encounters found.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+      @if (encounterItems().length) {
+      <div class="drilldown-paginator">
+        <sympl-paginator [current]="currentPage()" [pageSize]="pageSize()" [total]="activeTotal()" compact=""
+          (paginate)="onPageChange($event)"></sympl-paginator>
+      </div>
+      }
+    </div>
+    }
+
+    <!-- Non-Patient Grid -->
+    @if (activeTab() === 'nonPatient') {
+    <div class="drilldown-grid-wrapper">
+      <p-table [value]="nonPatients()" [customSort]="true" (sortFunction)="onCustomSort($event)"
+       responsiveLayout="scroll" [columnResizeMode]="'fit'" [resizableColumns]="true"
+        class="color-table drilldown-grid">
+        <ng-template pTemplate="header">
+          <tr>
+            @for (col of nonPatientColumns(); track col.field) {
+            <th [pSortableColumn]="col.field">
+              {{ col.header }}
+              <i class="si-sm float-end"
+                [ngClass]="{
+                  'si-arrow-up-down': sortField() !== col.field,
+                  'si-arrow-up': sortField() === col.field && sortOrder() === 1,
+                  'si-arrow-down': sortField() === col.field && sortOrder() === -1
+                }"></i>
+            </th>
+            }
+            @if (hasConfiguredModules() && hasFunctionAccess()) {
+            <th>Actions</th>
+            }
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-nonPatient>
+          <tr>
+            @for (col of nonPatientColumns(); track col.field; let i = $index) {
+            <td>
+              @if (getTruncateLimit(col.header) && (getNonPatientFieldValue(nonPatient, i) || '').length > getTruncateLimit(col.header)) {
+                {{ getNonPatientFieldValue(nonPatient, i) | slice:0:getTruncateLimit(col.header) }}...
+                <sympl-tooltip direction="top" [text]="getNonPatientFieldValue(nonPatient, i)"></sympl-tooltip>
+              } @else {
+                {{ getNonPatientFieldValue(nonPatient, i) || '—' }}
+              }
+            </td>
+            }
+            @if (hasConfiguredModules() && hasFunctionAccess()) {
+            <td class="actions-cell">
+              <sympl-tertiary-button
+                text="Open"
+                size="xs"
+                icon="si-chevron-right"
+                icon-position="right"
+                (click)="onOpenNonPatient(nonPatient)"
+              ></sympl-tertiary-button>
+            </td>
+            }
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td [attr.colspan]="nonPatientColumns().length + 1" class="text-center">No non-patient records found.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+      @if (nonPatients().length) {
+      <div class="drilldown-paginator">
+        <sympl-paginator [current]="currentPage()" [pageSize]="pageSize()" [total]="activeTotal()" compact=""
+          (paginate)="onPageChange($event)"></sympl-paginator>
+      </div>
+      }
+    </div>
+    }
+  </div>
+</div>

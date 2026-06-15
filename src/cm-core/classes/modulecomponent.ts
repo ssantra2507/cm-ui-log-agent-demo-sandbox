@@ -65,6 +65,7 @@ import { hasValue, isEmpty, updateFormValidity } from './utilities';
 import { CMValidators } from './validators';
 /** A abstract class for ModuleComponents. Must be a superclass for all pages. */
 @Component({
+  standalone: false,
   selector: 'module-component',
   template: '',
 })
@@ -334,7 +335,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.subSink.sink = this.rulesService
       ?.getInterQualValue()
       ?.subscribe((data: interQualDataType) =>
-        this.appVarOnChange(data.data.INTERQUALCRITERIACriteriaStatus, 'InterqualCriteriaStatus')
+        this.appVarOnChange(data?.data?.INTERQUALCRITERIACriteriaStatus, 'InterqualCriteriaStatus')
       );
     window.addEventListener('storage', this.storageListener);
   }
@@ -1159,10 +1160,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           accessLog.Action = null;
         }
         break;
+      case MidasFunctions.RIND:
+        accessLog.Action = action;
+        accessLog.FunctionCode = functionCode;
+        break;
     }
 
     // When user logged out automatically, its happening before page leave, so we cannot add a log
-    if (this.authenticationService.isUserLoggedIn) {
+    if (this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn) {
       //To check adding logs without Action and details
       if (accessLog.Action !== null && (accessLog.PatientOID !== undefined || accessLog.PatientOID !== null)) {
         this.subSink.sink = this.accesslogService.addAuditLog(accessLog).subscribe(
@@ -1674,7 +1679,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (this.invalidTabAndFields?.size > 1) {
       this.timeTab = new Date();
       if (this.timeTab.getTime() - this.timeProcess.getTime() > this.thresholdValue) {
-        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
+        this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
       }
     }
     //enable the save button

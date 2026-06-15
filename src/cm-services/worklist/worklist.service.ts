@@ -222,7 +222,7 @@ export class WorklistService {
       if (ruleDef?.DefaultFunction?.Code) {
         return this.authenticationService.isFunctionSupported(ruleDef.DefaultFunction.Code);
       }
-    } catch (err) {
+    } catch (_err) {
       return false;
     }
     return false;

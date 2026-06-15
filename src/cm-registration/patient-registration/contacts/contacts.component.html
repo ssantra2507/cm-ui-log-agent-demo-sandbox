@@ -31,8 +31,8 @@
         formArrayName="Contacts"
         class="border-view over-flow-y-auto over-flow-x-hidden bg-none"
       >
+        @for (item of this.getControls(theForm, 'Contacts'); track item; let i = $index) {
         <div
-          *ngFor="let item of this.getControls(theForm, 'Contacts'); let i = index"
           class="form-row row p-0 bg-fff"
           [ngClass]="
             !isInquiry && i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'
@@ -166,9 +166,11 @@
             </ul>
           </div>
         </div>
+        }
       </div>
     </div>
-    <div *ngIf="contactGridLength > intialNumofRows" class="btn-view-more-background">
+    @if (contactGridLength > intialNumofRows) {
+    <div class="btn-view-more-background">
       <div class="btn-view-more-less-container">
         <sympl-tertiary-button
           type="button"
@@ -178,22 +180,21 @@
         ></sympl-tertiary-button>
       </div>
     </div>
+    }
     <div class="row validation-row mb-3">
       <div class="col text-invalid ps-2 contacts-invalid">
         &nbsp;{{ contactsErrorMessage && submittedInvalid ? contactsErrorMessage : '' }}
       </div>
     </div>
     <div formArrayName="Contacts">
-      <div
-        *ngFor="let item of this.getControls(theForm, 'Contacts'); let childi = index"
-        formGroupName="{{ childi }}"
-        [hidden]="childi !== this.currentRow"
-      >
+      @for (item of this.getControls(theForm, 'Contacts'); track item; let childi = $index) {
+      <div formGroupName="{{ childi }}" [hidden]="childi !== this.currentRow">
+        @if (isContactDependentGridExpanded) {
         <div
-          *ngIf="isContactDependentGridExpanded; else collapsed"
           class="border-alloy-subtle border-rounded border-mediumgrey contact-expand-container bg-white mt-2 mx-1 px-3"
         >
-          <div *ngIf="childi === this.currentRow">
+          @if (childi === this.currentRow) {
+          <div>
             <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn()">
               <sympl-icon name="si-chevron-down si-sm me-1"></sympl-icon>
               <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
@@ -215,9 +216,9 @@
                 </div>
                 <div class="row validation-row">
                   <div class="col-lg-8 col-md-12 ms-auto">
-                    <span *ngIf="hasError(item.get('ContactAddress1'))" class="text-invalid">
-                      {{ validationError(item.get('ContactAddress1'), 'Address 1') }} </span
-                    >&nbsp;
+                    @if (hasError(item.get('ContactAddress1'))) {
+                    <span class="text-invalid"> {{ validationError(item.get('ContactAddress1'), 'Address 1') }} </span>
+                    }&nbsp;
                   </div>
                 </div>
               </div>
@@ -236,9 +237,11 @@
                 </div>
                 <div class="row validation-row">
                   <div class="col-lg-8 col-md-12 ms-auto">
-                    <span *ngIf="hasError(item.get('ContactAddress2'))" class="text-invalid">
+                    @if (hasError(item.get('ContactAddress2'))) {
+                    <span class="text-invalid">
                       {{ validationError(item.get('ContactAddress2'), 'Address 2') }}
                     </span>
+                    }
                   </div>
                 </div>
               </div>
@@ -260,9 +263,9 @@
                 </div>
                 <div class="row validation-row">
                   <div class="col-lg-8 col-md-12 ms-auto">
-                    <span *ngIf="hasError(item.get('ContactCity'))" class="text-invalid">
-                      {{ validationError(item.get('ContactCity'), 'City') }} </span
-                    >&nbsp;
+                    @if (hasError(item.get('ContactCity'))) {
+                    <span class="text-invalid"> {{ validationError(item.get('ContactCity'), 'City') }} </span>
+                    }&nbsp;
                   </div>
                 </div>
               </div>
@@ -285,7 +288,6 @@
                       <div class="col-lg-1 col-md-1"></div>
                     </div>
                   </div>
-
                   <div class="col-lg-4 col-md-5">
                     <div class="row">
                       <div class="col-lg-4 col-md-12 pe-0"><label for="inpZip">Zip</label></div>
@@ -312,9 +314,11 @@
                   <div class="col-lg-4 col-md-5 ps-0 ms-auto">
                     <div class="row">
                       <div class="col-lg-8 col-md-12 ms-auto">
-                        <span *ngIf="invalidZip && hasError(item.get('ContactZIP'))" class="text-invalid zip-invalid">
+                        @if (invalidZip && hasError(item.get('ContactZIP'))) {
+                        <span class="text-invalid zip-invalid">
                           {{ validationError(item.get('ContactZIP'), 'Zip') }}
                         </span>
+                        }
                       </div>
                     </div>
                   </div>
@@ -339,29 +343,33 @@
                 </div>
                 <div class="row validation-row">
                   <div class="col-lg-8col-md-12 ms-auto">
-                    <span *ngIf="hasError(item.get('ContactType'))" class="text-invalid">
-                      {{ validationError(item.get('ContactType'), 'Contact Type') }} </span
-                    >&nbsp;
+                    @if (hasError(item.get('ContactType'))) {
+                    <span class="text-invalid"> {{ validationError(item.get('ContactType'), 'Contact Type') }} </span>
+                    }&nbsp;
                   </div>
                 </div>
               </div>
             </div>
           </div>
+          }
         </div>
-        <ng-template #collapsed>
-          <div (click)="toggleExpandCollapseBtn()">
-            <span [ngClass]="getDependentGridClass(isContactDependentGridExpanded)" class="cm-twisty-icon">
-              <span #collapseTitle class="mr-4">
-                <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
-                <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
-              </span>
-              <span #firtFieldLabel class="mr-3">
-                <label class="cm-contains-label" *ngIf="getAddressOneFieldData()">Contains data</label>
-              </span>
+        } @else {
+        <div (click)="toggleExpandCollapseBtn()">
+          <span [ngClass]="getDependentGridClass(isContactDependentGridExpanded)" class="cm-twisty-icon">
+            <span #collapseTitle class="mr-4">
+              <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
+              <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
             </span>
-          </div>
-        </ng-template>
+            <span #firtFieldLabel class="mr-3">
+              @if (getAddressOneFieldData()) {
+              <label class="cm-contains-label">Contains data</label>
+              }
+            </span>
+          </span>
+        </div>
+        }
       </div>
+      }
     </div>
   </form>
 </div>

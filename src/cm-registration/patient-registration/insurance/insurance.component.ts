@@ -25,6 +25,7 @@ import { PatReg } from 'src/cm-model/public-api';
 
 /** Component declarator for the Registration Insurance component */
 @Component({
+  standalone: false,
   selector: 'cm-rg-insurance',
   templateUrl: './insurance.component.html',
   styleUrls: ['./insurance.component.scss'],

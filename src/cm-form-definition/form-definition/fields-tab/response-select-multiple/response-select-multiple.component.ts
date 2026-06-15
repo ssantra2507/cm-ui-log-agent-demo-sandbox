@@ -8,6 +8,7 @@ import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-response-select-multiple',
   templateUrl: './response-select-multiple.component.html',
   styleUrls: ['./response-select-multiple.component.scss'],

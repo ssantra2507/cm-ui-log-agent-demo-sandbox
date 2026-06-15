@@ -37,7 +37,8 @@
               #headerheight
               class="col-lg-12 col-md-12 col-sm-12 col-xs-12 bg-white form-area p-3 border-radius-4 border"
             >
-              <div id="readBInfo" *ngIf="!formDefinitionService?.enableEditInfo">
+              @if (!formDefinitionService?.enableEditInfo) {
+              <div id="readBInfo">
                 <div class="col-lg-14 p-relative row">
                   <div class="col-9 row flex-grow">
                     <div class="d-flex flex-column">
@@ -45,42 +46,33 @@
                         <div class="col-auto definition-name pe-lg-2 pe-md-0 pe-sm-0 pe-xs-0 pl-1 pt-2">
                           {{ name }}
                         </div>
-                        <div class="col-auto secondary-content pt-2 pr-2 pb-2 pl-2" *ngIf="functionCode !== 'ESD'">
-                          |
-                        </div>
-                        <div
-                          class="col-auto secondary-content pt-2 pr-0 pb-2 pl-0 ps-0 pe-0"
-                          *ngIf="functionCode !== 'ESD'"
-                        >
+                        @if (functionCode !== 'ESD') {
+                        <div class="col-auto secondary-content pt-2 pr-2 pb-2 pl-2">|</div>
+                        } @if (functionCode !== 'ESD') {
+                        <div class="col-auto secondary-content pt-2 pr-0 pb-2 pl-0 ps-0 pe-0">
                           {{ deftype }}
                         </div>
+                        }
                       </div>
                       <div class="col-auto">
                         <div class="row row-cols-4">
-                          <div
-                            class="col-auto draftcheckbox mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
-                            *ngIf="draft"
-                          >
+                          @if (draft) {
+                          <div class="col-auto draftcheckbox mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center">
                             Draft
                           </div>
-                          <div
-                            class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
-                            *ngIf="authentication && functionCode !== 'ESD'"
-                          >
+                          } @if (authentication && functionCode !== 'ESD') {
+                          <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center">
                             Authentication
                           </div>
-                          <div
-                            class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
-                            *ngIf="displayDeactivatedItems"
-                          >
+                          } @if (displayDeactivatedItems) {
+                          <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center">
                             Display deactivated items
                           </div>
-                          <div
-                            class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
-                            *ngIf="preview"
-                          >
+                          } @if (preview) {
+                          <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center">
                             Disable rules in preview
                           </div>
+                          }
                         </div>
                       </div>
                     </div>
@@ -111,11 +103,8 @@
                   </div>
                 </div>
               </div>
-              <div
-                class="form-def-view-Panel p-relative border-0"
-                id="editBInfo"
-                *ngIf="formDefinitionService?.enableEditInfo"
-              >
+              } @if (formDefinitionService?.enableEditInfo) {
+              <div class="form-def-view-Panel p-relative border-0" id="editBInfo">
                 <div class="col-12">
                   <div class="row pb-3">
                     <div class="col-6 pr-0 position-relative">
@@ -139,20 +128,21 @@
                         [setTooltip]="false"
                         [hasError]="theForm?.controls?.name?.errors"
                       ></cm-text>
-                      <span
-                        class="text-invalid position-absolute"
-                        *ngIf="(!theForm?.controls?.name?.valid && functionCode !== 'ESD') || isDuplicateName"
-                      >
+                      @if ((!theForm?.controls?.name?.valid && functionCode !== 'ESD') || isDuplicateName) {
+                      <span class="text-invalid position-absolute">
                         {{ validationError(theForm?.get('name')) }}
                         {{ DuplicateErrorMessage }}
                       </span>
+                      }
                     </div>
                     <div class="col-4 pl-3">
-                      <label class="pb-1 ControlLabel required" *ngIf="functionCode !== 'ESD'">Type</label>
+                      @if (functionCode !== 'ESD') {
+                      <label class="pb-1 ControlLabel required">Type</label>
+                      }
                       <div class="drop-down-align">
+                        @if (functionCode !== 'ESD') {
                         <p-dropdown
                           #formType
-                          *ngIf="functionCode !== 'ESD'"
                           id="formType"
                           [ngClass]="{
                             formtypeclass: isEdit,
@@ -174,10 +164,13 @@
                           (onChange)="updatefocusDefn($event)"
                           panelStyleClass="tabFieldsDropDown"
                         ></p-dropdown>
+                        }
                       </div>
-                      <span class="text-invalid position-absolute" *ngIf="functionCode !== 'ESD' && deftype === null">
+                      @if (functionCode !== 'ESD' && deftype === null) {
+                      <span class="text-invalid position-absolute">
                         {{ validationError(theForm?.get('focusDefnType')) }}
                       </span>
+                      }
                     </div>
                     <div class="col-2 pr-2">
                       <div class="mt-0 quick-action-menu d-flex justify-content-end pr-2">
@@ -209,7 +202,8 @@
                       />
                       <label class="checkbox-label-style" for="chkDraft">Draft</label>
                     </div>
-                    <div class="check-layout col-auto d-flex justify-content-center" *ngIf="functionCode !== 'ESD'">
+                    @if (functionCode !== 'ESD') {
+                    <div class="check-layout col-auto d-flex justify-content-center">
                       <input
                         class="form-check-input checkbox"
                         type="checkbox"
@@ -220,6 +214,7 @@
                       />
                       <label class="checkbox-label-style" for="chkAuthentication">Authentication</label>
                     </div>
+                    }
                     <div class="check-layout col-auto d-flex justify-content-center">
                       <input
                         class="form-check-input checkbox"
@@ -264,6 +259,7 @@
                   </div>
                 </div>
               </div>
+              }
             </div>
           </div>
           <div
@@ -313,8 +309,8 @@
                     ></sympl-contextual-menu>
                   </div>
                   <div class="mt-2">
+                    @if (isRDE) {
                     <sympl-icon-button
-                      *ngIf="isRDE"
                       #DatabaseFileds
                       id="Databasefields"
                       icon="si-database"
@@ -324,9 +320,10 @@
                       [disabled]="isInquiryMode || !theForm?.controls?.focusDefnType?.valid ? true : false"
                     >
                     </sympl-icon-button>
+                    }
                   </div>
+                  @if (!isTabDevice) {
                   <div
-                    *ngIf="!isTabDevice"
                     class="mt-2"
                     (click)="
                       togglePanel(
@@ -340,8 +337,8 @@
                       )
                     "
                   >
+                    @if (isTabPanelMaximize) {
                     <sympl-icon-button
-                      *ngIf="isTabPanelMaximize"
                       icon="si-maximize-2"
                       text="Expand"
                       size="sm"
@@ -350,8 +347,8 @@
                       (click)="isTabPanelMaximize = !isTabPanelMaximize"
                     >
                     </sympl-icon-button>
+                    } @if (!isTabPanelMaximize) {
                     <sympl-icon-button
-                      *ngIf="!isTabPanelMaximize"
                       icon="si-minimize-2 "
                       text="Collapse"
                       size="sm"
@@ -360,8 +357,10 @@
                       (click)="isTabPanelMaximize = !isTabPanelMaximize"
                     >
                     </sympl-icon-button>
+                    }
                   </div>
-                  <div class="mt-2" *ngIf="isTabDevice">
+                  } @if (isTabDevice) {
+                  <div class="mt-2">
                     <sympl-icon-button
                       icon="si-eye"
                       text="Preview"
@@ -381,6 +380,7 @@
                     >
                     </sympl-icon-button>
                   </div>
+                  }
                 </div>
                 <div class="Tabwidth mt-2" id="Tab-width-id">
                   <sympl-tabs
@@ -392,8 +392,8 @@
                     (selectedTabWithInfo)="tabSelect($event)"
                   >
                     <sympl-tab [selected]="activeIndex === 'Fields'" name="Fields">
+                      @if (isDataLoaded) {
                       <cm-app-fields-tab
-                        *ngIf="isDataLoaded"
                         [theForm]="theForm"
                         [displayDeactivatedItems]="displayDeactivatedItems"
                         [isInquiryMode]="isInquiryMode"
@@ -410,13 +410,11 @@
                             !isEsd
                         }"
                       ></cm-app-fields-tab>
+                      }
                     </sympl-tab>
                     <sympl-tab [selected]="activeIndex === 'Rules'" name="Rules"> Rules </sympl-tab>
-                    <sympl-tab
-                      *ngIf="isFD"
-                      [selected]="activeIndex === 'Qualifying Criteria'"
-                      name="Qualifying Criteria"
-                    >
+                    @if (isFD) {
+                    <sympl-tab [selected]="activeIndex === 'Qualifying Criteria'" name="Qualifying Criteria">
                       <cm-app-qualifying-criteria-tab
                         [theModel]="qualifyingCriteria"
                         [placeHolder]="placeHolderText.quality"
@@ -430,7 +428,8 @@
                         }"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
-                    <sympl-tab *ngIf="isRDE" [selected]="activeIndex === 'Description'" name="Description">
+                    } @if (isRDE) {
+                    <sympl-tab [selected]="activeIndex === 'Description'" name="Description">
                       <cm-app-qualifying-criteria-tab
                         [theModel]="qualifyingCriteria"
                         [theForm]="theForm.get('qualifyingTab')"
@@ -444,6 +443,7 @@
                         }"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
+                    }
                     <sympl-tab [selected]="activeIndex === 'Form'" name="Form">
                       <cm-app-forms-tab
                         [theForm]="theForm.get('formTab')"
@@ -453,7 +453,8 @@
                         [focusRestrictionValue]="focusRestrictionValue"
                       ></cm-app-forms-tab>
                     </sympl-tab>
-                    <sympl-tab *ngIf="isRDE" [selected]="activeIndex === 'Save Options'" name="Save Options">
+                    @if (isRDE) {
+                    <sympl-tab [selected]="activeIndex === 'Save Options'" name="Save Options">
                       <cm-app-rde-save-options-tab
                         [theModel]="rdesaveOptionsData"
                         [ngClass]="scrollbarRDE"
@@ -467,6 +468,7 @@
                         [rdeSaveForm]="theForm"
                       ></cm-app-rde-save-options-tab>
                     </sympl-tab>
+                    }
                   </sympl-tabs>
                 </div>
               </div>
@@ -483,7 +485,8 @@
               >
                 <div class="row h-100 ml-auto mr-auto">
                   <div class="sympalloy-preview-icon">
-                    <div *ngIf="!isTabDevice" class="mt-2" (click)="togglePanel('expandPreview')">
+                    @if (!isTabDevice) {
+                    <div class="mt-2" (click)="togglePanel('expandPreview')">
                       <sympl-icon-button
                         icon="si-maximize-2"
                         class="preview-expand-icon"
@@ -495,7 +498,8 @@
                       >
                       </sympl-icon-button>
                     </div>
-                    <div class="mt-2" *ngIf="isTabDevice">
+                    } @if (isTabDevice) {
+                    <div class="mt-2">
                       <sympl-icon-button
                         icon="si-text-cursor-input"
                         text="Fields"
@@ -506,6 +510,7 @@
                       >
                       </sympl-icon-button>
                     </div>
+                    }
                   </div>
                   <div
                     class="position-relative preview-enabler-sm-device ml-auto mr-auto h-100 mt-3 designer-preview-content"
@@ -529,7 +534,8 @@
               >
                 <div class="row h-100 ml-auto mr-auto">
                   <div class="sympalloy-preview-icon">
-                    <div *ngIf="!isTabDevice" class="mt-2" (click)="togglePanel('expandFeild')">
+                    @if (!isTabDevice) {
+                    <div class="mt-2" (click)="togglePanel('expandFeild')">
                       <sympl-icon-button
                         icon="si-maximize-2"
                         class="preview-expand-icon"
@@ -541,7 +547,8 @@
                       >
                       </sympl-icon-button>
                     </div>
-                    <div class="mt-2" *ngIf="isTabDevice">
+                    } @if (isTabDevice) {
+                    <div class="mt-2">
                       <sympl-icon-button
                         icon="si-eye"
                         text="Preview"
@@ -552,6 +559,7 @@
                       >
                       </sympl-icon-button>
                     </div>
+                    }
                   </div>
                   <div
                     class="position-relative preview-enabler-sm-device ml-auto mr-auto h-100 mt-3 designer-preview-content"
@@ -577,8 +585,8 @@
                 [formGroup]="previewScreen"
               >
                 <div class="d-flex form-def-view-Panel ps-2 pb-1 preview-header-height">
+                  @if (isFD) {
                   <div
-                    *ngIf="isFD"
                     class="col-lg-2 col-sm-3 col-md-3 me-3 ms-sm-3 ms-md-3 ms-lg-1"
                     [ngClass]="{
                       'col-lg-2': screenMode === 'iPadDefault',
@@ -592,17 +600,15 @@
                       class="align-fix-date"
                       [placeholder]="'MM/DD/YYYY'"
                     ></cm-date>
-                    <span
-                      *ngIf="
-                        hasError(previewScreen?.controls?.reviewDate) && previewScreen?.controls?.reviewDate?.touched
-                      "
-                      class="text-invalid ipad-ml-3"
-                    >
+                    @if ( hasError(previewScreen?.controls?.reviewDate) && previewScreen?.controls?.reviewDate?.touched
+                    ) {
+                    <span class="text-invalid ipad-ml-3">
                       {{ validationError(previewScreen?.controls?.reviewDate, 'Focus Date') }}
                     </span>
+                    }
                   </div>
+                  } @if (isFD) {
                   <div
-                    *ngIf="isFD"
                     class="col-lg-2 col-sm-3 col-md-3"
                     [ngClass]="{
                       'col-lg-2': screenMode === 'iPadDefault',
@@ -614,9 +620,11 @@
                       <cm-text readonly="true" [placeholder]="'Enter Focus ID'"></cm-text>
                     </div>
                   </div>
+                  }
                   <div class="col-lg-2 col-sm-3 col-md-3 p-2">
                     <div class="sympalloy-icon">
-                      <div *ngIf="!isTabDevice" class="mt-2">
+                      @if (!isTabDevice) {
+                      <div class="mt-2">
                         <sympl-icon-button
                           icon="si-refresh-ccw "
                           text="Refresh"
@@ -626,8 +634,8 @@
                         >
                         </sympl-icon-button>
                       </div>
+                      } @if (!isTabDevice) {
                       <div
-                        *ngIf="!isTabDevice"
                         class="mt-2"
                         (click)="
                           togglePanel(
@@ -641,8 +649,8 @@
                           )
                         "
                       >
+                        @if (isViewPanelMaximize) {
                         <sympl-icon-button
-                          *ngIf="isViewPanelMaximize"
                           icon="si-maximize-2"
                           text="Expand"
                           size="sm"
@@ -651,8 +659,8 @@
                           (click)="isViewPanelMaximize = !isViewPanelMaximize"
                         >
                         </sympl-icon-button>
+                        } @if (!isViewPanelMaximize) {
                         <sympl-icon-button
-                          *ngIf="!isViewPanelMaximize"
                           icon="si-minimize-2 "
                           text="Collapse"
                           size="sm"
@@ -661,10 +669,11 @@
                           (click)="isViewPanelMaximize = !isViewPanelMaximize"
                         >
                         </sympl-icon-button>
+                        }
                       </div>
+                      } @if (isTabDevice) {
                       <div
                         class="mt-2"
-                        *ngIf="isTabDevice"
                         (click)="
                           togglePanel(
                             isTabDevice
@@ -695,6 +704,7 @@
                           "
                         ></sympl-icon-button>
                       </div>
+                      }
                     </div>
                   </div>
                 </div>

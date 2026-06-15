@@ -1,5 +1,5 @@
-@import 'src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 
 :host ::ng-deep p-listbox .p-listbox .p-listbox-header .p-listbox-filter-container {
   width: 100%;

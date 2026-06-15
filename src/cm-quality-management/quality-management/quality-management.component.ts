@@ -79,6 +79,7 @@ import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-check
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 
 @Component({
+  standalone: false,
   selector: 'cm-quality-management',
   templateUrl: './quality-management.component.html',
   styleUrls: ['./quality-management.component.scss'],

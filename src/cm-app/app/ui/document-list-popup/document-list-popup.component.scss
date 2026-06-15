@@ -1,5 +1,5 @@
-@import 'src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins.scss';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 
 #documentListPopupScreen {
   @include padding-marginStyles(padding spaceVal('sm'));

@@ -20,6 +20,7 @@ import { EncounterModel } from '../../classes/encounter-model';
 
 /** component declaration for discharge changes */
 @Component({
+  standalone: false,
   selector: 'cm-encounter-discharge-changes',
   templateUrl: './changes.component.html',
   styleUrls: ['./changes.component.scss'],

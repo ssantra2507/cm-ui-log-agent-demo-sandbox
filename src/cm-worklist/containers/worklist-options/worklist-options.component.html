@@ -82,7 +82,9 @@
       </div>
       <div class="row ms-0 ps-0 mt-0">
         <div class="col p-0">
-          <span *ngIf="this.reviewDateValidationError()" class="text-invalid"> {{ reviewDateError }} </span>
+          @if (this.reviewDateValidationError()) {
+          <span class="text-invalid"> {{ reviewDateError }} </span>
+          }
         </div>
       </div>
 
@@ -123,8 +125,9 @@
         </div>
       </div>
     </div>
-    <div [ngSwitch]="isFormValid(false)" class="col-8">
-      <ng-container *ngSwitchCase="true" class="h-100">
+    <div class="col-8">
+      @switch (isFormValid(false)) { @case (true) {
+      <ng-container class="h-100">
         <!-- Worklists to Include -->
         <div class="row">
           <div class="col">
@@ -143,20 +146,28 @@
         >
           <ng-template let-rule let-i="index" pTemplate="item">
             <div class="text-emphesis">{{ rule.label }}</div>
-            <div *ngIf="!this.worklistRuleAvailable(rule)" class="secondary-text">
+            @if (!this.worklistRuleAvailable(rule)) {
+            <div class="secondary-text">
               <i>These entries are only available on Desktop app.</i>
             </div>
+            }
           </ng-template>
         </p-listbox>
       </ng-container>
-      <div *ngSwitchCase="false" class="ml-5 openReviewers">
-        <div *ngIf="this.openItemsNames.length > 0" class="fw-bold my-2 fs-lg">Worklists Already Open</div>
+      } @case (false) {
+      <div class="ml-5 openReviewers">
+        @if (this.openItemsNames.length > 0) {
+        <div class="fw-bold my-2 fs-lg">Worklists Already Open</div>
+        }
         <div class="reviewerList">
-          <div *ngFor="let reviewer of this.openItemsNames" class="py-1 fs-md">
+          @for (reviewer of this.openItemsNames; track reviewer) {
+          <div class="py-1 fs-md">
             {{ reviewer }}
           </div>
+          }
         </div>
       </div>
+      } }
     </div>
   </div>
 </form>

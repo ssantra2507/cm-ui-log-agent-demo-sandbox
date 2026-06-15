@@ -10,6 +10,7 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { trackByFn } from 'src/cm-core/classes/utilities';
 /** Feature component for patient selection screen */
 @Component({
+  standalone: false,
   selector: 'lib-cm-focus-unauth-select-patient',
   templateUrl: './focus-unauth-select-patient.component.html',
   styleUrls: [

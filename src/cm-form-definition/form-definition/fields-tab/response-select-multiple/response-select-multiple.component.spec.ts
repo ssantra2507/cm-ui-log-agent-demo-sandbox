@@ -1,21 +1,514 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormArray, FormControl, FormGroup } from '@angular/forms';
+import { ChangeDetectorRef } from '@angular/core';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { Idle, IdleExpiry } from '@ng-idle/core';
+import { RouterTestingModule } from '@angular/router/testing';
+import { ToastrModule } from 'ngx-toastr';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
+import { PositioningService } from 'ngx-bootstrap/positioning';
+
 import { ResponseSelectMultipleComponent } from './response-select-multiple.component';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { AuthService, CoreService, FocusService, RDEService } from 'projects/cm-midas-api';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 describe('ResponseSelectMultipleComponent', () => {
   let component: ResponseSelectMultipleComponent;
   let fixture: ComponentFixture<ResponseSelectMultipleComponent>;
+  let fieldTabService: FieldTabService;
+  let formDefinitionService: FormDefinitionService;
+  let modalService: BsModalService;
+
+  class MockExpiry extends IdleExpiry {
+    public lastDate: Date;
+    public mockNow: Date;
+
+    last(value?: Date): Date {
+      if (value !== null) {
+        this.lastDate = value;
+      }
+      return this.lastDate;
+    }
+
+    now(): Date {
+      return this.mockNow || new Date();
+    }
+  }
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [ResponseSelectMultipleComponent],
+      imports: [HttpClientTestingModule, NgIdleKeepaliveModule.forRoot(), ToastrModule.forRoot(), RouterTestingModule],
+      providers: [
+        BsModalService,
+        ComponentLoaderFactory,
+        PositioningService,
+        FieldTabService,
+        FormDefinitionService,
+        ChangeDetectorRef,
+        CMValidators,
+        Idle,
+        { provide: IdleExpiry, useClass: MockExpiry },
+        RDEService,
+        CoreService,
+        FocusService,
+        AuthService,
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ResponseSelectMultipleComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
+    fieldTabService = TestBed.inject(FieldTabService);
+    formDefinitionService = TestBed.inject(FormDefinitionService);
+    modalService = TestBed.inject(BsModalService);
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  describe('ngOnInit', () => {
+    it('should initialize with DictTermsToUse as "All"', () => {
+      const mockFormGroup = new FormGroup({
+        DictTermsToUse: new FormControl('All'),
+        SubCriteriaBeginWith: new FormArray([
+          new FormGroup({
+            SubCriteriaBeginWith: new FormControl({}),
+          }),
+        ]),
+        SubCriteriaEndWith: new FormArray([
+          new FormGroup({
+            SubCriteriaEndWith: new FormControl({}),
+          }),
+        ]),
+        SubCriteria: new FormArray([
+          new FormGroup({
+            SubCriteria: new FormControl({}),
+          }),
+        ]),
+        MidicDictionary: new FormControl({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' }),
+      });
+
+      component.definitionGridData = mockFormGroup;
+      spyOn(fieldTabService.selectTerm, 'next');
+      spyOn(component, 'procedureChanged');
+
+      component.ngOnInit();
+
+      expect(component.previousValue).toBe('All');
+      expect(fieldTabService.selectTerm.next).toHaveBeenCalledWith(true);
+      expect(component.procedureChanged).toHaveBeenCalled();
+    });
+
+    it('should initialize with DictTermsToUse as "Selected"', () => {
+      const mockFormGroup = new FormGroup({
+        DictTermsToUse: new FormControl('Selected'),
+        SubCriteriaBeginWith: new FormArray([
+          new FormGroup({
+            SubCriteriaBeginWith: new FormControl({}),
+          }),
+        ]),
+        SubCriteriaEndWith: new FormArray([
+          new FormGroup({
+            SubCriteriaEndWith: new FormControl({}),
+          }),
+        ]),
+        SubCriteria: new FormArray([
+          new FormGroup({
+            SubCriteria: new FormControl({}),
+          }),
+        ]),
+        MidicDictionary: new FormControl({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' }),
+      });
+
+      component.definitionGridData = mockFormGroup;
+      spyOn(fieldTabService.selectTerm, 'next');
+      spyOn(component, 'procedureChanged');
+
+      component.ngOnInit();
+
+      expect(component.previousValue).toBe('Selected');
+    });
+
+    it('should initialize with DictTermsToUse as "BeginEnd"', () => {
+      const mockFormGroup = new FormGroup({
+        DictTermsToUse: new FormControl('BeginEnd'),
+        SubCriteriaBeginWith: new FormArray([
+          new FormGroup({
+            SubCriteriaBeginWith: new FormControl({}),
+          }),
+        ]),
+        SubCriteriaEndWith: new FormArray([
+          new FormGroup({
+            SubCriteriaEndWith: new FormControl({}),
+          }),
+        ]),
+        SubCriteria: new FormArray([
+          new FormGroup({
+            SubCriteria: new FormControl({}),
+          }),
+        ]),
+        MidicDictionary: new FormControl({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' }),
+      });
+
+      component.definitionGridData = mockFormGroup;
+      spyOn(fieldTabService.selectTerm, 'next');
+      spyOn(component, 'procedureChanged');
+
+      component.ngOnInit();
+
+      expect(component.previousValue).toBe('BeginEnd');
+    });
+
+    it('should set default values when MidicDictionary is empty', () => {
+      const mockFormGroup = new FormGroup({
+        DictTermsToUse: new FormControl(''),
+        SubCriteriaBeginWith: new FormArray([
+          new FormGroup({
+            SubCriteriaBeginWith: new FormControl({}),
+          }),
+        ]),
+        SubCriteriaEndWith: new FormArray([
+          new FormGroup({
+            SubCriteriaEndWith: new FormControl({}),
+          }),
+        ]),
+        SubCriteria: new FormArray([
+          new FormGroup({
+            SubCriteria: new FormControl({}),
+          }),
+        ]),
+        MidicDictionary: new FormControl(''),
+      });
+
+      component.definitionGridData = mockFormGroup;
+      spyOn(fieldTabService.selectTerm, 'next');
+      spyOn(component, 'procedureChanged');
+
+      component.ngOnInit();
+
+      expect(mockFormGroup.get('DictTermsToUse').value).toBe('All');
+      expect(component.previousValue).toBe('All');
+    });
+  });
+
+  describe('selectTerms', () => {
+    it('should update previousValue when no existing data', () => {
+      const mockFormGroup = new FormGroup({
+        DictTermsToUse: new FormControl('All'),
+        DisplayOrder: new FormControl(''),
+        SubCriteriaBeginWith: new FormArray([
+          new FormGroup({
+            SubCriteriaBeginWith: new FormControl({}),
+          }),
+        ]),
+        SubCriteriaEndWith: new FormArray([
+          new FormGroup({
+            SubCriteriaEndWith: new FormControl({}),
+          }),
+        ]),
+        SubCriteria: new FormArray([
+          new FormGroup({
+            SubCriteria: new FormControl({}),
+          }),
+        ]),
+        MidicDictionary: new FormControl({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' }),
+      });
+
+      component.definitionGridData = mockFormGroup;
+      component.previousValue = 'All';
+
+      const event = { target: { value: 'Selected' } };
+      component.selectTerms(event);
+
+      expect(component.previousValue).toBe('Selected');
+      expect(mockFormGroup.get('DisplayOrder').value).toBe('1');
+    });
+
+    it('should not update when selectedTerm equals previousValue', () => {
+      const mockFormGroup = new FormGroup({
+        DictTermsToUse: new FormControl('All'),
+        DisplayOrder: new FormControl(''),
+        SubCriteriaBeginWith: new FormArray([
+          new FormGroup({
+            SubCriteriaBeginWith: new FormControl({}),
+          }),
+        ]),
+        SubCriteriaEndWith: new FormArray([
+          new FormGroup({
+            SubCriteriaEndWith: new FormControl({}),
+          }),
+        ]),
+        SubCriteria: new FormArray([
+          new FormGroup({
+            SubCriteria: new FormControl({}),
+          }),
+        ]),
+        MidicDictionary: new FormControl({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' }),
+      });
+
+      component.definitionGridData = mockFormGroup;
+      component.previousValue = 'All';
+
+      const event = { target: { value: 'All' } };
+      const previousValueBefore = component.previousValue;
+      component.selectTerms(event);
+
+      expect(component.previousValue).toBe(previousValueBefore);
+    });
+
+    it('should show modal and update data when user confirms change with existing data', (done) => {
+      const mockFormGroup = new FormGroup({
+        DictTermsToUse: new FormControl('Selected'),
+        DisplayOrder: new FormControl(''),
+        SubCriteriaBeginWith: new FormArray([
+          new FormGroup({
+            SubCriteriaBeginWith: new FormControl({ Name: 'Test Begin', OID: 1 }),
+          }),
+        ]),
+        SubCriteriaEndWith: new FormArray([
+          new FormGroup({
+            SubCriteriaEndWith: new FormControl({ Name: 'Test End', OID: 2 }),
+          }),
+        ]),
+        SubCriteria: new FormArray([
+          new FormGroup({
+            SubCriteria: new FormControl({ Name: 'Test Criteria', OID: 3 }),
+          }),
+        ]),
+        MidicDictionary: new FormControl({ OID: 100, Name: 'OLD-DICT', Code: '' }),
+      });
+
+      component.definitionGridData = mockFormGroup;
+      component.previousValue = 'Selected';
+
+      const mockModalRef: any = {
+        hide: jasmine.createSpy('hide'),
+        setClass: jasmine.createSpy('setClass'),
+        content: null,
+      };
+      const onHideSubject = new (require('rxjs').Subject)();
+      (modalService as any).onHide = onHideSubject;
+
+      spyOn(formDefinitionService, 'modalWindowConfig').and.returnValue({
+        initialState: {},
+        animated: true,
+        keyboard: true,
+        backdrop: true,
+        ignoreBackdropClick: false,
+        class: '',
+      } as any);
+      spyOn(modalService, 'show').and.returnValue(mockModalRef);
+      spyOn(fieldTabService, 'modalServiceResposeCheck').and.returnValue(true);
+      spyOn(fieldTabService.tabvalid, 'next');
+      spyOn(component.cdRef, 'detectChanges');
+
+      const event = { target: { value: 'BeginEnd' } };
+      component.selectTerms(event);
+
+      setTimeout(() => {
+        onHideSubject.next();
+
+        expect(component.previousValue).toBe('BeginEnd');
+        expect(mockFormGroup.get('DictTermsToUse').value).toBe('BeginEnd');
+        expect(mockFormGroup.get('DisplayOrder').value).toBe('1');
+        expect(mockFormGroup.get('MidicDictionary').value.Name).toBe('FOCUS-SUBCRITERIA');
+        expect(fieldTabService.tabvalid.next).toHaveBeenCalledWith(false);
+        expect(component.cdRef.detectChanges).toHaveBeenCalled();
+
+        done();
+      }, 10);
+    });
+
+    it('should show modal and update data when user confirms change with invalid form', (done) => {
+      const mockFormGroup = new FormGroup({
+        DictTermsToUse: new FormControl('Selected'),
+        DisplayOrder: new FormControl(''),
+        SubCriteriaBeginWith: new FormArray([
+          new FormGroup({
+            SubCriteriaBeginWith: new FormControl({ Name: 'Test Begin', OID: 1 }),
+          }),
+        ]),
+        SubCriteriaEndWith: new FormArray([
+          new FormGroup({
+            SubCriteriaEndWith: new FormControl({ Name: 'Test End', OID: 2 }),
+          }),
+        ]),
+        SubCriteria: new FormArray([
+          new FormGroup({
+            SubCriteria: new FormControl({ Name: 'Test Criteria', OID: 3 }),
+          }),
+        ]),
+        MidicDictionary: new FormControl({ OID: 100, Name: 'OLD-DICT', Code: '' }),
+      });
+
+      component.definitionGridData = mockFormGroup;
+      component.previousValue = 'Selected';
+
+      const mockModalRef: any = {
+        hide: jasmine.createSpy('hide'),
+        setClass: jasmine.createSpy('setClass'),
+        content: null,
+      };
+      const onHideSubject = new (require('rxjs').Subject)();
+      (modalService as any).onHide = onHideSubject;
+
+      spyOn(formDefinitionService, 'modalWindowConfig').and.returnValue({
+        initialState: {},
+        animated: true,
+        keyboard: true,
+        backdrop: true,
+        ignoreBackdropClick: false,
+        class: '',
+      } as any);
+      spyOn(modalService, 'show').and.returnValue(mockModalRef);
+      spyOn(fieldTabService, 'modalServiceResposeCheck').and.returnValue(true);
+      spyOn(fieldTabService.tabvalid, 'next');
+      spyOn(component.cdRef, 'detectChanges');
+      spyOnProperty(mockFormGroup, 'status', 'get').and.returnValue('INVALID');
+
+      const event = { target: { value: 'BeginEnd' } };
+      component.selectTerms(event);
+
+      setTimeout(() => {
+        onHideSubject.next();
+
+        expect(component.previousValue).toBe('BeginEnd');
+        expect(fieldTabService.tabvalid.next).not.toHaveBeenCalled();
+
+        done();
+      }, 10);
+    });
+
+    it('should show modal and revert when user cancels change with existing data', (done) => {
+      const mockFormGroup = new FormGroup({
+        DictTermsToUse: new FormControl('Selected'),
+        DisplayOrder: new FormControl(''),
+        SubCriteriaBeginWith: new FormArray([
+          new FormGroup({
+            SubCriteriaBeginWith: new FormControl({ Name: 'Test Begin', OID: 1 }),
+          }),
+        ]),
+        SubCriteriaEndWith: new FormArray([
+          new FormGroup({
+            SubCriteriaEndWith: new FormControl({ Name: 'Test End', OID: 2 }),
+          }),
+        ]),
+        SubCriteria: new FormArray([
+          new FormGroup({
+            SubCriteria: new FormControl({ Name: 'Test Criteria', OID: 3 }),
+          }),
+        ]),
+        MidicDictionary: new FormControl({ OID: 100, Name: 'OLD-DICT', Code: '' }),
+      });
+
+      component.definitionGridData = mockFormGroup;
+      component.previousValue = 'Selected';
+
+      const mockModalRef: any = {
+        hide: jasmine.createSpy('hide'),
+        setClass: jasmine.createSpy('setClass'),
+        content: null,
+      };
+      const onHideSubject = new (require('rxjs').Subject)();
+      (modalService as any).onHide = onHideSubject;
+
+      spyOn(formDefinitionService, 'modalWindowConfig').and.returnValue({
+        initialState: {},
+        animated: true,
+        keyboard: true,
+        backdrop: true,
+        ignoreBackdropClick: false,
+        class: '',
+      } as any);
+      spyOn(modalService, 'show').and.returnValue(mockModalRef);
+      spyOn(fieldTabService, 'modalServiceResposeCheck').and.returnValue(false);
+
+      const event = { target: { value: 'BeginEnd' } };
+      component.selectTerms(event);
+
+      setTimeout(() => {
+        onHideSubject.next();
+
+        expect(component.previousValue).toBe('Selected');
+        expect(mockFormGroup.get('DictTermsToUse').value).toBe('Selected');
+
+        done();
+      }, 10);
+    });
+  });
+
+  describe('procedureChanged', () => {
+    it('should set dictionaryToSearch with hyphen-separated name', () => {
+      const mockFormGroup = new FormGroup({
+        MidicDictionary: new FormControl({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' }),
+      });
+
+      component.definitionGridData = mockFormGroup;
+      component.procedureChanged();
+
+      expect(component.dictionaryToSearch).toBe('FocusSubcriteria');
+    });
+
+    it('should set dictionaryToSearch with space-separated name', () => {
+      const mockFormGroup = new FormGroup({
+        MidicDictionary: new FormControl({ OID: 236, Name: 'FOCUS SUBCRITERIA', Code: '' }),
+      });
+
+      component.definitionGridData = mockFormGroup;
+      component.procedureChanged();
+
+      expect(component.dictionaryToSearch).toBe('FocusSubcriteria');
+    });
+
+    it('should set dictionaryToSearch with single word name', () => {
+      const mockFormGroup = new FormGroup({
+        MidicDictionary: new FormControl({ OID: 236, Name: 'DICTIONARY', Code: '' }),
+      });
+
+      component.definitionGridData = mockFormGroup;
+      component.procedureChanged();
+
+      expect(component.dictionaryToSearch).toBe('Dictionary');
+    });
+  });
+
+  describe('toTitleCase', () => {
+    it('should convert string to title case', () => {
+      const result = component.toTitleCase('FOCUS');
+      expect(result).toBe('Focus');
+    });
+
+    it('should handle lowercase string', () => {
+      const result = component.toTitleCase('focus');
+      expect(result).toBe('Focus');
+    });
+
+    it('should handle mixed case string', () => {
+      const result = component.toTitleCase('FoCuS');
+      expect(result).toBe('Focus');
+    });
+  });
+
+  describe('validationError', () => {
+    it('should return validation error message', () => {
+      const control = new FormControl('test');
+      const result = component.validationError(control);
+      expect(result).toBeDefined();
+    });
+  });
+
+  describe('ngAfterViewInit', () => {
+    it('should call detectChanges', () => {
+      spyOn(component.cdRef, 'detectChanges');
+
+      component.ngAfterViewInit();
+
+      expect(component.cdRef.detectChanges).toHaveBeenCalled();
+    });
   });
 });

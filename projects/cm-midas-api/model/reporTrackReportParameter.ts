@@ -41,4 +41,5 @@ export interface ReporTrackReportParameter {
     HasCollection?: boolean;
     ReferencesFacility?: boolean;
     ReferencesOrganization?: boolean;
+    DataType?: string;
 }

@@ -6,29 +6,24 @@
     </div>
 
     <div class="p-0 w-100 h-100">
-      <img
-        *ngIf="this.imgExtnType"
-        oncontextmenu="return false;"
-        [src]="this.previewURL | sanitizeUrl"
-        class="w-100 h-100 obj-fit-contain"
-      />
+      @if (this.imgExtnType) {
+      <img oncontextmenu="return false;" [src]="this.previewURL | sanitizeUrl" class="w-100 h-100 obj-fit-contain" />
+      } @if (this.videoExtnType) {
       <video
-        *ngIf="this.videoExtnType"
         oncontextmenu="return false;"
         [src]="this.previewURL | sanitizeUrl"
         controls
         controlsList="nodownload"
         class="w-100 h-100 obj-fit-contain"
       ></video>
-      <audio
-        *ngIf="this.audioExtnType"
-        oncontextmenu="return false;"
-        [src]="this.previewURL | sanitizeUrl"
-        controls
-        controlsList="nodownload"
-      ></audio>
+      } @if (this.audioExtnType && this.previewURL) {
+      <!-- for blob audio no sanitizer is need angular trusts it no need to bypass it,
+                it is in Angular's built-in safe URL scheme list,
+               since the domSanitizer has bypassSecurityTrustUrl  and bypassSecurityTrustResourceUrl methods for urls src bindings
+               which creates  SafeUrl and SafeResourceUrl  respectively, both will be a incorrect context type -->
+      <audio oncontextmenu="return false;" [src]="this.previewURL" controls controlsList="nodownload"></audio>
+      } @if (this.docExtnType) {
       <ngx-extended-pdf-viewer
-        *ngIf="this.docExtnType"
         [src]="this.previewURL"
         [showToolbar]="true"
         [showSidebarButton]="false"
@@ -51,6 +46,7 @@
         [contextMenuAllowed]="false"
       >
       </ngx-extended-pdf-viewer>
+      }
     </div>
   </div>
 </div>

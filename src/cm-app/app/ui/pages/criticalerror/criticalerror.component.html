@@ -9,9 +9,11 @@
 <div class="row mb-3">
   <div class="col px-3 text-center default-text" [innerHTML]="sanitizeHTML(message)"></div>
 </div>
-<div class="row mb-3" *ngIf="detailedMessage">
+@if (detailedMessage) {
+<div class="row mb-3">
   <div class="col px-3 text-center default-text" [innerHTML]="sanitizeHTML(detailedMessage)"></div>
 </div>
+}
 <div class="row pt-3">
   <div class="col button-section lower-btn-section d-flex justify-content-center">
     <sympl-primary-button type="button" text="Close" (click)="this.close()"></sympl-primary-button>

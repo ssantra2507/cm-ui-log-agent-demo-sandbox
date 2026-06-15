@@ -18,15 +18,21 @@
       >
         <ng-template pTemplate="colgroup" let-columns>
           <colgroup>
-            <col *ngFor="let col of columns" />
+            @for (col of columns; track col) {
+            <col />
+            }
           </colgroup>
         </ng-template>
         <ng-template pTemplate="header" let-columns>
-          <tr *ngIf="!loading" class="encounter-table-header-row">
-            <th *ngFor="let col of EncounterColumnHeaders" pResizableColumn>
+          @if (!loading) {
+          <tr class="encounter-table-header-row">
+            @for (col of EncounterColumnHeaders; track col) {
+            <th pResizableColumn>
               {{ col }}
             </th>
+            }
           </tr>
+          }
         </ng-template>
         <ng-template pTemplate="body" let-encounter let-rowIndex="rowIndex">
           <tr class="patient-table-data-row tr-custom-border-bottom" [pSelectableRow]="encounter">

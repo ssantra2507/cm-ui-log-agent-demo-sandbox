@@ -54,7 +54,15 @@ module.exports = function (config) {
     customLaunchers: {
       ChromeHeadlessNoSandbox: {
         base: 'ChromeHeadless',
-        flags: ['--no-sandbox', '--headless', '--disable-gpu', '--disable-translate', '--disable-extensions'],
+        flags: [
+          '--no-sandbox',
+          '--headless',
+          '--disable-gpu',
+          '--disable-translate',
+          '--disable-extensions',
+          '--disable-dev-shm-usage',
+          '--js-flags=--max-old-space-size=4096',
+        ],
       },
     },
     singleRun: true,
@@ -65,5 +73,9 @@ module.exports = function (config) {
     // singleRun: false,
     // Local Dev - End
     restartOnFileChange: true,
+    browserDisconnectTimeout: 120000,
+    browserDisconnectTolerance: 5,
+    browserNoActivityTimeout: 300000,
+    captureTimeout: 120000,
   });
 };

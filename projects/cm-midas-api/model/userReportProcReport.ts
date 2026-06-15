@@ -13,4 +13,5 @@ import { DictTerm } from './dictTerm';
 
 export interface UserReportProcReport { 
     Report?: DictTerm;
+    ReportType?: string;
 }

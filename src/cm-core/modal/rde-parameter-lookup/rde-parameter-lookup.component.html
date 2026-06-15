@@ -96,7 +96,8 @@
             </div>
             <div class="col-lg-2 col-md-12 pb-sm-2 align-self-center mt-2 ps-0"></div>
           </div>
-          <div class="col-sm-6 col-lg-6 ps-0" *ngIf="!isFieldDisable">
+          @if (!isFieldDisable) {
+          <div class="col-sm-6 col-lg-6 ps-0">
             <div class="row">
               <label class="col-lg-4 col-md-8 py-0 align-self-center">
                 {{ constantRDE.facilityLookup }}
@@ -110,6 +111,7 @@
               </div>
             </div>
           </div>
+          }
         </div>
         <div class="mx-0">
           <div class="col-lg-4 col-md-12 pb-sm-2 align-self-center mt-2 col-form-label-span">
@@ -131,9 +133,11 @@
               <div class="row validation-row">
                 <div class="col-lg-2 col-md-12 ps-2">
                   <div class="col-lg-12 col-md-12 ms-auto p-0">
-                    <span *ngIf="theForm.controls.textArea.errors" class="text-invalid ps-lg-0">
+                    @if (theForm.controls.textArea.errors) {
+                    <span class="text-invalid ps-lg-0">
                       {{ validationError(theForm.get('textArea'), 'Help Text') }}
                     </span>
+                    }
                   </div>
                 </div>
               </div>

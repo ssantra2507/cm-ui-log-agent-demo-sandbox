@@ -1,0 +1,20 @@
+<sympl-modal #modal lang="en" draggable="false" closable="" header="Legends">
+  <storybook-slot-placeholder slot="content" name="Content slot">
+    <div class="legends-content">
+      <p class="section-title">Current indicators displayed in the legend:</p>
+
+      <div class="legend-list">
+        @for (item of legendItems; track item.name; let i = $index) {
+        <div class="legend-item">
+          <div class="color-box" [style.background-color]="item.color"></div>
+          <label class="legend-name">{{ item.name }}</label>
+        </div>
+        }
+      </div>
+    </div>
+  </storybook-slot-placeholder>
+
+  <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
+    <sympl-primary-button text="Close" (click)="onClose()"></sympl-primary-button>
+  </storybook-slot-placeholder>
+</sympl-modal>

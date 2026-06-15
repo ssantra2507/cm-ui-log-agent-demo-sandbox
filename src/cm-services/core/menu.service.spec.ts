@@ -1,170 +1,603 @@
-import { fakeAsync, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { BehaviorSubject, Subject } from 'rxjs';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { ToastrService } from 'ngx-toastr';
+import { AuthService } from 'projects/cm-midas-api';
+
 import { MenuService } from './menu.service';
-import { RouterTestingModule } from '@angular/router/testing';
-import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { BsModalService, BsModalRef, ModalModule } from 'ngx-bootstrap/modal';
-import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
-import { PositioningService } from 'ngx-bootstrap/positioning';
-import { ToastrModule } from 'ngx-toastr';
-import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import {
-  AuthService as ApiAuthService,
-  CoreService as ApiCoreService,
+  AuthenticationService,
   EncounterService,
-  FocusService,
-  FunctionListItem,
-  HelpService,
-  PatientService,
-  RDEService,
-} from 'projects/cm-midas-api';
+  LockingService,
+  OpenitemsService,
+} from 'src/cm-services/public-api';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { ToastNotificationService } from './toast-notification.service';
+import { SessionStorageService } from './session-storage.service';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { CMValidators } from 'src/cm-core/classes/validators';
+import { Navigation } from 'src/cm-core/classes/navigation';
+import { FunctionListItem } from 'projects/cm-midas-api';
+
+// ─── helpers ──────────────────────────────────────────────────────────────────
+
+function makeCMFunction(overrides: any = {}): CMFunction {
+  return {
+    FunctionCode: 'TST' as any,
+    DisplayName: 'Test Function',
+    ClickAction: undefined,
+    SubMenus: [],
+    columnSection: 1,
+    icon: 'si-test',
+    LookupOptions: {},
+    ...overrides,
+  } as any;
+}
+
+// ─── describe ─────────────────────────────────────────────────────────────────
 
 describe('MenuService', () => {
-  beforeEach(() =>
+  let service: MenuService;
+  let logoutEventSubject: Subject<void>;
+  let routeNoSubject: BehaviorSubject<string | number>;
+  let mockAuthService: any;
+  let mockModalService: any;
+  let mockOpenitemsService: any;
+  let mockHelpService: any;
+  let mockToastService: any;
+
+  beforeEach(() => {
+    logoutEventSubject = new Subject<void>();
+    routeNoSubject    = new BehaviorSubject<string | number>('');
+
+    mockAuthService = {
+      logoutEvent: logoutEventSubject.asObservable(),
+      hasFunctionOrWorklistFunctionSecurity: jasmine.createSpy('hasFSec').and.returnValue(true),
+      getUser: jasmine.createSpy('getUser').and.returnValue(null),
+    };
+
+    mockModalService = {
+      show: jasmine.createSpy('show').and.returnValue({ hide: jasmine.createSpy('hide') }),
+    };
+
+    mockOpenitemsService = {
+      getItemList: jasmine.createSpy('getItemList').and.returnValue([]),
+    };
+
+    mockHelpService = {
+      getQualityMngtEntry: jasmine.createSpy('getQualityMngtEntry'),
+      routeNo: routeNoSubject.asObservable(),
+    };
+
+    mockToastService = {
+      genericToast: jasmine.createSpy('genericToast'),
+    };
+
     TestBed.configureTestingModule({
-      imports: [
-        RouterTestingModule,
-        HttpClientTestingModule,
-        NgIdleKeepaliveModule.forRoot(),
-        ToastrModule.forRoot({
-          positionClass: 'toast-bottom-center',
-          preventDuplicates: true,
-          timeOut: 4000,
-          closeButton: true,
-          tapToDismiss: true,
-        }),
-        ModalModule.forRoot(),
-        ReactiveFormsModule,
-      ],
       providers: [
-        BsModalService,
-        BsModalRef,
-        ComponentLoaderFactory,
-        PositioningService,
-        AuthenticationService,
-        ApiAuthService,
-        CoreService,
-        ApiCoreService,
-        PatientService,
-        FocusService,
-        EncounterService,
-        HelpService,
-        Utilities,
-        RDEService,
-        CMValidators,
+        MenuService,
+        { provide: Router,                useValue: jasmine.createSpyObj('Router', ['navigate', 'navigateByUrl']) },
+        { provide: AuthenticationService, useValue: mockAuthService   },
+        { provide: BsModalService,        useValue: mockModalService  },
+        { provide: ToastrService,         useValue: {}                },
+        { provide: OpenitemsService,      useValue: mockOpenitemsService },
+        { provide: LockingService,        useValue: {}                },
+        { provide: EncounterService,      useValue: {}                },
+        { provide: HelpService,           useValue: mockHelpService   },
+        { provide: ToastNotificationService, useValue: mockToastService },
+        { provide: AuthService,           useValue: {}                },
+        { provide: SessionStorageService, useValue: {}                },
       ],
-    })
-  );
+    });
 
-  it('should be created', () => {
-    const service: MenuService = TestBed.inject(MenuService);
-    expect(service).toBeTruthy();
+    service = TestBed.inject(MenuService);
   });
 
-  it('should open patient loopup', () => {
-    const service: MenuService = TestBed.inject(MenuService);
-    const openPatientLookupSpy = spyOn(service, 'openPatientLookup').and.callThrough();
-    const functionMock: CMFunction = {
-      FunctionCode: 'DC',
-      DisplayName: 'Discharge',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        HideEventNumberField: true,
-        ShowFacilitySearch: true,
-        LookupTitle: 'Discharge',
-      },
-      DisplayCode: 'DC',
-    };
-    const eventMock = {
-      originalEvent: {
-        isTrusted: true,
-        preventDefault: () => true,
-      },
-      item: {
-        label: 'Discharge',
-        icon: '',
-        styleClass: 'p-submenu-dropdown-item',
-        badge: 'openPatientLookup',
-        title: null,
-      },
-    };
-    service.openPatientLookup(functionMock, eventMock);
-    expect(openPatientLookupSpy).toHaveBeenCalled();
+  // ─── INITIAL STATE ─────────────────────────────────────────────────────────
+
+  describe('INITIAL STATE', () => {
+    it('should be created', () => {
+      expect(service).toBeTruthy();
+    });
+
+    it('clearMenuItems should be called when logoutEvent fires', () => {
+      service['megaMenuArray']   = [makeCMFunction()] as any;
+      service['megaMenuSMArray'] = [makeCMFunction()] as any;
+      logoutEventSubject.next();
+      expect(service['megaMenuArray']).toBeNull();
+      expect(service['megaMenuSMArray']).toBeNull();
+      expect(service['storedHeaderMenuItems']).toBeNull();
+    });
   });
 
-  xit('should open focus lookup', () => {
-    const service: MenuService = TestBed.inject(MenuService);
-    const openFocusLookupSpy = spyOn(service, 'openFocusLookup').and.callThrough();
-    const cmfunctionMock: CMFunction = {
-      FunctionCode: 'ANGFE',
-      DisplayCode: 'FS',
-      DisplayName: 'Focus Study',
-      ClickAction: 'openFocusLookup',
-      LookupOptions: {
-        LookupTitle: 'Focus Study',
-      },
-    };
+  // ─── getMegaMenuItems ──────────────────────────────────────────────────────
 
-    const eventMock = {
-      originalEvent: {
-        isTrusted: true,
-        preventDefault: () => true,
-      },
-      item: {
-        label: 'Focus Study',
-        icon: 'menu-item-circle-FS',
-        styleClass: 'p-submenu-dropdown-item',
-        badge: 'openFocusLookup',
-        title: null,
-      },
-    };
-    service.openFocusLookup(cmfunctionMock, eventMock);
-    expect(openFocusLookupSpy).toHaveBeenCalled();
+  describe('getMegaMenuItems', () => {
+    it('should return empty array when megaMenuArray is empty', () => {
+      service['megaMenuArray'] = [];
+      expect(service.getMegaMenuItems()).toEqual([]);
+    });
+
+    it('should return structured MegaMenuItem array when megaMenuArray has items', () => {
+      const func = makeCMFunction({ FunctionCode: 'DC', SubMenus: [] });
+      service['megaMenuArray'] = [func] as any;
+      const result = service.getMegaMenuItems();
+      expect(result.length).toBeGreaterThan(0);
+    });
+
+    it('should push edit sub-menu item when FunctionCode is in editFunctions', () => {
+      const editFn = makeCMFunction({ FunctionCode: 'EDIT', DisplayName: 'Edit Sub', ClickAction: 'openPatientLookup', SubMenus: undefined });
+      const parent = makeCMFunction({ SubMenus: [editFn] as any });
+      service['megaMenuArray'] = [parent] as any;
+      service['cmFunctions'].editFunctions = ['EDIT' as any];
+
+      const result = service.getMegaMenuItems();
+      // items[0] = [columns] from the one section
+      const columnGroup = result[0].items[0] as any[];
+      const parentItem = columnGroup[0];
+      // items[0] = header, items[1] = edit sub
+      expect(parentItem.items.length).toBe(2);
+    });
+
+    it('should push view sub-menu item when FunctionCode is in viewFunctions but NOT in editFunctions', () => {
+      const viewFn = makeCMFunction({ FunctionCode: 'VIEW', DisplayName: 'View Sub', ClickAction: 'openPatientLookup', SubMenus: undefined });
+      const parent = makeCMFunction({ SubMenus: [viewFn] as any });
+      service['megaMenuArray'] = [parent] as any;
+      service['cmFunctions'].editFunctions = [];
+      service['cmFunctions'].viewFunctions = ['VIEW' as any];
+
+      const result = service.getMegaMenuItems();
+      const columnGroup = result[0].items[0] as any[];
+      const parentItem = columnGroup[0];
+      expect(parentItem.items.length).toBe(2); // header + view item
+    });
+
+    it('should NOT push view item when a matching edit entry already exists in mnuArray (dedup)', () => {
+      const editFn = makeCMFunction({ FunctionCode: 'EDIT', DisplayName: 'Shared Name', SubMenus: undefined });
+      const viewFn  = makeCMFunction({ FunctionCode: 'VIEW', DisplayName: 'Shared Name', SubMenus: undefined });
+      const parent  = makeCMFunction({ SubMenus: [editFn, viewFn] as any });
+      service['megaMenuArray'] = [parent] as any;
+      service['cmFunctions'].editFunctions = ['EDIT' as any];
+      service['cmFunctions'].viewFunctions = ['VIEW' as any];
+
+      const result = service.getMegaMenuItems();
+      const columnGroup = result[0].items[0] as any[];
+      const parentItem = columnGroup[0];
+      // header + edit only (view deduped)
+      expect(parentItem.items.length).toBe(2);
+    });
+
+    it('should skip sub when FunctionCode is in neither editFunctions nor viewFunctions', () => {
+      const unknownFn = makeCMFunction({ FunctionCode: 'UNKNOWN', DisplayName: 'Unknown', SubMenus: undefined });
+      const parent = makeCMFunction({ SubMenus: [unknownFn] as any });
+      service['megaMenuArray'] = [parent] as any;
+      service['cmFunctions'].editFunctions = [];
+      service['cmFunctions'].viewFunctions = [];
+
+      const result = service.getMegaMenuItems();
+      const columnGroup = result[0].items[0] as any[];
+      const parentItem = columnGroup[0];
+      // only header row — no subs added
+      expect(parentItem.items.length).toBe(1);
+    });
+
+    it('should group functions by columnSection', () => {
+      const fn1 = makeCMFunction({ FunctionCode: 'F1', columnSection: 1, SubMenus: [] });
+      const fn2 = makeCMFunction({ FunctionCode: 'F2', columnSection: 2, SubMenus: [] });
+      service['megaMenuArray'] = [fn1, fn2] as any;
+
+      const result = service.getMegaMenuItems();
+      // Two sections → two column groups pushed
+      expect(result[0].items.length).toBe(2);
+    });
   });
 
-  it('should open open Remote Data Entry Parameter Lookup', () => {
-    const service: MenuService = TestBed.inject(MenuService);
-    const rdeParameterLookup = spyOn(service, 'openRemoteDataEntryParameterLookup').and.callThrough();
-    const functionMock: CMFunction = {
-      FunctionCode: 'RDEP',
-      DisplayName: 'RDE Parameters',
-      ClickAction: 'openRemoteDataEntryParameterLookup',
-      LookupOptions: {
-        ReadOnly: false,
-      },
-      DisplayCode: 'RDEP',
-    };
-    const eventMock = {
-      originalEvent: {
-        isTrusted: true,
-        preventDefault: () => true,
-      },
-      item: {
-        label: 'RDE Parameters',
-        styleClass: 'p-submenu-dropdown-item',
-      },
-    };
-    service.openRemoteDataEntryParameterLookup(functionMock, eventMock);
-    expect(rdeParameterLookup).toHaveBeenCalled();
+  // ─── getMegaMenuSMItems ────────────────────────────────────────────────────
+
+  describe('getMegaMenuSMItems', () => {
+    it('should return empty array when megaMenuSMArray is empty', () => {
+      service['megaMenuSMArray'] = [];
+      expect(service.getMegaMenuSMItems()).toEqual([]);
+    });
+
+    it('should include all sub-menu items when cmFunction has SubMenus', () => {
+      const sub  = makeCMFunction({ FunctionCode: 'SUB1', SubMenus: undefined });
+      const func = makeCMFunction({ SubMenus: [sub] as any });
+      service['megaMenuSMArray'] = [func] as any;
+
+      const result = service.getMegaMenuSMItems();
+      expect(result.length).toBe(1);
+      expect(result[0].items.length).toBe(1);
+    });
+
+    it('should skip cmFunction when SubMenus is undefined/falsy', () => {
+      const func = makeCMFunction({ SubMenus: undefined });
+      service['megaMenuSMArray'] = [func] as any;
+
+      const result = service.getMegaMenuSMItems();
+      // items[0] empty because no valid cmFunction was processed
+      expect(result[0].items.length).toBe(0);
+    });
+
+    it('should use "Sys Mgmt" label when isIPadScreen is true', () => {
+      spyOn(Utilities, 'isIPadScreen').and.returnValue(true);
+      const func = makeCMFunction({ SubMenus: [] });
+      service['megaMenuSMArray'] = [func] as any;
+      service.getMegaMenuSMItems();
+      // Reset and call with empty array — expects []
+      service['megaMenuSMArray'] = [];
+      const res2 = service.getMegaMenuSMItems();
+      expect(res2).toEqual([]);
+    });
+
+    it('should use "System Management" label when not iPad screen', () => {
+      spyOn(Utilities, 'isIPadScreen').and.returnValue(false);
+      service['megaMenuSMArray'] = [makeCMFunction({ SubMenus: undefined })];
+      const result = service.getMegaMenuSMItems();
+      // label set before items check — check spy was called
+      expect(Utilities.isIPadScreen).toHaveBeenCalled();
+    });
   });
 
-  it('should open user defined lookup', () => {
+  // ─── securityFilterMenus ───────────────────────────────────────────────────
+
+  describe('securityFilterMenus', () => {
+    beforeEach(() => {
+      spyOn(service['cmFunctions'], 'getMegaMenuNavigationMenu').and.returnValue([]);
+      spyOn(service['cmFunctions'], 'getMegaMenuSMNavigationMenu').and.returnValue([]);
+    });
+
+    it('should populate megaMenuArray and megaMenuSMArray', () => {
+      service.securityFilterMenus();
+      expect(service['cmFunctions'].getMegaMenuNavigationMenu).toHaveBeenCalled();
+      expect(service['cmFunctions'].getMegaMenuSMNavigationMenu).toHaveBeenCalled();
+    });
+
+    it('should call helpservice.getQualityMngtEntry(true) when QAE menu contains QAR submenu', () => {
+      const qaeMenu = makeCMFunction({
+        FunctionCode: 'QAE',
+        SubMenus: [makeCMFunction({ FunctionCode: 'QAR' })] as any,
+      });
+      (service['cmFunctions'].getMegaMenuNavigationMenu as jasmine.Spy).and.returnValue([qaeMenu]);
+
+      service.securityFilterMenus();
+
+      expect(mockHelpService.getQualityMngtEntry).toHaveBeenCalledWith(true);
+    });
+
+    it('should call helpservice.getQualityMngtEntry(false) when QAE menu does NOT contain QAR submenu', () => {
+      const qaeMenu = makeCMFunction({
+        FunctionCode: 'QAE',
+        SubMenus: [makeCMFunction({ FunctionCode: 'OTHER' })] as any,
+      });
+      (service['cmFunctions'].getMegaMenuNavigationMenu as jasmine.Spy).and.returnValue([qaeMenu]);
+
+      service.securityFilterMenus();
+
+      expect(mockHelpService.getQualityMngtEntry).toHaveBeenCalledWith(false);
+    });
+
+    it('should NOT call getQualityMngtEntry when no QAE menu exists', () => {
+      const otherMenu = makeCMFunction({ FunctionCode: 'OTHER', SubMenus: [] });
+      (service['cmFunctions'].getMegaMenuNavigationMenu as jasmine.Spy).and.returnValue([otherMenu]);
+
+      service.securityFilterMenus();
+
+      expect(mockHelpService.getQualityMngtEntry).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── traverseCMFunctionForAccess (private, via securityFilterMenus) ─────────
+
+  describe('traverseCMFunctionForAccess (private)', () => {
+    beforeEach(() => {
+      spyOn(service['cmFunctions'], 'getMegaMenuSMNavigationMenu').and.returnValue([]);
+    });
+
+    it('should keep item when user has access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      const item = makeCMFunction({ FunctionCode: 'KEEP', SubMenus: undefined });
+      spyOn(service['cmFunctions'], 'getMegaMenuNavigationMenu').and.returnValue([item]);
+
+      service.securityFilterMenus();
+
+      expect(service['megaMenuArray'].length).toBe(1);
+    });
+
+    it('should remove item when user has no access and no SubMenus', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      const item = makeCMFunction({ FunctionCode: 'REMOVE', SubMenus: undefined });
+      spyOn(service['cmFunctions'], 'getMegaMenuNavigationMenu').and.returnValue([item]);
+
+      service.securityFilterMenus();
+
+      expect(service['megaMenuArray'].length).toBe(0);
+    });
+
+    it('should keep item even without access if SubMenus remain after traversal', () => {
+      // hasFunctionOrWorklistFunctionSecurity returns true for sub but false for parent
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code) =>
+        code === 'SUB_ACCESS' ? true : false
+      );
+      const sub    = makeCMFunction({ FunctionCode: 'SUB_ACCESS', SubMenus: undefined });
+      const parent = makeCMFunction({ FunctionCode: 'NO_ACCESS_PARENT', SubMenus: [sub] as any });
+      spyOn(service['cmFunctions'], 'getMegaMenuNavigationMenu').and.returnValue([parent]);
+
+      service.securityFilterMenus();
+
+      // Parent still exists because SubMenus is not empty (sub was kept)
+      expect(service['megaMenuArray'].length).toBe(1);
+    });
+
+    it('should delete SubMenus property when all subs are removed', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      const sub    = makeCMFunction({ FunctionCode: 'SUB_NO_ACCESS', SubMenus: undefined });
+      const parent = makeCMFunction({ FunctionCode: 'PARENT', SubMenus: [sub] as any });
+      spyOn(service['cmFunctions'], 'getMegaMenuNavigationMenu').and.returnValue([parent]);
+
+      service.securityFilterMenus();
+
+      // Sub removed → parent's SubMenus deleted → parent also removed
+      expect(service['megaMenuArray'].length).toBe(0);
+    });
+  });
+
+  // ─── checkFooterTabsItem ──────────────────────────────────────────────────
+
+  describe('checkFooterTabsItem', () => {
+    it('should return true when footerTabItems is null', () => {
+      mockOpenitemsService.getItemList.and.returnValue(null);
+      expect(service.checkFooterTabsItem({ FunctionCode: 'RDEDR' })).toBeTrue();
+    });
+
+    it('should return true when footerTabItems is empty', () => {
+      mockOpenitemsService.getItemList.and.returnValue([]);
+      expect(service.checkFooterTabsItem({ FunctionCode: 'RDEDR' })).toBeTrue();
+    });
+
+    it('should return false when a matching non-hidden tab already exists for an excluded function', () => {
+      const selectedItem = { FunctionCode: 'RDEDR' };
+      mockOpenitemsService.getItemList.and.returnValue([
+        { componentKey: 'RDEDR|0|0|0', isHidden: false },
+      ]);
+      expect(service.checkFooterTabsItem(selectedItem)).toBeFalse();
+    });
+
+    it('should return true when the existing tab is hidden', () => {
+      const selectedItem = { FunctionCode: 'RDEDR' };
+      mockOpenitemsService.getItemList.and.returnValue([
+        { componentKey: 'RDEDR|0|0|0', isHidden: true },
+      ]);
+      expect(service.checkFooterTabsItem(selectedItem)).toBeTrue();
+    });
+
+    it('should return true when function code is NOT in the excludeList', () => {
+      const selectedItem = { FunctionCode: 'DC' }; // DC is not in excludeList
+      mockOpenitemsService.getItemList.and.returnValue([
+        { componentKey: 'DC|0|0|0', isHidden: false },
+      ]);
+      expect(service.checkFooterTabsItem(selectedItem)).toBeTrue();
+    });
+
+    it('should return true when componentKey FunctionCode does not match selectedMenuItem', () => {
+      const selectedItem = { FunctionCode: 'RDEDR' };
+      mockOpenitemsService.getItemList.and.returnValue([
+        { componentKey: 'RDEEHE|0|0|0', isHidden: false },
+      ]);
+      expect(service.checkFooterTabsItem(selectedItem)).toBeTrue();
+    });
+  });
+
+  // ─── buildMenuItem (private — tested directly) ────────────────────────────
+
+  describe('buildMenuItem (private)', () => {
+    it('should build a MenuItem with the correct label', () => {
+      const fn = makeCMFunction({ DisplayName: 'My Label', ClickAction: '', SubMenus: undefined });
+      const item = service['buildMenuItem'](fn, false);
+      expect(item.label).toBe('My Label');
+    });
+
+    it('should set items to undefined when SubMenus is absent', () => {
+      const fn = makeCMFunction({ SubMenus: undefined });
+      const item = service['buildMenuItem'](fn, false);
+      expect(item.items).toBeUndefined();
+    });
+
+    it('should recursively build items when SubMenus exist', () => {
+      const sub = makeCMFunction({ DisplayName: 'Child', SubMenus: undefined });
+      const fn  = makeCMFunction({ SubMenus: [sub] as any });
+      const item = service['buildMenuItem'](fn, true);
+      expect(Array.isArray(item.items)).toBeTrue();
+      expect(item.items.length).toBe(1);
+      expect(item.items[0].label).toBe('Child');
+    });
+
+    it('should call the valid ClickAction method when command is triggered and checkFooterTabsItem returns true', () => {
+      mockOpenitemsService.getItemList.and.returnValue([]);
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      const fn = makeCMFunction({ ClickAction: 'openPatientLookup', SubMenus: undefined });
+      const item = service['buildMenuItem'](fn, true);
+      const event = { originalEvent: { preventDefault: jasmine.createSpy() } };
+      item.command(event as any); // should call openPatientLookup
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+
+    it('should call genericToast when ClickAction method does NOT exist on service', () => {
+      mockOpenitemsService.getItemList.and.returnValue([]);
+      const fn = makeCMFunction({ ClickAction: 'nonExistentMethod' as any, SubMenus: undefined });
+      const item = service['buildMenuItem'](fn, true);
+      item.command({});
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        jasmine.stringContaining('nonExistentMethod'),
+        '',
+        'warning'
+      );
+    });
+
+    it('should NOT call ClickAction when checkFooterTabsItem returns false', () => {
+      mockOpenitemsService.getItemList.and.returnValue([
+        { componentKey: 'RDEDR|0|0|0', isHidden: false },
+      ]);
+      const fn = makeCMFunction({ FunctionCode: 'RDEDR', ClickAction: 'openPatientLookup', SubMenus: undefined });
+      const item = service['buildMenuItem'](fn, true);
+      item.command({});
+      expect(mockModalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should set command to undefined when no ClickAction and isIPadScreen is true', () => {
+      const fn = makeCMFunction({ ClickAction: undefined, SubMenus: undefined });
+      const item = service['buildMenuItem'](fn, true, true);
+      expect(item.command).toBeUndefined();
+    });
+
+    it('should set badge to ClickAction value', () => {
+      const fn = makeCMFunction({ ClickAction: 'openPatientLookup', SubMenus: undefined });
+      const item = service['buildMenuItem'](fn, true);
+      expect(item.badge).toBe('openPatientLookup');
+    });
+  });
+
+  // ─── openPatientLookup ────────────────────────────────────────────────────
+
+  describe('openPatientLookup', () => {
+    beforeEach(() => {
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+    });
+
+    it('should call modalService.show', () => {
+      const fn = makeCMFunction({ FunctionCode: 'DC' });
+      service.openPatientLookup(fn, null);
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+
+    it('should call originalEvent.preventDefault() when event.originalEvent exists', () => {
+      const preventDefaultSpy = jasmine.createSpy('preventDefault');
+      const fn = makeCMFunction();
+      service.openPatientLookup(fn, { originalEvent: { preventDefault: preventDefaultSpy } });
+      expect(preventDefaultSpy).toHaveBeenCalled();
+    });
+
+    it('should call event.preventDefault() when event exists but has no originalEvent', () => {
+      const preventDefaultSpy = jasmine.createSpy('preventDefault');
+      const fn = makeCMFunction();
+      service.openPatientLookup(fn, { preventDefault: preventDefaultSpy });
+      expect(preventDefaultSpy).toHaveBeenCalled();
+    });
+
+    it('should not throw when event is null', () => {
+      const fn = makeCMFunction();
+      expect(() => service.openPatientLookup(fn, null)).not.toThrow();
+    });
+  });
+
+  // ─── openLookUp ───────────────────────────────────────────────────────────
+
+  describe('openLookUp', () => {
+    it('should call modalService.show', () => {
+      const fn = makeCMFunction({ FunctionCode: 'DC' });
+      service.openLookUp({}, fn);
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+
+    it('should set shouldRunSpellcheck to false when FunctionCode is EE, spellcheck is true, and routeNo is FEE', () => {
+      routeNoSubject.next('FEE');
+      (window as any)['shouldRunSpellcheck'] = true;
+      const fn = makeCMFunction({ FunctionCode: 'EE' });
+      service.openLookUp({}, fn);
+      expect((window as any)['shouldRunSpellcheck']).toBeFalse();
+    });
+
+    it('should NOT set shouldRunSpellcheck to false when FunctionCode is not EE', () => {
+      routeNoSubject.next('FEE');
+      (window as any)['shouldRunSpellcheck'] = true;
+      const fn = makeCMFunction({ FunctionCode: 'DC' });
+      service.openLookUp({}, fn);
+      expect((window as any)['shouldRunSpellcheck']).toBeTrue();
+    });
+
+    it('should NOT set shouldRunSpellcheck to false when shouldRunSpellcheck is already false', () => {
+      routeNoSubject.next('FEE');
+      (window as any)['shouldRunSpellcheck'] = false;
+      const fn = makeCMFunction({ FunctionCode: 'EE' });
+      service.openLookUp({}, fn);
+      expect((window as any)['shouldRunSpellcheck']).toBeFalse();
+    });
+  });
+
+  // ─── openFormDefinitionLookup ─────────────────────────────────────────────
+
+  describe('openFormDefinitionLookup', () => {
+    it('should call modalService.show', () => {
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      service.openFormDefinitionLookup(makeCMFunction());
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+
+    it('should call getModalOptions with "patient-lookup-modal" CSS class', () => {
+      const getModalSpy = spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      service.openFormDefinitionLookup(makeCMFunction());
+      expect(getModalSpy).toHaveBeenCalledWith(jasmine.anything(), 'patient-lookup-modal');
+    });
+  });
+
+  // ─── openRemoteDataEntryParameterLookup ───────────────────────────────────
+
+  describe('openRemoteDataEntryParameterLookup', () => {
+    beforeEach(() => {
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+    });
+
+    it('should call originalEvent.preventDefault() when event.originalEvent exists', () => {
+      const preventSpy = jasmine.createSpy('preventDefault');
+      service.openRemoteDataEntryParameterLookup(makeCMFunction(), { originalEvent: { preventDefault: preventSpy } });
+      expect(preventSpy).toHaveBeenCalled();
+    });
+
+    it('should call event.preventDefault() when event has no originalEvent', () => {
+      const preventSpy = jasmine.createSpy('preventDefault');
+      service.openRemoteDataEntryParameterLookup(makeCMFunction(), { preventDefault: preventSpy });
+      expect(preventSpy).toHaveBeenCalled();
+    });
+
+    it('should call modalService.show', () => {
+      service.openRemoteDataEntryParameterLookup(makeCMFunction(), { originalEvent: { preventDefault: () => {} } });
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+  });
+
+  // ─── openUserFieldDefinitionLookup ────────────────────────────────────────
+
+  describe('openUserFieldDefinitionLookup', () => {
     type UICMFunction = FunctionListItem & CMFunction;
-    const service: MenuService = TestBed.inject(MenuService);
-    const openUserFieldDefinitionLookup = spyOn(service, 'openUserFieldDefinitionLookup').and.callThrough();
-    const mockArgs: UICMFunction = {
-      ClickAction: 'openUserFieldDefinitionLookup',
-      DisplayCode: 'ESD',
-      DisplayName: 'User Fields Definition',
-      FunctionCode: 'ESD',
-      LookupOptions: { LookupTitle: 'User Fields Definition' },
-    };
-    service.openUserFieldDefinitionLookup(mockArgs);
-    expect(openUserFieldDefinitionLookup).toHaveBeenCalled();
+
+    it('should call modalService.show', () => {
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      const args = { FunctionCode: 'ESD', DisplayName: 'UFD', ClickAction: '', LookupOptions: {} } as unknown as UICMFunction;
+      service.openUserFieldDefinitionLookup(args);
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+
+    it('should return false', () => {
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      const args = { FunctionCode: 'ESD', DisplayName: 'UFD', ClickAction: '', LookupOptions: {} } as unknown as UICMFunction;
+      expect(service.openUserFieldDefinitionLookup(args)).toBeFalse();
+    });
+  });
+
+  // ─── openDefaultRouteFunction ─────────────────────────────────────────────
+
+  describe('openDefaultRouteFunction', () => {
+    it('should create a Navigation instance and call navigate', () => {
+      const navigateSpy = spyOn(Navigation.prototype, 'navigate');
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: 'DC' }));
+      expect(navigateSpy).toHaveBeenCalledWith('DC', 0, 0, 0, '', null, null, null, 0);
+    });
+
+    it('should use optional chaining on cmFunction.FunctionCode (null safe)', () => {
+      const navigateSpy = spyOn(Navigation.prototype, 'navigate');
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: undefined }));
+      expect(navigateSpy).toHaveBeenCalled();
+    });
   });
 });

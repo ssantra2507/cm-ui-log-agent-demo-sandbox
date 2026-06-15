@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/prefer-for-of */
-import { CommonModule } from '@angular/common';
+
 import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, ViewEncapsulation } from '@angular/core';
 import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
@@ -13,7 +13,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 @Component({
   selector: 'cm-race-ethnicity',
   standalone: true,
-  imports: [CmCoreModule, CommonModule, GridComponent],
+  imports: [CmCoreModule, GridComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './race-ethnicity.component.html',

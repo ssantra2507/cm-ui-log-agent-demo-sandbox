@@ -4,6 +4,7 @@ import { FocusService } from 'src/cm-services/core/focus.service';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-qualifying-creteria-modal',
   templateUrl: './qualifying-creteria-modal.component.html',
   styleUrls: ['./qualifying-creteria-modal.component.scss'],

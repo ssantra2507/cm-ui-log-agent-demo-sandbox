@@ -7,8 +7,8 @@
           [ngClass]="{ 'my-n1': to.multiple, col: fieldData.inGrid, 'ps-0': fieldData.inGrid }"
         >
           <!-- Single Select -->
+          @if (!to.multiple) {
           <cm-dictionary
-            *ngIf="!to.multiple"
             #formcontrol
             [formControl]="formControl"
             [disabled]="to.disabled"
@@ -23,10 +23,11 @@
             [cmclass]="getFormlySelectCSS(this.rulesService.validationDisplayStatus$ | async)"
             [fieldLabelText]="getLabelText()"
           ></cm-dictionary>
+          }
 
           <!-- Multi Select -->
+          @if (to.multiple) {
           <cm-dictionarymultr
-            *ngIf="to.multiple"
             [disabled]="to.disabled"
             [fgName]="fieldID"
             [templateItem]="defaultTemplate"
@@ -40,12 +41,17 @@
             [fieldLabelText]="getLabelText()"
             [applyInvalidClass]="(formControl?.touched || showInvalidField) && formControl?.invalid"
           ></cm-dictionarymultr>
+          }
         </div>
-        <div *ngIf="!fieldData.inGrid">
+        @if (!fieldData.inGrid) {
+        <div>
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
         </div>
+        }
       </div>
     </div>
   </div>
-  <div *ngIf="formControl.hasError('duplicates')" class="text-invalid">Duplicate entries found</div>
+  @if (formControl.hasError('duplicates')) {
+  <div class="text-invalid">Duplicate entries found</div>
+  }
 </ng-container>

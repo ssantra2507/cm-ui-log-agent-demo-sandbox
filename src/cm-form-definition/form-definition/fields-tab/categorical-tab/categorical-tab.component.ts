@@ -5,6 +5,7 @@ import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-categorical-tab',
   templateUrl: './categorical-tab.component.html',
   styleUrls: ['./categorical-tab.component.scss'],

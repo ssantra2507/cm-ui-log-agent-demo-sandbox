@@ -46,12 +46,11 @@
           placement="top"
           [isDisabled]="this.urlTooltip"
         ></cm-text>
-        <span
-          class="text-invalid-error position-absolute d-flex text-invalid"
-          *ngIf="validationError(saveOptionForm?.get('RDESaveLinkUrl')) && showError === true"
-        >
+        @if (validationError(saveOptionForm?.get('RDESaveLinkUrl')) && showError === true) {
+        <span class="text-invalid-error position-absolute d-flex text-invalid">
           {{ validationError(saveOptionForm?.get('RDESaveLinkUrl')) }}
         </span>
+        }
         <div
           class="align-items-center checkbox-text fieldTab-custom-checkbox-style text-center"
           [ngClass]="checkboxContainer"
@@ -109,12 +108,11 @@
           placement="top"
           [container]="'.customLinkLabel'"
         ></cm-text>
-        <span
-          class="text-invalid-error-label d-flex position-absolute text-invalid"
-          *ngIf="validationError(saveOptionForm?.get('RDESaveLinkLabel'))"
-        >
+        @if (validationError(saveOptionForm?.get('RDESaveLinkLabel'))) {
+        <span class="text-invalid-error-label d-flex position-absolute text-invalid">
           <div>{{ validationError(saveOptionForm?.get('RDESaveLinkLabel'), 'invalidCacheCharacters') }}</div>
         </span>
+        }
       </div>
     </div>
     <div class="buttondropdown pt-1 pe-xl-2 pe-md-3 pe-sm-3 pb-3 position-relative">

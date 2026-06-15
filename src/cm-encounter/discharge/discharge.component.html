@@ -51,8 +51,8 @@
                   class="over-flow-x-auto"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                 >
+                  @if (!resettingForm) {
                   <cm-encounter-discharge-general
-                    *ngIf="!resettingForm"
                     [theForm]="theForm.get('GeneralTab')"
                     [theModel]="encounterModel"
                     [submittedInvalid]="submittedInvalid"
@@ -66,6 +66,7 @@
                     [isGeneralTabBtnClicked]="generalTabBtnClicked"
                     (viewMoreLessDiagnosesBtnClicked)="viewMoreLessDiagnosesBtnClicked($event)"
                   ></cm-encounter-discharge-general>
+                  }
                 </div>
               </tab>
               <tab
@@ -78,8 +79,8 @@
                   class="over-flow-x-auto"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                 >
+                  @if (!resettingForm) {
                   <cm-encounter-discharge-procedures
-                    *ngIf="!resettingForm"
                     [theForm]="theForm.get('ProceduresTab')"
                     [theModel]="encounterModel"
                     [isInquiry]="isInquiryMode"
@@ -93,6 +94,7 @@
                     [isProcedureDependentGridExpanded]="isProcedureDependentGridExpanded"
                     (proceduresDependentGridClicked)="proceduresDependentGridClicked($event)"
                   ></cm-encounter-discharge-procedures>
+                  }
                 </div>
               </tab>
               <tab
@@ -105,8 +107,8 @@
                   class="over-flow-x-auto"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                 >
+                  @if (!resettingForm) {
                   <cm-encounter-discharge-changes
-                    *ngIf="!resettingForm"
                     [theForm]="theForm.get('ChangesTab')"
                     [theModel]="encounterModel"
                     [isInquiry]="isInquiryMode"
@@ -117,6 +119,7 @@
                     [isChangesTabBtnClicked]="changesTabBtnClicked"
                     (viewMoreLessChangesBtnClicked)="viewMoreLessChangesBtnClicked($event)"
                   ></cm-encounter-discharge-changes>
+                  }
                 </div>
               </tab>
               <tab
@@ -129,8 +132,8 @@
                   class="over-flow-x-auto"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                 >
+                  @if (!resettingForm) {
                   <cm-encounter-discharge-severity
-                    *ngIf="!resettingForm"
                     [theForm]="theForm.get('SeverityTab')"
                     [theModel]="encounterModel"
                     [isInquiry]="isInquiryMode"
@@ -138,6 +141,7 @@
                     [currentDRGOID]="currentDRGOID"
                     [APRMDC]="APRMDC"
                   ></cm-encounter-discharge-severity>
+                  }
                 </div>
               </tab>
             </tabset>
@@ -151,9 +155,11 @@
 <!-- bottom bar (save) -->
 <div class="container-fluid lower-button-bar bottom-buttons global-actions">
   <div class="row">
-    <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
+    @if (cptCopyright$ | async) {
+    <div class="col lower-btn-row">
       <div class="lower-btn-row cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
     </div>
+    }
     <div class="col">
       <div class="row">
         <div class="col-md-12 lower-btn-row-discharge form-lower-button-row">

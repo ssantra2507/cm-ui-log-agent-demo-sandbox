@@ -17,9 +17,11 @@
   </div>
   <div class="row">
     <div class="col-sm-4">
-      <span *ngIf="definitionGridData?.get('ImageFile')?.invalid" class="d-block hasTexError text-invalid">
+      @if (definitionGridData?.get('ImageFile')?.invalid) {
+      <span class="d-block hasTexError text-invalid">
         {{ validationError(definitionGridData?.get('ImageFile'), '') }}
       </span>
+      }
     </div>
   </div>
 </div>

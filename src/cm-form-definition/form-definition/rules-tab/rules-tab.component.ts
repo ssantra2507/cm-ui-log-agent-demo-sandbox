@@ -5,6 +5,7 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Table } from 'primeng/table';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-rules-tab',
   templateUrl: './rules-tab.component.html',
   styleUrls: ['./rules-tab.component.scss'],

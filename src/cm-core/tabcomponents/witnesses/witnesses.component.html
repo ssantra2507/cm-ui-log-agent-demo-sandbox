@@ -24,9 +24,9 @@
       </div>
       <div class="row validation-row">
         <div class="ml-auto ps-md-3 ps-lg-2 col-lg-8 col-md-12">
-          <span *ngIf="theForm.get('PhysicianWitnesses').hasError('duplicates')" class="text-invalid">
-            Duplicate entries found</span
-          >
+          @if (theForm.get('PhysicianWitnesses').hasError('duplicates')) {
+          <span class="text-invalid"> Duplicate entries found</span>
+          }
         </div>
       </div>
     </div>
@@ -47,9 +47,9 @@
       </div>
       <div class="row validation-row">
         <div class="ml-auto ps-md-3 ps-lg-2 col-lg-8 col-md-12">
-          <span *ngIf="theForm.get('EmployeeWitnesses').hasError('duplicates')" class="text-invalid">
-            Duplicate entries found</span
-          >
+          @if (theForm.get('EmployeeWitnesses').hasError('duplicates')) {
+          <span class="text-invalid"> Duplicate entries found</span>
+          }
         </div>
       </div>
     </div>
@@ -73,9 +73,9 @@
       </div>
       <div class="row validation-row">
         <div class="ml-auto ps-md-3 ps-lg-2 col-lg-8 col-md-12">
-          <span *ngIf="getOtherWitnessError('invalidCacheCharacters')" class="text-invalid">{{
-            'Cannot contain ' + this.otherWitnessError
-          }}</span>
+          @if (getOtherWitnessError('invalidCacheCharacters')) {
+          <span class="text-invalid">{{ 'Cannot contain ' + this.otherWitnessError }}</span>
+          }
         </div>
       </div>
     </div>

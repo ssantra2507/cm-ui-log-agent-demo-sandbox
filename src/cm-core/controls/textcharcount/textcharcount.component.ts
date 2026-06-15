@@ -2,6 +2,7 @@ import { Component, Input } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-textcharcount',
   templateUrl: './textcharcount.component.html',
   styleUrls: ['./textcharcount.component.scss'],

@@ -8,6 +8,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 
 /** Component declarator for the Registration Other Names component */
 @Component({
+  standalone: false,
   selector: 'cm-rg-other-names',
   templateUrl: './other-names.component.html',
   styleUrls: ['./other-names.component.scss'],
