@@ -1345,19 +1345,19 @@ describe('ReportTimelineComponent', () => {
 
         component.onGroupByChange('reportType');
 
-        expect(component.thenBy1).toBe('');
-        expect(component.thenBy2).toBe('');
+        expect(component.thenBy1).toBe('none');
+        expect(component.thenBy2).toBe('none');
       });
 
       it('should not clear thenBy when groupBy is empty first time (isChange=false)', () => {
-        component.groupBy = '';
-        component.thenBy1 = '';
-        component.thenBy2 = '';
+        component.groupBy = 'none';
+        component.thenBy1 = 'none';
+        component.thenBy2 = 'none';
 
         component.onGroupByChange('recipient');
 
-        expect(component.thenBy1).toBe('');
-        expect(component.thenBy2).toBe('');
+        expect(component.thenBy1).toBe('none');
+        expect(component.thenBy2).toBe('none');
       });
     });
 
@@ -1374,16 +1374,16 @@ describe('ReportTimelineComponent', () => {
 
         component.onThenBy1Change('reportName');
 
-        expect(component.thenBy2).toBe('');
+        expect(component.thenBy2).toBe('none');
       });
 
       it('should not clear thenBy2 on first selection (isChange=false)', () => {
-        component.thenBy1 = '';
-        component.thenBy2 = '';
+        component.thenBy1 = 'none';
+        component.thenBy2 = 'none';
 
         component.onThenBy1Change('reportType');
 
-        expect(component.thenBy2).toBe('');
+        expect(component.thenBy2).toBe('none');
       });
     });
 
@@ -1432,18 +1432,19 @@ describe('ReportTimelineComponent', () => {
         component.clearGrouping();
 
         expect(component.groupBy).toBe('recipient');
-        expect(component.thenBy1).toBe('');
-        expect(component.thenBy2).toBe('');
+        expect(component.thenBy1).toBe('none');
+        expect(component.thenBy2).toBe('none');
         expect(component.groupBySortAsc).toBeTrue();
         expect(component.thenBy1SortAsc).toBeTrue();
         expect(component.thenBy2SortAsc).toBeTrue();
       });
 
-      it('should call applyGroupingLogic', () => {
+      it('should call applyGroupingLogic', fakeAsync(() => {
         spyOn<any>(component, 'applyGroupingLogic');
         component.clearGrouping();
+        tick(100); // Wait for executeGroupingWithLoader to complete
         expect(component['applyGroupingLogic']).toHaveBeenCalled();
-      });
+      }));
     });
 
     describe('applyGrouping', () => {
@@ -1509,7 +1510,7 @@ describe('ReportTimelineComponent', () => {
       it('should return all options', () => {
         const options = component.groupByOptions;
         expect(options.length).toBe(5);
-        expect(options[0].key).toBe('');
+        expect(options[0].key).toBe('none');
         expect(options[1].key).toBe('recipient');
       });
     });
