@@ -1,6 +1,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, ViewChild, input, computed, signal, Output, EventEmitter, effect } from '@angular/core';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
 import { CommonModule } from '@angular/common';
+import { NgxSpinnerModule } from 'ngx-spinner';
 import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
 import {
   TimelineRow,
@@ -17,10 +18,11 @@ import { ClickOutsideDirective } from 'src/cm-core/directives/click-outside.dire
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 
 
+
 @Component({
   selector: 'cm-report-timeline',
   standalone: true,
-  imports: [DxTreeListModule, ScheduledReportsSidebarComponent, ClickOutsideDirective, CommonModule,LoaderComponent],
+  imports: [DxTreeListModule, ScheduledReportsSidebarComponent, ClickOutsideDirective, CommonModule,LoaderComponent, NgxSpinnerModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './report-timeline.component.html',
   styleUrl: './report-timeline.component.scss',
@@ -119,9 +121,13 @@ get thenBy2Options(): ISymplDropdownOption[] {
   constructor() {
     effect(() => {
       const data = this.reportsData();
-      this.reportsList = [...data];
-      this.generateColumns();
-      this.generateDataSource();
+      if (data.length > 0) {
+        this.executeGroupingWithLoader(() => {
+          this.reportsList = [...data];
+          this.generateColumns();
+          this.generateDataSource();
+        });
+      }
     });
 
     this.destroyRef.onDestroy(() => {
@@ -184,18 +190,20 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
   onViewModeChange(mode: 'week' | 'month' | 'quarter'): void {
     this.closeSidebar();
-    this.viewMode.set(mode);
-    this.generateColumns();
-    this.generateDataSource();
-    this.emitStateChanged();
+    this.executeGroupingWithLoader(() => {
+      this.viewMode.set(mode);
+      this.generateColumns();
+      this.generateDataSource();
+      this.emitStateChanged();
 
-    // Force TreeList refresh
-    setTimeout(() => {
-      if (this.treeList && this.treeList.instance) {
-        this.treeList.instance.refresh();
-        this.treeList.instance.repaint();
-      }
-    }, 100);
+      // Force TreeList refresh
+      setTimeout(() => {
+        if (this.treeList && this.treeList.instance) {
+          this.treeList.instance.refresh();
+          this.treeList.instance.repaint();
+        }
+      }, 100);
+    });
   }
 
   onCellClick(eachCell: { data?: TimelineRow; column?: { dataField?: string }; cellElement?: HTMLElement }): void {
@@ -377,48 +385,52 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
   navigatePrevious(): void {
     this.closeSidebar();
-    const newDate = new Date(this.currentDate());
-    if (this.viewMode() ==='week') {
-      newDate.setDate(newDate.getDate() - 7);
-    } else if (this.viewMode() ==='month') {
-      newDate.setMonth(newDate.getMonth() - 1);
-    } else if (this.viewMode() ==='quarter') {
-      newDate.setMonth(newDate.getMonth() - 3);
-    }
-    this.currentDate.set(newDate);
-    this.generateColumns();
-    this.generateDataSource();
-    this.emitStateChanged();
-
-    // Force TreeList refresh
-    setTimeout(() => {
-      if (this.treeList && this.treeList.instance) {
-        this.treeList.instance.refresh();
+    this.executeGroupingWithLoader(() => {
+      const newDate = new Date(this.currentDate());
+      if (this.viewMode() ==='week') {
+        newDate.setDate(newDate.getDate() - 7);
+      } else if (this.viewMode() ==='month') {
+        newDate.setMonth(newDate.getMonth() - 1);
+      } else if (this.viewMode() ==='quarter') {
+        newDate.setMonth(newDate.getMonth() - 3);
       }
-    }, 0);
+      this.currentDate.set(newDate);
+      this.generateColumns();
+      this.generateDataSource();
+      this.emitStateChanged();
+
+      // Force TreeList refresh
+      setTimeout(() => {
+        if (this.treeList && this.treeList.instance) {
+          this.treeList.instance.refresh();
+        }
+      }, 0);
+    });
   }
 
   navigateNext(): void {
     this.closeSidebar();
-    const newDate = new Date(this.currentDate());
-    if (this.viewMode() ==='week') {
-      newDate.setDate(newDate.getDate() + 7);
-    } else if (this.viewMode() ==='month') {
-      newDate.setMonth(newDate.getMonth() + 1);
-    } else if (this.viewMode() ==='quarter') {
-      newDate.setMonth(newDate.getMonth() + 3);
-    }
-    this.currentDate.set(newDate);
-    this.generateColumns();
-    this.generateDataSource();
-    this.emitStateChanged();
-
-    // Force TreeList refresh
-    setTimeout(() => {
-      if (this.treeList && this.treeList.instance) {
-        this.treeList.instance.refresh();
+    this.executeGroupingWithLoader(() => {
+      const newDate = new Date(this.currentDate());
+      if (this.viewMode() ==='week') {
+        newDate.setDate(newDate.getDate() + 7);
+      } else if (this.viewMode() ==='month') {
+        newDate.setMonth(newDate.getMonth() + 1);
+      } else if (this.viewMode() ==='quarter') {
+        newDate.setMonth(newDate.getMonth() + 3);
       }
-    }, 0);
+      this.currentDate.set(newDate);
+      this.generateColumns();
+      this.generateDataSource();
+      this.emitStateChanged();
+
+      // Force TreeList refresh
+      setTimeout(() => {
+        if (this.treeList && this.treeList.instance) {
+          this.treeList.instance.refresh();
+        }
+      }, 0);
+    });
   }
 
   private reportsList: ReportItem[] = [];
