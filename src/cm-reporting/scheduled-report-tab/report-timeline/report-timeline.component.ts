@@ -78,19 +78,19 @@ export class ReportTimelineComponent {
   showGroupDropdown = false;
 
 groupBy: string = 'recipient';
-thenBy1: string = '';
-thenBy2: string = '';
+thenBy1: string = 'none';
+thenBy2: string = 'none';
 
 groupBySortAsc: boolean = true;
 thenBy1SortAsc: boolean = true;
 thenBy2SortAsc: boolean = true;
 
 private allGroupOptions: ISymplDropdownOption[] = [
-  { key: '', text: '(None)' },
+  { key: 'none', text: '(None)' },
   { key: 'recipient', text: 'Recipient' },
-  { key: 'sourceReport', text: 'Source report' },
-  { key: 'reportType', text: 'Report type' },
-  { key: 'reportName', text: 'Report name' }
+  { key: 'sourceReport', text: 'Source Report' },
+  { key: 'reportType', text: 'Report Type' },
+  { key: 'reportName', text: 'Report Name' }
 ];
 
 get groupByOptions(): ISymplDropdownOption[] {
@@ -99,18 +99,16 @@ get groupByOptions(): ISymplDropdownOption[] {
 }
 
 get thenBy1Options(): ISymplDropdownOption[] {
-  // THEN BY 1: exclude the value selected in GROUP BY (if not empty)
-  if (!this.groupBy) {
-    return this.allGroupOptions;
-  }
-  return this.allGroupOptions.filter(opt => opt.key !== this.groupBy);
+  return this.allGroupOptions.filter(opt =>
+    opt.key === 'none' || opt.key !== this.groupBy
+  );
 }
 
 get thenBy2Options(): ISymplDropdownOption[] {
-  // THEN BY 2: exclude values selected in GROUP BY and THEN BY 1 (if not empty)
   return this.allGroupOptions.filter(opt => {
-    if (this.groupBy && opt.key === this.groupBy) return false;
-    if (this.thenBy1 && opt.key === this.thenBy1) return false;
+    if (opt.key === 'none') return true;
+    if (this.groupBy !== 'none' && opt.key === this.groupBy) return false;
+    if (this.thenBy1 !== 'none' && opt.key === this.thenBy1) return false;
     return true;
   });
 }
@@ -547,13 +545,13 @@ get thenBy2Options(): ISymplDropdownOption[] {
   private generateDataSource(): void {
     const rowId = 1;
 
-    // Use selected groupBy value, default to 'recipient' if empty
-    const primaryGroup = this.groupBy || 'recipient';
+    // Use selected groupBy value, default to 'recipient' if none
+    const primaryGroup = (this.groupBy && this.groupBy !== 'none') ? this.groupBy : 'recipient';
 
     // Build grouping dimensions array
     const dimensions: string[] = [primaryGroup];
-    if (this.thenBy1) dimensions.push(this.thenBy1);
-    if (this.thenBy2) dimensions.push(this.thenBy2);
+    if (this.thenBy1 && this.thenBy1 !== 'none') dimensions.push(this.thenBy1);
+    if (this.thenBy2 && this.thenBy2 !== 'none') dimensions.push(this.thenBy2);
 
     // Group reports by the selected dimensions
     const groupedData = this.groupReportsByDimensions(this.reportsList, dimensions);
@@ -904,8 +902,8 @@ applyGrouping() {
 
 clearGrouping() {
   this.groupBy = 'recipient';
-  this.thenBy1 = '';
-  this.thenBy2 = '';
+  this.thenBy1 = 'none';
+  this.thenBy2 = 'none';
   this.groupBySortAsc = true;
   this.thenBy1SortAsc = true;
   this.thenBy2SortAsc = true;
@@ -930,7 +928,7 @@ toggleGroupBySort() {
 }
 
 toggleThenBy1Sort() {
-  if (!this.thenBy1) return;
+  if (!this.thenBy1 || this.thenBy1 === 'none') return;
   this.thenBy1SortAsc = !this.thenBy1SortAsc;
   this.executeGroupingWithLoader(() => {
     this.applyGroupingLogic();
@@ -939,7 +937,7 @@ toggleThenBy1Sort() {
 }
 
 toggleThenBy2Sort() {
-  if (!this.thenBy2) return;
+  if (!this.thenBy2 || this.thenBy2 === 'none') return;
   this.thenBy2SortAsc = !this.thenBy2SortAsc;
   this.executeGroupingWithLoader(() => {
     this.applyGroupingLogic();
@@ -953,13 +951,13 @@ closeGroupDropdown() {
 }
 
 onGroupByChange(value: string) {
-  const isChange = this.groupBy !== '' && this.groupBy !== value;
+  const isChange = this.groupBy !== 'none' && this.groupBy !== value;
 
   this.groupBy = value;
 
   if (isChange) {
-    this.thenBy1 = '';
-    this.thenBy2 = '';
+    this.thenBy1 = 'none';
+    this.thenBy2 = 'none';
   }
   this.emitStateChanged();
 }
@@ -973,14 +971,12 @@ private executeGroupingWithLoader(action: () => void): void {
 }
 
 onThenBy1Change(value: string) {
-  // Only clear dependent dropdowns if this is a change (not first selection)
-  const isChange = this.thenBy1 !== '' && this.thenBy1 !== value;
+  const isChange = this.thenBy1 !== 'none' && this.thenBy1 !== value;
 
   this.thenBy1 = value;
 
   if (isChange) {
-    // Clear THEN BY 2 when THEN BY 1 changes (not on first selection)
-    this.thenBy2 = '';
+    this.thenBy2 = 'none';
   }
   this.emitStateChanged();
 }
