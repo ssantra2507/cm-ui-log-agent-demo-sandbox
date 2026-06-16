@@ -1112,18 +1112,20 @@ export class AuthenticationService {
 
   /** logout executed by menu item in header or by idle timeout - checks for unsaved items. */
   logoutCheck(): void {
+    const dirtyIndex = this.openItemsService.getIndexOfDirty();
+    const thisItem = this.openItemsService.getItem(dirtyIndex);
     // Check for unsaved items.
     const dirtyItemsCount = this.openItemsService.getDirtyItemsCount();
-    if (dirtyItemsCount > 0) {
+    if (dirtyItemsCount === 1 && thisItem?.name !== 'Worklist') {
       this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
-      this.idleReset();
     }
+    if (dirtyItemsCount > 0) {
+       this.idleReset();
+     }
     if (dirtyItemsCount > 1) {
       return;
     } else if (dirtyItemsCount === 1) {
-      const dirtyIndex = this.openItemsService.getIndexOfDirty();
       if (dirtyIndex && dirtyIndex >= 0) {
-        const thisItem = this.openItemsService.getItem(dirtyIndex);
         if (thisItem?.name === 'Worklist') {
           this.loggingOut = true;
           // Navigate home, which will also save the worklist.
