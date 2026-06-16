@@ -265,4 +265,121 @@ describe('ScheduleReportComponent', () => {
       expect(component.isSaving()).toBeFalse();
     });
   });
+
+  // ─── getStateForStorage ───────────────────────────────────────────────────
+
+  describe('getStateForStorage', () => {
+    it('should return a snapshot with current form values', () => {
+      component.reportNameCtrl.setValue('My Report');
+      component.startDateCtrl.setValue('06/01/2026');
+      component.startTimeCtrl.setValue('09:00 AM');
+      component.dateSettings.set('auto');
+      component.setupRecurrence.set(true);
+      component.currentView.set('settings');
+
+      const state = component.getStateForStorage();
+
+      expect(state.reportName).toBe('My Report');
+      expect(state.startDate).toBe('06/01/2026');
+      expect(state.startTime).toBe('09:00 AM');
+      expect(state.dateSettings).toBe('auto');
+      expect(state.setupRecurrence).toBeTrue();
+      expect(state.currentView).toBe('settings');
+    });
+
+    it('should include recipients in the snapshot', () => {
+      component.recipients.set([{ id: 1, name: 'Alice', sendEmail: true, hasEmail: true }]);
+
+      const state = component.getStateForStorage();
+
+      expect(state.recipients).toEqual([{ id: 1, name: 'Alice', sendEmail: true, hasEmail: true }]);
+    });
+
+    it('should return general view when currentView is general (default)', () => {
+      const state = component.getStateForStorage();
+      expect(state.currentView).toBe('general');
+    });
+  });
+
+  // ─── restoreState ─────────────────────────────────────────────────────────
+
+  describe('restoreState', () => {
+    it('should restore reportName into the form control', () => {
+      component.restoreState({ reportName: 'Restored Report' });
+      expect(component.reportNameCtrl.value).toBe('Restored Report');
+    });
+
+    it('should restore startDate and startTime', () => {
+      component.restoreState({ startDate: '07/01/2026', startTime: '10:30 AM' });
+      expect(component.startDateCtrl.value).toBe('07/01/2026');
+      expect(component.startTimeCtrl.value).toBe('10:30 AM');
+    });
+
+    it('should restore dateSettings signal', () => {
+      component.restoreState({ dateSettings: 'auto' });
+      expect(component.dateSettings()).toBe('auto');
+    });
+
+    it('should default dateSettings to "keep" when not provided', () => {
+      component.dateSettings.set('auto');
+      component.restoreState({});
+      expect(component.dateSettings()).toBe('keep');
+    });
+
+    it('should restore recipients signal', () => {
+      const recipients = [{ id: 3, name: 'Bob', sendEmail: false, hasEmail: false }];
+      component.restoreState({ recipients });
+      expect(component.recipients()).toEqual(recipients);
+    });
+
+    it('should default recipients to empty array when not provided', () => {
+      component.recipients.set([{ id: 1, name: 'Alice', sendEmail: true, hasEmail: true }]);
+      component.restoreState({});
+      expect(component.recipients()).toEqual([]);
+    });
+
+    it('should restore setupRecurrence signal', () => {
+      component.restoreState({ setupRecurrence: true });
+      expect(component.setupRecurrence()).toBeTrue();
+    });
+
+    it('should restore currentView signal', () => {
+      component.restoreState({ currentView: 'criteria' });
+      expect(component.currentView()).toBe('criteria');
+    });
+
+    it('should default currentView to "general" when not provided', () => {
+      component.currentView.set('settings');
+      component.restoreState({});
+      expect(component.currentView()).toBe('general');
+    });
+
+    it('should do nothing and not throw when called with null', () => {
+      expect(() => component.restoreState(null as any)).not.toThrow();
+    });
+
+    it('should skip setting reportName when not provided in state', () => {
+      component.reportNameCtrl.setValue('Existing');
+      component.restoreState({ startDate: '01/2026' });
+      expect(component.reportNameCtrl.value).toBe('Existing');
+    });
+  });
+
+  // ─── restoredState input effect ───────────────────────────────────────────
+
+  describe('restoredState input', () => {
+    it('should call restoreState when restoredState input is set', () => {
+      const restoreSpy = spyOn(component, 'restoreState').and.callThrough();
+      fixture.componentRef.setInput('restoredState', { reportName: 'From Input', currentView: 'settings' as const });
+      fixture.detectChanges();
+      expect(restoreSpy).toHaveBeenCalledWith(jasmine.objectContaining({ reportName: 'From Input' }));
+    });
+
+    it('should not call restoreState when restoredState is null', () => {
+      const restoreSpy = spyOn(component, 'restoreState').and.callThrough();
+      fixture.componentRef.setInput('restoredState', null);
+      fixture.detectChanges();
+      expect(restoreSpy).not.toHaveBeenCalled();
+    });
+  });
 });
