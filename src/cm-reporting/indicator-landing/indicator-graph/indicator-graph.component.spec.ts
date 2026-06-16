@@ -204,7 +204,7 @@ describe('IndicatorGraphComponent', () => {
 
     component.onSelectAllChange(event);
 
-    expect(component.selectAllToggle.emit).toHaveBeenCalledWith({ checked: true, tab: 'GraphTab' });
+    expect(component.selectAllToggle.emit).toHaveBeenCalledWith({ checked: true, tab: 'GraphTab', enablefacility: true });
   });
 
   it('should emit selectAllToggle with checked false', () => {
@@ -213,7 +213,7 @@ describe('IndicatorGraphComponent', () => {
 
     component.onSelectAllChange(event);
 
-    expect(component.selectAllToggle.emit).toHaveBeenCalledWith({ checked: false, tab: 'GraphTab' });
+    expect(component.selectAllToggle.emit).toHaveBeenCalledWith({ checked: false, tab: 'GraphTab', enablefacility: true });
   });
 
   it('should emit selectAllToggle with false when event target is null', () => {
@@ -222,7 +222,7 @@ describe('IndicatorGraphComponent', () => {
 
     component.onSelectAllChange(event);
 
-    expect(component.selectAllToggle.emit).toHaveBeenCalledWith({ checked: false, tab: 'GraphTab' });
+    expect(component.selectAllToggle.emit).toHaveBeenCalledWith({ checked: false, tab: 'GraphTab', enablefacility: true });
   });
 
   /* -------------------------
@@ -307,20 +307,19 @@ describe('IndicatorGraphComponent', () => {
   /* -------------------------
      onIndicatorChange — empty OIDs
   ------------------------- */
-  it('should reset selectAll, emit false, and enable control when indicators are empty and disableAllFacilityCheck is false', () => {
+  it('should enable control and return early when indicators are empty and disableAllFacilityCheck is false', () => {
     spyOn(component.selectAllToggle, 'emit');
     component.disableAllFacilityCheck = false;
     const control = component.graphForm.get('selectAllFacilitiesCheckBox')!;
-    control.setValue(true);
+    control.disable();
 
     component.onIndicatorChange([]);
 
-    expect(control.value).toBeFalse();
     expect(control.enabled).toBeTrue();
-    expect(component.selectAllToggle.emit).toHaveBeenCalledWith({ checked: false, tab: 'GraphTab' });
+    expect(component.selectAllToggle.emit).not.toHaveBeenCalled();
   });
 
-  it('should emit false and clear selectAll when indicators are empty and disableAllFacilityCheck is true', () => {
+  it('should return early without emitting when indicators are empty and disableAllFacilityCheck is true', () => {
     spyOn(component.selectAllToggle, 'emit');
     component.disableAllFacilityCheck = true;
     const control = component.graphForm.get('selectAllFacilitiesCheckBox')!;
@@ -328,26 +327,25 @@ describe('IndicatorGraphComponent', () => {
 
     component.onIndicatorChange([]);
 
-    expect(component.selectAllToggle.emit).toHaveBeenCalledWith({ checked: false, tab: 'GraphTab' });
-    expect(control.value).toBeFalse();
+    expect(component.selectAllToggle.emit).not.toHaveBeenCalled();
+    expect(control.value).toBeTrue();
   });
 
   it('should filter out items with null SmarTrackRules or falsy OID and treat result as empty', () => {
     spyOn(component.selectAllToggle, 'emit');
     component.disableAllFacilityCheck = false;
     const control = component.graphForm.get('selectAllFacilitiesCheckBox')!;
-    control.setValue(true);
+    control.disable();
 
-    // null SmarTrackRules covers the ?. null branch; OID=0 covers the falsy OID branch
     component.onIndicatorChange([
       { SmarTrackRules: null },
       { SmarTrackRules: { OID: 0 } },
       { SmarTrackRules: undefined },
     ]);
 
-    // all filtered out → oids empty → early return with disableAllFacilityCheck=false
-    expect(control.value).toBeFalse();
-    expect(component.selectAllToggle.emit).toHaveBeenCalledWith({ checked: false, tab: 'GraphTab' });
+    // all filtered out → oids empty → early return with disableAllFacilityCheck=false → enable
+    expect(control.enabled).toBeTrue();
+    expect(component.selectAllToggle.emit).not.toHaveBeenCalled();
   });
 
   /* -------------------------
@@ -372,16 +370,17 @@ describe('IndicatorGraphComponent', () => {
       expect(component.selectAllToggle.emit).toHaveBeenCalledWith({ checked: true, tab: 'GraphTab' });
     });
 
-    it('should set selectAll false and emit false when not all EmpHealth and disableAllFacilityCheck is true', () => {
+    it('should not emit and not change control when not all EmpHealth and disableAllFacilityCheck is true', () => {
       indicatorSvc.getIndicatorIsEmpHealthWorkCompRule.and.returnValue(of(false));
       spyOn(component.selectAllToggle, 'emit');
       component.disableAllFacilityCheck = true;
       const control = component.graphForm.get('selectAllFacilitiesCheckBox')!;
+      control.setValue(false);
 
       component.onIndicatorChange(INDICATOR_WITH_OID);
 
       expect(control.value).toBeFalse();
-      expect(component.selectAllToggle.emit).toHaveBeenCalledWith({ checked: false, tab: 'GraphTab' });
+      expect(component.selectAllToggle.emit).not.toHaveBeenCalled();
     });
 
     it('should set selectAll true, emit true, and disable control when all EmpHealth and disableAllFacilityCheck is false', () => {

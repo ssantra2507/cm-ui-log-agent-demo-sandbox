@@ -2,10 +2,10 @@
   <!-- Main Content Area -->
   <div class="timeline-content-area">
     <div class="reports-container">
+      <!-- Navigation and View Mode Controls -->
+      @if (dataSource.length>0) {
       <!-- Timeline View Container -->
       <div class="timeline-view">
-        <!-- Navigation and View Mode Controls -->
-        @if (dataSource.length) {
         <div class="timeline-controls">
           <div class="left-controls">
             <sympl-secondary-button text="Today" size="sm" (click)="navigateToday()"></sympl-secondary-button>
@@ -144,16 +144,16 @@
             </div>
           </div>
         </div>
+
+        <!-- DevExtreme TreeList -->
+        @if (isGroupingLoading) {
+          <app-loader
+            [open]="isGroupingLoading"
+            title="Updating timeline"
+            subtitle="Please wait while grouping is applied."
+          ></app-loader>
         }
 
-        <!-- No Reports Empty State -->
-        @if (dataSource.length === 0) {
-          <div class="timeline-empty-state">
-            <sympl-icon name="si-calendar" size="lg"></sympl-icon>
-            <p>No scheduled reports for the selected range</p>
-          </div>
-        } @else {
-        <!-- DevExtreme TreeList -->
         <dx-tree-list
           [dataSource]="dataSource"
           [showBorders]="true"
@@ -164,14 +164,15 @@
           keyExpr="id"
           parentIdExpr="parentId"
           [autoExpandAll]="false"
+          [expandedRowKeys]="expandedRowKeys"
           [rootValue]="undefined"
           (onRowPrepared)="onRowPrepared($event)"
           (onCellPrepared)="onCellPrepared($event)"
           (onContentReady)="onContentReady($event)"
           (onCellClick)="onCellClick($event)"
           [height]="'100%'"
-          (onRowExpanded)="onRowExpanded()"
-          (onRowCollapsed)="onRowCollapsed()"
+          (onRowExpanded)="onRowExpanded($event)"
+          (onRowCollapsed)="onRowCollapsed($event)"
 
           width="100%"
           noDataText=""
@@ -269,8 +270,8 @@
             }
           </div>
         </dx-tree-list>
-        }
       </div>
+    }
     </div>
   </div>
 
