@@ -360,8 +360,6 @@ describe('ScheduleReportComponent', () => {
     });
   });
 
-  // ─── radio button DOM isolation (Bug: duplicate name/id across instances) ──
-
   describe('radio button isolation', () => {
     const getRadios = (f: ComponentFixture<ScheduleReportComponent>) =>
       f.debugElement.queryAll(By.css('input[type="radio"]')).map((de) => de.nativeElement as HTMLInputElement);
