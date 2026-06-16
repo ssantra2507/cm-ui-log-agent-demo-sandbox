@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { By } from '@angular/platform-browser';
 import { of, throwError } from 'rxjs';
 
 import { ScheduleReportComponent } from './schedule-report.component';
@@ -315,14 +316,8 @@ describe('ScheduleReportComponent', () => {
       expect(component.startTimeCtrl.value).toBe('10:30 AM');
     });
 
-    it('should restore dateSettings signal', () => {
+    it('should always default dateSettings to "keep" regardless of state', () => {
       component.restoreState({ dateSettings: 'auto' });
-      expect(component.dateSettings()).toBe('auto');
-    });
-
-    it('should default dateSettings to "keep" when not provided', () => {
-      component.dateSettings.set('auto');
-      component.restoreState({});
       expect(component.dateSettings()).toBe('keep');
     });
 
@@ -362,6 +357,80 @@ describe('ScheduleReportComponent', () => {
       component.reportNameCtrl.setValue('Existing');
       component.restoreState({ startDate: '01/2026' });
       expect(component.reportNameCtrl.value).toBe('Existing');
+    });
+  });
+
+  // ─── radio button DOM isolation (Bug: duplicate name/id across instances) ──
+
+  describe('radio button isolation', () => {
+    const getRadios = (f: ComponentFixture<ScheduleReportComponent>) =>
+      f.debugElement.queryAll(By.css('input[type="radio"]')).map((de) => de.nativeElement as HTMLInputElement);
+
+    const getLabels = (f: ComponentFixture<ScheduleReportComponent>) =>
+      f.debugElement.queryAll(By.css('label.radio-text')).map((de) => de.nativeElement as HTMLLabelElement);
+
+    it('should scope radio name to "dateSettings-graph" in graph mode', () => {
+      // default scheduleType is graph
+      fixture.detectChanges();
+      const radios = getRadios(fixture);
+      expect(radios.length).toBe(2);
+      radios.forEach((r) => expect(r.name).toBe('dateSettings-graph'));
+    });
+
+    it('should scope radio name to "dateSettings-profile" in profile mode', () => {
+      fixture.componentRef.setInput('scheduleType', 'profile');
+      fixture.detectChanges();
+      const radios = getRadios(fixture);
+      radios.forEach((r) => expect(r.name).toBe('dateSettings-profile'));
+    });
+
+    it('should scope radio ids to include scheduleType so graph and profile do not collide', () => {
+      fixture.detectChanges();
+      const radios = getRadios(fixture);
+      const ids = radios.map((r) => r.id);
+      expect(ids).toContain('keep-months-graph');
+      expect(ids).toContain('auto-update-graph');
+      expect(ids).not.toContain('keep-months-profile');
+      expect(ids).not.toContain('auto-update-profile');
+    });
+
+    it('should have label[for] matching scoped radio ids', () => {
+      fixture.detectChanges();
+      const labels = getLabels(fixture);
+      const fors = labels.map((l) => l.htmlFor);
+      expect(fors).toContain('keep-months-graph');
+      expect(fors).toContain('auto-update-graph');
+    });
+
+    it('should check the "keep" radio by default', () => {
+      fixture.detectChanges();
+      const radios = getRadios(fixture);
+      const keep = radios.find((r) => r.value === 'keep')!;
+      const auto = radios.find((r) => r.value === 'auto')!;
+      expect(keep.checked).toBeTrue();
+      expect(auto.checked).toBeFalse();
+    });
+
+    it('should check the "auto" radio after onDateSettingsChange("auto")', () => {
+      fixture.detectChanges();
+      component.onDateSettingsChange('auto');
+      fixture.detectChanges();
+      const radios = getRadios(fixture);
+      const keep = radios.find((r) => r.value === 'keep')!;
+      const auto = radios.find((r) => r.value === 'auto')!;
+      expect(auto.checked).toBeTrue();
+      expect(keep.checked).toBeFalse();
+    });
+
+    it('should restore "keep" as checked after resetState', () => {
+      fixture.detectChanges();
+      component.onDateSettingsChange('auto');
+      fixture.detectChanges();
+      component.resetState();
+      fixture.detectChanges();
+      const radios = getRadios(fixture);
+      const keep = radios.find((r) => r.value === 'keep')!;
+      expect(keep.checked).toBeTrue();
     });
   });
 
