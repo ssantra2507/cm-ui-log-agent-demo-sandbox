@@ -27,6 +27,7 @@ import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
+import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
 import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
 import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrackCompileGINDInput';
@@ -113,6 +114,7 @@ export class ScheduleReportComponent {
   public graphPayload = input<SmarTrackCompileGINDInput | null>(null);
   public profilePayload = input<SmarTrackCompileInput | null>(null);
   public reportDefinition = input<ReporTrackReport | null>(null);
+  public documentResponses = input<ReporTrackDocument[]>([]);
   public initialReportName = input<string>('');
   public reportType = input<string>('');
   public groupName = input<string>('');
@@ -178,7 +180,9 @@ export class ScheduleReportComponent {
     effect(() => {
       const state = this.restoredState();
       if (state) {
-        untracked(() => { this.restoreState(state); });
+        untracked(() => {
+          this.restoreState(state);
+        });
       }
     });
     effect(() => {
@@ -369,6 +373,7 @@ export class ScheduleReportComponent {
   }
 
   public onScheduleSettings(): void {
+    console.log(this.documentResponses());
     if (!this.isScheduleFormValid()) return;
     this.applyDateSettingsToParameters();
     this.currentView.set('settings');
@@ -392,6 +397,7 @@ export class ScheduleReportComponent {
   }
 
   public onCriteriaContinue(): void {
+    console.log(this.documentResponses());
     // Capture any date range the user entered in the criteria step (prompt-for-values),
     // so the date settings screen reflects it even though it isn't on the definition.
     this.captureEnteredDateRange();
@@ -404,8 +410,10 @@ export class ScheduleReportComponent {
     const param = this.reportDateParam();
     if (!param) return;
     const payload = this.selectionCriteriaRef()?.buildPayload();
-    const built = payload?.groupItems?.[0]?.parameters?.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName))
-      ?? payload?.parameters?.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName));
+    const built =
+      payload?.groupItems?.[0]?.parameters?.find(
+        (p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName)
+      ) ?? payload?.parameters?.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName));
     const start = built?.PredicateValues?.[0]?.Name ?? '';
     const end = built?.PredicateValues?.[1]?.Name ?? '';
     if (start || end) this.enteredDateRange.set({ start, end });
@@ -464,31 +472,27 @@ export class ScheduleReportComponent {
           // User-report is one-step only — criteria are applied at compile time.
           const graphPayload = this.graphPayload();
           if (this.scheduleType() === 'graph' && graphPayload) {
-            return (
-              this.scheduledReportService
-                .insertIndicatorGraphData(
-                  graphPayload,
-                  recurrenceOID,
-                  this.reportNameCtrl.value,
-                  'IndGraph',
-                  this.dateSettings() === 'auto'
-                )
-                .pipe(map(() => recurrenceOID)) as Observable<number>
-            );
+            return this.scheduledReportService
+              .insertIndicatorGraphData(
+                graphPayload,
+                recurrenceOID,
+                this.reportNameCtrl.value,
+                'IndGraph',
+                this.dateSettings() === 'auto'
+              )
+              .pipe(map(() => recurrenceOID)) as Observable<number>;
           }
           const profilePayload = this.profilePayload();
           if (this.scheduleType() === 'profile' && profilePayload) {
-            return (
-              this.scheduledReportService
-                .insertIndicatorProfileData(
-                  profilePayload,
-                  recurrenceOID,
-                  this.reportNameCtrl.value,
-                  'IndProfile',
-                  this.dateSettings() === 'auto'
-                )
-                .pipe(map(() => recurrenceOID)) as Observable<number>
-            );
+            return this.scheduledReportService
+              .insertIndicatorProfileData(
+                profilePayload,
+                recurrenceOID,
+                this.reportNameCtrl.value,
+                'IndProfile',
+                this.dateSettings() === 'auto'
+              )
+              .pipe(map(() => recurrenceOID)) as Observable<number>;
           }
           // User-report: no step 2, return OID directly
           return of(recurrenceOID);
