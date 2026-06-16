@@ -48,7 +48,6 @@ import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { GeneratedDocumentFile } from 'projects/cm-midas-api/model/generatedDocumentFile';
-import { SafePipe } from 'src/cm-core/pipes/safe.pipe';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { LoaderComponent } from '../spinner/loader.component';
 import { UserpromptsComponent } from '../../userprompts/userprompts.component';
@@ -58,7 +57,7 @@ import { UserpromptsComponent } from '../../userprompts/userprompts.component';
   templateUrl: './document-viewer.component.html',
   styleUrl: './document-viewer.component.scss',
   standalone: true,
-  imports: [CommonModule, NgxSpinnerModule, LoaderComponent, SafePipe],
+  imports: [CommonModule, NgxSpinnerModule, LoaderComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DocumentViewerComponent implements OnInit, OnDestroy {
