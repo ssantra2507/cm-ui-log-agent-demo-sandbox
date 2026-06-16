@@ -62,9 +62,8 @@ cm-scheduled-reports-sidebar {
   flex-direction: column;
     position: relative;
     background: var(--Background-light, #fff);
-    // border: 1px solid var(--alloy-alias-color-border-subtle);
     border-radius: 6px;
-    overflow: hidden;
+    overflow: visible;
     // Definite height (not max-height) so dx-tree-list [height]="100%" resolves and
     // DevExtreme's internal scroll container gets a bounded viewport for batch loading.
     height: calc(100vh - 320px);
@@ -130,7 +129,7 @@ cm-scheduled-reports-sidebar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.75rem 0.65rem;
+  padding: 0.75rem 0rem;
   background: var(--Background-light, #fff);
 
   .left-controls {
