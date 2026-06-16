@@ -641,6 +641,11 @@ export class UserReportProcessComponent
         this.cdRef.detectChanges();
       }, 0);
     }
+    if (this.functionCode === ('RSPRE' as MidasFunctions)) {
+      this.activeTab.set('Scheduled reports');
+    } else {
+      this.activeTab.set('User reports');
+    }
   }
 
   protected cleanUpForm(): void {
