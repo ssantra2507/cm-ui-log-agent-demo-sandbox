@@ -1,15 +1,6 @@
 @use 'src/cm-app/variables' as *;
 @use 'src/cm-app/commonmixins' as *;
 
-.form-background {
-  flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  min-height: auto;
-  max-height: 90%;
-  padding: 1.5rem 3.5rem 0;
-}
-
 .ind-scrollbar {
   overflow-y: auto;
   scrollbar-gutter: stable;
@@ -33,4 +24,13 @@
 
 .tabs-with-help {
   position: relative;
+}
+
+.lower-button-bar {
+  position: sticky;
+  bottom: 0;
+}
+
+.padding-fix {
+  padding-right: 1.3rem !important;
 }

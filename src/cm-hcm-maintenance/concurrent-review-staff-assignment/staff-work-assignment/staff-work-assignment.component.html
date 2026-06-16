@@ -1,0 +1,56 @@
+<div class="container-fluid py-3">
+  <sympl-card-header>Staff Work Assignment</sympl-card-header>
+  <p class="required pt-1 pb-3 asterisk-text"> Asterisks indicate required fields. </p>
+  <div class="row mb-3">
+    <div class="col-lg-2 col-md-12">
+      <label class="required">Staff Member</label>
+    </div>
+    <div class="col-lg-3 col-md-12 form-icon-wrapper">
+      <cm-dictionary
+        dictionary="Employees"
+        formControlName="StaffMember"
+        fieldLabelText="Staff Member"
+        container="body"
+        cmclass="form-icon-field"
+      ></cm-dictionary>
+    </div>
+    <div class="col-lg-2 col-md-12">
+      <label class="required">Assignment Type</label>
+    </div>
+    <div class="col-lg-3 col-md-12 form-icon-wrapper">
+      <cm-dictionary
+        dictionary="AssignmentTypes"
+        formControlName="AssignmentType"
+        fieldLabelText="Assignment Type"
+        container="body"
+        cmclass="form-icon-field"
+      ></cm-dictionary>
+    </div>
+  </div>
+  <div class="row mb-3">
+    <div class="col-lg-2 col-md-12">
+      <label class="required">Facility</label>
+    </div>
+    <div class="col-lg-3 col-md-12 form-icon-wrapper">
+      <cm-dictionary
+        dictionary="Facilities"
+        formControlName="Facility"
+        fieldLabelText="Facility"
+        container="body"
+        cmclass="form-icon-field"
+      ></cm-dictionary>
+    </div>
+    <div class="col-lg-2 col-md-12">
+      <label>Effective Date</label>
+    </div>
+    <div class="col-lg-2 col-md-12 form-icon-wrapper">
+      <cm-date formControlName="EffectiveDate" cmclass="form-icon-field"></cm-date>
+    </div>
+    <div class="col-lg-1 col-md-12">
+      <label>End Date</label>
+    </div>
+    <div class="col-lg-2 col-md-12 form-icon-wrapper">
+      <cm-date formControlName="EndDate" cmclass="form-icon-field"></cm-date>
+    </div>
+  </div>
+</div>

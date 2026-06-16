@@ -1,6 +1,7 @@
-<div class="position-relative">
-  <div class="container-fluid no-padding alloybody form-background ind-scrollbar">
-    <div class="d-flex flex-column pb-1">
+<div class="position-relative HCM-Maintenance ind-scrollbar">
+  <div class="container-fluid ind-scrollbar py-3 pb-1 pt-0">
+    <div class="container-fluid no-padding alloybody form-background pb-3">
+    <div class="d-flex flex-column pt-4 pb-1">
       <div class="d-flex justify-content-between align-items-center">
         <div class="form-header page-title">HCM Maintenance</div>
       </div>
@@ -11,14 +12,10 @@
         <div class="tabs-with-help">
           <sympl-tabs has-separator="false" has-extended-separator="false" class="hydrated">
             <sympl-tab name="Comments Template Definition" icon="si-file-text" [selected]="true">
-              <div class="container-fluid py-3">
-                <!-- Comments Template Definition content goes here -->
-              </div>
+              <cm-comments-template-definition></cm-comments-template-definition>
             </sympl-tab>
             <sympl-tab name="Concurrent Review Staff Assignment" icon="si-users">
-              <div class="container-fluid py-3">
-                <!-- Concurrent Review Staff Assignment content goes here -->
-              </div>
+              <cm-concurrent-review-staff-assignment></cm-concurrent-review-staff-assignment>
             </sympl-tab>
             <sympl-tab name="Critical Event Scan" icon="si-alert-triangle">
               <cm-critical-event-scan></cm-critical-event-scan>
@@ -32,6 +29,7 @@
         </div>
       </div>
     </div>
+  </div>
   </div>
   <!-- bottom bar -->
   <div class="container-fluid lower-button-bar bottom-buttons global-actions">
