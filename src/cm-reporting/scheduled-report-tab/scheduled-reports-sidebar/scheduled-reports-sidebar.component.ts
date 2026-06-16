@@ -136,10 +136,13 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   openReport(report: SidebarReportDetail): void {
     const reportName = report.userReportName || report.reportName || 'Report';
     const baseHref = window.location.href.split('#')[0];
-    const url = `${baseHref}#/pdf-viewer?schedOid=${encodeURIComponent(report.oid)}&name=${encodeURIComponent(
-      reportName
-    )}`;
-    window.open(url, '_blank');
+    if (report.reportStyle >= 2) {
+      const url = `${baseHref}#/document-viewer?schedOid=${encodeURIComponent(report.oid)}&name=${encodeURIComponent(reportName)}&type=scheduled`;
+      window.open(url, '_blank');
+    } else {
+      const url = `${baseHref}#/pdf-viewer?schedOid=${encodeURIComponent(report.oid)}&name=${encodeURIComponent(reportName)}`;
+      window.open(url, '_blank');
+    }
   }
 
   confirmDelete(report: SidebarReportDetail): void {

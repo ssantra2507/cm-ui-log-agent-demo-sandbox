@@ -26,6 +26,8 @@ import { ReporTrackReport } from '../model/reporTrackReport';
 import { ReportRecurrenceSet } from '../model/reportRecurrenceSet';
 import { ReportReturnValue } from '../model/reportReturnValue';
 import { SchedReportMaintRequest } from '../model/schedReportMaintRequest';
+import { SchedReportPreviewRequest } from '../model/schedReportPreviewRequest';
+import { SchedReportPreviewResponse } from '../model/schedReportPreviewResponse';
 import { SchedReportResults } from '../model/schedReportResults';
 import { SchedReports } from '../model/schedReports';
 import { SchedReportsRequest } from '../model/schedReportsRequest';
@@ -842,6 +844,60 @@ export class ScheduleReportingService {
         return this.httpClient.request<SchedReportResults>('get',`${this.basePath}/api/ScheduleReporting/SchedReportPreview`,
             {
                 params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public schedReportPreviewAsyncDocuments(body?: SchedReportPreviewRequest, observe?: 'body', reportProgress?: boolean): Observable<SchedReportPreviewResponse>;
+    public schedReportPreviewAsyncDocuments(body?: SchedReportPreviewRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SchedReportPreviewResponse>>;
+    public schedReportPreviewAsyncDocuments(body?: SchedReportPreviewRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SchedReportPreviewResponse>>;
+    public schedReportPreviewAsyncDocuments(body?: SchedReportPreviewRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<SchedReportPreviewResponse>('post',`${this.basePath}/api/ScheduleReporting/SchedReportPreviewAsyncDocuments`,
+            {
+                body: body,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
