@@ -1,5 +1,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, ViewChild, input, computed, signal, Output, EventEmitter, effect } from '@angular/core';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
+import { CommonModule } from '@angular/common';
+import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
 import {
   TimelineRow,
   ReportItem,
@@ -10,15 +12,15 @@ import {
   DateRange,
   TimelineStateSnapshot,
 } from 'src/cm-model/scheduled-reports';
-import { CommonModule } from '@angular/common';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { ClickOutsideDirective } from 'src/cm-core/directives/click-outside.directive';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 
+
 @Component({
   selector: 'cm-report-timeline',
   standalone: true,
-  imports: [DxTreeListModule, ScheduledReportsSidebarComponent, ClickOutsideDirective, CommonModule],
+  imports: [DxTreeListModule, ScheduledReportsSidebarComponent, ClickOutsideDirective, CommonModule,LoaderComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './report-timeline.component.html',
   styleUrl: './report-timeline.component.scss',
@@ -30,6 +32,7 @@ export class ReportTimelineComponent {
 
   dataSource: TimelineRow[] = [];
   columns: TimelineColumn[] = [];
+  expandedRowKeys: number[] = [];
 
   /** Incremental loading: build the full tree once, then reveal top-level groups in batches on scroll. */
   private readonly recipientBatchSize = 20;
@@ -38,6 +41,7 @@ export class ReportTimelineComponent {
   private topLevelStartIndexes: number[] = [];
   private isLoadingMore = false;
   private scrollListenerAttached = false;
+  isGroupingLoading = false;
   monthColumns: { month: string; columns: TimelineColumn[] }[] = [];
   readonly viewMode = signal<'week' | 'month' | 'quarter'>('month');
   readonly currentDate = signal<Date>(new Date());
@@ -139,9 +143,9 @@ get thenBy2Options(): ISymplDropdownOption[] {
     return `  ${rowData.reportName}`;
   };
 
-  onRowPrepared(e: RowPreparedEvent): void {
-    if (e.rowType === 'data' && e.data && e.data.isRecipient) {
-      e.rowElement.classList.add('recipient-row-highlight');
+  onRowPrepared(eachRow: RowPreparedEvent): void {
+    if (eachRow.rowType === 'data' && eachRow.data && eachRow.data.isRecipient) {
+      eachRow.rowElement.classList.add('recipient-row-highlight');
     }
   }
 
@@ -151,11 +155,13 @@ get thenBy2Options(): ISymplDropdownOption[] {
    *  - attach a one-time scroll listener for incremental batch loading
    *  - re-apply any pending expanded-row state (after rows are mounted)
    */
-  onContentReady(e: { element: HTMLElement }): void {
-    this.applyPendingExpandedRows();
+  onContentReady(domRef: { element: HTMLElement }): void {
+    if (this.expandedRowKeys.length === 0) {
+      this.expandDefaultRecipientRows();
+    }
 
     if (this.scrollListenerAttached) return;
-    const scrollContainer = e.element.querySelector('.dx-scrollable-container') as HTMLElement | null;
+    const scrollContainer = domRef.element.querySelector('.dx-scrollable-container') as HTMLElement | null;
     if (!scrollContainer) return;
 
     this.scrollListenerAttached = true;
@@ -194,24 +200,24 @@ get thenBy2Options(): ISymplDropdownOption[] {
     }, 100);
   }
 
-  onCellClick(e: { data?: TimelineRow; column?: { dataField?: string }; cellElement?: HTMLElement }): void {
-    if (!e.data || !e.column?.dataField) return;
-    const field = e.column.dataField;
+  onCellClick(eachCell: { data?: TimelineRow; column?: { dataField?: string }; cellElement?: HTMLElement }): void {
+    if (!eachCell.data || !eachCell.column?.dataField) return;
+    const field = eachCell.column.dataField;
     if (!field.startsWith('day_') && !field.startsWith('week_')) return;
 
-    const cellValue = e.data[field];
+    const cellValue = eachCell.data[field];
     if (!cellValue || (typeof cellValue === 'number' && cellValue <= 0)) return;
 
-    const cellKey = `${e.data.id}_${field}`;
+    const cellKey = `${eachCell.data.id}_${field}`;
     if (this.sidebar?.showSidebar && this.lastClickedCellKey === cellKey) {
       this.closeSidebar();
       return;
     }
 
     this.clearSelectedCell();
-    if (e.cellElement) {
-      e.cellElement.classList.add('selected-cell');
-      this.selectedCellElement = e.cellElement;
+    if (eachCell.cellElement) {
+      eachCell.cellElement.classList.add('selected-cell');
+      this.selectedCellElement = eachCell.cellElement;
     }
 
     const targetDate = this.getDateFromField(field);
@@ -220,11 +226,11 @@ get thenBy2Options(): ISymplDropdownOption[] {
     let recipientName: string | undefined;
     let reportName: string | undefined;
 
-    if (e.data.isRecipient) {
-      recipientName = e.data.recipientName;
+    if (eachCell.data.isRecipient) {
+      recipientName = eachCell.data.recipientName;
     } else {
-      reportName = e.data.reportName;
-      const parentRow = this.dataSource.find((r) => r.id === e.data?.parentId);
+      reportName = eachCell.data.reportName;
+      const parentRow = this.dataSource.find((r) => r.id === eachCell.data?.parentId);
       if (parentRow) {
         recipientName = parentRow.recipientName;
       }
@@ -246,11 +252,17 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.stateChanged.emit(this.getStateForStorage());
   }
 
-  onRowExpanded(): void {
+  onRowExpanded(eachRow): void {
+    if (eachRow?.data?.id !== undefined && !this.expandedRowKeys.includes(eachRow.data.id)) {
+      this.expandedRowKeys = [...this.expandedRowKeys, eachRow.data.id];
+    }
     this.emitStateChanged();
   }
 
-  onRowCollapsed(): void {
+  onRowCollapsed(eachRow): void {
+    if (eachRow?.data?.id !== undefined) {
+      this.expandedRowKeys = this.expandedRowKeys.filter(id => id !== eachRow.data.id);
+    }
     this.emitStateChanged();
   }
 
@@ -262,23 +274,16 @@ get thenBy2Options(): ISymplDropdownOption[] {
   }
 
   /** Re-apply the .selected-cell class on every render so the highlight survives expand/collapse and batch loading. */
-  onCellPrepared(e: { rowType?: string; data?: TimelineRow; column?: { dataField?: string }; cellElement?: HTMLElement }): void {
-    if (e.rowType !== 'data' || !e.data || !e.column?.dataField || !e.cellElement) return;
-    const cellKey = `${e.data.id}_${e.column.dataField}`;
+  onCellPrepared(eachRow: { rowType?: string; data?: TimelineRow; column?: { dataField?: string }; cellElement?: HTMLElement }): void {
+    if (eachRow.rowType !== 'data' || !eachRow.data || !eachRow.column?.dataField || !eachRow.cellElement) return;
+    const cellKey = `${eachRow.data.id}_${eachRow.column.dataField}`;
     if (this.lastClickedCellKey === cellKey) {
-      e.cellElement.classList.add('selected-cell');
-      this.selectedCellElement = e.cellElement;
+      eachRow.cellElement.classList.add('selected-cell');
+      this.selectedCellElement = eachRow.cellElement;
     }
   }
   getStateForStorage(): TimelineStateSnapshot {
-    const expandedRowIds: number[] = [];
-    if (this.treeList?.instance) {
-      this.dataSource.forEach((row) => {
-        if (row.isRecipient && this.treeList.instance.isRowExpanded(row.id)) {
-          expandedRowIds.push(row.id);
-        }
-      });
-    }
+    const expandedRowIds: number[] = [...this.expandedRowKeys];
     return {
       viewMode: this.viewMode(),
       currentDate: this.currentDate(),
@@ -315,49 +320,24 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.generateColumns();
     this.generateDataSource();
     this.lastClickedCellKey = state.lastClickedCellKey;
-    this.pendingExpandedRowIds = [...(state.expandedRowIds || [])];
+    this.expandedRowKeys = [...(state.expandedRowIds || [])];
 
     setTimeout(() => {
-      this.applyPendingExpandedRows();
       if (state.sidebar) {
         this.sidebar?.restoreState(state.sidebar, this.reportsList);
       }
     }, 0);
   }
 
-  private pendingExpandedRowIds: number[] = [];
-
   /**
-   * Re-applies expanded rows after DevExtreme renders the dataset. Only clears
-   * the pending list once we've confirmed each requested row actually exists
-   * in the current dataSource AND was expanded successfully — that way an
-   * early `onContentReady` (fired before the rows are mounted) won't drop
-   * the state.
+   * Expands all group rows (all hierarchy levels) by default on datasource generation.
    */
-  private applyPendingExpandedRows(): void {
-    if (!this.pendingExpandedRowIds.length || !this.treeList?.instance) return;
+  private expandDefaultRecipientRows(): void {
+    const groupRowIds = this.dataSource
+      .filter((row) => row.isRecipient) // All recipient rows are group rows
+      .map((row) => row.id);
 
-    const knownIds = new Set(this.dataSource.map((r) => r.id));
-    const stillPending: number[] = [];
-    let appliedAny = false;
-
-    for (const id of this.pendingExpandedRowIds) {
-      if (!knownIds.has(id)) {
-        stillPending.push(id);
-        continue;
-      }
-      try {
-        if (!this.treeList.instance.isRowExpanded(id)) {
-          this.treeList.instance.expandRow(id);
-        }
-        appliedAny = true;
-      } catch {
-        stillPending.push(id);
-      }
-    }
-
-    this.pendingExpandedRowIds = stillPending;
-    if (appliedAny) this.treeList.instance.repaint();
+    this.expandedRowKeys = groupRowIds;
   }
 
   onReportDeleted(report: SidebarReportDetail): void {
@@ -590,6 +570,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
     this.loadedRecipientCount = 0;
     this.dataSource = [];
+    this.expandedRowKeys = []; // Reset expanded keys on new grouping
     this.appendRecipientBatch();
   }
 
@@ -611,6 +592,15 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.loadedRecipientCount = end;
     // New array reference so DevExtreme/Angular detects the change.
     this.dataSource = [...this.dataSource, ...this.allRows.slice(sliceStart, sliceEnd)];
+    this.expandNewLoadedRecipientRows();
+  }
+
+  private expandNewLoadedRecipientRows(): void {
+    const newGroupRowIds = this.dataSource
+      .filter((row) => row.isRecipient && !this.expandedRowKeys.includes(row.id))
+      .map((row) => row.id);
+
+    this.expandedRowKeys = [...this.expandedRowKeys, ...newGroupRowIds];
   }
 
   private groupReportsByDimensions(reports: ReportItem[], dimensions: string[]): ReportItem[] | Record<string, unknown> {
@@ -906,8 +896,10 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
 applyGrouping() {
   this.showGroupDropdown = false;
-  this.applyGroupingLogic();
-  this.emitStateChanged();
+  this.executeGroupingWithLoader(() => {
+    this.applyGroupingLogic();
+    this.emitStateChanged();
+  });
 }
 
 clearGrouping() {
@@ -917,8 +909,10 @@ clearGrouping() {
   this.groupBySortAsc = true;
   this.thenBy1SortAsc = true;
   this.thenBy2SortAsc = true;
-  this.applyGroupingLogic();
-  this.emitStateChanged();
+  this.executeGroupingWithLoader(() => {
+    this.applyGroupingLogic();
+    this.emitStateChanged();
+  });
 }
 
 private applyGroupingLogic() {
@@ -929,22 +923,28 @@ private applyGroupingLogic() {
 
 toggleGroupBySort() {
   this.groupBySortAsc = !this.groupBySortAsc;
-  this.emitStateChanged();
-  this.applyGroupingLogic();
+  this.executeGroupingWithLoader(() => {
+    this.applyGroupingLogic();
+    this.emitStateChanged();
+  });
 }
 
 toggleThenBy1Sort() {
   if (!this.thenBy1) return;
   this.thenBy1SortAsc = !this.thenBy1SortAsc;
-  this.emitStateChanged();
-  this.applyGroupingLogic();
+  this.executeGroupingWithLoader(() => {
+    this.applyGroupingLogic();
+    this.emitStateChanged();
+  });
 }
 
 toggleThenBy2Sort() {
   if (!this.thenBy2) return;
   this.thenBy2SortAsc = !this.thenBy2SortAsc;
-  this.emitStateChanged();
-  this.applyGroupingLogic();
+  this.executeGroupingWithLoader(() => {
+    this.applyGroupingLogic();
+    this.emitStateChanged();
+  });
 }
 
 closeGroupDropdown() {
@@ -962,6 +962,14 @@ onGroupByChange(value: string) {
     this.thenBy2 = '';
   }
   this.emitStateChanged();
+}
+
+private executeGroupingWithLoader(action: () => void): void {
+  this.isGroupingLoading = true;
+  setTimeout(() => {
+    action();
+    this.isGroupingLoading = false;
+  }, 0);
 }
 
 onThenBy1Change(value: string) {

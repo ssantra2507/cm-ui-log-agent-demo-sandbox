@@ -1453,11 +1453,16 @@ describe('ReportTimelineComponent', () => {
         expect(component.showGroupDropdown).toBeFalse();
       });
 
-      it('should call applyGroupingLogic', () => {
+      it('should show loader while applying grouping', fakeAsync(() => {
         spyOn<any>(component, 'applyGroupingLogic');
+
         component.applyGrouping();
+        expect(component.isGroupingLoading).toBeTrue();
+
+        tick(0);
         expect(component['applyGroupingLogic']).toHaveBeenCalled();
-      });
+        expect(component.isGroupingLoading).toBeFalse();
+      }));
     });
 
     describe('closeGroupDropdown', () => {

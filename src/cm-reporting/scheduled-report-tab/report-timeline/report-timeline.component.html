@@ -146,6 +146,14 @@
         </div>
 
         <!-- DevExtreme TreeList -->
+        @if (isGroupingLoading) {
+          <app-loader
+            [open]="isGroupingLoading"
+            title="Updating timeline"
+            subtitle="Please wait while grouping is applied."
+          ></app-loader>
+        }
+
         <dx-tree-list
           [dataSource]="dataSource"
           [showBorders]="true"
@@ -156,14 +164,15 @@
           keyExpr="id"
           parentIdExpr="parentId"
           [autoExpandAll]="false"
+          [expandedRowKeys]="expandedRowKeys"
           [rootValue]="undefined"
           (onRowPrepared)="onRowPrepared($event)"
           (onCellPrepared)="onCellPrepared($event)"
           (onContentReady)="onContentReady($event)"
           (onCellClick)="onCellClick($event)"
           [height]="'100%'"
-          (onRowExpanded)="onRowExpanded()"
-          (onRowCollapsed)="onRowCollapsed()"
+          (onRowExpanded)="onRowExpanded($event)"
+          (onRowCollapsed)="onRowCollapsed($event)"
 
           width="100%"
           noDataText=""
