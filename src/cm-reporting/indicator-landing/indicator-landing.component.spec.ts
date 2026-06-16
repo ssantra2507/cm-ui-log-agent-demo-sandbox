@@ -33,6 +33,8 @@ import { NgxSpinnerService } from 'ngx-spinner';
 describe('IndicatorLandingComponent', () => {
   let component: IndicatorLandingComponent;
   let fixture: ComponentFixture<IndicatorLandingComponent>;
+  let graphSidebarSubject: BehaviorSubject<boolean>;
+  let profileSidebarSubject: BehaviorSubject<boolean>;
 
   const routerMock = {
     navigate: jasmine.createSpy('navigate'),
@@ -88,6 +90,8 @@ describe('IndicatorLandingComponent', () => {
   };
 
   beforeEach(() => {
+    graphSidebarSubject = new BehaviorSubject<boolean>(false);
+    profileSidebarSubject = new BehaviorSubject<boolean>(false);
     routerMock.navigate.calls.reset();
     spyOn(sessionStorage, 'getItem').and.callFake((key: string) => {
       if (key === 'MidasUser') return JSON.stringify({ SessionID: '123' });
@@ -223,6 +227,11 @@ describe('IndicatorLandingComponent', () => {
             crossTabCheckedCount: signal(0),
             showCrossTabSidebar: new BehaviorSubject(false),
             requestCloseCrossTabSidebar: jasmine.createSpy('requestCloseCrossTabSidebar'),
+            getGraphScheduleSidebarStatus: () => graphSidebarSubject.asObservable(),
+            getProfileScheduleSidebarStatus: () => profileSidebarSubject.asObservable(),
+            setGraphScheduleSidebarStatus: jasmine.createSpy('setGraphScheduleSidebarStatus').and.callFake((v: boolean) => graphSidebarSubject.next(v)),
+            setProfileScheduleSidebarStatus: jasmine.createSpy('setProfileScheduleSidebarStatus').and.callFake((v: boolean) => profileSidebarSubject.next(v)),
+            setScheduleSidebarStatus: jasmine.createSpy('setScheduleSidebarStatus'),
           },
         },
         { provide: BsModalService, useValue: {} },
@@ -384,8 +393,8 @@ describe('IndicatorLandingComponent', () => {
 
   it('should reset and close schedule sidebar when GraphTab mandatory field changes', fakeAsync(() => {
     // Arrange
-    component.scheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
-    component.showScheduleSidebar.set(true);
+    component.graphScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+    graphSidebarSubject.next(true);
 
     // Act: change a mandatory GraphTab field
     component.theForm.get('GraphTab.startMonth')?.setValue('01/2020');
@@ -393,22 +402,22 @@ describe('IndicatorLandingComponent', () => {
     tick(200);
 
     // Assert
-    expect(component.scheduleReportComponent.resetState).toHaveBeenCalled();
-    expect(component.showScheduleSidebar()).toBeFalse();
+    expect(component.graphScheduleReportComponent.resetState).toHaveBeenCalled();
+    expect(component.showGraphScheduleSidebar()).toBeFalse();
   }));
 
   it('should reset and close schedule sidebar when ProfileTab mandatory field changes', fakeAsync(() => {
     // Arrange
-    component.scheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
-    component.showScheduleSidebar.set(true);
+    component.profileScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+    profileSidebarSubject.next(true);
 
     // Act: change a mandatory ProfileTab field
     component.theForm.get('ProfileTab.profile')?.setValue({ OID: 123, Name: 'P' } as any);
     tick(200);
 
     // Assert
-    expect(component.scheduleReportComponent.resetState).toHaveBeenCalled();
-    expect(component.showScheduleSidebar()).toBeFalse();
+    expect(component.profileScheduleReportComponent.resetState).toHaveBeenCalled();
+    expect(component.showProfileScheduleSidebar()).toBeFalse();
   }));
 
   // ---------------------------
@@ -1416,9 +1425,9 @@ describe('IndicatorLandingComponent', () => {
   describe('schedule sidebar auto-close', () => {
     it('should close ProfileTab schedule sidebar when ProfileTab becomes invalid', () => {
       component.activeTab = 'ProfileTab';
-      component.showScheduleSidebar.set(true);
+      profileSidebarSubject.next(true);
       spyOn(component, 'isProfileFormValid').and.returnValue(false);
-      const closeSpy = spyOn(component, 'closeScheduleSidebar').and.callThrough();
+      const closeSpy = spyOn(component, 'closeProfileScheduleSidebar').and.callThrough();
 
       component.theForm.get('ProfileTab.startMonth')?.setValue('');
 
@@ -1427,20 +1436,20 @@ describe('IndicatorLandingComponent', () => {
 
     it('should close GraphTab schedule sidebar when GraphTab becomes invalid', () => {
       component.activeTab = 'GraphTab';
-      component.showScheduleSidebar.set(true);
+      graphSidebarSubject.next(true);
       spyOn(component, 'isGraphFormValid').and.returnValue(false);
-      const closeSpy = spyOn(component, 'closeScheduleSidebar').and.callThrough();
+      const closeSpy = spyOn(component, 'closeGraphScheduleSidebar').and.callThrough();
 
       component.theForm.get('GraphTab.startMonth')?.setValue('');
 
       expect(closeSpy).toHaveBeenCalled();
     });
 
-    it('should not close the sidebar when it is already closed', () => {
+    it('should not close the profile sidebar when it is already closed', () => {
       component.activeTab = 'ProfileTab';
-      component.showScheduleSidebar.set(false);
+      profileSidebarSubject.next(false);
       spyOn(component, 'isProfileFormValid').and.returnValue(false);
-      const closeSpy = spyOn(component, 'closeScheduleSidebar').and.callThrough();
+      const closeSpy = spyOn(component, 'closeProfileScheduleSidebar').and.callThrough();
 
       component.theForm.get('ProfileTab.startMonth')?.setValue('');
 
@@ -1449,24 +1458,345 @@ describe('IndicatorLandingComponent', () => {
 
     it('should not close the sidebar when active tab form is still valid', () => {
       component.activeTab = 'ProfileTab';
-      component.showScheduleSidebar.set(true);
+      profileSidebarSubject.next(true);
       spyOn(component, 'isProfileFormValid').and.returnValue(true);
-      const closeSpy = spyOn(component, 'closeScheduleSidebar').and.callThrough();
+      const closeSpy = spyOn(component, 'closeProfileScheduleSidebar').and.callThrough();
 
       component.theForm.get('ProfileTab.startMonth')?.setValue('01/2026');
 
       expect(closeSpy).not.toHaveBeenCalled();
     });
 
-    it('should not close the sidebar when active tab is ManualEntryTab', () => {
+    it('should not close profile sidebar when active tab is ManualEntry', () => {
       component.activeTab = 'ManualEntryTab';
-      component.showScheduleSidebar.set(true);
-      const closeSpy = spyOn(component, 'closeScheduleSidebar').and.callThrough();
+      profileSidebarSubject.next(false);
+      graphSidebarSubject.next(false);
+      const profileCloseSpy = spyOn(component, 'closeProfileScheduleSidebar').and.callThrough();
+      const graphCloseSpy = spyOn(component, 'closeGraphScheduleSidebar').and.callThrough();
 
-      // Force a valueChanges emission via either tab form
       component.theForm.get('GraphTab.startMonth')?.setValue('01/2026');
 
-      expect(closeSpy).not.toHaveBeenCalled();
+      expect(profileCloseSpy).not.toHaveBeenCalled();
+      expect(graphCloseSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── showWithSidebar ──────────────────────────────────────────────────────
+
+  describe('showWithSidebar', () => {
+    it('should return true when graph sidebar open and on GraphTab', () => {
+      component.activeTab = 'GraphTab';
+      graphSidebarSubject.next(true);
+      expect(component.showWithSidebar()).toBeTrue();
+    });
+
+    it('should return true when profile sidebar open and on ProfileTab', () => {
+      component.activeTab = 'ProfileTab';
+      profileSidebarSubject.next(true);
+      expect(component.showWithSidebar()).toBeTrue();
+    });
+
+    it('should return true when cross-tab sidebar open and on ProfileTab', () => {
+      component.activeTab = 'ProfileTab';
+      component.showCrossTabSidebar.set(true);
+      expect(component.showWithSidebar()).toBeTrue();
+    });
+
+    it('should return false when graph sidebar open but on ProfileTab', () => {
+      component.activeTab = 'ProfileTab';
+      graphSidebarSubject.next(true);
+      profileSidebarSubject.next(false);
+      component.showCrossTabSidebar.set(false);
+      expect(component.showWithSidebar()).toBeFalse();
+    });
+
+    it('should return false when profile sidebar open but on GraphTab', () => {
+      component.activeTab = 'GraphTab';
+      profileSidebarSubject.next(true);
+      graphSidebarSubject.next(false);
+      component.showCrossTabSidebar.set(false);
+      expect(component.showWithSidebar()).toBeFalse();
+    });
+
+    it('should return false when all sidebars closed', () => {
+      component.activeTab = 'GraphTab';
+      graphSidebarSubject.next(false);
+      profileSidebarSubject.next(false);
+      component.showCrossTabSidebar.set(false);
+      expect(component.showWithSidebar()).toBeFalse();
+    });
+  });
+
+  // ─── closeGraphScheduleSidebar ────────────────────────────────────────────
+
+  describe('closeGraphScheduleSidebar', () => {
+    let sidebarService: any;
+
+    beforeEach(() => {
+      sidebarService = TestBed.inject(SidebarCommentsService) as any;
+      (sidebarService.setGraphScheduleSidebarStatus as jasmine.Spy).calls.reset();
+      (sidebarService.setScheduleSidebarStatus as jasmine.Spy).calls.reset();
+    });
+
+    it('should call resetState on the graph schedule component', () => {
+      component.graphScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      component.closeGraphScheduleSidebar();
+      expect(component.graphScheduleReportComponent.resetState).toHaveBeenCalled();
+    });
+
+    it('should call setGraphScheduleSidebarStatus(false)', () => {
+      component.closeGraphScheduleSidebar();
+      expect(sidebarService.setGraphScheduleSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should set combined status to the current profile sidebar status', () => {
+      profileSidebarSubject.next(true);
+      component.closeGraphScheduleSidebar();
+      expect(sidebarService.setScheduleSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
+    it('should set combined status false when profile sidebar is also closed', () => {
+      profileSidebarSubject.next(false);
+      component.closeGraphScheduleSidebar();
+      expect(sidebarService.setScheduleSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should not throw when graphScheduleReportComponent is undefined', () => {
+      component.graphScheduleReportComponent = undefined as any;
+      expect(() => component.closeGraphScheduleSidebar()).not.toThrow();
+    });
+  });
+
+  // ─── closeProfileScheduleSidebar ──────────────────────────────────────────
+
+  describe('closeProfileScheduleSidebar', () => {
+    let sidebarService: any;
+
+    beforeEach(() => {
+      sidebarService = TestBed.inject(SidebarCommentsService) as any;
+      (sidebarService.setProfileScheduleSidebarStatus as jasmine.Spy).calls.reset();
+      (sidebarService.setScheduleSidebarStatus as jasmine.Spy).calls.reset();
+    });
+
+    it('should call resetState on the profile schedule component', () => {
+      component.profileScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      component.closeProfileScheduleSidebar();
+      expect(component.profileScheduleReportComponent.resetState).toHaveBeenCalled();
+    });
+
+    it('should call setProfileScheduleSidebarStatus(false)', () => {
+      component.closeProfileScheduleSidebar();
+      expect(sidebarService.setProfileScheduleSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should set combined status to the current graph sidebar status', () => {
+      graphSidebarSubject.next(true);
+      component.closeProfileScheduleSidebar();
+      expect(sidebarService.setScheduleSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
+    it('should set combined status false when graph sidebar is also closed', () => {
+      graphSidebarSubject.next(false);
+      component.closeProfileScheduleSidebar();
+      expect(sidebarService.setScheduleSidebarStatus).toHaveBeenCalledWith(false);
+    });
+  });
+
+  // ─── closeScheduleSidebar (combined) ─────────────────────────────────────
+
+  describe('closeScheduleSidebar', () => {
+    let sidebarService: any;
+
+    beforeEach(() => {
+      sidebarService = TestBed.inject(SidebarCommentsService) as any;
+      (sidebarService.setGraphScheduleSidebarStatus as jasmine.Spy).calls.reset();
+      (sidebarService.setProfileScheduleSidebarStatus as jasmine.Spy).calls.reset();
+      (sidebarService.setScheduleSidebarStatus as jasmine.Spy).calls.reset();
+    });
+
+    it('should reset both schedule components', () => {
+      component.graphScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      component.profileScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      component.closeScheduleSidebar();
+      expect(component.graphScheduleReportComponent.resetState).toHaveBeenCalled();
+      expect(component.profileScheduleReportComponent.resetState).toHaveBeenCalled();
+    });
+
+    it('should close both graph and profile sidebars', () => {
+      component.closeScheduleSidebar();
+      expect(sidebarService.setGraphScheduleSidebarStatus).toHaveBeenCalledWith(false);
+      expect(sidebarService.setProfileScheduleSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should set combined schedule status to false', () => {
+      component.closeScheduleSidebar();
+      expect(sidebarService.setScheduleSidebarStatus).toHaveBeenCalledWith(false);
+    });
+  });
+
+  // ─── openScheduleSidebar ─────────────────────────────────────────────────
+
+  describe('openScheduleSidebar', () => {
+    let sidebarService: any;
+
+    beforeEach(() => {
+      sidebarService = TestBed.inject(SidebarCommentsService) as any;
+      (sidebarService.setGraphScheduleSidebarStatus as jasmine.Spy).calls.reset();
+      (sidebarService.setProfileScheduleSidebarStatus as jasmine.Spy).calls.reset();
+      (sidebarService.setScheduleSidebarStatus as jasmine.Spy).calls.reset();
+    });
+
+    it('should open the graph sidebar when on GraphTab and it is currently closed', () => {
+      component.activeTab = 'GraphTab';
+      graphSidebarSubject.next(false);
+      component.graphScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+
+      component.openScheduleSidebar();
+
+      expect(sidebarService.setGraphScheduleSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
+    it('should close the graph sidebar when on GraphTab and it is currently open (toggle)', () => {
+      component.activeTab = 'GraphTab';
+      graphSidebarSubject.next(true);
+      component.graphScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+
+      component.openScheduleSidebar();
+
+      expect(sidebarService.setGraphScheduleSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should open the profile sidebar when on ProfileTab and it is currently closed', () => {
+      component.activeTab = 'ProfileTab';
+      profileSidebarSubject.next(false);
+      component.profileScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+
+      component.openScheduleSidebar();
+
+      expect(sidebarService.setProfileScheduleSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
+    it('should close the profile sidebar when on ProfileTab and it is currently open (toggle)', () => {
+      component.activeTab = 'ProfileTab';
+      profileSidebarSubject.next(true);
+      component.profileScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+
+      component.openScheduleSidebar();
+
+      expect(sidebarService.setProfileScheduleSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should reset graph component state when opening from closed state on GraphTab', () => {
+      component.activeTab = 'GraphTab';
+      graphSidebarSubject.next(false);
+      component.graphScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+
+      component.openScheduleSidebar();
+
+      expect(component.graphScheduleReportComponent.resetState).toHaveBeenCalled();
+    });
+
+    it('should close cross-tab sidebar before opening schedule sidebar', () => {
+      component.activeTab = 'GraphTab';
+      component.showCrossTabSidebar.set(true);
+      graphSidebarSubject.next(false);
+
+      component.openScheduleSidebar();
+
+      expect(sidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
+    });
+  });
+
+  // ─── getDataToStore – schedule fields ────────────────────────────────────
+
+  describe('getDataToStore – schedule sidebar state', () => {
+    it('should store graphScheduleSidebarOpen as false by default', () => {
+      const stored = component['getDataToStore']();
+      expect(stored.graphScheduleSidebarOpen).toBeFalse();
+    });
+
+    it('should store profileScheduleSidebarOpen as false by default', () => {
+      const stored = component['getDataToStore']();
+      expect(stored.profileScheduleSidebarOpen).toBeFalse();
+    });
+
+    it('should store graphScheduleSidebarOpen as true when intended open', () => {
+      component['graphScheduleIntendedOpen'].set(true);
+      const stored = component['getDataToStore']();
+      expect(stored.graphScheduleSidebarOpen).toBeTrue();
+    });
+
+    it('should store profileScheduleSidebarOpen as true when intended open', () => {
+      component['profileScheduleIntendedOpen'].set(true);
+      const stored = component['getDataToStore']();
+      expect(stored.profileScheduleSidebarOpen).toBeTrue();
+    });
+
+    it('should capture graphScheduleComponentState from schedule component when open', () => {
+      const fakeState = { reportName: 'My Graph Report', currentView: 'general' as const };
+      component.graphScheduleReportComponent = {
+        getStateForStorage: jasmine.createSpy('getStateForStorage').and.returnValue(fakeState),
+        reportNameCtrl: { value: 'My Graph Report' },
+      } as any;
+
+      const stored = component['getDataToStore']();
+
+      expect(stored.graphScheduleComponentState).toEqual(fakeState);
+    });
+  });
+
+  // ─── assignDataFromStorage – schedule restore ─────────────────────────────
+
+  describe('assignDataFromStorage – schedule sidebar restore', () => {
+    it('should set pendingGraphScheduleOpen when graphScheduleSidebarOpen is true', () => {
+      component['assignDataFromStorage']({
+        theData: {},
+        graphScheduleSidebarOpen: true,
+        graphSchedulePayload: null,
+        graphScheduleComponentState: null,
+      } as any);
+      expect(component['pendingGraphScheduleOpen']).toBeTrue();
+    });
+
+    it('should set pendingProfileScheduleOpen when profileScheduleSidebarOpen is true', () => {
+      component['assignDataFromStorage']({
+        theData: {},
+        profileScheduleSidebarOpen: true,
+        profileSchedulePayload: null,
+        profileScheduleComponentState: null,
+      } as any);
+      expect(component['pendingProfileScheduleOpen']).toBeTrue();
+    });
+
+    it('should not set pendingGraphScheduleOpen when graphScheduleSidebarOpen is false', () => {
+      component['pendingGraphScheduleOpen'] = false;
+      component['assignDataFromStorage']({
+        theData: {},
+        graphScheduleSidebarOpen: false,
+      } as any);
+      expect(component['pendingGraphScheduleOpen']).toBeFalse();
+    });
+
+    it('should restore graphScheduleRestoredState from stored component state', () => {
+      const fakeState = { reportName: 'Restored Report', currentView: 'general' as const };
+      component['assignDataFromStorage']({
+        theData: {},
+        graphScheduleSidebarOpen: true,
+        graphSchedulePayload: null,
+        graphScheduleComponentState: fakeState,
+      } as any);
+      expect(component.graphScheduleRestoredState).toEqual(fakeState);
+    });
+
+    it('should restore profileScheduleRestoredState from stored component state', () => {
+      const fakeState = { reportName: 'Profile Report', currentView: 'settings' as const };
+      component['assignDataFromStorage']({
+        theData: {},
+        profileScheduleSidebarOpen: true,
+        profileSchedulePayload: null,
+        profileScheduleComponentState: fakeState,
+      } as any);
+      expect(component.profileScheduleRestoredState).toEqual(fakeState);
     });
   });
 });

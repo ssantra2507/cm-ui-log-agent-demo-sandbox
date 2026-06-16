@@ -11,6 +11,7 @@ import {
   signal,
   ViewChild,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormArray,
@@ -67,7 +68,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
-import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
+import { ProfileViewContext, ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
 import { ScheduleReportComponent } from './schedule-report/schedule-report.component';
@@ -101,7 +102,8 @@ export class IndicatorLandingComponent
 {
   @ViewChild(CrosstabSidebarComponent) crosstabSidebarComponent: CrosstabSidebarComponent;
   @ViewChild(ProfileTabComponent) profileTabComponent: ProfileTabComponent;
-  @ViewChild(ScheduleReportComponent) scheduleReportComponent: ScheduleReportComponent;
+  @ViewChild('graphScheduleReport') graphScheduleReportComponent: ScheduleReportComponent;
+  @ViewChild('profileScheduleReport') profileScheduleReportComponent: ScheduleReportComponent;
 
   private indicatorService = inject(IndicatorProfileService);
   public isSmartMenuCountUpdated = false;
@@ -287,12 +289,29 @@ export class IndicatorLandingComponent
   };
 
   public showCrossTabSidebar = signal(false);
-  public showScheduleSidebar = signal(false);
+  public showGraphScheduleSidebar = toSignal(this.sidebarService.getGraphScheduleSidebarStatus(), {
+    initialValue: false,
+  });
+  public showProfileScheduleSidebar = toSignal(this.sidebarService.getProfileScheduleSidebarStatus(), {
+    initialValue: false,
+  });
+  // Tracks user intent — set only by explicit open/close, never by external close requests or form events
+  private graphScheduleIntendedOpen = signal(false);
+  private profileScheduleIntendedOpen = signal(false);
+
+  // Pending sidebar open flags: set during restore, applied in ngAfterViewInit after form settles
+  private pendingGraphScheduleOpen = false;
+  private pendingProfileScheduleOpen = false;
+
+  // Restored schedule-report state for sidebar child components
+  public graphScheduleRestoredState: ScheduleReportState | null = null;
+  public profileScheduleRestoredState: ScheduleReportState | null = null;
 
   public showWithSidebar(): boolean {
     return (
       (this.showCrossTabSidebar() && this.activeTab === 'ProfileTab') ||
-      (this.showScheduleSidebar() && (this.activeTab === 'ProfileTab' || this.activeTab === 'GraphTab'))
+      (this.showGraphScheduleSidebar() && this.activeTab === 'GraphTab') ||
+      (this.showProfileScheduleSidebar() && this.activeTab === 'ProfileTab')
     );
   }
 
@@ -381,19 +400,21 @@ export class IndicatorLandingComponent
     this.subSink.sink = this.sidebarService.getCrossTabSidebarStatus().subscribe((status) => {
       this.showCrossTabSidebar.set(status);
       if (status) {
-        this.showScheduleSidebar.set(false);
+        this.sidebarService.setProfileScheduleSidebarStatus(false);
+        this.sidebarService.setGraphScheduleSidebarStatus(false);
       }
     });
 
-    // Close schedule sidebar if active tab's form becomes invalid
+    // Close only the active tab's schedule sidebar if its form becomes invalid
     this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
-      if (!this.showScheduleSidebar()) return;
-      if (this.activeTab === 'ProfileTab' && !this.isProfileFormValid()) {
-        this.closeScheduleSidebar();
-      } else if (this.activeTab === 'GraphTab' && !this.isGraphFormValid()) {
-        this.closeScheduleSidebar();
+      if (this.activeTab === 'ProfileTab' && this.showProfileScheduleSidebar() && !this.isProfileFormValid()) {
+        this.closeProfileScheduleSidebar();
+      } else if (this.activeTab === 'GraphTab' && this.showGraphScheduleSidebar() && !this.isGraphFormValid()) {
+        this.closeGraphScheduleSidebar();
       }
     });
+    this.sidebarService.setGraphScheduleSidebarStatus(false);
+    this.sidebarService.setProfileScheduleSidebarStatus(false);
     this.restoreFromStorageIfExists();
     this.indicatorsMaintSingleFac();
     this.getSiteParameters();
@@ -433,16 +454,10 @@ export class IndicatorLandingComponent
 
     switch (name) {
       case 'graph':
-        if (this.activeTab !== 'GraphTab') {
-          this.closeScheduleSidebar();
-        }
         this.activeTab = 'GraphTab';
         this.updateMyFooter({ description: 'Graph' });
         break;
       case 'profile': {
-        if (this.activeTab !== 'ProfileTab') {
-          this.closeScheduleSidebar();
-        }
         this.activeTab = 'ProfileTab';
         this.updateMyFooter({ description: 'Profile' });
         if (!this.isSmartMenuCountUpdated) {
@@ -524,8 +539,6 @@ export class IndicatorLandingComponent
       this.sidebarService.setCrossTabDetails(null);
       this.sidebarService.crossTabCheckedCount.set(0);
       this.showCrossTabSidebar.set(false);
-      this.showScheduleSidebar.set(false);
-      this.sidebarService.setScheduleSidebarStatus(false);
     });
 
     // Close schedule sidebar when requested (e.g. from favourites toggle)
@@ -538,19 +551,27 @@ export class IndicatorLandingComponent
       const stored = this.getStoredData?.();
       const graphData = stored?.theData?.graphData;
 
-      if (!graphData) {
-        return;
+      if (graphData) {
+        // Validate option keys
+        const validKeys = new Set(this.trendOptions.map((o) => o.key));
+        const restoredTrend = validKeys.has(graphData.trend) ? graphData.trend : 'Monthly';
+
+        const trendCtrl = this.theForm.get('GraphTab.trend');
+        if (trendCtrl && trendCtrl.value !== restoredTrend) {
+          trendCtrl.setValue(restoredTrend, { emitEvent: true });
+          // Keep FY toggle consistent with the restored trend
+          this.applyFiscalYearRule(restoredTrend, 'GraphTab', false);
+        }
       }
 
-      // Validate  option keys
-      const validKeys = new Set(this.trendOptions.map((o) => o.key));
-      const restoredTrend = validKeys.has(graphData.trend) ? graphData.trend : 'Monthly';
-
-      const trendCtrl = this.theForm.get('GraphTab.trend');
-      if (trendCtrl && trendCtrl.value !== restoredTrend) {
-        trendCtrl.setValue(restoredTrend, { emitEvent: true });
-        // Keep FY toggle consistent with the restored trend
-        this.applyFiscalYearRule(restoredTrend, 'GraphTab', false);
+      // Open schedule sidebars after form has settled (any emitEvent:true calls above fire first)
+      if (this.pendingGraphScheduleOpen) {
+        this.pendingGraphScheduleOpen = false;
+        this.sidebarService.setGraphScheduleSidebarStatus(true);
+      }
+      if (this.pendingProfileScheduleOpen) {
+        this.pendingProfileScheduleOpen = false;
+        this.sidebarService.setProfileScheduleSidebarStatus(true);
       }
 
       // Ensure the UI paints the updated value
@@ -575,15 +596,20 @@ export class IndicatorLandingComponent
       this.theForm.get('ProfileTab.selectAllFacilitiesCheckBox')?.valueChanges,
     ].filter(Boolean) as Observable<unknown>[];
 
-    if (graphControls.length || profileControls.length) {
-      const changes$ = merge(...graphControls, ...profileControls).pipe(debounceTime(150));
-      this.subSink.sink = changes$.subscribe(() => {
-        // Only act when the schedule sidebar is currently open
-        if (!this.showScheduleSidebar()) return;
-
-        this.scheduleReportComponent?.resetState();
-        this.showScheduleSidebar.set(false);
-        this.sidebarService.setScheduleSidebarStatus(false);
+    if (graphControls.length) {
+      const graphChanges$ = merge(...graphControls).pipe(debounceTime(150));
+      this.subSink.sink = graphChanges$.subscribe(() => {
+        if (this.showGraphScheduleSidebar()) {
+          this.closeGraphScheduleSidebar();
+        }
+      });
+    }
+    if (profileControls.length) {
+      const profileChanges$ = merge(...profileControls).pipe(debounceTime(150));
+      this.subSink.sink = profileChanges$.subscribe(() => {
+        if (this.showProfileScheduleSidebar()) {
+          this.closeProfileScheduleSidebar();
+        }
       });
     }
   }
@@ -917,24 +943,49 @@ export class IndicatorLandingComponent
       this.sidebarService.setCrossTabSidebarStatus(false);
     }
 
-    // Build the payload for the current tab so the schedule sidebar can attach it in step 2
     if (this.activeTab === 'GraphTab') {
-      this.scheduleGraphPayload = this.buildGraphPayloadForSchedule();
+      const willOpen = !this.showGraphScheduleSidebar();
+      if (willOpen) {
+        this.scheduleGraphPayload = this.buildGraphPayloadForSchedule();
+        this.graphScheduleReportComponent?.resetState();
+      }
+      this.graphScheduleIntendedOpen.set(willOpen);
+      this.sidebarService.setGraphScheduleSidebarStatus(willOpen);
     } else if (this.activeTab === 'ProfileTab') {
-      this.theForm.get('ProfileTab')?.markAllAsTouched();
-      this.theForm.get('ProfileTab')?.markAsDirty();
-      // buildProfilePayloadForSchedule() now sets scheduleProfilePayload internally (async)
-      this.buildProfilePayloadForSchedule();
+      const willOpen = !this.showProfileScheduleSidebar();
+      if (willOpen) {
+        this.buildProfilePayloadForSchedule();
+        this.profileScheduleReportComponent?.resetState();
+      }
+      this.profileScheduleIntendedOpen.set(willOpen);
+      this.sidebarService.setProfileScheduleSidebarStatus(willOpen);
     }
 
-    this.showScheduleSidebar.set(!this.showScheduleSidebar());
-    this.sidebarService.setScheduleSidebarStatus(this.showScheduleSidebar());
+    this.sidebarService.setScheduleSidebarStatus(this.showGraphScheduleSidebar() || this.showProfileScheduleSidebar());
   }
 
   closeScheduleSidebar(): void {
-    this.scheduleReportComponent?.resetState();
-    this.showScheduleSidebar.set(false);
+    this.graphScheduleReportComponent?.resetState();
+    this.profileScheduleReportComponent?.resetState();
+    this.graphScheduleIntendedOpen.set(false);
+    this.profileScheduleIntendedOpen.set(false);
+    this.sidebarService.setGraphScheduleSidebarStatus(false);
+    this.sidebarService.setProfileScheduleSidebarStatus(false);
     this.sidebarService.setScheduleSidebarStatus(false);
+  }
+
+  closeGraphScheduleSidebar(): void {
+    this.graphScheduleReportComponent?.resetState();
+    this.graphScheduleIntendedOpen.set(false);
+    this.sidebarService.setGraphScheduleSidebarStatus(false);
+    this.sidebarService.setScheduleSidebarStatus(this.showProfileScheduleSidebar());
+  }
+
+  closeProfileScheduleSidebar(): void {
+    this.profileScheduleReportComponent?.resetState();
+    this.profileScheduleIntendedOpen.set(false);
+    this.sidebarService.setProfileScheduleSidebarStatus(false);
+    this.sidebarService.setScheduleSidebarStatus(this.showGraphScheduleSidebar());
   }
 
   isProfileFormValid(): boolean {
@@ -1923,6 +1974,12 @@ export class IndicatorLandingComponent
       facilityRestrictionsLoaded: this.facilityRestrictionsLoaded,
       disableLookupMap: this.disableLookupMap,
       facilityCheckStatus: this.saveSelectAllFacilityStatusToStore(),
+      graphScheduleSidebarOpen: this.graphScheduleIntendedOpen(),
+      profileScheduleSidebarOpen: this.profileScheduleIntendedOpen(),
+      graphSchedulePayload: this.scheduleGraphPayload,
+      profileSchedulePayload: this.scheduleProfilePayload,
+      graphScheduleComponentState: this.graphScheduleReportComponent?.getStateForStorage(),
+      profileScheduleComponentState: this.profileScheduleReportComponent?.getStateForStorage(),
     };
   }
   saveSelectAllFacilityStatusToStore() {
@@ -2078,7 +2135,7 @@ export class IndicatorLandingComponent
         const facilityControl = this.theForm.get('ProfileTab.selectAllFacilitiesCheckBox');
         if (facilityControl) {
           facilityControl.enable({ emitEvent: false });
-          facilityControl.setValue(facilityStatus.value);
+          facilityControl.setValue(facilityStatus.value, { emitEvent: false });
           setTimeout(() => {
             if (facilityStatus.disabled) {
               facilityControl.disable({ emitEvent: false });
@@ -2122,6 +2179,19 @@ export class IndicatorLandingComponent
       Object.keys(this.profileTypeStorage).forEach((key) => {
         this.profileTypeStorage[key] = { ...this.profileTypeStorage[key], ...this.theData.profileTypeStorage[key] };
       });
+    }
+
+    if (storedData.graphScheduleSidebarOpen) {
+      this.scheduleGraphPayload = storedData.graphSchedulePayload ?? null;
+      this.graphScheduleRestoredState = storedData.graphScheduleComponentState ?? null;
+      this.graphScheduleIntendedOpen.set(true);
+      this.pendingGraphScheduleOpen = true;
+    }
+    if (storedData.profileScheduleSidebarOpen) {
+      this.scheduleProfilePayload = storedData.profileSchedulePayload ?? null;
+      this.profileScheduleRestoredState = storedData.profileScheduleComponentState ?? null;
+      this.profileScheduleIntendedOpen.set(true);
+      this.pendingProfileScheduleOpen = true;
     }
 
     this.cd.detectChanges();

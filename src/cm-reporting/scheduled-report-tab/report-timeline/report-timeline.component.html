@@ -72,7 +72,7 @@
                         (symplvalue)="onGroupByChange($event.detail)"
                       >
                       </sympl-dropdown>
-                      <button class="sort-toggle-btn" (click)="toggleGroupBySort()" [attr.aria-label]="groupBySortAsc ? 'Ascending' : 'Descending'" [disabled]="!groupBy">
+                      <button class="sort-toggle-btn" (click)="toggleGroupBySort()" [attr.aria-label]="groupBySortAsc ? 'Ascending' : 'Descending'" [disabled]="!groupBy || groupBy === 'none'">
                         @if (groupBySortAsc) {
                           <span class="sort-text">A</span>
                           <sympl-icon name="si-arrow-up" size="sm"></sympl-icon>
@@ -92,11 +92,11 @@
                         lang="en"
                         [value]="thenBy1"
                         [options]="thenBy1Options"
-                        [disabled]="!groupBy"
+                        [disabled]="!groupBy || groupBy === 'none'"
                         (symplvalue)="onThenBy1Change($event.detail)"
                       >
                       </sympl-dropdown>
-                      <button class="sort-toggle-btn" (click)="toggleThenBy1Sort()" [attr.aria-label]="thenBy1SortAsc ? 'Ascending' : 'Descending'" [disabled]="!groupBy || !thenBy1">
+                      <button class="sort-toggle-btn" (click)="toggleThenBy1Sort()" [attr.aria-label]="thenBy1SortAsc ? 'Ascending' : 'Descending'" [disabled]="!groupBy || groupBy === 'none' || !thenBy1 || thenBy1 === 'none'">
                         @if (thenBy1SortAsc) {
                           <span class="sort-text">A</span>
                           <sympl-icon name="si-arrow-up" size="sm"></sympl-icon>
@@ -116,11 +116,11 @@
                         lang="en"
                         [value]="thenBy2"
                         [options]="thenBy2Options"
-                        [disabled]="!thenBy1"
+                        [disabled]="!thenBy1 || thenBy1 === 'none'"
                         (symplvalue)="onThenBy2Change($event.detail)"
                       >
                       </sympl-dropdown>
-                      <button class="sort-toggle-btn" (click)="toggleThenBy2Sort()" [attr.aria-label]="thenBy2SortAsc ? 'Ascending' : 'Descending'" [disabled]="!thenBy1 || !thenBy2">
+                      <button class="sort-toggle-btn" (click)="toggleThenBy2Sort()" [attr.aria-label]="thenBy2SortAsc ? 'Ascending' : 'Descending'" [disabled]="!thenBy1 || thenBy1 === 'none' || !thenBy2 || thenBy2 === 'none'">
                         @if (thenBy2SortAsc) {
                           <span class="sort-text">A</span>
                           <sympl-icon name="si-arrow-up" size="sm"></sympl-icon>
@@ -146,6 +146,14 @@
         </div>
 
         <!-- DevExtreme TreeList -->
+        @if (isGroupingLoading) {
+          <app-loader
+            [open]="isGroupingLoading"
+            title="Updating timeline"
+            subtitle="Please wait while grouping is applied."
+          ></app-loader>
+        }
+
         <dx-tree-list
           [dataSource]="dataSource"
           [showBorders]="true"
@@ -156,14 +164,15 @@
           keyExpr="id"
           parentIdExpr="parentId"
           [autoExpandAll]="false"
+          [expandedRowKeys]="expandedRowKeys"
           [rootValue]="undefined"
           (onRowPrepared)="onRowPrepared($event)"
           (onCellPrepared)="onCellPrepared($event)"
           (onContentReady)="onContentReady($event)"
           (onCellClick)="onCellClick($event)"
           [height]="'100%'"
-          (onRowExpanded)="onRowExpanded()"
-          (onRowCollapsed)="onRowCollapsed()"
+          (onRowExpanded)="onRowExpanded($event)"
+          (onRowCollapsed)="onRowCollapsed($event)"
 
           width="100%"
           noDataText=""
