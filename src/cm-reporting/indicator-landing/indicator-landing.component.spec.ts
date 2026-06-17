@@ -40,12 +40,15 @@ describe('IndicatorLandingComponent', () => {
     events: of({}),
   };
 
+  const paramMapSubject = new Subject<any>();
+
   const activatedRouteMock = {
     snapshot: {
       paramMap: {
         get: () => 'TEST',
       },
     },
+    paramMap: paramMapSubject.asObservable(),
   };
 
   const openItemsServiceMock = {
@@ -408,6 +411,44 @@ describe('IndicatorLandingComponent', () => {
     component['functionCode'] = 'RIND' as any;
     component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false };
     component.setActiveTab();
+    expect(component.activeTab).toBe('ProfileTab');
+  });
+
+  it('should fall through to GraphTab when functionCode is RIND but profiles access is denied', () => {
+    component['functionCode'] = 'RIND' as any;
+    component['tabAccess'] = { graphs: true, profiles: false, manualEntry: false };
+    component.setActiveTab();
+    expect(component.activeTab).toBe('GraphTab');
+  });
+
+  it('should switch to GraphTab when paramMap emits GIND while on ProfileTab', () => {
+    component.activeTab = 'ProfileTab';
+    component['functionCode'] = 'RIND' as any;
+    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false };
+
+    paramMapSubject.next({ get: () => 'GIND' });
+
+    expect(component['functionCode']).toBe('GIND' as any);
+    expect(component.activeTab).toBe('GraphTab');
+  });
+
+  it('should switch to ProfileTab when paramMap emits RIND while on GraphTab', () => {
+    component.activeTab = 'GraphTab';
+    component['functionCode'] = 'GIND' as any;
+    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false };
+
+    paramMapSubject.next({ get: () => 'RIND' });
+
+    expect(component['functionCode']).toBe('RIND' as any);
+    expect(component.activeTab).toBe('ProfileTab');
+  });
+
+  it('should not change activeTab when paramMap emits the same functionCode', () => {
+    component.activeTab = 'ProfileTab';
+    component['functionCode'] = 'RIND' as any;
+
+    paramMapSubject.next({ get: () => 'RIND' });
+
     expect(component.activeTab).toBe('ProfileTab');
   });
 
