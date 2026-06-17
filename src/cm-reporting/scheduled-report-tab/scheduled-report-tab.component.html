@@ -130,7 +130,7 @@
     (reportDeleted)="onReportDeleted($event)"
     (stateChanged)="onCalendarStateChanged($event)"
   ></app-report-calendar>
-} @if (viewMode === 'timeline') {
+} @if (viewMode === 'timeline'&& reportCount() > 0 ) {
 <cm-report-timeline
   #reportTimeline
   [reportsData]="reports()"

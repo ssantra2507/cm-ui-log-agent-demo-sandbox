@@ -727,6 +727,7 @@ describe('ScheduledReportTabComponent', () => {
     it('should show report-timeline when viewMode is timeline', () => {
       const freshFixture = TestBed.createComponent(ScheduledReportTabComponent);
       freshFixture.componentInstance.viewMode = 'timeline';
+      freshFixture.componentInstance.reportCount.set(1); // Set reportCount > 0 so timeline renders
       freshFixture.detectChanges();
       const el: HTMLElement = freshFixture.nativeElement;
       expect(el.querySelector('cm-report-timeline')).not.toBeNull();
