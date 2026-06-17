@@ -452,6 +452,14 @@ describe('IndicatorLandingComponent', () => {
     expect(component.activeTab).toBe('ProfileTab');
   });
 
+  it('should update addlParams.FunctionCode when paramMap emits a new FunctionCode', () => {
+    component['functionCode'] = 'RIND' as any;
+
+    paramMapSubject.next({ get: () => 'GIND' });
+
+    expect(component.addlParams.FunctionCode).toBe('GIND' as any);
+  });
+
   // ---------------------------
   // TREND CHANGE
   // ---------------------------

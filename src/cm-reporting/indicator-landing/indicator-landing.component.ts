@@ -389,6 +389,7 @@ export class IndicatorLandingComponent
       const newCode = params.get('FunctionCode') as MidasFunctions;
       if (newCode && newCode !== this.functionCode) {
         this.functionCode = newCode;
+        this.addlParams = { ...this.addlParams, FunctionCode: newCode };
         this.setActiveTab();
       }
     });
