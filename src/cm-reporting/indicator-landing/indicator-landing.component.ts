@@ -388,7 +388,10 @@ export class IndicatorLandingComponent
   }
 
   setActiveTab() {
-    if (this.tabAccess.graphs) {
+    if (this.functionCode === MidasFunctions.RIND && this.tabAccess.profiles) {
+      this.activeTab = 'ProfileTab';
+      this.updateMyFooter({ description: 'Profile' });
+    } else if (this.tabAccess.graphs) {
       this.activeTab = 'GraphTab';
       this.updateMyFooter({ description: 'Graph' });
     } else if (this.tabAccess.manualEntry) {
