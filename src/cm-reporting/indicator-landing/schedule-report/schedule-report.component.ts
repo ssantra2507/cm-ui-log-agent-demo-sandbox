@@ -21,7 +21,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { catchError, map, Observable, of, switchMap, timer } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, switchMap, timer } from 'rxjs';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -469,7 +469,6 @@ export class ScheduleReportComponent {
       .pipe(
         switchMap((recurrenceOID) => {
           // Step 1 complete (recurrence saved). For graph/profile, chain step 2 (insert indicator data).
-          // User-report is one-step only — criteria are applied at compile time.
           const graphPayload = this.graphPayload();
           if (this.scheduleType() === 'graph' && graphPayload) {
             return this.scheduledReportService
@@ -494,7 +493,17 @@ export class ScheduleReportComponent {
               )
               .pipe(map(() => recurrenceOID)) as Observable<number>;
           }
-          // User-report: no step 2, return OID directly
+          // User-report: return OID directly, will chain reporTrackReportStart next
+          return of(recurrenceOID);
+        }),
+        switchMap((recurrenceOID) => {
+          // Step 2 for user-reports: Call reporTrackReportStart and WAIT for completion
+          // before closing sidebar. This prevents cancellation due to component destruction.
+          if (this.isUserReport()) {
+            return this.reporTrackReportStartAndWait(recurrenceOID).pipe(
+              map(() => recurrenceOID) // Return recurrenceOID after completion
+            );
+          }
           return of(recurrenceOID);
         }),
         takeUntilDestroyed(this.destroyRef)
@@ -562,6 +571,435 @@ export class ScheduleReportComponent {
       PatientOID: 0,
     };
     base.params = [params];
+    return base;
+  }
+
+  /** Initiates report execution on the server and WAITS for all API calls to complete.
+   * Returns an Observable that completes when all reporTrackReportStart calls finish.
+   * This prevents cancellation when the sidebar closes.
+   *
+   * REQUIREMENT: Call reporTrackReportStart after reportRecurrenceSet for:
+   * 1. Standard ReporTrack → 1 API call with full report definition
+   * 2. ReporTrack Document (N documents) → N API calls (one per document with its data)
+   * 3. ReporTrack Group (N members) → N API calls (one per member with its data)
+   *
+   * Uses forkJoin to wait for all parallel API calls to complete before continuing.
+   */
+  private reporTrackReportStartAndWait(recurrenceOID: number): Observable<void> {
+    const type = this.reportType();
+    const documents = this.documentResponses();
+    const groupItems = this.groupItemDefinitions();
+
+    // DOCUMENT REPORTS: Call API for each document
+    if (type === 'ReporTrack Document' && documents && documents.length > 0) {
+      const calls = documents
+        .map((doc, index) => {
+          const docPayload = this.buildReporTrackPayloadForDocument(doc);
+          if (!docPayload) return null;
+          return this.scheduleReportingService.reporTrackReportStart(docPayload, recurrenceOID).pipe(
+            catchError((err: unknown) => {
+              console.error(`[Document ${index + 1}/${documents.length}] ReporTrackReportStart failed:`, err);
+              return of(null); // Continue even if one fails
+            })
+          );
+        })
+        .filter((obs): obs is Observable<unknown> => obs !== null);
+
+      if (calls.length === 0) return of(void 0);
+      return forkJoin(calls).pipe(map(() => void 0)) as Observable<void>;
+    }
+
+    // GROUP REPORTS: Call API for each group member
+    if (type === 'ReporTrack Group' && groupItems && groupItems.length > 0) {
+      const calls = groupItems
+        .map((item, index) => {
+          const memberPayload = this.buildReporTrackPayloadForGroupMember(item, index);
+          if (!memberPayload) return null;
+          return this.scheduleReportingService.reporTrackReportStart(memberPayload, recurrenceOID).pipe(
+            catchError((err: unknown) => {
+              console.error(`[Group Member ${index + 1}/${groupItems.length}] ReporTrackReportStart failed:`, err);
+              return of(null); // Continue even if one fails
+            })
+          );
+        })
+        .filter((obs): obs is Observable<unknown> => obs !== null);
+
+      if (calls.length === 0) return of(void 0);
+      return forkJoin(calls).pipe(map(() => void 0)) as Observable<void>;
+    }
+
+    // STANDARD REPORTRACK: Single API call
+    const reportPayload = this.buildReporTrackPayload();
+    if (!reportPayload) return of(void 0);
+
+    return this.scheduleReportingService.reporTrackReportStart(reportPayload, recurrenceOID).pipe(
+      map(() => void 0),
+      catchError((err: unknown) => {
+        console.error('[Standard Report] ReporTrackReportStart failed:', err);
+        return of(void 0); // Continue even if fails
+      })
+    ) as Observable<void>;
+  }
+
+  /** Makes the actual API call to reporTrackReportStart with error handling. */
+  private callReporTrackReportStart(
+    payload: ReporTrackReport,
+    recurrenceOID: number,
+    documentIndex: number,
+    totalDocuments: number
+  ): void {
+    this.scheduleReportingService
+      .reporTrackReportStart(payload, recurrenceOID)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          if (result.MessageError) {
+            const docPrefix = totalDocuments > 1 ? `Document ${documentIndex + 1}/${totalDocuments}: ` : '';
+            console.error(`${docPrefix}ReporTrackReportStart error:`, result.MessageError);
+          }
+        },
+        error: (err) => {
+          const docPrefix = totalDocuments > 1 ? `Document ${documentIndex + 1}/${totalDocuments}: ` : '';
+          console.error(`${docPrefix}ReporTrackReportStart failed:`, err);
+          // Non-blocking error - recurrence already saved
+        },
+      });
+  }
+
+  /** Constructs ReporTrackReport payload for a specific document in multi-document reports.
+   *
+   * LEGACY BEHAVIOR (Report_UserDocGroup.vb):
+   * - Line 2341: mReporTrackReport = mReports(i)
+   *   mReports[] contains FULL ReporTrackReport objects (already processed)
+   * - Line 2342: mDocument = mDocuments(i)
+   *   mDocuments[] contains ReporTrack_Document wrappers
+   * - Line 2346: StartTransferOnServer() sends mReporTrackReport to API
+   *
+   * KEY INSIGHT: mReports[i] is the COMPLETE report definition with all properties.
+   * The document wrapper (mDocuments[i]) provides additional metadata (functions, envelope settings)
+   * but the core report structure comes from mReports[i].
+   *
+   * In Angular: documentResponses[] = [{Report: ReporTrackReport, Functions: [], ...}]
+   * So doc.Report IS the equivalent of mReports[i] - it's already the full report object!
+   */
+  private buildReporTrackPayloadForDocument(doc: ReporTrackDocument): ReporTrackReport | null {
+    if (!doc?.Report) return null;
+
+    // Legacy: mReporTrackReport = mReports(i)
+    // Angular: doc.Report already IS the complete ReporTrackReport object
+    // We don't need to rebuild it - just clone and enhance it
+    const reportDef = doc.Report;
+
+    // Create payload as a COPY of the report definition (don't mutate input)
+    const payload: ReporTrackReport = {
+      // Core properties - use existing values from reportDef
+      Name: reportDef.Name,
+      OID: reportDef.OID,
+      FriendlyName: reportDef.FriendlyName,
+      Tracer: reportDef.Tracer,
+      Comments: reportDef.Comments,
+      ReportStyle: reportDef.ReportStyle,
+      AssociatedViewName: reportDef.AssociatedViewName,
+
+      // Styling - preserve exact values from definition
+      DataFont: reportDef.DataFont,
+      DataFontSize: reportDef.DataFontSize,
+      DataFontStyle: reportDef.DataFontStyle,
+      DataFontColor: reportDef.DataFontColor,
+      LabelFont: reportDef.LabelFont,
+      LabelFontSize: reportDef.LabelFontSize,
+      LabelFontStyle: reportDef.LabelFontStyle,
+      LabelFontColor: reportDef.LabelFontColor,
+      HorizontalFieldPadding: reportDef.HorizontalFieldPadding,
+
+      // Layout - preserve exact values
+      MarginTop: reportDef.MarginTop,
+      MarginBottom: reportDef.MarginBottom,
+      MarginLeft: reportDef.MarginLeft,
+      MarginRight: reportDef.MarginRight,
+      LineSpacing: reportDef.LineSpacing,
+      PageWidth: reportDef.PageWidth,
+      PageLength: reportDef.PageLength,
+      Landscape: reportDef.Landscape,
+
+      // HTML/Excel settings
+      HTMLTabularCellBorders: reportDef.HTMLTabularCellBorders,
+      HTMLTabularHeaderColor: reportDef.HTMLTabularHeaderColor,
+      HTMLTabularFooterColor: reportDef.HTMLTabularFooterColor,
+      HTMLWSRecordDivider: reportDef.HTMLWSRecordDivider,
+
+      // Data configuration - preserve complete structures
+      DataSources: reportDef.DataSources,
+      LinkInfo: reportDef.LinkInfo,
+      ReportItems: reportDef.ReportItems,
+      PreserveManualLinking: reportDef.PreserveManualLinking,
+      PreviewSampleSize: reportDef.PreviewSampleSize,
+      SuppressDetails: reportDef.SuppressDetails,
+
+      // Metadata
+      CreatedBy: reportDef.CreatedBy,
+      DateCreated: reportDef.DateCreated,
+      UpdateBy: reportDef.UpdateBy,
+      LastUpdate: reportDef.LastUpdate,
+      IsProtected: reportDef.IsProtected,
+      ProtectPassword: reportDef.ProtectPassword,
+      SeekerSaveDocWithChecklist: reportDef.SeekerSaveDocWithChecklist,
+      LockID: reportDef.LockID,
+      LockMessage: reportDef.LockMessage,
+      Message: reportDef.Message,
+
+      // Parameters - will be replaced with selection criteria below
+      Parameters: reportDef.Parameters,
+    };
+
+    // Apply user-entered selection criteria (this is where prompt-for-values get filled in)
+    payload.Parameters = this.buildParametersForDocument(doc);
+
+    // Add document-specific metadata to Comments field for tracking
+    const comments: string[] = [payload.Comments || ''];
+
+    // Document function metadata
+    const criteriaRef = this.selectionCriteriaRef();
+    const selectedFunctionCode = criteriaRef?.documentFunction() || '';
+    if (selectedFunctionCode && doc.Functions) {
+      const selectedFunction = doc.Functions.find((f) => f.FunctionCode === selectedFunctionCode);
+      if (selectedFunction) {
+        comments.push(`Function: ${selectedFunction.FunctionName || selectedFunctionCode}`);
+      }
+    }
+
+    // Envelope/label settings
+    if (doc.EnvelopeSize) {
+      comments.push(`Envelope: ${doc.EnvelopeSize}`);
+      if (doc.EnvelopeHeight && doc.EnvelopeWidth) {
+        comments.push(`Dimensions: ${doc.EnvelopeWidth}" x ${doc.EnvelopeHeight}"`);
+      }
+    }
+
+    // Update comments with document metadata
+    payload.Comments = comments.filter((c) => c).join('\n');
+
+    return payload;
+  }
+
+  /** Builds parameters with selection criteria for a specific document. */
+  private buildParametersForDocument(doc: ReporTrackDocument): ReporTrackReportParameter[] {
+    const criteriaRef = this.selectionCriteriaRef();
+    if (!criteriaRef) {
+      return doc.Report?.Parameters || [];
+    }
+
+    const builtPayload = criteriaRef.buildPayload();
+    if (!builtPayload) {
+      return doc.Report?.Parameters || [];
+    }
+
+    // Merge document's parameters with user-entered criteria
+    return [...(builtPayload.parameters || []), ...(builtPayload.predefined || [])];
+  }
+
+  /** Constructs ReporTrackReport payload for a specific group member.
+   *
+   * GROUP MEMBER DATA LIMITATION:
+   * GroupItemDefinition only contains: {reportOID, reportName, parameters, functionCode}
+   * It does NOT contain the full report structure (DataSources, LinkInfo, ReportItems, etc.)
+   *
+   * SOLUTION:
+   * Send minimal payload with OID and parameters. The server will:
+   * 1. Load the full report definition using reportOID
+   * 2. Apply the provided parameters (selection criteria)
+   * 3. Execute the report compilation
+   *
+   * This matches how the legacy system handles group reports - the server has access
+   * to the full report definitions in the database.
+   */
+  private buildReporTrackPayloadForGroupMember(item: GroupItemDefinition, index: number): ReporTrackReport | null {
+    if (!item) return null;
+
+    // Build selection criteria parameters for this group member
+    const criteriaRef = this.selectionCriteriaRef();
+    let parameters: ReporTrackReportParameter[] = item.parameters || [];
+
+    if (criteriaRef) {
+      const builtPayload = criteriaRef.buildPayload();
+      if (builtPayload && builtPayload.groupItems && builtPayload.groupItems[index]) {
+        // Use the built parameters for this specific group item
+        const groupItem = builtPayload.groupItems[index];
+        parameters = [...(groupItem.parameters || []), ...(groupItem.predefined || [])];
+      }
+    }
+
+    // Create minimal payload - server will load full definition using OID
+    const payload: ReporTrackReport = {
+      Name: item.reportName,
+      OID: item.reportOID,
+      Parameters: parameters,
+
+      // Include group metadata in comments
+      Comments: `Group Member ${index + 1} of ${this.groupItemDefinitions().length}\nGroup: ${this.groupName()}`,
+
+      // Function code if specified
+      FriendlyName: item.functionCode ? `Function: ${item.functionCode}` : undefined,
+
+      // Minimal required fields - server will populate from database
+      ReportStyle: 0,
+      DataFont: 'Arial',
+      DataFontSize: 10,
+      DataFontStyle: 0,
+      DataFontColor: 0,
+      LabelFont: 'Arial',
+      LabelFontSize: 10,
+      LabelFontStyle: 0,
+      LabelFontColor: 0,
+      MarginTop: 0.5,
+      MarginBottom: 0.5,
+      MarginLeft: 0.5,
+      MarginRight: 0.5,
+      LineSpacing: 1,
+      PageWidth: 8.5,
+      PageLength: 11,
+      Landscape: false,
+
+      // Server will load these from database using OID
+      DataSources: [],
+      LinkInfo: [],
+      ReportItems: [],
+    };
+
+    return payload;
+  }
+
+  /** Constructs the ReporTrackReport payload for the three user-report types:
+   * 1. ReporTrack (single report)
+   * 2. ReporTrack Document (document/mail merge)
+   * 3. ReporTrack Group (multi-report batch)
+   */
+  private buildReporTrackPayload(): ReporTrackReport | null {
+    const type = this.reportType();
+    const reportDef = this.reportDefinition();
+
+    // Base payload structure
+    const payload: ReporTrackReport = {
+      Name: reportDef?.Name || this.initialReportName(),
+      OID: reportDef?.OID || 0,
+      FriendlyName: reportDef?.FriendlyName || '',
+      Tracer: reportDef?.Tracer || '',
+      Comments: reportDef?.Comments || '',
+      ReportStyle: reportDef?.ReportStyle || 0,
+      // Styling
+      DataFont: reportDef?.DataFont || 'Arial',
+      DataFontSize: reportDef?.DataFontSize || 10,
+      DataFontStyle: reportDef?.DataFontStyle || 0,
+      DataFontColor: reportDef?.DataFontColor || 0,
+      LabelFont: reportDef?.LabelFont || 'Arial',
+      LabelFontSize: reportDef?.LabelFontSize || 10,
+      LabelFontStyle: reportDef?.LabelFontStyle || 0,
+      LabelFontColor: reportDef?.LabelFontColor || 0,
+      // Margins and layout
+      MarginTop: reportDef?.MarginTop || 0.5,
+      MarginBottom: reportDef?.MarginBottom || 0.5,
+      MarginLeft: reportDef?.MarginLeft || 0.5,
+      MarginRight: reportDef?.MarginRight || 0.5,
+      LineSpacing: reportDef?.LineSpacing || 1,
+      PageWidth: reportDef?.PageWidth || 8.5,
+      PageLength: reportDef?.PageLength || 11,
+      Landscape: reportDef?.Landscape || false,
+      // Data configuration
+      DataSources: reportDef?.DataSources || [],
+      LinkInfo: reportDef?.LinkInfo || [],
+      ReportItems: reportDef?.ReportItems || [],
+    };
+
+    // Apply selection criteria from the criteria step
+    payload.Parameters = this.buildParametersWithCriteria();
+
+    // Type-specific handling
+    if (type === 'ReporTrack Document') {
+      return this.buildDocumentPayload(payload);
+    } else if (type === 'ReporTrack Group') {
+      return this.buildGroupPayload(payload);
+    } else {
+      // Standard ReporTrack report
+      return payload;
+    }
+  }
+
+  /** Builds parameters array with user-entered selection criteria applied. */
+  private buildParametersWithCriteria(): ReporTrackReportParameter[] {
+    const criteriaRef = this.selectionCriteriaRef();
+    if (!criteriaRef) {
+      // No criteria step shown - return parameters as-is
+      return this.reportParameters() || [];
+    }
+
+    const builtPayload = criteriaRef.buildPayload();
+    if (!builtPayload) {
+      return this.reportParameters() || [];
+    }
+
+    // For single reports, use parameters directly
+    // For groups, merge all group item parameters
+    if (builtPayload.groupItems && builtPayload.groupItems.length > 0) {
+      // Group: combine predefined params from all items
+      const allParams: ReporTrackReportParameter[] = [];
+      builtPayload.groupItems.forEach((item) => {
+        if (item.parameters) allParams.push(...item.parameters);
+        if (item.predefined) allParams.push(...item.predefined);
+      });
+      return allParams;
+    } else {
+      // Single report: merge parameters and predefined
+      return [...(builtPayload.parameters || []), ...(builtPayload.predefined || [])];
+    }
+  }
+
+  /** Enhances payload with ReporTrack Document-specific properties. */
+  private buildDocumentPayload(base: ReporTrackReport): ReporTrackReport {
+    const documents = this.documentResponses();
+    if (!documents || documents.length === 0) return base;
+
+    // For documents, the payload includes the document definition
+    // Legacy wraps this in Report_UserDocGroup which extends Report_ReporTrack
+    const doc = documents[0];
+
+    // Document function handling
+    const criteriaRef = this.selectionCriteriaRef();
+    const selectedFunctionCode = criteriaRef?.documentFunction() || '';
+
+    // Find the matching document function
+    const functions = doc.Functions || [];
+    const selectedFunction = functions.find((f) => f.FunctionCode === selectedFunctionCode);
+
+    // Apply function-specific data sources if applicable
+    if (selectedFunction) {
+      // Document functions can override primary/child data sources
+      // This affects which episodes/records are included
+      base.Comments = `${base.Comments || ''}\nFunction: ${selectedFunction.FunctionName || selectedFunctionCode}`;
+    }
+
+    // Document envelope/label settings (if applicable)
+    if (doc.EnvelopeSize) {
+      base.Comments = `${base.Comments || ''}\nEnvelope: ${doc.EnvelopeSize}`;
+    }
+
+    return base;
+  }
+
+  /** Enhances payload for ReporTrack Group (multi-member) reports. */
+  private buildGroupPayload(base: ReporTrackReport): ReporTrackReport {
+    const groupItems = this.groupItemDefinitions();
+    if (!groupItems || groupItems.length === 0) return base;
+
+    // Group reports process multiple report definitions as a batch
+    // The base payload represents the "container" - actual reports are in groupItems
+    base.Comments = `${base.Comments || ''}\nGroup Report: ${groupItems.length} members`;
+
+    // Group name stored separately
+    base.FriendlyName = this.groupName() || base.FriendlyName;
+
+    // Each group item's parameters are already merged in buildParametersWithCriteria
+    // The server will iterate over group members and apply their respective criteria
+
     return base;
   }
 }
