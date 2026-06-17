@@ -4,7 +4,8 @@
   <div class="row">
     <div class="col modal-header flex-grow-1" appDraggable>
       <div>
-        {{ Title }}
+        <span>Attachments - {{ Title.slice(14) | slice:0:43 }}{{Title.slice(14).length > 46 ? '...':''}}</span>
+        <sympl-tooltip [text]="Title.slice(14)"></sympl-tooltip>
       </div>
     </div>
     <div class="col-2 modal-header text-end">
