@@ -291,24 +291,33 @@ export class GraphAxisConfigurationService {
       });
     }
 
-    // Apply Y-axis label rotation via SVG transform (DevExtreme ignores rotationAngle on valueAxis)
+    // Apply Y-axis label rotation via SVG transform (DevExtreme ignores rotationAngle on valueAxis).
+    // DevExtreme reuses the same <text>/<tspan> elements across re-renders, so we must rebuild from
+    // the original transform/x rather than appending to the previously injected value (which would
+    // compound, e.g. rotate(90) becoming rotate(180) and reversing the labels on the next apply).
     const vAngle = parseFloat(valueAxisData.labelAngle) || 0;
-    if (vAngle !== 0) {
-      vLabelEls.forEach((el) => {
+    vLabelEls.forEach((el) => {
+      const baseTransform = this.getBaseAttribute(el, 'data-dx-base-transform', 'transform');
+      if (vAngle !== 0) {
         const bbox = el.getBBox();
         const cx = bbox.x + bbox.width / 2;
         const cy = bbox.y + bbox.height / 2;
-        const existing = el.getAttribute('transform') || '';
-        el.setAttribute('transform', `${existing} rotate(${vAngle}, ${cx}, ${cy})`);
-      });
-    }
+        el.setAttribute('transform', `${baseTransform} rotate(${vAngle}, ${cx}, ${cy})`.trim());
+      } else if (baseTransform) {
+        el.setAttribute('transform', baseTransform);
+      } else {
+        el.removeAttribute('transform');
+      }
+    });
 
     // Apply Y-axis label staggering (offset alternate labels horizontally)
-    if (valueAxisData.labelStaggered && vLabelEls.length > 1) {
+    if (vLabelEls.length > 1) {
       vLabelEls.forEach((el, idx) => {
-        if (idx % 2 === 1) {
-          const currentX = parseFloat(el.getAttribute('x') || '0');
-          el.setAttribute('x', String(currentX - 20));
+        const baseX = this.getBaseAttribute(el, 'data-dx-base-x', 'x');
+        if (valueAxisData.labelStaggered && idx % 2 === 1) {
+          el.setAttribute('x', String((parseFloat(baseX) || 0) - 20));
+        } else if (baseX !== '') {
+          el.setAttribute('x', baseX);
         }
       });
     }
@@ -325,6 +334,22 @@ export class GraphAxisConfigurationService {
         }
       });
     }
+  }
+
+  /**
+   * Return DevExtreme's original value for an attribute, caching it in a data-* attribute the first
+   * time so repeated applies don't compound our own injected mutations. DevExtreme reuses the same
+   * SVG elements across re-renders and leaves our injected transform/x in place, so the value present
+   * before our first mutation is the authoritative base to rebuild from.
+   */
+  private getBaseAttribute(el: SVGElement, cacheAttr: string, attr: string): string {
+    const cached = el.getAttribute(cacheAttr);
+    if (cached !== null) {
+      return cached;
+    }
+    const base = el.getAttribute(attr) || '';
+    el.setAttribute(cacheAttr, base);
+    return base;
   }
 
   private resolveTextDecoration(title: AxisTitleData): string {

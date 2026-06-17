@@ -381,6 +381,18 @@ export class IndicatorLandingComponent
       FunctionCode: this._functionCode as MidasFunctions,
       FilterParameter: this.filterParameter,
     };
+
+    // When Angular reuses this component for a different FunctionCode (e.g. switching
+    // between RIND and GIND favourite pills), ngOnInit does not re-run. This subscription
+    // detects the param change and re-evaluates the active tab accordingly.
+    this.subSink.sink = this.route.paramMap.subscribe((params) => {
+      const newCode = params.get('FunctionCode') as MidasFunctions;
+      if (newCode && newCode !== this.functionCode) {
+        this.functionCode = newCode;
+        this.addlParams = { ...this.addlParams, FunctionCode: newCode };
+        this.setActiveTab();
+      }
+    });
   }
 
   protected getIndicatorTabAccess(funCode: string): boolean {
@@ -388,7 +400,10 @@ export class IndicatorLandingComponent
   }
 
   setActiveTab() {
-    if (this.tabAccess.graphs) {
+    if (this.functionCode === MidasFunctions.RIND && this.tabAccess.profiles) {
+      this.activeTab = 'ProfileTab';
+      this.updateMyFooter({ description: 'Profile' });
+    } else if (this.tabAccess.graphs) {
       this.activeTab = 'GraphTab';
       this.updateMyFooter({ description: 'Graph' });
     } else if (this.tabAccess.manualEntry) {
