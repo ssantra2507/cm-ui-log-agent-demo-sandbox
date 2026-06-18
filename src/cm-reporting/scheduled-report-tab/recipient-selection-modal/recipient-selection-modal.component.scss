@@ -73,6 +73,9 @@
 ::ng-deep {
   .recipient-selection-modal {
     max-width: 55vw;
+    display: flex;
+    justify-content: center;
+    align-items: center;
 
     @media (max-width: 1024px) {
       max-width: 85vw;
