@@ -16,7 +16,8 @@ export interface TimelineRow {
   reportCount?: number;
   parentId?: number;
   isRecipient: boolean;
-  [key: string]: number | string | boolean | null | undefined;
+  reportOidsByColumn?: { [columnKey: string]: string[] };
+  [key: string]: number | string | boolean | null | undefined | { [key: string]: string[] };
 }
 
 export interface ReportItem {
