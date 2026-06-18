@@ -60,21 +60,21 @@ cm-scheduled-reports-sidebar {
 .timeline-view {
   display: flex;
   flex-direction: column;
-  background: var(--Background-light, #fff);
-  // border: 1px solid var(--alloy-alias-color-border-subtle);
-  border-radius: 6px;
-  overflow: hidden;
-  // Definite height (not max-height) so dx-tree-list [height]="100%" resolves and
-  // DevExtreme's internal scroll container gets a bounded viewport for batch loading.
-  height: calc(100vh - 320px);
-  min-height: 200px;
+    position: relative;
+    background: var(--Background-light, #fff);
+    border-radius: 6px;
+    overflow: visible;
+    // Definite height (not max-height) so dx-tree-list [height]="100%" resolves and
+    // DevExtreme's internal scroll container gets a bounded viewport for batch loading.
+    height: calc(100vh - 320px);
+    min-height: 200px;
 
-  dx-tree-list {
-    flex: 1;
-    min-height: 0;
-    // No overflow here — DevExtreme owns scrolling internally.
+    dx-tree-list {
+      flex: 1;
+      min-height: 0;
+      // No overflow here — DevExtreme owns scrolling internally.
+    }
   }
-}
 
 // View Controls Header
 .view-controls-header {
@@ -283,7 +283,11 @@ cm-scheduled-reports-sidebar {
       }
     }
   }
-
+.dx-treelist-container{
+      border-left: .063rem solid var(--alloy-comp-color-table-border-default);
+      border-right: .063rem solid var(--alloy-comp-color-table-border-default);
+       
+}
   // DevExtreme TreeList customization
   // NOTE: Do NOT set display:flex / flex-direction here. DevExtreme computes
   // its own header + rowsview heights; a flex override collapses the internal
@@ -622,16 +626,10 @@ cm-scheduled-reports-sidebar {
   .dx-treelist .dx-treelist-cell-expandable {
     padding-left: 0.5rem !important;
   }
+.dx-treelist .dx-treelist-sticky-columns .dx-treelist-table .dx-row td.dx-treelist-sticky-column-border-right {
+     border-right:1px solid #ddd;
+}
 
-  .dx-treelist .dx-row > td {
-    border-bottom: 1px solid #e5e7eb !important;
-    border-right: 1px solid #e5e7eb !important;
-  }
-
-  .dx-treelist-headers .dx-header-row > td {
-    border-bottom: 1px solid #e5e7eb !important;
-    border-right: 1px solid #e5e7eb !important;
-  }
 
   // Keep header text visible when sort arrow appears.
   .dx-treelist-headers .dx-header-row > td {

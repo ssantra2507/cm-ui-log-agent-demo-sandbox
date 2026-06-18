@@ -41,7 +41,13 @@ export interface GroupItemDefinition {
   functionCode?: string;
   parameters: ReporTrackReportParameter[];
 }
-
+interface EpisodeEntry {
+  patientName: string;
+  patientOID: number;
+  encounterOID?: number;
+  encounterStartDate?: string;
+  episodeOID?: number;
+}
 export interface GroupItemSnapshot {
   reportOID: number;
   selectionCriteriaModel?: Record<string, unknown>;
@@ -254,29 +260,62 @@ export class ReportSelectionCriteriaComponent {
   }
 
   public openEpisodeLookup(): void {
-    this.runPatientLookup(this.documentFunction(), (entry) => {
+    const selectedFunction = this.initialSnapshot().documentFunction || this.documentFunction();
+    this.runPatientLookup(selectedFunction, (entry) => {
       const isDuplicate = this.selectedEpisodes().some(
         (e) =>
           e.patientOID === entry.patientOID &&
           e.encounterOID === entry.encounterOID &&
           e.episodeOID === entry.episodeOID
       );
+
       if (!isDuplicate) this.selectedEpisodes.update((list) => [...list, entry]);
       this.emitValidity();
     });
   }
 
-  public openGroupEpisodeLookup(): void {
-    this.runPatientLookup(this.groupFunctionCode(), (entry) => {
-      const isDuplicate = this.groupSelectedEpisodes().some(
-        (e) =>
-          e.patientOID === entry.patientOID &&
-          e.encounterOID === entry.encounterOID &&
-          e.episodeOID === entry.episodeOID
-      );
-      if (!isDuplicate) this.groupSelectedEpisodes.update((list) => [...list, entry]);
-      this.emitValidity();
-    });
+  openGroupEpisodeLookup(): void {
+    const functionCode = (this.groupFunctionCode() || 'CMDL') as MidasFunctions;
+    const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
+    const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
+    const isPatientLevel = featureLevel === FeatureLevel.Patient;
+    const cmFunction: CMFunction = {
+      FunctionCode: functionCode,
+      ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
+      DisplayName: isPatientLevel ? 'Patient' : 'Encounter',
+      LookupOptions: {
+        FormLevel: isPatientLevel ? 'Patient' : 'Encounter',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
+    };
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+
+    this.modalService.show(PatientlookupComponent, modalOptions);
+
+    let sub: { unsubscribe(): void } | null = null;
+    sub = this.patientService.patientLookupDetails
+      .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((details) => {
+        if (!details?.OID && !details?.Name) return;
+        sub?.unsubscribe();
+        const entry: EpisodeEntry = {
+          patientName: details.Name,
+          patientOID: details.OID,
+          encounterOID: details.SelectedEncounter?.OID,
+          encounterStartDate: details.SelectedEncounter?.StartDate,
+          episodeOID: details.SelectedEpisodeOID,
+        };
+        const isDuplicate = this.groupSelectedEpisodes().some(
+          (e) =>
+            e.patientOID === entry.patientOID &&
+            e.encounterOID === entry.encounterOID &&
+            e.episodeOID === entry.episodeOID
+        );
+        if (!isDuplicate) {
+          this.groupSelectedEpisodes.update((episodes) => [...episodes, entry]);
+        }
+      });
   }
 
   public removeGroupEpisode(index: number): void {
@@ -318,19 +357,21 @@ export class ReportSelectionCriteriaComponent {
     // takeUntil(onHide) prevents the subscription from outliving the modal — without
     // it, a Cancel-without-pick leaves take(1) waiting and consumes the *next* unrelated
     // patientLookupDetails emission anywhere in the app.
-    this.patientService.patientLookupDetails
-      .pipe(skip(1), takeUntil(this.modalService.onHide), take(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe((details) => {
-        if (!details?.OID && !details?.Name) return;
-        const entry: SelectionCriteriaEpisode = {
-          patientName: details.Name,
-          patientOID: details.OID,
-          encounterOID: details.SelectedEncounter?.OID,
-          encounterStartDate: details.SelectedEncounter?.StartDate,
-          episodeOID: details.SelectedEpisodeOID ?? 0,
-        };
-        onResult(entry);
-      });
+    this.patientService.patientLookupDetails.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((details) => {
+      if (!details?.OID && !details?.Name) return;
+
+      if (this.lookupFieldActive) {
+        return;
+      }
+      const entry: SelectionCriteriaEpisode = {
+        patientName: details.Name,
+        patientOID: details.OID,
+        encounterOID: details.SelectedEncounter?.OID,
+        encounterStartDate: details.SelectedEncounter?.StartDate,
+        episodeOID: details.SelectedEpisodeOID ?? 0,
+      };
+      onResult(entry);
+    });
   }
 
   private applySnapshot(snap: SelectionCriteriaSnapshot): void {
