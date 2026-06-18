@@ -4,8 +4,10 @@ import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   Input,
+  OnChanges,
   OnDestroy,
   OnInit,
+  SimpleChanges,
   ViewEncapsulation,
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -40,7 +42,7 @@ import { MCGReviewComponent } from '../mcg/mcgreview.component';
 })
 export class MCGTabComponent
   extends MidasTabPushComponent<HCMConcurrentReview>
-  implements OnInit, OnDestroy, AfterViewInit
+  implements OnInit, OnChanges, OnDestroy, AfterViewInit
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
@@ -82,6 +84,15 @@ export class MCGTabComponent
       (this.theData?.ConcurrentReviews[0]?.MillimanGuidelines ||
         this.theModel?.ConcurrentReviews[0]?.MillimanGuidelines) ??
       [];
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if ((changes.theData?.firstChange === false) || (changes.theModel?.firstChange === false)) {
+      this.mcgGuidelines =
+        (this.theData?.ConcurrentReviews[0]?.MillimanGuidelines ||
+          this.theModel?.ConcurrentReviews[0]?.MillimanGuidelines) ??
+        [];
+    }
   }
 
   /** Launches MCG to Generate or Edit Review */

@@ -4,8 +4,10 @@ import {
   ChangeDetectorRef,
   Component,
   Input,
+  OnChanges,
   OnDestroy,
   OnInit,
+  SimpleChanges,
   ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
@@ -38,7 +40,7 @@ import { ReviewComponent } from '../interqual/review.component';
 })
 export class InterqualMRSTabComponent
   extends MidasTabPushComponent<HCMConcurrentReview>
-  implements OnInit, OnDestroy, AfterViewInit
+  implements OnInit, OnChanges, OnDestroy, AfterViewInit
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
@@ -89,6 +91,14 @@ export class InterqualMRSTabComponent
     let arrayData =
       this.theData?.ConcurrentReviews[0]?.InterQualMRS ?? this.theModel?.ConcurrentReviews[0]?.InterQualMRS ?? [];
     this.interQualMRSData = arrayData?.filter((row) => row?.INTERQUALREVIEWID !== '');
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if ((changes.theData?.firstChange === false) || (changes.theModel?.firstChange === false)) {
+      let arrayData =
+        this.theData?.ConcurrentReviews[0]?.InterQualMRS ?? this.theModel?.ConcurrentReviews[0]?.InterQualMRS ?? [];
+      this.interQualMRSData = arrayData?.filter((row) => row?.INTERQUALREVIEWID !== '');
+    }
   }
 
   /** gets the row detail label which is dependant on the values of the relevant form fields in the selected row. */
