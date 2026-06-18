@@ -690,66 +690,19 @@ export class ScheduleReportComponent {
     // We don't need to rebuild it - just clone and enhance it
     const reportDef = doc.Report;
 
-    // Create payload as a COPY of the report definition (don't mutate input)
+    // Create payload - use spread operator to copy all properties, then override only what's needed
+    // This ensures we don't miss any properties and don't send undefined complex objects
     const payload: ReporTrackReport = {
-      // Core properties - use existing values from reportDef
-      Name: reportDef.Name,
-      OID: reportDef.OID,
-      FriendlyName: reportDef.FriendlyName,
-      Tracer: reportDef.Tracer,
-      Comments: reportDef.Comments,
-      ReportStyle: reportDef.ReportStyle,
-      AssociatedViewName: reportDef.AssociatedViewName,
-
-      // Styling - preserve exact values from definition
-      DataFont: reportDef.DataFont,
-      DataFontSize: reportDef.DataFontSize,
-      DataFontStyle: reportDef.DataFontStyle,
-      DataFontColor: reportDef.DataFontColor,
-      LabelFont: reportDef.LabelFont,
-      LabelFontSize: reportDef.LabelFontSize,
-      LabelFontStyle: reportDef.LabelFontStyle,
-      LabelFontColor: reportDef.LabelFontColor,
-      HorizontalFieldPadding: reportDef.HorizontalFieldPadding,
-
-      // Layout - preserve exact values
-      MarginTop: reportDef.MarginTop,
-      MarginBottom: reportDef.MarginBottom,
-      MarginLeft: reportDef.MarginLeft,
-      MarginRight: reportDef.MarginRight,
-      LineSpacing: reportDef.LineSpacing,
-      PageWidth: reportDef.PageWidth,
-      PageLength: reportDef.PageLength,
-      Landscape: reportDef.Landscape,
-
-      // HTML/Excel settings
-      HTMLTabularCellBorders: reportDef.HTMLTabularCellBorders,
-      HTMLTabularHeaderColor: reportDef.HTMLTabularHeaderColor,
-      HTMLTabularFooterColor: reportDef.HTMLTabularFooterColor,
-      HTMLWSRecordDivider: reportDef.HTMLWSRecordDivider,
-
-      // Data configuration - preserve complete structures
-      DataSources: reportDef.DataSources,
-      LinkInfo: reportDef.LinkInfo,
-      ReportItems: reportDef.ReportItems,
-      PreserveManualLinking: reportDef.PreserveManualLinking,
-      PreviewSampleSize: reportDef.PreviewSampleSize,
-      SuppressDetails: reportDef.SuppressDetails,
-
-      // Metadata
-      CreatedBy: reportDef.CreatedBy,
-      DateCreated: reportDef.DateCreated,
-      UpdateBy: reportDef.UpdateBy,
-      LastUpdate: reportDef.LastUpdate,
-      IsProtected: reportDef.IsProtected,
-      ProtectPassword: reportDef.ProtectPassword,
-      SeekerSaveDocWithChecklist: reportDef.SeekerSaveDocWithChecklist,
-      LockID: reportDef.LockID,
-      LockMessage: reportDef.LockMessage,
-      Message: reportDef.Message,
-
-      // Parameters - will be replaced with selection criteria below
-      Parameters: reportDef.Parameters,
+      ...reportDef,
+      // Override: Remove potentially problematic undefined complex objects
+      // Server expects null or omitted for optional complex types
+      CreatedBy: reportDef.CreatedBy || undefined,
+      UpdateBy: reportDef.UpdateBy || undefined,
+      // Ensure arrays are never undefined
+      DataSources: reportDef.DataSources || [],
+      LinkInfo: reportDef.LinkInfo || [],
+      ReportItems: reportDef.ReportItems || [],
+      Parameters: reportDef.Parameters || [],
     };
 
     // Apply user-entered selection criteria (this is where prompt-for-values get filled in)
@@ -778,6 +731,18 @@ export class ScheduleReportComponent {
 
     // Update comments with document metadata
     payload.Comments = comments.filter((c) => c).join('\n');
+
+    // Debug logging to identify 500 errors
+    console.log('[DEBUG] Document Payload:', {
+      Name: payload.Name,
+      OID: payload.OID,
+      DataSourcesCount: payload.DataSources?.length || 0,
+      LinkInfoCount: payload.LinkInfo?.length || 0,
+      ReportItemsCount: payload.ReportItems?.length || 0,
+      ParametersCount: payload.Parameters?.length || 0,
+      HasCreatedBy: !!payload.CreatedBy,
+      HasUpdateBy: !!payload.UpdateBy,
+    });
 
     return payload;
   }
@@ -865,6 +830,14 @@ export class ScheduleReportComponent {
       LinkInfo: [],
       ReportItems: [],
     };
+
+    // Debug logging to identify 500 errors
+    console.log('[DEBUG] Group Member Payload:', {
+      Name: payload.Name,
+      OID: payload.OID,
+      ParametersCount: payload.Parameters?.length || 0,
+      Comments: payload.Comments,
+    });
 
     return payload;
   }
