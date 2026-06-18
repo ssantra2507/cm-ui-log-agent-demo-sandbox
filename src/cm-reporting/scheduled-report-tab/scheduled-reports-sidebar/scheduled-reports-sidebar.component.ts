@@ -289,7 +289,6 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   }
 
   private deleteMultipleReportInstances(report: SidebarReportDetail, oidsToDelete: string[]): void {
-   console.log('Deleting report OIDs:', report,oidsToDelete);
     const deletionPromises = oidsToDelete.map(oid => {
       return this.deleteReportByOid(report, oid);
     });
