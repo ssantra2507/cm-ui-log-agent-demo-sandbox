@@ -90,8 +90,6 @@
       background-color: var(--alloy-comp-color-table-background-subtle);
       border: .0625rem solid var(--alloy-comp-color-table-border-light);
       padding: 0.5rem;
-      // font-size: 0.813rem;
-      // font-weight: 600;
       font-size: var(--alloy-alias-type-supportlabelsm-size);
       line-height: var(--alloy-alias-type-supportlabelsm-height);
       letter-spacing: var(--alloy-alias-type-supportlabelsm-spacing);
@@ -100,7 +98,6 @@
 
     .p-datatable-tbody > tr > td {
       padding: 0.5rem;
-      // border: .0625rem solid var(--alloy-comp-color-table-border-light);
       font-size: 0.875rem;
     }
 
