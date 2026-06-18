@@ -866,11 +866,6 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
   toggleGroupDropdown(event?: Event) {
   const willOpen = !this.showGroupDropdown;
-
-  // Compute the panel position synchronously BEFORE rendering it. The button is already in the
-  // DOM at click time, so its rect is available now. Positioning first (instead of rendering at
-  // 0,0 then moving via setTimeout) ensures the sympl-dropdown web components upgrade and measure
-  // their input/border at the final location — otherwise the first measurement happens at the
   // stale 0,0 position and the border stays clipped until an interaction forces a re-layout.
   if (willOpen && event) {
     const button = (event.target as HTMLElement).closest('sympl-secondary-button');
