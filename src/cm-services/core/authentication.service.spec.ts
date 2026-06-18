@@ -1125,12 +1125,22 @@ describe('AuthenticationService', () => {
       expect(service.logout).toHaveBeenCalledWith(LogoutReason.Manual);
     });
 
-    it('should toast and idleReset when dirtyItemsCount > 1', () => {
+    it('should toast and idleReset when dirtyItemsCount > 1 and idleCloseForms=false', () => {
+      service.idleCloseForms = false;
       mocks.openItemsMock.getDirtyItemsCount.and.returnValue(2);
       service.logoutCheck();
       expect(mocks.toastServiceMock.genericToast).toHaveBeenCalled();
       expect(service.idleReset).toHaveBeenCalled();
       expect(service.logout).not.toHaveBeenCalled();
+    });
+
+    it('should force logout when dirtyItemsCount > 1 and idleCloseForms=true (GUI TIMEOUT CLOSE FORMS=Y)', () => {
+      service.idleCloseForms = true;
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(3);
+      service.logoutCheck();
+      expect(service.idleReset).not.toHaveBeenCalled();
+      expect(service.closeAllModals).toHaveBeenCalled();
+      expect(service.logout).toHaveBeenCalledWith(LogoutReason.Manual);
     });
 
     it('should navigate to /home when dirtyItemsCount=1 and dirty item is Worklist', () => {
@@ -1142,7 +1152,8 @@ describe('AuthenticationService', () => {
       expect(service.loggingOut).toBeTrue();
     });
 
-    it('should return (not logout) when dirtyItemsCount=1 and dirty item is not Worklist', () => {
+    it('should return (not logout) when dirtyItemsCount=1 and dirty item is not Worklist and idleCloseForms=false', () => {
+      service.idleCloseForms = false;
       mocks.openItemsMock.getDirtyItemsCount.and.returnValue(1);
       mocks.openItemsMock.getIndexOfDirty.and.returnValue(0);
       mocks.openItemsMock.getItem.and.returnValue({ name: 'ConcurrentReview' });
@@ -1150,11 +1161,32 @@ describe('AuthenticationService', () => {
       expect(service.logout).not.toHaveBeenCalled();
     });
 
-    it('should return when dirtyItemsCount=1 but dirtyIndex is null', () => {
+    it('should force logout when dirtyItemsCount=1 and dirty item is not Worklist and idleCloseForms=true', () => {
+      service.idleCloseForms = true;
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(1);
+      mocks.openItemsMock.getIndexOfDirty.and.returnValue(0);
+      mocks.openItemsMock.getItem.and.returnValue({ name: 'ConcurrentReview' });
+      service.logoutCheck();
+      expect(service.closeAllModals).toHaveBeenCalled();
+      expect(service.logout).toHaveBeenCalledWith(LogoutReason.Manual);
+    });
+
+    it('should return when dirtyItemsCount=1 but dirtyIndex is null and idleCloseForms=false', () => {
+      service.idleCloseForms = false;
       mocks.openItemsMock.getDirtyItemsCount.and.returnValue(1);
       mocks.openItemsMock.getIndexOfDirty.and.returnValue(null);
       service.logoutCheck();
       expect(service.logout).not.toHaveBeenCalled();
+    });
+
+    it('should force logout when dirtyItemsCount > 0 and idleCloseForms=true regardless of item type', () => {
+      service.idleCloseForms = true;
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(2);
+      mocks.openItemsMock.getIndexOfDirty.and.returnValue(0);
+      mocks.openItemsMock.getItem.and.returnValue({ name: 'PatientRegistration' });
+      service.logoutCheck();
+      expect(service.closeAllModals).toHaveBeenCalled();
+      expect(service.logout).toHaveBeenCalledWith(LogoutReason.Manual);
     });
   });
 
@@ -1325,7 +1357,8 @@ describe('AuthenticationService', () => {
   // ─── idle.onTimeout subscription ────────────────────────────────────────────
 
   describe('idle.onTimeout subscription (constructor)', () => {
-    it('should call toastService and idleReset when there are dirty items', () => {
+    it('should call toastService and idleReset when there are dirty items and idleCloseForms=false', () => {
+      service.idleCloseForms = false;
       mocks.openItemsMock.getDirtyItemsCount.and.returnValue(1);
       spyOn(service, 'idleReset');
       mocks.authServiceMock.logout.and.returnValue(of(null));
@@ -1345,6 +1378,33 @@ describe('AuthenticationService', () => {
 
       expect(service.logout).toHaveBeenCalledWith(LogoutReason.Timeout);
     });
+
+    it('should force logout when there are dirty items and idleCloseForms=true (GUI TIMEOUT CLOSE FORMS=Y)', () => {
+      service.idleCloseForms = true;
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(2);
+      spyOn(service, 'logout');
+      spyOn(service, 'idleReset');
+      mocks.authServiceMock.logout.and.returnValue(of(null));
+
+      mocks.onTimeoutSubject.next();
+
+      expect(mocks.toastServiceMock.genericToast).not.toHaveBeenCalled();
+      expect(service.idleReset).not.toHaveBeenCalled();
+      expect(service.logout).toHaveBeenCalledWith(LogoutReason.Timeout);
+    });
+
+    it('should force logout when idleCloseForms=true regardless of dirty count', () => {
+      service.idleCloseForms = true;
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(5);
+      spyOn(service, 'logout');
+      spyOn(service, 'idleReset');
+      mocks.authServiceMock.logout.and.returnValue(of(null));
+
+      mocks.onTimeoutSubject.next();
+
+      expect(service.logout).toHaveBeenCalledWith(LogoutReason.Timeout);
+      expect(service.idleReset).not.toHaveBeenCalled();
+    });
   });
 
   // ─── idle.onIdleEnd subscription ────────────────────────────────────────────
@@ -1354,6 +1414,74 @@ describe('AuthenticationService', () => {
       spyOn(service, 'idleReset');
       mocks.onIdleEndSubject.next();
       expect(service.idleReset).toHaveBeenCalled();
+    });
+  });
+
+  // ─── idleModal onHidden subscription (Sign Out button handler) ──────────────
+
+  describe('idleModal onHidden - Sign Out button with GUI TIMEOUT CLOSE FORMS', () => {
+    beforeEach(() => {
+      spyOn(service, 'idleReset');
+      spyOn(service, 'logoutCheck');
+      service['idleModal']();
+    });
+
+    it('should call idleReset when Sign Out clicked with dirty items and idleCloseForms=false', () => {
+      service.idleCloseForms = false;
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(2);
+      service.idleModalRef.content.formsaved = true;
+      service.idleModalRef.content.value = 'Cancel';
+
+      mocks.onHiddenSubject.next();
+
+      expect(mocks.toastServiceMock.genericToast).toHaveBeenCalled();
+      expect(service.idleReset).toHaveBeenCalled();
+      expect(service.logoutCheck).not.toHaveBeenCalled();
+    });
+
+    it('should force logout when Sign Out clicked with dirty items and idleCloseForms=true', () => {
+      service.idleCloseForms = true;
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(2);
+      service.idleModalRef.content.formsaved = true;
+      service.idleModalRef.content.value = 'Cancel';
+
+      mocks.onHiddenSubject.next();
+
+      expect(mocks.toastServiceMock.genericToast).toHaveBeenCalled();
+      expect(service.idleReset).not.toHaveBeenCalled();
+      expect(service.logoutCheck).toHaveBeenCalled();
+    });
+
+    it('should call logoutCheck when Sign Out clicked with no dirty items', () => {
+      service.idleCloseForms = false;
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(0);
+      service.idleModalRef.content.formsaved = true;
+      service.idleModalRef.content.value = 'Cancel';
+
+      mocks.onHiddenSubject.next();
+
+      expect(service.logoutCheck).toHaveBeenCalled();
+      expect(service.idleReset).not.toHaveBeenCalled();
+    });
+
+    it('should call idleReset when Stay Signed In button clicked', () => {
+      service.idleModalRef.content.formsaved = true;
+      service.idleModalRef.content.value = 'stay';
+
+      mocks.onHiddenSubject.next();
+
+      expect(service.idleReset).toHaveBeenCalled();
+      expect(service.logoutCheck).not.toHaveBeenCalled();
+    });
+
+    it('should call logoutCheck when modal times out', () => {
+      service.timedOut = false;
+      service.idleModalRef.content.formsaved = false;
+      service.idleModalRef.content.timedOut = true;
+
+      mocks.onHiddenSubject.next();
+
+      expect(service.logoutCheck).toHaveBeenCalled();
     });
   });
 
