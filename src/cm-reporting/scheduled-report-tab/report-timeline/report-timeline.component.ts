@@ -888,20 +888,20 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
 
   toggleGroupDropdown(event?: Event) {
-  this.showGroupDropdown = !this.showGroupDropdown;
-
-  if (this.showGroupDropdown && event) {
-    setTimeout(() => {
-      const button = (event.target as HTMLElement).closest('sympl-secondary-button');
-      if (button) {
-        const rect = button.getBoundingClientRect();
-        this.dropdownPosition = {
-          top: `${rect.bottom + 5}px`,
-          left: `${rect.right - 260}px` // 260px is dropdown width, align to right
-        };
-      }
-    }, 0);
+  const willOpen = !this.showGroupDropdown;
+  // stale 0,0 position and the border stays clipped until an interaction forces a re-layout.
+  if (willOpen && event) {
+    const button = (event.target as HTMLElement).closest('sympl-secondary-button');
+    if (button) {
+      const rect = button.getBoundingClientRect();
+      this.dropdownPosition = {
+        top: `${rect.bottom + 5}px`,
+        left: `${rect.right - 260}px` // 260px is dropdown width, align to right
+      };
+    }
   }
+
+  this.showGroupDropdown = willOpen;
   this.emitStateChanged();
 }
 
