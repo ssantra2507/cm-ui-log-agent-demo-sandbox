@@ -185,7 +185,8 @@ export class AuthenticationService {
     // User timed out
     idle.onTimeout.subscribe(() => {
       this.authService.logout();
-      if (this.openItemsService.getDirtyItemsCount() > 0) {
+      // If GUI TIMEOUT CLOSE FORMS = Y, force logout even with unsaved changes
+      if (this.openItemsService.getDirtyItemsCount() > 0 && !this.idleCloseForms) {
         this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
         this.idleReset();
       } else {
@@ -237,7 +238,8 @@ export class AuthenticationService {
           this.idleReset();
         }
         if (this.idleModalRef.content.value === 'Cancel') {
-          if (this.openItemsService.getDirtyItemsCount() > 0) {
+          // If GUI TIMEOUT CLOSE FORMS = Y, force logout even with unsaved changes
+          if (this.openItemsService.getDirtyItemsCount() > 0 && !this.idleCloseForms) {
             this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
             this.idleReset();
           } else {
@@ -1119,8 +1121,10 @@ export class AuthenticationService {
     if (dirtyItemsCount === 1 && thisItem?.name !== 'Worklist') {
       this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
     }
-    if (dirtyItemsCount > 0) {
+    // If GUI TIMEOUT CLOSE FORMS = N, prevent logout if there are unsaved changes
+    if (dirtyItemsCount > 0 && !this.idleCloseForms) {
        this.idleReset();
+       return;
      }
     if (dirtyItemsCount > 1) {
       return;
