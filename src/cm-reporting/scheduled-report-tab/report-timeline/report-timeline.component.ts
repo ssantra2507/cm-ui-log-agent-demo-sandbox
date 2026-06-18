@@ -122,6 +122,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
     effect(() => {
       const data = this.reportsData();
       if (data.length > 0) {
+        this.currentDate.set(new Date());
         this.executeGroupingWithLoader(() => {
           this.reportsList = [...data];
           this.generateColumns();
