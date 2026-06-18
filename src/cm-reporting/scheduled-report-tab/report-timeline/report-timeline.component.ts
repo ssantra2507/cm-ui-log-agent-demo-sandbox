@@ -865,20 +865,25 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
 
   toggleGroupDropdown(event?: Event) {
-  this.showGroupDropdown = !this.showGroupDropdown;
+  const willOpen = !this.showGroupDropdown;
 
-  if (this.showGroupDropdown && event) {
-    setTimeout(() => {
-      const button = (event.target as HTMLElement).closest('sympl-secondary-button');
-      if (button) {
-        const rect = button.getBoundingClientRect();
-        this.dropdownPosition = {
-          top: `${rect.bottom + 5}px`,
-          left: `${rect.right - 260}px` // 260px is dropdown width, align to right
-        };
-      }
-    }, 0);
+  // Compute the panel position synchronously BEFORE rendering it. The button is already in the
+  // DOM at click time, so its rect is available now. Positioning first (instead of rendering at
+  // 0,0 then moving via setTimeout) ensures the sympl-dropdown web components upgrade and measure
+  // their input/border at the final location — otherwise the first measurement happens at the
+  // stale 0,0 position and the border stays clipped until an interaction forces a re-layout.
+  if (willOpen && event) {
+    const button = (event.target as HTMLElement).closest('sympl-secondary-button');
+    if (button) {
+      const rect = button.getBoundingClientRect();
+      this.dropdownPosition = {
+        top: `${rect.bottom + 5}px`,
+        left: `${rect.right - 260}px` // 260px is dropdown width, align to right
+      };
+    }
   }
+
+  this.showGroupDropdown = willOpen;
   this.emitStateChanged();
 }
 

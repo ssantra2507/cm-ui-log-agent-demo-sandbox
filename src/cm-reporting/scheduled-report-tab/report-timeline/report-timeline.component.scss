@@ -723,7 +723,12 @@ cm-scheduled-reports-sidebar {
   align-items: center;
 
   sympl-dropdown {
-    flex: 1;
+    flex: 1 1 0;
+    // Flex items default to min-width: auto, which prevents shrinking below the selected
+    // value's intrinsic width. On selection change Edge then overflows the track and clips
+    // the input's right border. min-width: 0 keeps the input (and its border) inside the row.
+    min-width: 0;
+    box-sizing: border-box;
 
     &[disabled] {
       opacity: 0.5;
