@@ -372,14 +372,8 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.expandedRowKeys = groupRowIds;
   }
 
-  onReportDeleted(report: SidebarReportDetail): void {
-    this.reportsList = this.reportsList.filter((r) => r.oid !== report.oid);
-    this.generateColumns();
-    this.generateDataSource();
-    this.reportDeleted.emit(report);
-  }
-
   onReportsDeletedByOids(deletedOids: string[]): void {
+    console.log('Reports deleted:', deletedOids);
     // Remove all reports with the deleted OIDs
     this.reportsList = this.reportsList.filter((r) => !deletedOids.includes(r.oid));
     // Regenerate the timeline view

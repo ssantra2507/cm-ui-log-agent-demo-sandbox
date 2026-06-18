@@ -474,16 +474,10 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
    * correct OID, and works identically across timeline and calendar views.
    */
   private recalculateTotalRecipientsCount(): void {
-    // Get unique recipient names across all sidebar reports
-    const uniqueRecipients = new Set<string>();
-    this.sidebarReports.forEach(report => {
-      report.items?.forEach(item => {
-        if (item.recipientName) {
-          uniqueRecipients.add(item.recipientName);
-        }
-      });
-    });
-    this.totalRecipientsCount = uniqueRecipients.size;
+    // Get unique recipient names across all sidebar reports (single pass)
+    this.totalRecipientsCount = new Set(
+      this.sidebarReports.flatMap(r => r.items?.map(i => i.recipientName) ?? []).filter(Boolean)
+    ).size;
   }
 
   private groupReportsByName(reports: ReportItem[]): SidebarReportDetail[] {

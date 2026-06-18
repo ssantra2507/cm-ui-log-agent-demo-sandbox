@@ -1215,65 +1215,34 @@ describe('ReportTimelineComponent', () => {
     });
   });
 
-  // ─── onReportDeleted ──────────────────────────────────────────────────────
+  // ─── onReportsDeletedByOids ──────────────────────────────────────────────────────
 
-  describe('onReportDeleted', () => {
-    it('should remove deleted report from reportsList', () => {
+  describe('onReportsDeletedByOids', () => {
+    it('should remove deleted reports from reportsList', () => {
       component['reportsList'] = [
         makeReport({ oid: 'oid-1', recipientName: 'Alice' }),
         makeReport({ oid: 'oid-2', recipientName: 'Bob' }),
+        makeReport({ oid: 'oid-3', recipientName: 'Charlie' }),
       ];
-      component['generateColumns']();
-      fixture.componentRef.setInput('reportsData', component['reportsList']);
-      fixture.detectChanges();
 
-      const deletedReport: SidebarReportDetail = {
-        oid: 'oid-1',
-        recipientName: 'Alice',
-        reportName: 'Report A',
-        userReportName: '',
-        items: [],
-        scheduledStart: new Date(),
-        processingStarted: null,
-        reportType: 'PDF',
-        recurrencePatternOID: 'oid-1',
-        reportStyle: 0,
-        compress: false,
-        lockID: 0,
-        reportGroupComplete: false,
-        isSchedReportInFuture: false,
-        recipientOID: "",
-        resultDataFile: "",
-      };
-      component.onReportDeleted(deletedReport);
+      component.onReportsDeletedByOids(['oid-1', 'oid-3']);
 
       expect(component['reportsList'].length).toBe(1);
       expect(component['reportsList'][0].oid).toBe('oid-2');
     });
 
-    it('should emit reportDeleted event', () => {
+    it('should emit reportDeleted event for each deleted OID', () => {
       spyOn(component.reportDeleted, 'emit');
-      const deletedReport: SidebarReportDetail = {
-        oid: 'oid-1',
-        recipientName: 'Alice',
-        reportName: 'Report A',
-        userReportName: '',
-        items: [],
-        scheduledStart: new Date(),
-        processingStarted: null,
-        reportType: 'PDF',
-        recurrencePatternOID: 'oid-1',
-        reportStyle: 0,
-        compress: false,
-        lockID: 0,
-        reportGroupComplete: false,
-        isSchedReportInFuture: false,
-        recipientOID: "",
-        resultDataFile: "",
-      };
-      component.onReportDeleted(deletedReport);
+      component['reportsList'] = [
+        makeReport({ oid: 'oid-1' }),
+        makeReport({ oid: 'oid-2' }),
+      ];
 
-      expect(component.reportDeleted.emit).toHaveBeenCalledWith(deletedReport);
+      component.onReportsDeletedByOids(['oid-1', 'oid-2']);
+
+      expect(component.reportDeleted.emit).toHaveBeenCalledTimes(2);
+      expect(component.reportDeleted.emit).toHaveBeenCalledWith(jasmine.objectContaining({ oid: 'oid-1' }));
+      expect(component.reportDeleted.emit).toHaveBeenCalledWith(jasmine.objectContaining({ oid: 'oid-2' }));
     });
 
     it('should regenerate columns and datasource', () => {
@@ -1281,10 +1250,18 @@ describe('ReportTimelineComponent', () => {
       spyOn<any>(component, 'generateDataSource').and.callThrough();
       component['reportsList'] = [makeReport()];
 
-      component.onReportDeleted({ oid: 'oid-1' } as any);
+      component.onReportsDeletedByOids(['oid-1']);
 
       expect(component['generateColumns']).toHaveBeenCalled();
       expect(component['generateDataSource']).toHaveBeenCalled();
+    });
+
+    it('should handle empty deletion list', () => {
+      component['reportsList'] = [makeReport()];
+
+      component.onReportsDeletedByOids([]);
+
+      expect(component['reportsList'].length).toBe(1);
     });
   });
 
