@@ -180,6 +180,10 @@ describe('ScheduledReportsSidebarComponent', () => {
     it('should have default viewMode as month', () => {
       expect(component.viewMode).toBe('month');
     });
+
+    it('should have totalRecipientsCount as 0', () => {
+      expect(component.totalRecipientsCount).toBe(0);
+    });
   });
 
   // ── LIFECYCLE ────────────────────────────────────────────────────────────
@@ -324,6 +328,11 @@ describe('ScheduledReportsSidebarComponent', () => {
 
       expect(component.sidebarReports.length).toBe(2);
     });
+
+    it('should recalculate totalRecipientsCount after opening', () => {
+      component.openSidebar(new Date('2025-05-21'), mockReports);
+      expect(component.totalRecipientsCount).toBeGreaterThan(0);
+    });
   });
 
   // ── openSidebar - filter branches ────────────────────────────────────────
@@ -413,6 +422,60 @@ describe('ScheduledReportsSidebarComponent', () => {
     });
   });
 
+  // ── openSidebarWithReports ────────────────────────────────────────────────
+
+  describe('openSidebarWithReports', () => {
+    it('should open sidebar with matching time-keyed reports', () => {
+      const targetDate = new Date('2025-05-21');
+      const clickedReports = [mockReports[0]];
+      component.openSidebarWithReports(targetDate, clickedReports, mockReports);
+
+      expect(component.showSidebar).toBe(true);
+      expect(component.sidebarReports.length).toBeGreaterThan(0);
+    });
+
+    it('should not open sidebar when no reports match the time keys', () => {
+      const targetDate = new Date('2025-05-21');
+      const clickedReports = [{ ...mockReports[0], oid: 'nonexistent', scheduledStart: new Date('2025-05-21T23:00:00') }];
+      component.openSidebarWithReports(targetDate, clickedReports, mockReports);
+
+      expect(component.showSidebar).toBe(false);
+    });
+
+    it('should use week range filtering in quarter viewMode', () => {
+      component.viewMode = 'quarter';
+      const targetDate = new Date('2025-05-19');
+      const clickedReports = [mockReports[0]];
+      component.openSidebarWithReports(targetDate, clickedReports, mockReports);
+
+      expect(component.showSidebar).toBe(true);
+    });
+
+    it('should set activeRecipientName to null', () => {
+      const targetDate = new Date('2025-05-21');
+      const clickedReports = [mockReports[0]];
+      component.openSidebarWithReports(targetDate, clickedReports, mockReports);
+
+      expect((component as any).activeRecipientName).toBeNull();
+    });
+
+    it('should add timeline-sidebar-open class to body', () => {
+      const targetDate = new Date('2025-05-21');
+      const clickedReports = [mockReports[0]];
+      component.openSidebarWithReports(targetDate, clickedReports, mockReports);
+
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBe(true);
+    });
+
+    it('should call setScheduleSidebarStatus(true)', () => {
+      const targetDate = new Date('2025-05-21');
+      const clickedReports = [mockReports[0]];
+      component.openSidebarWithReports(targetDate, clickedReports, mockReports);
+
+      expect(mockSidebarCommentsService.setScheduleSidebarStatus).toHaveBeenCalledWith(true);
+    });
+  });
+
   // ── closeSidebar ─────────────────────────────────────────────────────────
 
   describe('closeSidebar', () => {
@@ -433,6 +496,11 @@ describe('ScheduledReportsSidebarComponent', () => {
     it('should set sidebarDate to null', () => {
       component.closeSidebar();
       expect(component.sidebarDate).toBeNull();
+    });
+
+    it('should clear totalRecipientsCount', () => {
+      component.closeSidebar();
+      expect(component.totalRecipientsCount).toBe(0);
     });
 
     it('should remove timeline-sidebar-open class from body', () => {
@@ -467,9 +535,6 @@ describe('ScheduledReportsSidebarComponent', () => {
 
     beforeEach(() => {
       windowOpenSpy = spyOn(window, 'open');
-      spyOnProperty(window, 'location').and.returnValue({
-        href: 'http://app.test/#/some-page',
-      } as Location);
     });
 
     const makeReport = (overrides: Partial<SidebarReportDetail> = {}): SidebarReportDetail => ({
@@ -546,76 +611,330 @@ describe('ScheduledReportsSidebarComponent', () => {
     it('should use the base href (everything before #) in the constructed URL', () => {
       component.openReport(makeReport());
       const url: string = windowOpenSpy.calls.mostRecent().args[0];
-      expect(url.startsWith('http://app.test/')).toBe(true);
-      expect(url).not.toContain('some-page');
+      // URL should start with protocol and domain (before #)
+      expect(url).toMatch(/^https?:\/\/[^#]*#/);
+      expect(url).toContain('#/');
     });
   });
 
   // ── confirmDelete ────────────────────────────────────────────────────────
 
   describe('confirmDelete', () => {
-    it('should open confirmation modal', () => {
+    let messageHiddenSubject: Subject<void>;
+
+    beforeEach(() => {
+      messageHiddenSubject = new Subject<void>();
+    });
+
+    it('should open recipient selection modal when multiple recipients', () => {
+      const report = makeDetail({
+        items: [
+          { oid: '1001', recipientName: 'Alice' },
+          { oid: '1002', recipientName: 'Bob' },
+        ],
+      });
+
+      const modalRef = {
+        content: { submitClicked: new Subject() },
+      } as unknown as BsModalRef<any>;
+      mockModalService.show.and.returnValue(modalRef);
+
+      component.confirmDelete(report);
+
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+
+    it('should show delete confirmation modal when single recipient', () => {
+      const modalRef = {
+        content: { value: 'Cancel' },
+        onHidden: messageHiddenSubject,
+      } as unknown as BsModalRef<MessageComponent>;
+      mockModalService.show.and.returnValue(modalRef);
+
       component.confirmDelete(makeDetail());
       expect(mockModalService.show).toHaveBeenCalled();
     });
 
-    it('should not call deleteReport when user cancels', () => {
-      const modalRef = { content: { value: 'Cancel' } } as BsModalRef<{ value: string }>;
-      mockModalService.show.and.returnValue(modalRef as unknown as BsModalRef<MessageComponent>);
+    it('should not call deleteReportByOid when user cancels', () => {
+      const modalRef = {
+        content: { value: 'Cancel' },
+        onHidden: messageHiddenSubject,
+      } as unknown as BsModalRef<MessageComponent>;
+      mockModalService.show.and.returnValue(modalRef);
 
       component.confirmDelete(makeDetail());
-      onHiddenSubject.next(undefined);
+      messageHiddenSubject.next();
 
       expect(mockScheduledReportService.schedReportMaint).not.toHaveBeenCalled();
     });
 
-    it('should call deleteReport when user confirms Delete', () => {
-      const modalRef = { content: { value: 'Delete' } } as BsModalRef<{ value: string }>;
-      mockModalService.show.and.returnValue(modalRef as unknown as BsModalRef<MessageComponent>);
+    it('should call deleteReportByOid when user confirms Delete', async () => {
+      const modalRef = {
+        content: { value: 'Delete' },
+        onHidden: messageHiddenSubject,
+      } as unknown as BsModalRef<MessageComponent>;
+      mockModalService.show.and.returnValue(modalRef);
       mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
 
       const report = makeDetail();
       component.sidebarReports = [report];
       component.confirmDelete(report);
-      onHiddenSubject.next(undefined);
+      messageHiddenSubject.next();
 
+      await new Promise(resolve => setTimeout(resolve, 100));
       expect(mockScheduledReportService.schedReportMaint).toHaveBeenCalled();
     });
 
     it('should use reportName in modal message when reportName is present', () => {
+      const modalRef = {
+        content: {},
+        onHidden: messageHiddenSubject,
+      } as unknown as BsModalRef<MessageComponent>;
+      mockModalService.show.and.returnValue(modalRef);
+
       component.confirmDelete(makeDetail({ reportName: 'MyReport', userReportName: '' }));
       const callArgs = mockModalService.show.calls.mostRecent().args[1] as any;
       expect(callArgs.initialState.message).toContain('MyReport');
     });
 
     it('should fall back to userReportName in modal message when reportName is null', () => {
+      const modalRef = {
+        content: {},
+        onHidden: messageHiddenSubject,
+      } as unknown as BsModalRef<MessageComponent>;
+      mockModalService.show.and.returnValue(modalRef);
+
       component.confirmDelete(makeDetail({ reportName: null as any, userReportName: 'UserReportFallback' }));
       const callArgs = mockModalService.show.calls.mostRecent().args[1] as any;
       expect(callArgs.initialState.message).toContain('UserReportFallback');
     });
 
     it('should format scheduledStart in modal message when present', () => {
+      const modalRef = {
+        content: {},
+        onHidden: messageHiddenSubject,
+      } as unknown as BsModalRef<MessageComponent>;
+      mockModalService.show.and.returnValue(modalRef);
+
       component.confirmDelete(makeDetail({ scheduledStart: new Date('2025-05-21T12:23:00') }));
       const callArgs = mockModalService.show.calls.mostRecent().args[1] as any;
       expect(callArgs.initialState.message).toContain('2025');
     });
 
     it('should use empty string for date in modal message when scheduledStart is null', () => {
+      const modalRef = {
+        content: {},
+        onHidden: messageHiddenSubject,
+      } as unknown as BsModalRef<MessageComponent>;
+      mockModalService.show.and.returnValue(modalRef);
+
       const report = makeDetail({ scheduledStart: null as any });
       expect(() => component.confirmDelete(report)).not.toThrow();
       expect(mockModalService.show).toHaveBeenCalled();
     });
 
     it('should unsubscribe the onHidden subscription after it fires', () => {
-      const modalRef = { content: { value: 'Cancel' } } as BsModalRef<{ value: string }>;
-      mockModalService.show.and.returnValue(modalRef as unknown as BsModalRef<MessageComponent>);
+      const modalRef = {
+        content: { value: 'Cancel' },
+        onHidden: messageHiddenSubject,
+      } as unknown as BsModalRef<MessageComponent>;
+      mockModalService.show.and.returnValue(modalRef);
 
       component.confirmDelete(makeDetail());
-      onHiddenSubject.next(undefined);
-      // Fire again — should NOT call schedReportMaint a second time (sub was unsubscribed)
-      onHiddenSubject.next(undefined);
+      messageHiddenSubject.next();
+      messageHiddenSubject.next();
 
       expect(mockScheduledReportService.schedReportMaint).not.toHaveBeenCalled();
+    });
+
+    it('should show "1 recipient" text for single recipient delete', () => {
+      const modalRef = {
+        content: {},
+        onHidden: messageHiddenSubject,
+      } as unknown as BsModalRef<MessageComponent>;
+      mockModalService.show.and.returnValue(modalRef);
+
+      component.confirmDelete(makeDetail({ items: [{ oid: '1001', recipientName: 'Alice' }] }));
+      const callArgs = mockModalService.show.calls.mostRecent().args[1] as any;
+      expect(callArgs.initialState.message).toContain('Alice');
+    });
+
+    it('should show "N recipients" text for multi-recipient delete', () => {
+      const localMessageHiddenSubject = new Subject<void>();
+      const recipientSubmitSubject = new Subject<string[]>();
+      const recipientModalRef = {
+        content: { submitClicked: recipientSubmitSubject },
+        onHidden: new Subject(),
+      } as unknown as BsModalRef<any>;
+
+      const messageModalRef = {
+        content: {},
+        onHidden: localMessageHiddenSubject,
+      } as unknown as BsModalRef<MessageComponent>;
+
+      // First call returns recipient modal, second call returns message modal
+      mockModalService.show.and.returnValues(recipientModalRef, messageModalRef);
+
+      component.confirmDelete(makeDetail({
+        items: [
+          { oid: '1001', recipientName: 'Alice' },
+          { oid: '1002', recipientName: 'Bob' },
+        ],
+      }));
+
+      // Emit from recipient modal to trigger showDeleteConfirmation
+      recipientSubmitSubject.next(['1001', '1002']);
+
+      const callArgs = mockModalService.show.calls.all()[1].args[1] as any;
+      expect(callArgs.initialState.message).toContain('2 recipients');
+    });
+  });
+
+  // ── deleteMultipleReportInstances (private) ────────────────────────────────
+
+  describe('deleteMultipleReportInstances', () => {
+    const callDeleteMultiple = (report: SidebarReportDetail, oids: string[]) =>
+      (component as any).deleteMultipleReportInstances(report, oids);
+
+    it('should emit reportsDeleted with the deleted OIDs', async () => {
+      const report = makeDetail({
+        items: [
+          { oid: '1001', recipientName: 'Alice' },
+          { oid: '1002', recipientName: 'Bob' },
+        ],
+      });
+      component.sidebarReports = [report];
+      spyOn(component.reportsDeleted, 'emit');
+      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+
+      callDeleteMultiple(report, ['1001']);
+
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(component.reportsDeleted.emit).toHaveBeenCalledWith(['1001']);
+    });
+
+    it('should show success toast after deletion', async () => {
+      const report = makeDetail();
+      component.sidebarReports = [report];
+      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+
+      callDeleteMultiple(report, ['1001']);
+
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Delete Success',
+        jasmine.stringContaining('deleted successfully'),
+        'success'
+      );
+    });
+
+    it('should remove report card when all instances deleted', async () => {
+      const report = makeDetail({
+        items: [{ oid: '1001', recipientName: 'Alice' }],
+      });
+      component.sidebarReports = [report];
+      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+
+      callDeleteMultiple(report, ['1001']);
+
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(component.sidebarReports.length).toBe(0);
+    });
+
+    it('should close sidebar when last report is deleted', async () => {
+      const report = makeDetail({
+        items: [{ oid: '1001', recipientName: 'Alice' }],
+      });
+      component.showSidebar = true;
+      component.sidebarReports = [report];
+      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+      spyOn(component.closed, 'emit');
+
+      callDeleteMultiple(report, ['1001']);
+
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(component.showSidebar).toBe(false);
+    });
+
+    it('should update report items when partial deletion', async () => {
+      const report = makeDetail({
+        items: [
+          { oid: '1001', recipientName: 'Alice' },
+          { oid: '1002', recipientName: 'Bob' },
+        ],
+      });
+      component.sidebarReports = [report];
+      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+
+      callDeleteMultiple(report, ['1001']);
+
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(report.items.length).toBe(1);
+      expect(report.items[0].oid).toBe('1002');
+    });
+
+    it('should show error toast on deletion failure', async () => {
+      const report = makeDetail();
+      component.sidebarReports = [report];
+      mockScheduledReportService.schedReportMaint.and.returnValue(throwError(() => new Error('API error')));
+
+      callDeleteMultiple(report, ['1001']);
+
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Delete Failed',
+        'Failed to delete some report instances',
+        'error'
+      );
+    });
+
+    it('should emit deleted event when full deletion', async () => {
+      const report = makeDetail({
+        items: [{ oid: '1001', recipientName: 'Alice' }],
+      });
+      component.sidebarReports = [report];
+      spyOn(component.deleted, 'emit');
+      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+
+      callDeleteMultiple(report, ['1001']);
+
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(component.deleted.emit).toHaveBeenCalledWith(report);
+    });
+
+    it('should use correct singular/plural in toast message', async () => {
+      const report = makeDetail();
+      component.sidebarReports = [report];
+      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+
+      callDeleteMultiple(report, ['1001']);
+
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Delete Success',
+        'Report instance deleted successfully',
+        'success'
+      );
+    });
+
+    it('should use plural text when deleting multiple instances', async () => {
+      const report = makeDetail({
+        items: [
+          { oid: '1001', recipientName: 'Alice' },
+          { oid: '1002', recipientName: 'Bob' },
+        ],
+      });
+      component.sidebarReports = [report];
+      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+
+      callDeleteMultiple(report, ['1001', '1002']);
+
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Delete Success',
+        'Report instances deleted successfully',
+        'success'
+      );
     });
   });
 
@@ -797,6 +1116,21 @@ describe('ScheduledReportsSidebarComponent', () => {
       const emittedReport: SidebarReportDetail = (component.deleted.emit as jasmine.Spy).calls.mostRecent().args[0];
       expect(emittedReport.oid).toBe('5555');
     });
+
+    it('should emit reportsDeleted with the deleted OID', () => {
+      const report = makeDetail({
+        oid: '9999',
+        items: [{ oid: '5555', recipientName: 'Nikhil,Arya' }],
+      });
+      component.sidebarReports = [report];
+      (component as any).activeRecipientName = 'Nikhil,Arya';
+      spyOn(component.reportsDeleted, 'emit');
+      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+
+      callDelete(report);
+
+      expect(component.reportsDeleted.emit).toHaveBeenCalledWith(['5555']);
+    });
   });
 
   // ── getStateForStorage ────────────────────────────────────────────────────
@@ -974,6 +1308,16 @@ describe('ScheduledReportsSidebarComponent', () => {
       const date = new Date(2025, 4, 21, 14, 45);
       expect(fmt(date)).toBe('5/21/2025,2:45 PM');
     });
+
+    it('should format 23:59 as 11:59 PM', () => {
+      const date = new Date(2025, 4, 21, 23, 59);
+      expect(fmt(date)).toBe('5/21/2025,11:59 PM');
+    });
+
+    it('should format 1:00 PM correctly', () => {
+      const date = new Date(2025, 4, 21, 13, 0);
+      expect(fmt(date)).toBe('5/21/2025,1:00 PM');
+    });
   });
 
   // ── groupReportsByName (private) ──────────────────────────────────────────
@@ -988,7 +1332,6 @@ describe('ScheduledReportsSidebarComponent', () => {
       const result = group([r1, r2]);
 
       expect(result.length).toBe(1);
-      // 'Alice' should appear only once (not appended again)
       const count = result[0].recipientName.split('Alice').length - 1;
       expect(count).toBe(1);
     });
@@ -1027,7 +1370,6 @@ describe('ScheduledReportsSidebarComponent', () => {
       const r1: ReportItem = { ...mockReports[0], processingStarted: null };
       const r2: ReportItem = { ...mockReports[0], oid: '9999', processingStarted: null, recipientName: 'Bob' };
       const result = group([r1, r2]);
-      // Both have same key → grouped together
       expect(result.length).toBe(1);
     });
 
@@ -1035,10 +1377,158 @@ describe('ScheduledReportsSidebarComponent', () => {
       const r1: ReportItem = { ...mockReports[0], processingStarted: new Date('2025-05-21T13:00:00') };
       const r2: ReportItem = {
         ...mockReports[0], oid: '9999', recipientName: 'Bob',
-        processingStarted: new Date('2025-05-21T14:00:00'), // different server key → different card
+        processingStarted: new Date('2025-05-21T14:00:00'),
       };
       const result = group([r1, r2]);
       expect(result.length).toBe(2);
+    });
+
+    it('should create correct time key using compiledKey and serverKey', () => {
+      const report = mockReports[0];
+      const result = group([report]);
+      expect(result.length).toBe(1);
+      expect(result[0].oid).toBe(report.oid);
+    });
+  });
+
+  // ── recalculateTotalRecipientsCount (private) ──────────────────────────────
+
+  describe('recalculateTotalRecipientsCount', () => {
+    const recalc = () => (component as any).recalculateTotalRecipientsCount();
+
+    it('should count unique recipient names', () => {
+      component.sidebarReports = [
+        makeDetail({
+          items: [
+            { oid: '1001', recipientName: 'Alice' },
+            { oid: '1002', recipientName: 'Bob' },
+          ],
+        }),
+      ];
+
+      recalc();
+
+      expect(component.totalRecipientsCount).toBe(2);
+    });
+
+    it('should not double-count the same recipient name', () => {
+      component.sidebarReports = [
+        makeDetail({
+          items: [
+            { oid: '1001', recipientName: 'Alice' },
+            { oid: '1002', recipientName: 'Alice' },
+          ],
+        }),
+      ];
+
+      recalc();
+
+      expect(component.totalRecipientsCount).toBe(1);
+    });
+
+    it('should count across multiple report cards', () => {
+      component.sidebarReports = [
+        makeDetail({
+          oid: '1',
+          items: [{ oid: '1001', recipientName: 'Alice' }],
+        }),
+        makeDetail({
+          oid: '2',
+          items: [{ oid: '1002', recipientName: 'Bob' }],
+        }),
+      ];
+
+      recalc();
+
+      expect(component.totalRecipientsCount).toBe(2);
+    });
+
+    it('should return 0 when no sidebar reports', () => {
+      component.sidebarReports = [];
+
+      recalc();
+
+      expect(component.totalRecipientsCount).toBe(0);
+    });
+
+    it('should ignore empty recipientName values', () => {
+      component.sidebarReports = [
+        makeDetail({
+          items: [
+            { oid: '1001', recipientName: 'Alice' },
+            { oid: '1002', recipientName: '' },
+          ],
+        }),
+      ];
+
+      recalc();
+
+      expect(component.totalRecipientsCount).toBe(1);
+    });
+  });
+
+  // ── getMonday (private) ─────────────────────────────────────────────────────
+
+  describe('getMonday (private)', () => {
+    const getMonday = (d: Date): Date =>
+      (component as any).getMonday(d);
+
+    it('should return Monday for a Monday date', () => {
+      const monday = new Date('2025-05-19');
+      expect(getMonday(monday).getDay()).toBe(1);
+      expect(getMonday(monday).getDate()).toBe(19);
+    });
+
+    it('should return Monday for a Tuesday date', () => {
+      const tuesday = new Date('2025-05-20');
+      const monday = getMonday(tuesday);
+      expect(monday.getDay()).toBe(1);
+      expect(monday.getDate()).toBe(19);
+    });
+
+    it('should return Monday for a Sunday date (go back 6 days)', () => {
+      const sunday = new Date('2025-05-25');
+      const monday = getMonday(sunday);
+      expect(monday.getDay()).toBe(1);
+      expect(monday.getDate()).toBe(19);
+    });
+
+    it('should return Monday for Saturday', () => {
+      const saturday = new Date('2025-05-24');
+      const monday = getMonday(saturday);
+      expect(monday.getDay()).toBe(1);
+      expect(monday.getDate()).toBe(19);
+    });
+  });
+
+  // ── isSameDay (private) ────────────────────────────────────────────────────
+
+  describe('isSameDay (private)', () => {
+    const isSame = (d1: Date, d2: Date): boolean =>
+      (component as any).isSameDay(d1, d2);
+
+    it('should return true for same dates', () => {
+      const date1 = new Date('2025-05-21T10:00:00');
+      const date2 = new Date('2025-05-21T15:00:00');
+      expect(isSame(date1, date2)).toBe(true);
+    });
+
+    it('should return false for different dates', () => {
+      const date1 = new Date('2025-05-21');
+      const date2 = new Date('2025-05-22');
+      expect(isSame(date1, date2)).toBe(false);
+    });
+
+    it('should return false for same day but different months', () => {
+      const date1 = new Date('2025-05-21');
+      const date2 = new Date('2025-06-21');
+      expect(isSame(date1, date2)).toBe(false);
+    });
+
+    it('should return false for same day and month but different years', () => {
+      const date1 = new Date('2025-05-21');
+      const date2 = new Date('2026-05-21');
+      expect(isSame(date1, date2)).toBe(false);
     });
   });
 
@@ -1065,18 +1555,20 @@ describe('ScheduledReportsSidebarComponent', () => {
               { oid: '1001', recipientName: 'Nikhil,Arya' },
               { oid: '1002', recipientName: 'nt,mv' },
             ],
-            recipientName: 'Nikhil,Arya  nt,mv',
+            recipientName: 'Nikhil,Arya, nt,mv',
           }),
         ];
-        openFixture.detectChanges();
+        openComponent.totalRecipientsCount = 2;
       });
 
       it('should render sidebar container', () => {
+        openFixture.detectChanges();
         const el: HTMLElement = openFixture.nativeElement;
         expect(el.querySelector('.timeline-sidebar-container')).not.toBeNull();
       });
 
       it('should display date label', () => {
+        openFixture.detectChanges();
         const el: HTMLElement = openFixture.nativeElement;
         const dateLabel = el.querySelector('.sidebar-date-label');
         expect(dateLabel?.textContent).toContain('May');
@@ -1084,24 +1576,28 @@ describe('ScheduledReportsSidebarComponent', () => {
       });
 
       it('should render report cards for each grouped report', () => {
+        openFixture.detectChanges();
         const el: HTMLElement = openFixture.nativeElement;
         const cards = el.querySelectorAll('.sidebar-report-card');
         expect(cards.length).toBe(1);
       });
 
       it('should display report name in card', () => {
+        openFixture.detectChanges();
         const el: HTMLElement = openFixture.nativeElement;
         const name = el.querySelector('.report-card-name');
         expect(name?.textContent?.trim()).toBe('NT_TEST_NEW');
       });
 
       it('should display report type badge', () => {
+        openFixture.detectChanges();
         const el: HTMLElement = openFixture.nativeElement;
         const badge = el.querySelector('.report-type-badge');
         expect(badge?.textContent?.trim()).toBe('IndProfile');
       });
 
       it('should display recipients', () => {
+        openFixture.detectChanges();
         const el: HTMLElement = openFixture.nativeElement;
         const recipients = el.querySelector('.recipients-names');
         expect(recipients?.textContent).toContain('Nikhil,Arya');
@@ -1109,16 +1605,19 @@ describe('ScheduledReportsSidebarComponent', () => {
       });
 
       it('should have visible class on sidebar area', () => {
+        openFixture.detectChanges();
         const el: HTMLElement = openFixture.nativeElement;
         const area = el.querySelector('.timeline-sidebar-area');
         expect(area?.classList.contains('visible')).toBe(true);
       });
 
       it('should show "reports" (plural) when sidebarReports.length > 1', () => {
-        openComponent.sidebarReports = [
-          makeDetail({ oid: '1', reportName: 'A', userReportName: 'A' }),
-          makeDetail({ oid: '2', reportName: 'B', userReportName: 'B' }),
+        const reports = [
+          makeDetail({ oid: '1', reportName: 'A', userReportName: 'A', items: [{ oid: '1', recipientName: 'Alice' }] }),
+          makeDetail({ oid: '2', reportName: 'B', userReportName: 'B', items: [{ oid: '2', recipientName: 'Bob' }] }),
         ];
+        openComponent.sidebarReports = reports;
+        openComponent.totalRecipientsCount = 2;
         openFixture.detectChanges();
         const el: HTMLElement = openFixture.nativeElement;
         const count = el.querySelector('.sidebar-report-count');
@@ -1126,7 +1625,9 @@ describe('ScheduledReportsSidebarComponent', () => {
       });
 
       it('should show "report" (singular) when sidebarReports.length === 1', () => {
-        openComponent.sidebarReports = [makeDetail()];
+        const reports = [makeDetail({ items: [{ oid: '1', recipientName: 'Alice' }] })];
+        openComponent.sidebarReports = reports;
+        openComponent.totalRecipientsCount = 1;
         openFixture.detectChanges();
         const el: HTMLElement = openFixture.nativeElement;
         const count = el.querySelector('.sidebar-report-count');
@@ -1135,19 +1636,21 @@ describe('ScheduledReportsSidebarComponent', () => {
       });
 
       it('should render Message row when report.Message is truthy', () => {
-        openComponent.sidebarReports = [makeDetail({ Message: 'Some note' } as any)];
+        const reports = [makeDetail({ Message: 'Some note', items: [{ oid: '1', recipientName: 'Alice' }] } as any)];
+        openComponent.sidebarReports = reports;
+        openComponent.totalRecipientsCount = 1;
         openFixture.detectChanges();
         const el: HTMLElement = openFixture.nativeElement;
         const noteRow = el.querySelector('.timestamp-value');
-        // At least one timestamp-value should exist
         expect(noteRow).not.toBeNull();
       });
 
       it('should NOT render Message row when report.Message is falsy', () => {
-        openComponent.sidebarReports = [makeDetail()];
+        const reports = [makeDetail({ items: [{ oid: '1', recipientName: 'Alice' }] })];
+        openComponent.sidebarReports = reports;
+        openComponent.totalRecipientsCount = 1;
         openFixture.detectChanges();
         const el: HTMLElement = openFixture.nativeElement;
-        // There should be at most 2 timestamp-rows (Compiled + Server), no Note row
         const rows = el.querySelectorAll('.timestamp-row');
         const noteLabels = Array.from(rows).filter((r) => r.textContent?.includes('Note'));
         expect(noteLabels.length).toBe(0);

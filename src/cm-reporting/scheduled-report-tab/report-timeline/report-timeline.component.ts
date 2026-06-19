@@ -230,21 +230,46 @@ get thenBy2Options(): ISymplDropdownOption[] {
     const targetDate = this.getDateFromField(field);
     if (!targetDate) return;
 
-    let recipientName: string | undefined;
-    let reportName: string | undefined;
+    this.lastClickedCellKey = cellKey;
 
-    if (eachCell.data.isRecipient) {
-      recipientName = eachCell.data.recipientName;
-    } else {
-      reportName = eachCell.data.reportName;
-      const parentRow = this.dataSource.find((r) => r.id === eachCell.data?.parentId);
-      if (parentRow) {
-        recipientName = parentRow.recipientName;
-      }
+    // Get the report OIDs stored in this cell
+    const reportOids = eachCell.data.reportOidsByColumn?.[field] || [];
+
+    // Filter reports by the OIDs in this cell
+    const cellReports = reportOids.length > 0
+      ? this.reportsList.filter(r => reportOids.includes(r.oid))
+      : [];
+
+    if (cellReports.length === 0) {
+      // No reports found, don't open sidebar
+      return;
     }
 
-    this.lastClickedCellKey = cellKey;
-    this.sidebar.openSidebar(targetDate, this.reportsList, recipientName, reportName);
+    // Check if this is default grouping (Recipient) with report sub-rows
+    const isDefaultGrouping = this.groupBy === 'recipient' && this.thenBy1 === 'none';
+
+    if (isDefaultGrouping) {
+      // Default grouping: Recipient → Report Name hierarchy
+      if (!eachCell.data.isRecipient && eachCell.data.reportName && eachCell.data.parentId !== undefined) {
+        // Report sub-row: find parent recipient and filter by both recipient + report name
+        const parentRow = this.dataSource.find(row => row.id === eachCell.data.parentId);
+        const recipientName = parentRow?.recipientName;
+        if (recipientName) {
+          this.sidebar.openSidebar(targetDate, this.reportsList, recipientName, eachCell.data.reportName);
+        } else {
+          this.sidebar.openSidebar(targetDate, this.reportsList, undefined, eachCell.data.reportName);
+        }
+      } else if (eachCell.data.isRecipient && eachCell.data.recipientName) {
+        // Recipient row: filter by recipient name only
+        this.sidebar.openSidebar(targetDate, this.reportsList, eachCell.data.recipientName, undefined);
+      } else {
+        this.sidebar.openSidebar(targetDate, this.reportsList);
+      }
+    } else {
+      // Custom grouping: use OID-based filtering with time-based grouping
+      this.sidebar.openSidebarWithReports(targetDate, cellReports, this.reportsList);
+    }
+
     this.emitStateChanged();
   }
 
@@ -347,11 +372,16 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.expandedRowKeys = groupRowIds;
   }
 
-  onReportDeleted(report: SidebarReportDetail): void {
-    this.reportsList = this.reportsList.filter((r) => r.oid !== report.oid);
+  onReportsDeletedByOids(deletedOids: string[]): void {
+    // Remove all reports with the deleted OIDs
+    this.reportsList = this.reportsList.filter((r) => !deletedOids.includes(r.oid));
+    // Regenerate the timeline view
     this.generateColumns();
     this.generateDataSource();
-    this.reportDeleted.emit(report);
+    // Emit deletion events to parent component to update total count
+    deletedOids.forEach(oid => {
+      this.reportDeleted.emit({ oid } as SidebarReportDetail);
+    });
   }
 
   private getDateFromField(field: string): Date | null {
@@ -751,25 +781,39 @@ get thenBy2Options(): ISymplDropdownOption[] {
   }
 
   private addDayCounts(row: TimelineRow, reports: ReportItem[]): void {
+    row.reportOidsByColumn = {}; // Initialize storage
+
     if (this.viewMode() ==='month') {
       const daysInMonth = new Date(this.currentDate().getFullYear(), this.currentDate().getMonth() + 1, 0).getDate();
       for (let day = 1; day <= daysInMonth; day++) {
-        const count = reports.filter((r) => {
+        const dayReports = reports.filter((r) => {
           return (
             r.date.getDate() === day &&
             r.date.getMonth() === this.currentDate().getMonth() &&
             r.date.getFullYear() === this.currentDate().getFullYear()
           );
-        }).length;
-        row[`day_${day}`] = count > 0 ? count : null;
+        });
+        const columnKey = `day_${day}`;
+        row[columnKey] = dayReports.length > 0 ? dayReports.length : null;
+
+        // Store report OIDs for this cell
+        if (dayReports.length > 0 && row.reportOidsByColumn) {
+          row.reportOidsByColumn[columnKey] = dayReports.map(r => r.oid);
+        }
       }
     } else if (this.viewMode() ==='week') {
       const monday = this.getMonday(this.currentDate());
       for (let i = 0; i < 7; i++) {
         const colDate = new Date(monday);
         colDate.setDate(monday.getDate() + i);
-        const count = reports.filter((r) => this.isSameDay(r.date, colDate)).length;
-        row[`day_${i}`] = count > 0 ? count : null;
+        const dayReports = reports.filter((r) => this.isSameDay(r.date, colDate));
+        const columnKey = `day_${i}`;
+        row[columnKey] = dayReports.length > 0 ? dayReports.length : null;
+
+        // Store report OIDs for this cell
+        if (dayReports.length > 0 && row.reportOidsByColumn) {
+          row.reportOidsByColumn[columnKey] = dayReports.map(r => r.oid);
+        }
       }
     } else if (this.viewMode() ==='quarter') {
       const quarterStart = this.getQuarterStart(this.currentDate());
@@ -785,8 +829,14 @@ get thenBy2Options(): ISymplDropdownOption[] {
         const weekEnd = new Date(weekStart);
         weekEnd.setDate(weekEnd.getDate() + 6);
 
-        const count = reports.filter((r) => r.date >= weekStart && r.date <= weekEnd).length;
-        row[`week_${weekCounter}`] = count > 0 ? count : null;
+        const weekReports = reports.filter((r) => r.date >= weekStart && r.date <= weekEnd);
+        const columnKey = `week_${weekCounter}`;
+        row[columnKey] = weekReports.length > 0 ? weekReports.length : null;
+
+        // Store report OIDs for this cell
+        if (weekReports.length > 0 && row.reportOidsByColumn) {
+          row.reportOidsByColumn[columnKey] = weekReports.map(r => r.oid);
+        }
 
         currentWeek.setDate(currentWeek.getDate() + 7);
         weekCounter++;
@@ -888,25 +938,27 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
 
   toggleGroupDropdown(event?: Event) {
-  this.showGroupDropdown = !this.showGroupDropdown;
-
-  if (this.showGroupDropdown && event) {
-    setTimeout(() => {
-      const button = (event.target as HTMLElement).closest('sympl-secondary-button');
-      if (button) {
-        const rect = button.getBoundingClientRect();
-        this.dropdownPosition = {
-          top: `${rect.bottom + 5}px`,
-          left: `${rect.right - 260}px` // 260px is dropdown width, align to right
-        };
-      }
-    }, 0);
+  const willOpen = !this.showGroupDropdown;
+  // stale 0,0 position and the border stays clipped until an interaction forces a re-layout.
+  if (willOpen && event) {
+    const button = (event.target as HTMLElement).closest('sympl-secondary-button');
+    if (button) {
+      const rect = button.getBoundingClientRect();
+      this.dropdownPosition = {
+        top: `${rect.bottom + 5}px`,
+        left: `${rect.right - 260}px` // 260px is dropdown width, align to right
+      };
+    }
   }
+
+  this.showGroupDropdown = willOpen;
   this.emitStateChanged();
 }
 
 applyGrouping() {
   this.showGroupDropdown = false;
+  // Close sidebar when grouping is applied
+  this.closeSidebar();
   this.executeGroupingWithLoader(() => {
     this.applyGroupingLogic();
     this.emitStateChanged();
