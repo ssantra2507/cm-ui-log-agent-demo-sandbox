@@ -1,4 +1,14 @@
 <div class="timeline-layout-container">
+  <!-- Loader Overlay -->
+  @if (isGroupingLoading) {
+    <app-loader
+      [open]="isGroupingLoading"
+      title="Updating timeline"
+      subtitle="Please wait while grouping is applied."
+      [progress]="progress"
+    ></app-loader>
+  }
+
   <!-- Main Content Area -->
   <div class="timeline-content-area">
     <div class="reports-container">
@@ -146,14 +156,6 @@
         </div>
 
         <!-- DevExtreme TreeList -->
-        @if (isGroupingLoading) {
-          <app-loader
-            [open]="isGroupingLoading"
-            title="Updating timeline"
-            subtitle="Please wait while grouping is applied."
-          ></app-loader>
-        }
-
         <dx-tree-list
           [dataSource]="dataSource"
           [showBorders]="true"
@@ -281,7 +283,7 @@
     [class.sidebar-visible]="isSidebarVisible"
     [viewMode]="viewMode()"
     (closed)="closeSidebar()"
-    (deleted)="onReportDeleted($event)"
+    (reportsDeleted)="onReportsDeletedByOids($event)"
   >
   </cm-scheduled-reports-sidebar>
 </div>

@@ -825,7 +825,7 @@ export class IndicatorLandingComponent
   /** Build the graph payload for step-2 scheduling (same structure as onViewGraph builds). */
   private buildGraphPayloadForSchedule(): SmarTrackCompileGINDInput | null {
     const graphTab = this.theForm.get('GraphTab');
-    if (!graphTab || graphTab.invalid) return null;
+    if (!graphTab || !this.isGraphFormValid()) return null;
 
     const graph = graphTab.getRawValue();
     const indicators: DictItem[] = (graph.indicators ?? [])
@@ -852,37 +852,90 @@ export class IndicatorLandingComponent
     };
   }
 
-  /** Build the profile payload for step-2 scheduling (same structure as viewProfile builds). */
-  private buildProfilePayloadForSchedule(): SmarTrackCompileInput | null {
+  /**
+   * Build the profile payload for step-2 scheduling (same structure as viewProfile builds).
+   * This method fetches indicators, crossTabs, and typeItems to construct a complete payload
+   * matching the viewProfile method structure.
+   */
+  private buildProfilePayloadForSchedule(): void {
     const profileTab = this.theForm.get('ProfileTab');
-    if (!profileTab || profileTab.invalid) return null;
+    if (!profileTab || !this.isProfileFormValid()) {
+      this.scheduleProfilePayload = null;
+      return;
+    }
 
     const profile = profileTab.getRawValue();
     const profileType: string = profile.profileType;
     const selectAllFacilitiesChecked = profile.selectAllFacilitiesCheckBox === true;
     const profileOID = this.profileTabComponent?.selectedProfileOID;
 
-    if (!profileOID) return null;
+    if (!profileOID) {
+      this.scheduleProfilePayload = null;
+      return;
+    }
 
     const facilitiesPayload = {
       AllFacilities: selectAllFacilitiesChecked,
       Facilities: this.extractFacilities(profile.facilities),
     };
 
-    // For scheduling, we build a minimal payload with the essential fields.
-    // The full indicators/crossTab/typeItems are fetched in viewProfile but not
-    // needed for the recurrence record. The server's InsertIndicatorProfileData
-    // will use the profile OID to resolve them.
-    return {
-      StartDate: profile.startMonth,
-      EndDate: profile.endMonth,
-      Trend: profile.trend,
-      ByFiscalYear: profile.referenceByFiscalYear,
-      NoofComparisonPeriods: profile.numberOfComparisonYears || 0,
-      ProfileType: this.profileTypeMap[profileType] || SmarTrackCompileProfileType.Total,
-      Profile: { OID: profileOID, Name: profile.profile?.Name, Code: profile.profile?.Code },
-      Facilities: facilitiesPayload,
-    };
+    // Get indicators from profile OID (same as viewProfile)
+    const indicators$ = profileOID
+      ? this.indicatorService.smarTrackCompileIndicatorsGet(profileOID)
+      : of({ Indicators: [], TargetValue: false } as SmarTrackCompileIndicators);
+
+    // Get crossTabs from sidebar (same as viewProfile)
+    const editedCrossTabs = this.crosstabSidebarComponent?.isDataReady
+      ? this.crosstabSidebarComponent.getSelectedCrossTabsForAPI()
+      : this.sidebarService.crossTabDetails.getValue()?.crossTabs;
+    const crossTabs: SmarTrackCompileCrossTabs = editedCrossTabs?.length ? { CrossTabs: editedCrossTabs } : undefined;
+
+    // Fetch indicators and typeItems asynchronously, then build the complete payload
+    this.subSink.sink = indicators$
+      .pipe(
+        switchMap((indicators) =>
+          this.fetchProfileTypeData(profileType, profile, indicators, facilitiesPayload).pipe(
+            map((typeResult) => ({ indicators, ...typeResult }))
+          )
+        )
+      )
+      .subscribe({
+        next: (result) => {
+          const { indicators, typeItems } = result;
+
+          // Build the complete payload matching viewProfile structure
+          const payload: SmarTrackCompileInput = {
+            StartDate: profile.startMonth,
+            EndDate: profile.endMonth,
+            Trend: profile.trend,
+            ByFiscalYear: profile.referenceByFiscalYear,
+            NoofComparisonPeriods: profile.numberOfComparisonYears || 0,
+            ProfileType: this.profileTypeMap[profileType] || SmarTrackCompileProfileType.Total,
+            Profile: { OID: profileOID, Name: profile.profile?.Name, Code: profile.profile?.Code },
+            Facilities: facilitiesPayload,
+            Indicators: indicators,
+            CrossTabs: crossTabs,
+            CurrentTypeOID: 0,
+            PrintServiceComparison: false,
+            PrintSpecialtyComparison: false,
+          };
+
+          // Get dropdown items (same logic as viewProfile)
+          const dropdownItems = typeItems?.length ? typeItems : this.extractDropdownItemsFromForm(profileType, profile);
+
+          // Set CurrentTypeOID from first dropdown item (matches viewProfile behavior)
+          if (dropdownItems.length > 0) {
+            payload.CurrentTypeOID = dropdownItems[0].OID;
+          }
+
+          // Assign to component property for schedule sidebar to consume
+          this.scheduleProfilePayload = payload;
+        },
+        error: () => {
+          this.toastService.genericToast('Error', 'Failed to build profile payload for scheduling.', 'error');
+          this.scheduleProfilePayload = null;
+        },
+      });
   }
 
   openScheduleSidebar(): void {
@@ -901,7 +954,7 @@ export class IndicatorLandingComponent
     } else if (this.activeTab === 'ProfileTab') {
       const willOpen = !this.showProfileScheduleSidebar();
       if (willOpen) {
-        this.scheduleProfilePayload = this.buildProfilePayloadForSchedule();
+        this.buildProfilePayloadForSchedule();
         this.profileScheduleReportComponent?.resetState();
       }
       this.profileScheduleIntendedOpen.set(willOpen);

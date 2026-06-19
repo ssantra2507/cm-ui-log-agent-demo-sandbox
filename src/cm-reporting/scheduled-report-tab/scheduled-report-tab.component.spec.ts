@@ -627,11 +627,42 @@ describe('ScheduledReportTabComponent', () => {
   });
 
   describe('onViewModeChange with sidebar', () => {
-    it('should call closeSidebar on reportTimeline if available', () => {
-      const mockTimeline = jasmine.createSpyObj('ReportTimelineComponent', ['closeSidebar', 'getTotalReportCount']);
-      component.reportTimeline = mockTimeline;
+    it('should snapshot live calendar state into cachedCalendarState before switching views', () => {
+      const liveState = { currentDate: new Date(), selectedDate: null, sidebar: null, filter: null };
+      component.reportCalendar = { getStateForStorage: jasmine.createSpy('getStateForStorage').and.returnValue(liveState), isSidebarVisible: false } as any;
+      component.onViewModeChange('timeline');
+      expect(component['cachedCalendarState']).toBe(liveState);
+    });
+
+    it('should snapshot live timeline state into cachedTimelineState before switching views', () => {
+      const liveTimelineState = { currentDate: new Date() } as any;
+      component.reportTimeline = {
+        getStateForStorage: jasmine.createSpy('getStateForStorage').and.returnValue(liveTimelineState),
+        closeSidebar: jasmine.createSpy(),
+        getTotalReportCount: jasmine.createSpy(),
+      } as any;
       component.onViewModeChange('calendar');
-      expect(mockTimeline.closeSidebar).toHaveBeenCalled();
+      expect(component['cachedTimelineState']).toBe(liveTimelineState);
+    });
+
+    it('should NOT update cachedCalendarState when reportCalendar returns null', () => {
+      const prevState = { currentDate: new Date(2025, 0, 1), selectedDate: null, sidebar: null, filter: null };
+      component['cachedCalendarState'] = prevState;
+      component.reportCalendar = { getStateForStorage: jasmine.createSpy('getStateForStorage').and.returnValue(null), isSidebarVisible: false } as any;
+      component.onViewModeChange('timeline');
+      expect(component['cachedCalendarState']).toBe(prevState);
+    });
+
+    it('should call tryRestoreChildState after setting viewMode', () => {
+      spyOn<any>(component, 'tryRestoreChildState');
+      component.onViewModeChange('table');
+      expect(component['tryRestoreChildState']).toHaveBeenCalled();
+    });
+
+    it('should not throw when reportCalendar and reportTimeline are undefined', () => {
+      component.reportCalendar = undefined as any;
+      component.reportTimeline = undefined as any;
+      expect(() => component.onViewModeChange('table')).not.toThrow();
     });
   });
 
@@ -727,6 +758,7 @@ describe('ScheduledReportTabComponent', () => {
     it('should show report-timeline when viewMode is timeline', () => {
       const freshFixture = TestBed.createComponent(ScheduledReportTabComponent);
       freshFixture.componentInstance.viewMode = 'timeline';
+      freshFixture.componentInstance.reportCount.set(1); // Set reportCount > 0 so timeline renders
       freshFixture.detectChanges();
       const el: HTMLElement = freshFixture.nativeElement;
       expect(el.querySelector('cm-report-timeline')).not.toBeNull();

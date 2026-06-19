@@ -54,14 +54,14 @@
           <div class="radio-option-item mb-2">
             <input
               type="radio"
-              id="keep-months"
-              name="dateSettings"
+              [id]="'keep-months-' + scheduleType()"
+              [name]="'dateSettings-' + scheduleType()"
               value="keep"
               [checked]="dateSettings() === 'keep'"
               (change)="onDateSettingsChange('keep')"
               class="radio-input"
             />
-            <label for="keep-months" class="radio-text mb-0">
+            <label [for]="'keep-months-' + scheduleType()" class="radio-text mb-0">
               Keep selected months{{ monthRangeLabel() ? ': ' + monthRangeLabel() : '' }}
             </label>
           </div>
@@ -69,14 +69,14 @@
           <div class="radio-option-item">
             <input
               type="radio"
-              id="auto-update"
-              name="dateSettings"
+              [id]="'auto-update-' + scheduleType()"
+              [name]="'dateSettings-' + scheduleType()"
               value="auto"
               [checked]="dateSettings() === 'auto'"
               (change)="onDateSettingsChange('auto')"
               class="radio-input"
             />
-            <label for="auto-update" class="radio-text mb-0">
+            <label [for]="'auto-update-' + scheduleType()" class="radio-text mb-0">
               Update months automatically{{ monthRangeCount() > 0 ? ': ' + monthRangeCount() + '-month range' : '' }}
             </label>
           </div>
@@ -184,7 +184,13 @@
           <cm-date
             [formControl]="startDateCtrl"
             [dpConfig]="baseDpConfig"
-            [cmclass]="(startDateCtrl.invalid && settingsSubmitted()) || startDateCtrl.hasError('dateSyntax') || startDateCtrl.hasError('yearTooHigh') ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="
+              (startDateCtrl.invalid && settingsSubmitted()) ||
+              startDateCtrl.hasError('dateSyntax') ||
+              startDateCtrl.hasError('yearTooHigh')
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
           ></cm-date>
           @if (startDateCtrl.hasError('required') && settingsSubmitted()) {
           <span class="text-invalid pt-1 d-block mt-1">Required</span>
@@ -193,7 +199,7 @@
           } @else if (startDateCtrl.hasError('yearTooHigh')) {
           <span class="text-invalid pt-1 d-block mt-1">Must be before 2700</span>
           } @else if (serverDate()) {
-          <small class="server-text d-block mt-1">Server: {{ serverDate() }}</small>
+          <small class="server-text d-block mt-1">Server date: {{ serverDate() }}</small>
           }
         </div>
 
@@ -202,14 +208,18 @@
           <label class="field-label required mb-2">Start time</label>
           <cm-time
             [formControl]="startTimeCtrl"
-            [cmclass]="(startTimeCtrl.invalid && settingsSubmitted()) || startTimeCtrl.hasError('invalidTime') ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="
+              (startTimeCtrl.invalid && settingsSubmitted()) || startTimeCtrl.hasError('invalidTime')
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
           ></cm-time>
           @if (startTimeCtrl.hasError('required') && settingsSubmitted()) {
           <span class="text-invalid pt-1 d-block mt-1">Required</span>
           } @else if (startTimeCtrl.hasError('invalidTime')) {
           <span class="text-invalid pt-1 d-block mt-1">Invalid time</span>
           } @else if (serverTime()) {
-          <small class="server-text d-block mt-1">Server: {{ serverTime() }}</small>
+          <small class="server-text d-block mt-1">Server time: {{ serverTime() }}</small>
           }
         </div>
       </div>

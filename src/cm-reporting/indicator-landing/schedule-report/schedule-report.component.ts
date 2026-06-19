@@ -159,16 +159,22 @@ export class ScheduleReportComponent {
   public canGoBackFromSettings = computed(
     () => !this.isUserReport() || this.hasSelectionCriteria() || this.hasDateParameters()
   );
-  public scheduleButtonText = computed(() => {
-    switch (this.scheduleType()) {
-      case 'profile':
-        return 'Schedule profile';
-      case 'user-report':
-        return 'Schedule report';
-      default:
-        return 'Schedule graph';
-    }
-  });
+  private readonly scheduleMessages = {
+    graph: {
+      button: 'Schedule graph',
+      success: 'Indicator graph has been successfully scheduled.',
+    },
+    profile: {
+      button: 'Schedule profile',
+      success: 'Indicator profile has been successfully scheduled.',
+    },
+    'user-report': {
+      button: 'Schedule report',
+      success: 'User report has been successfully scheduled.',
+    },
+  } as const;
+
+  public scheduleButtonText = computed(() => this.scheduleMessages[this.scheduleType()].button);
 
   public currentView = signal<'general' | 'criteria' | 'settings'>('general');
   // Guards the one-shot entry redirect so returning to 'general' via Back doesn't bounce.
@@ -178,7 +184,9 @@ export class ScheduleReportComponent {
     effect(() => {
       const state = this.restoredState();
       if (state) {
-        untracked(() => { this.restoreState(state); });
+        untracked(() => {
+          this.restoreState(state);
+        });
       }
     });
     effect(() => {
@@ -404,8 +412,10 @@ export class ScheduleReportComponent {
     const param = this.reportDateParam();
     if (!param) return;
     const payload = this.selectionCriteriaRef()?.buildPayload();
-    const built = payload?.groupItems?.[0]?.parameters?.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName))
-      ?? payload?.parameters?.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName));
+    const built =
+      payload?.groupItems?.[0]?.parameters?.find(
+        (p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName)
+      ) ?? payload?.parameters?.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName));
     const start = built?.PredicateValues?.[0]?.Name ?? '';
     const end = built?.PredicateValues?.[1]?.Name ?? '';
     if (start || end) this.enteredDateRange.set({ start, end });
@@ -464,31 +474,27 @@ export class ScheduleReportComponent {
           // User-report is one-step only — criteria are applied at compile time.
           const graphPayload = this.graphPayload();
           if (this.scheduleType() === 'graph' && graphPayload) {
-            return (
-              this.scheduledReportService
-                .insertIndicatorGraphData(
-                  graphPayload,
-                  recurrenceOID,
-                  this.reportNameCtrl.value,
-                  'IndGraph',
-                  this.dateSettings() === 'auto'
-                )
-                .pipe(map(() => recurrenceOID)) as Observable<number>
-            );
+            return this.scheduledReportService
+              .insertIndicatorGraphData(
+                graphPayload,
+                recurrenceOID,
+                this.reportNameCtrl.value,
+                'IndGraph',
+                this.dateSettings() === 'auto'
+              )
+              .pipe(map(() => recurrenceOID)) as Observable<number>;
           }
           const profilePayload = this.profilePayload();
           if (this.scheduleType() === 'profile' && profilePayload) {
-            return (
-              this.scheduledReportService
-                .insertIndicatorProfileData(
-                  profilePayload,
-                  recurrenceOID,
-                  this.reportNameCtrl.value,
-                  'IndProfile',
-                  this.dateSettings() === 'auto'
-                )
-                .pipe(map(() => recurrenceOID)) as Observable<number>
-            );
+            return this.scheduledReportService
+              .insertIndicatorProfileData(
+                profilePayload,
+                recurrenceOID,
+                this.reportNameCtrl.value,
+                'IndProfile',
+                this.dateSettings() === 'auto'
+              )
+              .pipe(map(() => recurrenceOID)) as Observable<number>;
           }
           // User-report: no step 2, return OID directly
           return of(recurrenceOID);
@@ -498,7 +504,8 @@ export class ScheduleReportComponent {
       .subscribe({
         next: (recurrenceOID) => {
           this.isSaving.set(false);
-          this.toastService.genericToast('Report scheduled', 'Report has been successfully scheduled.', 'success');
+          const message = this.scheduleMessages[this.scheduleType()].success;
+          this.toastService.genericToast(message, '', 'success');
           this.scheduled.emit(recurrenceOID);
           this.closeSidebar();
         },
@@ -520,8 +527,8 @@ export class ScheduleReportComponent {
       reportName,
       userReportName: reportName,
       reportType: this.reportType(),
-      startDate: this.startDateCtrl.value,
-      startTime: this.startTimeCtrl.value,
+      startDate: this.serverDate() ? this.serverDate() : this.startDateCtrl.value,
+      startTime: this.serverTime() ? this.serverTime() : this.startTimeCtrl.value,
       recipients: recipients.map((r) => ({ id: r.id, name: r.name, sendEmail: r.sendEmail })),
     };
 
