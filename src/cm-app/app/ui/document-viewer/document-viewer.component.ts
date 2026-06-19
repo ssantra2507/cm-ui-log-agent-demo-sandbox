@@ -619,6 +619,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     this.numOfDocuments = filePaths.length;
     this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
     this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+    this.loading = false;
+    this.spinner.hide();
     this.cd.detectChanges();
   }
 
