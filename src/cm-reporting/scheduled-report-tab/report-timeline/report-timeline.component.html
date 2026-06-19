@@ -1,10 +1,10 @@
 <div class="timeline-layout-container">
   <!-- Loader Overlay -->
-  @if (isGroupingLoading) {
+  @if (isGroupingLoading()) {
     <app-loader
-      [open]="isGroupingLoading"
+      [open]="isGroupingLoading()"
       title="Updating timeline"
-      subtitle="Please wait while grouping is applied."
+      subtitle="Please wait while timeline is updating."
       [progress]="progress"
     ></app-loader>
   }
