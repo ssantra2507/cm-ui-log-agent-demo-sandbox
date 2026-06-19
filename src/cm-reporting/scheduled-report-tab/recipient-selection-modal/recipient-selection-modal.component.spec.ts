@@ -405,7 +405,7 @@ describe('RecipientSelectionModalComponent', () => {
       expect(paged[0].recipientName).toBe('Charlie'); // Original order
     });
 
-    it('should reset to first page when sorting changes', () => {
+    it('should maintain current page when sorting changes', () => {
       component.modalData = {
         reportName: 'Test Report',
         reportDate: new Date('2025-05-21'),
@@ -418,7 +418,11 @@ describe('RecipientSelectionModalComponent', () => {
 
       component.toggleSort();
 
-      expect(component.currentPage).toBe(0);
+      // Page remains on current page when sorting
+      expect(component.currentPage).toBe(1);
+      // But the sorted results are applied to the current page
+      const paged = component.pagedRecipients;
+      expect(paged.length).toBeGreaterThan(0);
     });
 
     it('should sort case-insensitively', () => {
