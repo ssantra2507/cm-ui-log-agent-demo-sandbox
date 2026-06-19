@@ -1,0 +1,76 @@
+@import 'src/cm-app/variables';
+@import 'src/cm-app/commonmixins.scss';
+
+:host {
+  display: block;
+}
+
+.table-layout-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.table-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 32px;
+  color: var(--alloy-alias-color-text-midtone, #464749);
+}
+
+// Date cell — two-line layout
+.date-primary {
+  display: block;
+  font-size: 14px;
+  color: var(--alloy-alias-color-text-default, #292e35);
+}
+
+.date-server {
+  display: block;
+  font-size: 12px;
+  color: var(--alloy-alias-color-text-midtone, #464749);
+}
+
+// Report type badge pill
+.report-type-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  height: 16px;
+  border-radius: 80px;
+  background: var(--alloy-comp-color-table-background-subtle, #d9e4f1);
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+  white-space: nowrap;
+}
+
+// Recipient expand link
+.recipient-more-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--alloy-alias-color-text-brand-default, #6100dc);
+  cursor: pointer;
+  text-align: left;
+  display: block;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+// Text overflow for long cell values
+.text-ellipsis-cell {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+

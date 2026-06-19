@@ -8,14 +8,15 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
-import { ReportItem, DateRange, ScheduledReportsState, TimelineStateSnapshot, CalendarStateSnapshot } from 'src/cm-model/scheduled-reports';
+import { ReportItem, DateRange, ScheduledReportsState, TimelineStateSnapshot, CalendarStateSnapshot, TableStateSnapshot } from 'src/cm-model/scheduled-reports';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
 import { ReportCalendarComponent } from './report-calendar/report-calendar.component';
+import { ReportTableComponent } from './report-table/report-table.component';
 
 @Component({
   selector: 'cm-scheduled-report-tab',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, ReportTimelineComponent, ReportCalendarComponent],
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, ReportTimelineComponent, ReportCalendarComponent, ReportTableComponent],
   providers: [CMValidators],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './scheduled-report-tab.component.html',
@@ -24,11 +25,13 @@ import { ReportCalendarComponent } from './report-calendar/report-calendar.compo
 export class ScheduledReportTabComponent implements OnInit {
   @ViewChild('reportTimeline') reportTimeline!: ReportTimelineComponent;
   @ViewChild('reportCalendar') reportCalendar!: ReportCalendarComponent;
+  @ViewChild('reportTable') reportTable!: ReportTableComponent;
 
   @Output() stateChanged = new EventEmitter<ScheduledReportsState>();
 
   private cachedTimelineState: TimelineStateSnapshot | null = null;
   private cachedCalendarState: CalendarStateSnapshot | null = null;
+  private cachedTableState: TableStateSnapshot | null = null;
 
   private fb = inject(FormBuilder);
   private scheduledReportService = inject(ScheduledReportService);
@@ -46,12 +49,24 @@ export class ScheduledReportTabComponent implements OnInit {
     this.emitStateChanged();
   }
 
+  onTableStateChanged(state: TableStateSnapshot): void {
+    this.cachedTableState = state;
+    this.emitStateChanged();
+  }
+
   private emitStateChanged(): void {
     this.stateChanged.emit(this.getStateForStorage());
   }
 
   reports = signal<ReportItem[]>([]);
   reportCount = signal<number>(0);
+
+  // Table view state — owned by parent, passed as inputs to cm-report-table
+  tableReports = signal<ReportItem[]>([]);
+  tableTotalCount = signal<number>(0);
+  tablePageCount = signal<number>(0);
+  tableCurrentPage = signal<number>(1);
+  readonly tablePageSize = 5;
 
   scheduledForm: FormGroup = this.fb.group({
     dateRange: [''],
@@ -289,8 +304,10 @@ export class ScheduledReportTabComponent implements OnInit {
     // are unavailable (e.g., view not active or already destroyed).
     const liveTimeline = this.reportTimeline?.getStateForStorage() ?? null;
     const liveCalendar = this.reportCalendar?.getStateForStorage() ?? null;
+    const liveTable = this.reportTable?.getStateForStorage() ?? null;
     if (liveTimeline) this.cachedTimelineState = liveTimeline;
     if (liveCalendar) this.cachedCalendarState = liveCalendar;
+    if (liveTable) this.cachedTableState = liveTable;
 
     return {
       formValues: {
@@ -309,6 +326,7 @@ export class ScheduledReportTabComponent implements OnInit {
       reportCount: this.reportCount(),
       timeline: liveTimeline ?? this.cachedTimelineState,
       calendar: liveCalendar ?? this.cachedCalendarState,
+      table: liveTable ?? this.cachedTableState,
     };
   }
 
@@ -353,6 +371,7 @@ export class ScheduledReportTabComponent implements OnInit {
 
     this.cachedTimelineState = state.timeline;
     this.cachedCalendarState = state.calendar;
+    this.cachedTableState = state.table ?? null;
 
     // Force CD so the @if (reportsLoaded()) gated view-controls-header row
     // (with the Table/Calendar/Timeline buttons) re-renders after restore.
@@ -367,6 +386,8 @@ export class ScheduledReportTabComponent implements OnInit {
         this.reportTimeline.restoreState(this.cachedTimelineState);
       } else if (this.viewMode === 'calendar' && this.reportCalendar) {
         this.reportCalendar.restoreState(this.cachedCalendarState);
+      } else if (this.viewMode === 'table' && this.reportTable) {
+        this.reportTable.restoreState(this.cachedTableState);
       } else if (attempt < 10 && this.viewMode) {
         // Child component not yet rendered (Angular may still be processing the
         // @if branch switch). Retry up to 10 times (~500ms).
@@ -375,44 +396,53 @@ export class ScheduledReportTabComponent implements OnInit {
     }, 50);
   }
 
-  private loadScheduledReports(): void {
-    const range = this.getDateRange();
-    this.scheduledReportService.getScheduledReports(this.includeAllReports(), range?.start, range?.end).subscribe({
-      next: (reports) => {
-        const recipientIdMap = new Map<string, number>();
-        let nextId = 1;
+  onTablePageChange(page: number): void {
+    this.tableCurrentPage.set(page);
+    this.loadScheduledReports(page);
+  }
 
-        const sorted = [...reports].sort((a, b) => a.recipientName.localeCompare(b.recipientName));
-        this.reportCount.set(reports.length);
-        this.reports.set(sorted.map((r) => {
-          const recipientKey = r.recipientOID;
-          if (!recipientIdMap.has(recipientKey)) {
-            recipientIdMap.set(recipientKey, nextId++);
-          }
-          return {
-            oid: r.oid,
-            recipientId: recipientIdMap.get(recipientKey) || 0,
-            recipientName: r.recipientName,
-            recipientOID: r.recipientOID,
-            reportName: r.reportName,
-            userReportName: r.userReportName,
-            date: r.scheduledStart,
-            scheduledStart: r.scheduledStart,
-            processingStarted: r.processingStarted,
-            reportType: r.reportType,
-            recurrencePatternOID: r.recurrencePatternOID,
-            reportStyle: r.reportStyle,
-            compress: r.compress,
-            lockID: r.lockID,
-            reportGroupComplete: r.reportGroupComplete,
-            isSchedReportInFuture: r.isSchedReportInFuture,
-            resultDataFile: r.resultDataFile,
-          };
-        }));
-      },
-      error: (err) => {
-        console.error('Failed to load scheduled reports:', err);
-      },
-    });
+  private loadScheduledReports(page = 1): void {
+    const range = this.getDateRange();
+    this.scheduledReportService
+      .getScheduledReportsPaged(this.includeAllReports(), range?.start, range?.end, page, this.tablePageSize)
+      .subscribe({
+        next: ({ reports, totalCount, pageCount }) => {
+          const recipientIdMap = new Map<string, number>();
+          let nextId = 1;
+          const mapped: ReportItem[] = reports.map((r) => {
+            if (!recipientIdMap.has(r.recipientOID)) recipientIdMap.set(r.recipientOID, nextId++);
+            return {
+              oid: r.oid,
+              recipientId: recipientIdMap.get(r.recipientOID) ?? 0,
+              recipientName: r.recipientName,
+              recipientOID: r.recipientOID,
+              reportName: r.reportName,
+              userReportName: r.userReportName,
+              date: r.scheduledStart,
+              scheduledStart: r.scheduledStart,
+              processingStarted: r.processingStarted,
+              reportType: r.reportType,
+              recurrencePatternOID: r.recurrencePatternOID,
+              reportStyle: r.reportStyle,
+              compress: r.compress,
+              lockID: r.lockID,
+              reportGroupComplete: r.reportGroupComplete,
+              isSchedReportInFuture: r.isSchedReportInFuture,
+              resultDataFile: r.resultDataFile,
+            };
+          });
+          // reportCount drives the banner and @if guard — use totalCount from API
+          this.reportCount.set(totalCount);
+          this.reports.set(mapped);
+          // Table-specific signals
+          this.tableReports.set(mapped);
+          this.tableTotalCount.set(totalCount);
+          this.tablePageCount.set(pageCount);
+          this.tableCurrentPage.set(page);
+        },
+        error: (err) => {
+          console.error('Failed to load scheduled reports:', err);
+        },
+      });
   }
 }

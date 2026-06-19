@@ -137,6 +137,13 @@ export interface CalendarStateSnapshot {
   filter: CalendarFilterSnapshot | null;
 }
 
+export interface TableStateSnapshot {
+  currentPage: number;
+  pageSize: number;
+  sortColumn: string;
+  sortAsc: boolean;
+}
+
 export interface ScheduledReportsState {
   formValues: {
     dateRange: string;
@@ -154,4 +161,5 @@ export interface ScheduledReportsState {
   reportCount: number;
   timeline: TimelineStateSnapshot | null;
   calendar: CalendarStateSnapshot | null;
+  table: TableStateSnapshot | null;
 }

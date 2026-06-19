@@ -122,6 +122,18 @@
 </div>
 }
 <!-- you can display the screen as per viewmode selection  -->
+@if (viewMode === 'table' && reportCount() > 0) {
+<cm-report-table
+  #reportTable
+  [reports]="tableReports()"
+  [totalCount]="tableTotalCount()"
+  [pageCount]="tablePageCount()"
+  [currentPage]="tableCurrentPage()"
+  [pageSize]="tablePageSize"
+  (pageChange)="onTablePageChange($event)"
+  (stateChanged)="onTableStateChanged($event)"
+></cm-report-table>
+}
 @if (viewMode === 'calendar' && reportCount() > 0) {
   <app-report-calendar
     #reportCalendar

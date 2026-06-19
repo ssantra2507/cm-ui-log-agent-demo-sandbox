@@ -1,0 +1,123 @@
+<section class="table-layout-container">
+  <div class="common-grid">
+    <p-table
+      class="color-table"
+      [value]="tableData"
+      [customSort]="true"
+      (sortFunction)="customSort($event)"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th pSortableColumn="reportName" class="border-gap position-relative" style="width:22%">
+            Report Name
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField !== 'reportName',
+              'si-arrow-up':      sortField === 'reportName' && sortOrder === 1,
+              'si-arrow-down':    sortField === 'reportName' && sortOrder === -1
+            }"></i>
+            <span class="border-space-between"></span>
+          </th>
+          <th pSortableColumn="sourceReport" class="border-gap position-relative" style="width:18%">
+            Source Report
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField !== 'sourceReport',
+              'si-arrow-up':      sortField === 'sourceReport' && sortOrder === 1,
+              'si-arrow-down':    sortField === 'sourceReport' && sortOrder === -1
+            }"></i>
+            <span class="border-space-between"></span>
+          </th>
+          <th pSortableColumn="compiledDate" class="border-gap position-relative" style="width:20%">
+            Compiled Date / Time
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField !== 'compiledDate',
+              'si-arrow-up':      sortField === 'compiledDate' && sortOrder === 1,
+              'si-arrow-down':    sortField === 'compiledDate' && sortOrder === -1
+            }"></i>
+            <span class="border-space-between"></span>
+          </th>
+          <th pSortableColumn="type" class="border-gap position-relative" style="width:12%">
+            Type
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField !== 'type',
+              'si-arrow-up':      sortField === 'type' && sortOrder === 1,
+              'si-arrow-down':    sortField === 'type' && sortOrder === -1
+            }"></i>
+            <span class="border-space-between"></span>
+          </th>
+          <th pSortableColumn="recipient" class="border-gap position-relative" style="width:18%">
+            Recipient
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField !== 'recipient',
+              'si-arrow-up':      sortField === 'recipient' && sortOrder === 1,
+              'si-arrow-down':    sortField === 'recipient' && sortOrder === -1
+            }"></i>
+            <span class="border-space-between"></span>
+          </th>
+          <th class="position-relative" style="width:10%">
+            <span class="border-space-between"></span>
+          </th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-report>
+        <tr>
+          <td style="width:22%">{{ report.userReportName || report.reportName }}</td>
+          <td style="width:18%">{{ report.reportName }}</td>
+          <td style="width:20%">
+            <span class="date-primary">{{ formatCompiledDate(report.scheduledStart) }}</span>
+            @if (report.processingStarted) {
+              <span class="date-server">Server: {{ formatServerDate(report.processingStarted) }}</span>
+            }
+          </td>
+          <td style="width:12%">
+            <span class="report-type-badge">{{ report.reportType }}</span>
+          </td>
+          <td style="width:18%">
+            @let recipients = getRecipientsForRow(report);
+            @if (recipients.length <= 1) {
+              <span>{{ report.recipientName }}</span>
+            } @else {
+              <span>{{ recipients[0] }}</span>
+              @if (!isRecipientExpanded(report.oid)) {
+                <button class="recipient-more-link" type="button" (click)="toggleRecipientExpand(report.oid)">
+                  {{ recipients.length - 1 }} more recipients
+                </button>
+              } @else {
+                @for (name of recipients.slice(1); track name) {
+                  <span class="d-block">{{ name }}</span>
+                }
+                <button class="recipient-more-link" type="button" (click)="toggleRecipientExpand(report.oid)">
+                  Show less
+                </button>
+              }
+            }
+          </td>
+          <td style="width:10%">
+            <div class="d-flex align-items-center">
+              <sympl-tertiary-button icon="si-trash-2" text="Delete" size="xs"></sympl-tertiary-button>
+              <sympl-tertiary-button icon="si-external-link" text="Open" size="xs"></sympl-tertiary-button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="6" class="text-center">No scheduled reports found.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  @if (pageCount() > 0) {
+    <div class="pt-2">
+      <sympl-paginator
+        compact=""
+        [current]="currentPage()"
+        [pageSize]="pageSize()"
+        [total]="totalCount()"
+        (paginate)="onPageChange($event)"
+      ></sympl-paginator>
+    </div>
+  }
+</section>
