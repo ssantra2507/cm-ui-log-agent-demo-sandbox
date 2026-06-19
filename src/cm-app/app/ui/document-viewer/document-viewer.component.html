@@ -1,6 +1,6 @@
-@if (documentList || schedOid) {
+@if (documentList || type === "scheduled") {
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-} @if (loading && !schedOid) {
+} @if (loading && type !== "scheduled") {
 <app-loader
   title="Compiling document"
   subtitle="This may take some time. Please wait a while."

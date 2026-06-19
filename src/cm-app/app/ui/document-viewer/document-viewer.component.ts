@@ -32,7 +32,7 @@ import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { Observable, forkJoin, Subscription, of, Subject, EMPTY } from 'rxjs';
-import { catchError, map, switchMap, takeUntil } from 'rxjs/operators';
+import { catchError, map, switchMap, takeUntil, finalize } from 'rxjs/operators';
 import { saveAs } from 'file-saver';
 import {
   MessageAction,
@@ -233,6 +233,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             return this.scheduleReportingService.schedReportPreviewAsyncDocuments({
               SchedReportResults: schedReportResults,
             });
+          }),
+          finalize(() => {
+            // Ensure loading state and spinner are always cleaned up
+            this.loading = false;
+            this.spinner.hide();
           })
         )
         .subscribe({
@@ -615,15 +620,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     this.numOfDocuments = filePaths.length;
     this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
     this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
-    this.loading = false;
-    this.spinner.hide();
     this.cd.detectChanges();
   }
 
   private showScheduledError(message: string): void {
-    this.loading = false;
     this.error = true;
-    this.spinner.hide();
     this.openMessage(
       '',
       message,
