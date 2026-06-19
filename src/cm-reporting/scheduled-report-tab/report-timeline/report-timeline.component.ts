@@ -161,10 +161,6 @@ get thenBy2Options(): ISymplDropdownOption[] {
    *  - attach a one-time scroll listener for incremental batch loading
    */
   onContentReady(domRef: { element: HTMLElement }): void {
-    // NOTE: Do NOT manually sync expandedRowKeys here!
-    // DevExtreme manages expand/collapse state via onRowExpanded/onRowCollapsed events.
-    // Manual syncing in onContentReady() causes race conditions and auto-collapse.
-
     this.isGroupingLoading.set(false);
     if (this.scrollListenerAttached) return;
     const scrollContainer = domRef.element.querySelector('.dx-scrollable-container') as HTMLElement | null;
@@ -204,7 +200,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
           this.treeList.instance.refresh();
           this.treeList.instance.repaint();
         }
-      }, 100);
+      }, 0);
     });
   }
 
@@ -315,6 +311,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
       this.selectedCellElement = eachRow.cellElement;
     }
   }
+
   getStateForStorage(): TimelineStateSnapshot {
     const expandedRowIds: number[] = [...this.expandedRowKeys];
     return {
@@ -624,12 +621,8 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.loadedRecipientCount = end;
     // New array reference so DevExtreme/Angular detects the change.
     this.dataSource = [...this.dataSource, ...this.allRows.slice(sliceStart, sliceEnd)];
-    this.expandNewLoadedRecipientRows();
   }
 
-  private expandNewLoadedRecipientRows(): void {
-    // Do not auto-expand newly loaded rows - only user-initiated actions should expand
-  }
 
   private groupReportsByDimensions(reports: ReportItem[], dimensions: string[]): ReportItem[] | Record<string, unknown> {
     if (dimensions.length === 0) {
@@ -696,7 +689,6 @@ get thenBy2Options(): ISymplDropdownOption[] {
     let rowId = startRowId;
 
     if (Array.isArray(data)) {
-      // Leaf level - actual reports
       return rowId;
     }
 
