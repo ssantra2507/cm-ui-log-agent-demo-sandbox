@@ -119,7 +119,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   outputOption: string | null;
   private compileDataStorageKey: string | null;
   selectionCriteria?: Array<ReporTrackReportParameter>;
-  schedOid: string;
+  public schedOid: string;
   constructor(
     private cd: ChangeDetectorRef,
     public sanitizer: DomSanitizer,
