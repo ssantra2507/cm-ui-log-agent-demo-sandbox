@@ -111,7 +111,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   private lastProgress = new Map<string, number>();
   private progressAnimationHandle: number | null = null;
   public isDocTypeWordDocument: boolean = false;
-  type: string;
+  type: string = 'not-scheduled';
   buttonsDisabled: boolean;
   @ViewChild('devExpressIframe') iFrame!: ElementRef<HTMLIFrameElement>;
   functionCode: string | null;
@@ -237,6 +237,10 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         )
         .subscribe({
           next: (response) => {
+            // Assign JobId from response to jobID variable
+            if (response.JobId) {
+              this.jobID = response.JobId;
+            }
             const files = response.DocumentFiles ?? [];
             if (files.length) {
               this.displayScheduledFiles(files);
