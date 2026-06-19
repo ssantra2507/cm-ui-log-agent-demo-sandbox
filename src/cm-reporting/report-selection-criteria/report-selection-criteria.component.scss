@@ -107,4 +107,8 @@ fieldset.mb-3 {
   app-user-fields-date .col-3 {
     display: none !important;
   }
+
+  .selection-criteria-container cm-date button.fa-calendar-alt {
+    pointer-events: none;
+  }
 }
