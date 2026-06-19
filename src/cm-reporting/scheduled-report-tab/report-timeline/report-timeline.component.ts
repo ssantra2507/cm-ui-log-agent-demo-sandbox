@@ -158,12 +158,11 @@ get thenBy2Options(): ISymplDropdownOption[] {
   /**
    * DevExtreme fires this after each render. We use it to:
    *  - attach a one-time scroll listener for incremental batch loading
-   *  - re-apply any pending expanded-row state (after rows are mounted)
    */
   onContentReady(domRef: { element: HTMLElement }): void {
-    if (this.expandedRowKeys.length === 0) {
-      this.expandDefaultRecipientRows();
-    }
+    // NOTE: Do NOT manually sync expandedRowKeys here!
+    // DevExtreme manages expand/collapse state via onRowExpanded/onRowCollapsed events.
+    // Manual syncing in onContentReady() causes race conditions and auto-collapse.
 
     if (this.scrollListenerAttached) return;
     const scrollContainer = domRef.element.querySelector('.dx-scrollable-container') as HTMLElement | null;
@@ -361,16 +360,6 @@ get thenBy2Options(): ISymplDropdownOption[] {
     }, 0);
   }
 
-  /**
-   * Expands all group rows (all hierarchy levels) by default on datasource generation.
-   */
-  private expandDefaultRecipientRows(): void {
-    const groupRowIds = this.dataSource
-      .filter((row) => row.isRecipient) // All recipient rows are group rows
-      .map((row) => row.id);
-
-    this.expandedRowKeys = groupRowIds;
-  }
 
   onReportsDeletedByOids(deletedOids: string[]): void {
     // Remove all reports with the deleted OIDs
@@ -611,7 +600,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
     this.loadedRecipientCount = 0;
     this.dataSource = [];
-    this.expandedRowKeys = []; // Reset expanded keys on new grouping
+    // Note: Do NOT reset expandedRowKeys here - preserve user's expand/collapse state
     this.appendRecipientBatch();
   }
 
@@ -637,11 +626,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
   }
 
   private expandNewLoadedRecipientRows(): void {
-    const newGroupRowIds = this.dataSource
-      .filter((row) => row.isRecipient && !this.expandedRowKeys.includes(row.id))
-      .map((row) => row.id);
-
-    this.expandedRowKeys = [...this.expandedRowKeys, ...newGroupRowIds];
+    // Do not auto-expand newly loaded rows - only user-initiated actions should expand
   }
 
   private groupReportsByDimensions(reports: ReportItem[], dimensions: string[]): ReportItem[] | Record<string, unknown> {
