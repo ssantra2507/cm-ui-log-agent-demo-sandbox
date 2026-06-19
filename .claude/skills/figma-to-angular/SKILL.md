@@ -38,6 +38,7 @@ Call `mcp__plugin_figma_figma__get_design_context` with the provided Figma URL.
 Also call `mcp__plugin_figma_figma__get_metadata` to retrieve the file/frame name.
 
 Extract and record:
+
 - **Screen name** and frame hierarchy
 - **UI regions**: header, sidebar, main content, footer, modals/drawers
 - **UI elements** per region: tables, forms, cards, chips, buttons, icons,
@@ -63,12 +64,14 @@ grep -ri "<feature-name>" src --include="*.html" -l
 ```
 
 Heuristics for **existing**:
+
 - A `.component.ts` file whose selector or class name closely matches the Figma
   frame name
 - A route in `app-routing.module.ts` pointing to that component
 - A module in `cm-{feature}/` whose domain aligns with the screen purpose
 
 Heuristics for **new**:
+
 - No matching selector, route, or module found
 - Screen appears in a Figma section labelled "New", "v2", or "Proposed"
 
@@ -85,36 +88,48 @@ them side-by-side with the Figma design context extracted in Phase 1.
 
 Build a **differences table** covering every UI element:
 
-| Element | In Figma | In Code | Verdict |
-|---------|----------|---------|---------|
-| e.g. Load button | absent | present (`<sympl-primary-button>`) | ⚠️ Differs |
-| e.g. Tab strip | `<sympl-tab>` | ngx-bootstrap `<tabset>` | ⚠️ Differs |
-| e.g. Filter dropdown | `<sympl-dropdown>` | `<sympl-dropdown>` | ✅ Match |
+| Element              | In Figma           | In Code                            | Verdict    |
+| -------------------- | ------------------ | ---------------------------------- | ---------- |
+| e.g. Load button     | absent             | present (`<sympl-primary-button>`) | ⚠️ Differs |
+| e.g. Tab strip       | `<sympl-tab>`      | ngx-bootstrap `<tabset>`           | ⚠️ Differs |
+| e.g. Filter dropdown | `<sympl-dropdown>` | `<sympl-dropdown>`                 | ✅ Match   |
 
 Verdicts:
+
 - ✅ **Match** — Figma and code agree; no change needed
 - ⚠️ **Differs** — Figma and code disagree; needs clarification
 - ➕ **In code only** — exists in code but absent from Figma
 - ➖ **In Figma only** — exists in Figma but absent from code
 
-**After building the table, STOP and present ALL differences to the user.**
+**After building the table, apply this triage rule before asking the user:**
 
-For every ⚠️ / ➕ / ➖ row, ask the user explicitly:
+### Triage rule — codebase pattern wins over Figma for UI widgets
 
-> **Figma vs Code differences found — please clarify before proceeding:**
->
-> For each discrepancy, present it as a question, e.g.:
-> - The Figma does not show a **"Load reports" button**, but the code has one.
->   Should we **keep it** (requirement change not yet reflected in Figma) or
->   **remove it** to match Figma?
-> - The Figma uses `<sympl-tab>` for tab navigation, but the code uses
->   ngx-bootstrap `<tabset>`. Should we **update to `<sympl-tab>`** or **keep
->   ngx-bootstrap**?
->
-> Please answer each question before I build the implementation plan.
+When Figma and code disagree on **which component/widget to use** for the same
+element (e.g. Figma shows `<sympl-check-box>` but code uses a raw
+`<input type="checkbox">`), **do NOT automatically follow Figma**. Instead:
+
+1. **Search the codebase** for how that widget type is used elsewhere
+   (e.g. `grep -r "type=\"checkbox\""` or `grep -r "sympl-check-box"`).
+2. **Identify the dominant pattern** — whichever is used more widely is the
+   project standard.
+3. **Auto-resolve** the difference using the dominant pattern and mark it
+   ✅ **Kept existing pattern** in the table. No need to ask the user.
+4. Only surface the difference as a question if the existing pattern is
+   inconsistent (multiple approaches used, no clear winner).
+
+Examples of auto-resolved differences (keep existing):
+- Figma: `<sympl-check-box>` → Code: `<input type="checkbox" class="form-check-input">` → **keep raw input** (Bootstrap form pattern used throughout app)
+- Figma: `<sympl-tab>` → Code: `<tabset type="pills">` → **keep ngx-bootstrap tabset**
+- Figma: Alloy date picker → Code: `<cm-date>` custom control → **keep `<cm-date>`**
+
+Only ask the user about differences that affect **functionality or layout**
+(missing fields, wrong data, structural changes) — not widget-level style choices
+where the existing codebase has a clear established pattern.
 
 **Do NOT proceed to Phase 3 until the user has answered all clarification
-questions.** Record the user's decisions and carry them forward into the plan.
+questions that remain after auto-resolution.** Record all decisions and carry
+them forward into the plan.
 
 ---
 
@@ -128,21 +143,43 @@ to retrieve the canonical Alloy component name, selector, and key inputs.
 
 Build a **component mapping table**:
 
-| UI Element (Figma) | Alloy Component | Selector | Notes |
-|--------------------|-----------------|----------|-------|
-| Data table         | `AlDataTable` / PrimeNG `p-table` | `<p-table>` | Use inside `<div class="grid-container">` |
-| Action button      | `AlButton`      | `<al-button>` | variant, size props |
-| Filter chip        | `AlChip`        | `<al-chip>` | |
-| Status badge       | `AlBadge`       | `<al-badge>` | |
-| … | … | … | … |
+| UI Element (Figma)  | Component                  | Selector                    | Notes                              |
+| ------------------- | -------------------------- | --------------------------- | ---------------------------------- |
+| Data table          | PrimeNG `p-table`          | `<p-table>`                 | Inside `<div class="common-grid">` |
+| Primary button      | Alloy                      | `<sympl-primary-button>`    | `text`, `disabled`, `icon` attrs   |
+| Secondary button    | Alloy                      | `<sympl-secondary-button>`  | `text`, `size`, `icon` attrs       |
+| Tertiary/link btn   | Alloy                      | `<sympl-tertiary-button>`   | `text`, `size`, `icon` attrs       |
+| Dropdown/select     | Alloy                      | `<sympl-dropdown>`          | `label`, `options`, `(symplvalue)` |
+| Search box          | Alloy                      | `<sympl-search-box>`        |                                    |
+| Checkbox            | Bootstrap (existing pattern) | `<input type="checkbox" class="form-check-input">` | Wrapped in `<label class="form-check">` |
+| Icon                | Alloy                      | `<sympl-icon name="si-*">` | Use `si-*` icon names              |
+| Paginator           | Alloy                      | `<sympl-paginator>`         | See pagination pattern below       |
+| …                   | …                          | …                           | …                                  |
 
 Cross-check against existing app patterns:
-- Tables → `<p-table>` wrapped in a `<div class="grid-wrapper">`, using
-  `[scrollable]="true"` and `scrollHeight` for sticky headers
-- Forms → Reactive Forms with ngx-formly or typed `FormControl<T>`
+
+**IMPORTANT — codebase pattern wins.** Before mapping any Figma element to an
+Alloy component, check how similar elements are implemented in the existing
+codebase. Use the existing pattern for consistency, even if Figma shows a
+different component. Only use a new Alloy component if there is no existing
+codebase pattern for that element type.
+
+Common established patterns to follow:
+- Tables → **always `<p-table>` inside `<div class="common-grid">`** — never a
+  native `<table>`. Global styles apply column dividers, hover, and Alloy tokens
+  only to `.p-datatable`. Use `class="color-table"` for standard styling.
+- Checkboxes → `<input type="checkbox" class="form-check-input">` wrapped in
+  `<label class="form-check">` (Bootstrap pattern) — NOT `<sympl-check-box>`
+  unless already used in the same feature module
+- Date inputs → `<cm-date>` custom control (from `CmCoreModule`) — NOT Alloy
+  date picker
+- Forms → Reactive Forms (`FormGroup`/`FormControl`) with `CmCoreModule` controls
+  for custom fields; ngx-formly only for dynamic form definitions
 - Modals → `BsModalService` with components from `cm-core/modal/`
-- Pills/tabs → `<tabset type="pills">` from ngx-bootstrap
-- Pagination → `<al-pagination>` or PrimeNG `<p-paginator>`
+- Tabs (in-module section navigation) → `<tabset type="pills">` from
+  ngx-bootstrap. Do NOT confuse with footer pills — those are a separate system
+  managed by `OpenitemsService`; never generate footer pill code from a Figma screen.
+- Pagination → `<sympl-paginator>` — see pattern below
 
 ---
 
@@ -157,21 +194,23 @@ Example style (adapt to actual Figma layout):
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  [al-page-header]  Screen Title            [al-button] + Add    │
+│  Page Title                    [sympl-secondary-button] + Add   │
 ├──────────┬──────────────────────────────────────────────────────┤
-│ [al-side │  [al-toolbar]  Filter: [al-input] [al-chip×3]        │
-│  -nav]   ├──────────────────────────────────────────────────────┤
-│          │  [p-table scrollable]                                 │
+│          │  Filter: [sympl-search-box] [sympl-dropdown]         │
+│          ├──────────────────────────────────────────────────────┤
+│          │  [p-table class="color-table"] common-grid wrapper   │
 │  Nav     │  ┌──────┬────────────┬──────────┬─────────┐         │
-│  Item 1  │  │ Col1 │ Col2       │ Status   │ Actions │         │
+│  Item 1  │  │ Col1 │ Col2       │ Type     │ Actions │         │
 │  Item 2  │  ├──────┼────────────┼──────────┼─────────┤         │
-│  Item 3  │  │  …   │  …         │[al-badge]│[al-btn] │         │
+│  Item 3  │  │  …   │  …         │ badge    │[sympl-  │         │
+│          │  │      │            │ span     │tertiary]│         │
 │          │  └──────┴────────────┴──────────┴─────────┘         │
-│          │  [al-paginator]                           1-20/240   │
+│          │  [sympl-paginator]                        1-20/240   │
 └──────────┴──────────────────────────────────────────────────────┘
 ```
 
 Annotate each box with:
+
 - Alloy component name in `[brackets]`
 - Angular module where it lives (`CmCoreModule`, `PrimeNG`, `ngx-bootstrap`, etc.)
 
@@ -220,6 +259,7 @@ If **EXISTING**, produce a diff-style plan:
 ## PHASE 6 — User approval gate
 
 Present to the user:
+
 - The component mapping table (Phase 3)
 - The ANSI diagram (Phase 4)
 - The full plan (Phase 5)
@@ -227,6 +267,7 @@ Present to the user:
 Then ask:
 
 > **Ready to generate code?**
+>
 > - Type **yes** (or **y**) to proceed with full implementation.
 > - Type **plan only** to stop here and save the plan as a markdown file.
 > - Type **no** or provide feedback to revise the plan.
@@ -273,12 +314,84 @@ export class {Name}Component implements OnInit {
 ### Template rules
 
 - Use `@if` / `@for` / `@switch` — never `*ngIf` / `*ngFor`
-- Tables: `<p-table [value]="data()" [scrollable]="true" scrollHeight="flex">`
-  wrapped in `<div class="table-container">`
-- Paginator: `<p-paginator>` or `<al-paginator>` below the table
-- Action buttons: `<al-button variant="primary">` / `<al-button variant="ghost">`
-- Status columns: `<al-badge [status]="row.status">`
-- Filter bar: `<al-input>` + `<al-chip>` components in a flex toolbar row
+- Tables: **always use `p-table` (PrimeNG) — never a native `<table>`**. The
+  global `styles.scss` applies column header dividers, row hover, and Alloy
+  table tokens only to `.p-datatable` elements; a native table misses all of
+  them. Pattern:
+  ```html
+  <div class="common-grid">
+    <p-table
+      class="color-table"
+      [value]="data()"
+      [scrollable]="true"
+      scrollHeight="flex"
+      [lazy]="true"
+      (onSort)="customSort($event)"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th [pSortableColumn]="'fieldName'" class="border-gap position-relative">
+            Column Label
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField !== 'fieldName' || sortOrder === null,
+              'si-arrow-up':      sortField === 'fieldName' && sortOrder === 1,
+              'si-arrow-down':    sortField === 'fieldName' && sortOrder === -1
+            }"></i>
+            <span class="border-space-between"></span>
+          </th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-row>
+        <tr>
+          <td>{{ row.fieldName }}</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+  ```
+- Tabs (in-module section navigation): `<tabset type="pills">` from
+  ngx-bootstrap. Never generate footer pill code — that is a separate system.
+- Pagination: always `<sympl-paginator>` (Alloy web component). Place it
+  **directly below the table, left-aligned** (no centering wrapper) unless the
+  Figma explicitly positions it differently (e.g. centered or right-aligned).
+  Wrap in a `<div class="pt-2">` to add top spacing:
+  ```html
+  <div class="pt-2">
+    <sympl-paginator
+      compact="true"
+      [current]="currentPage()"
+      [page-size]="pageSize()"
+      [total]="totalCount()"
+      (paginate)="onPageChange($event)"
+    ></sympl-paginator>
+  </div>
+  ```
+  Handler in TS:
+  ```typescript
+  onPageChange(event: { detail?: { page?: number } }): void {
+    const page = event.detail?.page ?? 1;
+    if (page !== this.currentPage()) this.loadPage(page);
+  }
+  ```
+- Sortable columns: included in the `p-table` pattern above. Component TS:
+  ```typescript
+  sortField = '';
+  sortOrder: number = 1;
+
+  customSort(event?: { field: string; order: number }): void {
+    if (event) {
+      this.sortField = event.field;
+      this.sortOrder = event.order;
+    }
+    // client-side: sort local array  /  server-side: re-fetch with sort params
+  }
+  ```
+- Action buttons: `<sympl-primary-button>`, `<sympl-secondary-button>`,
+  `<sympl-tertiary-button>` — match variant to Figma design
+- Status/type columns: use a styled `<span>` with a CSS class for badge pills
+  (e.g. `<span class="report-type-badge">{{ row.type }}</span>`) — check the
+  existing codebase for the badge pattern before introducing a new component
+- Filter bar: `<sympl-search-box>` or `<sympl-dropdown>` + chips
 - Modals: open via `BsModalService.show(ModalComponent, { initialState })`
 
 ### Styling rules
@@ -300,24 +413,31 @@ export class {Name}Component implements OnInit {
 ## OUTPUT FORMAT SUMMARY
 
 ### Phase 1 output — Design context summary
+
 List of extracted UI elements per region.
 
 ### Phase 2 output — Component identification
+
 `EXISTING: src/cm-{feature}/...` or `NEW: suggested path`
 
 ### Phase 3 output — Alloy component mapping table
+
 Markdown table as described.
 
 ### Phase 4 output — ANSI layout diagram
+
 Box-art diagram with labelled Alloy components.
 
 ### Phase 5 output — Implementation plan
+
 Numbered steps, file list, Angular 21 patterns to apply.
 
 ### Phase 6 output — Approval prompt
+
 (Wait for user response before continuing.)
 
 ### Phase 7 output — Generated files
+
 Full file contents, then lint result, then PR offer.
 
 ---
@@ -334,7 +454,9 @@ Full file contents, then lint result, then PR offer.
 - **Never use NgRx/Redux** — use signal-based service pattern.
 - **Always use `OnPush`** change detection on new components.
 - **Always wrap `p-table`** in a scrollable container div per existing patterns.
-- **Always prefer Alloy components** over raw HTML equivalents.
+- **Always prefer the existing codebase pattern** over Figma's component choice.
+  Search the codebase before adopting any Alloy component shown in Figma —
+  if the app uses a different widget for that element type, use the app's widget.
 - **Always add `AuthenticationGuard`** to new routes.
 - **If mock data is needed**, define a typed `const MOCK_DATA` array; do not
   reach out to real APIs unless the service already exists.
