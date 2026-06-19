@@ -6,7 +6,7 @@
 
   <div class="document-body ms-3 mt-1 me-3">
     <p class="description">
-      Select recipients whose report instances you want to delete. This action cannot be undone.
+      Select the recipient(s) whose report instances you want to delete. This action cannot be undone.
     </p>
 
     @if (modalData?.reportDate) {
@@ -31,7 +31,20 @@
               class="check-box"
             />
           </th>
-          <th>Recipient name</th>
+          <th class="sortable-header" (click)="toggleSort()" style="cursor: pointer; user-select: none;">
+            <div class="d-flex align-items-center justify-content-between">
+              <span>Recipient name</span>
+              <span class="sort-icon">
+                @if (sortDirection === 'asc') {
+                  <sympl-icon name="si-arrow-up" size="sm"></sympl-icon>
+                } @else if (sortDirection === 'desc') {
+                  <sympl-icon name="si-arrow-down" size="sm"></sympl-icon>
+                } @else {
+                  <sympl-icon name="si-arrow-up-down" size="sm" ></sympl-icon>
+                }
+              </span>
+            </div>
+          </th>
         </tr>
       </ng-template>
       <ng-template pTemplate="body" let-recipient let-i="rowIndex">
@@ -73,7 +86,7 @@
   <footer class="popup-footer d-flex justify-end gap-3 mt-2 ms-3">
     <sympl-secondary-button text="Cancel" size="sm" (click)="close()"></sympl-secondary-button>
     <sympl-primary-button
-      text="Delete selected"
+      text="Delete"
       size="sm"
       [disabled]="!hasSelection()"
       (click)="submitSelection()"
