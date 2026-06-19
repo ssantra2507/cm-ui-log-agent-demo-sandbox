@@ -247,12 +247,18 @@ export class DictionaryService {
             }
             // Indicator Graphs / Indicator Profile -> Indicator
             if (item[code] === MidasFunctions.GIND || item[code] === MidasFunctions.RIND) {
-              item[label] = 'Indicator';
+              item[label] = 'Indicators';
             }
           }
           // If ENTRY function, do not filter
           // If INQUIRY function - filter only if ENTRY function exists
           if (isEdit) {
+            if (item[code] === MidasFunctions.RIND) {
+              if (data.find((i) => i[code] === MidasFunctions.GIND)) {
+                return false;
+              }
+              item[code] = MidasFunctions.GIND;
+            }
             return true;
           } else if (isView) {
             // Get corresponding ENTRY function
