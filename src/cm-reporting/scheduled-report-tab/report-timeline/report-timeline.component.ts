@@ -43,7 +43,7 @@ export class ReportTimelineComponent {
   private topLevelStartIndexes: number[] = [];
   private isLoadingMore = false;
   private scrollListenerAttached = false;
-  isGroupingLoading = false;
+  readonly isGroupingLoading = signal(false);
   monthColumns: { month: string; columns: TimelineColumn[] }[] = [];
   readonly viewMode = signal<'week' | 'month' | 'quarter'>('month');
   readonly currentDate = signal<Date>(new Date());
@@ -122,12 +122,13 @@ get thenBy2Options(): ISymplDropdownOption[] {
     effect(() => {
       const data = this.reportsData();
       if (data.length > 0) {
+        this.isGroupingLoading.set(true);
         this.currentDate.set(new Date());
-        this.executeGroupingWithLoader(() => {
+        setTimeout(() => {
           this.reportsList = [...data];
           this.generateColumns();
           this.generateDataSource();
-        });
+        }, 0);
       }
     });
 
@@ -164,6 +165,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
     // DevExtreme manages expand/collapse state via onRowExpanded/onRowCollapsed events.
     // Manual syncing in onContentReady() causes race conditions and auto-collapse.
 
+    this.isGroupingLoading.set(false);
     if (this.scrollListenerAttached) return;
     const scrollContainer = domRef.element.querySelector('.dx-scrollable-container') as HTMLElement | null;
     if (!scrollContainer) return;
@@ -1013,10 +1015,9 @@ onGroupByChange(value: string) {
 }
 
 private executeGroupingWithLoader(action: () => void): void {
-  this.isGroupingLoading = true;
+  this.isGroupingLoading.set(true);
   setTimeout(() => {
     action();
-    this.isGroupingLoading = false;
   }, 0);
 }
 
