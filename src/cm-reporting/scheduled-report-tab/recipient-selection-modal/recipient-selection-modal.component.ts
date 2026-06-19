@@ -31,6 +31,7 @@ export class RecipientSelectionModalComponent implements OnInit, OnDestroy {
   submitClicked: EventEmitter<string[]> = new EventEmitter<string[]>();
   pageSize = 5;
   currentPage = 0;
+  sortDirection: 'asc' | 'desc' | null = null;
 
   constructor(public bsModalRef: BsModalRef) {}
 
@@ -47,8 +48,23 @@ export class RecipientSelectionModalComponent implements OnInit, OnDestroy {
 
   get pagedRecipients(): RecipientItem[] {
     if (!this.modalData?.recipients) return [];
+
+    // Apply sorting if active
+    let sortedRecipients = [...this.modalData.recipients];
+    if (this.sortDirection) {
+      sortedRecipients.sort((a, b) => {
+        const nameA = a.recipientName.toLowerCase();
+        const nameB = b.recipientName.toLowerCase();
+        if (this.sortDirection === 'asc') {
+          return nameA.localeCompare(nameB);
+        } else {
+          return nameB.localeCompare(nameA);
+        }
+      });
+    }
+
     const start = this.currentPage * this.pageSize;
-    return this.modalData.recipients.slice(start, start + this.pageSize);
+    return sortedRecipients.slice(start, start + this.pageSize);
   }
 
   toggleSelectAll(): void {
@@ -99,6 +115,18 @@ export class RecipientSelectionModalComponent implements OnInit, OnDestroy {
 
   close(): void {
     this.bsModalRef.hide();
+  }
+
+  toggleSort(): void {
+    if (this.sortDirection === null) {
+      this.sortDirection = 'asc';
+    } else if (this.sortDirection === 'asc') {
+      this.sortDirection = 'desc';
+    } else {
+      this.sortDirection = null;
+    }
+    // Reset to first page when sorting changes
+    this.currentPage = 0;
   }
 
   getFormattedDate(): string {
