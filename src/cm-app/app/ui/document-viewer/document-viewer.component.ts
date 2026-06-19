@@ -237,8 +237,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         )
         .subscribe({
           next: (response) => {
-            // Assign JobId from response to jobID variable
-            if (response.JobId) {
+            if (response.JobId != null) {
               this.jobID = response.JobId;
             }
             const files = response.DocumentFiles ?? [];
