@@ -245,6 +245,10 @@ export class DictionaryService {
             if (item[label] === 'Quality Management') {
               item[label] = 'Quality Event';
             }
+            // Indicator Graphs / Indicator Profile -> Indicator
+            if (item[code] === MidasFunctions.GIND || item[code] === MidasFunctions.RIND) {
+              item[label] = 'Indicator';
+            }
           }
           // If ENTRY function, do not filter
           // If INQUIRY function - filter only if ENTRY function exists
