@@ -125,8 +125,6 @@ export class RecipientSelectionModalComponent implements OnInit, OnDestroy {
     } else {
       this.sortDirection = null;
     }
-    // Reset to first page when sorting changes
-    this.currentPage = 0;
   }
 
   getFormattedDate(): string {
