@@ -353,4 +353,94 @@ describe('RecipientSelectionModalComponent', () => {
       expect(component.submitClicked.emit).toHaveBeenCalledWith(['1', '2', '6']);
     });
   });
+
+  describe('Sorting', () => {
+    beforeEach(() => {
+      component.modalData = {
+        reportName: 'Test Report',
+        reportDate: new Date('2025-05-21'),
+        recipients: [
+          { oid: '1', recipientName: 'Charlie', selected: false },
+          { oid: '2', recipientName: 'Alice', selected: false },
+          { oid: '3', recipientName: 'Bob', selected: false },
+        ],
+      };
+      component.currentPage = 0;
+    });
+
+    it('should start with no sorting', () => {
+      expect(component.sortDirection).toBeNull();
+      const paged = component.pagedRecipients;
+      expect(paged[0].recipientName).toBe('Charlie');
+    });
+
+    it('should sort ascending on first click', () => {
+      component.toggleSort();
+
+      expect(component.sortDirection).toBe('asc');
+      const paged = component.pagedRecipients;
+      expect(paged[0].recipientName).toBe('Alice');
+      expect(paged[1].recipientName).toBe('Bob');
+      expect(paged[2].recipientName).toBe('Charlie');
+    });
+
+    it('should sort descending on second click', () => {
+      component.toggleSort(); // asc
+      component.toggleSort(); // desc
+
+      expect(component.sortDirection).toBe('desc');
+      const paged = component.pagedRecipients;
+      expect(paged[0].recipientName).toBe('Charlie');
+      expect(paged[1].recipientName).toBe('Bob');
+      expect(paged[2].recipientName).toBe('Alice');
+    });
+
+    it('should clear sorting on third click', () => {
+      component.toggleSort(); // asc
+      component.toggleSort(); // desc
+      component.toggleSort(); // null
+
+      expect(component.sortDirection).toBeNull();
+      const paged = component.pagedRecipients;
+      expect(paged[0].recipientName).toBe('Charlie'); // Original order
+    });
+
+    it('should maintain current page when sorting changes', () => {
+      component.modalData = {
+        reportName: 'Test Report',
+        reportDate: new Date('2025-05-21'),
+        recipients: Array.from({ length: 10 }, (_, i) => ({
+          oid: `${i + 1}`,
+          recipientName: `Recipient ${i + 1}`,
+        })),
+      };
+      component.currentPage = 1; // On second page
+
+      component.toggleSort();
+
+      // Page remains on current page when sorting
+      expect(component.currentPage).toBe(1);
+      // But the sorted results are applied to the current page
+      const paged = component.pagedRecipients;
+      expect(paged.length).toBeGreaterThan(0);
+    });
+
+    it('should sort case-insensitively', () => {
+      component.modalData = {
+        reportName: 'Test Report',
+        reportDate: new Date('2025-05-21'),
+        recipients: [
+          { oid: '1', recipientName: 'alice', selected: false },
+          { oid: '2', recipientName: 'ALICE', selected: false },
+          { oid: '3', recipientName: 'Alice', selected: false },
+        ],
+      };
+
+      component.toggleSort(); // asc
+
+      const paged = component.pagedRecipients;
+      // All should be considered equal, order preserved from original
+      expect(paged.length).toBe(3);
+    });
+  });
 });

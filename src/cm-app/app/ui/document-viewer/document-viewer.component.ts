@@ -32,7 +32,7 @@ import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { Observable, forkJoin, Subscription, of, Subject, EMPTY } from 'rxjs';
-import { catchError, map, switchMap, takeUntil } from 'rxjs/operators';
+import { catchError, map, switchMap, takeUntil, finalize } from 'rxjs/operators';
 import { saveAs } from 'file-saver';
 import {
   MessageAction,
@@ -111,7 +111,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   private lastProgress = new Map<string, number>();
   private progressAnimationHandle: number | null = null;
   public isDocTypeWordDocument: boolean = false;
-  type: string;
+  type: string = 'not-scheduled';
   buttonsDisabled: boolean;
   @ViewChild('devExpressIframe') iFrame!: ElementRef<HTMLIFrameElement>;
   functionCode: string | null;
@@ -119,7 +119,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   outputOption: string | null;
   private compileDataStorageKey: string | null;
   selectionCriteria?: Array<ReporTrackReportParameter>;
-  schedOid: string;
+  public schedOid: string;
   constructor(
     private cd: ChangeDetectorRef,
     public sanitizer: DomSanitizer,
@@ -233,10 +233,18 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             return this.scheduleReportingService.schedReportPreviewAsyncDocuments({
               SchedReportResults: schedReportResults,
             });
+          }),
+          finalize(() => {
+            // Ensure loading state and spinner are always cleaned up
+            this.loading = false;
+            this.spinner.hide();
           })
         )
         .subscribe({
           next: (response) => {
+            if (response.JobId != null) {
+              this.jobID = response.JobId;
+            }
             const files = response.DocumentFiles ?? [];
             if (files.length) {
               this.displayScheduledFiles(files);
@@ -617,9 +625,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   }
 
   private showScheduledError(message: string): void {
-    this.loading = false;
     this.error = true;
-    this.spinner.hide();
     this.openMessage(
       '',
       message,

@@ -53,6 +53,23 @@
     justify-content: flex-start;
   }
 
+  .sortable-header {
+    cursor: pointer;
+    user-select: none;
+
+    .d-flex {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sort-icon {
+      margin-left: 0.5rem;
+      display: flex;
+      align-items: center;
+    }
+  }
+
   .bottom-border-align {
     margin-top: 0.625rem;
   }
