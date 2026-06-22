@@ -252,7 +252,7 @@ export class {Name}Component implements OnInit {
       <ng-template pTemplate="header">
         <tr>
           <th pSortableColumn="fieldName"
-              class="border-gap position-relative" style="width:25%">
+              class="border-gap position-relative col-field-name">
             Column Label
             <i class="si-sm float-end" [ngClass]="{
               'si-arrow-up-down': sortField !== 'fieldName',
@@ -265,7 +265,7 @@ export class {Name}Component implements OnInit {
       </ng-template>
       <ng-template pTemplate="body" let-row>
         <tr>
-          <td style="width:25%">{{ row.fieldName }}</td>
+          <td class="col-field-name">{{ row.fieldName }}</td>
         </tr>
       </ng-template>
     </p-table>
@@ -313,6 +313,14 @@ export class {Name}Component implements OnInit {
   `--sympl-spacing-100`). No hardcoded colours.
 - BEM naming for local classes
 - Avoid `::ng-deep` unless unavoidable (comment why)
+- **No inline `style="width:..."` on `<th>` or `<td>`** — define column widths
+  as CSS classes in the component SCSS and apply the same class to both the
+  `<th>` and its corresponding `<td>`:
+  ```scss
+  .col-report-name   { width: 22%; }
+  .col-source-report { width: 18%; }
+  .col-actions       { width: 10%; }
+  ```
 
 ### After code generation
 
