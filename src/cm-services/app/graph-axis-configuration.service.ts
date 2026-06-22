@@ -316,11 +316,13 @@ export class GraphAxisConfigurationService {
       });
 
     // Apply Y-axis label staggering (offset alternate labels horizontally)
-    if (valueAxisData.labelStaggered && vLabelEls.length > 1) {
+    if (vLabelEls.length > 1) {
       vLabelEls.forEach((el, idx) => {
-        if (idx % 2 === 1) {
-          const currentX = parseFloat(el.getAttribute('x') || '0');
-          el.setAttribute('x', String(currentX - 20));
+        const baseX = this.getBaseAttribute(el, 'data-dx-base-x', 'x');
+        if (valueAxisData.labelStaggered && idx % 2 === 1) {
+          el.setAttribute('x', String((parseFloat(baseX) || 0) - 20));
+        } else if (baseX !== '') {
+          el.setAttribute('x', baseX);
         }
       });
     }
@@ -337,6 +339,22 @@ export class GraphAxisConfigurationService {
         }
       });
     }
+  }
+
+  /**
+   * Return DevExtreme's original value for an attribute, caching it in a data-* attribute the first
+   * time so repeated applies don't compound our own injected mutations. DevExtreme reuses the same
+   * SVG elements across re-renders and leaves our injected transform/x in place, so the value present
+   * before our first mutation is the authoritative base to rebuild from.
+   */
+  private getBaseAttribute(el: SVGElement, cacheAttr: string, attr: string): string {
+    const cached = el.getAttribute(cacheAttr);
+    if (cached !== null) {
+      return cached;
+    }
+    const base = el.getAttribute(attr) || '';
+    el.setAttribute(cacheAttr, base);
+    return base;
   }
 
   private resolveTextDecoration(title: AxisTitleData): string {

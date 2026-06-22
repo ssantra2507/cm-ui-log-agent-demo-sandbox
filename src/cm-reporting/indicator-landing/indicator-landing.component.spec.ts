@@ -10,7 +10,7 @@ import {
   OpenitemsService,
   LockingService,
   AccessLogService,
-  DictionaryService
+  DictionaryService,
 } from 'src/cm-services/public-api';
 
 import { CoreService, DocumentListService, IndicatorProfileService } from 'projects/cm-midas-api/';
@@ -30,7 +30,6 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 
-
 describe('IndicatorLandingComponent', () => {
   let component: IndicatorLandingComponent;
   let fixture: ComponentFixture<IndicatorLandingComponent>;
@@ -38,15 +37,18 @@ describe('IndicatorLandingComponent', () => {
   const routerMock = {
     navigate: jasmine.createSpy('navigate'),
     url: '/test-url',
-    events: of({})
+    events: of({}),
   };
+
+  const paramMapSubject = new Subject<any>();
 
   const activatedRouteMock = {
     snapshot: {
       paramMap: {
-        get: () => 'TEST'
-      }
-    }
+        get: () => 'TEST',
+      },
+    },
+    paramMap: paramMapSubject.asObservable(),
   };
 
   const openItemsServiceMock = {
@@ -58,9 +60,9 @@ describe('IndicatorLandingComponent', () => {
 
     getItemList: () => [],
     registerItem: () => 0,
-    removeItem: () => { },
+    removeItem: () => {},
     getItemIndexByProp: () => -1,
-    selectItem: () => { },
+    selectItem: () => {},
     getTraversalIndex: () => 0,
     getItemProp: () => '',
     getPreviousAvailablePill: () => 0,
@@ -68,29 +70,25 @@ describe('IndicatorLandingComponent', () => {
     setItemRoute: jasmine.createSpy('setItemRoute'),
     getOrInitializePill: jasmine.createSpy('getOrInitializePill').and.returnValue(true),
     closeItem: jasmine.createSpy('closeItem'),
-    cameFromWorklist: jasmine.createSpy('cameFromWorklist').and.returnValue(false)
+    cameFromWorklist: jasmine.createSpy('cameFromWorklist').and.returnValue(false),
   };
-
 
   const coreServiceMock = {
     context$: new BehaviorSubject({}),
     moduleContext$: new BehaviorSubject({}),
     userContext$: new BehaviorSubject({}),
     contextChanged$: new BehaviorSubject({}),
-    getSiteParameter: () => of({})
+    getSiteParameter: () => of({}),
   };
-
 
   const uiControlCompServiceMock = {
-    UIControlValueChanges: new BehaviorSubject([''])
+    UIControlValueChanges: new BehaviorSubject(['']),
   };
-
 
   const rulesServiceMock = {
     formsaveclickedStatus: new BehaviorSubject(false),
-    getInterQualValue: () => of({})
+    getInterQualValue: () => of({}),
   };
-
 
   beforeEach(() => {
     routerMock.navigate.calls.reset();
@@ -104,7 +102,7 @@ describe('IndicatorLandingComponent', () => {
     await TestBed.configureTestingModule({
       imports: [
         IndicatorLandingComponent, // standalone
-        ReactiveFormsModule
+        ReactiveFormsModule,
       ],
       providers: [
         FormBuilder,
@@ -113,10 +111,16 @@ describe('IndicatorLandingComponent', () => {
         { provide: ActivatedRoute, useValue: activatedRouteMock },
 
         { provide: AuthenticationService, useValue: { getUser: () => ({ OID: 1 }), isUserLoggedIn: () => false } },
-        { provide: PatientService, useValue: { clearPatient: () => { } } },
+        { provide: PatientService, useValue: { clearPatient: () => {} } },
         { provide: OpenitemsService, useValue: openItemsServiceMock },
         { provide: LockingService, useValue: {} },
-        { provide: AccessLogService, useValue: { setAccessLogAction: jasmine.createSpy().and.returnValue({}), addAccessLog: jasmine.createSpy().and.returnValue(of({})) } },
+        {
+          provide: AccessLogService,
+          useValue: {
+            setAccessLogAction: jasmine.createSpy().and.returnValue({}),
+            addAccessLog: jasmine.createSpy().and.returnValue(of({})),
+          },
+        },
         {
           provide: CMValidators,
           useValue: {
@@ -124,14 +128,13 @@ describe('IndicatorLandingComponent', () => {
             noDuplicateValidator: () => () => null,
             monthRangeValidator: () => null,
             maxTwelveMonthRangeWhenComparisonValidator: () => null,
-            dictionaryRequiredValidator: () => () => null
-          }
+            dictionaryRequiredValidator: () => () => null,
+          },
         },
 
         {
           provide: CoreService,
-          useValue:
-            coreServiceMock
+          useValue: coreServiceMock,
         },
 
         {
@@ -140,48 +143,49 @@ describe('IndicatorLandingComponent', () => {
             getDictionary: () =>
               of({
                 Results: {
-                  Dict: []
-                }
-              })
-          }
+                  Dict: [],
+                },
+              }),
+          },
         },
 
         {
           provide: IndicatorProfileService,
           useValue: {
             smartMenuUpdateCount: () => of(0),
-            indicatorsMaintainedForSingleFacility: () => of(false)
-          }
+            indicatorsMaintainedForSingleFacility: () => of(false),
+          },
         },
 
         {
           provide: DashboardService,
           useValue: {
             graphPayload$: {
-              next: jasmine.createSpy()
-            }
-          }
+              next: jasmine.createSpy(),
+            },
+          },
         },
 
         { provide: ToastNotificationService, useValue: {} },
         { provide: ToastrService, useValue: {} },
         {
-          provide: FieldRulesService, useValue: {
+          provide: FieldRulesService,
+          useValue: {
             showRules$: new BehaviorSubject(false),
-            setShowRules: jasmine.createSpy('setShowRules')
-          }
+            setShowRules: jasmine.createSpy('setShowRules'),
+          },
         },
         {
           provide: LoaderService,
           useValue: {
             isLoading: new BehaviorSubject(false),
             show: jasmine.createSpy(),
-            hide: jasmine.createSpy()
-          }
+            hide: jasmine.createSpy(),
+          },
         },
         {
           provide: RulesService,
-          useValue: rulesServiceMock
+          useValue: rulesServiceMock,
         },
         { provide: UIControlComponentService, useValue: uiControlCompServiceMock },
         { provide: HelpService, useValue: {} },
@@ -193,22 +197,22 @@ describe('IndicatorLandingComponent', () => {
               AuthFunctionsObj: {
                 GIND: 1,
                 RIND: 1,
-                MIND: 1
-              }
-            })
-          }
+                MIND: 1,
+              },
+            }),
+          },
         },
         {
           provide: DocumentService,
           useValue: {
-            getDocuments: () => of([])
-          }
+            getDocuments: () => of([]),
+          },
         },
         {
           provide: DocumentListService,
           useValue: {
-            getDocumentList: () => of([])
-          }
+            getDocumentList: () => of([]),
+          },
         },
         {
           provide: SidebarCommentsService,
@@ -222,20 +226,25 @@ describe('IndicatorLandingComponent', () => {
             crossTabCheckedCount: signal(0),
             showCrossTabSidebar: new BehaviorSubject(false),
             requestCloseCrossTabSidebar: jasmine.createSpy('requestCloseCrossTabSidebar'),
-          }
+          },
         },
         { provide: BsModalService, useValue: {} },
-        { provide: NgxSpinnerService, useValue: { show: jasmine.createSpy(), hide: jasmine.createSpy(), getSpinner: jasmine.createSpy().and.returnValue(of({})) } }
+        {
+          provide: NgxSpinnerService,
+          useValue: {
+            show: jasmine.createSpy(),
+            hide: jasmine.createSpy(),
+            getSpinner: jasmine.createSpy().and.returnValue(of({})),
+          },
+        },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
-
 
     fixture = TestBed.createComponent(IndicatorLandingComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
-
 
   it('should create component', () => {
     expect(component).toBeTruthy();
@@ -264,7 +273,7 @@ describe('IndicatorLandingComponent', () => {
     const graphTab = component.theForm.get('GraphTab');
     graphTab?.patchValue({
       startMonth: '',
-      endMonth: ''
+      endMonth: '',
     });
 
     component.onViewGraph();
@@ -280,7 +289,7 @@ describe('IndicatorLandingComponent', () => {
     component.onSelectAllToggle({
       checked: true,
       tab: 'GraphTab',
-      type: 'facility'
+      type: 'facility',
     });
 
     expect(component.disableLookupMap.GraphTab.facility).toBeTrue();
@@ -290,7 +299,7 @@ describe('IndicatorLandingComponent', () => {
     component.onSelectAllToggle({
       checked: false,
       tab: 'GraphTab',
-      type: 'facility'
+      type: 'facility',
     });
 
     expect(component.disableLookupMap.GraphTab.facility).toBeFalse();
@@ -396,6 +405,59 @@ describe('IndicatorLandingComponent', () => {
     component['tabAccess'] = { graphs: false, profiles: false, manualEntry: false };
     component.setActiveTab();
     expect(component.activeTab).toBeNull();
+  });
+
+  it('should set activeTab to ProfileTab when functionCode is RIND and profiles access exists, even when graph access exists', () => {
+    component['functionCode'] = 'RIND' as any;
+    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false };
+    component.setActiveTab();
+    expect(component.activeTab).toBe('ProfileTab');
+  });
+
+  it('should fall through to GraphTab when functionCode is RIND but profiles access is denied', () => {
+    component['functionCode'] = 'RIND' as any;
+    component['tabAccess'] = { graphs: true, profiles: false, manualEntry: false };
+    component.setActiveTab();
+    expect(component.activeTab).toBe('GraphTab');
+  });
+
+  it('should switch to GraphTab when paramMap emits GIND while on ProfileTab', () => {
+    component.activeTab = 'ProfileTab';
+    component['functionCode'] = 'RIND' as any;
+    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false };
+
+    paramMapSubject.next({ get: () => 'GIND' });
+
+    expect(component['functionCode']).toBe('GIND' as any);
+    expect(component.activeTab).toBe('GraphTab');
+  });
+
+  it('should switch to ProfileTab when paramMap emits RIND while on GraphTab', () => {
+    component.activeTab = 'GraphTab';
+    component['functionCode'] = 'GIND' as any;
+    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false };
+
+    paramMapSubject.next({ get: () => 'RIND' });
+
+    expect(component['functionCode']).toBe('RIND' as any);
+    expect(component.activeTab).toBe('ProfileTab');
+  });
+
+  it('should not change activeTab when paramMap emits the same functionCode', () => {
+    component.activeTab = 'ProfileTab';
+    component['functionCode'] = 'RIND' as any;
+
+    paramMapSubject.next({ get: () => 'RIND' });
+
+    expect(component.activeTab).toBe('ProfileTab');
+  });
+
+  it('should update addlParams.FunctionCode when paramMap emits a new FunctionCode', () => {
+    component['functionCode'] = 'RIND' as any;
+
+    paramMapSubject.next({ get: () => 'GIND' });
+
+    expect(component.addlParams.FunctionCode).toBe('GIND' as any);
   });
 
   // ---------------------------
@@ -559,7 +621,7 @@ describe('IndicatorLandingComponent', () => {
     component.showCrossTabSidebar = true;
     component.crosstabSidebarComponent = {
       hasValidationErrors: jasmine.createSpy('hasValidationErrors').and.returnValue(true),
-      focusOnFirstError: jasmine.createSpy('focusOnFirstError')
+      focusOnFirstError: jasmine.createSpy('focusOnFirstError'),
     } as any;
 
     component.viewProfile();
@@ -572,7 +634,7 @@ describe('IndicatorLandingComponent', () => {
     component.showCrossTabSidebar = true;
     component.crosstabSidebarComponent = {
       hasValidationErrors: jasmine.createSpy('hasValidationErrors').and.returnValue(false),
-      focusOnFirstError: jasmine.createSpy('focusOnFirstError')
+      focusOnFirstError: jasmine.createSpy('focusOnFirstError'),
     } as any;
 
     component.viewProfile();
@@ -585,7 +647,7 @@ describe('IndicatorLandingComponent', () => {
     component.showCrossTabSidebar = false;
     component.crosstabSidebarComponent = {
       hasValidationErrors: jasmine.createSpy('hasValidationErrors'),
-      focusOnFirstError: jasmine.createSpy('focusOnFirstError')
+      focusOnFirstError: jasmine.createSpy('focusOnFirstError'),
     } as any;
 
     component.viewProfile();
@@ -642,7 +704,7 @@ describe('IndicatorLandingComponent', () => {
     component.onSelectAllToggle({
       checked: true,
       tab: 'ProfileTab',
-      type: 'provider'
+      type: 'provider',
     });
 
     expect(component.disableLookupMap.ProfileTab.provider).toBeTrue();
@@ -652,7 +714,7 @@ describe('IndicatorLandingComponent', () => {
     component.onSelectAllToggle({
       checked: false,
       tab: 'ProfileTab',
-      type: 'provider'
+      type: 'provider',
     });
 
     expect(component.disableLookupMap.ProfileTab.provider).toBeFalse();
@@ -714,8 +776,12 @@ describe('IndicatorLandingComponent', () => {
 
   it('should have 5 trend options', () => {
     expect(component.trendOptions.length).toBe(5);
-    expect(component.trendOptions.map(o => o.key)).toEqual([
-      'Monthly', 'Quarterly', 'Semiannually', 'Annually', 'Period'
+    expect(component.trendOptions.map((o) => o.key)).toEqual([
+      'Monthly',
+      'Quarterly',
+      'Semiannually',
+      'Annually',
+      'Period',
     ]);
   });
 
@@ -897,7 +963,7 @@ describe('IndicatorLandingComponent', () => {
   describe('fetchItemCount', () => {
     it('should resolve with count from dictionary service', async () => {
       component['dictionaryService'] = {
-        getDictionary: () => of({ Results: { Dict: [1, 2, 3] } })
+        getDictionary: () => of({ Results: { Dict: [1, 2, 3] } }),
       } as any;
 
       const count = await component.fetchItemCount('GraphTab', 'facility');
@@ -914,7 +980,7 @@ describe('IndicatorLandingComponent', () => {
 
     it('should reject on dictionary service error', async () => {
       component['dictionaryService'] = {
-        getDictionary: () => throwError(() => new Error('Service error'))
+        getDictionary: () => throwError(() => new Error('Service error')),
       } as any;
       component['isCountingMap'].GraphTab.facility = false;
 
@@ -944,7 +1010,7 @@ describe('IndicatorLandingComponent', () => {
     it('should navigate when selectAll is checked and dict returns facilities', () => {
       component.theForm.get('GraphTab')?.get('selectAllFacilitiesCheckBox')?.setValue(true);
       component['dictionaryService'] = {
-        getDictionary: () => of({ Results: { Dict: [{ OID: 10, Code: 'FA', Description: 'Fac A' }] } })
+        getDictionary: () => of({ Results: { Dict: [{ OID: 10, Code: 'FA', Description: 'Fac A' }] } }),
       } as any;
 
       component.onViewGraph();
@@ -954,7 +1020,7 @@ describe('IndicatorLandingComponent', () => {
     it('should not navigate when selectAll dict returns empty', () => {
       component.theForm.get('GraphTab')?.get('selectAllFacilitiesCheckBox')?.setValue(true);
       component['dictionaryService'] = {
-        getDictionary: () => of({ Results: { Dict: [] } })
+        getDictionary: () => of({ Results: { Dict: [] } }),
       } as any;
       spyOn(component as any, 'openMessage');
 
@@ -1045,13 +1111,16 @@ describe('IndicatorLandingComponent', () => {
       component['assignDataFromStorage']({
         theData: {
           graphData: {
-            startMonth: '01/2024', endMonth: '12/2024',
-            trend: 'Quarterly', numberOfComparisonYears: '',
-            indicators: [], facilities: [],
+            startMonth: '01/2024',
+            endMonth: '12/2024',
+            trend: 'Quarterly',
+            numberOfComparisonYears: '',
+            indicators: [],
+            facilities: [],
             selectAllFacilitiesCheckBox: false,
-            submittedIGForm: true
-          }
-        }
+            submittedIGForm: true,
+          },
+        },
       } as any);
 
       expect(component.theForm.get('GraphTab.trend')?.value).toBe('Quarterly');
@@ -1061,7 +1130,7 @@ describe('IndicatorLandingComponent', () => {
     it('should set disableAllFacilityCheck true when mbSingleFacility is true', () => {
       component['assignDataFromStorage']({
         theData: {},
-        restrictionData: { mbSingleFacility: true, mbHasSecurityForAllFacilities: false }
+        restrictionData: { mbSingleFacility: true, mbHasSecurityForAllFacilities: false },
       } as any);
       expect(component.disableAllFacilityCheck).toBeTrue();
     });
@@ -1069,7 +1138,7 @@ describe('IndicatorLandingComponent', () => {
     it('should set disableAllFacilityCheck true when no security for all facilities', () => {
       component['assignDataFromStorage']({
         theData: {},
-        restrictionData: { mbSingleFacility: false, mbHasSecurityForAllFacilities: false }
+        restrictionData: { mbSingleFacility: false, mbHasSecurityForAllFacilities: false },
       } as any);
       expect(component.disableAllFacilityCheck).toBeTrue();
     });
@@ -1077,7 +1146,7 @@ describe('IndicatorLandingComponent', () => {
     it('should set disableAllFacilityCheck false when has security', () => {
       component['assignDataFromStorage']({
         theData: {},
-        restrictionData: { mbSingleFacility: false, mbHasSecurityForAllFacilities: true }
+        restrictionData: { mbSingleFacility: false, mbHasSecurityForAllFacilities: true },
       } as any);
       expect(component.disableAllFacilityCheck).toBeFalse();
     });
@@ -1086,7 +1155,7 @@ describe('IndicatorLandingComponent', () => {
       component['assignDataFromStorage']({
         theData: {},
         spHasValue: true,
-        siteParametersLoaded: true
+        siteParametersLoaded: true,
       } as any);
       expect(component.spHasValue).toBeTrue();
       expect(component['siteParametersLoaded']).toBeTrue();
@@ -1096,18 +1165,26 @@ describe('IndicatorLandingComponent', () => {
       component['assignDataFromStorage']({
         theData: {
           profileData: {
-            startMonth: '', endMonth: '', trend: 'Monthly',
-            numberOfComparisonYears: '', referenceByFiscalYear: false,
-            profileType: 'Total', profile: '',
+            startMonth: '',
+            endMonth: '',
+            trend: 'Monthly',
+            numberOfComparisonYears: '',
+            referenceByFiscalYear: false,
+            profileType: 'Total',
+            profile: '',
             includeAllProvidersCheckBox: false,
             selectAllSpecialitiesCheckBox: false,
             selectAllServicesCheckBox: false,
             selectAllProviderGroupsCheckBox: false,
             selectAllFacilitiesCheckBox: false,
-            facilities: [], provider: [], specialty: [], services: [], providerGroups: [],
-            submittedIPForm: true
-          }
-        }
+            facilities: [],
+            provider: [],
+            specialty: [],
+            services: [],
+            providerGroups: [],
+            submittedIPForm: true,
+          },
+        },
       } as any);
       expect(component.submittedIPForm).toBeTrue();
     });
@@ -1116,7 +1193,7 @@ describe('IndicatorLandingComponent', () => {
       spyOn(component as any, 'updateMyFooter');
       component['assignDataFromStorage']({
         theData: {},
-        activeTab: 'GraphTab'
+        activeTab: 'GraphTab',
       } as any);
       expect((component as any).updateMyFooter).toHaveBeenCalledWith({ description: 'Graph' });
     });
@@ -1125,7 +1202,7 @@ describe('IndicatorLandingComponent', () => {
       spyOn(component as any, 'updateMyFooter');
       component['assignDataFromStorage']({
         theData: {},
-        activeTab: 'ProfileTab'
+        activeTab: 'ProfileTab',
       } as any);
       expect((component as any).updateMyFooter).toHaveBeenCalledWith({ description: 'Profile' });
     });
@@ -1147,7 +1224,7 @@ describe('IndicatorLandingComponent', () => {
     it('should set mbSingleFacility and disableAllFacilityCheck when single facility', () => {
       component['facilityRestrictionsLoaded'] = false;
       component['indicatorService'] = {
-        indicatorsMaintainedForSingleFacility: () => of(true)
+        indicatorsMaintainedForSingleFacility: () => of(true),
       } as any;
 
       component['indicatorsMaintSingleFac']();
@@ -1159,10 +1236,10 @@ describe('IndicatorLandingComponent', () => {
     it('should set mbHasSecurityForAllFacilities when security check returns true', () => {
       component['facilityRestrictionsLoaded'] = false;
       component['indicatorService'] = {
-        indicatorsMaintainedForSingleFacility: () => of(false)
+        indicatorsMaintainedForSingleFacility: () => of(false),
       } as any;
       component['coreService'] = {
-        userHasSecurityForFacility: () => of(true)
+        userHasSecurityForFacility: () => of(true),
       } as any;
 
       component['indicatorsMaintSingleFac']();
@@ -1174,10 +1251,10 @@ describe('IndicatorLandingComponent', () => {
     it('should set disableAllFacilityCheck true when no security for all facilities', () => {
       component['facilityRestrictionsLoaded'] = false;
       component['indicatorService'] = {
-        indicatorsMaintainedForSingleFacility: () => of(false)
+        indicatorsMaintainedForSingleFacility: () => of(false),
       } as any;
       component['coreService'] = {
-        userHasSecurityForFacility: () => of(false)
+        userHasSecurityForFacility: () => of(false),
       } as any;
 
       component['indicatorsMaintSingleFac']();
@@ -1283,7 +1360,7 @@ describe('IndicatorLandingComponent', () => {
     it('should return false when auth value is negative', () => {
       component['commonPropertiesService'] = {
         getMidasUser: () => ({ AuthFunctionsObj: { GIND: -1 } }),
-        getModuleCPTCopyrightNotice: () => of('')
+        getModuleCPTCopyrightNotice: () => of(''),
       } as any;
       expect(component['getIndicatorTabAccess']('GIND')).toBeFalse();
     });
@@ -1321,7 +1398,10 @@ describe('IndicatorLandingComponent', () => {
 
   describe('onSelectAllToggle - all types', () => {
     const types: Array<'provider' | 'specialty' | 'service' | 'providerGroup'> = [
-      'provider', 'specialty', 'service', 'providerGroup'
+      'provider',
+      'specialty',
+      'service',
+      'providerGroup',
     ];
 
     types.forEach((type) => {
@@ -1357,5 +1437,4 @@ describe('IndicatorLandingComponent', () => {
       expect(component.theForm.get('ProfileTab.referenceByFiscalYear')?.enabled).toBeTrue();
     });
   });
-
 });

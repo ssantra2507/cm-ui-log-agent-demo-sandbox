@@ -381,6 +381,7 @@ export class IndicatorLandingComponent
       FunctionCode: this._functionCode as MidasFunctions,
       FilterParameter: this.filterParameter,
     };
+
   }
 
   protected getIndicatorTabAccess(funCode: string): boolean {
