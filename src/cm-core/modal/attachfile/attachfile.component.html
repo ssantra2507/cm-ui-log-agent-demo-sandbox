@@ -3,8 +3,8 @@
   <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
   <div class="row">
     <div class="col modal-header flex-grow-1" appDraggable>
-      <div>
-        <span>Attachments - {{ Title.slice(14) | slice:0:43 }}{{Title.slice(14).length > 46 ? '...':''}}</span>
+      <div class="attach-title-wrapper">
+        <span #attachTitle class="attach-title">Attachments - {{ Title.slice(14) }}</span>
         <sympl-tooltip [text]="Title.slice(14)"></sympl-tooltip>
       </div>
     </div>
