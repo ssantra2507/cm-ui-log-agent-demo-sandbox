@@ -87,7 +87,7 @@ export class MCGTabComponent
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes.theData || changes.theModel) {
+    if ((changes.theData?.firstChange === false) || (changes.theModel?.firstChange === false)) {
       this.mcgGuidelines =
         (this.theData?.ConcurrentReviews[0]?.MillimanGuidelines ||
           this.theModel?.ConcurrentReviews[0]?.MillimanGuidelines) ??

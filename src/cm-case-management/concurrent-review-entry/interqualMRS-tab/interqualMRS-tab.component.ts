@@ -94,7 +94,7 @@ export class InterqualMRSTabComponent
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes.theData || changes.theModel) {
+    if ((changes.theData?.firstChange === false) || (changes.theModel?.firstChange === false)) {
       let arrayData =
         this.theData?.ConcurrentReviews[0]?.InterQualMRS ?? this.theModel?.ConcurrentReviews[0]?.InterQualMRS ?? [];
       this.interQualMRSData = arrayData?.filter((row) => row?.INTERQUALREVIEWID !== '');
