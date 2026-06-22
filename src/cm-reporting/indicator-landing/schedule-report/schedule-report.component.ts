@@ -42,9 +42,12 @@ import { AuthenticationService } from 'src/cm-services/core/authentication.servi
 import {
   GroupItemDefinition,
   ReportSelectionCriteriaComponent,
+  SelectionCriteriaEpisode,
   SelectionCriteriaSnapshot,
   SelectionCriteriaPayload,
 } from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
+import { DictTerm } from 'projects/cm-midas-api/model/dictTerm';
+import { ReportChosenPatient } from 'projects/cm-midas-api/model/reportChosenPatient';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 
 const MONTH_NAMES = [
@@ -546,6 +549,88 @@ export class ScheduleReportComponent {
     }
   }
 
+  /** Cleans parameter PredicateValues by removing entries with empty Name strings.
+   * Server rejects parameters with empty PredicateValues like [{OID: 0, Name: ""}].
+   * Either the values must be populated OR the PredicateValues array should be empty/undefined.
+   */
+  private cleanParameterPredicateValues(param: ReporTrackReportParameter): ReporTrackReportParameter {
+    if (!param.PredicateValues || param.PredicateValues.length === 0) {
+      return param;
+    }
+
+    const originalCount = param.PredicateValues.length;
+
+    // Filter out entries with empty or whitespace-only Name values
+    const filteredValues = param.PredicateValues.filter((pv) => {
+      const name = pv.Name?.trim();
+      return name && name.length > 0;
+    });
+
+    // If all values were empty, remove PredicateValues array entirely
+    if (filteredValues.length === 0) {
+      console.log(`[DEBUG] Removed empty PredicateValues from parameter "${param.DisplayName}"`);
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { PredicateValues: _removed, ...paramWithoutPredicateValues } = param;
+      return paramWithoutPredicateValues as ReporTrackReportParameter;
+    }
+
+    // If some values were filtered out, log it
+    if (filteredValues.length < originalCount) {
+      console.log(
+        `[DEBUG] Cleaned PredicateValues for "${param.DisplayName}": ${originalCount} → ${filteredValues.length}`
+      );
+    }
+
+    // Return param with only non-empty values
+    return {
+      ...param,
+      PredicateValues: filteredValues,
+    };
+  }
+
+  /** Converts date string from API format to server-expected format.
+   * API returns: "6/18/2026,7:08 AM" or "6/19/2026,5:26 AM"
+   * Server expects: "6/18/2026 0708" or "6/19/2026 0526" (24-hour, no comma, no spaces)
+   */
+  private formatDateForServer(dateStr: string | undefined): string | undefined {
+    if (!dateStr) return undefined;
+
+    try {
+      // Remove comma if present
+      const cleaned = dateStr.replace(',', ' ');
+      const parts = cleaned.split(' ');
+
+      if (parts.length < 2) return dateStr; // No time part, return as-is
+
+      const datePart = parts[0]; // "6/18/2026"
+      const timePart = parts[1]; // "7:08"
+      const ampm = parts[2]?.toUpperCase(); // "AM" or "PM"
+
+      if (!timePart) return dateStr;
+
+      // Parse time
+      const [hourStr, minuteStr] = timePart.split(':');
+      let hour = parseInt(hourStr, 10);
+      const minute = minuteStr || '00';
+
+      // Convert to 24-hour format
+      if (ampm === 'PM' && hour !== 12) {
+        hour += 12;
+      } else if (ampm === 'AM' && hour === 12) {
+        hour = 0;
+      }
+
+      // Format as HHMM (4 digits, no colon)
+      const hourPadded = hour.toString().padStart(2, '0');
+      const minutePadded = minute.padStart(2, '0');
+
+      return `${datePart} ${hourPadded}${minutePadded}`;
+    } catch (e) {
+      console.warn('[WARN] Failed to format date:', dateStr, e);
+      return dateStr; // Return original on error
+    }
+  }
+
   /** Legacy CheckParamsForDates() - Filters and validates date parameters that need
    * relative date checking. Returns date parameters that require user verification
    * for relative date settings.
@@ -905,12 +990,32 @@ export class ScheduleReportComponent {
     // Apply user-entered selection criteria (this is where prompt-for-values get filled in)
     payload.Parameters = this.buildParametersForDocument(doc);
 
+    // CRITICAL FIX: Set PromptForValues to false and clean empty PredicateValues
+    // The XML shows PromptForValues=false, and PredicateValues must not have empty strings
+    payload.Parameters = payload.Parameters.map((param) => {
+      const cleaned = this.cleanParameterPredicateValues(param);
+      return {
+        ...cleaned,
+        PromptForValues: false, // Already prompted and filled - don't prompt again
+      };
+    });
+
+    // CRITICAL FIX: Reset LockID to 0 for scheduled reports
+    // Non-zero LockID causes cache errors (report appears locked)
+    payload.LockID = 0;
+    payload.LockMessage = undefined; // Remove LockMessage entirely
+
+    // CRITICAL FIX: Format dates to match server expectations
+    // API returns: "6/18/2026,7:08 AM" but server expects: "6/18/2026 0708"
+    payload.DateCreated = this.formatDateForServer(payload.DateCreated);
+    payload.LastUpdate = this.formatDateForServer(payload.LastUpdate);
+
     // Add document-specific metadata to Comments field for tracking
     const comments: string[] = [payload.Comments || ''];
 
-    // Document function metadata
-    const criteriaRef = this.selectionCriteriaRef();
-    const selectedFunctionCode = criteriaRef?.documentFunction() || '';
+    // Document function metadata - use cached payload (criteriaRef may be null during async)
+    const cachedPayload = this.cachedSelectionCriteriaPayload();
+    const selectedFunctionCode = cachedPayload?.documentFunction || '';
     if (selectedFunctionCode && doc.Functions) {
       const selectedFunction = doc.Functions.find((f) => f.FunctionCode === selectedFunctionCode);
       if (selectedFunction) {
@@ -959,53 +1064,93 @@ export class ScheduleReportComponent {
     return payload;
   }
 
-  /** Builds parameters with selection criteria for a specific document. */
+  /** Builds parameters with selection criteria for a specific document.
+   *
+   * When the user chose episodes (Record Selection unchecked), this replicates legacy
+   * VB SetDataSource: creates an InList parameter whose PredicateValues contain each
+   * episode OID, and strips any PromptForValues parameters (they become irrelevant).
+   */
   private buildParametersForDocument(doc: ReporTrackDocument): ReporTrackReportParameter[] {
-    // Use cached payload instead of querying component (which may be null during async operations)
     const builtPayload = this.cachedSelectionCriteriaPayload();
-    if (!builtPayload) {
-      console.log('[DEBUG] No cached payload - using doc parameters as-is');
-      return doc.Report?.Parameters || [];
+
+    // If no cached payload, fall back to document's original parameters
+    if (!builtPayload || (builtPayload.parameters?.length === 0 && builtPayload.predefined?.length === 0)) {
+      const originalParams = doc.Report?.Parameters || [];
+
+      // Even without user criteria, if episodes were selected (not Record Selection),
+      // build the InList param from episodes
+      if (builtPayload && !builtPayload.recordSelection && builtPayload.selectedEpisodes?.length) {
+        return this.buildEpisodeInListParams(doc, builtPayload.selectedEpisodes, builtPayload.documentFunction);
+      }
+
+      return originalParams.map((param) => {
+        const cleaned = this.cleanParameterPredicateValues(param);
+        return { ...cleaned, PromptForValues: false };
+      });
     }
 
-    // Debug: Log what we're getting from buildPayload
-    console.log('[DEBUG] buildParametersForDocument - Built Payload:', {
-      parametersCount: builtPayload.parameters?.length || 0,
-      predefinedCount: builtPayload.predefined?.length || 0,
-      hasPredicateValues: builtPayload.parameters?.some((p) => p.PredicateValues && p.PredicateValues.length > 0),
-    });
+    // When NOT using Record Selection and episodes are selected, build InList from episodes
+    // This is the equivalent of VB's SetDataSource + StripAskParams
+    if (!builtPayload.recordSelection && builtPayload.selectedEpisodes?.length) {
+      return this.buildEpisodeInListParams(doc, builtPayload.selectedEpisodes, builtPayload.documentFunction);
+    }
 
-    // Log ALL parameters with PredicateValues details
-    console.log('[DEBUG] All Built Parameters:');
-    builtPayload.parameters?.forEach((param, index) => {
-      console.log(`  [${index}] ${param.DisplayName} (${param.Operator}):`, {
-        hasPredicateValues: !!(param.PredicateValues && param.PredicateValues.length > 0),
-        predicateValuesCount: param.PredicateValues?.length || 0,
-        predicateValues: param.PredicateValues,
-      });
-    });
-
-    // Merge document's parameters with user-entered criteria
-    // Built parameters from criteria component already have PredicateValues populated
+    // Record Selection path: merge user-entered criteria with predefined parameters
     const mergedParams = [...(builtPayload.parameters || []), ...(builtPayload.predefined || [])];
-
-    console.log('[DEBUG] Merged parameters:', {
-      totalCount: mergedParams.length,
-      withPredicateValues: mergedParams.filter((p) => p.PredicateValues && p.PredicateValues.length > 0).length,
-    });
-
-    // Log ALL merged parameters
-    console.log('[DEBUG] All Merged Parameters:');
-    mergedParams.forEach((param, index) => {
-      console.log(`  [${index}] ${param.DisplayName} (${param.Operator}):`, {
-        OID: param.OID,
-        hasPredicateValues: !!(param.PredicateValues && param.PredicateValues.length > 0),
-        predicateValuesCount: param.PredicateValues?.length || 0,
-        predicateValues: param.PredicateValues,
-      });
-    });
-
     return mergedParams;
+  }
+
+  /**
+   * Builds an InList parameter from selected episodes - equivalent of VB SetDataSource.
+   *
+   * Legacy VB logic (lines 1140-1167 of UserRptProcessing.vb):
+   * 1. Find the PrimaryKey field from the document function's DataSource
+   * 2. Create a parameter with Operator=InList, PromptForValues=false
+   * 3. For each chosen patient/episode, add EpisodeOID to PredicateValues
+   * 4. For PCE/PVR functions, use DictTerm.OID instead of DictTerm.Name
+   */
+  private buildEpisodeInListParams(
+    doc: ReporTrackDocument,
+    episodes: SelectionCriteriaEpisode[],
+    functionCode?: string
+  ): ReporTrackReportParameter[] {
+    if (!episodes || episodes.length === 0) return doc.Report?.Parameters || [];
+
+    const isPCEorPVR = functionCode === 'PCE' || functionCode === 'PVR';
+
+    // Build PredicateValues from selected episodes
+    const predicateValues: DictTerm[] = episodes.map((ep) => {
+      const episodeOID = ep.episodeOID || ep.encounterOID || 0;
+      if (isPCEorPVR) {
+        return { OID: episodeOID, Name: '' };
+      }
+      return { OID: 0, Name: episodeOID.toString() };
+    });
+
+    // Build ChosenPatients array for the parameter
+    const chosenPatients: ReportChosenPatient[] = episodes.map((ep) => ({
+      PatientOID: ep.patientOID || 0,
+      EncounterOID: ep.encounterOID || 0,
+      EpisodeOID: ep.episodeOID || 0,
+    }));
+
+    // Find primary key field name from document function's data source
+    const functions = doc.Functions || [];
+    const docFunc = functions.find((f) => f.FunctionCode === functionCode) || functions[0];
+    const primaryDataSource = docFunc?.PrimaryDataSource || '';
+
+    // Create the InList parameter (equivalent of VB SetDataSource)
+    const episodeParam: ReporTrackReportParameter = {
+      DisplayName: primaryDataSource || 'Episode Selection',
+      Operator: 'InList',
+      ParameterType: 'Data',
+      PromptForValues: false,
+      PredicateValues: predicateValues,
+      ChosenPatients: chosenPatients,
+      DataSourceFields: primaryDataSource ? [primaryDataSource] : [],
+    };
+
+    return [episodeParam];
   }
 
   /** Constructs ReporTrackReport payload for a specific group member.
@@ -1058,11 +1203,21 @@ export class ScheduleReportComponent {
       console.log(`[DEBUG] Group Member ${index} - No cached payload available`);
     }
 
+    // CRITICAL FIX: Set PromptForValues to false and clean empty PredicateValues
+    parameters = parameters.map((param) => {
+      const cleaned = this.cleanParameterPredicateValues(param);
+      return {
+        ...cleaned,
+        PromptForValues: false, // Already prompted and filled
+      };
+    });
+
     // Create minimal payload - server will load full definition using OID
     const payload: ReporTrackReport = {
       Name: item.reportName,
       OID: item.reportOID,
       Parameters: parameters,
+      LockID: 0, // CRITICAL: Reset to 0 for scheduled reports
 
       // Include group metadata in comments
       Comments: `Group Member ${index + 1} of ${this.groupItemDefinitions().length}\nGroup: ${this.groupName()}`,
@@ -1150,6 +1305,17 @@ export class ScheduleReportComponent {
     // Apply selection criteria from the criteria step
     payload.Parameters = this.buildParametersWithCriteria();
 
+    // CRITICAL FIX: Set PromptForValues to false, clean empty PredicateValues, and reset LockID
+    payload.Parameters = payload.Parameters.map((param) => {
+      const cleaned = this.cleanParameterPredicateValues(param);
+      return {
+        ...cleaned,
+        PromptForValues: false, // Already prompted and filled
+      };
+    });
+    payload.LockID = 0; // Reset to 0 for scheduled reports
+    payload.LockMessage = undefined; // Remove LockMessage
+
     // Type-specific handling
     if (type === 'ReporTrack Document') {
       return this.buildDocumentPayload(payload);
@@ -1165,15 +1331,26 @@ export class ScheduleReportComponent {
   private buildParametersWithCriteria(): ReporTrackReportParameter[] {
     // Use cached payload instead of querying component
     const builtPayload = this.cachedSelectionCriteriaPayload();
-    if (!builtPayload) {
-      // No criteria step shown - return parameters as-is
-      console.log('[DEBUG] buildParametersWithCriteria - No cached payload, using reportParameters');
+
+    // If no cached payload OR cached payload is empty, fall back to original report parameters
+    if (!builtPayload || (builtPayload.parameters?.length === 0 && builtPayload.predefined?.length === 0)) {
+      // No criteria step shown OR no prompt-for-values parameters - return parameters as-is
+      console.log('[DEBUG] buildParametersWithCriteria - No cached payload or empty, using reportParameters');
       const params = this.reportParameters() || [];
-      console.log('[DEBUG] Returning parameters:', {
+      console.log('[DEBUG] Returning original parameters:', {
         count: params.length,
         withPredicateValues: params.filter((p) => p.PredicateValues && p.PredicateValues.length > 0).length,
+        sampleParam: params[0],
       });
-      return params;
+
+      // Mark PromptForValues as false and clean empty PredicateValues
+      return params.map((param) => {
+        const cleaned = this.cleanParameterPredicateValues(param);
+        return {
+          ...cleaned,
+          PromptForValues: false,
+        };
+      });
     }
 
     console.log('[DEBUG] buildParametersWithCriteria - builtPayload:', {
@@ -1216,26 +1393,19 @@ export class ScheduleReportComponent {
     const documents = this.documentResponses();
     if (!documents || documents.length === 0) return base;
 
-    // For documents, the payload includes the document definition
-    // Legacy wraps this in Report_UserDocGroup which extends Report_ReporTrack
     const doc = documents[0];
 
-    // Document function handling
-    const criteriaRef = this.selectionCriteriaRef();
-    const selectedFunctionCode = criteriaRef?.documentFunction() || '';
+    // Use cached payload for function code (criteriaRef may be null during async)
+    const builtPayload = this.cachedSelectionCriteriaPayload();
+    const selectedFunctionCode = builtPayload?.documentFunction || '';
 
-    // Find the matching document function
     const functions = doc.Functions || [];
     const selectedFunction = functions.find((f) => f.FunctionCode === selectedFunctionCode);
 
-    // Apply function-specific data sources if applicable
     if (selectedFunction) {
-      // Document functions can override primary/child data sources
-      // This affects which episodes/records are included
       base.Comments = `${base.Comments || ''}\nFunction: ${selectedFunction.FunctionName || selectedFunctionCode}`;
     }
 
-    // Document envelope/label settings (if applicable)
     if (doc.EnvelopeSize) {
       base.Comments = `${base.Comments || ''}\nEnvelope: ${doc.EnvelopeSize}`;
     }

@@ -66,6 +66,9 @@ export interface SelectionCriteriaPayload {
   parameters: ReporTrackReportParameter[];
   predefined: ReporTrackReportParameter[];
   groupItems?: GroupItemPayload[];
+  selectedEpisodes?: SelectionCriteriaEpisode[];
+  documentFunction?: string;
+  recordSelection?: boolean;
 }
 
 export interface SelectionCriteriaSnapshot {
@@ -215,11 +218,21 @@ export class ReportSelectionCriteriaComponent {
         parameters: this.buildGroupItemPayload(g).Parameters,
         predefined: [...g.predefinedSelectionCriteria],
       }));
-      return { parameters: [], predefined: [], groupItems: items };
+      return {
+        parameters: [],
+        predefined: [],
+        groupItems: items,
+        selectedEpisodes: this.groupSelectedEpisodes(),
+        documentFunction: this.groupFunctionCode(),
+        recordSelection: this.groupRecordSelection(),
+      };
     }
     return {
       parameters: this.buildSelectionCriteriaPayload().Parameters,
       predefined: [...this.predefinedSelectionCriteria],
+      selectedEpisodes: this.selectedEpisodes(),
+      documentFunction: this.documentFunction(),
+      recordSelection: this.recordSelection(),
     };
   }
 
@@ -634,6 +647,18 @@ export class ReportSelectionCriteriaComponent {
     return (field as FormlyFieldConfig & { data?: { fieldType?: string } }).data?.fieldType === 'MultiText';
   }
 
+  public isMultiDateField(field: FormlyFieldConfig): boolean {
+    return (field as FormlyFieldConfig & { data?: { fieldType?: string } }).data?.fieldType === 'MultiDate';
+  }
+
+  public isMultiNumericField(field: FormlyFieldConfig): boolean {
+    return (field as FormlyFieldConfig & { data?: { fieldType?: string } }).data?.fieldType === 'MultiNumeric';
+  }
+
+  public isNoInputField(field: FormlyFieldConfig): boolean {
+    return (field as FormlyFieldConfig & { data?: { fieldType?: string } }).data?.fieldType === 'NoInput';
+  }
+
   public addMultiTextEntry(fieldKey: string): void {
     const control = this.criteriaForm.get(fieldKey);
     const value = control?.value?.trim();
@@ -647,6 +672,44 @@ export class ReportSelectionCriteriaComponent {
   }
 
   public removeMultiTextEntry(fieldKey: string, index: number): void {
+    this.multiTextEntries[fieldKey] = this.multiTextEntries[fieldKey].filter((_, i) => i !== index);
+    this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
+    this.emitValidity();
+  }
+
+  public addMultiDateEntry(fieldKey: string): void {
+    const control = this.criteriaForm.get(fieldKey);
+    const value = control?.value;
+    if (!value) return;
+    if (!this.multiTextEntries[fieldKey]) this.multiTextEntries[fieldKey] = [];
+    const dateStr = typeof value === 'string' ? value : value.toISOString?.() || value.toString();
+    if (this.multiTextEntries[fieldKey].includes(dateStr)) return;
+    this.multiTextEntries[fieldKey] = [...this.multiTextEntries[fieldKey], dateStr];
+    control.setValue(null);
+    this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
+    this.emitValidity();
+  }
+
+  public removeMultiDateEntry(fieldKey: string, index: number): void {
+    this.multiTextEntries[fieldKey] = this.multiTextEntries[fieldKey].filter((_, i) => i !== index);
+    this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
+    this.emitValidity();
+  }
+
+  public addMultiNumericEntry(fieldKey: string): void {
+    const control = this.criteriaForm.get(fieldKey);
+    const value = control?.value;
+    if (value === null || value === undefined || value === '') return;
+    if (!this.multiTextEntries[fieldKey]) this.multiTextEntries[fieldKey] = [];
+    const numStr = value.toString();
+    if (this.multiTextEntries[fieldKey].includes(numStr)) return;
+    this.multiTextEntries[fieldKey] = [...this.multiTextEntries[fieldKey], numStr];
+    control.setValue(null);
+    this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
+    this.emitValidity();
+  }
+
+  public removeMultiNumericEntry(fieldKey: string, index: number): void {
     this.multiTextEntries[fieldKey] = this.multiTextEntries[fieldKey].filter((_, i) => i !== index);
     this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
     this.emitValidity();
@@ -677,6 +740,90 @@ export class ReportSelectionCriteriaComponent {
   }
 
   public removeGroupItemMultiTextEntry(g: GroupItemRuntime, fieldKey: string, index: number): void {
+    const updated = (g.multiTextEntries[fieldKey] || []).filter((_, i) => i !== index);
+    this.groupItems.update((items) =>
+      items.map((item) =>
+        item.reportOID === g.reportOID
+          ? {
+              ...item,
+              multiTextEntries: { ...item.multiTextEntries, [fieldKey]: updated },
+              selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updated },
+            }
+          : item
+      )
+    );
+    this.refreshVisibleGroupItems();
+    this.emitValidity();
+  }
+
+  public addGroupItemMultiDateEntry(g: GroupItemRuntime, fieldKey: string): void {
+    const prefix = `group_${g.reportOID}_`;
+    const control = this.criteriaForm.get(prefix + fieldKey);
+    const value = control?.value;
+    if (!value) return;
+    const existing = g.multiTextEntries[fieldKey] || [];
+    const dateStr = typeof value === 'string' ? value : value.toISOString?.() || value.toString();
+    if (existing.includes(dateStr)) return;
+    const updated = [...existing, dateStr];
+    control.setValue(null);
+    this.groupItems.update((items) =>
+      items.map((item) =>
+        item.reportOID === g.reportOID
+          ? {
+              ...item,
+              multiTextEntries: { ...item.multiTextEntries, [fieldKey]: updated },
+              selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updated },
+            }
+          : item
+      )
+    );
+    this.refreshVisibleGroupItems();
+    this.emitValidity();
+  }
+
+  public removeGroupItemMultiDateEntry(g: GroupItemRuntime, fieldKey: string, index: number): void {
+    const updated = (g.multiTextEntries[fieldKey] || []).filter((_, i) => i !== index);
+    this.groupItems.update((items) =>
+      items.map((item) =>
+        item.reportOID === g.reportOID
+          ? {
+              ...item,
+              multiTextEntries: { ...item.multiTextEntries, [fieldKey]: updated },
+              selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updated },
+            }
+          : item
+      )
+    );
+    this.refreshVisibleGroupItems();
+    this.emitValidity();
+  }
+
+  public addGroupItemMultiNumericEntry(g: GroupItemRuntime, fieldKey: string): void {
+    const prefix = `group_${g.reportOID}_`;
+    const control = this.criteriaForm.get(prefix + fieldKey);
+    const value = control?.value;
+    if (value === null || value === undefined || value === '') return;
+    const existing = g.multiTextEntries[fieldKey] || [];
+    const numStr = value.toString();
+    if (existing.includes(numStr)) return;
+    const updated = [...existing, numStr];
+    control.setValue(null);
+    this.groupItems.update((items) =>
+      items.map((item) =>
+        item.reportOID === g.reportOID
+          ? {
+              ...item,
+              multiTextEntries: { ...item.multiTextEntries, [fieldKey]: updated },
+              selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updated },
+            }
+          : item
+      )
+    );
+    this.refreshVisibleGroupItems();
+    this.emitValidity();
+  }
+
+  public removeGroupItemMultiNumericEntry(g: GroupItemRuntime, fieldKey: string, index: number): void {
     const updated = (g.multiTextEntries[fieldKey] || []).filter((_, i) => i !== index);
     this.groupItems.update((items) =>
       items.map((item) =>
