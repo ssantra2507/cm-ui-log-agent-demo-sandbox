@@ -906,23 +906,23 @@ private applyGroupingLogic() {
 }
 
 toggleGroupBySort() {
+  // Only flip the flag; the sort is applied on Apply (applyGrouping()).
   this.groupBySortAsc = !this.groupBySortAsc;
   this.emitStateChanged();
-  this.applyGroupingLogic();
 }
 
 toggleThenBy1Sort() {
   if (!this.thenBy1 || this.thenBy1 === 'none') return;
+  // Only flip the flag; the sort is applied on Apply (applyGrouping()).
   this.thenBy1SortAsc = !this.thenBy1SortAsc;
   this.emitStateChanged();
-  this.applyGroupingLogic();
 }
 
 toggleThenBy2Sort() {
   if (!this.thenBy2 || this.thenBy2 === 'none') return;
+  // Only flip the flag; the sort is applied on Apply (applyGrouping()).
   this.thenBy2SortAsc = !this.thenBy2SortAsc;
   this.emitStateChanged();
-  this.applyGroupingLogic();
 }
 
 closeGroupDropdown() {
