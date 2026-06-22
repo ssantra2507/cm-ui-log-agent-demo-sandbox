@@ -1127,6 +1127,7 @@ export class UserReportProcessComponent
       reportName: g.item.ReportName,
       functionCode: this.groupFunctionCode() || g.item.FunctionCode?.toString() || '',
       parameters: g.report?.Parameters ? [...g.report.Parameters] : [],
+      reportDefinition: g.report ? { ...g.report } : undefined,
     }));
   }
 

@@ -18,7 +18,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
 import { FormlyBootstrapModule } from '@ngx-formly/bootstrap';
-import { DictTerm, MidasFunctions, ReporTrackReportParameter } from 'projects/cm-midas-api';
+import { DictTerm, MidasFunctions, ReporTrackReport, ReporTrackReportParameter } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
@@ -40,6 +40,7 @@ export interface GroupItemDefinition {
   reportName: string;
   functionCode?: string;
   parameters: ReporTrackReportParameter[];
+  reportDefinition?: ReporTrackReport;
 }
 interface EpisodeEntry {
   patientName: string;

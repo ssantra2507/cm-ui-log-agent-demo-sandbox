@@ -398,19 +398,13 @@ export class ScheduleReportComponent {
   }
 
   public onScheduleSettings(): void {
-    console.log(this.documentResponses());
     if (!this.isScheduleFormValid()) return;
 
-    // Cache selection criteria payload before moving to settings (if not already cached)
     if (!this.cachedSelectionCriteriaPayload()) {
       const criteriaRef = this.selectionCriteriaRef();
       if (criteriaRef) {
         const payload = criteriaRef.buildPayload();
         this.cachedSelectionCriteriaPayload.set(payload);
-        console.log('[DEBUG] Cached selection criteria payload (from settings):', {
-          hasPayload: !!payload,
-          parametersCount: payload?.parameters?.length || 0,
-        });
       }
     }
 
@@ -444,20 +438,10 @@ export class ScheduleReportComponent {
   }
 
   public onCriteriaContinue(): void {
-    console.log(this.documentResponses());
-
-    // CRITICAL: Cache the selection criteria payload NOW while the component is still mounted
-    // This prevents null reference errors during async scheduling when the component might be hidden
     const criteriaRef = this.selectionCriteriaRef();
     if (criteriaRef) {
       const payload = criteriaRef.buildPayload();
       this.cachedSelectionCriteriaPayload.set(payload);
-      console.log('[DEBUG] Cached selection criteria payload:', {
-        hasPayload: !!payload,
-        parametersCount: payload?.parameters?.length || 0,
-        predefinedCount: payload?.predefined?.length || 0,
-        groupItemsCount: payload?.groupItems?.length || 0,
-      });
     }
 
     // Capture any date range the user entered in the criteria step (prompt-for-values),
@@ -549,86 +533,220 @@ export class ScheduleReportComponent {
     }
   }
 
+  /** Clones a ReporTrackReport for the schedule API call.
+   * Replicates VB's reverse ConvertReport behavior:
+   * - Renumbers Parameter/ReportItem OIDs to sequential 1-based
+   * - Re-maps ContainerReportItemOID/AssociatedReportItemOID cross-references
+   * - Strips DataSource.Fields (VB ConvertDS doesn't transfer them)
+   * - Strips extra properties the VB client doesn't send
+   * - Formats DateCreated/LastUpdate as "M/d/yyyy HHmm"
+   */
+  private cloneReportDefinition(reportDef: ReporTrackReport): ReporTrackReport {
+    // Build OID remap for ReportItems (old DB OID → new sequential OID)
+    const itemOidMap = new Map<number, number>();
+    (reportDef.ReportItems || []).forEach((item, i) => {
+      if (item.OID) itemOidMap.set(item.OID, i + 1);
+    });
+
+    return {
+      AssociatedViewName: reportDef.AssociatedViewName || '',
+      Comments: reportDef.Comments || '',
+      CreatedBy: reportDef.CreatedBy ? { OID: reportDef.CreatedBy.OID, Name: reportDef.CreatedBy.Name } : undefined,
+      DataFont: reportDef.DataFont,
+      DataFontSize: reportDef.DataFontSize,
+      DataFontStyle: reportDef.DataFontStyle,
+      DataFontColor: reportDef.DataFontColor,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      DataSources: (reportDef.DataSources || []).map(({ Fields, ChildDataSources, SQLMultiTable, ReferencesFacility, ...ds }) => ({
+        ...ds,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        ChildDataSources: ChildDataSources?.map(({ Fields: _f, SQLMultiTable: _s, ReferencesFacility: _r, ...child }) => child),
+      })),
+      DateCreated: this.formatDateForCache(reportDef.DateCreated),
+      FriendlyName: reportDef.FriendlyName || '',
+      HorizontalFieldPadding: reportDef.HorizontalFieldPadding,
+      HTMLTabularCellBorders: reportDef.HTMLTabularCellBorders,
+      HTMLTabularHeaderColor: reportDef.HTMLTabularHeaderColor,
+      HTMLTabularFooterColor: reportDef.HTMLTabularFooterColor,
+      HTMLWSRecordDivider: reportDef.HTMLWSRecordDivider,
+      LabelFont: reportDef.LabelFont,
+      LabelFontSize: reportDef.LabelFontSize,
+      LabelFontStyle: reportDef.LabelFontStyle,
+      LabelFontColor: reportDef.LabelFontColor,
+      Landscape: reportDef.Landscape,
+      LastUpdate: this.formatDateForCache(reportDef.LastUpdate),
+      LineSpacing: reportDef.LineSpacing,
+      LinkInfo: reportDef.LinkInfo || [],
+      MarginTop: reportDef.MarginTop,
+      MarginBottom: reportDef.MarginBottom,
+      MarginLeft: reportDef.MarginLeft,
+      MarginRight: reportDef.MarginRight,
+      Name: reportDef.Name,
+      OID: reportDef.OID,
+      LockID: 0,
+      PageLength: reportDef.PageLength,
+      PageWidth: reportDef.PageWidth,
+      // Renumber Parameters with sequential 1-based OIDs (VB reverse ConvertReport behavior)
+      Parameters: (reportDef.Parameters || []).map((param, i) => ({
+        OID: i + 1,
+        ParameterType: param.ParameterType,
+        DisplayName: param.DisplayName,
+        DataSourceFields: param.DataSourceFields,
+        DatesRelative: param.DatesRelative,
+        Monthly: param.Monthly,
+        IndAllFacilities: param.IndAllFacilities,
+        Operator: param.Operator,
+        PredicateValues: param.PredicateValues,
+        ChosenPatients: param.ChosenPatients,
+        LogicalJoin: param.LogicalJoin,
+        ContainerParameterOID: param.ContainerParameterOID,
+        PromptForValues: param.PromptForValues,
+        PredicateValuesIsCode: param.PredicateValuesIsCode,
+        Mandatory: param.Mandatory,
+        DisplayInSelCritSpFld: param.DisplayInSelCritSpFld,
+        RightClickCode: param.RightClickCode || '',
+        RightClickSourceSchemaTable: param.RightClickSourceSchemaTable || '',
+        FormulaOID: param.FormulaOID,
+        TimeAsText: param.TimeAsText,
+        IndexedString: param.IndexedString,
+        HasMethod: param.HasMethod,
+        HasCollection: param.HasCollection,
+      })),
+      PreserveManualLinking: reportDef.PreserveManualLinking,
+      PreviewSampleSize: reportDef.PreviewSampleSize,
+      // Renumber ReportItems with sequential 1-based OIDs and remap cross-references
+      ReportItems: (reportDef.ReportItems || []).map((item, i) => ({
+        OID: i + 1,
+        CustomFormats: item.CustomFormats,
+        DisplayName: item.DisplayName,
+        Visible: item.Visible,
+        X: item.X,
+        Y: item.Y,
+        Width: item.Width,
+        HasCollection: item.HasCollection,
+        HasMethod: item.HasMethod,
+        Height: item.Height,
+        WordWrap: item.WordWrap,
+        SuppressDuplicates: item.SuppressDuplicates,
+        OrderBy: item.OrderBy,
+        DisplayOnFirstPageOnly: item.DisplayOnFirstPageOnly,
+        DisplayOnLastPageOnly: item.DisplayOnLastPageOnly,
+        AssociatedReportItemOID: item.AssociatedReportItemOID ? (itemOidMap.get(item.AssociatedReportItemOID) || 0) : 0,
+        Justification: item.Justification,
+        ExcelDataType: item.ExcelDataType,
+        SpecialFormatCode: item.SpecialFormatCode || '',
+        Font: item.Font,
+        FontSize: item.FontSize,
+        FontStyle: item.FontStyle,
+        FontColor: item.FontColor,
+        Type: item.Type,
+        SourceData: item.SourceData,
+        RightClickCode: item.RightClickCode || '',
+        RightClickSourceSchemaTable: item.RightClickSourceSchemaTable || '',
+        ContainerReportItemOID: item.ContainerReportItemOID ? (itemOidMap.get(item.ContainerReportItemOID) || 0) : 0,
+        SectionName: item.SectionName,
+        OrderPrecedence: item.OrderPrecedence,
+        GroupTotalType: item.GroupTotalType,
+        ItemID: item.ItemID,
+        DataType: item.DataType,
+        FormulaOID: item.FormulaOID,
+        TimeAsText: item.TimeAsText,
+        SortAsYYNbr: item.SortAsYYNbr,
+        YYNbrFormat: item.YYNbrFormat,
+      })),
+      ReportStyle: reportDef.ReportStyle,
+      SuppressDetails: reportDef.SuppressDetails,
+      Tracer: reportDef.Tracer || '',
+      UpdateBy: reportDef.UpdateBy ? { OID: reportDef.UpdateBy.OID, Name: reportDef.UpdateBy.Name } : undefined,
+      IsProtected: reportDef.IsProtected,
+      ProtectPassword: reportDef.ProtectPassword || '',
+      SeekerSaveDocWithChecklist: reportDef.SeekerSaveDocWithChecklist,
+    };
+  }
+
+  /** Converts date string from API GET format to the format VB's ConvertReport sends.
+   * API returns: "6/18/2026,7:08 AM" — VB sends: "6/18/2026 0708" (M/d/yyyy HHmm).
+   */
+  private formatDateForCache(dateStr: string | undefined): string | undefined {
+    if (!dateStr) return undefined;
+    if (/^\d{1,2}\/\d{1,2}\/\d{4} \d{4}$/.test(dateStr)) return dateStr;
+    try {
+      const cleaned = dateStr.replace(',', ' ').trim();
+      const parts = cleaned.split(/\s+/);
+      if (parts.length < 2) return dateStr;
+      const datePart = parts[0];
+      const timePart = parts[1];
+      const ampm = parts[2]?.toUpperCase();
+      if (!timePart || !timePart.includes(':')) return dateStr;
+      const [hourStr, minuteStr] = timePart.split(':');
+      let hour = parseInt(hourStr, 10);
+      const minute = minuteStr || '00';
+      if (ampm === 'PM' && hour !== 12) hour += 12;
+      else if (ampm === 'AM' && hour === 12) hour = 0;
+      return `${datePart} ${hour.toString().padStart(2, '0')}${minute.padStart(2, '0')}`;
+    } catch {
+      return dateStr;
+    }
+  }
+
   /** Cleans parameter PredicateValues by removing entries with empty Name strings.
    * Server rejects parameters with empty PredicateValues like [{OID: 0, Name: ""}].
    * Either the values must be populated OR the PredicateValues array should be empty/undefined.
    */
+  /** Applies VB ConvertReport transformations to parameters:
+   * cleans empty PredicateValues, sets PromptForValues=false, renumbers OIDs sequentially.
+   */
+  private convertParameters(params: ReporTrackReportParameter[]): ReporTrackReportParameter[] {
+    return params.map((param, i) => {
+      const cleaned = this.cleanParameterPredicateValues(param);
+      return {
+        OID: i + 1,
+        ParameterType: cleaned.ParameterType,
+        DisplayName: cleaned.DisplayName,
+        DataSourceFields: cleaned.DataSourceFields,
+        DatesRelative: cleaned.DatesRelative,
+        Monthly: cleaned.Monthly,
+        IndAllFacilities: cleaned.IndAllFacilities,
+        Operator: cleaned.Operator,
+        PredicateValues: cleaned.PredicateValues,
+        ChosenPatients: cleaned.ChosenPatients,
+        LogicalJoin: cleaned.LogicalJoin,
+        ContainerParameterOID: cleaned.ContainerParameterOID,
+        PromptForValues: false,
+        PredicateValuesIsCode: cleaned.PredicateValuesIsCode,
+        Mandatory: cleaned.Mandatory,
+        DisplayInSelCritSpFld: cleaned.DisplayInSelCritSpFld,
+        RightClickCode: cleaned.RightClickCode || '',
+        RightClickSourceSchemaTable: cleaned.RightClickSourceSchemaTable || '',
+        FormulaOID: cleaned.FormulaOID,
+        TimeAsText: cleaned.TimeAsText,
+        IndexedString: cleaned.IndexedString,
+        HasMethod: cleaned.HasMethod,
+        HasCollection: cleaned.HasCollection,
+      };
+    });
+  }
+
   private cleanParameterPredicateValues(param: ReporTrackReportParameter): ReporTrackReportParameter {
     if (!param.PredicateValues || param.PredicateValues.length === 0) {
       return param;
     }
 
-    const originalCount = param.PredicateValues.length;
-
-    // Filter out entries with empty or whitespace-only Name values
     const filteredValues = param.PredicateValues.filter((pv) => {
       const name = pv.Name?.trim();
       return name && name.length > 0;
     });
 
-    // If all values were empty, remove PredicateValues array entirely
     if (filteredValues.length === 0) {
-      console.log(`[DEBUG] Removed empty PredicateValues from parameter "${param.DisplayName}"`);
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { PredicateValues: _removed, ...paramWithoutPredicateValues } = param;
       return paramWithoutPredicateValues as ReporTrackReportParameter;
     }
 
-    // If some values were filtered out, log it
-    if (filteredValues.length < originalCount) {
-      console.log(
-        `[DEBUG] Cleaned PredicateValues for "${param.DisplayName}": ${originalCount} → ${filteredValues.length}`
-      );
-    }
-
-    // Return param with only non-empty values
     return {
       ...param,
       PredicateValues: filteredValues,
     };
-  }
-
-  /** Converts date string from API format to server-expected format.
-   * API returns: "6/18/2026,7:08 AM" or "6/19/2026,5:26 AM"
-   * Server expects: "6/18/2026 0708" or "6/19/2026 0526" (24-hour, no comma, no spaces)
-   */
-  private formatDateForServer(dateStr: string | undefined): string | undefined {
-    if (!dateStr) return undefined;
-
-    try {
-      // Remove comma if present
-      const cleaned = dateStr.replace(',', ' ');
-      const parts = cleaned.split(' ');
-
-      if (parts.length < 2) return dateStr; // No time part, return as-is
-
-      const datePart = parts[0]; // "6/18/2026"
-      const timePart = parts[1]; // "7:08"
-      const ampm = parts[2]?.toUpperCase(); // "AM" or "PM"
-
-      if (!timePart) return dateStr;
-
-      // Parse time
-      const [hourStr, minuteStr] = timePart.split(':');
-      let hour = parseInt(hourStr, 10);
-      const minute = minuteStr || '00';
-
-      // Convert to 24-hour format
-      if (ampm === 'PM' && hour !== 12) {
-        hour += 12;
-      } else if (ampm === 'AM' && hour === 12) {
-        hour = 0;
-      }
-
-      // Format as HHMM (4 digits, no colon)
-      const hourPadded = hour.toString().padStart(2, '0');
-      const minutePadded = minute.padStart(2, '0');
-
-      return `${datePart} ${hourPadded}${minutePadded}`;
-    } catch (e) {
-      console.warn('[WARN] Failed to format date:', dateStr, e);
-      return dateStr; // Return original on error
-    }
   }
 
   /** Legacy CheckParamsForDates() - Filters and validates date parameters that need
@@ -923,143 +1041,16 @@ export class ScheduleReportComponent {
     ) as Observable<void>;
   }
 
-  /** Makes the actual API call to reporTrackReportStart with error handling. */
-  private callReporTrackReportStart(
-    payload: ReporTrackReport,
-    recurrenceOID: number,
-    documentIndex: number,
-    totalDocuments: number
-  ): void {
-    this.scheduleReportingService
-      .reporTrackReportStart(payload, recurrenceOID)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (result) => {
-          if (result.MessageError) {
-            const docPrefix = totalDocuments > 1 ? `Document ${documentIndex + 1}/${totalDocuments}: ` : '';
-            console.error(`${docPrefix}ReporTrackReportStart error:`, result.MessageError);
-          }
-        },
-        error: (err) => {
-          const docPrefix = totalDocuments > 1 ? `Document ${documentIndex + 1}/${totalDocuments}: ` : '';
-          console.error(`${docPrefix}ReporTrackReportStart failed:`, err);
-          // Non-blocking error - recurrence already saved
-        },
-      });
-  }
-
   /** Constructs ReporTrackReport payload for a specific document in multi-document reports.
    *
-   * LEGACY BEHAVIOR (Report_UserDocGroup.vb):
-   * - Line 2341: mReporTrackReport = mReports(i)
-   *   mReports[] contains FULL ReporTrackReport objects (already processed)
-   * - Line 2342: mDocument = mDocuments(i)
-   *   mDocuments[] contains ReporTrack_Document wrappers
-   * - Line 2346: StartTransferOnServer() sends mReporTrackReport to API
-   *
-   * KEY INSIGHT: mReports[i] is the COMPLETE report definition with all properties.
-   * The document wrapper (mDocuments[i]) provides additional metadata (functions, envelope settings)
-   * but the core report structure comes from mReports[i].
-   *
-   * In Angular: documentResponses[] = [{Report: ReporTrackReport, Functions: [], ...}]
-   * So doc.Report IS the equivalent of mReports[i] - it's already the full report object!
+   * LEGACY BEHAVIOR: VB sends the full report object (mReporTrackReport = mReports(i))
+   * with only Parameters updated in-place. No other fields are modified.
    */
   private buildReporTrackPayloadForDocument(doc: ReporTrackDocument): ReporTrackReport | null {
     if (!doc?.Report) return null;
 
-    // Legacy: mReporTrackReport = mReports(i)
-    // Angular: doc.Report already IS the complete ReporTrackReport object
-    // We don't need to rebuild it - just clone and enhance it
-    const reportDef = doc.Report;
-
-    // Create payload - use spread operator to copy all properties, then override only what's needed
-    // This ensures we don't miss any properties and don't send undefined complex objects
-    const payload: ReporTrackReport = {
-      ...reportDef,
-      // Override: Remove potentially problematic undefined complex objects
-      // Server expects null or omitted for optional complex types
-      CreatedBy: reportDef.CreatedBy || undefined,
-      UpdateBy: reportDef.UpdateBy || undefined,
-      // Ensure arrays are never undefined
-      DataSources: reportDef.DataSources || [],
-      LinkInfo: reportDef.LinkInfo || [],
-      ReportItems: reportDef.ReportItems || [],
-      Parameters: reportDef.Parameters || [],
-    };
-
-    // Apply user-entered selection criteria (this is where prompt-for-values get filled in)
-    payload.Parameters = this.buildParametersForDocument(doc);
-
-    // CRITICAL FIX: Set PromptForValues to false and clean empty PredicateValues
-    // The XML shows PromptForValues=false, and PredicateValues must not have empty strings
-    payload.Parameters = payload.Parameters.map((param) => {
-      const cleaned = this.cleanParameterPredicateValues(param);
-      return {
-        ...cleaned,
-        PromptForValues: false, // Already prompted and filled - don't prompt again
-      };
-    });
-
-    // CRITICAL FIX: Reset LockID to 0 for scheduled reports
-    // Non-zero LockID causes cache errors (report appears locked)
-    payload.LockID = 0;
-    payload.LockMessage = undefined; // Remove LockMessage entirely
-
-    // CRITICAL FIX: Format dates to match server expectations
-    // API returns: "6/18/2026,7:08 AM" but server expects: "6/18/2026 0708"
-    payload.DateCreated = this.formatDateForServer(payload.DateCreated);
-    payload.LastUpdate = this.formatDateForServer(payload.LastUpdate);
-
-    // Add document-specific metadata to Comments field for tracking
-    const comments: string[] = [payload.Comments || ''];
-
-    // Document function metadata - use cached payload (criteriaRef may be null during async)
-    const cachedPayload = this.cachedSelectionCriteriaPayload();
-    const selectedFunctionCode = cachedPayload?.documentFunction || '';
-    if (selectedFunctionCode && doc.Functions) {
-      const selectedFunction = doc.Functions.find((f) => f.FunctionCode === selectedFunctionCode);
-      if (selectedFunction) {
-        comments.push(`Function: ${selectedFunction.FunctionName || selectedFunctionCode}`);
-      }
-    }
-
-    // Envelope/label settings
-    if (doc.EnvelopeSize) {
-      comments.push(`Envelope: ${doc.EnvelopeSize}`);
-      if (doc.EnvelopeHeight && doc.EnvelopeWidth) {
-        comments.push(`Dimensions: ${doc.EnvelopeWidth}" x ${doc.EnvelopeHeight}"`);
-      }
-    }
-
-    // Update comments with document metadata
-    payload.Comments = comments.filter((c) => c).join('\n');
-
-    // Debug logging to identify 500 errors
-    console.log('[DEBUG] Document Payload Summary:', {
-      Name: payload.Name,
-      OID: payload.OID,
-      DataSourcesCount: payload.DataSources?.length || 0,
-      LinkInfoCount: payload.LinkInfo?.length || 0,
-      ReportItemsCount: payload.ReportItems?.length || 0,
-      ParametersCount: payload.Parameters?.length || 0,
-      ParametersWithPredicateValues: payload.Parameters?.filter((p) => p.PredicateValues && p.PredicateValues.length > 0)
-        .length,
-      HasCreatedBy: !!payload.CreatedBy,
-      HasUpdateBy: !!payload.UpdateBy,
-    });
-
-    // Log ALL parameters in the final payload
-    console.log('[DEBUG] Final Payload Parameters:');
-    payload.Parameters?.forEach((param, index) => {
-      console.log(`  [${index}] ${param.DisplayName} (${param.Operator}):`, {
-        OID: param.OID,
-        DataType: param.DataType,
-        PromptForValues: param.PromptForValues,
-        hasPredicateValues: !!(param.PredicateValues && param.PredicateValues.length > 0),
-        predicateValuesCount: param.PredicateValues?.length || 0,
-        predicateValues: param.PredicateValues,
-      });
-    });
+    const payload: ReporTrackReport = this.cloneReportDefinition(doc.Report);
+    payload.Parameters = this.convertParameters(this.buildParametersForDocument(doc));
 
     return payload;
   }
@@ -1154,177 +1145,40 @@ export class ScheduleReportComponent {
   }
 
   /** Constructs ReporTrackReport payload for a specific group member.
-   *
-   * GROUP MEMBER DATA LIMITATION:
-   * GroupItemDefinition only contains: {reportOID, reportName, parameters, functionCode}
-   * It does NOT contain the full report structure (DataSources, LinkInfo, ReportItems, etc.)
-   *
-   * SOLUTION:
-   * Send minimal payload with OID and parameters. The server will:
-   * 1. Load the full report definition using reportOID
-   * 2. Apply the provided parameters (selection criteria)
-   * 3. Execute the report compilation
-   *
-   * This matches how the legacy system handles group reports - the server has access
-   * to the full report definitions in the database.
+   * Legacy VB sends the full report object per group item with only Parameters updated.
    */
   private buildReporTrackPayloadForGroupMember(item: GroupItemDefinition, index: number): ReporTrackReport | null {
     if (!item) return null;
 
-    // Build selection criteria parameters for this group member
-    // Use cached payload instead of querying component
+    const reportDef = item.reportDefinition;
+    const payload: ReporTrackReport = reportDef
+      ? this.cloneReportDefinition(reportDef)
+      : { Name: item.reportName, OID: item.reportOID, DataSources: [], LinkInfo: [], ReportItems: [], Parameters: [] };
+
     const builtPayload = this.cachedSelectionCriteriaPayload();
     let parameters: ReporTrackReportParameter[] = item.parameters || [];
 
-    console.log(`[DEBUG] Group Member ${index} - Initial parameters:`, {
-      count: parameters.length,
-      withPredicateValues: parameters.filter((p) => p.PredicateValues && p.PredicateValues.length > 0).length,
-    });
-
-    if (builtPayload) {
-      console.log(`[DEBUG] Group Member ${index} - cached payload:`, {
-        hasGroupItems: !!builtPayload?.groupItems,
-        groupItemsCount: builtPayload?.groupItems?.length || 0,
-        targetIndex: index,
-      });
-
-      if (builtPayload.groupItems && builtPayload.groupItems[index]) {
-        // Use the built parameters for this specific group item
-        const groupItem = builtPayload.groupItems[index];
-        parameters = [...(groupItem.parameters || []), ...(groupItem.predefined || [])];
-
-        console.log(`[DEBUG] Group Member ${index} - After merge:`, {
-          count: parameters.length,
-          withPredicateValues: parameters.filter((p) => p.PredicateValues && p.PredicateValues.length > 0).length,
-          sampleParameter: parameters[0],
-        });
-      }
-    } else {
-      console.log(`[DEBUG] Group Member ${index} - No cached payload available`);
+    if (builtPayload?.groupItems?.[index]) {
+      const groupItem = builtPayload.groupItems[index];
+      parameters = [...(groupItem.parameters || []), ...(groupItem.predefined || [])];
     }
 
-    // CRITICAL FIX: Set PromptForValues to false and clean empty PredicateValues
-    parameters = parameters.map((param) => {
-      const cleaned = this.cleanParameterPredicateValues(param);
-      return {
-        ...cleaned,
-        PromptForValues: false, // Already prompted and filled
-      };
-    });
-
-    // Create minimal payload - server will load full definition using OID
-    const payload: ReporTrackReport = {
-      Name: item.reportName,
-      OID: item.reportOID,
-      Parameters: parameters,
-      LockID: 0, // CRITICAL: Reset to 0 for scheduled reports
-
-      // Include group metadata in comments
-      Comments: `Group Member ${index + 1} of ${this.groupItemDefinitions().length}\nGroup: ${this.groupName()}`,
-
-      // Function code if specified
-      FriendlyName: item.functionCode ? `Function: ${item.functionCode}` : undefined,
-
-      // Minimal required fields - server will populate from database
-      ReportStyle: 0,
-      DataFont: 'Arial',
-      DataFontSize: 10,
-      DataFontStyle: 0,
-      DataFontColor: 0,
-      LabelFont: 'Arial',
-      LabelFontSize: 10,
-      LabelFontStyle: 0,
-      LabelFontColor: 0,
-      MarginTop: 0.5,
-      MarginBottom: 0.5,
-      MarginLeft: 0.5,
-      MarginRight: 0.5,
-      LineSpacing: 1,
-      PageWidth: 8.5,
-      PageLength: 11,
-      Landscape: false,
-
-      // Server will load these from database using OID
-      DataSources: [],
-      LinkInfo: [],
-      ReportItems: [],
-    };
-
-    // Debug logging to identify 500 errors
-    console.log('[DEBUG] Group Member Payload:', {
-      Name: payload.Name,
-      OID: payload.OID,
-      ParametersCount: payload.Parameters?.length || 0,
-      Comments: payload.Comments,
-    });
+    payload.Parameters = this.convertParameters(parameters);
 
     return payload;
   }
 
-  /** Constructs the ReporTrackReport payload for the three user-report types:
-   * 1. ReporTrack (single report)
-   * 2. ReporTrack Document (document/mail merge)
-   * 3. ReporTrack Group (multi-report batch)
+  /** Constructs the ReporTrackReport payload for standard reports.
+   * Legacy VB sends the full report object with only Parameters updated in-place.
    */
   private buildReporTrackPayload(): ReporTrackReport | null {
-    const type = this.reportType();
     const reportDef = this.reportDefinition();
+    if (!reportDef) return null;
 
-    // Base payload structure
-    const payload: ReporTrackReport = {
-      Name: reportDef?.Name || this.initialReportName(),
-      OID: reportDef?.OID || 0,
-      FriendlyName: reportDef?.FriendlyName || '',
-      Tracer: reportDef?.Tracer || '',
-      Comments: reportDef?.Comments || '',
-      ReportStyle: reportDef?.ReportStyle || 0,
-      // Styling
-      DataFont: reportDef?.DataFont || 'Arial',
-      DataFontSize: reportDef?.DataFontSize || 10,
-      DataFontStyle: reportDef?.DataFontStyle || 0,
-      DataFontColor: reportDef?.DataFontColor || 0,
-      LabelFont: reportDef?.LabelFont || 'Arial',
-      LabelFontSize: reportDef?.LabelFontSize || 10,
-      LabelFontStyle: reportDef?.LabelFontStyle || 0,
-      LabelFontColor: reportDef?.LabelFontColor || 0,
-      // Margins and layout
-      MarginTop: reportDef?.MarginTop || 0.5,
-      MarginBottom: reportDef?.MarginBottom || 0.5,
-      MarginLeft: reportDef?.MarginLeft || 0.5,
-      MarginRight: reportDef?.MarginRight || 0.5,
-      LineSpacing: reportDef?.LineSpacing || 1,
-      PageWidth: reportDef?.PageWidth || 8.5,
-      PageLength: reportDef?.PageLength || 11,
-      Landscape: reportDef?.Landscape || false,
-      // Data configuration
-      DataSources: reportDef?.DataSources || [],
-      LinkInfo: reportDef?.LinkInfo || [],
-      ReportItems: reportDef?.ReportItems || [],
-    };
+    const payload: ReporTrackReport = this.cloneReportDefinition(reportDef);
+    payload.Parameters = this.convertParameters(this.buildParametersWithCriteria());
 
-    // Apply selection criteria from the criteria step
-    payload.Parameters = this.buildParametersWithCriteria();
-
-    // CRITICAL FIX: Set PromptForValues to false, clean empty PredicateValues, and reset LockID
-    payload.Parameters = payload.Parameters.map((param) => {
-      const cleaned = this.cleanParameterPredicateValues(param);
-      return {
-        ...cleaned,
-        PromptForValues: false, // Already prompted and filled
-      };
-    });
-    payload.LockID = 0; // Reset to 0 for scheduled reports
-    payload.LockMessage = undefined; // Remove LockMessage
-
-    // Type-specific handling
-    if (type === 'ReporTrack Document') {
-      return this.buildDocumentPayload(payload);
-    } else if (type === 'ReporTrack Group') {
-      return this.buildGroupPayload(payload);
-    } else {
-      // Standard ReporTrack report
-      return payload;
-    }
+    return payload;
   }
 
   /** Builds parameters array with user-entered selection criteria applied. */
@@ -1332,102 +1186,24 @@ export class ScheduleReportComponent {
     // Use cached payload instead of querying component
     const builtPayload = this.cachedSelectionCriteriaPayload();
 
-    // If no cached payload OR cached payload is empty, fall back to original report parameters
     if (!builtPayload || (builtPayload.parameters?.length === 0 && builtPayload.predefined?.length === 0)) {
-      // No criteria step shown OR no prompt-for-values parameters - return parameters as-is
-      console.log('[DEBUG] buildParametersWithCriteria - No cached payload or empty, using reportParameters');
       const params = this.reportParameters() || [];
-      console.log('[DEBUG] Returning original parameters:', {
-        count: params.length,
-        withPredicateValues: params.filter((p) => p.PredicateValues && p.PredicateValues.length > 0).length,
-        sampleParam: params[0],
-      });
-
-      // Mark PromptForValues as false and clean empty PredicateValues
       return params.map((param) => {
         const cleaned = this.cleanParameterPredicateValues(param);
-        return {
-          ...cleaned,
-          PromptForValues: false,
-        };
+        return { ...cleaned, PromptForValues: false };
       });
     }
 
-    console.log('[DEBUG] buildParametersWithCriteria - builtPayload:', {
-      hasParameters: !!builtPayload.parameters,
-      parametersCount: builtPayload.parameters?.length || 0,
-      hasPredefined: !!builtPayload.predefined,
-      predefinedCount: builtPayload.predefined?.length || 0,
-      hasGroupItems: !!builtPayload.groupItems,
-      groupItemsCount: builtPayload.groupItems?.length || 0,
-    });
-
-    // For single reports, use parameters directly
-    // For groups, merge all group item parameters
     if (builtPayload.groupItems && builtPayload.groupItems.length > 0) {
-      // Group: combine predefined params from all items
       const allParams: ReporTrackReportParameter[] = [];
       builtPayload.groupItems.forEach((item) => {
         if (item.parameters) allParams.push(...item.parameters);
         if (item.predefined) allParams.push(...item.predefined);
       });
-      console.log('[DEBUG] Group parameters merged:', {
-        count: allParams.length,
-        withPredicateValues: allParams.filter((p) => p.PredicateValues && p.PredicateValues.length > 0).length,
-      });
       return allParams;
     } else {
-      // Single report: merge parameters and predefined
-      const merged = [...(builtPayload.parameters || []), ...(builtPayload.predefined || [])];
-      console.log('[DEBUG] Single report parameters merged:', {
-        count: merged.length,
-        withPredicateValues: merged.filter((p) => p.PredicateValues && p.PredicateValues.length > 0).length,
-        sampleParam: merged[0],
-      });
-      return merged;
+      return [...(builtPayload.parameters || []), ...(builtPayload.predefined || [])];
     }
   }
 
-  /** Enhances payload with ReporTrack Document-specific properties. */
-  private buildDocumentPayload(base: ReporTrackReport): ReporTrackReport {
-    const documents = this.documentResponses();
-    if (!documents || documents.length === 0) return base;
-
-    const doc = documents[0];
-
-    // Use cached payload for function code (criteriaRef may be null during async)
-    const builtPayload = this.cachedSelectionCriteriaPayload();
-    const selectedFunctionCode = builtPayload?.documentFunction || '';
-
-    const functions = doc.Functions || [];
-    const selectedFunction = functions.find((f) => f.FunctionCode === selectedFunctionCode);
-
-    if (selectedFunction) {
-      base.Comments = `${base.Comments || ''}\nFunction: ${selectedFunction.FunctionName || selectedFunctionCode}`;
-    }
-
-    if (doc.EnvelopeSize) {
-      base.Comments = `${base.Comments || ''}\nEnvelope: ${doc.EnvelopeSize}`;
-    }
-
-    return base;
-  }
-
-  /** Enhances payload for ReporTrack Group (multi-member) reports. */
-  private buildGroupPayload(base: ReporTrackReport): ReporTrackReport {
-    const groupItems = this.groupItemDefinitions();
-    if (!groupItems || groupItems.length === 0) return base;
-
-    // Group reports process multiple report definitions as a batch
-    // The base payload represents the "container" - actual reports are in groupItems
-    base.Comments = `${base.Comments || ''}\nGroup Report: ${groupItems.length} members`;
-
-    // Group name stored separately
-    base.FriendlyName = this.groupName() || base.FriendlyName;
-
-    // Each group item's parameters are already merged in buildParametersWithCriteria
-    // The server will iterate over group members and apply their respective criteria
-
-    return base;
-  }
 }
