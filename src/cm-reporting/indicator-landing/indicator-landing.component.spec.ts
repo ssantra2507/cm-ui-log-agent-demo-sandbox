@@ -1799,4 +1799,73 @@ describe('IndicatorLandingComponent', () => {
       expect(component.profileScheduleRestoredState).toEqual(fakeState);
     });
   });
+
+  // ─── profilePayloadLoading signal ─────────────────────────────────────────
+
+  describe('profilePayloadLoading', () => {
+    it('should be false by default', () => {
+      expect(component.profilePayloadLoading()).toBeFalse();
+    });
+
+    it('should be true while the async indicator fetch is in-flight', () => {
+      const indicatorSubject = new Subject<any>();
+      component['indicatorService'] = {
+        smarTrackCompileIndicatorsGet: () => indicatorSubject.asObservable(),
+      } as any;
+      spyOn(component, 'isProfileFormValid').and.returnValue(true);
+      component['profileTabComponent'] = { selectedProfileOID: 99 } as any;
+      component.theForm.get('ProfileTab')?.patchValue({ profileType: 'Total' });
+
+      component['buildProfilePayloadForSchedule']();
+
+      expect(component.profilePayloadLoading()).toBeTrue();
+
+      indicatorSubject.complete();
+    });
+
+    it('should return to false after a successful API response', fakeAsync(() => {
+      component['indicatorService'] = {
+        smarTrackCompileIndicatorsGet: () => of({ Indicators: [], TargetValue: false }),
+      } as any;
+      spyOn(component, 'isProfileFormValid').and.returnValue(true);
+      component['profileTabComponent'] = { selectedProfileOID: 99 } as any;
+      component.theForm.get('ProfileTab')?.patchValue({ profileType: 'Total' });
+
+      component['buildProfilePayloadForSchedule']();
+      tick();
+
+      expect(component.profilePayloadLoading()).toBeFalse();
+    }));
+
+    it('should return to false after an API error', fakeAsync(() => {
+      component['indicatorService'] = {
+        smarTrackCompileIndicatorsGet: () => throwError(() => new Error('API fail')),
+      } as any;
+      spyOn(component, 'isProfileFormValid').and.returnValue(true);
+      component['profileTabComponent'] = { selectedProfileOID: 99 } as any;
+      component.theForm.get('ProfileTab')?.patchValue({ profileType: 'Total' });
+
+      component['buildProfilePayloadForSchedule']();
+      tick();
+
+      expect(component.profilePayloadLoading()).toBeFalse();
+    }));
+
+    it('should not set profilePayloadLoading when profile form is invalid', () => {
+      spyOn(component, 'isProfileFormValid').and.returnValue(false);
+
+      component['buildProfilePayloadForSchedule']();
+
+      expect(component.profilePayloadLoading()).toBeFalse();
+    });
+
+    it('should not set profilePayloadLoading when profileOID is missing', () => {
+      spyOn(component, 'isProfileFormValid').and.returnValue(true);
+      component['profileTabComponent'] = { selectedProfileOID: null } as any;
+
+      component['buildProfilePayloadForSchedule']();
+
+      expect(component.profilePayloadLoading()).toBeFalse();
+    });
+  });
 });

@@ -134,6 +134,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
     this.destroyRef.onDestroy(() => {
       document.body.classList.remove('timeline-sidebar-open');
+      this.isGroupingLoading.set(false);
     });
   }
 
@@ -964,29 +965,24 @@ private applyGroupingLogic() {
 }
 
 toggleGroupBySort() {
+  // Only flip the flag; the sort is applied on Apply (applyGrouping()).
   this.groupBySortAsc = !this.groupBySortAsc;
-  this.executeGroupingWithLoader(() => {
-    this.applyGroupingLogic();
     this.emitStateChanged();
-  });
+
 }
 
 toggleThenBy1Sort() {
   if (!this.thenBy1 || this.thenBy1 === 'none') return;
+  // Only flip the flag; the sort is applied on Apply (applyGrouping()).
   this.thenBy1SortAsc = !this.thenBy1SortAsc;
-  this.executeGroupingWithLoader(() => {
-    this.applyGroupingLogic();
     this.emitStateChanged();
-  });
 }
 
 toggleThenBy2Sort() {
   if (!this.thenBy2 || this.thenBy2 === 'none') return;
+  // Only flip the flag; the sort is applied on Apply (applyGrouping()).
   this.thenBy2SortAsc = !this.thenBy2SortAsc;
-  this.executeGroupingWithLoader(() => {
-    this.applyGroupingLogic();
     this.emitStateChanged();
-  });
 }
 
 closeGroupDropdown() {

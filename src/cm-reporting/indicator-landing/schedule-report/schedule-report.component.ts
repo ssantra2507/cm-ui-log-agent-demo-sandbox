@@ -107,6 +107,7 @@ export class ScheduleReportComponent {
   private customValidators = new CMValidators();
 
   public scheduleType = input<'graph' | 'profile' | 'user-report'>('graph');
+  public payloadLoading = input<boolean>(false);
   public restoredState = input<ScheduleReportState | null>(null);
   public startMonth = input<string>('');
   public endMonth = input<string>('');
@@ -233,6 +234,7 @@ export class ScheduleReportComponent {
   public startDate = toSignal(this.startDateCtrl.valueChanges, { initialValue: '' });
   public startTime = toSignal(this.startTimeCtrl.valueChanges, { initialValue: '' });
 
+  public generalSubmitted = signal(false);
   public settingsSubmitted = signal(false);
   public setupRecurrence = signal(false);
   public recipients = signal<Recipient[]>([]);
@@ -349,6 +351,7 @@ export class ScheduleReportComponent {
     this.startDateCtrl.reset('');
     this.startTimeCtrl.reset('');
     this.dateSettings.set('keep');
+    this.generalSubmitted.set(false);
     this.settingsSubmitted.set(false);
     this.setupRecurrence.set(false);
     this.recipients.set([]);
@@ -388,6 +391,9 @@ export class ScheduleReportComponent {
   }
 
   public onScheduleSettings(): void {
+    if (this.payloadLoading()) return;
+    this.generalSubmitted.set(true);
+    this.reportNameCtrl.markAsTouched();
     if (!this.isScheduleFormValid()) return;
     this.applyDateSettingsToParameters();
     this.currentView.set('settings');
