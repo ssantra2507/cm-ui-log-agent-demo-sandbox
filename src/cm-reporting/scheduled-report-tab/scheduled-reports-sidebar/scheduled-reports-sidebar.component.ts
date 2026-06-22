@@ -252,22 +252,23 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       : '';
 
     const recipientCount = oidsToDelete.length;
-    let recipientText: string;
+    const totalRecipientCount = report.items?.length || 0;
+    const isDeletingAll = recipientCount === totalRecipientCount;
 
-    if (recipientCount === 1) {
-      // Find the recipient name for single deletion
-      const recipientOid = oidsToDelete[0];
-      const recipientItem = report.items?.find(item => item.oid === recipientOid);
-      const recipientName = recipientItem?.recipientName || 'this recipient';
-      recipientText = recipientName;
+    let confirmationMessage: string;
+
+    if (isDeletingAll) {
+      // Deleting all recipients
+      confirmationMessage = 'Are you sure you want to delete report instances for all recipients?';
     } else {
-      recipientText = `${recipientCount} recipients`;
+      // Deleting selected recipients (1 or more)
+      confirmationMessage = 'Are you sure you want to delete report instances for the selected recipient(s)?';
     }
 
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Delete Scheduled Report',
-        message: `Are you sure you want to delete report instances for ${recipientText}?<br><span class="sidebar-delete-label">Report Name :</span> ${reportName} &nbsp;&nbsp; <span class="sidebar-delete-label">Date :</span> ${reportDate}<br>This action cannot be undone.`,
+        message: `${confirmationMessage}<br><span class="sidebar-delete-label">Report Name :</span> ${reportName} &nbsp;&nbsp; <span class="sidebar-delete-label">Date :</span> ${reportDate}<br>This action cannot be undone.`,
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },

@@ -756,10 +756,42 @@ describe('ScheduledReportsSidebarComponent', () => {
 
       component.confirmDelete(makeDetail({ items: [{ oid: '1001', recipientName: 'Alice' }] }));
       const callArgs = mockModalService.show.calls.mostRecent().args[1] as any;
-      expect(callArgs.initialState.message).toContain('Alice');
+      // Single recipient deletion shows "for all recipients" since we're deleting all (1 out of 1)
+      expect(callArgs.initialState.message).toContain('for all recipients');
     });
 
-    it('should show "N recipients" text for multi-recipient delete', () => {
+    it('should show "selected recipients" text for partial recipient delete', () => {
+      const localMessageHiddenSubject = new Subject<void>();
+      const recipientSubmitSubject = new Subject<string[]>();
+      const recipientModalRef = {
+        content: { submitClicked: recipientSubmitSubject },
+        onHidden: new Subject(),
+      } as unknown as BsModalRef<any>;
+
+      const messageModalRef = {
+        content: {},
+        onHidden: localMessageHiddenSubject,
+      } as unknown as BsModalRef<MessageComponent>;
+
+      // First call returns recipient modal, second call returns message modal
+      mockModalService.show.and.returnValues(recipientModalRef, messageModalRef);
+
+      component.confirmDelete(makeDetail({
+        items: [
+          { oid: '1001', recipientName: 'Alice' },
+          { oid: '1002', recipientName: 'Bob' },
+          { oid: '1003', recipientName: 'Charlie' },
+        ],
+      }));
+
+      // Emit from recipient modal - selecting only 2 out of 3 recipients
+      recipientSubmitSubject.next(['1001', '1002']);
+
+      const callArgs = mockModalService.show.calls.all()[1].args[1] as any;
+      expect(callArgs.initialState.message).toContain('for the selected recipient(s)');
+    });
+
+    it('should show "for all recipients" text when all recipients are selected', () => {
       const localMessageHiddenSubject = new Subject<void>();
       const recipientSubmitSubject = new Subject<string[]>();
       const recipientModalRef = {
@@ -782,11 +814,11 @@ describe('ScheduledReportsSidebarComponent', () => {
         ],
       }));
 
-      // Emit from recipient modal to trigger showDeleteConfirmation
+      // Emit from recipient modal - selecting ALL recipients (2 out of 2)
       recipientSubmitSubject.next(['1001', '1002']);
 
       const callArgs = mockModalService.show.calls.all()[1].args[1] as any;
-      expect(callArgs.initialState.message).toContain('2 recipients');
+      expect(callArgs.initialState.message).toContain('for all recipients');
     });
   });
 
