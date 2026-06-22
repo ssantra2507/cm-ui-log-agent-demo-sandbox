@@ -26,9 +26,9 @@ import { FormlyBaseComponent } from '../formly-base.component';
             {{ validationError(formControl, '', false) }}
           </span>
           }
-        </div>
-        <div class="col-3">
-          <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
+          <div class="field-icons-overlay">
+            <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
+          </div>
         </div>
       </div>
     </div>
@@ -54,6 +54,18 @@ import { FormlyBaseComponent } from '../formly-base.component';
     `
       .cmdatestyles {
         min-width: 120px;
+      }
+      .form-icon-wrapper {
+        position: relative;
+        contain: layout;
+      }
+      .field-icons-overlay {
+        position: absolute;
+        left: 100%;
+        top: 0;
+        display: flex;
+        align-items: flex-start;
+        white-space: nowrap;
       }
     `,
   ],

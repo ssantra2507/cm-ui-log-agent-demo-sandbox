@@ -291,24 +291,29 @@ export class GraphAxisConfigurationService {
       });
     }
 
-    // Apply Y-axis label rotation via SVG transform (DevExtreme ignores rotationAngle on valueAxis).
-    // DevExtreme reuses the same <text>/<tspan> elements across re-renders, so we must rebuild from
-    // the original transform/x rather than appending to the previously injected value (which would
-    // compound, e.g. rotate(90) becoming rotate(180) and reversing the labels on the next apply).
+    // Apply Y-axis label rotation via SVG transform (DevExtreme ignores rotationAngle on valueAxis)
+    // Negate the angle so labels rotate inward (counter-clockwise) rather than outward.
+    // Only <text> elements support the transform attribute (tspans do not), and we strip any
+    // prior rotate() before re-applying so repeated redraws (e.g. font-size changes) don't
+    // accumulate rotations and lose the vertical orientation.
     const vAngle = parseFloat(valueAxisData.labelAngle) || 0;
-    vLabelEls.forEach((el) => {
-      const baseTransform = this.getBaseAttribute(el, 'data-dx-base-transform', 'transform');
-      if (vAngle !== 0) {
+    vLabelEls
+      .filter((el) => el.tagName.toLowerCase() === 'text')
+      .forEach((el) => {
+        const existing = (el.getAttribute('transform') || '').replace(/rotate\([^)]*\)/g, '').trim();
+        if (vAngle === 0) {
+          if (existing) {
+            el.setAttribute('transform', existing);
+          } else {
+            el.removeAttribute('transform');
+          }
+          return;
+        }
         const bbox = el.getBBox();
         const cx = bbox.x + bbox.width / 2;
         const cy = bbox.y + bbox.height / 2;
-        el.setAttribute('transform', `${baseTransform} rotate(${vAngle}, ${cx}, ${cy})`.trim());
-      } else if (baseTransform) {
-        el.setAttribute('transform', baseTransform);
-      } else {
-        el.removeAttribute('transform');
-      }
-    });
+        el.setAttribute('transform', `${existing} rotate(${-vAngle}, ${cx}, ${cy})`.trim());
+      });
 
     // Apply Y-axis label staggering (offset alternate labels horizontally)
     if (vLabelEls.length > 1) {

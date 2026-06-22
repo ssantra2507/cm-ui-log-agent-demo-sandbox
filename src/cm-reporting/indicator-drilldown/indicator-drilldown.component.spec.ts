@@ -488,6 +488,50 @@ describe('IndicatorDrilldownComponent', () => {
       expect(component.sortField()).toBe('0');
       expect(component.sortOrder()).toBe(-1);
     });
+
+    it('should sort non-patient data ascending by field key', () => {
+      component.activeTab.set('nonPatient');
+      const data = [
+        { NonPatientID: '2', Name: 'Beta' },
+        { NonPatientID: '1', Name: 'Alpha' },
+      ];
+      component.onCustomSort({ field: '0', order: 1, data } as any);
+      expect(data[0].NonPatientID).toBe('1');
+      expect(data[1].NonPatientID).toBe('2');
+    });
+
+    it('should sort non-patient data descending by field key', () => {
+      component.activeTab.set('nonPatient');
+      const data = [
+        { NonPatientID: '1', Name: 'Alpha' },
+        { NonPatientID: '2', Name: 'Beta' },
+      ];
+      component.onCustomSort({ field: '0', order: -1, data } as any);
+      expect(data[0].NonPatientID).toBe('2');
+      expect(data[1].NonPatientID).toBe('1');
+    });
+
+    it('should sort non-patient data by Name column', () => {
+      component.activeTab.set('nonPatient');
+      const data = [
+        { NonPatientID: '1', Name: 'Charlie' },
+        { NonPatientID: '2', Name: 'Alpha' },
+      ];
+      component.onCustomSort({ field: '1', order: 1, data } as any);
+      expect(data[0].Name).toBe('Alpha');
+      expect(data[1].Name).toBe('Charlie');
+    });
+
+    it('should handle null/undefined values in non-patient data', () => {
+      component.activeTab.set('nonPatient');
+      const data = [
+        { NonPatientID: '1', Name: 'Beta' },
+        { NonPatientID: null, Name: 'Alpha' },
+      ];
+      component.onCustomSort({ field: '0', order: 1, data } as any);
+      expect(data[0].NonPatientID).toBeNull();
+      expect(data[1].NonPatientID).toBe('1');
+    });
   });
 
   describe('totalEncounterPages', () => {
@@ -4548,6 +4592,9 @@ describe('IndicatorDrilldownComponent', () => {
           })
         ),
       };
+
+      // Reset onHidden to a fresh Subject to prevent stale subscriptions from previous tests
+      modalServiceMock.onHidden = new Subject();
 
       component['hcmService'] = hcmServiceMock;
       spyOn(component as any, 'showSpinner');

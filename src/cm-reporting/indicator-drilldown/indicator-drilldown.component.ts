@@ -1746,9 +1746,18 @@ export class IndicatorDrilldownComponent
     this.sortField.set(event.field);
     this.sortOrder.set(event.order);
     const colIndex = Number(event.field);
+    const isNonPatient = this.activeTab() === 'nonPatient';
     event.data.sort((a, b) => {
-      const valA = (a.DisplayData?.[colIndex]?.DisplayText || '').toLowerCase();
-      const valB = (b.DisplayData?.[colIndex]?.DisplayText || '').toLowerCase();
+      let valA: string;
+      let valB: string;
+      if (isNonPatient) {
+        const fieldKey = this.nonPatientFieldKeys[colIndex];
+        valA = String(a[fieldKey] || '').toLowerCase();
+        valB = String(b[fieldKey] || '').toLowerCase();
+      } else {
+        valA = (a.DisplayData?.[colIndex]?.DisplayText || '').toLowerCase();
+        valB = (b.DisplayData?.[colIndex]?.DisplayText || '').toLowerCase();
+      }
       return event.order * valA.localeCompare(valB);
     });
   }
