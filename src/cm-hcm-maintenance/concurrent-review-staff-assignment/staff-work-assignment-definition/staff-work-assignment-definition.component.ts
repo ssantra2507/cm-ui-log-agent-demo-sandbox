@@ -1,5 +1,6 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 @Component({
@@ -8,6 +9,19 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   styleUrls: ['./staff-work-assignment-definition.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [CommonModule, CmCoreModule],
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
 })
-export class StaffWorkAssignmentDefinitionComponent {}
+export class StaffWorkAssignmentDefinitionComponent implements OnInit {
+  theForm: FormGroup;
+
+  constructor(private fb: FormBuilder) {}
+
+  ngOnInit(): void {
+    this.theForm = this.fb.group({
+      AssignmentType: [null, Validators.required],
+      WorkQueue: [null, Validators.required],
+      Description: [null],
+      Active: [false],
+    });
+  }
+}

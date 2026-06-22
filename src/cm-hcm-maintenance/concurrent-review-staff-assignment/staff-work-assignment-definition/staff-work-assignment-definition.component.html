@@ -1,6 +1,7 @@
 <div class="container-fluid py-3">
   <sympl-card-header>Staff Work Assignment Definition</sympl-card-header>
   <p class="required pt-1 pb-3 asterisk-text"> Asterisks indicate required fields. </p>
+  <form [formGroup]="theForm" autocomplete="off">
   <div class="row mb-3">
     <div class="col-lg-2 col-md-12">
       <label class="required">Assignment Type</label>
@@ -43,4 +44,5 @@
       <input type="checkbox" class="form-check-input" formControlName="Active" />
     </div>
   </div>
+  </form>
 </div>

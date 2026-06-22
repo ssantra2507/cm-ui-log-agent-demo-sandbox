@@ -1,56 +1,49 @@
 <div class="container-fluid py-3">
   <sympl-card-header>Staff Work Assignment</sympl-card-header>
   <p class="required pt-1 pb-3 asterisk-text"> Asterisks indicate required fields. </p>
+  <form [formGroup]="theForm" autocomplete="off">
   <div class="row mb-3">
     <div class="col-lg-2 col-md-12">
-      <label class="required">Staff Member</label>
+      <label>Employee Name</label>
     </div>
-    <div class="col-lg-3 col-md-12 form-icon-wrapper">
-      <cm-dictionary
-        dictionary="Employees"
-        formControlName="StaffMember"
-        fieldLabelText="Staff Member"
-        container="body"
-        cmclass="form-icon-field"
-      ></cm-dictionary>
+    <div class="col-lg-3 col-md-12">
+      <cm-text formControlName="EmployeeName" cmclass="form-control"></cm-text>
     </div>
     <div class="col-lg-2 col-md-12">
-      <label class="required">Assignment Type</label>
+      <label>Employee No</label>
     </div>
-    <div class="col-lg-3 col-md-12 form-icon-wrapper">
-      <cm-dictionary
-        dictionary="AssignmentTypes"
-        formControlName="AssignmentType"
-        fieldLabelText="Assignment Type"
-        container="body"
-        cmclass="form-icon-field"
-      ></cm-dictionary>
+    <div class="col-lg-3 col-md-12">
+      <cm-text formControlName="EmployeeNo" cmclass="form-control"></cm-text>
     </div>
   </div>
   <div class="row mb-3">
     <div class="col-lg-2 col-md-12">
-      <label class="required">Facility</label>
+      <label>Job Title</label>
     </div>
-    <div class="col-lg-3 col-md-12 form-icon-wrapper">
-      <cm-dictionary
-        dictionary="Facilities"
-        formControlName="Facility"
-        fieldLabelText="Facility"
-        container="body"
-        cmclass="form-icon-field"
-      ></cm-dictionary>
+    <div class="col-lg-3 col-md-12">
+      <cm-text formControlName="JobTitle" cmclass="form-control"></cm-text>
     </div>
     <div class="col-lg-2 col-md-12">
-      <label>Effective Date</label>
+      <label>Department</label>
     </div>
-    <div class="col-lg-2 col-md-12 form-icon-wrapper">
-      <cm-date formControlName="EffectiveDate" cmclass="form-icon-field"></cm-date>
-    </div>
-    <div class="col-lg-1 col-md-12">
-      <label>End Date</label>
-    </div>
-    <div class="col-lg-2 col-md-12 form-icon-wrapper">
-      <cm-date formControlName="EndDate" cmclass="form-icon-field"></cm-date>
+    <div class="col-lg-3 col-md-12">
+      <cm-text formControlName="Department" cmclass="form-control"></cm-text>
     </div>
   </div>
+  <div class="row g-3 align-items-start">
+    <div class="col-lg-6 mb-2">
+      <div class="multiline-frame multi-height multi-margin dict-container" formArrayName="Facility">
+        <label class="pb-1 label-padding-concurrent">Facility</label>
+        <cm-dictionarymultr
+          dictionary="Facility"
+          fgName="Facility"
+          [parentArray]="facilityArray"
+          [templateItem]="{ facility: [''], facilityName: '' }"
+          displayField="facility"
+          fieldLabelText="Facility"
+        ></cm-dictionarymultr>
+      </div>
+    </div>
+  </div>
+  </form>
 </div>
