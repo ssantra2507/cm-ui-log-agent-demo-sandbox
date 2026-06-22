@@ -43,6 +43,7 @@ import {
   GroupItemDefinition,
   ReportSelectionCriteriaComponent,
   SelectionCriteriaSnapshot,
+  SelectionCriteriaPayload,
 } from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 
@@ -241,6 +242,9 @@ export class ScheduleReportComponent {
   // false = sidebar never opened (child loads default user); true = use stored recipients as-is
   protected recipientsHaveBeenSet = signal(false);
 
+  // Cache the built selection criteria payload so it's available during async scheduling
+  private cachedSelectionCriteriaPayload = signal<SelectionCriteriaPayload | null>(null);
+
   // User reports carry their date range inside the first "Between" date parameter's
   // PredicateValues (Value 1 / Value 2) as full M/D/YYYY dates, mirroring the legacy
   // Report_RelativeDates grid; graph/profile pass MM/YYYY via startMonth/endMonth inputs.
@@ -358,6 +362,7 @@ export class ScheduleReportComponent {
     this.enteredDateRange.set(null);
     this.currentView.set('general');
     this.entryRedirectDone = false;
+    this.cachedSelectionCriteriaPayload.set(null); // Clear cached payload
   }
 
   public getStateForStorage(): ScheduleReportState {
@@ -392,7 +397,29 @@ export class ScheduleReportComponent {
   public onScheduleSettings(): void {
     console.log(this.documentResponses());
     if (!this.isScheduleFormValid()) return;
-    this.applyDateSettingsToParameters();
+
+    // Cache selection criteria payload before moving to settings (if not already cached)
+    if (!this.cachedSelectionCriteriaPayload()) {
+      const criteriaRef = this.selectionCriteriaRef();
+      if (criteriaRef) {
+        const payload = criteriaRef.buildPayload();
+        this.cachedSelectionCriteriaPayload.set(payload);
+        console.log('[DEBUG] Cached selection criteria payload (from settings):', {
+          hasPayload: !!payload,
+          parametersCount: payload?.parameters?.length || 0,
+        });
+      }
+    }
+
+    // Legacy CheckParamsForDates workflow - validate and prepare date parameters
+    if (this.isUserReport() && this.hasDateParameters()) {
+      const dateParams = this.checkParamsForDates();
+      if (dateParams.length > 0) {
+        // Date parameters exist - apply the user's relative date choice
+        this.applyDateSettingsToParameters();
+      }
+    }
+
     this.currentView.set('settings');
   }
 
@@ -415,6 +442,21 @@ export class ScheduleReportComponent {
 
   public onCriteriaContinue(): void {
     console.log(this.documentResponses());
+
+    // CRITICAL: Cache the selection criteria payload NOW while the component is still mounted
+    // This prevents null reference errors during async scheduling when the component might be hidden
+    const criteriaRef = this.selectionCriteriaRef();
+    if (criteriaRef) {
+      const payload = criteriaRef.buildPayload();
+      this.cachedSelectionCriteriaPayload.set(payload);
+      console.log('[DEBUG] Cached selection criteria payload:', {
+        hasPayload: !!payload,
+        parametersCount: payload?.parameters?.length || 0,
+        predefinedCount: payload?.predefined?.length || 0,
+        groupItemsCount: payload?.groupItems?.length || 0,
+      });
+    }
+
     // Capture any date range the user entered in the criteria step (prompt-for-values),
     // so the date settings screen reflects it even though it isn't on the definition.
     this.captureEnteredDateRange();
@@ -463,14 +505,141 @@ export class ScheduleReportComponent {
   }
 
   /** Write the relative choice back onto the report's date parameters so the flag
-   * flows through to scheduling (legacy DatesRelative). */
+   * flows through to scheduling (legacy DatesRelative).
+   *
+   * LEGACY BEHAVIOR (Report_ReporTrack.vb:3813-3822):
+   * After user selects relative date option in Report_RelativeDates dialog:
+   * 1. Loop through all report parameters (i = 0 to Parameters.Count - 1)
+   * 2. For each Date parameter (excluding IsEntered/IsNotEntered/IsLike/IsNotLike)
+   * 3. Match against the user's selection by DisplayName, Operator, and PredicateValue
+   * 4. Update the parameter with the user's DatesRelative and Monthly flags
+   *
+   * ANGULAR IMPLEMENTATION:
+   * Since date settings are chosen in the UI before this step, we apply the
+   * setting uniformly to all date range parameters. For groups, we also update
+   * each group item's date parameters to ensure consistency.
+   */
   private applyDateSettingsToParameters(): void {
     if (!this.isUserReport()) return;
     const relative = this.dateSettings() === 'auto';
+
+    // Update top-level report parameters
     this.dateRangeParameters().forEach((p) => {
       p.DatesRelative = relative;
       p.Monthly = false;
     });
+
+    // For group reports, also update each group item's date parameters
+    // Legacy: loops through Me.ReporTrackReport.Parameters.Item(i) and updates each
+    if (this.reportType() === 'ReporTrack Group') {
+      this.groupItemDefinitions().forEach((item) => {
+        if (item.parameters) {
+          item.parameters.forEach((p) => {
+            const isDateRange = p.DataType === 'Date' && (p.Operator === 'Between' || p.Operator === 'NotBetween');
+            if (isDateRange) {
+              p.DatesRelative = relative;
+              p.Monthly = false;
+            }
+          });
+        }
+      });
+    }
+  }
+
+  /** Legacy CheckParamsForDates() - Filters and validates date parameters that need
+   * relative date checking. Returns date parameters that require user verification
+   * for relative date settings.
+   *
+   * LEGACY BEHAVIOR (Report_ReporTrack.vb:3786-3839):
+   * 1. Iterate through all report parameters
+   * 2. Filter for Date type parameters
+   * 3. Exclude operators: IsEntered, IsNotEntered, IsLike, IsNotLike
+   * 4. If date parameters exist, show Report_RelativeDates dialog
+   * 5. User selects whether to use relative dates or fixed dates
+   * 6. Update report parameters with user's choice (DatesRelative flag)
+   *
+   * ANGULAR IMPLEMENTATION:
+   * Since we have a dedicated date settings step in the UI, this function
+   * primarily serves as a validation/filter. The actual UI for choosing
+   * relative vs. fixed dates is handled by the date settings screen.
+   */
+  public checkParamsForDates(): ReporTrackReportParameter[] {
+    const dateParams: ReporTrackReportParameter[] = [];
+
+    if (!this.reportDefinition()) {
+      return dateParams;
+    }
+
+    // Filter date parameters that need relative date checking
+    this.reportParameters().forEach((param) => {
+      // Only process Date type parameters
+      if (param.DataType !== 'Date') {
+        return;
+      }
+
+      // Exclude certain operators that don't use date ranges
+      // Legacy: Not param.Operator = IsEntered/IsNotEntered/IsLike/IsNotLike
+      const excludedOperators = ['IsEntered', 'IsNotEntered', 'IsLike', 'IsNotLike'];
+      if (!param.Operator || excludedOperators.includes(param.Operator)) {
+        return;
+      }
+
+      // Add to collection of date parameters
+      dateParams.push(param);
+    });
+
+    return dateParams;
+  }
+
+  /** Legacy btnSchedule_Click / DataSaveNew() workflow validation.
+   * Ensures all mandatory fields are filled before scheduling.
+   *
+   * LEGACY BEHAVIOR (Report_Schedule.vb:752-755, 1223-1277):
+   * 1. Validate mandatory fields: datSchedule, timSchedule, Recipient
+   * 2. Create recurrence pattern if not already created
+   * 3. Build report name and user report name
+   * 4. Collect recipient mail alert settings
+   * 5. Call ReportRecurrenceSet with all parameters
+   * 6. Return success/failure
+   *
+   * ANGULAR IMPLEMENTATION:
+   * This validation is integrated into the existing onScheduleGraph() workflow.
+   * The legacy checks are already present:
+   * - settingsSubmitted marks touched fields
+   * - isSettingsFormValid checks form validity
+   * - recipients filter ensures at least one recipient
+   * - buildScheduleRequest assembles the payload
+   */
+  private validateScheduleFields(): { valid: boolean; message?: string } {
+    // Check date and time fields
+    if (!this.startDateCtrl.value || !this.startTimeCtrl.value) {
+      return {
+        valid: false,
+        message: 'You must make an entry in all the Mandatory fields',
+      };
+    }
+
+    // Check recipients
+    const validRecipients = this.recipients().filter((r) => r.id > 0);
+    if (validRecipients.length === 0) {
+      return {
+        valid: false,
+        message: 'You must make an entry in recipient field',
+      };
+    }
+
+    // For user reports, validate date parameters if present
+    if (this.isUserReport() && this.hasDateParameters()) {
+      const dateParams = this.checkParamsForDates();
+      if (dateParams.length === 0) {
+        return {
+          valid: false,
+          message: 'No valid date parameters found for scheduling',
+        };
+      }
+    }
+
+    return { valid: true };
   }
 
   public onScheduleGraph(): void {
@@ -479,8 +648,16 @@ export class ScheduleReportComponent {
     this.startTimeCtrl.markAsTouched();
     if (!this.isSettingsFormValid() || this.isSaving()) return;
 
+    // Legacy validation from DataSaveNew / btnSchedule_Click
+    const validation = this.validateScheduleFields();
+    if (!validation.valid) {
+      if (validation.message) {
+        this.toastService.genericToast('Validation Error', validation.message, 'error');
+      }
+      return;
+    }
+
     const recipients = this.recipients().filter((r) => r.id > 0);
-    if (!recipients.length) return;
 
     this.isSaving.set(true);
     this.scheduledReportService
@@ -753,15 +930,30 @@ export class ScheduleReportComponent {
     payload.Comments = comments.filter((c) => c).join('\n');
 
     // Debug logging to identify 500 errors
-    console.log('[DEBUG] Document Payload:', {
+    console.log('[DEBUG] Document Payload Summary:', {
       Name: payload.Name,
       OID: payload.OID,
       DataSourcesCount: payload.DataSources?.length || 0,
       LinkInfoCount: payload.LinkInfo?.length || 0,
       ReportItemsCount: payload.ReportItems?.length || 0,
       ParametersCount: payload.Parameters?.length || 0,
+      ParametersWithPredicateValues: payload.Parameters?.filter((p) => p.PredicateValues && p.PredicateValues.length > 0)
+        .length,
       HasCreatedBy: !!payload.CreatedBy,
       HasUpdateBy: !!payload.UpdateBy,
+    });
+
+    // Log ALL parameters in the final payload
+    console.log('[DEBUG] Final Payload Parameters:');
+    payload.Parameters?.forEach((param, index) => {
+      console.log(`  [${index}] ${param.DisplayName} (${param.Operator}):`, {
+        OID: param.OID,
+        DataType: param.DataType,
+        PromptForValues: param.PromptForValues,
+        hasPredicateValues: !!(param.PredicateValues && param.PredicateValues.length > 0),
+        predicateValuesCount: param.PredicateValues?.length || 0,
+        predicateValues: param.PredicateValues,
+      });
     });
 
     return payload;
@@ -769,18 +961,51 @@ export class ScheduleReportComponent {
 
   /** Builds parameters with selection criteria for a specific document. */
   private buildParametersForDocument(doc: ReporTrackDocument): ReporTrackReportParameter[] {
-    const criteriaRef = this.selectionCriteriaRef();
-    if (!criteriaRef) {
+    // Use cached payload instead of querying component (which may be null during async operations)
+    const builtPayload = this.cachedSelectionCriteriaPayload();
+    if (!builtPayload) {
+      console.log('[DEBUG] No cached payload - using doc parameters as-is');
       return doc.Report?.Parameters || [];
     }
 
-    const builtPayload = criteriaRef.buildPayload();
-    if (!builtPayload) {
-      return doc.Report?.Parameters || [];
-    }
+    // Debug: Log what we're getting from buildPayload
+    console.log('[DEBUG] buildParametersForDocument - Built Payload:', {
+      parametersCount: builtPayload.parameters?.length || 0,
+      predefinedCount: builtPayload.predefined?.length || 0,
+      hasPredicateValues: builtPayload.parameters?.some((p) => p.PredicateValues && p.PredicateValues.length > 0),
+    });
+
+    // Log ALL parameters with PredicateValues details
+    console.log('[DEBUG] All Built Parameters:');
+    builtPayload.parameters?.forEach((param, index) => {
+      console.log(`  [${index}] ${param.DisplayName} (${param.Operator}):`, {
+        hasPredicateValues: !!(param.PredicateValues && param.PredicateValues.length > 0),
+        predicateValuesCount: param.PredicateValues?.length || 0,
+        predicateValues: param.PredicateValues,
+      });
+    });
 
     // Merge document's parameters with user-entered criteria
-    return [...(builtPayload.parameters || []), ...(builtPayload.predefined || [])];
+    // Built parameters from criteria component already have PredicateValues populated
+    const mergedParams = [...(builtPayload.parameters || []), ...(builtPayload.predefined || [])];
+
+    console.log('[DEBUG] Merged parameters:', {
+      totalCount: mergedParams.length,
+      withPredicateValues: mergedParams.filter((p) => p.PredicateValues && p.PredicateValues.length > 0).length,
+    });
+
+    // Log ALL merged parameters
+    console.log('[DEBUG] All Merged Parameters:');
+    mergedParams.forEach((param, index) => {
+      console.log(`  [${index}] ${param.DisplayName} (${param.Operator}):`, {
+        OID: param.OID,
+        hasPredicateValues: !!(param.PredicateValues && param.PredicateValues.length > 0),
+        predicateValuesCount: param.PredicateValues?.length || 0,
+        predicateValues: param.PredicateValues,
+      });
+    });
+
+    return mergedParams;
   }
 
   /** Constructs ReporTrackReport payload for a specific group member.
@@ -802,16 +1027,35 @@ export class ScheduleReportComponent {
     if (!item) return null;
 
     // Build selection criteria parameters for this group member
-    const criteriaRef = this.selectionCriteriaRef();
+    // Use cached payload instead of querying component
+    const builtPayload = this.cachedSelectionCriteriaPayload();
     let parameters: ReporTrackReportParameter[] = item.parameters || [];
 
-    if (criteriaRef) {
-      const builtPayload = criteriaRef.buildPayload();
-      if (builtPayload && builtPayload.groupItems && builtPayload.groupItems[index]) {
+    console.log(`[DEBUG] Group Member ${index} - Initial parameters:`, {
+      count: parameters.length,
+      withPredicateValues: parameters.filter((p) => p.PredicateValues && p.PredicateValues.length > 0).length,
+    });
+
+    if (builtPayload) {
+      console.log(`[DEBUG] Group Member ${index} - cached payload:`, {
+        hasGroupItems: !!builtPayload?.groupItems,
+        groupItemsCount: builtPayload?.groupItems?.length || 0,
+        targetIndex: index,
+      });
+
+      if (builtPayload.groupItems && builtPayload.groupItems[index]) {
         // Use the built parameters for this specific group item
         const groupItem = builtPayload.groupItems[index];
         parameters = [...(groupItem.parameters || []), ...(groupItem.predefined || [])];
+
+        console.log(`[DEBUG] Group Member ${index} - After merge:`, {
+          count: parameters.length,
+          withPredicateValues: parameters.filter((p) => p.PredicateValues && p.PredicateValues.length > 0).length,
+          sampleParameter: parameters[0],
+        });
       }
+    } else {
+      console.log(`[DEBUG] Group Member ${index} - No cached payload available`);
     }
 
     // Create minimal payload - server will load full definition using OID
@@ -919,16 +1163,27 @@ export class ScheduleReportComponent {
 
   /** Builds parameters array with user-entered selection criteria applied. */
   private buildParametersWithCriteria(): ReporTrackReportParameter[] {
-    const criteriaRef = this.selectionCriteriaRef();
-    if (!criteriaRef) {
+    // Use cached payload instead of querying component
+    const builtPayload = this.cachedSelectionCriteriaPayload();
+    if (!builtPayload) {
       // No criteria step shown - return parameters as-is
-      return this.reportParameters() || [];
+      console.log('[DEBUG] buildParametersWithCriteria - No cached payload, using reportParameters');
+      const params = this.reportParameters() || [];
+      console.log('[DEBUG] Returning parameters:', {
+        count: params.length,
+        withPredicateValues: params.filter((p) => p.PredicateValues && p.PredicateValues.length > 0).length,
+      });
+      return params;
     }
 
-    const builtPayload = criteriaRef.buildPayload();
-    if (!builtPayload) {
-      return this.reportParameters() || [];
-    }
+    console.log('[DEBUG] buildParametersWithCriteria - builtPayload:', {
+      hasParameters: !!builtPayload.parameters,
+      parametersCount: builtPayload.parameters?.length || 0,
+      hasPredefined: !!builtPayload.predefined,
+      predefinedCount: builtPayload.predefined?.length || 0,
+      hasGroupItems: !!builtPayload.groupItems,
+      groupItemsCount: builtPayload.groupItems?.length || 0,
+    });
 
     // For single reports, use parameters directly
     // For groups, merge all group item parameters
@@ -939,10 +1194,20 @@ export class ScheduleReportComponent {
         if (item.parameters) allParams.push(...item.parameters);
         if (item.predefined) allParams.push(...item.predefined);
       });
+      console.log('[DEBUG] Group parameters merged:', {
+        count: allParams.length,
+        withPredicateValues: allParams.filter((p) => p.PredicateValues && p.PredicateValues.length > 0).length,
+      });
       return allParams;
     } else {
       // Single report: merge parameters and predefined
-      return [...(builtPayload.parameters || []), ...(builtPayload.predefined || [])];
+      const merged = [...(builtPayload.parameters || []), ...(builtPayload.predefined || [])];
+      console.log('[DEBUG] Single report parameters merged:', {
+        count: merged.length,
+        withPredicateValues: merged.filter((p) => p.PredicateValues && p.PredicateValues.length > 0).length,
+        sampleParam: merged[0],
+      });
+      return merged;
     }
   }
 
