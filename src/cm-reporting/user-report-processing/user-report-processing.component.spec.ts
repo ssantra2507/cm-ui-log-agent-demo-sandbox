@@ -96,6 +96,7 @@ const mockParameterProcessor = {
   processParameters: jasmine.createSpy('processParameters').and.returnValue(of([])),
   isMultiTextParam: jasmine.createSpy('isMultiTextParam').and.returnValue(false),
   isLookupCandidate: jasmine.createSpy('isLookupCandidate').and.returnValue(false),
+  isIndicatorParam: jasmine.createSpy('isIndicatorParam').and.returnValue(false),
 };
 
 const mockDocumentViewerService = {
@@ -186,6 +187,7 @@ describe('UserReportProcessComponent', () => {
     }));
     mockParameterProcessor.processParameters.and.returnValue(of([]));
     mockParameterProcessor.isMultiTextParam.and.returnValue(false);
+    mockParameterProcessor.isIndicatorParam.and.returnValue(false);
     mockDocumentViewerService.getDocument.and.returnValue(of({ Report: { ReportStyle: 0, Parameters: [] }, Functions: [] }));
     mockDocumentViewerService.documentGroupGet.and.returnValue(of({ Items: [] }));
     mockOpenItemsService.getOrInitializePill.and.returnValue(null);
@@ -4641,7 +4643,7 @@ describe('UserReportProcessComponent', () => {
   describe('hasEmptyGroupItemSelectionCriteria (private)', () => {
     it('should return false when no group items have showSelectionCriteria', () => {
       component.groupItems.set([
-        { item: { ReportOID: 1 }, showSelectionCriteria: false, selectionCriteriaFields: [], multiDictEntries: {} } as any,
+        { item: { ReportOID: 1 }, showSelectionCriteria: false, currentParameters: [], selectionCriteriaFields: [], multiDictEntries: {} } as any,
       ]);
       expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
     });
@@ -4650,6 +4652,7 @@ describe('UserReportProcessComponent', () => {
       component.groupItems.set([{
         item: { ReportOID: 1 },
         showSelectionCriteria: true,
+        currentParameters: [],
         selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
         selectionCriteriaModel: {},
         multiDictEntries: {},
@@ -4661,6 +4664,7 @@ describe('UserReportProcessComponent', () => {
       component.groupItems.set([{
         item: { ReportOID: 1 },
         showSelectionCriteria: true,
+        currentParameters: [],
         selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
         selectionCriteriaModel: { '14490': '2026-05-01' },
         multiDictEntries: {},
@@ -4672,6 +4676,7 @@ describe('UserReportProcessComponent', () => {
       component.groupItems.set([{
         item: { ReportOID: 1 },
         showSelectionCriteria: true,
+        currentParameters: [],
         selectionCriteriaFields: [{
           key: '14490', type: undefined,
           fieldGroup: [
@@ -4690,6 +4695,7 @@ describe('UserReportProcessComponent', () => {
       component.groupItems.set([{
         item: { ReportOID: 1 },
         showSelectionCriteria: true,
+        currentParameters: [],
         selectionCriteriaFields: [{ key: '14492', type: 'cm-formly-dictionary', props: { mandatory: true } }],
         selectionCriteriaModel: {},
         multiDictEntries: {},
@@ -4701,6 +4707,7 @@ describe('UserReportProcessComponent', () => {
       component.groupItems.set([{
         item: { ReportOID: 1 },
         showSelectionCriteria: true,
+        currentParameters: [],
         selectionCriteriaFields: [{ key: '14492', type: 'cm-formly-dictionary', props: { mandatory: true } }],
         selectionCriteriaModel: {},
         multiDictEntries: { '14492': [{ OID: 1, Name: 'Test' }] },
@@ -4710,8 +4717,8 @@ describe('UserReportProcessComponent', () => {
 
     it('should skip items with showSelectionCriteria false', () => {
       component.groupItems.set([
-        { item: { ReportOID: 1 }, showSelectionCriteria: false, selectionCriteriaFields: [{ key: '1', type: 'cm-formly-date', props: {} }], selectionCriteriaModel: {}, multiDictEntries: {} } as any,
-        { item: { ReportOID: 2 }, showSelectionCriteria: true, selectionCriteriaFields: [], selectionCriteriaModel: {}, multiDictEntries: {} } as any,
+        { item: { ReportOID: 1 }, showSelectionCriteria: false, currentParameters: [], selectionCriteriaFields: [{ key: '1', type: 'cm-formly-date', props: {} }], selectionCriteriaModel: {}, multiDictEntries: {} } as any,
+        { item: { ReportOID: 2 }, showSelectionCriteria: true, currentParameters: [], selectionCriteriaFields: [], selectionCriteriaModel: {}, multiDictEntries: {} } as any,
       ]);
       expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
     });
@@ -6985,6 +6992,755 @@ describe('UserReportProcessComponent', () => {
       component.onGroupRecordSelectionChange(true);
       expect(component.groupItems()[0].showSelectionCriteria).toBe(true);
       expect(addControlsSpy).toHaveBeenCalled();
+    });
+  });
+
+  // ── isIndicatorField ──────────────────────────────────────────────────────────
+  describe('isIndicatorField', () => {
+    it('should return true when fieldType is IndicatorFacilities', () => {
+      const field: any = { data: { fieldType: 'IndicatorFacilities' } };
+      expect(component.isIndicatorField(field)).toBeTrue();
+    });
+
+    it('should return false when fieldType is something else', () => {
+      const field: any = { data: { fieldType: 'MultiText' } };
+      expect(component.isIndicatorField(field)).toBeFalse();
+    });
+
+    it('should return false when data is absent', () => {
+      const field: any = {};
+      expect(component.isIndicatorField(field)).toBeFalse();
+    });
+  });
+
+  // ── isIndicatorRangeEmpty ─────────────────────────────────────────────────────
+  describe('isIndicatorRangeEmpty', () => {
+    it('should return true when start is missing', () => {
+      const field: any = { key: 'ind1' };
+      component.selectionCriteriaModel = { ind1_end: '2026-05-01' };
+      expect(component.isIndicatorRangeEmpty(field)).toBeTrue();
+    });
+
+    it('should return true when end is missing', () => {
+      const field: any = { key: 'ind1' };
+      component.selectionCriteriaModel = { ind1_start: '2026-01-01' };
+      expect(component.isIndicatorRangeEmpty(field)).toBeTrue();
+    });
+
+    it('should return false when both start and end are set', () => {
+      const field: any = { key: 'ind1' };
+      component.selectionCriteriaModel = { ind1_start: '2026-01-01', ind1_end: '2026-06-01' };
+      expect(component.isIndicatorRangeEmpty(field)).toBeFalse();
+    });
+
+    it('should use provided model argument instead of component model', () => {
+      const field: any = { key: 'ind1' };
+      component.selectionCriteriaModel = {};
+      const externalModel = { ind1_start: '2026-01-01', ind1_end: '2026-06-01' };
+      expect(component.isIndicatorRangeEmpty(field, externalModel)).toBeFalse();
+    });
+
+    it('should return true with provided model that is missing end', () => {
+      const field: any = { key: 'ind1' };
+      const externalModel = { ind1_start: '2026-01-01' };
+      expect(component.isIndicatorRangeEmpty(field, externalModel)).toBeTrue();
+    });
+  });
+
+  // ── isIndicatorFacilitiesEmpty ────────────────────────────────────────────────
+  describe('isIndicatorFacilitiesEmpty', () => {
+    it('should return false when allFacilitiesMap has the key set to true', () => {
+      const field: any = { key: 'ind1' };
+      component.allFacilitiesMap = { ind1: true };
+      component.multiDictEntries = {};
+      expect(component.isIndicatorFacilitiesEmpty(field)).toBeFalse();
+    });
+
+    it('should return true when allFacilitiesMap is false and multiDictEntries is empty', () => {
+      const field: any = { key: 'ind1' };
+      component.allFacilitiesMap = { ind1: false };
+      component.multiDictEntries = { ind1: [] };
+      expect(component.isIndicatorFacilitiesEmpty(field)).toBeTrue();
+    });
+
+    it('should return true when allFacilitiesMap is false and key has no entry', () => {
+      const field: any = { key: 'ind1' };
+      component.allFacilitiesMap = {};
+      component.multiDictEntries = {};
+      expect(component.isIndicatorFacilitiesEmpty(field)).toBeTrue();
+    });
+
+    it('should return false when allFacilitiesMap is false but entries exist', () => {
+      const field: any = { key: 'ind1' };
+      component.allFacilitiesMap = { ind1: false };
+      component.multiDictEntries = { ind1: [{ OID: 1, Name: 'Hospital A', Code: 'HA' }] };
+      expect(component.isIndicatorFacilitiesEmpty(field)).toBeFalse();
+    });
+
+    it('should use provided allFacilitiesMap and multiDictEntries args', () => {
+      const field: any = { key: 'ind1' };
+      component.allFacilitiesMap = {};
+      component.multiDictEntries = {};
+      const afMap = { ind1: true };
+      const entries = {};
+      expect(component.isIndicatorFacilitiesEmpty(field, afMap, entries)).toBeFalse();
+    });
+
+    it('should return true using provided args when facilities empty', () => {
+      const field: any = { key: 'ind1' };
+      const afMap = { ind1: false };
+      const entries = { ind1: [] };
+      expect(component.isIndicatorFacilitiesEmpty(field, afMap, entries)).toBeTrue();
+    });
+  });
+
+  // ── getIndicatorRangeConfig ───────────────────────────────────────────────────
+  describe('getIndicatorRangeConfig', () => {
+    it('should return rangeConfig from data when present', () => {
+      const rangeConfig = { key: 'range', type: 'cm-formly-date' };
+      const field: any = { data: { rangeConfig } };
+      expect(component.getIndicatorRangeConfig(field)).toBe(rangeConfig);
+    });
+
+    it('should return null when rangeConfig is absent', () => {
+      const field: any = { data: {} };
+      expect(component.getIndicatorRangeConfig(field)).toBeNull();
+    });
+
+    it('should return null when data is absent', () => {
+      const field: any = {};
+      expect(component.getIndicatorRangeConfig(field)).toBeNull();
+    });
+  });
+
+  // ── getIndicatorName ──────────────────────────────────────────────────────────
+  describe('getIndicatorName', () => {
+    it('should return indicatorName from data when set', () => {
+      const field: any = { data: { indicatorName: 'MyIndicator' }, props: { label: 'Fallback' } };
+      expect(component.getIndicatorName(field)).toBe('MyIndicator');
+    });
+
+    it('should fall back to props.label when indicatorName is empty', () => {
+      const field: any = { data: { indicatorName: '' }, props: { label: 'Props Label' } };
+      expect(component.getIndicatorName(field)).toBe('Props Label');
+    });
+
+    it('should return empty string when both indicatorName and label are absent', () => {
+      const field: any = { data: {} };
+      expect(component.getIndicatorName(field)).toBe('');
+    });
+  });
+
+  // ── toggleAllFacilities ───────────────────────────────────────────────────────
+  describe('toggleAllFacilities', () => {
+    it('should set allFacilitiesMap[key] to true when checked', () => {
+      const field: any = { key: 'ind1', props: { disabled: false } };
+      component.toggleAllFacilities('ind1', true, field);
+      expect(component.allFacilitiesMap['ind1']).toBeTrue();
+    });
+
+    it('should set field.props.disabled to true when checked', () => {
+      const field: any = { key: 'ind1', props: { disabled: false } };
+      component.toggleAllFacilities('ind1', true, field);
+      expect(field.props.disabled).toBeTrue();
+    });
+
+    it('should clear multiDictEntries and selectionCriteriaModel for key when checked', () => {
+      component.multiDictEntries = { ind1: [{ OID: 1, Name: 'A', Code: '' }] };
+      component.selectionCriteriaModel = { ind1: [{ OID: 1 }] };
+      const field: any = { key: 'ind1', props: { disabled: false } };
+      const criteriaGroup = component.userReportForm.controls.ReportCreteria as FormGroup;
+      criteriaGroup.addControl('ind1', new FormControl(null));
+      component.toggleAllFacilities('ind1', true, field);
+      expect(component.multiDictEntries['ind1']).toEqual([]);
+      expect(component.selectionCriteriaModel['ind1']).toEqual([]);
+    });
+
+    it('should set allFacilitiesMap[key] to false when unchecked', () => {
+      const field: any = { key: 'ind1', props: { disabled: true } };
+      component.toggleAllFacilities('ind1', false, field);
+      expect(component.allFacilitiesMap['ind1']).toBeFalse();
+    });
+
+    it('should set field.props.disabled to false when unchecked', () => {
+      const field: any = { key: 'ind1', props: { disabled: true } };
+      component.toggleAllFacilities('ind1', false, field);
+      expect(field.props.disabled).toBeFalse();
+    });
+
+    it('should not modify multiDictEntries when unchecked', () => {
+      component.multiDictEntries = { ind1: [{ OID: 1, Name: 'A', Code: '' }] };
+      const field: any = { key: 'ind1', props: {} };
+      component.toggleAllFacilities('ind1', false, field);
+      expect(component.multiDictEntries['ind1'].length).toBe(1);
+    });
+
+    it('should not throw when field.props is null', () => {
+      const field: any = { key: 'ind1' };
+      expect(() => component.toggleAllFacilities('ind1', true, field)).not.toThrow();
+    });
+  });
+
+  // ── toggleGroupItemAllFacilities ──────────────────────────────────────────────
+  describe('toggleGroupItemAllFacilities', () => {
+    function makeGroupItem(overrides = {}): any {
+      return {
+        item: { ReportName: 'R1', ReportOID: 1 },
+        allFacilitiesMap: {},
+        multiDictEntries: { ind1: [{ OID: 1, Name: 'A', Code: '' }] },
+        selectionCriteriaModel: { ind1: [{ OID: 1 }] },
+        showSelectionCriteria: true,
+        cachedSelectionCriteriaFields: null,
+        currentParameters: [],
+        predefinedSelectionCriteria: [],
+        selectionCriteriaFields: [],
+        resolvedDictionaryKeys: new Set(),
+        multiTextEntries: {},
+        selectedEpisodes: [],
+        functionList: [],
+        hasDocumentSelectionCriteria: false,
+        documentFunction: '',
+        recordSelection: false,
+        isDocumentType: false,
+        report: null,
+        ...overrides,
+      };
+    }
+
+    it('should set allFacilitiesMap for the group item when checked', () => {
+      const gItem = makeGroupItem();
+      component.groupItems.set([gItem]);
+      const field: any = { props: { disabled: false } };
+      component.toggleGroupItemAllFacilities(gItem, 'ind1', true, field);
+      expect(component.groupItems()[0].allFacilitiesMap['ind1']).toBeTrue();
+    });
+
+    it('should set field.props.disabled to true when checked', () => {
+      const gItem = makeGroupItem();
+      component.groupItems.set([gItem]);
+      const field: any = { props: { disabled: false } };
+      component.toggleGroupItemAllFacilities(gItem, 'ind1', true, field);
+      expect(field.props.disabled).toBeTrue();
+    });
+
+    it('should clear multiDictEntries for the key when checked', () => {
+      const gItem = makeGroupItem();
+      component.groupItems.set([gItem]);
+      const field: any = { props: {} };
+      component.toggleGroupItemAllFacilities(gItem, 'ind1', true, field);
+      expect(component.groupItems()[0].multiDictEntries['ind1']).toEqual([]);
+    });
+
+    it('should clear selectionCriteriaModel for the key when checked', () => {
+      const gItem = makeGroupItem();
+      component.groupItems.set([gItem]);
+      const field: any = { props: {} };
+      component.toggleGroupItemAllFacilities(gItem, 'ind1', true, field);
+      expect(component.groupItems()[0].selectionCriteriaModel['ind1']).toEqual([]);
+    });
+
+    it('should set allFacilitiesMap false when unchecked', () => {
+      const gItem = makeGroupItem({ allFacilitiesMap: { ind1: true } });
+      component.groupItems.set([gItem]);
+      const field: any = { props: { disabled: true } };
+      component.toggleGroupItemAllFacilities(gItem, 'ind1', false, field);
+      expect(component.groupItems()[0].allFacilitiesMap['ind1']).toBeFalse();
+    });
+
+    it('should NOT clear multiDictEntries when unchecked', () => {
+      const gItem = makeGroupItem();
+      component.groupItems.set([gItem]);
+      const field: any = { props: {} };
+      component.toggleGroupItemAllFacilities(gItem, 'ind1', false, field);
+      expect(component.groupItems()[0].multiDictEntries['ind1'].length).toBe(1);
+    });
+
+    it('should set field.props.disabled to false when unchecked', () => {
+      const gItem = makeGroupItem();
+      component.groupItems.set([gItem]);
+      const field: any = { props: { disabled: true } };
+      component.toggleGroupItemAllFacilities(gItem, 'ind1', false, field);
+      expect(field.props.disabled).toBeFalse();
+    });
+
+    it('should not throw when field.props is null', () => {
+      const gItem = makeGroupItem();
+      component.groupItems.set([gItem]);
+      const field: any = {};
+      expect(() => component.toggleGroupItemAllFacilities(gItem, 'ind1', true, field)).not.toThrow();
+    });
+  });
+
+  // ── hasEmptyRequiredSelectionCriteria - indicator paths ───────────────────────
+  describe('hasEmptyRequiredSelectionCriteria - indicator params', () => {
+    it('should return true when indicator start is missing', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'IndParam', PromptForValues: true } as any,
+      ];
+      component.selectionCriteriaModel = { '10_end': '2026-06-01' };
+      component.allFacilitiesMap = {};
+      component.multiDictEntries = {};
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return true when indicator end is missing', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'IndParam', PromptForValues: true } as any,
+      ];
+      component.selectionCriteriaModel = { '10_start': '2026-01-01' };
+      component.allFacilitiesMap = {};
+      component.multiDictEntries = {};
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return true when indicator range is filled but facilities are empty and allFacilities is false', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'IndParam', PromptForValues: true } as any,
+      ];
+      component.selectionCriteriaModel = { '10_start': '2026-01-01', '10_end': '2026-06-01' };
+      component.allFacilitiesMap = { '10': false };
+      component.multiDictEntries = { '10': [] };
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return false when allFacilities is true (facilities not required)', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'IndParam', PromptForValues: true } as any,
+      ];
+      component.selectionCriteriaModel = { '10_start': '2026-01-01', '10_end': '2026-06-01' };
+      component.allFacilitiesMap = { '10': true };
+      component.multiDictEntries = {};
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return false when indicator is fully filled with facilities selected', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'IndParam', PromptForValues: true } as any,
+      ];
+      component.selectionCriteriaModel = { '10_start': '2026-01-01', '10_end': '2026-06-01' };
+      component.allFacilitiesMap = { '10': false };
+      component.multiDictEntries = { '10': [{ OID: 1, Name: 'Hosp', Code: 'H' }] };
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should skip indicator params in the mandatory dict field check (indicatorParam flag)', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(false);
+      component['currentParameters'] = [];
+      component.selectionCriteriaFields.set([
+        { key: 'ind1', type: 'cm-formly-dictionary', props: { mandatory: true, indicatorParam: true } } as any,
+      ]);
+      component.multiDictEntries = {};
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+  });
+
+  // ── hasEmptyGroupItemSelectionCriteria - indicator paths ──────────────────────
+  describe('hasEmptyGroupItemSelectionCriteria - indicator params', () => {
+    function makeGItem(overrides = {}): any {
+      return {
+        item: { ReportName: 'R1', ReportOID: 1 },
+        showSelectionCriteria: true,
+        currentParameters: [],
+        selectionCriteriaFields: [],
+        selectionCriteriaModel: {},
+        allFacilitiesMap: {},
+        multiDictEntries: {},
+        multiTextEntries: {},
+        resolvedDictionaryKeys: new Set(),
+        cachedSelectionCriteriaFields: null,
+        predefinedSelectionCriteria: [],
+        functionList: [],
+        hasDocumentSelectionCriteria: false,
+        selectedEpisodes: [],
+        documentFunction: '',
+        recordSelection: false,
+        isDocumentType: false,
+        report: null,
+        ...overrides,
+      };
+    }
+
+    it('should skip group items where showSelectionCriteria is false', () => {
+      const gItem = makeGItem({ showSelectionCriteria: false });
+      component.groupItems.set([gItem]);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return true when indicator range start missing in group item', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makeGItem({
+        currentParameters: [{ OID: 10, DisplayName: 'Ind', PromptForValues: true }],
+        selectionCriteriaModel: { '10_end': '2026-06-01' },
+        allFacilitiesMap: {},
+        multiDictEntries: {},
+      });
+      component.groupItems.set([gItem]);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return true when indicator range end missing in group item', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makeGItem({
+        currentParameters: [{ OID: 10, DisplayName: 'Ind', PromptForValues: true }],
+        selectionCriteriaModel: { '10_start': '2026-01-01' },
+        allFacilitiesMap: {},
+        multiDictEntries: {},
+      });
+      component.groupItems.set([gItem]);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return true when indicator facilities empty and allFacilities false', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makeGItem({
+        currentParameters: [{ OID: 10, DisplayName: 'Ind', PromptForValues: true }],
+        selectionCriteriaModel: { '10_start': '2026-01-01', '10_end': '2026-06-01' },
+        allFacilitiesMap: { '10': false },
+        multiDictEntries: { '10': [] },
+      });
+      component.groupItems.set([gItem]);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return false when allFacilities true for group item', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makeGItem({
+        currentParameters: [{ OID: 10, DisplayName: 'Ind', PromptForValues: true }],
+        selectionCriteriaModel: { '10_start': '2026-01-01', '10_end': '2026-06-01' },
+        allFacilitiesMap: { '10': true },
+        multiDictEntries: {},
+      });
+      component.groupItems.set([gItem]);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return false when group item indicator fully filled with facilities', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makeGItem({
+        currentParameters: [{ OID: 10, DisplayName: 'Ind', PromptForValues: true }],
+        selectionCriteriaModel: { '10_start': '2026-01-01', '10_end': '2026-06-01' },
+        allFacilitiesMap: { '10': false },
+        multiDictEntries: { '10': [{ OID: 1, Name: 'Hosp', Code: 'H' }] },
+      });
+      component.groupItems.set([gItem]);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
+    });
+  });
+
+  // ── buildSelectionCriteriaPayload - indicator paths ───────────────────────────
+  describe('buildSelectionCriteriaPayload - indicator params', () => {
+    it('should build payload with empty facilities when allFacilities is true', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'Ind', Operator: 'Between', PromptForValues: true, PredicateValues: [] } as any,
+      ];
+      component.selectionCriteriaModel = { '10_start': '2026-01', '10_end': '2026-06' };
+      component.allFacilitiesMap = { '10': true };
+      component.multiDictEntries = {};
+
+      const result = component['buildSelectionCriteriaPayload']();
+      expect(result.Parameters.length).toBe(1);
+      expect(result.Parameters[0]['IndAllFacilities']).toBeTrue();
+      expect(result.Parameters[0]['IndicatorFacilities']).toEqual([]);
+    });
+
+    it('should include selected facilities when allFacilities is false', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'Ind', Operator: 'Between', PromptForValues: true, PredicateValues: [] } as any,
+      ];
+      component.selectionCriteriaModel = { '10_start': '2026-01', '10_end': '2026-06' };
+      component.allFacilitiesMap = { '10': false };
+      component.multiDictEntries = { '10': [{ OID: 5, Name: 'HospA', Code: 'HA' }] };
+
+      const result = component['buildSelectionCriteriaPayload']();
+      expect(result.Parameters[0]['IndAllFacilities']).toBeFalse();
+      expect(result.Parameters[0]['IndicatorFacilities']).toEqual([{ OID: 5, Name: 'HospA', Code: 'HA' }]);
+    });
+
+    it('should include range predicates for Between operator', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'Ind', Operator: 'Between', PromptForValues: true, PredicateValues: [] } as any,
+      ];
+      component.selectionCriteriaModel = { '10_start': '2026-01', '10_end': '2026-06' };
+      component.allFacilitiesMap = { '10': true };
+      component.multiDictEntries = {};
+
+      const result = component['buildSelectionCriteriaPayload']();
+      expect(result.Parameters[0]['PredicateValues']).toEqual([
+        { OID: 0, Name: '2026-01' },
+        { OID: 0, Name: '2026-06' },
+      ]);
+    });
+
+    it('should produce empty rangePredicates for non-Between operator', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'Ind', Operator: 'EqualTo', PromptForValues: true, PredicateValues: [] } as any,
+      ];
+      component.selectionCriteriaModel = {};
+      component.allFacilitiesMap = { '10': true };
+      component.multiDictEntries = {};
+
+      const result = component['buildSelectionCriteriaPayload']();
+      expect(result.Parameters[0]['PredicateValues']).toEqual([]);
+    });
+
+    it('should produce range predicates for NotBetween operator', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'Ind', Operator: 'NotBetween', PromptForValues: true, PredicateValues: [] } as any,
+      ];
+      component.selectionCriteriaModel = { '10_start': '2026-02', '10_end': '2026-08' };
+      component.allFacilitiesMap = { '10': true };
+      component.multiDictEntries = {};
+
+      const result = component['buildSelectionCriteriaPayload']();
+      expect(result.Parameters[0]['PredicateValues']).toEqual([
+        { OID: 0, Name: '2026-02' },
+        { OID: 0, Name: '2026-08' },
+      ]);
+    });
+
+    it('should use OID as string key, falling back to DisplayName when OID is null', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: null, DisplayName: 'MyInd', Operator: 'EqualTo', PromptForValues: true, PredicateValues: [] } as any,
+      ];
+      component.selectionCriteriaModel = {};
+      component.allFacilitiesMap = { MyInd: true };
+      component.multiDictEntries = {};
+
+      const result = component['buildSelectionCriteriaPayload']();
+      expect(result.Parameters[0]['IndAllFacilities']).toBeTrue();
+    });
+  });
+
+  // ── buildGroupItemSelectionCriteriaPayload - indicator paths ──────────────────
+  describe('buildGroupItemSelectionCriteriaPayload - indicator params', () => {
+    function makePayloadGItem(overrides = {}): any {
+      return {
+        item: { ReportName: 'R1', ReportOID: 1 },
+        currentParameters: [],
+        selectionCriteriaModel: {},
+        resolvedDictionaryKeys: new Set(),
+        multiDictEntries: {},
+        multiTextEntries: {},
+        allFacilitiesMap: {},
+        ...overrides,
+      };
+    }
+
+    it('should build indicator payload with allFacilities true for group item', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makePayloadGItem({
+        currentParameters: [
+          { OID: 10, DisplayName: 'Ind', Operator: 'Between', PromptForValues: true, PredicateValues: [] },
+        ],
+        selectionCriteriaModel: { '10_start': '2026-01', '10_end': '2026-06' },
+        allFacilitiesMap: { '10': true },
+        multiDictEntries: {},
+      });
+      const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
+      expect(result.Parameters.length).toBe(1);
+      expect(result.Parameters[0]['IndAllFacilities']).toBeTrue();
+      expect(result.Parameters[0]['IndicatorFacilities']).toEqual([]);
+    });
+
+    it('should include facilities in group item indicator payload', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makePayloadGItem({
+        currentParameters: [
+          { OID: 10, DisplayName: 'Ind', Operator: 'Between', PromptForValues: true, PredicateValues: [] },
+        ],
+        selectionCriteriaModel: { '10_start': '2026-01', '10_end': '2026-06' },
+        allFacilitiesMap: { '10': false },
+        multiDictEntries: { '10': [{ OID: 7, Name: 'HospB', Code: 'HB' }] },
+      });
+      const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
+      expect(result.Parameters[0]['IndicatorFacilities']).toEqual([{ OID: 7, Name: 'HospB', Code: 'HB' }]);
+      expect(result.Parameters[0]['IndAllFacilities']).toBeFalse();
+    });
+
+    it('should build rangePredicates for NotBetween in group item', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makePayloadGItem({
+        currentParameters: [
+          { OID: 10, DisplayName: 'Ind', Operator: 'NotBetween', PromptForValues: true, PredicateValues: [] },
+        ],
+        selectionCriteriaModel: { '10_start': '2026-03', '10_end': '2026-09' },
+        allFacilitiesMap: { '10': true },
+        multiDictEntries: {},
+      });
+      const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
+      expect(result.Parameters[0]['PredicateValues']).toEqual([
+        { OID: 0, Name: '2026-03' },
+        { OID: 0, Name: '2026-09' },
+      ]);
+    });
+
+    it('should produce empty rangePredicates for non-Between operator in group item', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makePayloadGItem({
+        currentParameters: [
+          { OID: 10, DisplayName: 'Ind', Operator: 'EqualTo', PromptForValues: true, PredicateValues: [] },
+        ],
+        selectionCriteriaModel: {},
+        allFacilitiesMap: { '10': true },
+        multiDictEntries: {},
+      });
+      const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
+      expect(result.Parameters[0]['PredicateValues']).toEqual([]);
+    });
+
+    it('should use null allFacilitiesMap gracefully (defaults to false)', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makePayloadGItem({
+        currentParameters: [
+          { OID: 10, DisplayName: 'Ind', Operator: 'EqualTo', PromptForValues: true, PredicateValues: [] },
+        ],
+        selectionCriteriaModel: {},
+        allFacilitiesMap: null,
+        multiDictEntries: {},
+      });
+      const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
+      expect(result.Parameters[0]['IndAllFacilities']).toBeFalse();
+      expect(result.Parameters[0]['IndicatorFacilities']).toEqual([]);
+    });
+  });
+
+  // ── compileReport - indicator / document path with allFacilities ──────────────
+  describe('compileReport - indicator filled path (ReporTrack Document)', () => {
+    beforeEach(() => {
+      component['currentReportTypeInfo'] = {
+        ReporTrackName: 'DocReport',
+        ReportType: 'ReporTrack Document',
+        Name: 'My Doc',
+      } as any;
+      component['currentReportDefinition'] = { ReportStyle: 2, Parameters: [] } as any;
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('42');
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue('gen');
+      component.userReportForm.controls.ReportCreteria.controls.reportType.setValue('ReporTrack Document');
+      component.functionList.set([]);
+      spyOn(window, 'open');
+    });
+
+    it('should not show error toast when all indicator fields are complete', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'Ind', Operator: 'Between', PromptForValues: true, PredicateValues: [] } as any,
+      ];
+      component.selectionCriteriaModel = { '10_start': '2026-01', '10_end': '2026-06' };
+      component.allFacilitiesMap = { '10': true };
+      component.multiDictEntries = {};
+      component.selectionCriteriaFields.set([]);
+
+      component.compileReport();
+      expect(mockToastService.ErrorToast).not.toHaveBeenCalledWith('Please fill all required fields');
+    });
+
+    it('should show error toast when indicator range is incomplete', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'Ind', Operator: 'Between', PromptForValues: true, PredicateValues: [] } as any,
+      ];
+      component.selectionCriteriaModel = { '10_start': '2026-01' };
+      component.allFacilitiesMap = {};
+      component.multiDictEntries = {};
+      component.selectionCriteriaFields.set([]);
+
+      component.compileReport();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
+    });
+  });
+
+  // ── assignDataFromStorage - allFacilitiesMap restoration ─────────────────────
+  describe('assignDataFromStorage - allFacilitiesMap', () => {
+    it('should restore allFacilitiesMap from pillState', () => {
+      const pillState: any = {
+        formValues: { report: '1', reportType: 'ReporTrack Document', output: 'gen', delimiter: '', customDelimiter: '', recordSelection: false, documentFunction: '' },
+        showDelimiterOptions: false,
+        showCustomDelimiter: false,
+        selectedEpisodes: [],
+        selectedPatients: [],
+        selectionCriteriaModel: {},
+        showSelectionCriteria: false,
+        multiTextEntries: {},
+        multiDictEntries: {},
+        allFacilitiesMap: { '10': true },
+        functionList: [],
+        hasDocumentSelectionCriteria: false,
+        outputList: [],
+        groupItems: [],
+        groupFunctionCode: '',
+        groupHasFunction: false,
+        groupRecordSelection: false,
+        groupSelectedEpisodes: [],
+        currentParameters: [],
+        predefinedSelectionCriteria: [],
+        currentReportTypeInfo: null,
+        currentReportDefinition: null,
+      };
+      component['assignDataFromStorage']({ pillState } as any);
+      expect(component.allFacilitiesMap).toEqual({ '10': true });
+    });
+
+    it('should default allFacilitiesMap to empty object when missing from pillState', () => {
+      const pillState: any = {
+        formValues: { report: '1', reportType: 'ReporTrack Document', output: 'gen', delimiter: '', customDelimiter: '', recordSelection: false, documentFunction: '' },
+        showDelimiterOptions: false,
+        showCustomDelimiter: false,
+        selectedEpisodes: [],
+        selectedPatients: [],
+        selectionCriteriaModel: {},
+        showSelectionCriteria: false,
+        multiTextEntries: {},
+        multiDictEntries: {},
+        allFacilitiesMap: null,
+        functionList: [],
+        hasDocumentSelectionCriteria: false,
+        outputList: [],
+        groupItems: [],
+        groupFunctionCode: '',
+        groupHasFunction: false,
+        groupRecordSelection: false,
+        groupSelectedEpisodes: [],
+        currentParameters: [],
+        predefinedSelectionCriteria: [],
+        currentReportTypeInfo: null,
+        currentReportDefinition: null,
+      };
+      component['assignDataFromStorage']({ pillState } as any);
+      expect(component.allFacilitiesMap).toEqual({});
+    });
+  });
+
+  // ── getDataToStore - allFacilitiesMap included ────────────────────────────────
+  describe('getDataToStore - allFacilitiesMap', () => {
+    it('should include allFacilitiesMap in pillState', () => {
+      component.allFacilitiesMap = { '10': true, '20': false };
+      const stored = component['getDataToStore']();
+      expect(stored.pillState.allFacilitiesMap).toEqual({ '10': true, '20': false });
+    });
+  });
+
+  // ── cleanUpForm - allFacilitiesMap cleared ────────────────────────────────────
+  describe('cleanUpForm - allFacilitiesMap', () => {
+    it('should reset allFacilitiesMap to empty object on cleanUpForm', () => {
+      component.allFacilitiesMap = { '10': true };
+      component['cleanUpForm']();
+      expect(component.allFacilitiesMap).toEqual({});
     });
   });
 });
