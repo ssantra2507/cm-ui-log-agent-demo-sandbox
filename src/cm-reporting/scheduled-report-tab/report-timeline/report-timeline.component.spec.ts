@@ -1492,11 +1492,19 @@ describe('ReportTimelineComponent', () => {
         spyOn<any>(component, 'applyGroupingLogic');
 
         component.applyGrouping();
-        expect(component.isGroupingLoading).toBeTrue();
+        expect(component.isGroupingLoading()).toBeTrue();
 
         tick(0);
         expect(component['applyGroupingLogic']).toHaveBeenCalled();
-        expect(component.isGroupingLoading).toBeFalse();
+
+        // Trigger onContentReady to set isGroupingLoading to false (simulates DevExtreme lifecycle)
+        const mockElement = document.createElement('div');
+        const scrollContainer = document.createElement('div');
+        scrollContainer.className = 'dx-scrollable-container';
+        mockElement.appendChild(scrollContainer);
+        component.onContentReady({ element: mockElement as any });
+
+        expect(component.isGroupingLoading()).toBeFalse();
       }));
     });
 

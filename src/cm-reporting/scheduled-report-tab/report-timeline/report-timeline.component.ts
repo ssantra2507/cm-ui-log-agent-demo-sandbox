@@ -134,6 +134,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
     this.destroyRef.onDestroy(() => {
       document.body.classList.remove('timeline-sidebar-open');
+      this.isGroupingLoading.set(false);
     });
   }
 
