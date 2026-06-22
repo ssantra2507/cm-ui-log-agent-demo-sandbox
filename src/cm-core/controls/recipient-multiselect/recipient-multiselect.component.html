@@ -9,6 +9,7 @@
     [formControl]="selectedTerm"
     (changed)="onRecipientSelected($event)"
     maxToReturn="10000"
+    [cmclass]="invalid() && selectedRecipients().length === 0 ? 'form-icon-field-invalid' : ''"
   ></cm-dictionary>
 
   @if (selectedRecipients().length > 0) {
