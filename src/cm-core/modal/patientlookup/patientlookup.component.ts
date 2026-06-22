@@ -209,7 +209,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   public encounterTableHeight: number;
   /** recent table height */
   public recentTableHeight: number;
-  public params: PatLUParams;
+  public params={} as PatLUParams;
   /** Security Modal Options */
   private securityModalOptions = Utilities.getModalOptions<MessageComponent>(
     {
@@ -1885,20 +1885,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           if (this.cmFunction?.LookupOptions?.ReadOnly) {
             this.cmFunction.LookupOptions.ReadOnly = false;
           }
-          // Initialize params if undefined
-          if (!this.params) {
-            this.params = {} as PatLUParams;
-          }
           this.params.PatientOID = event?.data?.OID;
           this.params.FunctionCode = accessRights.entryFunctionCode;
           this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
           this.setCurrentEncounters(event.data.Encounters);
         } else {
           this.hasSecurityForPatient = true;
-          // Initialize params if undefined
-          if (!this.params) {
-            this.params = {} as PatLUParams;
-          }
           this.params.PatientOID = event?.data?.OID;
           this.params.FunctionCode = accessRights.inquiryFunctionCode;
           this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
@@ -1929,19 +1921,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           if (this.cmFunction?.LookupOptions?.ReadOnly) {
             this.cmFunction.LookupOptions.ReadOnly = false;
           }
-          // Initialize params if undefined
-          if (!this.params) {
-            this.params = {} as PatLUParams;
-          }
           this.params.PatientOID = event?.data?.OID;
           this.params.FunctionCode = accessRights.entryFunctionCode;
           this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
         } else if (!response.inquirySecurityMessage && accessRights.inquiryFunctionCode) {
           this.isEncounterLoaded = true;
-          // Initialize params if undefined
-          if (!this.params) {
-            this.params = {} as PatLUParams;
-          }
           this.params.PatientOID = event?.data?.OID;
           this.params.FunctionCode = accessRights.inquiryFunctionCode;
           this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
