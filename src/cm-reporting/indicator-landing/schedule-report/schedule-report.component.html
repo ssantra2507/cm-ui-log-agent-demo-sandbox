@@ -244,8 +244,13 @@
         <recipient-multiselect
           label="Recipients"
           [required]="true"
-          (recipientsChanged)="recipients.set($event)"
+          [invalid]="settingsSubmitted() && recipients().length === 0"
+          [initialRecipients]="recipientsHaveBeenSet() ? recipients() : null"
+          (recipientsChanged)="onRecipientsChanged($event)"
         ></recipient-multiselect>
+        @if (settingsSubmitted() && recipients().length === 0) {
+        <span class="text-invalid pt-1 d-block mt-1">Required</span>
+        }
       </div>
     </div>
 
