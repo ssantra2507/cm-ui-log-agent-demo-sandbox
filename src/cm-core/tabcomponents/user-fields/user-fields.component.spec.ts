@@ -55,6 +55,7 @@ describe('UserFieldsComponent', () => {
       getMemberFields: jasmine.createSpy('getMemberFields').and.returnValue([]),
       canCheckGridValidations: false,
       validationDisplayStatus$: new BehaviorSubject(false),
+      fieldVisibilityChange$: new Subject(),
       context: {
         ruleControlFields: new Map(),
         userFields: new Map(),
@@ -3717,7 +3718,7 @@ describe('UserFieldsComponent', () => {
       const el = document.createElement('hr');
       (component as any).buildLine(el);
       expect(el.style.height).toBe('1px');
-      expect(el.style.border).toBe('none');
+      expect(el.style.borderStyle).toBe('none');
       expect(el.style.opacity).toBe('1');
     });
 

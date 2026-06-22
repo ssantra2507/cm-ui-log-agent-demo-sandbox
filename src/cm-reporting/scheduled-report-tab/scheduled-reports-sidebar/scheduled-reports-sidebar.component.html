@@ -11,7 +11,7 @@
     <div class="sidebar-date-section">
       <span class="sidebar-date-label">{{ getSidebarDateLabel() }}</span>
       <span class="sidebar-report-count">
-        {{ sidebarReports.length }} {{ sidebarReports.length === 1 ? 'report' : 'reports' }}
+        {{ sidebarReports.length }} {{ sidebarReports.length === 1 ? 'report' : 'reports' }}, {{ totalRecipientsCount }} {{ totalRecipientsCount === 1 ? 'recipient' : 'recipients' }}
       </span>
     </div>
 
@@ -53,7 +53,7 @@
               size="sm"
               (click)="confirmDelete(report)"
             ></sympl-tertiary-button>
-            <sympl-tertiary-button icon="si-external-link" text="Open" size="sm"></sympl-tertiary-button>
+            <sympl-tertiary-button icon="si-external-link" text="Open" size="sm" (click)="openReport(report)"></sympl-tertiary-button>
           </div>
         </div>
         }

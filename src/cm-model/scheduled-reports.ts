@@ -16,13 +16,15 @@ export interface TimelineRow {
   reportCount?: number;
   parentId?: number;
   isRecipient: boolean;
-  [key: string]: number | string | boolean | null | undefined;
+  reportOidsByColumn?: { [columnKey: string]: string[] };
+  [key: string]: number | string | boolean | null | undefined | { [key: string]: string[] };
 }
 
 export interface ReportItem {
   oid: string;
   recipientId: number;
   recipientName: string;
+  recipientOID: string;
   reportName: string;
   userReportName: string;
   date: Date;
@@ -35,6 +37,7 @@ export interface ReportItem {
   lockID: number;
   reportGroupComplete: boolean;
   isSchedReportInFuture: boolean;
+  resultDataFile: string;
 }
 
 export interface SidebarReportDetailItem {
@@ -48,6 +51,7 @@ export interface SidebarReportDetail {
   reportName: string;
   userReportName: string;
   recipientName: string;
+  recipientOID: string;
   scheduledStart: Date;
   processingStarted: Date | null;
   reportType: string;
@@ -57,6 +61,7 @@ export interface SidebarReportDetail {
   lockID: number;
   reportGroupComplete: boolean;
   isSchedReportInFuture: boolean;
+  resultDataFile: string;
 }
 
 export interface TimelineColumn {
@@ -149,5 +154,5 @@ export interface ScheduledReportsState {
   reports: ReportItem[];
   reportCount: number;
   timeline: TimelineStateSnapshot | null;
-  // calendar: CalendarStateSnapshot | null;
+  calendar: CalendarStateSnapshot | null;
 }

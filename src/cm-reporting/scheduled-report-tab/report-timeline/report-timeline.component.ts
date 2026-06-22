@@ -1,6 +1,8 @@
-import { Component, OnDestroy, CUSTOM_ELEMENTS_SCHEMA, ViewChild, input, computed, signal, Output, EventEmitter, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, ViewChild, input, computed, signal, Output, EventEmitter, effect } from '@angular/core';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
+import { CommonModule } from '@angular/common';
+import { NgxSpinnerModule } from 'ngx-spinner';
+import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
 import {
   TimelineRow,
   ReportItem,
@@ -15,20 +17,24 @@ import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { ClickOutsideDirective } from 'src/cm-core/directives/click-outside.directive';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 
+
+
 @Component({
   selector: 'cm-report-timeline',
   standalone: true,
-  imports: [CommonModule, DxTreeListModule, ScheduledReportsSidebarComponent,ClickOutsideDirective,],
+  imports: [DxTreeListModule, ScheduledReportsSidebarComponent, ClickOutsideDirective, CommonModule,LoaderComponent, NgxSpinnerModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './report-timeline.component.html',
   styleUrl: './report-timeline.component.scss',
 })
-export class ReportTimelineComponent implements OnDestroy {
+export class ReportTimelineComponent {
+  private destroyRef = inject(DestroyRef);
   @ViewChild(DxTreeListComponent) treeList!: DxTreeListComponent;
   @ViewChild('sidebarRef') sidebar!: ScheduledReportsSidebarComponent;
 
   dataSource: TimelineRow[] = [];
   columns: TimelineColumn[] = [];
+  expandedRowKeys: number[] = [];
 
   /** Incremental loading: build the full tree once, then reveal top-level groups in batches on scroll. */
   private readonly recipientBatchSize = 20;
@@ -37,6 +43,7 @@ export class ReportTimelineComponent implements OnDestroy {
   private topLevelStartIndexes: number[] = [];
   private isLoadingMore = false;
   private scrollListenerAttached = false;
+  readonly isGroupingLoading = signal(false);
   monthColumns: { month: string; columns: TimelineColumn[] }[] = [];
   readonly viewMode = signal<'week' | 'month' | 'quarter'>('month');
   readonly currentDate = signal<Date>(new Date());
@@ -114,9 +121,19 @@ get thenBy2Options(): ISymplDropdownOption[] {
   constructor() {
     effect(() => {
       const data = this.reportsData();
-      this.reportsList = [...data];
-      this.generateColumns();
-      this.generateDataSource();
+      if (data.length > 0) {
+        this.isGroupingLoading.set(true);
+        this.currentDate.set(new Date());
+        setTimeout(() => {
+          this.reportsList = [...data];
+          this.generateColumns();
+          this.generateDataSource();
+        }, 0);
+      }
+    });
+
+    this.destroyRef.onDestroy(() => {
+      document.body.classList.remove('timeline-sidebar-open');
     });
   }
 
@@ -132,9 +149,9 @@ get thenBy2Options(): ISymplDropdownOption[] {
     return `  ${rowData.reportName}`;
   };
 
-  onRowPrepared(e: RowPreparedEvent): void {
-    if (e.rowType === 'data' && e.data && e.data.isRecipient) {
-      e.rowElement.classList.add('recipient-row-highlight');
+  onRowPrepared(eachRow: RowPreparedEvent): void {
+    if (eachRow.rowType === 'data' && eachRow.data && eachRow.data.isRecipient) {
+      eachRow.rowElement.classList.add('recipient-row-highlight');
     }
   }
 
@@ -142,13 +159,11 @@ get thenBy2Options(): ISymplDropdownOption[] {
   /**
    * DevExtreme fires this after each render. We use it to:
    *  - attach a one-time scroll listener for incremental batch loading
-   *  - re-apply any pending expanded-row state (after rows are mounted)
    */
-  onContentReady(e: { element: HTMLElement }): void {
-    this.applyPendingExpandedRows();
-
+  onContentReady(domRef: { element: HTMLElement }): void {
+    this.isGroupingLoading.set(false);
     if (this.scrollListenerAttached) return;
-    const scrollContainer = e.element.querySelector('.dx-scrollable-container') as HTMLElement | null;
+    const scrollContainer = domRef.element.querySelector('.dx-scrollable-container') as HTMLElement | null;
     if (!scrollContainer) return;
 
     this.scrollListenerAttached = true;
@@ -173,63 +188,86 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
   onViewModeChange(mode: 'week' | 'month' | 'quarter'): void {
     this.closeSidebar();
-    this.viewMode.set(mode);
-    this.generateColumns();
-    this.generateDataSource();
-    this.emitStateChanged();
+    this.executeGroupingWithLoader(() => {
+      this.viewMode.set(mode);
+      this.generateColumns();
+      this.generateDataSource();
+      this.emitStateChanged();
 
-    // Force TreeList refresh
-    setTimeout(() => {
-      if (this.treeList && this.treeList.instance) {
-        this.treeList.instance.refresh();
-        this.treeList.instance.repaint();
-      }
-    }, 100);
+      // Force TreeList refresh
+      setTimeout(() => {
+        if (this.treeList && this.treeList.instance) {
+          this.treeList.instance.refresh();
+          this.treeList.instance.repaint();
+        }
+      }, 0);
+    });
   }
 
-  onCellClick(e: { data?: TimelineRow; column?: { dataField?: string }; cellElement?: HTMLElement }): void {
-    if (!e.data || !e.column?.dataField) return;
-    const field = e.column.dataField;
+  onCellClick(eachCell: { data?: TimelineRow; column?: { dataField?: string }; cellElement?: HTMLElement }): void {
+    if (!eachCell.data || !eachCell.column?.dataField) return;
+    const field = eachCell.column.dataField;
     if (!field.startsWith('day_') && !field.startsWith('week_')) return;
 
-    const cellValue = e.data[field];
+    const cellValue = eachCell.data[field];
     if (!cellValue || (typeof cellValue === 'number' && cellValue <= 0)) return;
 
-    const cellKey = `${e.data.id}_${field}`;
+    const cellKey = `${eachCell.data.id}_${field}`;
     if (this.sidebar?.showSidebar && this.lastClickedCellKey === cellKey) {
       this.closeSidebar();
       return;
     }
 
     this.clearSelectedCell();
-    if (e.cellElement) {
-      e.cellElement.classList.add('selected-cell');
-      this.selectedCellElement = e.cellElement;
+    if (eachCell.cellElement) {
+      eachCell.cellElement.classList.add('selected-cell');
+      this.selectedCellElement = eachCell.cellElement;
     }
 
     const targetDate = this.getDateFromField(field);
     if (!targetDate) return;
 
-    let recipientName: string | undefined;
-    let reportName: string | undefined;
+    this.lastClickedCellKey = cellKey;
 
-    if (e.data.isRecipient) {
-      recipientName = e.data.recipientName;
-    } else {
-      reportName = e.data.reportName;
-      const parentRow = this.dataSource.find((r) => r.id === e.data?.parentId);
-      if (parentRow) {
-        recipientName = parentRow.recipientName;
-      }
+    // Get the report OIDs stored in this cell
+    const reportOids = eachCell.data.reportOidsByColumn?.[field] || [];
+
+    // Filter reports by the OIDs in this cell
+    const cellReports = reportOids.length > 0
+      ? this.reportsList.filter(r => reportOids.includes(r.oid))
+      : [];
+
+    if (cellReports.length === 0) {
+      // No reports found, don't open sidebar
+      return;
     }
 
-    this.lastClickedCellKey = cellKey;
-    this.sidebar.openSidebar(targetDate, this.reportsList, recipientName, reportName);
-    this.emitStateChanged();
-  }
+    // Check if this is default grouping (Recipient) with report sub-rows
+    const isDefaultGrouping = this.groupBy === 'recipient' && this.thenBy1 === 'none';
 
-  ngOnDestroy(): void {
-    document.body.classList.remove('timeline-sidebar-open');
+    if (isDefaultGrouping) {
+      // Default grouping: Recipient → Report Name hierarchy
+      if (!eachCell.data.isRecipient && eachCell.data.reportName && eachCell.data.parentId !== undefined) {
+        // Report sub-row: find parent recipient and filter by both recipient + report name
+        const parentRow = this.dataSource.find(row => row.id === eachCell.data.parentId);
+        const recipientName = parentRow?.recipientName;
+        if (recipientName) {
+          this.sidebar.openSidebar(targetDate, this.reportsList, recipientName, eachCell.data.reportName);
+        } else {
+          this.sidebar.openSidebar(targetDate, this.reportsList, undefined, eachCell.data.reportName);
+        }
+      } else if (eachCell.data.isRecipient && eachCell.data.recipientName) {
+        // Recipient row: filter by recipient name only
+        this.sidebar.openSidebar(targetDate, this.reportsList, eachCell.data.recipientName, undefined);
+      } else {
+        this.sidebar.openSidebar(targetDate, this.reportsList);
+      }
+    } else {
+      // Custom grouping: use OID-based filtering with time-based grouping
+      this.sidebar.openSidebarWithReports(targetDate, cellReports, this.reportsList);
+    }
+
+    this.emitStateChanged();
   }
 
   closeSidebar(): void {
@@ -243,11 +281,17 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.stateChanged.emit(this.getStateForStorage());
   }
 
-  onRowExpanded(): void {
+  onRowExpanded(eachRow): void {
+    if (eachRow?.data?.id !== undefined && !this.expandedRowKeys.includes(eachRow.data.id)) {
+      this.expandedRowKeys = [...this.expandedRowKeys, eachRow.data.id];
+    }
     this.emitStateChanged();
   }
 
-  onRowCollapsed(): void {
+  onRowCollapsed(eachRow): void {
+    if (eachRow?.data?.id !== undefined) {
+      this.expandedRowKeys = this.expandedRowKeys.filter(id => id !== eachRow.data.id);
+    }
     this.emitStateChanged();
   }
 
@@ -259,23 +303,17 @@ get thenBy2Options(): ISymplDropdownOption[] {
   }
 
   /** Re-apply the .selected-cell class on every render so the highlight survives expand/collapse and batch loading. */
-  onCellPrepared(e: { rowType?: string; data?: TimelineRow; column?: { dataField?: string }; cellElement?: HTMLElement }): void {
-    if (e.rowType !== 'data' || !e.data || !e.column?.dataField || !e.cellElement) return;
-    const cellKey = `${e.data.id}_${e.column.dataField}`;
+  onCellPrepared(eachRow: { rowType?: string; data?: TimelineRow; column?: { dataField?: string }; cellElement?: HTMLElement }): void {
+    if (eachRow.rowType !== 'data' || !eachRow.data || !eachRow.column?.dataField || !eachRow.cellElement) return;
+    const cellKey = `${eachRow.data.id}_${eachRow.column.dataField}`;
     if (this.lastClickedCellKey === cellKey) {
-      e.cellElement.classList.add('selected-cell');
-      this.selectedCellElement = e.cellElement;
+      eachRow.cellElement.classList.add('selected-cell');
+      this.selectedCellElement = eachRow.cellElement;
     }
   }
+
   getStateForStorage(): TimelineStateSnapshot {
-    const expandedRowIds: number[] = [];
-    if (this.treeList?.instance) {
-      this.dataSource.forEach((row) => {
-        if (row.isRecipient && this.treeList.instance.isRowExpanded(row.id)) {
-          expandedRowIds.push(row.id);
-        }
-      });
-    }
+    const expandedRowIds: number[] = [...this.expandedRowKeys];
     return {
       viewMode: this.viewMode(),
       currentDate: this.currentDate(),
@@ -312,56 +350,26 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.generateColumns();
     this.generateDataSource();
     this.lastClickedCellKey = state.lastClickedCellKey;
-    this.pendingExpandedRowIds = [...(state.expandedRowIds || [])];
+    this.expandedRowKeys = [...(state.expandedRowIds || [])];
 
     setTimeout(() => {
-      this.applyPendingExpandedRows();
       if (state.sidebar) {
         this.sidebar?.restoreState(state.sidebar, this.reportsList);
       }
     }, 0);
   }
 
-  private pendingExpandedRowIds: number[] = [];
 
-  /**
-   * Re-applies expanded rows after DevExtreme renders the dataset. Only clears
-   * the pending list once we've confirmed each requested row actually exists
-   * in the current dataSource AND was expanded successfully — that way an
-   * early `onContentReady` (fired before the rows are mounted) won't drop
-   * the state.
-   */
-  private applyPendingExpandedRows(): void {
-    if (!this.pendingExpandedRowIds.length || !this.treeList?.instance) return;
-
-    const knownIds = new Set(this.dataSource.map((r) => r.id));
-    const stillPending: number[] = [];
-    let appliedAny = false;
-
-    for (const id of this.pendingExpandedRowIds) {
-      if (!knownIds.has(id)) {
-        stillPending.push(id);
-        continue;
-      }
-      try {
-        if (!this.treeList.instance.isRowExpanded(id)) {
-          this.treeList.instance.expandRow(id);
-        }
-        appliedAny = true;
-      } catch {
-        stillPending.push(id);
-      }
-    }
-
-    this.pendingExpandedRowIds = stillPending;
-    if (appliedAny) this.treeList.instance.repaint();
-  }
-
-  onReportDeleted(report: SidebarReportDetail): void {
-    this.reportsList = this.reportsList.filter((r) => r.oid !== report.oid);
+  onReportsDeletedByOids(deletedOids: string[]): void {
+    // Remove all reports with the deleted OIDs
+    this.reportsList = this.reportsList.filter((r) => !deletedOids.includes(r.oid));
+    // Regenerate the timeline view
     this.generateColumns();
     this.generateDataSource();
-    this.reportDeleted.emit(report);
+    // Emit deletion events to parent component to update total count
+    deletedOids.forEach(oid => {
+      this.reportDeleted.emit({ oid } as SidebarReportDetail);
+    });
   }
 
   private getDateFromField(field: string): Date | null {
@@ -396,48 +404,52 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
   navigatePrevious(): void {
     this.closeSidebar();
-    const newDate = new Date(this.currentDate());
-    if (this.viewMode() ==='week') {
-      newDate.setDate(newDate.getDate() - 7);
-    } else if (this.viewMode() ==='month') {
-      newDate.setMonth(newDate.getMonth() - 1);
-    } else if (this.viewMode() ==='quarter') {
-      newDate.setMonth(newDate.getMonth() - 3);
-    }
-    this.currentDate.set(newDate);
-    this.generateColumns();
-    this.generateDataSource();
-    this.emitStateChanged();
-
-    // Force TreeList refresh
-    setTimeout(() => {
-      if (this.treeList && this.treeList.instance) {
-        this.treeList.instance.refresh();
+    this.executeGroupingWithLoader(() => {
+      const newDate = new Date(this.currentDate());
+      if (this.viewMode() ==='week') {
+        newDate.setDate(newDate.getDate() - 7);
+      } else if (this.viewMode() ==='month') {
+        newDate.setMonth(newDate.getMonth() - 1);
+      } else if (this.viewMode() ==='quarter') {
+        newDate.setMonth(newDate.getMonth() - 3);
       }
-    }, 0);
+      this.currentDate.set(newDate);
+      this.generateColumns();
+      this.generateDataSource();
+      this.emitStateChanged();
+
+      // Force TreeList refresh
+      setTimeout(() => {
+        if (this.treeList && this.treeList.instance) {
+          this.treeList.instance.refresh();
+        }
+      }, 0);
+    });
   }
 
   navigateNext(): void {
     this.closeSidebar();
-    const newDate = new Date(this.currentDate());
-    if (this.viewMode() ==='week') {
-      newDate.setDate(newDate.getDate() + 7);
-    } else if (this.viewMode() ==='month') {
-      newDate.setMonth(newDate.getMonth() + 1);
-    } else if (this.viewMode() ==='quarter') {
-      newDate.setMonth(newDate.getMonth() + 3);
-    }
-    this.currentDate.set(newDate);
-    this.generateColumns();
-    this.generateDataSource();
-    this.emitStateChanged();
-
-    // Force TreeList refresh
-    setTimeout(() => {
-      if (this.treeList && this.treeList.instance) {
-        this.treeList.instance.refresh();
+    this.executeGroupingWithLoader(() => {
+      const newDate = new Date(this.currentDate());
+      if (this.viewMode() ==='week') {
+        newDate.setDate(newDate.getDate() + 7);
+      } else if (this.viewMode() ==='month') {
+        newDate.setMonth(newDate.getMonth() + 1);
+      } else if (this.viewMode() ==='quarter') {
+        newDate.setMonth(newDate.getMonth() + 3);
       }
-    }, 0);
+      this.currentDate.set(newDate);
+      this.generateColumns();
+      this.generateDataSource();
+      this.emitStateChanged();
+
+      // Force TreeList refresh
+      setTimeout(() => {
+        if (this.treeList && this.treeList.instance) {
+          this.treeList.instance.refresh();
+        }
+      }, 0);
+    });
   }
 
   private reportsList: ReportItem[] = [];
@@ -451,9 +463,16 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
   private generateColumns(): void {
     this.columns = [];
+    const recipientColumnWidth = 200;
+    const scrollbarWidth = 10;
+    const containerWidth = window.innerWidth - recipientColumnWidth - scrollbarWidth - 20; // 20px padding
+    let columnCount = 0;
+    let columnWidth = 60; // default
 
     if (this.viewMode() ==='month') {
       const daysInMonth = new Date(this.currentDate().getFullYear(), this.currentDate().getMonth() + 1, 0).getDate();
+      columnCount = daysInMonth;
+      columnWidth = Math.floor(containerWidth / columnCount);
       const today = new Date();
 
       for (let day = 1; day <= daysInMonth; day++) {
@@ -465,8 +484,8 @@ get thenBy2Options(): ISymplDropdownOption[] {
         this.columns.push({
           dataField: `day_${day}`,
           caption: day.toString(),
-          width: 45,
-          minWidth: 35,
+          width: columnWidth,
+          minWidth: columnWidth,
           alignment: 'center',
           cssClass: isToday ? 'today-column' : '',
         });
@@ -474,6 +493,8 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
       this.headerLabel = this.currentDate().toLocaleString('default', { month: 'long', year: 'numeric' });
     } else if (this.viewMode() ==='week') {
+      columnCount = 7;
+      columnWidth = Math.floor(containerWidth / columnCount);
       const monday = this.getMonday(this.currentDate());
       const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       const today = new Date();
@@ -490,8 +511,8 @@ get thenBy2Options(): ISymplDropdownOption[] {
         this.columns.push({
           dataField: `day_${i}`,
           caption: `${dayNames[i]} ${colDate.getDate()}`,
-          width: 80,
-          minWidth: 50,
+          width: columnWidth,
+          minWidth: columnWidth,
           alignment: 'center',
           cssClass: isToday ? 'today-column' : '',
         });
@@ -512,6 +533,16 @@ get thenBy2Options(): ISymplDropdownOption[] {
       const today = new Date();
       const currentWeekStart = this.getMonday(today);
 
+      // Calculate quarter weeks
+      let tempWeekCounter = 0;
+      const tempCurrentWeek = new Date(quarterStart);
+      while (tempCurrentWeek < quarterEnd) {
+        tempWeekCounter++;
+        tempCurrentWeek.setDate(tempCurrentWeek.getDate() + 7);
+      }
+      columnCount = tempWeekCounter;
+      columnWidth = Math.floor(containerWidth / columnCount);
+
       // Generate week columns
       let weekCounter = 1;
       const currentWeek = quarterStart;
@@ -523,8 +554,8 @@ get thenBy2Options(): ISymplDropdownOption[] {
         this.columns.push({
           dataField: `week_${weekCounter}`,
           caption: `W${weekCounter}`,
-          width: 45,
-          minWidth: 35,
+          width: columnWidth,
+          minWidth: columnWidth,
           alignment: 'center',
           cssClass: isCurrentWeek ? 'today-column' : '',
           monthName: weekStart.toLocaleString('default', { month: 'long' }),
@@ -568,6 +599,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
     this.loadedRecipientCount = 0;
     this.dataSource = [];
+    // Note: Do NOT reset expandedRowKeys here - preserve user's expand/collapse state
     this.appendRecipientBatch();
   }
 
@@ -590,6 +622,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
     // New array reference so DevExtreme/Angular detects the change.
     this.dataSource = [...this.dataSource, ...this.allRows.slice(sliceStart, sliceEnd)];
   }
+
 
   private groupReportsByDimensions(reports: ReportItem[], dimensions: string[]): ReportItem[] | Record<string, unknown> {
     if (dimensions.length === 0) {
@@ -656,7 +689,6 @@ get thenBy2Options(): ISymplDropdownOption[] {
     let rowId = startRowId;
 
     if (Array.isArray(data)) {
-      // Leaf level - actual reports
       return rowId;
     }
 
@@ -728,25 +760,39 @@ get thenBy2Options(): ISymplDropdownOption[] {
   }
 
   private addDayCounts(row: TimelineRow, reports: ReportItem[]): void {
+    row.reportOidsByColumn = {}; // Initialize storage
+
     if (this.viewMode() ==='month') {
       const daysInMonth = new Date(this.currentDate().getFullYear(), this.currentDate().getMonth() + 1, 0).getDate();
       for (let day = 1; day <= daysInMonth; day++) {
-        const count = reports.filter((r) => {
+        const dayReports = reports.filter((r) => {
           return (
             r.date.getDate() === day &&
             r.date.getMonth() === this.currentDate().getMonth() &&
             r.date.getFullYear() === this.currentDate().getFullYear()
           );
-        }).length;
-        row[`day_${day}`] = count > 0 ? count : null;
+        });
+        const columnKey = `day_${day}`;
+        row[columnKey] = dayReports.length > 0 ? dayReports.length : null;
+
+        // Store report OIDs for this cell
+        if (dayReports.length > 0 && row.reportOidsByColumn) {
+          row.reportOidsByColumn[columnKey] = dayReports.map(r => r.oid);
+        }
       }
     } else if (this.viewMode() ==='week') {
       const monday = this.getMonday(this.currentDate());
       for (let i = 0; i < 7; i++) {
         const colDate = new Date(monday);
         colDate.setDate(monday.getDate() + i);
-        const count = reports.filter((r) => this.isSameDay(r.date, colDate)).length;
-        row[`day_${i}`] = count > 0 ? count : null;
+        const dayReports = reports.filter((r) => this.isSameDay(r.date, colDate));
+        const columnKey = `day_${i}`;
+        row[columnKey] = dayReports.length > 0 ? dayReports.length : null;
+
+        // Store report OIDs for this cell
+        if (dayReports.length > 0 && row.reportOidsByColumn) {
+          row.reportOidsByColumn[columnKey] = dayReports.map(r => r.oid);
+        }
       }
     } else if (this.viewMode() ==='quarter') {
       const quarterStart = this.getQuarterStart(this.currentDate());
@@ -762,8 +808,14 @@ get thenBy2Options(): ISymplDropdownOption[] {
         const weekEnd = new Date(weekStart);
         weekEnd.setDate(weekEnd.getDate() + 6);
 
-        const count = reports.filter((r) => r.date >= weekStart && r.date <= weekEnd).length;
-        row[`week_${weekCounter}`] = count > 0 ? count : null;
+        const weekReports = reports.filter((r) => r.date >= weekStart && r.date <= weekEnd);
+        const columnKey = `week_${weekCounter}`;
+        row[columnKey] = weekReports.length > 0 ? weekReports.length : null;
+
+        // Store report OIDs for this cell
+        if (weekReports.length > 0 && row.reportOidsByColumn) {
+          row.reportOidsByColumn[columnKey] = weekReports.map(r => r.oid);
+        }
 
         currentWeek.setDate(currentWeek.getDate() + 7);
         weekCounter++;
@@ -884,8 +936,12 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
 applyGrouping() {
   this.showGroupDropdown = false;
-  this.applyGroupingLogic();
-  this.emitStateChanged();
+  // Close sidebar when grouping is applied
+  this.closeSidebar();
+  this.executeGroupingWithLoader(() => {
+    this.applyGroupingLogic();
+    this.emitStateChanged();
+  });
 }
 
 clearGrouping() {
@@ -895,8 +951,10 @@ clearGrouping() {
   this.groupBySortAsc = true;
   this.thenBy1SortAsc = true;
   this.thenBy2SortAsc = true;
-  this.applyGroupingLogic();
-  this.emitStateChanged();
+  this.executeGroupingWithLoader(() => {
+    this.applyGroupingLogic();
+    this.emitStateChanged();
+  });
 }
 
 private applyGroupingLogic() {
@@ -908,21 +966,27 @@ private applyGroupingLogic() {
 toggleGroupBySort() {
   // Only flip the flag; the sort is applied on Apply (applyGrouping()).
   this.groupBySortAsc = !this.groupBySortAsc;
-  this.emitStateChanged();
+  this.executeGroupingWithLoader(() => {
+    this.emitStateChanged();
+  });
 }
 
 toggleThenBy1Sort() {
   if (!this.thenBy1 || this.thenBy1 === 'none') return;
   // Only flip the flag; the sort is applied on Apply (applyGrouping()).
   this.thenBy1SortAsc = !this.thenBy1SortAsc;
-  this.emitStateChanged();
+  this.executeGroupingWithLoader(() => {
+    this.emitStateChanged();
+  });
 }
 
 toggleThenBy2Sort() {
   if (!this.thenBy2 || this.thenBy2 === 'none') return;
   // Only flip the flag; the sort is applied on Apply (applyGrouping()).
   this.thenBy2SortAsc = !this.thenBy2SortAsc;
-  this.emitStateChanged();
+  this.executeGroupingWithLoader(() => {
+    this.emitStateChanged();
+  });
 }
 
 closeGroupDropdown() {
@@ -940,6 +1004,13 @@ onGroupByChange(value: string) {
     this.thenBy2 = 'none';
   }
   this.emitStateChanged();
+}
+
+private executeGroupingWithLoader(action: () => void): void {
+  this.isGroupingLoading.set(true);
+  setTimeout(() => {
+    action();
+  }, 0);
 }
 
 onThenBy1Change(value: string) {

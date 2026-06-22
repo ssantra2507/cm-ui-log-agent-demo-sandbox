@@ -2,9 +2,11 @@ import { ChangeDetectorRef, Component, computed, CUSTOM_ELEMENTS_SCHEMA, EventEm
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { MidasFunctions } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { ReportItem, DateRange, ScheduledReportsState, TimelineStateSnapshot, CalendarStateSnapshot } from 'src/cm-model/scheduled-reports';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
@@ -32,6 +34,7 @@ export class ScheduledReportTabComponent implements OnInit {
   private scheduledReportService = inject(ScheduledReportService);
   private customValidators = inject(CMValidators);
   private cdRef = inject(ChangeDetectorRef);
+  private authService = inject(AuthenticationService);
 
   onTimelineStateChanged(state: TimelineStateSnapshot): void {
     this.cachedTimelineState = state;
@@ -62,8 +65,14 @@ export class ScheduledReportTabComponent implements OnInit {
   isCustomRange = computed(() => this.scheduledDateRange() === 'Custom range');
   reportsLoaded = signal<boolean>(false);
 
+  /** Control "Include all reports" checkbox visibility based on RSMGR function code access */
+  canIncludeAllReports = signal<boolean>(false);
+
   /** Custom From/To range, captured on "Load reports" since form-control values aren't reactive signals. */
   private customRange = signal<DateRange | null>(null);
+
+  /** Date range committed on "Load reports" — drives calendar/timeline nav. Stays frozen until next load. */
+  loadedDateRange = signal<DateRange | null>(null);
 
   dateRangeDates = computed<DateRange | null>(() => {
     const range = this.scheduledDateRange();
@@ -99,15 +108,43 @@ export class ScheduledReportTabComponent implements OnInit {
   viewMode: 'table' | 'calendar' | 'timeline' | '' = '';
 
   ngOnInit(): void {
+    this.checkIncludeAllReportsAccess();
+  }
+
+  /**
+   * Check if user has access to "Include all reports" functionality.
+   * Only checks AuthFunctionsObj for RSMGR function code.
+   * Users with RSMGR in AuthFunctionsObj have elevated access to view all users' reports.
+   */
+  private checkIncludeAllReportsAccess(): void {
+    // Only check AuthFunctions
+    // RSMGR in AuthFunctionsObj = has access to include all reports
+    const hasAccess = this.authService.hasFunctionOrWorklistFunctionSecurity(
+      MidasFunctions.RSMGR,
+      true,   // checkAuth - check AuthFunctionsObj
+      false,  // checkWorklist
+      false,  // checkEditFromView
+      false   // moduleFunction
+    );
+
+    this.canIncludeAllReports.set(hasAccess);
+    // If user doesn't have access, ensure checkbox is unchecked and disabled
+    if (!hasAccess) {
+      this.includeAllReports.set(false);
+      this.scheduledForm.get('includeAllReports')?.disable();
+    }
   }
 
   onViewModeChange(mode: 'table' | 'calendar' | 'timeline'): void {
-    this.reportTimeline?.closeSidebar();
+    const liveCalendar = this.reportCalendar?.getStateForStorage() ?? null;
+    if (liveCalendar) this.cachedCalendarState = liveCalendar;
+    const liveTimeline = this.reportTimeline?.getStateForStorage() ?? null;
+    if (liveTimeline) this.cachedTimelineState = liveTimeline;
     this.viewMode = mode;
+    this.tryRestoreChildState();
   }
 
   onScheduledDateRangeChange(value: string): void {
-    this.reportTimeline?.closeSidebar();
     this.scheduledDateRange.set(value);
     this.scheduledForm.patchValue({ dateRange: value });
 
@@ -122,12 +159,15 @@ export class ScheduledReportTabComponent implements OnInit {
         this.customValidators.dateSyntaxValidator(),
         this.customValidators.notBeforeOtherDateValidator('fromDate', 'from date'),
       ]);
+      this.scheduledForm.get('fromDate')?.markAsUntouched();
+      this.scheduledForm.get('toDate')?.markAsUntouched();
     } else {
       this.scheduledForm.get('fromDate')?.clearValidators();
       this.scheduledForm.get('toDate')?.clearValidators();
       this.scheduledForm.patchValue({ fromDate: '', toDate: '' });
       this.customRange.set(null);
-      this.reportsLoaded.set(false);
+      this.scheduledForm.get('fromDate')?.markAsUntouched();
+      this.scheduledForm.get('toDate')?.markAsUntouched();
     }
     this.scheduledForm.get('fromDate')?.updateValueAndValidity();
     this.scheduledForm.get('toDate')?.updateValueAndValidity();
@@ -136,15 +176,6 @@ export class ScheduledReportTabComponent implements OnInit {
   validationOfDate(): void {
     this.scheduledForm.get('fromDate')?.updateValueAndValidity();
     this.scheduledForm.get('toDate')?.updateValueAndValidity();
-    if (this.reportsLoaded() && this.isCustomRange()) {
-      const fromCtrl = this.scheduledForm.get('fromDate');
-      const toCtrl = this.scheduledForm.get('toDate');
-      if (!fromCtrl?.value || !toCtrl?.value || fromCtrl?.invalid || toCtrl?.invalid) {
-        this.reportsLoaded.set(false);
-        this.reports.set([]);
-        this.reportCount.set(0);
-      }
-    }
   }
 
   validationError(field: AbstractControl): string | boolean {
@@ -175,7 +206,16 @@ export class ScheduledReportTabComponent implements OnInit {
     return this.reportTimeline?.getTotalReportCount() ?? 0;
   }
 
+  /** True when the active view's sidebar is currently open. */
+  isSidebarOpen(): boolean {
+    if (this.viewMode === 'calendar') return this.reportCalendar?.isSidebarVisible ?? false;
+    if (this.viewMode === 'timeline') return this.reportTimeline?.isSidebarVisible ?? false;
+    return false;
+  }
+
   onLoadReport(): void {
+    this.reportTimeline?.closeSidebar();
+    this.reportCalendar?.closeSidebar();
     if (this.isCustomRange()) {
       this.scheduledForm.get('fromDate')?.markAsTouched();
       this.scheduledForm.get('toDate')?.markAsTouched();
@@ -191,6 +231,7 @@ export class ScheduledReportTabComponent implements OnInit {
       this.viewMode = 'table';
     }
     this.dateRangeLabel.set(this.computeDateRangeLabel());
+    this.loadedDateRange.set(this.dateRangeDates());
     this.loadScheduledReports();
   }
 
@@ -251,9 +292,9 @@ export class ScheduledReportTabComponent implements OnInit {
     // Try live state from children; fall back to cached state if children
     // are unavailable (e.g., view not active or already destroyed).
     const liveTimeline = this.reportTimeline?.getStateForStorage() ?? null;
-    // const liveCalendar = this.reportCalendar?.getStateForStorage() ?? null;
+    const liveCalendar = this.reportCalendar?.getStateForStorage() ?? null;
     if (liveTimeline) this.cachedTimelineState = liveTimeline;
-    // if (liveCalendar) this.cachedCalendarState = liveCalendar;
+    if (liveCalendar) this.cachedCalendarState = liveCalendar;
 
     return {
       formValues: {
@@ -271,17 +312,22 @@ export class ScheduledReportTabComponent implements OnInit {
       reports: this.reports(),
       reportCount: this.reportCount(),
       timeline: liveTimeline ?? this.cachedTimelineState,
-      // calendar: liveCalendar ?? this.cachedCalendarState,
+      calendar: liveCalendar ?? this.cachedCalendarState,
     };
   }
 
   restoreState(state: ScheduledReportsState | null): void {
     if (!state) return;
 
+    // Re-check access on restore to prevent security bypass
+    // Only restore includeAllReports=true if user has RSMGR access
+    const canIncludeAll = this.canIncludeAllReports();
+    const includeAllReportsValue = canIncludeAll ? state.includeAllReports : false;
+
     this.scheduledForm.patchValue(
       {
         dateRange: state.formValues.dateRange,
-        includeAllReports: state.formValues.includeAllReports,
+        includeAllReports: includeAllReportsValue,
         fromDate: state.formValues.fromDate,
         toDate: state.formValues.toDate,
       },
@@ -289,7 +335,7 @@ export class ScheduledReportTabComponent implements OnInit {
     );
 
     this.scheduledDateRange.set(state.scheduledDateRange);
-    this.includeAllReports.set(state.includeAllReports);
+    this.includeAllReports.set(includeAllReportsValue);
     this.customRange.set(
       state.customRange
         ? { start: new Date(state.customRange.start), end: new Date(state.customRange.end) }
@@ -298,6 +344,7 @@ export class ScheduledReportTabComponent implements OnInit {
     this.reportsLoaded.set(state.reportsLoaded);
     this.dateRangeLabel.set(state.dateRangeLabel);
     this.viewMode = state.viewMode;
+    this.loadedDateRange.set(this.dateRangeDates());
     this.reportCount.set(state.reportCount);
 
     const restoredReports = (state.reports || []).map((r) => ({
@@ -309,7 +356,7 @@ export class ScheduledReportTabComponent implements OnInit {
     this.reports.set(restoredReports);
 
     this.cachedTimelineState = state.timeline;
-    // this.cachedCalendarState = state.calendar;
+    this.cachedCalendarState = state.calendar;
 
     // Force CD so the @if (reportsLoaded()) gated view-controls-header row
     // (with the Table/Calendar/Timeline buttons) re-renders after restore.
@@ -323,7 +370,7 @@ export class ScheduledReportTabComponent implements OnInit {
       if (this.viewMode === 'timeline' && this.reportTimeline) {
         this.reportTimeline.restoreState(this.cachedTimelineState);
       } else if (this.viewMode === 'calendar' && this.reportCalendar) {
-        // this.reportCalendar.restoreState(this.cachedCalendarState);
+        this.reportCalendar.restoreState(this.cachedCalendarState);
       } else if (attempt < 10 && this.viewMode) {
         // Child component not yet rendered (Angular may still be processing the
         // @if branch switch). Retry up to 10 times (~500ms).
@@ -350,6 +397,7 @@ export class ScheduledReportTabComponent implements OnInit {
             oid: r.oid,
             recipientId: recipientIdMap.get(recipientKey) || 0,
             recipientName: r.recipientName,
+            recipientOID: r.recipientOID,
             reportName: r.reportName,
             userReportName: r.userReportName,
             date: r.scheduledStart,
@@ -362,6 +410,7 @@ export class ScheduledReportTabComponent implements OnInit {
             lockID: r.lockID,
             reportGroupComplete: r.reportGroupComplete,
             isSchedReportInFuture: r.isSchedReportInFuture,
+            resultDataFile: r.resultDataFile,
           };
         }));
       },
