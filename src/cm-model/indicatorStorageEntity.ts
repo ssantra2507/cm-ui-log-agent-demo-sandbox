@@ -35,6 +35,7 @@ export interface ScheduleReportState {
   startTime?: string;
   dateSettings?: 'keep' | 'auto';
   recipients?: Array<{ id: number; name: string; sendEmail: boolean; hasEmail: boolean }>;
+  recipientsInitialized?: boolean;
   setupRecurrence?: boolean;
   currentView?: 'general' | 'criteria' | 'settings';
 }

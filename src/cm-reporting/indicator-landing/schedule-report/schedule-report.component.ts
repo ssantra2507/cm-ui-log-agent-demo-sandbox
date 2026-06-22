@@ -212,6 +212,8 @@ export class ScheduleReportComponent {
     });
   }
 
+  private isRestoringState = false;
+
   public reportNameCtrl = new FormControl<string>('', {
     nonNullable: true,
     validators: [Validators.required, this.customValidators.noInvalidCacheCharacters()],
@@ -234,6 +236,8 @@ export class ScheduleReportComponent {
   public settingsSubmitted = signal(false);
   public setupRecurrence = signal(false);
   public recipients = signal<Recipient[]>([]);
+  // false = sidebar never opened (child loads default user); true = use stored recipients as-is
+  protected recipientsHaveBeenSet = signal(false);
 
   // User reports carry their date range inside the first "Between" date parameter's
   // PredicateValues (Value 1 / Value 2) as full M/D/YYYY dates, mirroring the legacy
@@ -320,7 +324,7 @@ export class ScheduleReportComponent {
     if (!dt) return '';
     let hours = dt.getUTCHours();
     const minutes = String(dt.getUTCMinutes()).padStart(2, '0');
-    const ampm = hours >= 12 ? 'p.m.' : 'a.m.';
+    const ampm = hours >= 12 ? 'P.M.' : 'A.M.';
     hours = hours % 12 || 12;
     return `${hours}:${minutes} ${ampm}`;
   });
@@ -348,6 +352,7 @@ export class ScheduleReportComponent {
     this.settingsSubmitted.set(false);
     this.setupRecurrence.set(false);
     this.recipients.set([]);
+    this.recipientsHaveBeenSet.set(false);
     this.enteredDateRange.set(null);
     this.currentView.set('general');
     this.entryRedirectDone = false;
@@ -360,6 +365,7 @@ export class ScheduleReportComponent {
       startTime: this.startTimeCtrl.value,
       dateSettings: this.dateSettings(),
       recipients: this.recipients(),
+      recipientsInitialized: this.recipientsHaveBeenSet(),
       setupRecurrence: this.setupRecurrence(),
       currentView: this.currentView(),
     };
@@ -367,11 +373,16 @@ export class ScheduleReportComponent {
 
   public restoreState(state: ScheduleReportState): void {
     if (!state) return;
-    if (state.reportName) this.reportNameCtrl.setValue(state.reportName);
-    if (state.startDate) this.startDateCtrl.setValue(state.startDate, { emitEvent: false });
-    if (state.startTime) this.startTimeCtrl.setValue(state.startTime, { emitEvent: false });
+    if (state.reportName) {
+      this.isRestoringState = true;
+      this.reportNameCtrl.setValue(state.reportName);
+      this.isRestoringState = false;
+    }
+    if (state.startDate) this.startDateCtrl.setValue(state.startDate);
+    if (state.startTime) this.startTimeCtrl.setValue(state.startTime);
     this.dateSettings.set(state.dateSettings ?? 'keep');
     this.recipients.set(state.recipients ?? []);
+    this.recipientsHaveBeenSet.set(state.recipientsInitialized ?? false);
     this.setupRecurrence.set(state.setupRecurrence ?? false);
     this.currentView.set(state.currentView ?? 'general');
   }
@@ -387,7 +398,7 @@ export class ScheduleReportComponent {
   private reportNameUniqueValidator(): AsyncValidatorFn {
     return (control: AbstractControl): Observable<ValidationErrors | null> => {
       const name: string = control.value;
-      if (!name || this.isUserReport()) {
+      if (!name || this.isUserReport() || this.isRestoringState) {
         return of(null);
       }
       const reportType = this.scheduleType() === 'profile' ? 'IndProfile' : 'IndGraph';
@@ -442,6 +453,11 @@ export class ScheduleReportComponent {
     this.dateSettings.set(value);
   }
 
+  public onRecipientsChanged(recipients: Recipient[]): void {
+    this.recipients.set(recipients);
+    this.recipientsHaveBeenSet.set(true);
+  }
+
   /** Write the relative choice back onto the report's date parameters so the flag
    * flows through to scheduling (legacy DatesRelative). */
   private applyDateSettingsToParameters(): void {
@@ -460,10 +476,7 @@ export class ScheduleReportComponent {
     if (!this.isSettingsFormValid() || this.isSaving()) return;
 
     const recipients = this.recipients().filter((r) => r.id > 0);
-    if (!recipients.length) {
-      this.toastService.genericToast('Recipient required', 'You must select at least one recipient.', 'warning');
-      return;
-    }
+    if (!recipients.length) return;
 
     this.isSaving.set(true);
     this.scheduledReportService
