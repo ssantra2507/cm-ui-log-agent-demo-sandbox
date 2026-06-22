@@ -292,16 +292,28 @@ export class GraphAxisConfigurationService {
     }
 
     // Apply Y-axis label rotation via SVG transform (DevExtreme ignores rotationAngle on valueAxis)
+    // Negate the angle so labels rotate inward (counter-clockwise) rather than outward.
+    // Only <text> elements support the transform attribute (tspans do not), and we strip any
+    // prior rotate() before re-applying so repeated redraws (e.g. font-size changes) don't
+    // accumulate rotations and lose the vertical orientation.
     const vAngle = parseFloat(valueAxisData.labelAngle) || 0;
-    if (vAngle !== 0) {
-      vLabelEls.forEach((el) => {
+    vLabelEls
+      .filter((el) => el.tagName.toLowerCase() === 'text')
+      .forEach((el) => {
+        const existing = (el.getAttribute('transform') || '').replace(/rotate\([^)]*\)/g, '').trim();
+        if (vAngle === 0) {
+          if (existing) {
+            el.setAttribute('transform', existing);
+          } else {
+            el.removeAttribute('transform');
+          }
+          return;
+        }
         const bbox = el.getBBox();
         const cx = bbox.x + bbox.width / 2;
         const cy = bbox.y + bbox.height / 2;
-        const existing = el.getAttribute('transform') || '';
-        el.setAttribute('transform', `${existing} rotate(${vAngle}, ${cx}, ${cy})`);
+        el.setAttribute('transform', `${existing} rotate(${-vAngle}, ${cx}, ${cy})`.trim());
       });
-    }
 
     // Apply Y-axis label staggering (offset alternate labels horizontally)
     if (valueAxisData.labelStaggered && vLabelEls.length > 1) {
