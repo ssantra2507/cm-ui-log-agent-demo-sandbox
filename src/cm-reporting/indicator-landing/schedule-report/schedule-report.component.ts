@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import {
   Component,
   computed,
@@ -497,21 +498,6 @@ export class ScheduleReportComponent {
     this.recipientsHaveBeenSet.set(true);
   }
 
-  /** Write the relative choice back onto the report's date parameters so the flag
-   * flows through to scheduling (legacy DatesRelative).
-   *
-   * LEGACY BEHAVIOR (Report_ReporTrack.vb:3813-3822):
-   * After user selects relative date option in Report_RelativeDates dialog:
-   * 1. Loop through all report parameters (i = 0 to Parameters.Count - 1)
-   * 2. For each Date parameter (excluding IsEntered/IsNotEntered/IsLike/IsNotLike)
-   * 3. Match against the user's selection by DisplayName, Operator, and PredicateValue
-   * 4. Update the parameter with the user's DatesRelative and Monthly flags
-   *
-   * ANGULAR IMPLEMENTATION:
-   * Since date settings are chosen in the UI before this step, we apply the
-   * setting uniformly to all date range parameters. For groups, we also update
-   * each group item's date parameters to ensure consistency.
-   */
   private applyDateSettingsToParameters(): void {
     if (!this.isUserReport()) return;
     const relative = this.dateSettings() === 'auto';
@@ -539,14 +525,6 @@ export class ScheduleReportComponent {
     }
   }
 
-  /** Clones a ReporTrackReport for the schedule API call.
-   * Replicates VB's reverse ConvertReport behavior:
-   * - Renumbers Parameter/ReportItem OIDs to sequential 1-based
-   * - Re-maps ContainerReportItemOID/AssociatedReportItemOID cross-references
-   * - Strips DataSource.Fields (VB ConvertDS doesn't transfer them)
-   * - Strips extra properties the VB client doesn't send
-   * - Formats DateCreated/LastUpdate as "M/d/yyyy HHmm"
-   */
   private cloneReportDefinition(reportDef: ReporTrackReport): ReporTrackReport {
     // Build OID remap for ReportItems (old DB OID → new sequential OID)
     const itemOidMap = new Map<number, number>();
@@ -563,11 +541,15 @@ export class ScheduleReportComponent {
       DataFontStyle: reportDef.DataFontStyle,
       DataFontColor: reportDef.DataFontColor,
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      DataSources: (reportDef.DataSources || []).map(({ Fields, ChildDataSources, SQLMultiTable, ReferencesFacility, ...ds }) => ({
-        ...ds,
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        ChildDataSources: ChildDataSources?.map(({ Fields: _f, SQLMultiTable: _s, ReferencesFacility: _r, ...child }) => child),
-      })),
+      DataSources: (reportDef.DataSources || []).map(
+        ({ Fields, ChildDataSources, SQLMultiTable, ReferencesFacility, ...ds }) => ({
+          ...ds,
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          ChildDataSources: ChildDataSources?.map(
+            ({ Fields: _f, SQLMultiTable: _s, ReferencesFacility: _r, ...child }) => child
+          ),
+        })
+      ),
       DateCreated: this.formatDateForCache(reportDef.DateCreated),
       FriendlyName: reportDef.FriendlyName || '',
       HorizontalFieldPadding: reportDef.HorizontalFieldPadding,
@@ -637,7 +619,7 @@ export class ScheduleReportComponent {
         OrderBy: item.OrderBy,
         DisplayOnFirstPageOnly: item.DisplayOnFirstPageOnly,
         DisplayOnLastPageOnly: item.DisplayOnLastPageOnly,
-        AssociatedReportItemOID: item.AssociatedReportItemOID ? (itemOidMap.get(item.AssociatedReportItemOID) || 0) : 0,
+        AssociatedReportItemOID: item.AssociatedReportItemOID ? itemOidMap.get(item.AssociatedReportItemOID) || 0 : 0,
         Justification: item.Justification,
         ExcelDataType: item.ExcelDataType,
         SpecialFormatCode: item.SpecialFormatCode || '',
@@ -649,7 +631,7 @@ export class ScheduleReportComponent {
         SourceData: item.SourceData,
         RightClickCode: item.RightClickCode || '',
         RightClickSourceSchemaTable: item.RightClickSourceSchemaTable || '',
-        ContainerReportItemOID: item.ContainerReportItemOID ? (itemOidMap.get(item.ContainerReportItemOID) || 0) : 0,
+        ContainerReportItemOID: item.ContainerReportItemOID ? itemOidMap.get(item.ContainerReportItemOID) || 0 : 0,
         SectionName: item.SectionName,
         OrderPrecedence: item.OrderPrecedence,
         GroupTotalType: item.GroupTotalType,
@@ -695,13 +677,6 @@ export class ScheduleReportComponent {
     }
   }
 
-  /** Cleans parameter PredicateValues by removing entries with empty Name strings.
-   * Server rejects parameters with empty PredicateValues like [{OID: 0, Name: ""}].
-   * Either the values must be populated OR the PredicateValues array should be empty/undefined.
-   */
-  /** Applies VB ConvertReport transformations to parameters:
-   * cleans empty PredicateValues, sets PromptForValues=false, renumbers OIDs sequentially.
-   */
   private convertParameters(params: ReporTrackReportParameter[]): ReporTrackReportParameter[] {
     return params.map((param, i) => {
       const cleaned = this.cleanParameterPredicateValues(param);
@@ -755,23 +730,6 @@ export class ScheduleReportComponent {
     };
   }
 
-  /** Legacy CheckParamsForDates() - Filters and validates date parameters that need
-   * relative date checking. Returns date parameters that require user verification
-   * for relative date settings.
-   *
-   * LEGACY BEHAVIOR (Report_ReporTrack.vb:3786-3839):
-   * 1. Iterate through all report parameters
-   * 2. Filter for Date type parameters
-   * 3. Exclude operators: IsEntered, IsNotEntered, IsLike, IsNotLike
-   * 4. If date parameters exist, show Report_RelativeDates dialog
-   * 5. User selects whether to use relative dates or fixed dates
-   * 6. Update report parameters with user's choice (DatesRelative flag)
-   *
-   * ANGULAR IMPLEMENTATION:
-   * Since we have a dedicated date settings step in the UI, this function
-   * primarily serves as a validation/filter. The actual UI for choosing
-   * relative vs. fixed dates is handled by the date settings screen.
-   */
   public checkParamsForDates(): ReporTrackReportParameter[] {
     const dateParams: ReporTrackReportParameter[] = [];
 
@@ -800,25 +758,6 @@ export class ScheduleReportComponent {
     return dateParams;
   }
 
-  /** Legacy btnSchedule_Click / DataSaveNew() workflow validation.
-   * Ensures all mandatory fields are filled before scheduling.
-   *
-   * LEGACY BEHAVIOR (Report_Schedule.vb:752-755, 1223-1277):
-   * 1. Validate mandatory fields: datSchedule, timSchedule, Recipient
-   * 2. Create recurrence pattern if not already created
-   * 3. Build report name and user report name
-   * 4. Collect recipient mail alert settings
-   * 5. Call ReportRecurrenceSet with all parameters
-   * 6. Return success/failure
-   *
-   * ANGULAR IMPLEMENTATION:
-   * This validation is integrated into the existing onScheduleGraph() workflow.
-   * The legacy checks are already present:
-   * - settingsSubmitted marks touched fields
-   * - isSettingsFormValid checks form validity
-   * - recipients filter ensures at least one recipient
-   * - buildScheduleRequest assembles the payload
-   */
   private validateScheduleFields(): { valid: boolean; message?: string } {
     // Check date and time fields
     if (!this.startDateCtrl.value || !this.startTimeCtrl.value) {
@@ -980,17 +919,6 @@ export class ScheduleReportComponent {
     return base;
   }
 
-  /** Initiates report execution on the server and WAITS for all API calls to complete.
-   * Returns an Observable that completes when all reporTrackReportStart calls finish.
-   * This prevents cancellation when the sidebar closes.
-   *
-   * REQUIREMENT: Call reporTrackReportStart after reportRecurrenceSet for:
-   * 1. Standard ReporTrack → 1 API call with full report definition
-   * 2. ReporTrack Document (N documents) → N API calls (one per document with its data)
-   * 3. ReporTrack Group (N members) → N API calls (one per member with its data)
-   *
-   * Uses forkJoin to wait for all parallel API calls to complete before continuing.
-   */
   private reporTrackReportStartAndWait(recurrenceOID: number): Observable<void> {
     const type = this.reportType();
     const documents = this.documentResponses();
@@ -1047,11 +975,6 @@ export class ScheduleReportComponent {
     ) as Observable<void>;
   }
 
-  /** Constructs ReporTrackReport payload for a specific document in multi-document reports.
-   *
-   * LEGACY BEHAVIOR: VB sends the full report object (mReporTrackReport = mReports(i))
-   * with only Parameters updated in-place. No other fields are modified.
-   */
   private buildReporTrackPayloadForDocument(doc: ReporTrackDocument): ReporTrackReport | null {
     if (!doc?.Report) return null;
 
@@ -1061,12 +984,6 @@ export class ScheduleReportComponent {
     return payload;
   }
 
-  /** Builds parameters with selection criteria for a specific document.
-   *
-   * When the user chose episodes (Record Selection unchecked), this replicates legacy
-   * VB SetDataSource: creates an InList parameter whose PredicateValues contain each
-   * episode OID, and strips any PromptForValues parameters (they become irrelevant).
-   */
   private buildParametersForDocument(doc: ReporTrackDocument): ReporTrackReportParameter[] {
     const builtPayload = this.cachedSelectionCriteriaPayload();
 
@@ -1097,15 +1014,6 @@ export class ScheduleReportComponent {
     return mergedParams;
   }
 
-  /**
-   * Builds an InList parameter from selected episodes - equivalent of VB SetDataSource.
-   *
-   * Legacy VB logic (lines 1140-1167 of UserRptProcessing.vb):
-   * 1. Find the PrimaryKey field from the document function's DataSource
-   * 2. Create a parameter with Operator=InList, PromptForValues=false
-   * 3. For each chosen patient/episode, add EpisodeOID to PredicateValues
-   * 4. For PCE/PVR functions, use DictTerm.OID instead of DictTerm.Name
-   */
   private buildEpisodeInListParams(
     doc: ReporTrackDocument,
     episodes: SelectionCriteriaEpisode[],
@@ -1174,9 +1082,6 @@ export class ScheduleReportComponent {
     return payload;
   }
 
-  /** Constructs the ReporTrackReport payload for standard reports.
-   * Legacy VB sends the full report object with only Parameters updated in-place.
-   */
   private buildReporTrackPayload(): ReporTrackReport | null {
     const reportDef = this.reportDefinition();
     if (!reportDef) return null;
@@ -1211,5 +1116,4 @@ export class ScheduleReportComponent {
       return [...(builtPayload.parameters || []), ...(builtPayload.predefined || [])];
     }
   }
-
 }
