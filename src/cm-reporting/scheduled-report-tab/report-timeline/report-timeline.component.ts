@@ -456,7 +456,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
             this.treeList.instance.columnOption(sort.selector, 'sortIndex', index);
           });
         }
-      }, 100);
+      }, 0);
     }
 
     setTimeout(() => {
