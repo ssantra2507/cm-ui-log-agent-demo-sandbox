@@ -29,6 +29,7 @@ export class ScheduledReportTabComponent implements OnInit {
 
   private cachedTimelineState: TimelineStateSnapshot | null = null;
   private cachedCalendarState: CalendarStateSnapshot | null = null;
+  private fromStorage = false;
 
   private fb = inject(FormBuilder);
   private scheduledReportService = inject(ScheduledReportService);
@@ -159,9 +160,11 @@ export class ScheduledReportTabComponent implements OnInit {
         this.customValidators.dateSyntaxValidator(),
         this.customValidators.notBeforeOtherDateValidator('fromDate', 'from date'),
       ]);
-      this.scheduledForm.get('fromDate')?.markAsUntouched();
-      this.scheduledForm.get('toDate')?.markAsUntouched();
-    } else {
+      if (!this.fromStorage) {
+        this.scheduledForm.get('fromDate')?.markAsUntouched();
+        this.scheduledForm.get('toDate')?.markAsUntouched();
+      }
+    } else if (!this.fromStorage) {
       this.scheduledForm.get('fromDate')?.clearValidators();
       this.scheduledForm.get('toDate')?.clearValidators();
       this.scheduledForm.patchValue({ fromDate: '', toDate: '' });
@@ -302,6 +305,10 @@ export class ScheduledReportTabComponent implements OnInit {
         includeAllReports: this.scheduledForm.get('includeAllReports')?.value || false,
         fromDate: this.scheduledForm.get('fromDate')?.value || '',
         toDate: this.scheduledForm.get('toDate')?.value || '',
+        fromDateTouched: this.scheduledForm.get('fromDate')?.touched || false,
+        fromDateDirty: this.scheduledForm.get('fromDate')?.dirty || false,
+        toDateTouched: this.scheduledForm.get('toDate')?.touched || false,
+        toDateDirty: this.scheduledForm.get('toDate')?.dirty || false,
       },
       scheduledDateRange: this.scheduledDateRange(),
       includeAllReports: this.includeAllReports(),
@@ -319,6 +326,8 @@ export class ScheduledReportTabComponent implements OnInit {
   restoreState(state: ScheduledReportsState | null): void {
     if (!state) return;
 
+    this.fromStorage = true;
+
     // Re-check access on restore to prevent security bypass
     // Only restore includeAllReports=true if user has RSMGR access
     const canIncludeAll = this.canIncludeAllReports();
@@ -333,6 +342,19 @@ export class ScheduledReportTabComponent implements OnInit {
       },
       { emitEvent: false }
     );
+
+    if (state.formValues.dateRange === 'Custom range') {
+      if (state.formValues.fromDateTouched && state.formValues.fromDateDirty) {
+        this.scheduledForm.get('fromDate')?.markAsTouched();
+        this.scheduledForm.get('fromDate')?.markAsDirty();
+      }
+      if (state.formValues.toDateTouched && state.formValues.toDateDirty) {
+        this.scheduledForm.get('toDate')?.markAsTouched();
+        this.scheduledForm.get('toDate')?.markAsDirty();
+      }
+      this.scheduledForm.get('fromDate')?.updateValueAndValidity();
+      this.scheduledForm.get('toDate')?.updateValueAndValidity();
+    }
 
     this.scheduledDateRange.set(state.scheduledDateRange);
     this.includeAllReports.set(includeAllReportsValue);
@@ -361,6 +383,8 @@ export class ScheduledReportTabComponent implements OnInit {
     // Force CD so the @if (reportsLoaded()) gated view-controls-header row
     // (with the Table/Calendar/Timeline buttons) re-renders after restore.
     this.cdRef.detectChanges();
+
+    this.fromStorage = false;
 
     this.tryRestoreChildState();
   }
