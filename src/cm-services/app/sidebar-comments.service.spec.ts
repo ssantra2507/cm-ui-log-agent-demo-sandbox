@@ -392,8 +392,11 @@ describe('SidebarCommentsService', () => {
 
   describe('GRAPH SCHEDULE SIDEBAR', () => {
     describe('initial state', () => {
-      it('should initialize showGraphScheduleSidebar as BehaviorSubject with false', () => {
-        expect(service.showGraphScheduleSidebar.getValue()).toBeFalse();
+      it('should initialize showGraphScheduleSidebar as false', (done) => {
+        service.getGraphScheduleSidebarStatus().subscribe((status) => {
+          expect(status).toBeFalse();
+          done();
+        });
       });
     });
 
@@ -430,8 +433,11 @@ describe('SidebarCommentsService', () => {
 
   describe('PROFILE SCHEDULE SIDEBAR', () => {
     describe('initial state', () => {
-      it('should initialize showProfileScheduleSidebar as BehaviorSubject with false', () => {
-        expect(service.showProfileScheduleSidebar.getValue()).toBeFalse();
+      it('should initialize showProfileScheduleSidebar as false', (done) => {
+        service.getProfileScheduleSidebarStatus().subscribe((status) => {
+          expect(status).toBeFalse();
+          done();
+        });
       });
     });
 

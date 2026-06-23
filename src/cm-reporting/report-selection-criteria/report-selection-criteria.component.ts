@@ -224,7 +224,13 @@ export class ReportSelectionCriteriaComponent {
   }
 
   public isValid(): boolean {
-    if (this.isGroupReport()) return !this.hasEmptyGroupItemSelectionCriteria();
+    if (this.isGroupReport()) {
+      if (this.groupHasFunction() && !this.groupRecordSelection() && !this.groupSelectedEpisodes().length) return false;
+      return !this.hasEmptyGroupItemSelectionCriteria();
+    }
+    if (this.isDocumentReport() && this.functionList().length > 0 && !this.recordSelection()) {
+      if (!this.selectedEpisodes().length) return false;
+    }
     return !this.hasEmptyRequiredSelectionCriteria();
   }
 
@@ -897,10 +903,17 @@ export class ReportSelectionCriteriaComponent {
     const m = model || this.selectionCriteriaModel;
     if (field.type === 'cm-formly-date') {
       const key = field.key?.toString();
-      return !m[key];
+      const val = model ? m[key] : this.criteriaForm.get(key)?.value ?? m[key];
+      return !val;
     }
     if (field.fieldGroup) {
-      return field.fieldGroup.filter((f) => f.type === 'cm-formly-date').some((f) => !m[f.key?.toString()]);
+      return field.fieldGroup
+        .filter((f) => f.type === 'cm-formly-date')
+        .some((f) => {
+          const key = f.key?.toString();
+          const val = model ? m[key] : this.criteriaForm.get(key)?.value ?? m[key];
+          return !val;
+        });
     }
     return false;
   }
@@ -929,11 +942,13 @@ export class ReportSelectionCriteriaComponent {
     for (const param of dateParams) {
       const paramKey = param.OID?.toString() || param.DisplayName;
       if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
-        const startVal = this.selectionCriteriaModel[`${paramKey}_start`];
-        const endVal = this.selectionCriteriaModel[`${paramKey}_end`];
+        const startVal =
+          this.criteriaForm.get(`${paramKey}_start`)?.value ?? this.selectionCriteriaModel[`${paramKey}_start`];
+        const endVal =
+          this.criteriaForm.get(`${paramKey}_end`)?.value ?? this.selectionCriteriaModel[`${paramKey}_end`];
         if (!startVal || !endVal) return true;
       } else {
-        const val = this.selectionCriteriaModel[paramKey];
+        const val = this.criteriaForm.get(paramKey)?.value ?? this.selectionCriteriaModel[paramKey];
         if (!val) return true;
       }
     }

@@ -33,7 +33,8 @@ export interface ScheduleReportState {
   reportName?: string;
   startDate?: string;
   startTime?: string;
-  dateSettings?: 'keep' | 'auto';
+  dateSettings?: 'keep' | 'auto' | 'monthly';
+  dateSettingsMap?: Record<string, 'keep' | 'auto' | 'monthly'>;
   recipients?: Array<{ id: number; name: string; sendEmail: boolean; hasEmail: boolean }>;
   setupRecurrence?: boolean;
   currentView?: 'general' | 'criteria' | 'settings';

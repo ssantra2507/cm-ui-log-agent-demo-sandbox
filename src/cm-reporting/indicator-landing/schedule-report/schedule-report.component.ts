@@ -90,6 +90,16 @@ const parseMonthYear = (value: string): { month: number; year: number } | null =
   return null;
 };
 
+const parseFullDate = (value: string): Date | null => {
+  if (!value) return null;
+  const datePart = value.toString().trim().split(/[ T]/)[0];
+  const mdy = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(datePart);
+  if (mdy) return new Date(+mdy[3], +mdy[1] - 1, +mdy[2]);
+  const iso = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(datePart);
+  if (iso) return new Date(+iso[1], +iso[2] - 1, +iso[3]);
+  return null;
+};
+
 @Component({
   selector: 'schedule-report',
   standalone: true,
@@ -146,11 +156,27 @@ export class ScheduleReportComponent {
   // them on the top-level definition; groups have a null definition, so the params live on
   // each group item. Gather from both so date logic works for every report type.
   private dateRangeParameters = computed<ReporTrackReportParameter[]>(() => {
-    const isDateRange = (p: ReporTrackReportParameter) =>
-      p.DataType === 'Date' && (p.Operator === 'Between' || p.Operator === 'NotBetween');
-    const topLevel = this.reportParameters().filter(isDateRange);
+    const excludedOperators = new Set(['IsEntered', 'IsNotEntered', 'IsLike', 'IsNotLike']);
+    const isDateParam = (p: ReporTrackReportParameter) =>
+      p.DataType === 'Date' && !!p.Operator && !excludedOperators.has(p.Operator);
+    const topLevel = this.reportParameters().filter(isDateParam);
     if (topLevel.length) return topLevel;
-    return this.groupItemDefinitions().flatMap((d) => (d.parameters ?? []).filter(isDateRange));
+    return this.groupItemDefinitions().flatMap((d) => (d.parameters ?? []).filter(isDateParam));
+  });
+  // For document groups: date params per report item so the UI can render per-report sections
+  // with independent settings, keyed by composite "reportOID:paramKey".
+  public groupDateParams = computed<Array<{ reportName: string; reportOID: number; params: ReporTrackReportParameter[] }>>(() => {
+    if (this.reportType() !== 'ReporTrack Group') return [];
+    const excludedOperators = new Set(['IsEntered', 'IsNotEntered', 'IsLike', 'IsNotLike']);
+    return this.groupItemDefinitions()
+      .map((d) => ({
+        reportName: d.reportName,
+        reportOID: d.reportOID,
+        params: (d.parameters ?? []).filter(
+          (p) => p.DataType === 'Date' && !!p.Operator && !excludedOperators.has(p.Operator)
+        ),
+      }))
+      .filter((g) => g.params.length > 0);
   });
   // Legacy CheckFieldsForDates: the Date settings/relative screen only appears when the
   // report actually has date range parameters (datefieldcount > 0).
@@ -219,7 +245,66 @@ export class ScheduleReportComponent {
   });
   public reportName = toSignal(this.reportNameCtrl.valueChanges, { initialValue: '' });
   private reportNameStatus = toSignal(this.reportNameCtrl.statusChanges, { initialValue: this.reportNameCtrl.status });
-  public dateSettings = signal<'keep' | 'auto'>('keep');
+  public dateSettings = signal<'keep' | 'auto' | 'monthly'>('keep');
+  public dateSettingsMap = signal<Record<string, 'keep' | 'auto' | 'monthly'>>({});
+  public expandedParamKeys = signal<Set<string>>(new Set());
+
+  public paramKey(p: ReporTrackReportParameter): string {
+    return String(p.OID ?? p.DisplayName ?? '');
+  }
+
+  public getDateSetting(p: ReporTrackReportParameter): 'keep' | 'auto' | 'monthly' {
+    return this.dateSettingsMap()[this.paramKey(p)] ?? 'keep';
+  }
+
+  public setDateSetting(p: ReporTrackReportParameter, value: 'keep' | 'auto' | 'monthly'): void {
+    this.dateSettingsMap.update((m) => ({ ...m, [this.paramKey(p)]: value }));
+  }
+
+  public groupParamKey(reportOID: number, p: ReporTrackReportParameter): string {
+    return `${reportOID}:${this.paramKey(p)}`;
+  }
+
+  public getGroupDateSetting(reportOID: number, p: ReporTrackReportParameter): 'keep' | 'auto' | 'monthly' {
+    return this.dateSettingsMap()[this.groupParamKey(reportOID, p)] ?? 'keep';
+  }
+
+  public setGroupDateSetting(reportOID: number, p: ReporTrackReportParameter, value: 'keep' | 'auto' | 'monthly'): void {
+    this.dateSettingsMap.update((m) => ({ ...m, [this.groupParamKey(reportOID, p)]: value }));
+  }
+
+  public toggleParamAccordion(key: string): void {
+    this.expandedParamKeys.update((s) => {
+      const next = new Set(s);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  public isParamExpanded(key: string): boolean {
+    return this.expandedParamKeys().has(key);
+  }
+
+  public getCalculatedLastDaysForParam(p: ReporTrackReportParameter): number {
+    const captured = this.capturedDateRangesMap().get(this.paramKey(p));
+    const v1 = captured?.start ?? p.PredicateValues?.[0]?.Name ?? '';
+    const v2 = captured?.end ?? p.PredicateValues?.[1]?.Name ?? '';
+    const start = parseFullDate(v1);
+    const end = parseFullDate(v2);
+    if (!start || !end) return 0;
+    return Math.round((end.getTime() - start.getTime()) / 86400000) + 1;
+  }
+  // Calculated from the report's date range (first day of startMonth to last day of endMonth).
+  // Mirrors the legacy "Relative" checkbox behavior — the run engine offsets by this many days.
+  public calculatedLastDays = computed(() => {
+    const start = this.parsedStartMonth();
+    const end = this.parsedEndMonth();
+    if (!start || !end) return 0;
+    const startDate = new Date(start.year, start.month - 1, 1);
+    const endDate = new Date(end.year, end.month, 0); // day 0 of next month = last day of end month
+    return Math.round((endDate.getTime() - startDate.getTime()) / 86400000) + 1;
+  });
   public startDateCtrl = new FormControl<string>('', {
     nonNullable: true,
     validators: [Validators.required, this.customValidators.dateSyntaxValidator()],
@@ -232,6 +317,7 @@ export class ScheduleReportComponent {
   public startTime = toSignal(this.startTimeCtrl.valueChanges, { initialValue: '' });
 
   public settingsSubmitted = signal(false);
+  public criteriaSubmitted = signal(false);
   public setupRecurrence = signal(false);
   public recipients = signal<Recipient[]>([]);
 
@@ -242,6 +328,8 @@ export class ScheduleReportComponent {
   // Prompt-for-values date ranges have empty PredicateValues on the definition — the user
   // enters them in the criteria step. Captured on leaving criteria (see onCriteriaContinue).
   private enteredDateRange = signal<{ start: string; end: string } | null>(null);
+  // All date params' entered ranges, keyed by paramKey — populated alongside enteredDateRange.
+  private capturedDateRangesMap = signal<Map<string, { start: string; end: string }>>(new Map());
 
   private reportDateRange = computed(() => {
     const dateParam = this.reportDateParam();
@@ -345,10 +433,14 @@ export class ScheduleReportComponent {
     this.startDateCtrl.reset('');
     this.startTimeCtrl.reset('');
     this.dateSettings.set('keep');
+    this.dateSettingsMap.set({});
+    this.expandedParamKeys.set(new Set());
     this.settingsSubmitted.set(false);
+    this.criteriaSubmitted.set(false);
     this.setupRecurrence.set(false);
     this.recipients.set([]);
     this.enteredDateRange.set(null);
+    this.capturedDateRangesMap.set(new Map());
     this.currentView.set('general');
     this.entryRedirectDone = false;
   }
@@ -359,6 +451,7 @@ export class ScheduleReportComponent {
       startDate: this.startDateCtrl.value,
       startTime: this.startTimeCtrl.value,
       dateSettings: this.dateSettings(),
+      dateSettingsMap: this.dateSettingsMap(),
       recipients: this.recipients(),
       setupRecurrence: this.setupRecurrence(),
       currentView: this.currentView(),
@@ -371,6 +464,7 @@ export class ScheduleReportComponent {
     if (state.startDate) this.startDateCtrl.setValue(state.startDate, { emitEvent: false });
     if (state.startTime) this.startTimeCtrl.setValue(state.startTime, { emitEvent: false });
     this.dateSettings.set(state.dateSettings ?? 'keep');
+    if (state.dateSettingsMap) this.dateSettingsMap.set(state.dateSettingsMap);
     this.recipients.set(state.recipients ?? []);
     this.setupRecurrence.set(state.setupRecurrence ?? false);
     this.currentView.set(state.currentView ?? 'general');
@@ -400,25 +494,30 @@ export class ScheduleReportComponent {
   }
 
   public onCriteriaContinue(): void {
-    // Capture any date range the user entered in the criteria step (prompt-for-values),
-    // so the date settings screen reflects it even though it isn't on the definition.
+    this.criteriaSubmitted.set(true);
+    if (!this.selectionCriteriaRef()?.isValid()) return;
     this.captureEnteredDateRange();
-    // Legacy: only show the date settings/relative screen when the report has date params.
     this.currentView.set(this.hasDateParameters() ? 'general' : 'settings');
   }
 
-  /** Pull the entered Between date range from the criteria component's built payload. */
+  /** Pull entered date ranges from the criteria payload for ALL date params. */
   private captureEnteredDateRange(): void {
-    const param = this.reportDateParam();
-    if (!param) return;
     const payload = this.selectionCriteriaRef()?.buildPayload();
-    const built =
-      payload?.groupItems?.[0]?.parameters?.find(
-        (p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName)
-      ) ?? payload?.parameters?.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName));
-    const start = built?.PredicateValues?.[0]?.Name ?? '';
-    const end = built?.PredicateValues?.[1]?.Name ?? '';
-    if (start || end) this.enteredDateRange.set({ start, end });
+    const allBuilt = payload?.parameters ?? payload?.groupItems?.[0]?.parameters ?? [];
+    const rangesMap = new Map<string, { start: string; end: string }>();
+    this.dateRangeParameters().forEach((param) => {
+      const built = allBuilt.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName));
+      const start = built?.PredicateValues?.[0]?.Name ?? '';
+      const end = built?.PredicateValues?.[1]?.Name ?? '';
+      if (start || end) rangesMap.set(this.paramKey(param), { start, end });
+    });
+    this.capturedDateRangesMap.set(rangesMap);
+    // Keep enteredDateRange in sync for the first param (feeds monthRangeLabel/Count).
+    const first = this.reportDateParam();
+    if (first) {
+      const firstCaptured = rangesMap.get(this.paramKey(first));
+      if (firstCaptured) this.enteredDateRange.set(firstCaptured);
+    }
   }
 
   public onBack(): void {
@@ -438,19 +537,30 @@ export class ScheduleReportComponent {
     this.currentView.set('criteria');
   }
 
-  public onDateSettingsChange(value: 'keep' | 'auto'): void {
+  public onDateSettingsChange(value: 'keep' | 'auto' | 'monthly'): void {
     this.dateSettings.set(value);
   }
 
   /** Write the relative choice back onto the report's date parameters so the flag
-   * flows through to scheduling (legacy DatesRelative). */
+   * flows through to scheduling (legacy DatesRelative). For groups, applies per-report
+   * settings using the composite key so each report's params get their own setting. */
   private applyDateSettingsToParameters(): void {
     if (!this.isUserReport()) return;
-    const relative = this.dateSettings() === 'auto';
-    this.dateRangeParameters().forEach((p) => {
-      p.DatesRelative = relative;
-      p.Monthly = false;
-    });
+    if (this.reportType() === 'ReporTrack Group') {
+      this.groupDateParams().forEach(({ reportOID, params }) => {
+        params.forEach((p) => {
+          const setting = this.getGroupDateSetting(reportOID, p);
+          p.DatesRelative = setting === 'auto';
+          p.Monthly = setting === 'monthly';
+        });
+      });
+    } else {
+      this.dateRangeParameters().forEach((p) => {
+        const setting = this.getDateSetting(p);
+        p.DatesRelative = setting === 'auto';
+        p.Monthly = setting === 'monthly';
+      });
+    }
   }
 
   public onScheduleGraph(): void {
