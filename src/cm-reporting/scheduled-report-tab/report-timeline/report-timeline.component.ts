@@ -1042,7 +1042,6 @@ get thenBy2Options(): ISymplDropdownOption[] {
   }
 
   this.showGroupDropdown = willOpen;
-  // Don't emit state change - only when Apply is clicked
 }
 
 applyGrouping() {
