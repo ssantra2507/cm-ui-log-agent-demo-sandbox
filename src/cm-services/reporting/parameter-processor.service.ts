@@ -159,45 +159,74 @@ export class ParameterProcessorService {
     lookupType?: string
   ): ExtendedFormlyFieldConfig {
     const operator = param.Operator;
-    const isDate = param.DataType === 'Date';
+    const isDate = param.DataType === 'Date' || param.DataType === 'DateTime' || param.DataType === 'Moment';
+    const isNumeric = param.DataType === 'Integer' || param.DataType === 'Numeric';
 
-    // Date Range (Between/NotBetween with DataType=Date) - 2 date fields
+    // IsEntered/IsNotEntered - No input needed
+    if (operator === 'IsEntered' || operator === 'IsNotEntered') {
+      return this.buildNoInputField(config, param);
+    }
+
+    // Date Range (Between/NotBetween with Date/DateTime/Moment) - 2 date fields
     if ((operator === 'Between' || operator === 'NotBetween') && isDate) {
       return this.buildDateRangeField(config, param);
     }
 
-    // Text Range (Between/NotBetween operators) - 2 text fields
+    // Text Range (Between/NotBetween operators for non-date fields) - 2 text/number fields
     if (operator === 'Between' || operator === 'NotBetween') {
       return this.buildTextRangeField(config, param);
     }
 
     // Dictionary Lookup (DataSourceFields > 1 with resolved dictionary key — highest priority after range)
+    // Handles: EqualTo, NotEqualTo, InList, NotInList with dictionary fields
+    // NOTE: InList/NotInList with dictionary fields should use dictionary lookup even if PredicateValues is empty
     if (param.DataSourceFields?.length > 1 && resolvedDictionary) {
       return this.buildDictionaryField(config, param, resolvedDictionary);
     }
 
     // Entity Lookup (Patient/Encounter/SeekerProvider resolved from DataSourceField)
+    // Handles: EqualTo (single), InList (multiple) for entity lookups
     if (lookupType && this.isSupportedLookupType(lookupType)) {
       return this.buildLookupField(config, param, lookupType);
     }
 
-    // List Selection (InList/NotInList with PredicateValues)
+    // List Selection (InList/NotInList with PredicateValues dropdown options)
     if ((operator === 'InList' || operator === 'NotInList') && param.PredicateValues?.length > 0) {
       return this.buildSelectField(config, param);
     }
 
-    // Multi-text input (InList/NotInList with DataSourceFields but no resolved dictionary)
+    // InList/NotInList for dates without dictionary - multiple date picker
+    if ((operator === 'InList' || operator === 'NotInList') && isDate) {
+      return this.buildMultiDateField(config, param);
+    }
+
+    // InList/NotInList for numbers without dictionary - multiple number input
+    if ((operator === 'InList' || operator === 'NotInList') && isNumeric) {
+      return this.buildMultiNumericField(config, param);
+    }
+
+    // Multi-text input (InList/NotInList with text/string type, no dictionary, no PredicateValues)
     if (this.isMultiTextParam(param)) {
       return this.buildMultiTextField(config, param);
     }
 
-    // Date field (single date input for other operators)
+    // IsLike/IsNotLike - Always text input (pattern matching)
+    if (operator === 'IsLike' || operator === 'IsNotLike') {
+      return this.buildTextInputField(config, param, 'text');
+    }
+
+    // Date field (single date input for comparison operators: EqualTo, NotEqualTo, GreaterThan, etc.)
     if (isDate) {
       return this.buildDateField(config, param);
     }
 
-    // All other comparison operators - 1 text field
-    // EqualTo, NotEqualTo, GreaterThan, NotGreaterThan, LessThan, NotLessThan, IsLike, IsNotLike
+    // Numeric field (single number input for comparison operators)
+    if (isNumeric) {
+      return this.buildNumericInputField(config, param);
+    }
+
+    // All other operators with String/TimeAsString - text input
+    // EqualTo, NotEqualTo, GreaterThan, NotGreaterThan, LessThan, NotLessThan
     return this.buildTextInputField(config, param);
   }
 
@@ -475,7 +504,8 @@ export class ParameterProcessorService {
 
   private buildTextInputField(
     config: ExtendedFormlyFieldConfig,
-    param: ReporTrackReportParameter
+    param: ReporTrackReportParameter,
+    forceType?: 'text' | 'number'
   ): ExtendedFormlyFieldConfig {
     config.type = 'cm-formly-text';
     config.wrappers = ['form-field'];
@@ -489,7 +519,7 @@ export class ParameterProcessorService {
       model: null,
     };
 
-    const inputType = param.DataType === 'Integer' ? 'number' : 'text';
+    const inputType = forceType || (param.DataType === 'Integer' || param.DataType === 'Numeric' ? 'number' : 'text');
     config.props = {
       ...config.props,
       type: inputType,
@@ -497,6 +527,87 @@ export class ParameterProcessorService {
     config.templateOptions = {
       ...config.templateOptions,
       type: inputType,
+    };
+    return config;
+  }
+
+  private buildNumericInputField(
+    config: ExtendedFormlyFieldConfig,
+    param: ReporTrackReportParameter
+  ): ExtendedFormlyFieldConfig {
+    config.type = 'cm-formly-text';
+    config.wrappers = ['form-field'];
+
+    config.data = {
+      fieldID: param.OID?.toString() || param.DisplayName || '',
+      inGrid: false,
+      fieldType: param.DataType === 'Integer' ? 'Numeric' : 'Numeric',
+      fieldWidth: '100%',
+      field: null,
+      model: null,
+    };
+
+    config.props = {
+      ...config.props,
+      type: 'number',
+      step: param.DataType === 'Integer' ? 1 : 0.01,
+    };
+    config.templateOptions = {
+      ...config.templateOptions,
+      type: 'number',
+      step: param.DataType === 'Integer' ? 1 : 0.01,
+    };
+    return config;
+  }
+
+  private buildNoInputField(
+    config: ExtendedFormlyFieldConfig,
+    param: ReporTrackReportParameter
+  ): ExtendedFormlyFieldConfig {
+    config.className = 'd-none';
+    config.data = {
+      fieldID: param.OID?.toString() || param.DisplayName || '',
+      field: null,
+      model: null,
+      fieldType: 'NoInput',
+    };
+    config.props = {
+      ...config.props,
+      disabled: true,
+      description: `${param.Operator === 'IsEntered' ? 'Only records with values' : 'Only records without values'} will be included`,
+    };
+    config.templateOptions = {
+      ...config.templateOptions,
+      disabled: true,
+      description: `${param.Operator === 'IsEntered' ? 'Only records with values' : 'Only records without values'} will be included`,
+    };
+    return config;
+  }
+
+  private buildMultiDateField(
+    config: ExtendedFormlyFieldConfig,
+    param: ReporTrackReportParameter
+  ): ExtendedFormlyFieldConfig {
+    config.className = 'd-none';
+    config.data = {
+      fieldID: param.OID?.toString() || param.DisplayName || '',
+      field: null,
+      model: null,
+      fieldType: 'MultiDate',
+    };
+    return config;
+  }
+
+  private buildMultiNumericField(
+    config: ExtendedFormlyFieldConfig,
+    param: ReporTrackReportParameter
+  ): ExtendedFormlyFieldConfig {
+    config.className = 'd-none';
+    config.data = {
+      fieldID: param.OID?.toString() || param.DisplayName || '',
+      field: null,
+      model: null,
+      fieldType: 'MultiNumeric',
     };
     return config;
   }
