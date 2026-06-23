@@ -275,6 +275,7 @@ export class UserReportProcessComponent
   public currentReportDefinition: ReporTrackReport | null = null;
   public currentReportTypeInfo: UserReportDefn | null = null;
   private currentDocumentFunctions: ReporTrackDocumentFunction[] = [];
+  public currentDocumentResponses = signal<ReporTrackDocument[]>([]);
 
   private cmFunctions = new CareManagementFunctions();
   private restoringPillState = false;
@@ -678,6 +679,7 @@ export class UserReportProcessComponent
 
     this.currentReportTypeInfo = null;
     this.currentReportDefinition = null;
+    this.currentDocumentResponses.set([]);
     this.currentParameters = [];
     this.predefinedSelectionCriteria = [];
     this.functionList.set([]);
@@ -790,6 +792,9 @@ export class UserReportProcessComponent
                 );
                 return forkJoin(docRequests).pipe(
                   tap((documents) => {
+                    // Store all document responses in the signal for group reports
+                    this.currentDocumentResponses.set(documents);
+
                     const groupItemData: GroupItemData[] = items.map((item, i) => {
                       const doc = documents[i];
                       const report = doc?.Report || null;
@@ -869,6 +874,9 @@ export class UserReportProcessComponent
           const definition = document?.Report;
           criteria.reportType.setValue(reportTypeName);
           this.filterOutputOptions(reportTypeName);
+
+          // Store the document response as a signal (single document as array)
+          this.currentDocumentResponses.set(document ? [document] : []);
 
           if (reportTypeName === 'ReporTrack Document') {
             const functions = document?.Functions || [];
@@ -1125,6 +1133,7 @@ export class UserReportProcessComponent
       reportName: g.item.ReportName,
       functionCode: this.groupFunctionCode() || g.item.FunctionCode?.toString() || '',
       parameters: g.report?.Parameters ? [...g.report.Parameters] : [],
+      reportDefinition: g.report ? { ...g.report } : undefined,
     }));
   }
 
@@ -1709,6 +1718,7 @@ export class UserReportProcessComponent
     this.cachedSelectionCriteriaFields = null;
     this.functionList.set([]);
     this.currentDocumentFunctions = [];
+    this.currentDocumentResponses.set([]);
     this.hasDocumentSelectionCriteria.set(false);
     this.selectedEpisodes.set([]);
     this.userReportForm.controls.ReportCreteria.controls.documentFunction.setValue('', {

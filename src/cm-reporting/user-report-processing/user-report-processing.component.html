@@ -713,6 +713,7 @@
     <schedule-report
       scheduleType="user-report"
       [reportDefinition]="currentReportDefinition"
+      [documentResponses]="currentDocumentResponses()"
       [initialReportName]="currentReportTypeInfo?.Name || ''"
       [reportType]="currentReportTypeInfo?.ReportType || ''"
       [groupName]="currentReportTypeInfo?.ReporTrackName || ''"
