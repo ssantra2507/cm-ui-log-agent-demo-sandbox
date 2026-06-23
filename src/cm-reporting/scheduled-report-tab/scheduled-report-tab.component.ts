@@ -241,7 +241,7 @@ export class ScheduledReportTabComponent implements OnInit {
   private computeDateRangeLabel(): string {
     const range = this.scheduledDateRange();
     if (!range) return '';
-    const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' });
+    const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
 
     if (range === 'Custom range') {
       const from = this.scheduledForm.get('fromDate')?.value;
