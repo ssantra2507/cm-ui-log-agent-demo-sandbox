@@ -122,6 +122,8 @@ export interface FieldData {
   field: UserFormField;
   gridFields?: string[];
   lookupType?: string;
+  rangeConfig?: FormlyFieldConfig | null;
+  indicatorName?: string;
 }
 /** custom Type to check the grid field visibility */
 export type gridFieldVisibility = {

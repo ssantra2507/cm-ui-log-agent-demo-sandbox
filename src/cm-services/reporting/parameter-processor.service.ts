@@ -132,6 +132,11 @@ export class ParameterProcessorService {
     const operator = param.Operator;
     const isDate = param.DataType === 'Date';
 
+    // Indicator — facilities dictionary + all-facilities checkbox (must be first — Operator may be 'Between')
+    if (param.ParameterType === 'Indicator') {
+      return this.buildIndicatorField(config, param);
+    }
+
     // Date Range (Between/NotBetween with DataType=Date) - 2 date fields
     if ((operator === 'Between' || operator === 'NotBetween') && isDate) {
       return this.buildDateRangeField(config, param);
@@ -424,6 +429,10 @@ export class ParameterProcessorService {
     return config;
   }
 
+  isIndicatorParam(param: ReporTrackReportParameter): boolean {
+    return param.ParameterType === 'Indicator';
+  }
+
   isMultiTextParam(param: ReporTrackReportParameter): boolean {
     return (param.Operator === 'InList' || param.Operator === 'NotInList')
       && param.DataSourceFields?.length > 1
@@ -470,6 +479,117 @@ export class ParameterProcessorService {
       type: inputType,
     };
     return config;
+  }
+
+  private buildIndicatorField(
+    config: ExtendedFormlyFieldConfig,
+    param: ReporTrackReportParameter
+  ): ExtendedFormlyFieldConfig {
+    config.type = 'cm-formly-dictionary';
+    config.wrappers = ['form-field'];
+    config.className = 'col-12 mb-3 d-block';
+
+    const rangeConfig = (param.Operator === 'Between' || param.Operator === 'NotBetween')
+      ? this.buildIndicatorMonthRangeField(config.key as string, param)
+      : null;
+
+    const indicatorName = config.props?.label as string || '';
+
+    config.data = {
+      fieldID: param.OID?.toString() || param.DisplayName || '',
+      field: null,
+      model: null,
+      fieldType: 'IndicatorFacilities',
+      rangeConfig,
+      indicatorName,
+    };
+
+    config.props = {
+      ...config.props,
+      label: 'Facilities',
+      dictionary: 'Facilities',
+      required: false,
+      mandatory: true,
+      multiple: true,
+      indicatorParam: true,
+      disabled: false,
+    };
+    config.templateOptions = {
+      ...config.templateOptions,
+      label: 'Facilities',
+      dictionary: 'Facilities',
+      required: false,
+      mandatory: true,
+      multiple: true,
+      indicatorParam: true,
+      disabled: false,
+    };
+
+    return config;
+  }
+
+  private buildIndicatorMonthRangeField(paramKey: string, param: ReporTrackReportParameter): ExtendedFormlyFieldConfig {
+    const monthDpConfig = { minMode: 'month', dateInputFormat: 'MM/YYYY' };
+
+    const startField: ExtendedFormlyFieldConfig = {
+      key: `${paramKey}_start`,
+      type: 'cm-formly-date',
+      wrappers: ['form-field'],
+      className: 'col-md-6 date-required',
+      data: {
+        fieldID: `${paramKey}_start`,
+        inGrid: false,
+        fieldType: 'DateField',
+        fieldWidth: '100%',
+        field: null,
+        model: null,
+      },
+      props: {
+        label: 'Start',
+        required: false,
+        disabled: !param.PromptForValues,
+        dpConfig: monthDpConfig,
+      },
+      templateOptions: {
+        label: 'Start',
+        required: false,
+        disabled: !param.PromptForValues,
+        dpConfig: monthDpConfig,
+      },
+    };
+
+    const endField: ExtendedFormlyFieldConfig = {
+      key: `${paramKey}_end`,
+      type: 'cm-formly-date',
+      wrappers: ['form-field'],
+      className: 'col-md-6 date-required',
+      data: {
+        fieldID: `${paramKey}_end`,
+        inGrid: false,
+        fieldType: 'DateField',
+        fieldWidth: '100%',
+        field: null,
+        model: null,
+      },
+      props: {
+        label: 'End',
+        required: false,
+        disabled: !param.PromptForValues,
+        dpConfig: monthDpConfig,
+      },
+      templateOptions: {
+        label: 'End',
+        required: false,
+        disabled: !param.PromptForValues,
+        dpConfig: monthDpConfig,
+      },
+    };
+
+    return {
+      className: 'col-12 d-block',
+      fieldGroup: [startField, endField],
+      fieldGroupClassName: 'row',
+    };
   }
 
   private isSupportedLookupType(lookupType: string): boolean {
