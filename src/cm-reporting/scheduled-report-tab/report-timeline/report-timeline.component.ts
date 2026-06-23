@@ -17,6 +17,11 @@ import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { ClickOutsideDirective } from 'src/cm-core/directives/click-outside.directive';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 
+interface RowEvent {
+  key: number;
+  component?: unknown;
+  element?: HTMLElement;
+}
 
 
 @Component({
@@ -296,7 +301,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.stateChanged.emit(this.getStateForStorage());
   }
 
-  onRowExpanded(event: any): void { // eslint-disable-line @typescript-eslint/no-explicit-any
+  onRowExpanded(event: RowEvent): void {
     const rowId = event?.key;
     if (rowId === undefined) return;
 
@@ -314,7 +319,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
     }
   }
 
-  onRowCollapsed(event: any): void { // eslint-disable-line @typescript-eslint/no-explicit-any
+  onRowCollapsed(event: RowEvent): void {
     const rowId = event?.key;
     if (rowId === undefined) return;
 
@@ -332,6 +337,15 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
   private getRowKey(row: TimelineRow): string {
     return `${row.recipientName}|${row.reportName || ''}`;
+  }
+
+  private commitGroupingValues(): void {
+    this.committedGroupBy = this.groupBy;
+    this.committedThenBy1 = this.thenBy1;
+    this.committedThenBy2 = this.thenBy2;
+    this.committedGroupBySortAsc = this.groupBySortAsc;
+    this.committedThenBy1SortAsc = this.thenBy1SortAsc;
+    this.committedThenBy2SortAsc = this.thenBy2SortAsc;
   }
 
   onTreeListOptionChanged(e: { name?: string; fullName?: string }): void {
@@ -413,13 +427,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
       this.thenBy1SortAsc = state.groupBy.thenBy1SortAsc;
       this.thenBy2SortAsc = state.groupBy.thenBy2SortAsc;
       this.showGroupDropdown = state.groupBy.showGroupDropdown;
-
-      this.committedGroupBy = state.groupBy.groupBy;
-      this.committedThenBy1 = state.groupBy.thenBy1;
-      this.committedThenBy2 = state.groupBy.thenBy2;
-      this.committedGroupBySortAsc = state.groupBy.groupBySortAsc;
-      this.committedThenBy1SortAsc = state.groupBy.thenBy1SortAsc;
-      this.committedThenBy2SortAsc = state.groupBy.thenBy2SortAsc;
+      this.commitGroupingValues();
     }
 
     // Restore expanded rows map
@@ -1039,20 +1047,11 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
 applyGrouping() {
   this.showGroupDropdown = false;
-  // Close sidebar when grouping is applied
   this.closeSidebar();
-
-  // Commit current grouping values when Apply is clicked
-  this.committedGroupBy = this.groupBy;
-  this.committedThenBy1 = this.thenBy1;
-  this.committedThenBy2 = this.thenBy2;
-  this.committedGroupBySortAsc = this.groupBySortAsc;
-  this.committedThenBy1SortAsc = this.thenBy1SortAsc;
-  this.committedThenBy2SortAsc = this.thenBy2SortAsc;
+  this.commitGroupingValues();
 
   this.executeGroupingWithLoader(() => {
     this.applyGroupingLogic();
-    // Emit state only when Apply is clicked
     this.emitStateChanged();
   });
 }
@@ -1064,14 +1063,7 @@ clearGrouping() {
   this.groupBySortAsc = true;
   this.thenBy1SortAsc = true;
   this.thenBy2SortAsc = true;
-
-  // Commit cleared values
-  this.committedGroupBy = this.groupBy;
-  this.committedThenBy1 = this.thenBy1;
-  this.committedThenBy2 = this.thenBy2;
-  this.committedGroupBySortAsc = this.groupBySortAsc;
-  this.committedThenBy1SortAsc = this.thenBy1SortAsc;
-  this.committedThenBy2SortAsc = this.thenBy2SortAsc;
+  this.commitGroupingValues();
 
   this.executeGroupingWithLoader(() => {
     this.applyGroupingLogic();
