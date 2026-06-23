@@ -66,6 +66,21 @@ export class ReportTimelineComponent {
 
   private lastClickedCellKey: string | null = null;
   private selectedCellElement: HTMLElement | null = null;
+  groupBy: string = 'recipient';
+  thenBy1: string = 'none';
+  thenBy2: string = 'none';
+
+  groupBySortAsc: boolean = true;
+  thenBy1SortAsc: boolean = true;
+  thenBy2SortAsc: boolean = true;
+
+  // Committed values (only updated when "Apply" is clicked)
+  private committedGroupBy: string = 'recipient';
+  private committedThenBy1: string = 'none';
+  private committedThenBy2: string = 'none';
+  private committedGroupBySortAsc: boolean = true;
+  private committedThenBy1SortAsc: boolean = true;
+  private committedThenBy2SortAsc: boolean = true;
 
   get isSidebarVisible(): boolean {
     return this.sidebar?.showSidebar ?? false;
@@ -87,22 +102,7 @@ export class ReportTimelineComponent {
 
   showGroupDropdown = false;
 
-// Current working values (what user sees in dropdown while editing)
-groupBy: string = 'recipient';
-thenBy1: string = 'none';
-thenBy2: string = 'none';
 
-groupBySortAsc: boolean = true;
-thenBy1SortAsc: boolean = true;
-thenBy2SortAsc: boolean = true;
-
-// Committed values (only updated when "Apply" is clicked)
-private committedGroupBy: string = 'recipient';
-private committedThenBy1: string = 'none';
-private committedThenBy2: string = 'none';
-private committedGroupBySortAsc: boolean = true;
-private committedThenBy1SortAsc: boolean = true;
-private committedThenBy2SortAsc: boolean = true;
 
 private allGroupOptions: ISymplDropdownOption[] = [
   { key: 'none', text: '(None)' },
@@ -302,34 +302,29 @@ get thenBy2Options(): ISymplDropdownOption[] {
   }
 
   onRowExpanded(event: RowEvent): void {
-    const rowId = event?.key;
-    if (rowId === undefined) return;
-
-    const row = this.dataSource.find(r => r.id === rowId) || this.allRows.find(r => r.id === rowId);
-    if (row) {
-      const key = this.getRowKey(row);
-      this.expandedRowsMap.set(key, true);
-
-      // Update expandedRowKeys to include this row
-      if (!this.expandedRowKeys.includes(rowId)) {
-        this.expandedRowKeys = [...this.expandedRowKeys, rowId];
-      }
-
-      this.emitStateChanged();
-    }
+    this.handleRowToggle(event, true);
   }
 
   onRowCollapsed(event: RowEvent): void {
+    this.handleRowToggle(event, false);
+  }
+
+  private handleRowToggle(event: RowEvent, isExpanded: boolean): void {
     const rowId = event?.key;
     if (rowId === undefined) return;
 
     const row = this.dataSource.find(r => r.id === rowId) || this.allRows.find(r => r.id === rowId);
     if (row) {
       const key = this.getRowKey(row);
-      this.expandedRowsMap.set(key, false);
+      this.expandedRowsMap.set(key, isExpanded);
 
-      // Update expandedRowKeys to remove this row
-      this.expandedRowKeys = this.expandedRowKeys.filter(id => id !== rowId);
+      if (isExpanded) {
+        if (!this.expandedRowKeys.includes(rowId)) {
+          this.expandedRowKeys = [...this.expandedRowKeys, rowId];
+        }
+      } else {
+        this.expandedRowKeys = this.expandedRowKeys.filter(id => id !== rowId);
+      }
 
       this.emitStateChanged();
     }
