@@ -451,7 +451,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
             this.treeList.instance.columnOption(sort.selector, 'sortIndex', index);
           });
         }
-      }, 100);
+      }, 0);
     }
 
     setTimeout(() => {
@@ -1037,7 +1037,6 @@ get thenBy2Options(): ISymplDropdownOption[] {
   }
 
   this.showGroupDropdown = willOpen;
-  // Don't emit state change - only when Apply is clicked
 }
 
 applyGrouping() {
