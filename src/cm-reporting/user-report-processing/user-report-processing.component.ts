@@ -997,8 +997,6 @@ export class UserReportProcessComponent
         UserReportName: this.currentReportTypeInfo?.Name || reportName,
       };
 
-      console.log(compileData);
-
       const storageKey = `report-compile-data-${reportName}-${Date.now()}`;
       localStorage.setItem(storageKey, JSON.stringify(compileData));
 
