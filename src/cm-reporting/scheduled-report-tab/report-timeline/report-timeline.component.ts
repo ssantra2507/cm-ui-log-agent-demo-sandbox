@@ -177,37 +177,6 @@ get thenBy2Options(): ISymplDropdownOption[] {
   onContentReady(domRef: { element: HTMLElement }): void {
     this.isGroupingLoading.set(false);
 
-    // Re-expand rows only during restore phase
-    // if (this.isRestorFVnd = (attempt = 0) => {
-    //     const toExpand = this.expandedRowKeys.filter(rowId => {
-    //       try {
-    //         const row = this.dataSource.find(r => r.id === rowId);
-    //         return row && !this.treeList.instance.isRowExpanded(rowId);
-    //       } catch {
-    //         return false;
-    //       }
-    //     });
-
-    //     if (toExpand.length > 0) {
-    //       toExpand.forEach(rowId => {
-    //         try {
-    //           this.treeList.instance.expandRow(rowId);
-    //         } catch {
-    //           // Row might not be in DOM yet
-    //         }
-    //       });
-    //     }
-
-    //     if (attempt < 10 && toExpand.length > 0) {
-    //       setTimeout(() => retryExpand(attempt + 1), 150);
-    //     } else {
-    //       // Done restoring
-    //       this.isRestoringExpandedRows = false;
-    //     }
-    //   };
-    //   retryExpand();
-    // }
-
     if (this.scrollListenerAttached) return;
     const scrollContainer = domRef.element.querySelector('.dx-scrollable-container') as HTMLElement | null;
     if (!scrollContainer) return;
