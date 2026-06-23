@@ -127,6 +127,107 @@
               </ul>
             }
           </fieldset>
+        } @else if (isMultiDateField(field)) {
+          <fieldset class="col-lg-12 col-md-12 mb-3" [attr.aria-required]="field.props?.required">
+            <legend class="form-label">
+              {{ field.props?.label }}
+              @if (field.props?.required) {
+                <span class="required-marker" aria-hidden="true">*</span>
+              }
+            </legend>
+            <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add dates for ' + field.props?.label">
+              <div class="col px-0 pe-2">
+                <cm-date [formControl]="criteriaForm.get(field.key.toString())"></cm-date>
+              </div>
+              <div class="col-auto px-0">
+                <sympl-secondary-button
+                  type="button"
+                  icon="si-plus"
+                  icon-position="left"
+                  text="Add"
+                  size="sm"
+                  [attr.aria-label]="'Add date to ' + field.props?.label"
+                  [disabled]="field.props?.disabled"
+                  (click)="addMultiDateEntry(field.key.toString())"
+                ></sympl-secondary-button>
+              </div>
+            </div>
+            @if (multiTextEntries[field.key.toString()]?.length > 0) {
+              <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Dates for ' + field.props?.label">
+                @for (entry of multiTextEntries[field.key.toString()]; track entry; let i = $index) {
+                  <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
+                    <span class="text-truncate" [title]="entry">{{ entry }}</span>
+                    <sympl-icon
+                      name="si-x"
+                      size="sm"
+                      role="button"
+                      tabindex="0"
+                      class="multi-text-delete-icon ms-2"
+                      [attr.aria-label]="'Remove ' + entry"
+                      (click)="removeMultiDateEntry(field.key.toString(), i)"
+                      (keydown.enter)="removeMultiDateEntry(field.key.toString(), i)"
+                    ></sympl-icon>
+                  </li>
+                }
+              </ul>
+            }
+          </fieldset>
+        } @else if (isMultiNumericField(field)) {
+          <fieldset class="col-lg-12 col-md-12 mb-3" [attr.aria-required]="field.props?.required">
+            <legend class="form-label">
+              {{ field.props?.label }}
+              @if (field.props?.required) {
+                <span class="required-marker" aria-hidden="true">*</span>
+              }
+            </legend>
+            <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add numbers for ' + field.props?.label">
+              <div class="col px-0 pe-2">
+                <cm-text
+                  type="number"
+                  [formControl]="criteriaForm.get(field.key.toString())"
+                  [attr.aria-label]="'Enter number for ' + field.props?.label"
+                  autocomplete="off"
+                  (keydown.enter)="addMultiNumericEntry(field.key.toString()); $event.preventDefault()"
+                ></cm-text>
+              </div>
+              <div class="col-auto px-0">
+                <sympl-secondary-button
+                  type="button"
+                  icon="si-plus"
+                  icon-position="left"
+                  text="Add"
+                  size="sm"
+                  [attr.aria-label]="'Add number to ' + field.props?.label"
+                  [disabled]="field.props?.disabled"
+                  (click)="addMultiNumericEntry(field.key.toString())"
+                ></sympl-secondary-button>
+              </div>
+            </div>
+            @if (multiTextEntries[field.key.toString()]?.length > 0) {
+              <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Numbers for ' + field.props?.label">
+                @for (entry of multiTextEntries[field.key.toString()]; track entry; let i = $index) {
+                  <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
+                    <span class="text-truncate" [title]="entry">{{ entry }}</span>
+                    <sympl-icon
+                      name="si-x"
+                      size="sm"
+                      role="button"
+                      tabindex="0"
+                      class="multi-text-delete-icon ms-2"
+                      [attr.aria-label]="'Remove ' + entry"
+                      (click)="removeMultiNumericEntry(field.key.toString(), i)"
+                      (keydown.enter)="removeMultiNumericEntry(field.key.toString(), i)"
+                    ></sympl-icon>
+                  </li>
+                }
+              </ul>
+            }
+          </fieldset>
+        } @else if (isNoInputField(field)) {
+          <div class="col-lg-12 col-md-12 mb-3">
+            <p class="form-label mb-0">{{ field.props?.label }}</p>
+            <small class="text-muted">{{ field.props?.description }}</small>
+          </div>
         } @else {
           <div
             [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)"
@@ -306,6 +407,107 @@
                   </ul>
                 }
               </fieldset>
+            } @else if (isMultiDateField(field)) {
+              <fieldset class="col-lg-12 col-md-12 mb-3" [attr.aria-required]="field.props?.required">
+                <legend class="form-label">
+                  {{ field.props?.label }}
+                  @if (field.props?.required) {
+                    <span class="required-marker" aria-hidden="true">*</span>
+                  }
+                </legend>
+                <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add dates for ' + field.props?.label">
+                  <div class="col px-0 pe-2">
+                    <cm-date [formControl]="criteriaForm.get('group_' + gItem.reportOID + '_' + field.key.toString())"></cm-date>
+                  </div>
+                  <div class="col-auto px-0">
+                    <sympl-secondary-button
+                      type="button"
+                      icon="si-plus"
+                      icon-position="left"
+                      text="Add"
+                      size="sm"
+                      [attr.aria-label]="'Add date to ' + field.props?.label"
+                      [disabled]="field.props?.disabled"
+                      (click)="addGroupItemMultiDateEntry(gItem, field.key.toString())"
+                    ></sympl-secondary-button>
+                  </div>
+                </div>
+                @if (gItem.multiTextEntries[field.key.toString()]?.length > 0) {
+                  <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Dates for ' + field.props?.label">
+                    @for (entry of gItem.multiTextEntries[field.key.toString()]; track entry; let i = $index) {
+                      <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
+                        <span class="text-truncate" [title]="entry">{{ entry }}</span>
+                        <sympl-icon
+                          name="si-x"
+                          size="sm"
+                          role="button"
+                          tabindex="0"
+                          class="multi-text-delete-icon ms-2"
+                          [attr.aria-label]="'Remove ' + entry"
+                          (click)="removeGroupItemMultiDateEntry(gItem, field.key.toString(), i)"
+                          (keydown.enter)="removeGroupItemMultiDateEntry(gItem, field.key.toString(), i)"
+                        ></sympl-icon>
+                      </li>
+                    }
+                  </ul>
+                }
+              </fieldset>
+            } @else if (isMultiNumericField(field)) {
+              <fieldset class="col-lg-12 col-md-12 mb-3" [attr.aria-required]="field.props?.required">
+                <legend class="form-label">
+                  {{ field.props?.label }}
+                  @if (field.props?.required) {
+                    <span class="required-marker" aria-hidden="true">*</span>
+                  }
+                </legend>
+                <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add numbers for ' + field.props?.label">
+                  <div class="col px-0 pe-2">
+                    <cm-text
+                      type="number"
+                      [formControl]="criteriaForm.get('group_' + gItem.reportOID + '_' + field.key.toString())"
+                      [attr.aria-label]="'Enter number for ' + field.props?.label"
+                      autocomplete="off"
+                      (keydown.enter)="addGroupItemMultiNumericEntry(gItem, field.key.toString()); $event.preventDefault()"
+                    ></cm-text>
+                  </div>
+                  <div class="col-auto px-0">
+                    <sympl-secondary-button
+                      type="button"
+                      icon="si-plus"
+                      icon-position="left"
+                      text="Add"
+                      size="sm"
+                      [attr.aria-label]="'Add number to ' + field.props?.label"
+                      [disabled]="field.props?.disabled"
+                      (click)="addGroupItemMultiNumericEntry(gItem, field.key.toString())"
+                    ></sympl-secondary-button>
+                  </div>
+                </div>
+                @if (gItem.multiTextEntries[field.key.toString()]?.length > 0) {
+                  <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Numbers for ' + field.props?.label">
+                    @for (entry of gItem.multiTextEntries[field.key.toString()]; track entry; let i = $index) {
+                      <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
+                        <span class="text-truncate" [title]="entry">{{ entry }}</span>
+                        <sympl-icon
+                          name="si-x"
+                          size="sm"
+                          role="button"
+                          tabindex="0"
+                          class="multi-text-delete-icon ms-2"
+                          [attr.aria-label]="'Remove ' + entry"
+                          (click)="removeGroupItemMultiNumericEntry(gItem, field.key.toString(), i)"
+                          (keydown.enter)="removeGroupItemMultiNumericEntry(gItem, field.key.toString(), i)"
+                        ></sympl-icon>
+                      </li>
+                    }
+                  </ul>
+                }
+              </fieldset>
+            } @else if (isNoInputField(field)) {
+              <div class="col-lg-12 col-md-12 mb-3">
+                <p class="form-label mb-0">{{ field.props?.label }}</p>
+                <small class="text-muted">{{ field.props?.description }}</small>
+              </div>
             } @else {
               <div
                 [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field, gItem.selectionCriteriaModel)"
