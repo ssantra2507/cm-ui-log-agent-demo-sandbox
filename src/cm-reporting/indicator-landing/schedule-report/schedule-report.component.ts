@@ -560,7 +560,10 @@ export class ScheduleReportComponent {
   /** Pull entered date ranges from the criteria payload for ALL date params. */
   private captureEnteredDateRange(): void {
     const payload = this.selectionCriteriaRef()?.buildPayload();
-    const allBuilt = payload?.parameters ?? payload?.groupItems?.[0]?.parameters ?? [];
+    const topParams = payload?.parameters?.length ? payload.parameters : null;
+    const allBuilt = topParams
+      ?? payload?.groupItems?.flatMap((g) => g.parameters ?? [])
+      ?? [];
     const rangesMap = new Map<string, { start: string; end: string }>();
     this.dateRangeParameters().forEach((param) => {
       const built = allBuilt.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName));
