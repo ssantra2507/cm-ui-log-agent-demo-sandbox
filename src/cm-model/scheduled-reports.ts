@@ -144,6 +144,10 @@ export interface ScheduledReportsState {
     includeAllReports: boolean;
     fromDate: string;
     toDate: string;
+    fromDateTouched: boolean;
+    fromDateDirty: boolean;
+    toDateTouched: boolean;
+    toDateDirty: boolean;
   };
   scheduledDateRange: string;
   includeAllReports: boolean;
