@@ -7743,4 +7743,140 @@ describe('UserReportProcessComponent', () => {
       expect(component.allFacilitiesMap).toEqual({});
     });
   });
+
+  // ── isDateFieldEmpty - Moment DataType branches ───────────────────────────────
+  describe('isDateFieldEmpty - Moment DataType (isMoment flag)', () => {
+    it('should return false for a single cm-formly-date field when isMoment is true, even if model value is null', () => {
+      const field = { key: 'moment1', type: 'cm-formly-date', data: { isMoment: true } } as any;
+      component.selectionCriteriaModel = { moment1: null };
+      expect(component.isDateFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should return false for a single cm-formly-date field when isMoment is true and model has no key', () => {
+      const field = { key: 'moment2', type: 'cm-formly-date', data: { isMoment: true } } as any;
+      component.selectionCriteriaModel = {};
+      expect(component.isDateFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should return true for a single cm-formly-date field when isMoment is false and model value is null', () => {
+      const field = { key: 'date1', type: 'cm-formly-date', data: { isMoment: false } } as any;
+      component.selectionCriteriaModel = { date1: null };
+      expect(component.isDateFieldEmpty(field)).toBeTrue();
+    });
+
+    it('should return true for a single cm-formly-date field when data is absent and model value is null', () => {
+      const field = { key: 'date1', type: 'cm-formly-date' } as any;
+      component.selectionCriteriaModel = { date1: null };
+      expect(component.isDateFieldEmpty(field)).toBeTrue();
+    });
+
+    it('should return false for a date range fieldGroup where both sub-fields have isMoment true', () => {
+      const field = {
+        key: 'momentRange',
+        fieldGroup: [
+          { template: '<label>Last Update</label>' },
+          { type: 'cm-formly-date', key: 'momentRange_start', data: { isMoment: true } },
+          { type: 'cm-formly-date', key: 'momentRange_end', data: { isMoment: true } },
+        ],
+      } as any;
+      component.selectionCriteriaModel = {};
+      expect(component.isDateFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should return false for a date range fieldGroup where both Moment sub-fields are empty', () => {
+      const field = {
+        key: 'momentRange',
+        fieldGroup: [
+          { template: '<label>Last Update is Between</label>' },
+          { type: 'cm-formly-date', key: 'momentRange_start', data: { isMoment: true } },
+          { type: 'cm-formly-date', key: 'momentRange_end', data: { isMoment: true } },
+        ],
+      } as any;
+      component.selectionCriteriaModel = { momentRange_start: null, momentRange_end: null };
+      expect(component.isDateFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should ignore Moment sub-fields and only check non-Moment sub-fields in a mixed range fieldGroup', () => {
+      const field = {
+        key: 'mixed',
+        fieldGroup: [
+          { template: '<label>Range</label>' },
+          { type: 'cm-formly-date', key: 'mixed_start', data: { isMoment: false } },
+          { type: 'cm-formly-date', key: 'mixed_end', data: { isMoment: true } },
+        ],
+      } as any;
+      component.selectionCriteriaModel = { mixed_start: null, mixed_end: null };
+      expect(component.isDateFieldEmpty(field)).toBeTrue();
+    });
+
+    it('should return false for a mixed range fieldGroup when the non-Moment sub-field has a value', () => {
+      const field = {
+        key: 'mixed',
+        fieldGroup: [
+          { template: '<label>Range</label>' },
+          { type: 'cm-formly-date', key: 'mixed_start', data: { isMoment: false } },
+          { type: 'cm-formly-date', key: 'mixed_end', data: { isMoment: true } },
+        ],
+      } as any;
+      component.selectionCriteriaModel = { mixed_start: '2026-01-01', mixed_end: null };
+      expect(component.isDateFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should use provided model argument when checking Moment single field', () => {
+      const field = { key: 'moment1', type: 'cm-formly-date', data: { isMoment: true } } as any;
+      component.selectionCriteriaModel = { moment1: '2026-01-01' };
+      const customModel = { moment1: null };
+      expect(component.isDateFieldEmpty(field, customModel as any)).toBeFalse();
+    });
+  });
+
+  // ── hasEmptyRequiredSelectionCriteria - Moment DataType is never required ─────
+  describe('hasEmptyRequiredSelectionCriteria - Moment DataType skipped', () => {
+    it('should return false for a Moment EqualTo param even when model value is null', () => {
+      component['currentParameters'] = [
+        { OID: 1, DisplayName: 'Last Update', DataType: 'Moment', Operator: 'EqualTo' },
+      ] as any;
+      component.selectionCriteriaModel = { '1': null };
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return false for a Moment Between param even when both start and end are null', () => {
+      component['currentParameters'] = [
+        { OID: 2, DisplayName: 'Last Update', DataType: 'Moment', Operator: 'Between' },
+      ] as any;
+      component.selectionCriteriaModel = { '2_start': null, '2_end': null };
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return false for a Moment NotBetween param even when model is empty', () => {
+      component['currentParameters'] = [
+        { OID: 3, DisplayName: 'Last Update', DataType: 'Moment', Operator: 'NotBetween' },
+      ] as any;
+      component.selectionCriteriaModel = {};
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should still return true for Date DataType while Moment sibling is empty', () => {
+      component['currentParameters'] = [
+        { OID: 1, DisplayName: 'Event Date', DataType: 'Date', Operator: 'EqualTo' },
+        { OID: 2, DisplayName: 'Last Update', DataType: 'Moment', Operator: 'EqualTo' },
+      ] as any;
+      component.selectionCriteriaModel = { '1': null, '2': null };
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return false when Date param has value and Moment param is empty', () => {
+      component['currentParameters'] = [
+        { OID: 1, DisplayName: 'Event Date', DataType: 'Date', Operator: 'EqualTo' },
+        { OID: 2, DisplayName: 'Last Update', DataType: 'Moment', Operator: 'EqualTo' },
+      ] as any;
+      component.selectionCriteriaModel = { '1': '2026-01-01', '2': null };
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+  });
 });

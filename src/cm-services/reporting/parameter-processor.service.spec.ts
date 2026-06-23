@@ -1420,6 +1420,130 @@ describe('ParameterProcessorService', () => {
     });
   });
 
+  // ── applyFieldType - Moment date fields ──────────────────────────
+
+  describe('applyFieldType - Moment date fields', () => {
+    it('should build date field for EqualTo with DataType Moment', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 600, DisplayName: 'LastUpdate', Operator: 'EqualTo', DataType: 'Moment', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].type).toBe('cm-formly-date');
+    });
+
+    it('should set className to "col-12 mb-3 d-block" (no date-required) for Moment single field', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 601, DisplayName: 'LastUpdate', Operator: 'EqualTo', DataType: 'Moment', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].className).toBe('col-12 mb-3 d-block');
+      expect(result[0].className).not.toContain('date-required');
+    });
+
+    it('should set data.isMoment to true for Moment single field', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 602, DisplayName: 'LastUpdate', Operator: 'EqualTo', DataType: 'Moment', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect((result[0].data as any).isMoment).toBeTrue();
+    });
+
+    it('should set data.fieldType to DateField for Moment single field', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 603, DisplayName: 'LastUpdate', Operator: 'EqualTo', DataType: 'Moment', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].data!['fieldType']).toBe('DateField');
+    });
+
+    it('should set required to false for Moment single field', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 604, DisplayName: 'LastUpdate', Operator: 'EqualTo', DataType: 'Moment', Mandatory: true, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['required']).toBeFalse();
+    });
+
+    it('should build date range field for Between with DataType Moment', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 605, DisplayName: 'Last Update', Operator: 'Between', DataType: 'Moment', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].fieldGroup).toBeDefined();
+      expect(result[0].fieldGroup!.length).toBe(3);
+      expect(result[0].fieldGroup![1].type).toBe('cm-formly-date');
+      expect(result[0].fieldGroup![2].type).toBe('cm-formly-date');
+    });
+
+    it('should set className to "col-md-6" (no date-required) on Moment range sub-fields', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 606, DisplayName: 'Last Update', Operator: 'Between', DataType: 'Moment', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      const group = result[0].fieldGroup!;
+      expect(group[1].className).toBe('col-md-6');
+      expect(group[2].className).toBe('col-md-6');
+      expect(group[1].className).not.toContain('date-required');
+      expect(group[2].className).not.toContain('date-required');
+    });
+
+    it('should set data.isMoment to true on both Moment range sub-fields', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 607, DisplayName: 'Last Update', Operator: 'Between', DataType: 'Moment', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      const group = result[0].fieldGroup!;
+      expect((group[1] as any).data.isMoment).toBeTrue();
+      expect((group[2] as any).data.isMoment).toBeTrue();
+    });
+
+    it('should build date range field for NotBetween with DataType Moment', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 608, DisplayName: 'Last Update', Operator: 'NotBetween', DataType: 'Moment', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].fieldGroup).toBeDefined();
+      expect(result[0].fieldGroup![1].type).toBe('cm-formly-date');
+    });
+
+    it('should set data.isMoment to false (absent) for regular Date single field', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 609, DisplayName: 'AdmitDate', Operator: 'EqualTo', DataType: 'Date', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect((result[0].data as any).isMoment).toBeFalsy();
+    });
+
+    it('should still add date-required class for regular Date range sub-fields', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 610, DisplayName: 'AdmitDate', Operator: 'Between', DataType: 'Date', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      const group = result[0].fieldGroup!;
+      expect(group[1].className).toBe('col-md-6 date-required');
+      expect(group[2].className).toBe('col-md-6 date-required');
+    });
+
+    it('should include group label in Moment range field', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 611, DisplayName: 'Last Update', Operator: 'Between', DataType: 'Moment', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      const group = result[0].fieldGroup!;
+      expect(group[0].template).toContain('Last Update is Between');
+    });
+
+    it('should set required false on both Moment range sub-fields even when Mandatory is true', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 612, DisplayName: 'Last Update', Operator: 'Between', DataType: 'Moment', Mandatory: true, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      const group = result[0].fieldGroup!;
+      expect(group[1].props!['required']).toBeFalse();
+      expect(group[2].props!['required']).toBeFalse();
+    });
+  });
+
   // ── applyFieldType - Integer type input ───────────────────────────
 
   describe('applyFieldType - Integer type input', () => {
