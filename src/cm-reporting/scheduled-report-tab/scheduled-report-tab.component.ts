@@ -352,8 +352,6 @@ export class ScheduledReportTabComponent implements OnInit {
         this.scheduledForm.get('toDate')?.markAsTouched();
         this.scheduledForm.get('toDate')?.markAsDirty();
       }
-      this.scheduledForm.get('fromDate')?.updateValueAndValidity();
-      this.scheduledForm.get('toDate')?.updateValueAndValidity();
     }
 
     this.scheduledDateRange.set(state.scheduledDateRange);
