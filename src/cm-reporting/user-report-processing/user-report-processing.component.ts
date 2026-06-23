@@ -1103,6 +1103,10 @@ export class UserReportProcessComponent
 
   public openScheduleSidebar(): void {
     const willOpen = !this.showScheduleSidebar();
+    if (willOpen && !this.userReportForm.controls.ReportCreteria.controls.report.value) {
+      this.compileAttempted.set(true);
+      return;
+    }
     if (willOpen) {
       this.scheduleGroupDefinitions.set(this.captureGroupDefinitions());
       this.scheduleSnapshot.set(this.captureSelectionSnapshot());

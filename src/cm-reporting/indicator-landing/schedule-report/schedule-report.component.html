@@ -23,7 +23,7 @@
           [formControl]="reportNameCtrl"
           [maxlength]="25"
           [cmclass]="
-            reportNameCtrl.hasError('invalidCacheCharacters') || reportNameCtrl.hasError('duplicate')
+            reportNameCtrl.hasError('invalidCacheCharacters') || reportNameCtrl.hasError('duplicate') || (generalSubmitted() && reportNameCtrl.hasError('required'))
               ? 'form-icon-field-invalid'
               : ''
           "
@@ -35,6 +35,8 @@
         >
         } @else if (reportNameCtrl.hasError('duplicate')) {
         <span class="text-invalid pt-1 d-block mt-1">{{ reportName() }} already exists. Enter a different name.</span>
+        } @else if (generalSubmitted() && reportNameCtrl.hasError('required')) {
+        <span class="text-invalid pt-1 d-block mt-1">Required</span>
         } @else if (reportName().length > 0) {
         <small class="help-text d-block mt-1">{{ reportName().length }}/25 characters</small>
         }
@@ -105,7 +107,6 @@
             icon="si-chevron-right"
             icon-position="right"
             size="sm"
-            [disabled]="!isScheduleFormValid()"
             (click)="onScheduleSettings()"
           ></sympl-primary-button>
         </div>

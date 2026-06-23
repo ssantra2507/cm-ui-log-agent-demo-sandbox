@@ -822,4 +822,58 @@ describe('ScheduleReportComponent', () => {
       });
     });
   });
+
+  // ── payloadLoading guard on onScheduleSettings ─────────────────────────────
+
+  describe('payloadLoading guard', () => {
+    it('should not advance to settings view when payloadLoading is true', () => {
+      fixture.componentRef.setInput('payloadLoading', true);
+      fixture.detectChanges();
+
+      component.onScheduleSettings();
+
+      expect(component.currentView()).toBe('general');
+    });
+
+    it('should not set generalSubmitted when payloadLoading is true', () => {
+      fixture.componentRef.setInput('payloadLoading', true);
+      fixture.detectChanges();
+
+      component.onScheduleSettings();
+
+      expect(component.generalSubmitted()).toBeFalse();
+    });
+
+    it('should advance to settings view when payloadLoading is false and form is valid', (done) => {
+      fixture.componentRef.setInput('scheduleType', 'graph');
+      fixture.componentRef.setInput('payloadLoading', false);
+      fixture.detectChanges();
+
+      component.reportNameCtrl.setValue('Valid Report Name');
+
+      // Wait for async validator (reporTrackReportIsNameUnique mock returns of(true))
+      component.reportNameCtrl.statusChanges.subscribe((status) => {
+        if (status === 'VALID') {
+          component.onScheduleSettings();
+          expect(component.currentView()).toBe('settings');
+          done();
+        }
+      });
+    });
+
+    it('should set generalSubmitted to true when payloadLoading is false', (done) => {
+      fixture.componentRef.setInput('payloadLoading', false);
+      fixture.detectChanges();
+
+      component.reportNameCtrl.setValue('Another Report');
+
+      component.reportNameCtrl.statusChanges.subscribe((status) => {
+        if (status !== 'PENDING') {
+          component.onScheduleSettings();
+          expect(component.generalSubmitted()).toBeTrue();
+          done();
+        }
+      });
+    });
+  });
 });
