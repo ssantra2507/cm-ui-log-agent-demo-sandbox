@@ -1,10 +1,10 @@
-@if (documentList) {
+@if (documentList || schedOid) {
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-} @if (loading) {
+} @if (loading && !schedOid) {
 <app-loader
-  [title]="type === 'scheduled' ? 'Loading scheduled report' : 'Compiling document'"
+  title="Compiling document"
   subtitle="This may take some time. Please wait a while."
-  [progress]="type === 'scheduled' ? null : progress"
+  [progress]="progress"
 ></app-loader>
 } @if (!loading && !error && outputOption !== 'pdf') {
 <div id="documentViewerScreen">

@@ -308,6 +308,9 @@ export class IndicatorLandingComponent
   public graphScheduleRestoredState: ScheduleReportState | null = null;
   public profileScheduleRestoredState: ScheduleReportState | null = null;
 
+  // True while buildProfilePayloadForSchedule is waiting on async API response
+  public profilePayloadLoading = signal(false);
+
   public showWithSidebar(): boolean {
     return (
       (this.showCrossTabSidebar() && this.activeTab === 'ProfileTab') ||
@@ -406,14 +409,6 @@ export class IndicatorLandingComponent
       }
     });
 
-    // Close only the active tab's schedule sidebar if its form becomes invalid
-    this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
-      if (this.activeTab === 'ProfileTab' && this.showProfileScheduleSidebar() && !this.isProfileFormValid()) {
-        this.closeProfileScheduleSidebar();
-      } else if (this.activeTab === 'GraphTab' && this.showGraphScheduleSidebar() && !this.isGraphFormValid()) {
-        this.closeGraphScheduleSidebar();
-      }
-    });
     this.sidebarService.setGraphScheduleSidebarStatus(false);
     this.sidebarService.setProfileScheduleSidebarStatus(false);
     this.restoreFromStorageIfExists();
@@ -891,9 +886,9 @@ export class IndicatorLandingComponent
       : this.sidebarService.crossTabDetails.getValue()?.crossTabs;
     const crossTabs: SmarTrackCompileCrossTabs = editedCrossTabs?.length ? { CrossTabs: editedCrossTabs } : undefined;
 
-    // Cancel any in-flight build from a previous open before starting a new one.
-    this.profilePayloadSub?.unsubscribe();
-    this.profilePayloadSub = indicators$
+    // Fetch indicators and typeItems asynchronously, then build the complete payload
+    this.profilePayloadLoading.set(true);
+    this.subSink.sink = indicators$
       .pipe(
         switchMap((indicators) =>
           this.fetchProfileTypeData(profileType, profile, indicators, facilitiesPayload).pipe(
@@ -932,10 +927,12 @@ export class IndicatorLandingComponent
 
           // Assign to component property for schedule sidebar to consume
           this.scheduleProfilePayload = payload;
+          this.profilePayloadLoading.set(false);
         },
         error: () => {
           this.toastService.genericToast('Error', 'Failed to build profile payload for scheduling.', 'error');
           this.scheduleProfilePayload = null;
+          this.profilePayloadLoading.set(false);
         },
       });
   }
@@ -948,6 +945,8 @@ export class IndicatorLandingComponent
     if (this.activeTab === 'GraphTab') {
       const willOpen = !this.showGraphScheduleSidebar();
       if (willOpen) {
+        this.submittedIGForm = true;
+        if (!this.isGraphFormValid()) return;
         this.scheduleGraphPayload = this.buildGraphPayloadForSchedule();
         this.graphScheduleReportComponent?.resetState();
       }
@@ -956,6 +955,8 @@ export class IndicatorLandingComponent
     } else if (this.activeTab === 'ProfileTab') {
       const willOpen = !this.showProfileScheduleSidebar();
       if (willOpen) {
+        this.submittedIPForm = true;
+        if (!this.isProfileFormValid()) return;
         this.buildProfilePayloadForSchedule();
         this.profileScheduleReportComponent?.resetState();
       }

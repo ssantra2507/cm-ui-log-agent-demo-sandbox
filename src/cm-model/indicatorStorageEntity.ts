@@ -36,6 +36,7 @@ export interface ScheduleReportState {
   dateSettings?: 'keep' | 'auto' | 'monthly';
   dateSettingsMap?: Record<string, 'keep' | 'auto' | 'monthly'>;
   recipients?: Array<{ id: number; name: string; sendEmail: boolean; hasEmail: boolean }>;
+  recipientsInitialized?: boolean;
   setupRecurrence?: boolean;
   currentView?: 'general' | 'criteria' | 'settings';
 }

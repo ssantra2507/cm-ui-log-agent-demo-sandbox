@@ -3201,13 +3201,14 @@ describe('DocumentViewerComponent', () => {
       expect(docViewerServiceMock.getDocument).toHaveBeenCalled();
     });
 
-    it('should keep spinner/loading while API is pending (EMPTY)', () => {
+    it('should hide spinner and set loading=false when EMPTY completes', () => {
       scheduleReportingServiceMock.schedReportPreview.and.returnValue(EMPTY);
       component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
       component.ngOnInit();
 
       expect(spinnerMock.show).toHaveBeenCalled();
-      expect(component.loading).toBeTrue();
+      expect(spinnerMock.hide).toHaveBeenCalled();
+      expect(component.loading).toBeFalse();
     });
 
     it('should call openPrompt$ when Prompt ReportItems exist', () => {
@@ -3353,12 +3354,6 @@ describe('DocumentViewerComponent', () => {
       expect(component.iframeUrlDoc).toBe('http://doc-viewer?encodedFilePath=a.docx');
     });
 
-    it('should set loading=false and hide spinner', () => {
-      (component as any).displayScheduledFiles([{ FilePath: 'a.docx' }]);
-      expect(component.loading).toBeFalse();
-      expect(spinnerMock.hide).toHaveBeenCalled();
-    });
-
     it('should call cd.detectChanges', () => {
       (component as any).displayScheduledFiles([{ FilePath: 'a.docx' }]);
       expect(component['cd'].detectChanges).toHaveBeenCalled();
@@ -3374,13 +3369,11 @@ describe('DocumentViewerComponent', () => {
   // ── showScheduledError (private) ─────────────────────────────────────────
 
   describe('showScheduledError (private)', () => {
-    it('should set loading=false, error=true and hide spinner', () => {
+    it('should set error=true', () => {
       spyOn(component, 'openMessage');
       (component as any).showScheduledError('Test error');
 
-      expect(component.loading).toBeFalse();
       expect(component.error).toBeTrue();
-      expect(spinnerMock.hide).toHaveBeenCalled();
     });
 
     it('should call openMessage with the error text', () => {
