@@ -35,6 +35,9 @@ export class ReportTimelineComponent {
   dataSource: TimelineRow[] = [];
   columns: TimelineColumn[] = [];
   expandedRowKeys: number[] = [];
+  private expandedRowsMap: Map<string, boolean> = new Map(); // Key: "recipientName|reportName"
+  private isRestoringExpandedRows = false;
+  columnSortOrder: Array<{ selector: string; desc: boolean }> = [];
 
   /** Incremental loading: build the full tree once, then reveal top-level groups in batches on scroll. */
   private readonly recipientBatchSize = 20;
@@ -79,6 +82,7 @@ export class ReportTimelineComponent {
 
   showGroupDropdown = false;
 
+// Current working values (what user sees in dropdown while editing)
 groupBy: string = 'recipient';
 thenBy1: string = 'none';
 thenBy2: string = 'none';
@@ -86,6 +90,14 @@ thenBy2: string = 'none';
 groupBySortAsc: boolean = true;
 thenBy1SortAsc: boolean = true;
 thenBy2SortAsc: boolean = true;
+
+// Committed values (only updated when "Apply" is clicked)
+private committedGroupBy: string = 'recipient';
+private committedThenBy1: string = 'none';
+private committedThenBy2: string = 'none';
+private committedGroupBySortAsc: boolean = true;
+private committedThenBy1SortAsc: boolean = true;
+private committedThenBy2SortAsc: boolean = true;
 
 private allGroupOptions: ISymplDropdownOption[] = [
   { key: 'none', text: '(None)' },
@@ -160,9 +172,43 @@ get thenBy2Options(): ISymplDropdownOption[] {
   /**
    * DevExtreme fires this after each render. We use it to:
    *  - attach a one-time scroll listener for incremental batch loading
+   *  - re-expand rows that should be expanded based on saved state (only during restore)
    */
   onContentReady(domRef: { element: HTMLElement }): void {
     this.isGroupingLoading.set(false);
+
+    // Re-expand rows only during restore phase
+    if (this.isRestoringExpandedRows && this.expandedRowKeys.length > 0 && this.treeList?.instance) {
+      const retryExpand = (attempt = 0) => {
+        const toExpand = this.expandedRowKeys.filter(rowId => {
+          try {
+            const row = this.dataSource.find(r => r.id === rowId);
+            return row && !this.treeList.instance.isRowExpanded(rowId);
+          } catch {
+            return false;
+          }
+        });
+
+        if (toExpand.length > 0) {
+          toExpand.forEach(rowId => {
+            try {
+              this.treeList.instance.expandRow(rowId);
+            } catch {
+              // Row might not be in DOM yet
+            }
+          });
+        }
+
+        if (attempt < 10 && toExpand.length > 0) {
+          setTimeout(() => retryExpand(attempt + 1), 150);
+        } else {
+          // Done restoring
+          this.isRestoringExpandedRows = false;
+        }
+      };
+      retryExpand();
+    }
+
     if (this.scrollListenerAttached) return;
     const scrollContainer = domRef.element.querySelector('.dx-scrollable-container') as HTMLElement | null;
     if (!scrollContainer) return;
@@ -282,18 +328,60 @@ get thenBy2Options(): ISymplDropdownOption[] {
     this.stateChanged.emit(this.getStateForStorage());
   }
 
-  onRowExpanded(eachRow): void {
-    if (eachRow?.data?.id !== undefined && !this.expandedRowKeys.includes(eachRow.data.id)) {
-      this.expandedRowKeys = [...this.expandedRowKeys, eachRow.data.id];
+  onRowExpanded(event: any): void { // eslint-disable-line @typescript-eslint/no-explicit-any
+    const rowId = event?.key;
+    if (rowId === undefined) return;
+
+    const row = this.dataSource.find(r => r.id === rowId) || this.allRows.find(r => r.id === rowId);
+    if (row) {
+      const key = this.getRowKey(row);
+      this.expandedRowsMap.set(key, true);
+
+      // Update expandedRowKeys to include this row
+      if (!this.expandedRowKeys.includes(rowId)) {
+        this.expandedRowKeys = [...this.expandedRowKeys, rowId];
+      }
+
+      this.emitStateChanged();
     }
-    this.emitStateChanged();
   }
 
-  onRowCollapsed(eachRow): void {
-    if (eachRow?.data?.id !== undefined) {
-      this.expandedRowKeys = this.expandedRowKeys.filter(id => id !== eachRow.data.id);
+  onRowCollapsed(event: any): void { // eslint-disable-line @typescript-eslint/no-explicit-any
+    const rowId = event?.key;
+    if (rowId === undefined) return;
+
+    const row = this.dataSource.find(r => r.id === rowId) || this.allRows.find(r => r.id === rowId);
+    if (row) {
+      const key = this.getRowKey(row);
+      this.expandedRowsMap.set(key, false);
+
+      // Update expandedRowKeys to remove this row
+      this.expandedRowKeys = this.expandedRowKeys.filter(id => id !== rowId);
+
+      this.emitStateChanged();
     }
-    this.emitStateChanged();
+  }
+
+  private getRowKey(row: TimelineRow): string {
+    return `${row.recipientName}|${row.reportName || ''}`;
+  }
+
+  onTreeListOptionChanged(e: { name?: string; fullName?: string }): void {
+    // Track column sorting changes
+    if (e.name === 'columns' && e.fullName?.includes('sortOrder')) {
+      if (this.treeList?.instance) {
+        const visibleColumns = this.treeList.instance.getVisibleColumns();
+        this.columnSortOrder = visibleColumns
+          .filter((col: { sortOrder?: string; dataField?: string }) => col.sortOrder && col.dataField)
+          .map((col: { sortOrder?: string; dataField?: string }) => ({
+            selector: col.dataField || '',
+            desc: col.sortOrder === 'desc'
+          }))
+          .filter(item => item.selector !== '');
+        // Save state immediately when column sorting changes
+        this.emitStateChanged();
+      }
+    }
   }
 
   private clearSelectedCell(): void {
@@ -314,27 +402,38 @@ get thenBy2Options(): ISymplDropdownOption[] {
   }
 
   getStateForStorage(): TimelineStateSnapshot {
-    const expandedRowIds: number[] = [...this.expandedRowKeys];
+    // Convert map to array for serialization (only expanded rows)
+    const expandedRowContent: Array<{ recipientName: string; reportName?: string }> = [];
+    this.expandedRowsMap.forEach((isExpanded, key) => {
+      if (isExpanded) {
+        const [recipientName, reportName] = key.split('|');
+        expandedRowContent.push({ recipientName, reportName: reportName || undefined });
+      }
+    });
+
     return {
       viewMode: this.viewMode(),
       currentDate: this.currentDate(),
-      expandedRowIds,
+      expandedRowIds: [...this.expandedRowKeys],
+      expandedRowContent: expandedRowContent.length > 0 ? expandedRowContent : undefined,
       lastClickedCellKey: this.lastClickedCellKey,
       sidebar: this.sidebar?.getStateForStorage() ?? null,
+      columnSortOrder: this.columnSortOrder,
       groupBy: {
         showGroupDropdown: this.showGroupDropdown,
-        groupBy: this.groupBy,
-        thenBy1: this.thenBy1,
-        thenBy2: this.thenBy2,
-        groupBySortAsc: this.groupBySortAsc,
-        thenBy1SortAsc: this.thenBy1SortAsc,
-        thenBy2SortAsc: this.thenBy2SortAsc,
+        groupBy: this.committedGroupBy,
+        thenBy1: this.committedThenBy1,
+        thenBy2: this.committedThenBy2,
+        groupBySortAsc: this.committedGroupBySortAsc,
+        thenBy1SortAsc: this.committedThenBy1SortAsc,
+        thenBy2SortAsc: this.committedThenBy2SortAsc,
       },
     };
   }
 
   restoreState(state: TimelineStateSnapshot | null): void {
     if (!state) return;
+
     this.viewMode.set(state.viewMode);
     this.currentDate.set(state.currentDate ? new Date(state.currentDate) : new Date());
 
@@ -346,12 +445,43 @@ get thenBy2Options(): ISymplDropdownOption[] {
       this.thenBy1SortAsc = state.groupBy.thenBy1SortAsc;
       this.thenBy2SortAsc = state.groupBy.thenBy2SortAsc;
       this.showGroupDropdown = state.groupBy.showGroupDropdown;
+
+      this.committedGroupBy = state.groupBy.groupBy;
+      this.committedThenBy1 = state.groupBy.thenBy1;
+      this.committedThenBy2 = state.groupBy.thenBy2;
+      this.committedGroupBySortAsc = state.groupBy.groupBySortAsc;
+      this.committedThenBy1SortAsc = state.groupBy.thenBy1SortAsc;
+      this.committedThenBy2SortAsc = state.groupBy.thenBy2SortAsc;
+    }
+
+    // Restore expanded rows map
+    this.expandedRowsMap.clear();
+    if (state.expandedRowContent) {
+      state.expandedRowContent.forEach(row => {
+        const key = `${row.recipientName}|${row.reportName || ''}`;
+        this.expandedRowsMap.set(key, true);
+      });
+      // Signal that we're in restore phase
+      this.isRestoringExpandedRows = true;
     }
 
     this.generateColumns();
     this.generateDataSource();
     this.lastClickedCellKey = state.lastClickedCellKey;
-    this.expandedRowKeys = [...(state.expandedRowIds || [])];
+
+    // Restore column sorting if available
+    if (state.columnSortOrder) {
+      this.columnSortOrder = state.columnSortOrder;
+      // Apply sorting to the TreeList after it's initialized
+      setTimeout(() => {
+        if (this.treeList?.instance && state.columnSortOrder) {
+          state.columnSortOrder.forEach((sort, index) => {
+            this.treeList.instance.columnOption(sort.selector, 'sortOrder', sort.desc ? 'desc' : 'asc');
+            this.treeList.instance.columnOption(sort.selector, 'sortIndex', index);
+          });
+        }
+      }, 100);
+    }
 
     setTimeout(() => {
       if (state.sidebar) {
@@ -598,9 +728,13 @@ get thenBy2Options(): ISymplDropdownOption[] {
       return acc;
     }, []);
 
+    // Remap expanded row IDs based on stored recipient+report names
+    this.expandedRowKeys = this.allRows
+      .filter(row => this.expandedRowsMap.get(this.getRowKey(row)) === true)
+      .map(row => row.id);
+
     this.loadedRecipientCount = 0;
     this.dataSource = [];
-    // Note: Do NOT reset expandedRowKeys here - preserve user's expand/collapse state
     this.appendRecipientBatch();
   }
 
@@ -932,15 +1066,25 @@ get thenBy2Options(): ISymplDropdownOption[] {
   }
 
   this.showGroupDropdown = willOpen;
-  this.emitStateChanged();
+  // Don't emit state change - only when Apply is clicked
 }
 
 applyGrouping() {
   this.showGroupDropdown = false;
   // Close sidebar when grouping is applied
   this.closeSidebar();
+
+  // Commit current grouping values when Apply is clicked
+  this.committedGroupBy = this.groupBy;
+  this.committedThenBy1 = this.thenBy1;
+  this.committedThenBy2 = this.thenBy2;
+  this.committedGroupBySortAsc = this.groupBySortAsc;
+  this.committedThenBy1SortAsc = this.thenBy1SortAsc;
+  this.committedThenBy2SortAsc = this.thenBy2SortAsc;
+
   this.executeGroupingWithLoader(() => {
     this.applyGroupingLogic();
+    // Emit state only when Apply is clicked
     this.emitStateChanged();
   });
 }
@@ -952,6 +1096,15 @@ clearGrouping() {
   this.groupBySortAsc = true;
   this.thenBy1SortAsc = true;
   this.thenBy2SortAsc = true;
+
+  // Commit cleared values
+  this.committedGroupBy = this.groupBy;
+  this.committedThenBy1 = this.thenBy1;
+  this.committedThenBy2 = this.thenBy2;
+  this.committedGroupBySortAsc = this.groupBySortAsc;
+  this.committedThenBy1SortAsc = this.thenBy1SortAsc;
+  this.committedThenBy2SortAsc = this.thenBy2SortAsc;
+
   this.executeGroupingWithLoader(() => {
     this.applyGroupingLogic();
     this.emitStateChanged();
@@ -987,7 +1140,7 @@ toggleThenBy2Sort() {
 
 closeGroupDropdown() {
   this.showGroupDropdown = false;
-  this.emitStateChanged();
+  // Don't emit state - user cancelled without clicking Apply
 }
 
 onGroupByChange(value: string) {
@@ -999,7 +1152,7 @@ onGroupByChange(value: string) {
     this.thenBy1 = 'none';
     this.thenBy2 = 'none';
   }
-  this.emitStateChanged();
+  // Don't emit state - changes are transient until Apply
 }
 
 private executeGroupingWithLoader(action: () => void): void {
@@ -1017,11 +1170,11 @@ onThenBy1Change(value: string) {
   if (isChange) {
     this.thenBy2 = 'none';
   }
-  this.emitStateChanged();
+  // Don't emit state - changes are transient until Apply
 }
 
 onThenBy2Change(value: string) {
   this.thenBy2 = value;
-  this.emitStateChanged();
+  // Don't emit state - changes are transient until Apply
 }
 }

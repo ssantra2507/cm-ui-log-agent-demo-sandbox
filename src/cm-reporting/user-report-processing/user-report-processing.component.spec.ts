@@ -7365,12 +7365,14 @@ describe('UserReportProcessComponent', () => {
     describe('openScheduleSidebar', () => {
       it('should toggle sidebar from closed to open', () => {
         component.showScheduleSidebar.set(false);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('TEST_REPORT');
         component.openScheduleSidebar();
         expect(component.showScheduleSidebar()).toBeTrue();
       });
 
       it('should capture a snapshot when opening', () => {
         component.showScheduleSidebar.set(false);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('TEST_REPORT');
         component.selectedEpisodes.set([
           { patientName: 'Pat A', patientOID: 1, encounterOID: 10, episodeOID: 0 },
         ]);
@@ -7383,6 +7385,7 @@ describe('UserReportProcessComponent', () => {
 
       it('should clone episodes so post-open edits do not mutate snapshot', () => {
         component.showScheduleSidebar.set(false);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('TEST_REPORT');
         component.selectedEpisodes.set([
           { patientName: 'Pat A', patientOID: 1, encounterOID: 10, episodeOID: 0 },
         ]);
@@ -7395,6 +7398,7 @@ describe('UserReportProcessComponent', () => {
 
       it('should clone selectionCriteriaModel so post-open edits do not bleed into snapshot', () => {
         component.showScheduleSidebar.set(false);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('TEST_REPORT');
         component.selectionCriteriaModel = { foo: 'bar' };
         component.openScheduleSidebar();
         const snap = component.scheduleSnapshot()!;
@@ -7404,6 +7408,7 @@ describe('UserReportProcessComponent', () => {
 
       it('should toggle sidebar closed and clear snapshot when called twice', () => {
         component.showScheduleSidebar.set(false);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('TEST_REPORT');
         component.openScheduleSidebar();
         expect(component.showScheduleSidebar()).toBeTrue();
         expect(component.scheduleSnapshot()).not.toBeNull();
@@ -7433,6 +7438,7 @@ describe('UserReportProcessComponent', () => {
 
     describe('snapshot capture - group reports', () => {
       it('should populate groupItemDefinitions from groupItems on open', () => {
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('TEST_REPORT', { emitEvent: false });
         component.showScheduleSidebar.set(false);
         component.groupItems.set([
           {
@@ -7475,6 +7481,7 @@ describe('UserReportProcessComponent', () => {
         ]);
         component.groupRecordSelection.set(true);
         component.groupFunctionCode.set('CMDL');
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('TEST_REPORT');
 
         component.openScheduleSidebar();
 

@@ -175,6 +175,7 @@
           [height]="'100%'"
           (onRowExpanded)="onRowExpanded($event)"
           (onRowCollapsed)="onRowCollapsed($event)"
+          (onOptionChanged)="onTreeListOptionChanged($event)"
 
           width="100%"
           noDataText=""
@@ -185,6 +186,7 @@
           <dxo-editing [allowUpdating]="false" [allowAdding]="false" [allowDeleting]="false"></dxo-editing>
           <dxo-paging [enabled]="false"></dxo-paging>
           <dxo-column-fixing [enabled]="true"></dxo-column-fixing>
+          <dxo-sorting mode="multiple"></dxo-sorting>
           <dxo-keyboard-navigation [enabled]="false"></dxo-keyboard-navigation>
 
           <!-- Recipient Column -->

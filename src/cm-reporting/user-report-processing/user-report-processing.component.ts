@@ -301,6 +301,8 @@ export class UserReportProcessComponent
 
   onScheduledReportsStateChanged(state: ScheduledReportsState): void {
     this.cachedScheduledReportsState = state;
+    // Save state to session storage
+    this.saveDataToSessionStorage();
   }
 
   constructor() {

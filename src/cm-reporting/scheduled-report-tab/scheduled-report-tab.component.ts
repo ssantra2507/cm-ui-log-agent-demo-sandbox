@@ -74,6 +74,12 @@ export class ScheduledReportTabComponent implements OnInit {
   /** Date range committed on "Load reports" — drives calendar/timeline nav. Stays frozen until next load. */
   loadedDateRange = signal<DateRange | null>(null);
 
+  /** Committed values - only updated when "Load reports" button is clicked */
+  private committedDateRange = signal<string>('');
+  private committedIncludeAllReports = signal<boolean>(false);
+  private committedFromDate = signal<string>('');
+  private committedToDate = signal<string>('');
+
   dateRangeDates = computed<DateRange | null>(() => {
     const range = this.scheduledDateRange();
     if (!range) return null;
@@ -226,6 +232,13 @@ export class ScheduledReportTabComponent implements OnInit {
       const to = this.scheduledForm.get('toDate')?.value;
       this.customRange.set(from && to ? { start: new Date(from), end: new Date(to) } : null);
     }
+
+    // Commit the current form values - these are the values that will be saved to state
+    this.committedDateRange.set(this.scheduledDateRange());
+    this.committedIncludeAllReports.set(this.includeAllReports());
+    this.committedFromDate.set(this.scheduledForm.get('fromDate')?.value || '');
+    this.committedToDate.set(this.scheduledForm.get('toDate')?.value || '');
+
     this.reportsLoaded.set(true);
     if (!this.viewMode) {
       this.viewMode = 'table';
@@ -233,6 +246,8 @@ export class ScheduledReportTabComponent implements OnInit {
     this.dateRangeLabel.set(this.computeDateRangeLabel());
     this.loadedDateRange.set(this.dateRangeDates());
     this.loadScheduledReports();
+    // Emit state change after "Load reports" is clicked to save date range and includeAllReports
+    this.emitStateChanged();
   }
 
   private computeDateRangeLabel(): string {
@@ -298,13 +313,16 @@ export class ScheduledReportTabComponent implements OnInit {
 
     return {
       formValues: {
-        dateRange: this.scheduledForm.get('dateRange')?.value || '',
-        includeAllReports: this.scheduledForm.get('includeAllReports')?.value || false,
-        fromDate: this.scheduledForm.get('fromDate')?.value || '',
-        toDate: this.scheduledForm.get('toDate')?.value || '',
+        // Use committed values, not current form values
+        // These only update when "Load reports" is clicked
+        dateRange: this.committedDateRange() || '',
+        includeAllReports: this.committedIncludeAllReports() || false,
+        fromDate: this.committedFromDate() || '',
+        toDate: this.committedToDate() || '',
       },
-      scheduledDateRange: this.scheduledDateRange(),
-      includeAllReports: this.includeAllReports(),
+      // Use committed values for signals too
+      scheduledDateRange: this.committedDateRange(),
+      includeAllReports: this.committedIncludeAllReports(),
       customRange: this.customRange(),
       reportsLoaded: this.reportsLoaded(),
       dateRangeLabel: this.dateRangeLabel(),
@@ -324,6 +342,7 @@ export class ScheduledReportTabComponent implements OnInit {
     const canIncludeAll = this.canIncludeAllReports();
     const includeAllReportsValue = canIncludeAll ? state.includeAllReports : false;
 
+    // Restore both form values AND committed values
     this.scheduledForm.patchValue(
       {
         dateRange: state.formValues.dateRange,
@@ -334,8 +353,15 @@ export class ScheduledReportTabComponent implements OnInit {
       { emitEvent: false }
     );
 
+    // Restore current working values (what user sees in UI)
     this.scheduledDateRange.set(state.scheduledDateRange);
     this.includeAllReports.set(includeAllReportsValue);
+
+    // Restore committed values (what was last saved when "Load reports" was clicked)
+    this.committedDateRange.set(state.scheduledDateRange);
+    this.committedIncludeAllReports.set(includeAllReportsValue);
+    this.committedFromDate.set(state.formValues.fromDate);
+    this.committedToDate.set(state.formValues.toDate);
     this.customRange.set(
       state.customRange
         ? { start: new Date(state.customRange.start), end: new Date(state.customRange.end) }

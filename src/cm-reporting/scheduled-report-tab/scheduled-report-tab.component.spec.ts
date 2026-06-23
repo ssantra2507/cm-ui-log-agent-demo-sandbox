@@ -464,7 +464,8 @@ describe('ScheduledReportTabComponent', () => {
 
   describe('onLoadReport', () => {
     it('should call closeSidebar on reportTimeline if available', () => {
-      const mockTimeline = jasmine.createSpyObj('ReportTimelineComponent', ['closeSidebar', 'getTotalReportCount']);
+      const mockTimeline = jasmine.createSpyObj('ReportTimelineComponent', ['closeSidebar', 'getTotalReportCount', 'getStateForStorage']);
+      mockTimeline.getStateForStorage.and.returnValue({});
       component.reportTimeline = mockTimeline;
       component.scheduledDateRange.set('Last 7 days');
       component.onLoadReport();
