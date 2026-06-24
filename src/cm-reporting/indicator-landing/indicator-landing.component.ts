@@ -62,7 +62,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { BehaviorSubject, Observable, Subscription, catchError, debounceTime, map, merge, of, switchMap } from 'rxjs';
+import { BehaviorSubject, Observable, Subscription, catchError, debounceTime, map, of, switchMap } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
@@ -573,36 +573,24 @@ export class IndicatorLandingComponent
       // Ensure the UI paints the updated value
       this.cd.detectChanges();
     }, 0);
-    // Watch mandatory fields on both tabs; when any change occurs while the schedule
-    // sidebar is open, reset and close the schedule sidebar.
-    const graphControls: Observable<unknown>[] = [
-      this.theForm.get('GraphTab.startMonth')?.valueChanges,
-      this.theForm.get('GraphTab.endMonth')?.valueChanges,
-      this.theForm.get('GraphTab.indicators')?.valueChanges,
-      this.theForm.get('GraphTab.facilities')?.valueChanges,
-      this.theForm.get('GraphTab.selectAllFacilitiesCheckBox')?.valueChanges,
-    ].filter(Boolean) as Observable<unknown>[];
+    // When any field on a tab changes while that tab's schedule sidebar is open, close the
+    // sidebar (its payload was built from the prior values). Watch the tab group itself,
+    // not individual controls: the dictionary lookups (facilities, providers, etc.) replace
+    // their bound FormArray instance on rebuild, so a captured array.valueChanges goes stale
+    // and misses clears/removals. The group instance is stable and bubbles every descendant
+    // change, including the comparison-years field.
+    const graphTab$ = this.theForm.get('GraphTab')?.valueChanges;
+    const profileTab$ = this.theForm.get('ProfileTab')?.valueChanges;
 
-    const profileControls: Observable<unknown>[] = [
-      this.theForm.get('ProfileTab.startMonth')?.valueChanges,
-      this.theForm.get('ProfileTab.endMonth')?.valueChanges,
-      this.theForm.get('ProfileTab.profileType')?.valueChanges,
-      this.theForm.get('ProfileTab.profile')?.valueChanges,
-      this.theForm.get('ProfileTab.facilities')?.valueChanges,
-      this.theForm.get('ProfileTab.selectAllFacilitiesCheckBox')?.valueChanges,
-    ].filter(Boolean) as Observable<unknown>[];
-
-    if (graphControls.length) {
-      const graphChanges$ = merge(...graphControls).pipe(debounceTime(150));
-      this.subSink.sink = graphChanges$.subscribe(() => {
+    if (graphTab$) {
+      this.subSink.sink = graphTab$.pipe(debounceTime(150)).subscribe(() => {
         if (this.showGraphScheduleSidebar()) {
           this.closeGraphScheduleSidebar();
         }
       });
     }
-    if (profileControls.length) {
-      const profileChanges$ = merge(...profileControls).pipe(debounceTime(150));
-      this.subSink.sink = profileChanges$.subscribe(() => {
+    if (profileTab$) {
+      this.subSink.sink = profileTab$.pipe(debounceTime(150)).subscribe(() => {
         if (this.showProfileScheduleSidebar()) {
           this.closeProfileScheduleSidebar();
         }
@@ -946,6 +934,12 @@ export class IndicatorLandingComponent
       const willOpen = !this.showGraphScheduleSidebar();
       if (willOpen) {
         this.submittedIGForm = true;
+        const graphTab = this.theForm.get('GraphTab');
+        // Re-run validators that depend on sibling controls (e.g. the select-all
+        // checkboxes) so unchecking "Select all" surfaces the Required inline errors.
+        ['indicators', 'facilities', 'numberOfComparisonYears'].forEach((name) =>
+          graphTab?.get(name)?.updateValueAndValidity({ emitEvent: false })
+        );
         if (!this.isGraphFormValid()) return;
         this.scheduleGraphPayload = this.buildGraphPayloadForSchedule();
         this.graphScheduleReportComponent?.resetState();
@@ -956,6 +950,12 @@ export class IndicatorLandingComponent
       const willOpen = !this.showProfileScheduleSidebar();
       if (willOpen) {
         this.submittedIPForm = true;
+        const profileTab = this.theForm.get('ProfileTab');
+        // Re-run validators that depend on sibling controls (e.g. the select-all
+        // checkboxes) so unchecking "Select all" surfaces the Required inline errors.
+        ['facilities', 'provider', 'specialty', 'services', 'providerGroups', 'numberOfComparisonYears'].forEach(
+          (name) => profileTab?.get(name)?.updateValueAndValidity({ emitEvent: false })
+        );
         if (!this.isProfileFormValid()) return;
         this.buildProfilePayloadForSchedule();
         this.profileScheduleReportComponent?.resetState();
@@ -994,6 +994,11 @@ export class IndicatorLandingComponent
   isProfileFormValid(): boolean {
     const profileTab = this.theForm.get('ProfileTab');
     if (!profileTab || (profileTab?.errors && Object.keys(profileTab.errors).length > 0)) {
+      return false;
+    }
+    // Number of comparison years is optional but, when entered, must be 1-9. An invalid
+    // value (e.g. 0) shows an inline error, so it must also block the schedule sidebar.
+    if (profileTab.get('numberOfComparisonYears')?.invalid) {
       return false;
     }
     const startMonth = profileTab.get('startMonth')?.value as string | null | undefined;
@@ -1052,6 +1057,11 @@ export class IndicatorLandingComponent
   isGraphFormValid(): boolean {
     const graphTab = this.theForm.get('GraphTab');
     if (!graphTab || (graphTab?.errors && Object.keys(graphTab.errors).length > 0)) {
+      return false;
+    }
+    // Number of comparison years is optional but, when entered, must be 1-9. An invalid
+    // value (e.g. 0) shows an inline error, so it must also block the schedule sidebar.
+    if (graphTab.get('numberOfComparisonYears')?.invalid) {
       return false;
     }
 
