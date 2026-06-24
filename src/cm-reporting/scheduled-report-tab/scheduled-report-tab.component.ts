@@ -137,10 +137,9 @@ export class ScheduledReportTabComponent implements OnInit {
   }
 
   onViewModeChange(mode: 'table' | 'calendar' | 'timeline'): void {
-    // Snapshot child state before the @if destroys the component on next CD cycle.
-    const liveCalendar = this.reportCalendar?.getStateForStorage();
+    const liveCalendar = this.reportCalendar?.getStateForStorage() ?? null;
     if (liveCalendar) this.cachedCalendarState = liveCalendar;
-    const liveTimeline = this.reportTimeline?.getStateForStorage();
+    const liveTimeline = this.reportTimeline?.getStateForStorage() ?? null;
     if (liveTimeline) this.cachedTimelineState = liveTimeline;
 
     this.viewMode = mode;
