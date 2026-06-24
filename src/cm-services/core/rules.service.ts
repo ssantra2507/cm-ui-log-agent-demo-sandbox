@@ -124,6 +124,7 @@ export interface FieldData {
   lookupType?: string;
   rangeConfig?: FormlyFieldConfig | null;
   indicatorName?: string;
+  isMoment?: boolean;
 }
 /** custom Type to check the grid field visibility */
 export type gridFieldVisibility = {

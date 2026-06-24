@@ -130,7 +130,7 @@ export class ParameterProcessorService {
     lookupType?: string
   ): ExtendedFormlyFieldConfig {
     const operator = param.Operator;
-    const isDate = param.DataType === 'Date';
+    const isDate = param.DataType === 'Date' || param.DataType === 'Moment';
 
     // Indicator — facilities dictionary + all-facilities checkbox (must be first — Operator may be 'Between')
     if (param.ParameterType === 'Indicator') {
@@ -182,6 +182,7 @@ export class ParameterProcessorService {
     config: ExtendedFormlyFieldConfig,
     param: ReporTrackReportParameter
   ): ExtendedFormlyFieldConfig {
+    const isMoment = param.DataType === 'Moment';
     config.type = 'cm-formly-date';
     config.wrappers = ['form-field'];
 
@@ -192,6 +193,7 @@ export class ParameterProcessorService {
       fieldWidth: '100%',
       field: null,
       model: null,
+      isMoment,
     };
 
     config.props = {
@@ -202,7 +204,7 @@ export class ParameterProcessorService {
       ...config.templateOptions,
       required: false,
     };
-    config.className = 'col-12 mb-3 d-block date-required';
+    config.className = isMoment ? 'col-12 mb-3 d-block' : 'col-12 mb-3 d-block date-required';
     return config;
   }
 
@@ -213,12 +215,14 @@ export class ParameterProcessorService {
     const paramKey = param.OID?.toString() || param.DisplayName;
     const displayName = config.props.label;
     const groupLabel = `${displayName} is ${param.Operator}`;
+    const isMoment = param.DataType === 'Moment';
+    const dateClassName = isMoment ? 'col-md-6' : 'col-md-6 date-required';
 
     const startDateField: ExtendedFormlyFieldConfig = {
       key: `${paramKey}_start`,
       type: 'cm-formly-date',
       wrappers: ['form-field'],
-      className: 'col-md-6 date-required',
+      className: dateClassName,
       data: {
         fieldID: `${paramKey}_start`,
         inGrid: false,
@@ -226,6 +230,7 @@ export class ParameterProcessorService {
         fieldWidth: '100%',
         field: null,
         model: null,
+        isMoment,
       },
       props: {
         label: 'Start',
@@ -243,7 +248,7 @@ export class ParameterProcessorService {
       key: `${paramKey}_end`,
       type: 'cm-formly-date',
       wrappers: ['form-field'],
-      className: 'col-md-6 date-required',
+      className: dateClassName,
       data: {
         fieldID: `${paramKey}_end`,
         inGrid: false,
@@ -251,6 +256,7 @@ export class ParameterProcessorService {
         fieldWidth: '100%',
         field: null,
         model: null,
+        isMoment,
       },
       props: {
         label: 'End',

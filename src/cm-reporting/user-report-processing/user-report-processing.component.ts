@@ -1226,7 +1226,7 @@ export class UserReportProcessComponent
       if (!allFacilities && (!this.multiDictEntries[paramKey] || this.multiDictEntries[paramKey].length === 0)) return true;
     }
 
-    // Check required date fields
+    // Check required date fields (Moment fields are optional)
     const dateParams = this.currentParameters.filter(p => p.DataType === 'Date');
     for (const param of dateParams) {
       const paramKey = param.OID?.toString() || param.DisplayName;
@@ -1796,16 +1796,17 @@ export class UserReportProcessComponent
   isDateFieldEmpty(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
     const m = model || this.selectionCriteriaModel;
     if (field.type === 'cm-formly-date') {
+      if ((field as ExtendedFormlyFieldConfig).data?.isMoment) return false;
       const key = field.key?.toString();
       return !m[key];
     }
     if (field.fieldGroup) {
       return field.fieldGroup
-        .filter(f => f.type === 'cm-formly-date')
+        .filter(f => f.type === 'cm-formly-date' && !(f as ExtendedFormlyFieldConfig).data?.isMoment)
         .some(f => !m[f.key?.toString()]);
     }
     return false;
-    }
+  }
 
   addDictEntryFromField(field: FormlyFieldConfig): void {
     const fieldKey = field.key.toString();
