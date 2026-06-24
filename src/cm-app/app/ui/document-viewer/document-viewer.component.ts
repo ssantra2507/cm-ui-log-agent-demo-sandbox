@@ -181,6 +181,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       this.sessionID = params.get('sessionID');
       this.downloadId = params.get('downloadId');
       this.schedOid = params.get('schedOid');
+      this.documentName = params.get('name');
     });
 
     const userId = parseInt(this.userId);
