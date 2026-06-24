@@ -4,8 +4,8 @@ import { AppointmentClickEvent, CellClickEvent, ContentReadyEvent } from 'devext
 import { animationFrameScheduler } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReportItem, SidebarReportDetail, DateRange, CalendarStateSnapshot } from 'src/cm-model/scheduled-reports';
-import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 
 export interface CalendarAppointment {
   text: string;
@@ -242,7 +242,7 @@ export class ReportCalendarComponent implements OnDestroy {
 
   private resolveFullContainerWidth(): number {
     const containerEl = this.el.nativeElement.querySelector('.report-calendar-container');
-    const currentWidth = containerEl?.offsetWidth ?? 0;
+    const currentWidth: number = containerEl?.offsetWidth ?? 0;
     // If the app sidebar is open on desktop, the container is already at 75% — back-compute the full width.
     const appOpen = document.body.classList.contains('sidebar-is-open') && window.innerWidth > 1024;
     return appOpen ? Math.round(currentWidth / 0.75) : currentWidth;
