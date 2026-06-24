@@ -136,8 +136,14 @@ export class ScheduledReportTabComponent implements OnInit {
   }
 
   onViewModeChange(mode: 'table' | 'calendar' | 'timeline'): void {
-    this.reportTimeline?.closeSidebar();
+    // Snapshot child state before the @if destroys the component on next CD cycle.
+    const liveCalendar = this.reportCalendar?.getStateForStorage();
+    if (liveCalendar) this.cachedCalendarState = liveCalendar;
+    const liveTimeline = this.reportTimeline?.getStateForStorage();
+    if (liveTimeline) this.cachedTimelineState = liveTimeline;
+
     this.viewMode = mode;
+    this.tryRestoreChildState();
   }
 
   onScheduledDateRangeChange(value: string): void {

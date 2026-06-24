@@ -60,46 +60,47 @@
         </div>
       </nav>
 
-      <section class="calendar-grid-wrapper" aria-label="Calendar grid" [class.overflow-auto]="isSidebarVisible">
-        <dx-scheduler
-          [dataSource]="appointments()"
-          [currentDate]="currentDate()"
-          [views]="['month']"
-          currentView="month"
-          height="100%"
-          [style.min-width]="calendarMinWidth"
-          [maxAppointmentsPerCell]="2"
-          [showAllDayPanel]="false"
-          [editing]="{ allowAdding: false, allowDeleting: false, allowUpdating: false, allowResizing: false, allowDragging: false }"
-          (onAppointmentClick)="onAppointmentClick($event)"
-          (onCellClick)="onCellClick($event)"
-          (onContentReady)="onContentReady($event)"
-          appointmentTemplate="appointmentTpl"
-          appointmentCollectorTemplate="collectorTpl">
-          <div *dxTemplate="let appointment of 'appointmentTpl'">
-            <article class="custom-appointment">
-              <header class="appointment-title">{{ appointment.appointmentData.text }}</header>
-              <footer class="appointment-meta">
-                <span>{{ appointment.appointmentData.scheduledTime }}</span>
-                <span class="separator">&nbsp;&nbsp;</span>
-                @if (appointment.appointmentData.recipients === 1) {
-                  <span>{{ appointment.appointmentData.recipientName }}</span>
+      <section class="calendar-grid-wrapper" aria-label="Calendar grid" [class.overflow-auto]="!!calendarMinWidth">
+        <section class="calendar-width-lock" [style.min-width]="calendarMinWidth">
+          <dx-scheduler
+            [dataSource]="appointments()"
+            [currentDate]="currentDate()"
+            [views]="['month']"
+            currentView="month"
+            height="100%"
+            [maxAppointmentsPerCell]="2"
+            [showAllDayPanel]="false"
+            [editing]="{ allowAdding: false, allowDeleting: false, allowUpdating: false, allowResizing: false, allowDragging: false }"
+            (onAppointmentClick)="onAppointmentClick($event)"
+            (onCellClick)="onCellClick($event)"
+            (onContentReady)="onContentReady($event)"
+            appointmentTemplate="appointmentTpl"
+            appointmentCollectorTemplate="collectorTpl">
+            <div *dxTemplate="let appointment of 'appointmentTpl'">
+              <article class="custom-appointment">
+                <header class="appointment-title">{{ appointment.appointmentData.text }}</header>
+                <footer class="appointment-meta">
+                  <span>{{ appointment.appointmentData.scheduledTime }}</span>
+                  <span class="separator">&nbsp;&nbsp;</span>
+                  @if (appointment.appointmentData.recipients === 1) {
+                    <span>{{ appointment.appointmentData.recipientName }}</span>
+                  } @else {
+                    <span>{{ appointment.appointmentData.recipients }} Recipients</span>
+                  }
+                </footer>
+              </article>
+            </div>
+            <div *dxTemplate="let data of 'collectorTpl'">
+              <span class="collector-text">
+                @if (data.appointmentCount === 1) {
+                  1 more report
                 } @else {
-                  <span>{{ appointment.appointmentData.recipients }} Recipients</span>
+                  {{ data.appointmentCount }} more reports
                 }
-              </footer>
-            </article>
-          </div>
-          <div *dxTemplate="let data of 'collectorTpl'">
-            <span class="collector-text">
-              @if (data.appointmentCount === 1) {
-                1 more report
-              } @else {
-                {{ data.appointmentCount }} more reports
-              }
-            </span>
-          </div>
-        </dx-scheduler>
+              </span>
+            </div>
+          </dx-scheduler>
+        </section>
       </section>
     </section>
   </div>

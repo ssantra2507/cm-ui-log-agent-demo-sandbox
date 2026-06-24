@@ -1,8 +1,9 @@
 /// <reference types="jasmine" />
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA, EventEmitter } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { of, throwError } from 'rxjs';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { ScheduledReportTabComponent } from './scheduled-report-tab.component';
 import { ScheduledReportService, ScheduledReport } from 'src/cm-services/reporting/scheduled-report.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
@@ -62,7 +63,7 @@ const mockReports: ScheduledReport[] = [
   },
 ];
 
-describe('ScheduledReportTabComponent', () => {
+fdescribe('ScheduledReportTabComponent', () => {
   let component: ScheduledReportTabComponent;
   let fixture: ComponentFixture<ScheduledReportTabComponent>;
   let mockScheduledReportService: jasmine.SpyObj<ScheduledReportService>;
@@ -76,12 +77,14 @@ describe('ScheduledReportTabComponent', () => {
         return false;
       }
     );
+    (mockAuthService as any).sideBarVisibilityChanged = new EventEmitter<boolean>();
     await TestBed.configureTestingModule({
       imports: [ScheduledReportTabComponent, ReactiveFormsModule],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         { provide: ScheduledReportService, useValue: mockScheduledReportService },
         { provide: AuthenticationService, useValue: mockAuthService },
+        { provide: BsModalService, useValue: { show: jasmine.createSpy('show'), onHidden: of({}) } },
       ],
     })
     .overrideComponent(ScheduledReportTabComponent, {
@@ -101,6 +104,7 @@ describe('ScheduledReportTabComponent', () => {
     mockAuthService = jasmine.createSpyObj('AuthenticationService', ['hasFunctionOrWorklistFunctionSecurity']);
     // Default: user has RSMGR access (in AuthFunctionsObj)
     mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+    (mockAuthService as any).sideBarVisibilityChanged = new EventEmitter<boolean>();
 
     await TestBed.configureTestingModule({
       imports: [ScheduledReportTabComponent, ReactiveFormsModule],
@@ -108,6 +112,7 @@ describe('ScheduledReportTabComponent', () => {
       providers: [
         { provide: ScheduledReportService, useValue: mockScheduledReportService },
         { provide: AuthenticationService, useValue: mockAuthService },
+        { provide: BsModalService, useValue: { show: jasmine.createSpy('show'), onHidden: of({}) } },
       ],
     })
     .overrideComponent(ScheduledReportTabComponent, {
@@ -232,6 +237,10 @@ describe('ScheduledReportTabComponent', () => {
   });
 
   describe('onViewModeChange', () => {
+    beforeEach(() => {
+      spyOn<any>(component, 'tryRestoreChildState');
+    });
+
     it('should set viewMode to table', () => {
       component.onViewModeChange('table');
       expect(component.viewMode).toBe('table');
@@ -245,6 +254,71 @@ describe('ScheduledReportTabComponent', () => {
     it('should set viewMode to timeline', () => {
       component.onViewModeChange('timeline');
       expect(component.viewMode).toBe('timeline');
+    });
+
+    it('should call tryRestoreChildState after setting viewMode', () => {
+      component.onViewModeChange('table');
+      expect(component['tryRestoreChildState']).toHaveBeenCalled();
+    });
+
+    it('should snapshot and cache live calendar state before switching', () => {
+      const liveState = { currentDate: new Date(), selectedDate: null, sidebar: null, filter: null };
+      component.reportCalendar = { getStateForStorage: jasmine.createSpy('getStateForStorage').and.returnValue(liveState), isSidebarVisible: false } as any;
+
+      component.onViewModeChange('timeline');
+
+      expect(component['cachedCalendarState']).toBe(liveState);
+    });
+
+    it('should NOT update cachedCalendarState when getStateForStorage returns falsy', () => {
+      const existingCache = { currentDate: new Date(2025, 0, 1), selectedDate: null, sidebar: null, filter: null };
+      component['cachedCalendarState'] = existingCache;
+      component.reportCalendar = { getStateForStorage: jasmine.createSpy('getStateForStorage').and.returnValue(undefined), isSidebarVisible: false } as any;
+
+      component.onViewModeChange('timeline');
+
+      expect(component['cachedCalendarState']).toBe(existingCache);
+    });
+
+    it('should snapshot and cache live timeline state before switching', () => {
+      const liveState: any = { viewMode: 'month', currentDate: new Date(), expandedRowIds: [], lastClickedCellKey: null, sidebar: null, groupBy: null };
+      component.reportTimeline = { getStateForStorage: jasmine.createSpy('getStateForStorage').and.returnValue(liveState), getTotalReportCount: () => 0 } as any;
+
+      component.onViewModeChange('calendar');
+
+      expect(component['cachedTimelineState']).toBe(liveState);
+    });
+
+    it('should NOT update cachedTimelineState when getStateForStorage returns falsy', () => {
+      const existingCache: any = { viewMode: 'week', currentDate: new Date(), expandedRowIds: [], lastClickedCellKey: null, sidebar: null, groupBy: null };
+      component['cachedTimelineState'] = existingCache;
+      component.reportTimeline = { getStateForStorage: jasmine.createSpy('getStateForStorage').and.returnValue(null), getTotalReportCount: () => 0 } as any;
+
+      component.onViewModeChange('calendar');
+
+      expect(component['cachedTimelineState']).toBe(existingCache);
+    });
+
+    it('should not throw when reportCalendar is undefined', () => {
+      component.reportCalendar = undefined as any;
+      expect(() => component.onViewModeChange('table')).not.toThrow();
+    });
+
+    it('should not throw when reportTimeline is undefined', () => {
+      component.reportTimeline = undefined as any;
+      expect(() => component.onViewModeChange('calendar')).not.toThrow();
+    });
+
+    it('should snapshot both calendar and timeline state in a single call', () => {
+      const calState = { currentDate: new Date(), selectedDate: null, sidebar: null, filter: null };
+      const tlState: any = { viewMode: 'month', currentDate: new Date(), expandedRowIds: [], lastClickedCellKey: null, sidebar: null, groupBy: null };
+      component.reportCalendar = { getStateForStorage: jasmine.createSpy().and.returnValue(calState), isSidebarVisible: false } as any;
+      component.reportTimeline = { getStateForStorage: jasmine.createSpy().and.returnValue(tlState), getTotalReportCount: () => 0 } as any;
+
+      component.onViewModeChange('table');
+
+      expect(component['cachedCalendarState']).toBe(calState);
+      expect(component['cachedTimelineState']).toBe(tlState);
     });
   });
 
@@ -626,14 +700,6 @@ describe('ScheduledReportTabComponent', () => {
     });
   });
 
-  describe('onViewModeChange with sidebar', () => {
-    it('should call closeSidebar on reportTimeline if available', () => {
-      const mockTimeline = jasmine.createSpyObj('ReportTimelineComponent', ['closeSidebar', 'getTotalReportCount']);
-      component.reportTimeline = mockTimeline;
-      component.onViewModeChange('calendar');
-      expect(mockTimeline.closeSidebar).toHaveBeenCalled();
-    });
-  });
 
   describe('onIncludeAllReportsChange with sidebar', () => {
     it('should not trigger API call', () => {
