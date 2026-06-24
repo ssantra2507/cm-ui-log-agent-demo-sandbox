@@ -1005,7 +1005,7 @@ export class IndicatorLandingComponent
     const endMonth = profileTab.get('endMonth')?.value as string | null | undefined;
     const trend = profileTab.get('trend')?.value as string | null | undefined;
     const profileType = profileTab.get('profileType')?.value as string | null | undefined;
-    const profile = profileTab.get('profile')?.value as string | null | undefined;
+    const profile = profileTab.get('profile')?.value as { OID?: number } | string | null | undefined;
     const facilities = profileTab.get('facilities')?.value as unknown[];
     const selectAllFacilities = profileTab.get('selectAllFacilitiesCheckBox')?.value as boolean;
 
@@ -1013,7 +1013,7 @@ export class IndicatorLandingComponent
     const hasEndMonth = !!endMonth;
     const hasTrend = !!trend;
     const hasProfileType = !!profileType;
-    const hasProfile = !!profile;
+    const hasProfile = +((profile as { OID?: number })?.OID ?? 0) > 0;
     const hasFacilities =
       Boolean(selectAllFacilities) ||
       (Array.isArray(facilities) && facilities.some((f: Record<string, { OID?: number }>) => f?.facility?.OID > 0));
