@@ -114,8 +114,10 @@ export interface TimelineStateSnapshot {
   viewMode: 'week' | 'month' | 'quarter';
   currentDate: Date;
   expandedRowIds: number[];
+  expandedRowContent?: Array<{ recipientName: string; reportName?: string }>;
   lastClickedCellKey: string | null;
   sidebar: SidebarStateSnapshot | null;
+  columnSortOrder?: Array<{ selector: string; desc: boolean }>;
   groupBy: TimelineGroupBySnapshot | null;
 }
 

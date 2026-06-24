@@ -62,7 +62,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { BehaviorSubject, Observable, catchError, debounceTime, map, of, switchMap } from 'rxjs';
+import { BehaviorSubject, Observable, Subscription, catchError, debounceTime, map, of, switchMap } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
@@ -235,6 +235,7 @@ export class IndicatorLandingComponent
   buildPayload: SmarTrackCompile;
   scheduleGraphPayload: SmarTrackCompileGINDInput | null = null;
   scheduleProfilePayload: SmarTrackCompileInput | null = null;
+  private profilePayloadSub?: Subscription;
 
   private readonly profileTypeMap: Record<string, SmarTrackCompileProfileType> = {
     Total: SmarTrackCompileProfileType.Total,
