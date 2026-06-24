@@ -686,7 +686,6 @@
               type="button"
               text="Schedule"
               class="text-nowrap button-pad float-end"
-              [disabled]="!userReportForm.controls.ReportCreteria.controls.report.value"
               (click)="openScheduleSidebar()"
             ></sympl-secondary-button>
             <sympl-tertiary-button
@@ -714,6 +713,7 @@
     <schedule-report
       scheduleType="user-report"
       [reportDefinition]="currentReportDefinition"
+      [documentResponses]="currentDocumentResponses()"
       [initialReportName]="currentReportTypeInfo?.Name || ''"
       [reportType]="currentReportTypeInfo?.ReportType || ''"
       [groupName]="currentReportTypeInfo?.ReporTrackName || ''"

@@ -8,6 +8,20 @@
         "ADO_PROJECT": "Clinical",
         "ADO_TOKEN": "${ADO_TOKEN}"
       }
+    },
+    "plugin_figma_figma": {
+      "type": "http",
+      "url": "https://mcp.figma.com/mcp",
+      "headers": {
+        "X-Figma-Token": "${FIGMA_ACCESS_TOKEN}"
+      }
+    },
+    "symplr-alloy": {
+      "command": "npx",
+      "args": ["-y", "@symplr-ux/alloy-mcp"],
+      "env": {
+        "ALLOY_VERSION": "1.52.0"
+      }
     }
   }
 }

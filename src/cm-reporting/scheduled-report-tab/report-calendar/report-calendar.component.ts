@@ -535,6 +535,15 @@ export class ReportCalendarComponent implements OnDestroy {
     const currentRecipients = this.recipientFilters();
     const currentTypes = this.reportTypeFilters();
 
+    // Ensure committed items always appear in the popup even when the month map
+    // comes back empty (e.g. data not yet loaded or a timing edge case).
+    for (const f of currentRecipients) {
+      if (!recipientMap.has(f.name)) recipientMap.set(f.name, 0);
+    }
+    for (const f of currentTypes) {
+      if (!typeMap.has(f.name)) typeMap.set(f.name, 0);
+    }
+
     this.recipientFilters.set(
       Array.from(recipientMap.entries()).map(([name, count]) => ({
         name,

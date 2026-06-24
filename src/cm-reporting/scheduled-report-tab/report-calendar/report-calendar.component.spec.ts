@@ -1927,12 +1927,57 @@ describe('ReportCalendarComponent', () => {
       expect(component.recipientFilters().every(f => f.checked)).toBeTrue();
     });
 
-    it('should return empty filters when no reports in current month', () => {
+    it('should return empty filters when no reports in current month and no prior committed filters', () => {
       component.currentDate.set(new Date(2099, 0, 1));
       fixture.componentRef.setInput('reportData', mockReports);
       component['buildFilterOptions']();
       expect(component.recipientFilters().length).toBe(0);
       expect(component.reportTypeFilters().length).toBe(0);
+    });
+
+    it('should show committed filter items with count 0 when month has no reports', () => {
+      component.currentDate.set(new Date(2099, 0, 1));
+      fixture.componentRef.setInput('reportData', mockReports);
+      component.recipientFilters.set([
+        { name: 'John Doe', checked: false, count: 2 },
+        { name: 'Jane Smith', checked: false, count: 1 },
+      ]);
+      component.reportTypeFilters.set([
+        { name: 'Compliance', checked: false, count: 1 },
+      ]);
+
+      component['buildFilterOptions']();
+
+      const recipients = component.recipientFilters();
+      expect(recipients.length).toBe(2);
+      expect(recipients.find(r => r.name === 'John Doe')!.checked).toBeFalse();
+      expect(recipients.find(r => r.name === 'Jane Smith')!.checked).toBeFalse();
+      const types = component.reportTypeFilters();
+      expect(types.length).toBe(1);
+      expect(types[0].checked).toBeFalse();
+    });
+
+    it('should show committed unchecked items alongside new items from current month', () => {
+      component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
+      fixture.componentRef.setInput('reportData', mockReports);
+      // Simulate all-unchecked state after user removed all selections
+      component.recipientFilters.set([
+        { name: 'John Doe', checked: false, count: 2 },
+        { name: 'Jane Smith', checked: false, count: 1 },
+      ]);
+      component.reportTypeFilters.set([
+        { name: 'Compliance', checked: false, count: 1 },
+        { name: 'Summary', checked: false, count: 1 },
+        { name: 'Daily', checked: false, count: 1 },
+      ]);
+
+      component['buildFilterOptions']();
+
+      const recipients = component.recipientFilters();
+      expect(recipients.find(r => r.name === 'John Doe')!.checked).toBeFalse();
+      expect(recipients.find(r => r.name === 'Jane Smith')!.checked).toBeFalse();
+      const types = component.reportTypeFilters();
+      expect(types.every(t => !t.checked)).toBeTrue();
     });
   });
 

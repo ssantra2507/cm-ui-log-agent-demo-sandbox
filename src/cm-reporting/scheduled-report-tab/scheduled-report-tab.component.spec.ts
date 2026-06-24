@@ -1203,7 +1203,7 @@ fdescribe('ScheduledReportTabComponent', () => {
     it('should cache the calendar state from restored state', () => {
       const calendarState = { currentDate: new Date(), selectedDate: null, sidebar: null, filter: null };
       component.restoreState({
-        formValues: { dateRange: '', includeAllReports: false, fromDate: '', toDate: '' },
+        formValues: { dateRange: '', includeAllReports: false, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
         scheduledDateRange: 'Last 7 days',
         includeAllReports: false,
         customRange: null,
@@ -1220,7 +1220,7 @@ fdescribe('ScheduledReportTabComponent', () => {
 
     it('should set loadedDateRange from the restored scheduledDateRange', () => {
       component.restoreState({
-        formValues: { dateRange: 'Last 7 days', includeAllReports: false, fromDate: '', toDate: '' },
+        formValues: { dateRange: 'Last 7 days', includeAllReports: false, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
         scheduledDateRange: 'Last 7 days',
         includeAllReports: false,
         customRange: null,
@@ -1238,7 +1238,7 @@ fdescribe('ScheduledReportTabComponent', () => {
     it('should set cachedCalendarState to null when state has null calendar', () => {
       component['cachedCalendarState'] = { currentDate: new Date(), selectedDate: null, sidebar: null, filter: null };
       component.restoreState({
-        formValues: { dateRange: '', includeAllReports: false, fromDate: '', toDate: '' },
+        formValues: { dateRange: '', includeAllReports: false, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
         scheduledDateRange: '',
         includeAllReports: false,
         customRange: null,
@@ -1251,6 +1251,168 @@ fdescribe('ScheduledReportTabComponent', () => {
         calendar: null,
       });
       expect(component['cachedCalendarState']).toBeNull();
+    });
+  });
+
+  describe('restoreState (validation restore)', () => {
+    it('should set validators and mark fromDate as touched+dirty when restored state has Custom range with fromDateTouched and fromDateDirty', () => {
+      component.restoreState({
+        formValues: { dateRange: 'Custom range', includeAllReports: false, fromDate: '2025-01-01', toDate: '2025-01-31', fromDateTouched: true, fromDateDirty: true, toDateTouched: false, toDateDirty: false },
+        scheduledDateRange: 'Custom range',
+        includeAllReports: false,
+        customRange: { start: new Date('2025-01-01'), end: new Date('2025-01-31') },
+        reportsLoaded: true,
+        dateRangeLabel: '',
+        viewMode: '',
+        reports: [],
+        reportCount: 0,
+        timeline: null,
+        calendar: null,
+      });
+      expect(component.scheduledForm.get('fromDate')?.touched).toBe(true);
+      expect(component.scheduledForm.get('fromDate')?.dirty).toBe(true);
+      expect(component.scheduledForm.get('toDate')?.touched).toBe(false);
+      expect(component.scheduledForm.get('toDate')?.dirty).toBe(false);
+    });
+
+    it('should set validators and mark toDate as touched+dirty when restored state has Custom range with toDateTouched and toDateDirty', () => {
+      component.restoreState({
+        formValues: { dateRange: 'Custom range', includeAllReports: false, fromDate: '2025-01-01', toDate: '2025-01-31', fromDateTouched: false, fromDateDirty: false, toDateTouched: true, toDateDirty: true },
+        scheduledDateRange: 'Custom range',
+        includeAllReports: false,
+        customRange: { start: new Date('2025-01-01'), end: new Date('2025-01-31') },
+        reportsLoaded: true,
+        dateRangeLabel: '',
+        viewMode: '',
+        reports: [],
+        reportCount: 0,
+        timeline: null,
+        calendar: null,
+      });
+      expect(component.scheduledForm.get('toDate')?.touched).toBe(true);
+      expect(component.scheduledForm.get('toDate')?.dirty).toBe(true);
+      expect(component.scheduledForm.get('fromDate')?.touched).toBe(false);
+      expect(component.scheduledForm.get('fromDate')?.dirty).toBe(false);
+    });
+
+    it('should not mark fields as touched when restored state has Custom range but fields were not touched+dirty', () => {
+      component.restoreState({
+        formValues: { dateRange: 'Custom range', includeAllReports: false, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
+        scheduledDateRange: 'Custom range',
+        includeAllReports: false,
+        customRange: null,
+        reportsLoaded: false,
+        dateRangeLabel: '',
+        viewMode: '',
+        reports: [],
+        reportCount: 0,
+        timeline: null,
+        calendar: null,
+      });
+      expect(component.scheduledForm.get('fromDate')?.touched).toBe(false);
+      expect(component.scheduledForm.get('toDate')?.touched).toBe(false);
+    });
+
+    it('should show required validation error when field was touched+dirty but value is empty on restore', () => {
+      component.restoreState({
+        formValues: { dateRange: 'Custom range', includeAllReports: false, fromDate: '', toDate: '', fromDateTouched: true, fromDateDirty: true, toDateTouched: true, toDateDirty: true },
+        scheduledDateRange: 'Custom range',
+        includeAllReports: false,
+        customRange: null,
+        reportsLoaded: false,
+        dateRangeLabel: '',
+        viewMode: '',
+        reports: [],
+        reportCount: 0,
+        timeline: null,
+        calendar: null,
+      });
+      expect(component.scheduledForm.get('fromDate')?.invalid).toBe(true);
+      expect(component.scheduledForm.get('fromDate')?.touched).toBe(true);
+      expect(component.scheduledForm.get('toDate')?.invalid).toBe(true);
+      expect(component.scheduledForm.get('toDate')?.touched).toBe(true);
+    });
+
+    it('should not set validators when restored dateRange is not Custom range', () => {
+      component.restoreState({
+        formValues: { dateRange: 'Last 7 days', includeAllReports: false, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
+        scheduledDateRange: 'Last 7 days',
+        includeAllReports: false,
+        customRange: null,
+        reportsLoaded: true,
+        dateRangeLabel: '',
+        viewMode: '',
+        reports: [],
+        reportCount: 0,
+        timeline: null,
+        calendar: null,
+      });
+      expect(component.scheduledForm.get('fromDate')?.valid).toBe(true);
+      expect(component.scheduledForm.get('toDate')?.valid).toBe(true);
+    });
+
+    it('should set fromStorage flag to prevent onScheduledDateRangeChange from clearing validators during restore', () => {
+      component.restoreState({
+        formValues: { dateRange: 'Custom range', includeAllReports: false, fromDate: '2025-01-01', toDate: '2025-01-31', fromDateTouched: true, fromDateDirty: true, toDateTouched: true, toDateDirty: true },
+        scheduledDateRange: 'Custom range',
+        includeAllReports: false,
+        customRange: { start: new Date('2025-01-01'), end: new Date('2025-01-31') },
+        reportsLoaded: true,
+        dateRangeLabel: '',
+        viewMode: '',
+        reports: [],
+        reportCount: 0,
+        timeline: null,
+        calendar: null,
+      });
+      // After restore, fromStorage should be reset to false
+      expect(component['fromStorage']).toBe(false);
+    });
+
+    it('should not clear validators or reset form values when onScheduledDateRangeChange is called during fromStorage', () => {
+      component['fromStorage'] = true;
+      component.scheduledForm.patchValue({ fromDate: '2025-01-01', toDate: '2025-01-31' });
+      component.onScheduledDateRangeChange('Last 7 days');
+      // Should not clear fromDate/toDate when fromStorage is true
+      expect(component.scheduledForm.get('fromDate')?.value).toBe('2025-01-01');
+      expect(component.scheduledForm.get('toDate')?.value).toBe('2025-01-31');
+      component['fromStorage'] = false;
+    });
+
+    it('should not mark fields as untouched when onScheduledDateRangeChange is called with Custom range during fromStorage', () => {
+      component['fromStorage'] = true;
+      component.scheduledForm.get('fromDate')?.markAsTouched();
+      component.scheduledForm.get('toDate')?.markAsTouched();
+      component.onScheduledDateRangeChange('Custom range');
+      expect(component.scheduledForm.get('fromDate')?.touched).toBe(true);
+      expect(component.scheduledForm.get('toDate')?.touched).toBe(true);
+      component['fromStorage'] = false;
+    });
+  });
+
+  describe('getStateForStorage (touched/dirty state)', () => {
+    it('should include fromDateTouched and fromDateDirty in formValues', () => {
+      component.scheduledForm.get('fromDate')?.markAsTouched();
+      component.scheduledForm.get('fromDate')?.markAsDirty();
+      const state = component.getStateForStorage();
+      expect(state.formValues.fromDateTouched).toBe(true);
+      expect(state.formValues.fromDateDirty).toBe(true);
+    });
+
+    it('should include toDateTouched and toDateDirty in formValues', () => {
+      component.scheduledForm.get('toDate')?.markAsTouched();
+      component.scheduledForm.get('toDate')?.markAsDirty();
+      const state = component.getStateForStorage();
+      expect(state.formValues.toDateTouched).toBe(true);
+      expect(state.formValues.toDateDirty).toBe(true);
+    });
+
+    it('should have false for touched/dirty when fields are pristine and untouched', () => {
+      const state = component.getStateForStorage();
+      expect(state.formValues.fromDateTouched).toBe(false);
+      expect(state.formValues.fromDateDirty).toBe(false);
+      expect(state.formValues.toDateTouched).toBe(false);
+      expect(state.formValues.toDateDirty).toBe(false);
     });
   });
 
