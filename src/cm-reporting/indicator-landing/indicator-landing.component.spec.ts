@@ -1723,7 +1723,11 @@ describe('IndicatorLandingComponent', () => {
       profileSidebarSubject.next(false);
       component.profileScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
       const profileTab = component.theForm.get('ProfileTab');
-      profileTab?.patchValue({ startMonth: '01/2024', endMonth: '12/2024', profile: 'Test Profile' });
+      profileTab?.patchValue({
+        startMonth: '01/2024',
+        endMonth: '12/2024',
+        profile: { OID: 5, Name: 'Test Profile', Code: 'TP' },
+      });
       (profileTab?.get('facilities') as FormArray).at(0).patchValue({ facility: { OID: 10, Name: 'F', Code: 'F' } });
 
       component.openScheduleSidebar();
@@ -1784,7 +1788,12 @@ describe('IndicatorLandingComponent', () => {
       profileSidebarSubject.next(false);
       component.profileScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
       const profileTab = component.theForm.get('ProfileTab');
-      profileTab?.patchValue({ startMonth: '01/2024', endMonth: '12/2024', profile: 'Test', numberOfComparisonYears: '0' });
+      profileTab?.patchValue({
+        startMonth: '01/2024',
+        endMonth: '12/2024',
+        profile: { OID: 5, Name: 'Test', Code: 'T' },
+        numberOfComparisonYears: '0',
+      });
       (profileTab?.get('facilities') as FormArray).at(0).patchValue({ facility: { OID: 10, Name: 'F', Code: 'F' } });
 
       component.openScheduleSidebar();
@@ -1833,8 +1842,17 @@ describe('IndicatorLandingComponent', () => {
   describe('isProfileFormValid', () => {
     beforeEach(() => {
       const profileTab = component.theForm.get('ProfileTab');
-      profileTab?.patchValue({ startMonth: '01/2024', endMonth: '12/2024', profile: 'Test Profile' });
+      profileTab?.patchValue({
+        startMonth: '01/2024',
+        endMonth: '12/2024',
+        profile: { OID: 5, Name: 'Test Profile', Code: 'TP' },
+      });
       (profileTab?.get('facilities') as FormArray).at(0).patchValue({ facility: { OID: 10, Name: 'F', Code: 'F' } });
+    });
+
+    it('should return false when Profile is cleared to an empty DictItem (OID 0)', () => {
+      component.theForm.get('ProfileTab')?.patchValue({ profile: { OID: 0, Name: '', Code: '' } });
+      expect(component.isProfileFormValid()).toBeFalse();
     });
 
     it('should return true when numberOfComparisonYears is empty (field is optional)', () => {
