@@ -3,10 +3,13 @@
 @use 'src/cm-app/commonmixins' as *;
 #AttachContainer {
   overflow-y: hidden;
+  display: flex;
+  flex-direction: column;
 }
 .display-box {
   width: 100%;
-  height: calc(100% - 9.75rem);
+  flex: 1;
+  min-height: 0;
 }
 
 .left-column {
