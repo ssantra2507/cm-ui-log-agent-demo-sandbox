@@ -304,6 +304,12 @@ export class IndicatorLandingComponent
   private pendingGraphScheduleOpen = false;
   private pendingProfileScheduleOpen = false;
 
+  // Snapshot of a tab's schedule-relevant values captured when its sidebar opens. The
+  // valueChanges auto-close compares against this so opening/closing a multiselect lookup
+  // (or focusing a new empty row) without a real selection change does NOT close the sidebar.
+  private graphScheduleBaseline = '';
+  private profileScheduleBaseline = '';
+
   // Restored schedule-report state for sidebar child components
   public graphScheduleRestoredState: ScheduleReportState | null = null;
   public profileScheduleRestoredState: ScheduleReportState | null = null;
@@ -563,10 +569,12 @@ export class IndicatorLandingComponent
       // Open schedule sidebars after form has settled (any emitEvent:true calls above fire first)
       if (this.pendingGraphScheduleOpen) {
         this.pendingGraphScheduleOpen = false;
+        this.graphScheduleBaseline = this.snapshotScheduleRelevant('GraphTab');
         this.sidebarService.setGraphScheduleSidebarStatus(true);
       }
       if (this.pendingProfileScheduleOpen) {
         this.pendingProfileScheduleOpen = false;
+        this.profileScheduleBaseline = this.snapshotScheduleRelevant('ProfileTab');
         this.sidebarService.setProfileScheduleSidebarStatus(true);
       }
 
@@ -584,18 +592,46 @@ export class IndicatorLandingComponent
 
     if (graphTab$) {
       this.subSink.sink = graphTab$.pipe(debounceTime(150)).subscribe(() => {
-        if (this.showGraphScheduleSidebar()) {
+        if (
+          this.showGraphScheduleSidebar() &&
+          this.snapshotScheduleRelevant('GraphTab') !== this.graphScheduleBaseline
+        ) {
           this.closeGraphScheduleSidebar();
         }
       });
     }
     if (profileTab$) {
       this.subSink.sink = profileTab$.pipe(debounceTime(150)).subscribe(() => {
-        if (this.showProfileScheduleSidebar()) {
+        if (
+          this.showProfileScheduleSidebar() &&
+          this.snapshotScheduleRelevant('ProfileTab') !== this.profileScheduleBaseline
+        ) {
           this.closeProfileScheduleSidebar();
         }
       });
     }
+  }
+
+  // Serializes a tab's schedule-relevant values, dropping empty dictionary rows so that merely
+  // opening a multiselect lookup or focusing a new (still-empty) row is not seen as a change.
+  private snapshotScheduleRelevant(tabName: 'GraphTab' | 'ProfileTab'): string {
+    const raw = (this.theForm.get(tabName)?.getRawValue() ?? {}) as Record<string, unknown>;
+    const normalized: Record<string, unknown> = {};
+    Object.entries(raw).forEach(([key, val]) => {
+      if (Array.isArray(val)) {
+        normalized[key] = val.filter(
+          (row) =>
+            !!row &&
+            typeof row === 'object' &&
+            Object.values(row as Record<string, unknown>).some(
+              (d) => !!d && typeof d === 'object' && !!(d as { OID?: unknown }).OID
+            )
+        );
+      } else {
+        normalized[key] = val;
+      }
+    });
+    return JSON.stringify(normalized);
   }
   getDefaultForm(): UntypedFormGroup {
     const graphTab = this.fb.group(
@@ -942,6 +978,7 @@ export class IndicatorLandingComponent
         );
         if (!this.isGraphFormValid()) return;
         this.scheduleGraphPayload = this.buildGraphPayloadForSchedule();
+        this.graphScheduleBaseline = this.snapshotScheduleRelevant('GraphTab');
         this.graphScheduleReportComponent?.resetState();
       }
       this.graphScheduleIntendedOpen.set(willOpen);
@@ -958,6 +995,7 @@ export class IndicatorLandingComponent
         );
         if (!this.isProfileFormValid()) return;
         this.buildProfilePayloadForSchedule();
+        this.profileScheduleBaseline = this.snapshotScheduleRelevant('ProfileTab');
         this.profileScheduleReportComponent?.resetState();
       }
       this.profileScheduleIntendedOpen.set(willOpen);
@@ -1006,6 +1044,17 @@ export class IndicatorLandingComponent
     const trend = profileTab.get('trend')?.value as string | null | undefined;
     const profileType = profileTab.get('profileType')?.value as string | null | undefined;
     const profile = profileTab.get('profile')?.value as { OID?: number } | string | null | undefined;
+    // Duplicate entries block the sidebar, but only for arrays shown for the current profile
+    // type — a stale duplicate on a hidden array (e.g. services after switching to Total) must not.
+    const typeArray = {
+      Service: 'services',
+      Specialty: 'specialty',
+      Provider: 'provider',
+      'Provider Group': 'providerGroups',
+    }[profileType ?? ''];
+    if (['facilities', typeArray].some((name) => name && profileTab.get(name)?.hasError('duplicates'))) {
+      return false;
+    }
     const facilities = profileTab.get('facilities')?.value as unknown[];
     const selectAllFacilities = profileTab.get('selectAllFacilitiesCheckBox')?.value as boolean;
 
@@ -1062,6 +1111,11 @@ export class IndicatorLandingComponent
     // Number of comparison years is optional but, when entered, must be 1-9. An invalid
     // value (e.g. 0) shows an inline error, so it must also block the schedule sidebar.
     if (graphTab.get('numberOfComparisonYears')?.invalid) {
+      return false;
+    }
+    // Duplicate entries in any multiselect dictionary show an inline error and must also
+    // block the schedule sidebar.
+    if (['indicators', 'facilities'].some((name) => graphTab.get(name)?.hasError('duplicates'))) {
       return false;
     }
 
