@@ -232,7 +232,6 @@ describe('ScheduledReportTabComponent', () => {
   });
 
   describe('onViewModeChange', () => {
-
     it('should set viewMode to table', () => {
       component.onViewModeChange('table');
       expect(component.viewMode).toBe('table');
@@ -247,7 +246,6 @@ describe('ScheduledReportTabComponent', () => {
       component.onViewModeChange('timeline');
       expect(component.viewMode).toBe('timeline');
     });
-
   });
 
   describe('onScheduledDateRangeChange', () => {

@@ -141,7 +141,6 @@ export class ScheduledReportTabComponent implements OnInit {
     if (liveCalendar) this.cachedCalendarState = liveCalendar;
     const liveTimeline = this.reportTimeline?.getStateForStorage() ?? null;
     if (liveTimeline) this.cachedTimelineState = liveTimeline;
-
     this.viewMode = mode;
     this.tryRestoreChildState();
   }
