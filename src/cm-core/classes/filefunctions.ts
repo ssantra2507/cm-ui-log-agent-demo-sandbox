@@ -1,6 +1,7 @@
 import type { ChangeDetectorRef } from '@angular/core';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { UntypedFormControl, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import { finalize } from 'rxjs/operators';
 import { DictTerm } from 'projects/cm-midas-api';
 import { FileAttachment } from 'src/cm-model/core';
 import { AttachfileComponent } from '../modal/attachfile/attachfile.component';
@@ -114,27 +115,39 @@ export class Filefunctions {
           );
           modalRef = modalService.show(AttachfileComponent, modalOptions);
 
-          const finishedSubscriber = modalService.onHidden.subscribe(() => {
-            if (modalRef.content.SaveChanges) {
-              const tFiles = this.cleanFiles(modalRef.content.Files);
-              this.copyFileArray(tFiles, filesArray);
-            }
-            if (fileControlToRefresh) {
-              fileControlToRefresh.forEach((element) => {
-                item.get(element)?.updateValueAndValidity();
-              });
-              const items = item?.parent?.parent;
-              items?.updateValueAndValidity();
-              updateFormValidity(item?.parent);
-            }
-            // Mark component for change detection after file operations complete
-            if (changeDetectorRef) {
-              changeDetectorRef.markForCheck();
-            }
-            if (modalRef.content.Closed === true) {
-              finishedSubscriber.unsubscribe();
-            }
-          });
+          let unsubscribed = false;
+          const finishedSubscriber = modalService.onHidden
+            .pipe(
+              finalize(() => {
+                if (!unsubscribed) {
+                  unsubscribed = true;
+                }
+              })
+            )
+            .subscribe(() => {
+              if (modalRef.content.Closed === true) {
+                if (modalRef.content.SaveChanges) {
+                  const tFiles = this.cleanFiles(modalRef.content.Files);
+                  this.copyFileArray(tFiles, filesArray);
+                }
+                if (fileControlToRefresh) {
+                  fileControlToRefresh.forEach((element) => {
+                    item.get(element)?.updateValueAndValidity();
+                  });
+                  const items = item?.parent?.parent;
+                  items?.updateValueAndValidity();
+                  updateFormValidity(item?.parent);
+                }
+                // Mark component for change detection after file operations complete
+                if (changeDetectorRef) {
+                  changeDetectorRef.markForCheck();
+                }
+                if (!unsubscribed) {
+                  unsubscribed = true;
+                  finishedSubscriber.unsubscribe();
+                }
+              }
+            });
         }
       }
     }
