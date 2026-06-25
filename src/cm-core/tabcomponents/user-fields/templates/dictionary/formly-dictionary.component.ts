@@ -1,6 +1,7 @@
 import { AfterViewInit, Component, inject, ViewChild } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm } from 'projects/cm-midas-api';
+import { take } from 'rxjs/operators';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
@@ -35,15 +36,17 @@ export class FormlyDictionaryComponent extends FormlyBaseComponent implements Af
 
   ngAfterViewInit(): void {
     super.ngAfterViewInit();
-    if (this.isMultiSelect) {
+    if (this.isMultiSelect && this.dictControl?.openDictionarySearch !== this.multiSelectLookupFn) {
       this.overrideDictionarySearch();
     }
   }
 
+  private readonly multiSelectLookupFn = (_index?, _item?, seed?) => {
+    this.openMultiSelectLookup(seed);
+  };
+
   private overrideDictionarySearch(): void {
-    this.dictControl.openDictionarySearch = (_index?, _item?, seed?) => {
-      this.openMultiSelectLookup(seed);
-    };
+    this.dictControl.openDictionarySearch = this.multiSelectLookupFn;
   }
 
   private openMultiSelectLookup(seed?: string): void {
@@ -66,9 +69,9 @@ export class FormlyDictionaryComponent extends FormlyBaseComponent implements Af
     );
     this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
 
-    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
-      finishedSubscriber.unsubscribe();
-      const selectedData: DictTerm[] = this.bsModalRef.content.selectedData;
+    const openedModalRef = this.bsModalRef;
+    this.subSink.sink = openedModalRef.onHide.pipe(take(1)).subscribe(() => {
+      const selectedData: DictTerm[] = openedModalRef.content?.selectedData;
       if (selectedData?.length > 0) {
         for (const item of selectedData) {
           this.formControl.setValue(item);
