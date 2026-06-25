@@ -185,7 +185,7 @@ export class AuthenticationService {
     // User timed out
     idle.onTimeout.subscribe(() => {
       this.authService.logout();
-      if (this.openItemsService.getDirtyItemsCount() > 0) {
+      if (this.openItemsService.getDirtyItemsCount() > 0 && !this.idleCloseForms) {
         this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
         this.idleReset();
       } else {
