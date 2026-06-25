@@ -251,7 +251,7 @@ export class AuthenticationService {
         if (!this.timedOut) {
           if (this.idleCloseForms) {
             this.closeAllModals();
-            this.logout(LogoutReason.Manual);
+            this.logout(LogoutReason.Timeout);
             return;
           } else {
             this.logoutCheck();

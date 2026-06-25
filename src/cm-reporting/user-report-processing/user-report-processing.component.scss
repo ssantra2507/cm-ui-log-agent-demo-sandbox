@@ -110,18 +110,23 @@
       color: var(--alloy-alias-color-status-critical-strong);
     }
 
-    // Date fields mandatory marker
+    // Date fields mandatory marker (date-required class is on the formly field itself, inside formly-form)
     .date-required formly-wrapper-form-field .form-label::after {
       content: ' *';
       color: var(--alloy-alias-color-status-critical-strong);
     }
-
 
     // Date range fields side-by-side
     .formly-field-datepicker {
       padding-left: 0.5rem;
       padding-right: 0.5rem;
     }
+  }
+
+  // Mandatory marker when date-required wraps a formly-form (e.g. facilities dictionary)
+  .date-required formly-form formly-wrapper-form-field .form-label::after {
+    content: ' *';
+    color: var(--alloy-alias-color-status-critical-strong);
   }
 
   // Date field red border on validation error

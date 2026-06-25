@@ -719,7 +719,7 @@ export class DictlookupSelectValueComponent
       }
     } else {
       if (this.selectionMode === 'multiple') {
-        value = 'calc(100vh - 18.75rem)';
+        value = 'calc(100vh - 23.75rem)';
       } else if (ispaging) {
         value = 'calc(100vh - 16.25rem)';
       } else {

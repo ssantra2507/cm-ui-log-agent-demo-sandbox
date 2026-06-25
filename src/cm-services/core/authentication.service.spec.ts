@@ -1378,7 +1378,7 @@ describe('AuthenticationService', () => {
 
       // Lines 252-255: Force logout immediately when idleCloseForms=true
       expect(service.closeAllModals).toHaveBeenCalled();
-      expect(service.logout).toHaveBeenCalledWith(LogoutReason.Manual);
+      expect(service.logout).toHaveBeenCalledWith(LogoutReason.Timeout);
       expect(service.logoutCheck).not.toHaveBeenCalled();
     });
 
@@ -1422,7 +1422,7 @@ describe('AuthenticationService', () => {
 
       // Lines 252-255: Force logout even with dirty items when idleCloseForms=true
       expect(service.closeAllModals).toHaveBeenCalled();
-      expect(service.logout).toHaveBeenCalledWith(LogoutReason.Manual);
+      expect(service.logout).toHaveBeenCalledWith(LogoutReason.Timeout);
       expect(service.logoutCheck).not.toHaveBeenCalled();
     });
 
