@@ -9,6 +9,7 @@ import {
   QueryList,
   ViewChildren,
 } from '@angular/core';
+import type { ChangeDetectorRef } from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -587,11 +588,12 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * @param modalRef is the modal reference being used to attach a file.
    * @param isViewOnly is set to true if the file upload is in view only mode
    * @param title is the form title so that the attachments form will say Attachments - title
-   * @param modalService is the bsModalservice used to host the modalRef
+   * @param fileControlToRefresh optional array of control names to refresh
+   * @param changeDetectorRef optional ChangeDetectorRef for triggering change detection
    */
-  AttachFile(item, modalRef: BsModalRef, isViewOnly: boolean, title: string, fileControlToRefresh?: []) {
+  AttachFile(item, modalRef: BsModalRef, isViewOnly: boolean, title: string, fileControlToRefresh?: [], changeDetectorRef?: ChangeDetectorRef) {
     const f = new Filefunctions();
-    f.AttachFile(item, modalRef, isViewOnly, title, this.modalService, fileControlToRefresh);
+    f.AttachFile(item, modalRef, isViewOnly, title, this.modalService, fileControlToRefresh, undefined, undefined, undefined, changeDetectorRef);
   }
 
   /** Count the number of files at the type-level.  This passthrough function is made in order to allow inheritance to commonly shared functionality.
