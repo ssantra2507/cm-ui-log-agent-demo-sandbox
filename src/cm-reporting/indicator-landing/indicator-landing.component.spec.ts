@@ -1529,6 +1529,86 @@ describe('IndicatorLandingComponent', () => {
     }));
   });
 
+  // ─── Schedule sidebar – no spurious close on multiselect lookup interaction ─
+
+  describe('schedule sidebar spurious-close prevention', () => {
+    const fillGraphValid = () => {
+      const graphTab = component.theForm.get('GraphTab');
+      graphTab?.patchValue({ startMonth: '01/2024', endMonth: '12/2024' });
+      (graphTab?.get('indicators') as FormArray).at(0).patchValue({ SmarTrackRules: { OID: 1, Name: 'I', Code: 'I' } });
+      (graphTab?.get('facilities') as FormArray).at(0).patchValue({ facility: { OID: 10, Name: 'F', Code: 'F' } });
+    };
+
+    it('snapshotScheduleRelevant should drop empty dictionary rows so a new empty row is not a change', () => {
+      fillGraphValid();
+      const before = component['snapshotScheduleRelevant']('GraphTab');
+      (component.theForm.get('GraphTab.facilities') as FormArray).push(new FormControl({ OID: 0, Code: '', Name: '' }));
+      const after = component['snapshotScheduleRelevant']('GraphTab');
+      expect(after).toEqual(before);
+    });
+
+    it('snapshotScheduleRelevant should reflect a real selection change', () => {
+      fillGraphValid();
+      const before = component['snapshotScheduleRelevant']('GraphTab');
+      (component.theForm.get('GraphTab.facilities') as FormArray)
+        .at(0)
+        .patchValue({ facility: { OID: 99, Name: 'X', Code: 'X' } });
+      const after = component['snapshotScheduleRelevant']('GraphTab');
+      expect(after).not.toEqual(before);
+    });
+
+    it('should NOT close the graph sidebar when an empty multiselect row is added (focusing a new row)', fakeAsync(() => {
+      fillGraphValid();
+      component.graphScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      graphSidebarSubject.next(true);
+      component['graphScheduleBaseline'] = component['snapshotScheduleRelevant']('GraphTab');
+
+      (component.theForm.get('GraphTab.facilities') as FormArray).push(new FormControl({ OID: 0, Code: '', Name: '' }));
+      tick(200);
+
+      expect(component.showGraphScheduleSidebar()).toBeTrue();
+    }));
+
+    it('should close the graph sidebar when a real selection differs from the captured baseline', fakeAsync(() => {
+      fillGraphValid();
+      component.graphScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      graphSidebarSubject.next(true);
+      component['graphScheduleBaseline'] = component['snapshotScheduleRelevant']('GraphTab');
+
+      (component.theForm.get('GraphTab.facilities') as FormArray)
+        .at(0)
+        .patchValue({ facility: { OID: 99, Name: 'X', Code: 'X' } });
+      tick(200);
+
+      expect(component.showGraphScheduleSidebar()).toBeFalse();
+    }));
+
+    it('should NOT close the profile sidebar when an empty multiselect row is added', fakeAsync(() => {
+      const profileTab = component.theForm.get('ProfileTab');
+      profileTab?.patchValue({ startMonth: '01/2024', endMonth: '12/2024', profile: { OID: 5, Name: 'P', Code: 'P' } });
+      (profileTab?.get('facilities') as FormArray).at(0).patchValue({ facility: { OID: 10, Name: 'F', Code: 'F' } });
+      component.profileScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      profileSidebarSubject.next(true);
+      component['profileScheduleBaseline'] = component['snapshotScheduleRelevant']('ProfileTab');
+
+      (profileTab?.get('provider') as FormArray).push(new FormControl({ OID: 0, Code: '', Name: '' }));
+      tick(200);
+
+      expect(component.showProfileScheduleSidebar()).toBeTrue();
+    }));
+
+    it('should capture the graph baseline when opening the sidebar', () => {
+      component.activeTab = 'GraphTab';
+      graphSidebarSubject.next(false);
+      component.graphScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      fillGraphValid();
+
+      component.openScheduleSidebar();
+
+      expect(component['graphScheduleBaseline']).toBe(component['snapshotScheduleRelevant']('GraphTab'));
+    });
+  });
+
   // ─── showWithSidebar ──────────────────────────────────────────────────────
 
   describe('showWithSidebar', () => {
@@ -1837,6 +1917,16 @@ describe('IndicatorLandingComponent', () => {
       component.theForm.get('GraphTab')?.patchValue({ numberOfComparisonYears: '0' });
       expect(component.isGraphFormValid()).toBeFalse();
     });
+
+    it('should return false when indicators has a duplicate error', () => {
+      component.theForm.get('GraphTab.indicators')?.setErrors({ duplicates: true });
+      expect(component.isGraphFormValid()).toBeFalse();
+    });
+
+    it('should return false when facilities has a duplicate error', () => {
+      component.theForm.get('GraphTab.facilities')?.setErrors({ duplicates: true });
+      expect(component.isGraphFormValid()).toBeFalse();
+    });
   });
 
   describe('isProfileFormValid', () => {
@@ -1868,6 +1958,26 @@ describe('IndicatorLandingComponent', () => {
     it('should return false when numberOfComparisonYears is 0 (fails pattern validator)', () => {
       component.theForm.get('ProfileTab')?.patchValue({ numberOfComparisonYears: '0' });
       expect(component.isProfileFormValid()).toBeFalse();
+    });
+
+    it('should return false when facilities has a duplicate error (facilities always visible)', () => {
+      component.theForm.get('ProfileTab.facilities')?.setErrors({ duplicates: true });
+      expect(component.isProfileFormValid()).toBeFalse();
+    });
+
+    it('should return false when the array for the current profile type has a duplicate error', () => {
+      component.theForm.get('ProfileTab')?.patchValue({ profileType: 'Service' });
+      component.theForm.get('ProfileTab.services')?.setErrors({ duplicates: true });
+      expect(component.isProfileFormValid()).toBeFalse();
+    });
+
+    it('should NOT be blocked by a stale duplicate on a hidden array after switching to Total', () => {
+      // Duplicate happened under the Service profile type; user then switched to Total, which
+      // only shows facilities — the leftover services error must not block the schedule sidebar.
+      component.theForm.get('ProfileTab')?.patchValue({ profileType: 'Service' });
+      component.theForm.get('ProfileTab.services')?.setErrors({ duplicates: true });
+      component.theForm.get('ProfileTab')?.patchValue({ profileType: 'Total' });
+      expect(component.isProfileFormValid()).toBeTrue();
     });
   });
 
