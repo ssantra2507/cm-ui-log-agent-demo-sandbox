@@ -1,13 +1,18 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA, EventEmitter } from '@angular/core';
 import { animationFrameScheduler, of } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ReportCalendarComponent, CalendarAppointment } from './report-calendar.component';
 import { ReportItem, SidebarReportDetail, CalendarStateSnapshot, SidebarStateSnapshot } from 'src/cm-model/scheduled-reports';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 
 describe('ReportCalendarComponent', () => {
   let component: ReportCalendarComponent;
   let fixture: ComponentFixture<ReportCalendarComponent>;
+
+  const authServiceMock = {
+    sideBarVisibilityChanged: new EventEmitter<boolean>(),
+  };
 
   const bsModalServiceMock = {
     show: jasmine.createSpy('show'),
@@ -84,6 +89,7 @@ describe('ReportCalendarComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ReportCalendarComponent],
       providers: [
+        { provide: AuthenticationService, useValue: authServiceMock },
         { provide: BsModalService, useValue: bsModalServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -138,6 +144,22 @@ describe('ReportCalendarComponent', () => {
 
     it('should initialize calendarMinWidth as null', () => {
       expect(component.calendarMinWidth).toBeNull();
+    });
+
+    it('should initialize appSidebarOpen as false', () => {
+      expect(component['appSidebarOpen']).toBeFalse();
+    });
+
+    it('should initialize lastContainerWidth as null', () => {
+      expect(component['lastContainerWidth']).toBeNull();
+    });
+
+    it('should initialize sidebarChangeGen as 0', () => {
+      expect(component['sidebarChangeGen']).toBe(0);
+    });
+
+    it('should subscribe to sideBarVisibilityChanged without throwing', () => {
+      expect(() => authServiceMock.sideBarVisibilityChanged.emit(false)).not.toThrow();
     });
 
     it('should initialize sidebarVisible signal as false', () => {
@@ -619,28 +641,29 @@ describe('ReportCalendarComponent', () => {
       expect(component['ensureCollectorObserver']).toHaveBeenCalledTimes(2);
     });
 
-    it('should call scheduler repaint on subsequent content-ready when sidebar is visible', fakeAsync(() => {
+    it('should call scheduler repaint on subsequent content-ready when pendingRepaintAfterRestore is true', fakeAsync(() => {
       spyOn<any>(component, 'observeLayoutAndRepaintOnce');
       const repaintSpy = jasmine.createSpy('repaint');
       component.scheduler = { instance: { repaint: repaintSpy } } as any;
-      component.sidebarVisible.set(true);
       const mockElement = document.createElement('div');
 
-      component.onContentReady({ element: mockElement } as any); // first — observeLayoutAndRepaintOnce
-      component.onContentReady({ element: mockElement } as any); // second — should repaint
+      component.onContentReady({ element: mockElement } as any); // first — sets firstContentReadyHandled
+      component['pendingRepaintAfterRestore'] = true;
+      component.onContentReady({ element: mockElement } as any); // second — pendingRepaintAfterRestore true
       tick();
 
       expect(repaintSpy).toHaveBeenCalled();
+      expect(component['pendingRepaintAfterRestore']).toBeFalse();
     }));
 
-    it('should NOT call scheduler repaint on subsequent content-ready when sidebar is not visible', fakeAsync(() => {
+    it('should NOT call scheduler repaint on subsequent content-ready when pendingRepaintAfterRestore is false', fakeAsync(() => {
       spyOn<any>(component, 'observeLayoutAndRepaintOnce');
       const repaintSpy = jasmine.createSpy('repaint');
       component.scheduler = { instance: { repaint: repaintSpy } } as any;
-      component.sidebarVisible.set(false);
       const mockElement = document.createElement('div');
 
       component.onContentReady({ element: mockElement } as any);
+      component['pendingRepaintAfterRestore'] = false;
       component.onContentReady({ element: mockElement } as any);
       tick();
 
@@ -967,16 +990,34 @@ describe('ReportCalendarComponent', () => {
   });
 
   describe('PUBLIC METHODS - closeSidebar', () => {
-    it('should call sidebar.closeSidebar, set sidebarVisible to false, and reset calendarMinWidth', () => {
+    it('should call sidebar.closeSidebar and set sidebarVisible to false', () => {
       component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
       component.sidebarVisible.set(true);
-      component.calendarMinWidth = '800px';
 
       component.closeSidebar();
 
       expect(component.sidebar.closeSidebar).toHaveBeenCalled();
       expect(component.sidebarVisible()).toBeFalse();
+    });
+
+    it('should reset calendarMinWidth to null when appSidebarOpen is false', () => {
+      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+      component['appSidebarOpen'] = false;
+      component.calendarMinWidth = '800px';
+
+      component.closeSidebar();
+
       expect(component.calendarMinWidth).toBeNull();
+    });
+
+    it('should KEEP calendarMinWidth when appSidebarOpen is true', () => {
+      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+      component['appSidebarOpen'] = true;
+      component.calendarMinWidth = '1200px';
+
+      component.closeSidebar();
+
+      expect(component.calendarMinWidth).toBe('1200px');
     });
 
     it('should not throw when sidebar is undefined', () => {
@@ -1143,26 +1184,35 @@ describe('ReportCalendarComponent', () => {
       expect(component.sidebar.openSidebar).toHaveBeenCalledWith(targetDate, mockReports);
     });
 
-    it('should set calendarMinWidth when sidebar is not visible and container element exists', () => {
+    it('should set calendarMinWidth from lastContainerWidth when calendarMinWidth is null', () => {
       component.reports.set(mockReports);
       component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
-      component.sidebarVisible.set(false);
-      const containerEl = document.createElement('section');
-      containerEl.classList.add('report-calendar-container');
-      component['el'].nativeElement.appendChild(containerEl);
+      component.calendarMinWidth = null;
+      component['lastContainerWidth'] = 950;
       const targetDate = new Date(reportDate1.getFullYear(), reportDate1.getMonth(), reportDate1.getDate());
 
       component['openSidebarForDate'](targetDate);
 
-      expect(component.calendarMinWidth).toContain('px');
-      component['el'].nativeElement.removeChild(containerEl);
+      expect(component.calendarMinWidth).toBe('950px');
     });
 
-    it('should NOT update calendarMinWidth when sidebar is already visible', () => {
+    it('should NOT set calendarMinWidth when lastContainerWidth is null', () => {
+      component.reports.set(mockReports);
+      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+      component.calendarMinWidth = null;
+      component['lastContainerWidth'] = null;
+      const targetDate = new Date(reportDate1.getFullYear(), reportDate1.getMonth(), reportDate1.getDate());
+
+      component['openSidebarForDate'](targetDate);
+
+      expect(component.calendarMinWidth).toBeNull();
+    });
+
+    it('should NOT update calendarMinWidth when it is already set', () => {
       component.reports.set(mockReports);
       component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: true }) } as any;
-      component.sidebarVisible.set(true);
       component.calendarMinWidth = '900px';
+      component['lastContainerWidth'] = 800;
       const targetDate = new Date(reportDate1.getFullYear(), reportDate1.getMonth(), reportDate1.getDate());
 
       component['openSidebarForDate'](targetDate);
@@ -1279,17 +1329,267 @@ describe('ReportCalendarComponent', () => {
     });
   });
 
+  describe('PRIVATE METHODS - onAppSidebarVisibilityChanged', () => {
+    beforeEach(() => {
+      spyOn<any>(component, 'resolveFullContainerWidth').and.returnValue(1200);
+      // Stub detectChanges to prevent ViewChild re-query from overwriting our scheduler spy
+      // and to prevent onContentReady → observeContainerWidth from resetting appSidebarOpen.
+      spyOn(component['cdRef'], 'detectChanges').and.stub();
+      component['firstContentReadyHandled'] = true;
+    });
+
+    it('should set appSidebarOpen to true on open', () => {
+      component['onAppSidebarVisibilityChanged'](true);
+      expect(component['appSidebarOpen']).toBeTrue();
+    });
+
+    it('should set calendarMinWidth on open when resolveFullContainerWidth returns > 0', () => {
+      component['onAppSidebarVisibilityChanged'](true);
+      expect(component.calendarMinWidth).toBe('1200px');
+    });
+
+    it('should update lastContainerWidth on open', () => {
+      component['onAppSidebarVisibilityChanged'](true);
+      expect(component['lastContainerWidth']).toBe(1200);
+    });
+
+    it('should NOT set calendarMinWidth on open when resolveFullContainerWidth returns 0', () => {
+      (component['resolveFullContainerWidth'] as jasmine.Spy).and.returnValue(0);
+      component.calendarMinWidth = null;
+      component['onAppSidebarVisibilityChanged'](true);
+      expect(component.calendarMinWidth).toBeNull();
+    });
+
+    it('should call repaint after open', fakeAsync(() => {
+      const repaintSpy = jasmine.createSpy('repaint');
+      // Set before the call — cdRef.detectChanges is stubbed so ViewChild won't overwrite it
+      component.scheduler = { instance: { repaint: repaintSpy } } as any;
+      component['onAppSidebarVisibilityChanged'](true);
+      tick();
+      expect(repaintSpy).toHaveBeenCalled();
+    }));
+
+    it('should cancel pending close timer when opened', fakeAsync(() => {
+      const clearSpy = spyOn(window, 'clearTimeout').and.callThrough();
+      const timerId = window.setTimeout(() => {}, 10000);
+      component['appSidebarCloseTimer'] = timerId;
+
+      component['onAppSidebarVisibilityChanged'](true);
+
+      expect(clearSpy).toHaveBeenCalledWith(timerId);
+      expect(component['appSidebarCloseTimer']).toBeNull();
+      tick(10000);
+    }));
+
+    it('should null calendarMinWidth on close when sidebarVisible is false', fakeAsync(() => {
+      component.calendarMinWidth = '1200px';
+      component.sidebarVisible.set(false);
+      component['onAppSidebarVisibilityChanged'](false);
+      tick();
+      expect(component.calendarMinWidth).toBeNull();
+    }));
+
+    it('should NOT null calendarMinWidth on close when sidebarVisible is true', fakeAsync(() => {
+      component.calendarMinWidth = '1200px';
+      component.sidebarVisible.set(true);
+      component['onAppSidebarVisibilityChanged'](false);
+      tick();
+      expect(component.calendarMinWidth).toBe('1200px');
+    }));
+
+    it('should call repaint after close', fakeAsync(() => {
+      const repaintSpy = jasmine.createSpy('repaint');
+      // Set before the call — cdRef.detectChanges is stubbed so ViewChild won't overwrite it
+      component.scheduler = { instance: { repaint: repaintSpy } } as any;
+      component.sidebarVisible.set(false);
+      component['onAppSidebarVisibilityChanged'](false);
+      tick();
+      expect(repaintSpy).toHaveBeenCalled();
+    }));
+
+    it('should skip stale close callback when a newer event increments the generation', fakeAsync(() => {
+      component.calendarMinWidth = '1200px';
+      component.sidebarVisible.set(false);
+
+      // Close — queues a setTimeout; then open — increments gen, so close callback should be discarded
+      component['onAppSidebarVisibilityChanged'](false);
+      component['onAppSidebarVisibilityChanged'](true);
+
+      tick();
+
+      // calendarMinWidth should be '1200px' (open logic ran), not null (stale close ran)
+      expect(component.calendarMinWidth).toBe('1200px');
+    }));
+
+    it('should set appSidebarOpen to false on close', fakeAsync(() => {
+      component['appSidebarOpen'] = true;
+      component.sidebarVisible.set(false);
+      component['onAppSidebarVisibilityChanged'](false);
+      tick();
+      expect(component['appSidebarOpen']).toBeFalse();
+    }));
+  });
+
+  describe('PRIVATE METHODS - resolveFullContainerWidth', () => {
+    afterEach(() => {
+      document.body.classList.remove('sidebar-is-open');
+    });
+
+    function stubContainerWidth(width: number): void {
+      // The template always renders .report-calendar-container — find the real element and stub its offsetWidth.
+      fixture.detectChanges();
+      const containerEl = component['el'].nativeElement.querySelector('.report-calendar-container');
+      if (containerEl) {
+        Object.defineProperty(containerEl, 'offsetWidth', { value: width, configurable: true });
+      }
+    }
+
+    it('should return offsetWidth when sidebar-is-open is NOT on body', () => {
+      document.body.classList.remove('sidebar-is-open');
+      stubContainerWidth(800);
+
+      const result = component['resolveFullContainerWidth']();
+
+      expect(result).toBe(800);
+    });
+
+    it('should back-compute full width (/ 0.75) when sidebar-is-open is on body and wide viewport', () => {
+      document.body.classList.add('sidebar-is-open');
+      Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true });
+      stubContainerWidth(900);
+
+      const result = component['resolveFullContainerWidth']();
+
+      expect(result).toBe(Math.round(900 / 0.75));
+    });
+
+    it('should return plain offsetWidth when sidebar-is-open is on body but viewport <= 1024', () => {
+      document.body.classList.add('sidebar-is-open');
+      Object.defineProperty(window, 'innerWidth', { value: 800, configurable: true });
+      stubContainerWidth(600);
+
+      const result = component['resolveFullContainerWidth']();
+
+      expect(result).toBe(600);
+    });
+
+    it('should return 0 when container element is not found', () => {
+      // Stub querySelector to return null so no container is found
+      spyOn(component['el'].nativeElement, 'querySelector').and.returnValue(null);
+
+      const result = component['resolveFullContainerWidth']();
+
+      expect(result).toBe(0);
+    });
+  });
+
+  describe('PRIVATE METHODS - observeContainerWidth', () => {
+    let originalResizeObserver: any;
+
+    beforeEach(() => {
+      originalResizeObserver = (window as any).ResizeObserver;
+      // Stub resolveFullContainerWidth so init does not interfere with lastContainerWidth assertions
+      spyOn<any>(component, 'resolveFullContainerWidth').and.returnValue(750);
+      // Ensure containerResizeObserver is null so observeContainerWidth doesn't return early
+      component['containerResizeObserver']?.disconnect();
+      component['containerResizeObserver'] = null;
+    });
+
+    afterEach(() => {
+      (window as any).ResizeObserver = originalResizeObserver;
+      document.body.classList.remove('sidebar-is-open');
+      component['containerResizeObserver']?.disconnect();
+      component['containerResizeObserver'] = null;
+    });
+
+    it('should return early if containerResizeObserver already exists', () => {
+      const existing = { observe: jasmine.createSpy('observe'), disconnect: jasmine.createSpy('disconnect') } as unknown as ResizeObserver;
+      component['containerResizeObserver'] = existing;
+      component['observeContainerWidth']();
+      expect(component['containerResizeObserver']).toBe(existing);
+    });
+
+    it('should return early when container element is not found', () => {
+      spyOn(component['el'].nativeElement, 'querySelector').and.returnValue(null);
+      (window as any).ResizeObserver = function () {
+        return { observe: jasmine.createSpy('observe'), disconnect: jasmine.createSpy('disconnect') };
+      };
+      component['observeContainerWidth']();
+      expect(component['containerResizeObserver']).toBeNull();
+    });
+
+    it('should set calendarMinWidth when appSidebarOpen is true on init', () => {
+      document.body.classList.add('sidebar-is-open');
+      Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true });
+
+      (window as any).ResizeObserver = function () {
+        return { observe: jasmine.createSpy('observe'), disconnect: jasmine.createSpy('disconnect') };
+      };
+
+      component['observeContainerWidth']();
+
+      expect(component['appSidebarOpen']).toBeTrue();
+      expect(component.calendarMinWidth).toBe('750px');
+    });
+
+    it('should NOT set calendarMinWidth when appSidebarOpen is false on init', () => {
+      document.body.classList.remove('sidebar-is-open');
+
+      (window as any).ResizeObserver = function () {
+        return { observe: jasmine.createSpy('observe'), disconnect: jasmine.createSpy('disconnect') };
+      };
+
+      component.calendarMinWidth = null;
+      component['observeContainerWidth']();
+
+      expect(component.calendarMinWidth).toBeNull();
+    });
+
+    it('should update lastContainerWidth via ResizeObserver when calendarMinWidth and appSidebarOpen are both falsy', () => {
+      document.body.classList.remove('sidebar-is-open');
+
+      let storedCallback: ResizeObserverCallback | undefined;
+      (window as any).ResizeObserver = function (cb: ResizeObserverCallback) {
+        storedCallback = cb;
+        return { observe: jasmine.createSpy('observe'), disconnect: jasmine.createSpy('disconnect') };
+      };
+
+      component.calendarMinWidth = null;
+      component['appSidebarOpen'] = false;
+      component['observeContainerWidth']();
+
+      // Simulate a resize event — should update lastContainerWidth
+      storedCallback?.([{ contentRect: { width: 900 } } as any], {} as any);
+      expect(component['lastContainerWidth']).toBe(900);
+    });
+
+    it('should NOT update lastContainerWidth when calendarMinWidth is set', () => {
+      document.body.classList.remove('sidebar-is-open');
+
+      let storedCallback: ResizeObserverCallback | undefined;
+      (window as any).ResizeObserver = function (cb: ResizeObserverCallback) {
+        storedCallback = cb;
+        return { observe: jasmine.createSpy('observe'), disconnect: jasmine.createSpy('disconnect') };
+      };
+
+      component.calendarMinWidth = null;
+      component['appSidebarOpen'] = false;
+      component['observeContainerWidth']();
+
+      // Lock min-width after init, then fire resize — should NOT update
+      component.calendarMinWidth = '800px';
+      component['lastContainerWidth'] = 800;
+
+      storedCallback?.([{ contentRect: { width: 400 } } as any], {} as any);
+      expect(component['lastContainerWidth']).toBe(800);
+    });
+  });
+
   describe('LIFECYCLE - ngOnDestroy', () => {
-    it('should NOT call sidebar.closeSidebar (matches timeline pattern)', () => {
+    it('should NOT call sidebar.closeSidebar', () => {
       component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: true }) } as any;
       component.ngOnDestroy();
       expect(component.sidebar.closeSidebar).not.toHaveBeenCalled();
-    });
-
-    it('should remove timeline-sidebar-open body class', () => {
-      document.body.classList.add('timeline-sidebar-open');
-      component.ngOnDestroy();
-      expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
     });
 
     it('should not throw when sidebar is undefined', () => {
@@ -1297,17 +1597,21 @@ describe('ReportCalendarComponent', () => {
       expect(() => component.ngOnDestroy()).not.toThrow();
     });
 
-    it('should disconnect layoutResizeObserver and collectorObserver', () => {
+    it('should disconnect layoutResizeObserver, containerResizeObserver, and collectorObserver', () => {
       const layoutDisconnect = jasmine.createSpy('layoutDisconnect');
+      const containerDisconnect = jasmine.createSpy('containerDisconnect');
       const collectorDisconnect = jasmine.createSpy('collectorDisconnect');
       component['layoutResizeObserver'] = { disconnect: layoutDisconnect } as unknown as ResizeObserver;
+      component['containerResizeObserver'] = { disconnect: containerDisconnect } as unknown as ResizeObserver;
       component['collectorObserver'] = { disconnect: collectorDisconnect } as unknown as MutationObserver;
 
       component.ngOnDestroy();
 
       expect(layoutDisconnect).toHaveBeenCalled();
+      expect(containerDisconnect).toHaveBeenCalled();
       expect(collectorDisconnect).toHaveBeenCalled();
       expect(component['layoutResizeObserver']).toBeNull();
+      expect(component['containerResizeObserver']).toBeNull();
       expect(component['collectorObserver']).toBeNull();
     });
 
@@ -1320,6 +1624,18 @@ describe('ReportCalendarComponent', () => {
       expect(window.clearTimeout).toHaveBeenCalledWith(123 as any);
       expect(component['layoutSettledTimer']).toBeNull();
     });
+
+    it('should clear pending appSidebarCloseTimer', fakeAsync(() => {
+      const clearSpy = spyOn(window, 'clearTimeout').and.callThrough();
+      const timerId = window.setTimeout(() => {}, 10000);
+      component['appSidebarCloseTimer'] = timerId;
+
+      component.ngOnDestroy();
+
+      expect(clearSpy).toHaveBeenCalledWith(timerId);
+      expect(component['appSidebarCloseTimer']).toBeNull();
+      tick(10000);
+    }));
 
     it('should set isDestroying to true so emitStateChanged is suppressed', () => {
       component.ngOnDestroy();
