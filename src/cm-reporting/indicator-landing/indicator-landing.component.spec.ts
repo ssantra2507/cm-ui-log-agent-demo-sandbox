@@ -1927,6 +1927,16 @@ describe('IndicatorLandingComponent', () => {
       component.theForm.get('GraphTab.facilities')?.setErrors({ duplicates: true });
       expect(component.isGraphFormValid()).toBeFalse();
     });
+
+    it('should return false when startMonth is invalid (non-empty but bad syntax)', () => {
+      component.theForm.get('GraphTab.startMonth')?.setErrors({ invalidDate: true });
+      expect(component.isGraphFormValid()).toBeFalse();
+    });
+
+    it('should return false when endMonth is invalid (non-empty but bad syntax)', () => {
+      component.theForm.get('GraphTab.endMonth')?.setErrors({ invalidDate: true });
+      expect(component.isGraphFormValid()).toBeFalse();
+    });
   });
 
   describe('isProfileFormValid', () => {
@@ -1978,6 +1988,29 @@ describe('IndicatorLandingComponent', () => {
       component.theForm.get('ProfileTab.services')?.setErrors({ duplicates: true });
       component.theForm.get('ProfileTab')?.patchValue({ profileType: 'Total' });
       expect(component.isProfileFormValid()).toBeTrue();
+    });
+
+    it('should return false for Provider type when the specialty array has a duplicate error', () => {
+      // Provider also shows the default specialty/services selectors, so their duplicates must block.
+      component.theForm.get('ProfileTab')?.patchValue({ profileType: 'Provider' });
+      component.theForm.get('ProfileTab.specialty')?.setErrors({ duplicates: true });
+      expect(component.isProfileFormValid()).toBeFalse();
+    });
+
+    it('should return false for Provider type when the services array has a duplicate error', () => {
+      component.theForm.get('ProfileTab')?.patchValue({ profileType: 'Provider' });
+      component.theForm.get('ProfileTab.services')?.setErrors({ duplicates: true });
+      expect(component.isProfileFormValid()).toBeFalse();
+    });
+
+    it('should return false when startMonth is invalid (non-empty but bad syntax)', () => {
+      component.theForm.get('ProfileTab.startMonth')?.setErrors({ invalidDate: true });
+      expect(component.isProfileFormValid()).toBeFalse();
+    });
+
+    it('should return false when endMonth is invalid (non-empty but bad syntax)', () => {
+      component.theForm.get('ProfileTab.endMonth')?.setErrors({ invalidDate: true });
+      expect(component.isProfileFormValid()).toBeFalse();
     });
   });
 

@@ -1039,6 +1039,11 @@ export class IndicatorLandingComponent
     if (profileTab.get('numberOfComparisonYears')?.invalid) {
       return false;
     }
+    // Start/end month with an invalid value (e.g. bad syntax) shows an inline error,
+    // so it must also block the schedule sidebar even though the field is non-empty.
+    if (['startMonth', 'endMonth'].some((name) => profileTab.get(name)?.invalid)) {
+      return false;
+    }
     const startMonth = profileTab.get('startMonth')?.value as string | null | undefined;
     const endMonth = profileTab.get('endMonth')?.value as string | null | undefined;
     const trend = profileTab.get('trend')?.value as string | null | undefined;
@@ -1046,13 +1051,14 @@ export class IndicatorLandingComponent
     const profile = profileTab.get('profile')?.value as { OID?: number } | string | null | undefined;
     // Duplicate entries block the sidebar, but only for arrays shown for the current profile
     // type — a stale duplicate on a hidden array (e.g. services after switching to Total) must not.
-    const typeArray = {
-      Service: 'services',
-      Specialty: 'specialty',
-      Provider: 'provider',
-      'Provider Group': 'providerGroups',
-    }[profileType ?? ''];
-    if (['facilities', typeArray].some((name) => name && profileTab.get(name)?.hasError('duplicates'))) {
+    // Provider also shows the default specialty/services selectors, so include those too.
+    const typeArrays = {
+      Service: ['services'],
+      Specialty: ['specialty'],
+      Provider: ['provider', 'specialty', 'services'],
+      'Provider Group': ['providerGroups'],
+    }[profileType ?? ''] ?? [];
+    if (['facilities', ...typeArrays].some((name) => profileTab.get(name)?.hasError('duplicates'))) {
       return false;
     }
     const facilities = profileTab.get('facilities')?.value as unknown[];
@@ -1116,6 +1122,11 @@ export class IndicatorLandingComponent
     // Duplicate entries in any multiselect dictionary show an inline error and must also
     // block the schedule sidebar.
     if (['indicators', 'facilities'].some((name) => graphTab.get(name)?.hasError('duplicates'))) {
+      return false;
+    }
+    // Start/end month with an invalid value (e.g. bad syntax) shows an inline error,
+    // so it must also block the schedule sidebar even though the field is non-empty.
+    if (['startMonth', 'endMonth'].some((name) => graphTab.get(name)?.invalid)) {
       return false;
     }
 
