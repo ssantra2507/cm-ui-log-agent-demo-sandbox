@@ -249,7 +249,13 @@ export class AuthenticationService {
         //  If Idle Timeout was reset due to user activity that does NOT result in clicking either button, logout
         //  Otherwise, idle.onTimeout method will handle logout
         if (!this.timedOut) {
-          this.logoutCheck();
+          if (this.idleCloseForms) {
+            this.closeAllModals();
+            this.logout(LogoutReason.Manual);
+            return;
+          } else {
+            this.logoutCheck();
+          }
         }
       } else {
         // 'LOG OUT' Button Clicked
