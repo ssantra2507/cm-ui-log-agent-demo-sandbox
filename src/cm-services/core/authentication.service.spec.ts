@@ -1324,15 +1324,21 @@ describe('AuthenticationService', () => {
 
   // ─── idle.onTimeout subscription ────────────────────────────────────────────
 
-  describe('idle.onTimeout subscription (constructor)', () => {
-    it('should call toastService and idleReset when there are dirty items', () => {
+  describe('idle.onTimeout subscription (constructor) - Line 188 condition', () => {
+    it('should call toastService and idleReset when there are dirty items and idleCloseForms=false', () => {
+      service.idleCloseForms = false; // GUI TIMEOUT CLOSE FORMS = N
       mocks.openItemsMock.getDirtyItemsCount.and.returnValue(1);
       spyOn(service, 'idleReset');
       mocks.authServiceMock.logout.and.returnValue(of(null));
 
       mocks.onTimeoutSubject.next();
 
-      expect(mocks.toastServiceMock.genericToast).toHaveBeenCalled();
+      // Line 188: Both conditions true (dirtyItemsCount > 0 && !idleCloseForms)
+      expect(mocks.toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'Unsaved Changes',
+        'A page has unsaved changes.',
+        'warning'
+      );
       expect(service.idleReset).toHaveBeenCalled();
     });
 
@@ -1344,6 +1350,55 @@ describe('AuthenticationService', () => {
       mocks.onTimeoutSubject.next();
 
       expect(service.logout).toHaveBeenCalledWith(LogoutReason.Timeout);
+    });
+
+    it('should force logout when there are dirty items and idleCloseForms=true (line 188 condition false)', () => {
+      service.idleCloseForms = true; // GUI TIMEOUT CLOSE FORMS = Y
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(3);
+      spyOn(service, 'logout');
+      spyOn(service, 'idleReset');
+      mocks.authServiceMock.logout.and.returnValue(of(null));
+
+      mocks.onTimeoutSubject.next();
+
+      // Line 188: First condition true but second false (!idleCloseForms = false), goes to else block
+      expect(service.logout).toHaveBeenCalledWith(LogoutReason.Timeout);
+      expect(service.idleReset).not.toHaveBeenCalled();
+      expect(mocks.toastServiceMock.genericToast).not.toHaveBeenCalled();
+    });
+
+    it('should reset timer with multiple dirty items when idleCloseForms=false (line 188 both conditions true)', () => {
+      service.idleCloseForms = false; // GUI TIMEOUT CLOSE FORMS = N
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(5);
+      spyOn(service, 'idleReset');
+      spyOn(service, 'logout');
+      mocks.authServiceMock.logout.and.returnValue(of(null));
+
+      mocks.onTimeoutSubject.next();
+
+      // Line 188: Both conditions true (dirtyItemsCount=5 > 0 && !idleCloseForms=true)
+      expect(mocks.toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'Unsaved Changes',
+        'A page has unsaved changes.',
+        'warning'
+      );
+      expect(service.idleReset).toHaveBeenCalled();
+      expect(service.logout).not.toHaveBeenCalled();
+    });
+
+    it('should force logout with single dirty item when idleCloseForms=true (line 188 second condition false)', () => {
+      service.idleCloseForms = true; // GUI TIMEOUT CLOSE FORMS = Y
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(1);
+      spyOn(service, 'logout');
+      spyOn(service, 'idleReset');
+      mocks.authServiceMock.logout.and.returnValue(of(null));
+
+      mocks.onTimeoutSubject.next();
+
+      // Line 188: First condition true but second false (!idleCloseForms = false), goes to else block
+      expect(service.logout).toHaveBeenCalledWith(LogoutReason.Timeout);
+      expect(service.idleReset).not.toHaveBeenCalled();
+      expect(mocks.toastServiceMock.genericToast).not.toHaveBeenCalled();
     });
   });
 
