@@ -1,5 +1,7 @@
+import type { ChangeDetectorRef } from '@angular/core';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { UntypedFormControl, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import { finalize } from 'rxjs/operators';
 import { DictTerm } from 'projects/cm-midas-api';
 import { FileAttachment } from 'src/cm-model/core';
 import { AttachfileComponent } from '../modal/attachfile/attachfile.component';
@@ -61,6 +63,10 @@ export class Filefunctions {
    * @param title is the form title so that the attachments form will say Attachments - title
    * @param modalService is the bsModalservice used to host the modalRef
    * @param fileControlToRefresh -optional Name of controls to update validity for (Files for attachments)
+   * @param isInquiry -optional flag for inquiry mode
+   * @param disableFields -optional flag to disable fields
+   * @param index -optional index for document list files
+   * @param changeDetectorRef -optional ChangeDetectorRef to trigger change detection after file operations
    */
   AttachFile(
     item: UntypedFormGroup,
@@ -71,7 +77,8 @@ export class Filefunctions {
     fileControlToRefresh?: Array<string>,
     isInquiry?: boolean,
     disableFields?: boolean,
-    index?: number
+    index?: number,
+    changeDetectorRef?: ChangeDetectorRef
   ) {
     if (item) {
       const currentFiles = new Array();
@@ -108,23 +115,39 @@ export class Filefunctions {
           );
           modalRef = modalService.show(AttachfileComponent, modalOptions);
 
-          const finishedSubscriber = modalService.onHidden.subscribe(() => {
-            if (modalRef.content.Closed === true) {
-              finishedSubscriber.unsubscribe();
-            }
-            if (modalRef.content.SaveChanges) {
-              const tFiles = this.cleanFiles(modalRef.content.Files);
-              this.copyFileArray(tFiles, filesArray);
-            }
-            if (fileControlToRefresh) {
-              fileControlToRefresh.forEach((element) => {
-                item.get(element)?.updateValueAndValidity();
-              });
-              const items = item?.parent?.parent;
-              items?.updateValueAndValidity();
-              updateFormValidity(item?.parent);
-            }
-          });
+          let unsubscribed = false;
+          const finishedSubscriber = modalService.onHidden
+            .pipe(
+              finalize(() => {
+                if (!unsubscribed) {
+                  unsubscribed = true;
+                }
+              })
+            )
+            .subscribe(() => {
+              if (modalRef.content.Closed === true) {
+                if (modalRef.content.SaveChanges) {
+                  const tFiles = this.cleanFiles(modalRef.content.Files);
+                  this.copyFileArray(tFiles, filesArray);
+                }
+                if (fileControlToRefresh) {
+                  fileControlToRefresh.forEach((element) => {
+                    item.get(element)?.updateValueAndValidity();
+                  });
+                  const items = item?.parent?.parent;
+                  items?.updateValueAndValidity();
+                  updateFormValidity(item?.parent);
+                }
+                // Mark component for change detection after file operations complete
+                if (changeDetectorRef) {
+                  changeDetectorRef.markForCheck();
+                }
+                if (!unsubscribed) {
+                  unsubscribed = true;
+                  finishedSubscriber.unsubscribe();
+                }
+              }
+            });
         }
       }
     }
