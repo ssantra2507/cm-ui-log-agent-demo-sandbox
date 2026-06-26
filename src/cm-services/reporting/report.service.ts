@@ -13,13 +13,10 @@ interface ReportListWithCode extends Omit<ReportList, 'Reports'> {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class ReportService {
-  constructor(
-    private http: HttpClient,
-    private reporTrackService: ReporTrackService
-  ) {}
+  constructor(private http: HttpClient, private reporTrackService: ReporTrackService) {}
   useMockData = true; // Set to false to use real API
   getReportDefinition(reportOID: string): Observable<ReporTrackReport> {
     if (this.useMockData) {
@@ -33,33 +30,28 @@ export class ReportService {
     return this.reporTrackService.getUserProccessingReports().pipe(
       map((response) => {
         // Define allowed report types
-        const allowedReportTypes = [
-          'ReporTrack Document',
-          'ReporTrack Report',
-          'ReporTrack Group'
-        ];
+        const allowedReportTypes = ['ReporTrack Document', 'ReporTrack Report', 'ReporTrack Group'];
 
         // Filter reports by allowed report types (case-insensitive)
-        const filteredReports = response.Reports?.filter(item => {
-          const reportType = item.ReportType?.trim();
-          if (!reportType) return false;
+        const filteredReports =
+          response.Reports?.filter((item) => {
+            const reportType = item.ReportType?.trim();
+            if (!reportType) return false;
 
-          // Check if report type matches any of the allowed types (case-insensitive)
-          return allowedReportTypes.some(
-            allowedType => allowedType.toLowerCase() === reportType.toLowerCase()
-          );
-        }) || [];
+            // Check if report type matches any of the allowed types (case-insensitive)
+            return allowedReportTypes.some((allowedType) => allowedType.toLowerCase() === reportType.toLowerCase());
+          }) || [];
 
         // Transform filtered reports to ReportListWithCode format
         const reports: ReportListItemWithCode[] = filteredReports.map((item) => ({
           OID: item.Report?.OID,
           Name: item.Report?.Name,
           Code: item.Report?.Code,
-          ReportType:item.ReportType
+          ReportType: item.ReportType,
         }));
 
         return {
-          Reports: reports
+          Reports: reports,
         };
       })
     );
@@ -105,8 +97,8 @@ export class ReportService {
             Operator: 'EqualTo',
             PromptForValues: true,
             Mandatory: false,
-          }
-        ]
+          },
+        ],
       },
       553: {
         OID: 2,
@@ -120,8 +112,8 @@ export class ReportService {
             Operator: 'Between',
             PromptForValues: true,
             Mandatory: true,
-          }
-        ]
+          },
+        ],
       },
       681: {
         OID: 3,
@@ -136,22 +128,38 @@ export class ReportService {
             SpecialLookup: 'DischargeDisposition',
             PromptForValues: true,
             Mandatory: false,
-          }
-        ]
+          },
+        ],
       },
       423: {
         OID: 4,
         Name: 'Quality Metrics Report',
         FriendlyName: 'Quality Report',
-        Parameters: [] // No selection criteria
-      }
+        Parameters: [], // No selection criteria
+      },
     };
 
-    return mockDefinitions[reportOID] || {
-      OID: parseInt(reportOID) || 0,
-      Name: 'Unknown Report',
-      FriendlyName: 'Unknown Report',
-      Parameters: []
-    };
+    return (
+      mockDefinitions[reportOID] || {
+        OID: parseInt(reportOID) || 0,
+        Name: 'Unknown Report',
+        FriendlyName: 'Unknown Report',
+        Parameters: [],
+      }
+    );
+  }
+
+  reporTrackReportGetByName(
+    reportName: string,
+    InquiryMode: boolean,
+    ReportDisplayed: boolean
+  ): Observable<ReporTrackReport | null> {
+    return this.reporTrackService.reporTrackReportGetByName(reportName, InquiryMode, ReportDisplayed).pipe(
+      map((response) => response || null),
+      catchError((error) => {
+        console.error('Failed to fetch report by name:', error);
+        return of(null); // Return null for graceful degradation
+      })
+    );
   }
 }
