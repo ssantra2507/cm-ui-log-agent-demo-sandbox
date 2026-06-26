@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, ViewChild, input, computed, signal, Output, EventEmitter, effect } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, ViewChild, input, computed, signal, Output, EventEmitter, effect, untracked } from '@angular/core';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
 import { CommonModule } from '@angular/common';
 import { NgxSpinnerModule } from 'ngx-spinner';
@@ -140,7 +140,16 @@ get thenBy2Options(): ISymplDropdownOption[] {
       const data = this.reportsData();
       if (data.length > 0) {
         this.isGroupingLoading.set(true);
-        this.currentDate.set(new Date());
+
+        // Focus on selected date range if provided, otherwise use today
+        // Use untracked() to read selectedRange without creating a reactive dependency
+        const range = untracked(() => this.selectedRange());
+        if (range?.start) {
+          this.currentDate.set(new Date(range.start));
+        } else {
+          this.currentDate.set(new Date());
+        }
+
         setTimeout(() => {
           this.reportsList = [...data];
           this.generateColumns();
