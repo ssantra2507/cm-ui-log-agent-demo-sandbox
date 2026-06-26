@@ -595,6 +595,43 @@ describe('IndicatorLandingComponent', () => {
     expect(routerMock.navigate).not.toHaveBeenCalled();
   });
 
+  it('should block onViewGraph when indicators has duplicate error', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    const indicators = graphTab?.get('indicators');
+    indicators?.setErrors({ duplicates: true });
+
+    component.onViewGraph();
+
+    // Should return early without navigating
+    expect(component.submittedIGForm).toBeTrue();
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+  });
+
+  it('should block onViewGraph when facilities has duplicate error', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    const facilities = graphTab?.get('facilities');
+    facilities?.setErrors({ duplicates: true });
+
+    component.onViewGraph();
+
+    // Should return early without navigating
+    expect(component.submittedIGForm).toBeTrue();
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+  });
+
+  it('should block onViewGraph even when select all checkbox is checked and duplicates exist', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    graphTab?.get('selectAllFacilitiesCheckBox')?.setValue(true);
+    const facilities = graphTab?.get('facilities');
+    facilities?.setErrors({ duplicates: true });
+
+    component.onViewGraph();
+
+    // Should return early due to duplicate error, not navigate
+    expect(component.submittedIGForm).toBeTrue();
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+  });
+
   // ---------------------------
   // viewProfile VALIDATION
   // ---------------------------
@@ -615,6 +652,73 @@ describe('IndicatorLandingComponent', () => {
     component.theForm.get('ProfileTab')?.patchValue({ startMonth: '', endMonth: '' });
     component.viewProfile();
     expect(component.theForm.get('ProfileTab')?.invalid).toBeTrue();
+  });
+
+  it('should block viewProfile when facilities has duplicate error', () => {
+    const profileTab = component.theForm.get('ProfileTab');
+    const facilities = profileTab?.get('facilities');
+    facilities?.setErrors({ duplicates: true });
+
+    component.viewProfile();
+
+    // Should return early without proceeding
+    expect(component.submittedIPForm).toBeTrue();
+  });
+
+  it('should block viewProfile when provider has duplicate error', () => {
+    const profileTab = component.theForm.get('ProfileTab');
+    const provider = profileTab?.get('provider');
+    provider?.setErrors({ duplicates: true });
+
+    component.viewProfile();
+
+    // Should return early without proceeding
+    expect(component.submittedIPForm).toBeTrue();
+  });
+
+  it('should block viewProfile when specialty has duplicate error', () => {
+    const profileTab = component.theForm.get('ProfileTab');
+    const specialty = profileTab?.get('specialty');
+    specialty?.setErrors({ duplicates: true });
+
+    component.viewProfile();
+
+    // Should return early without proceeding
+    expect(component.submittedIPForm).toBeTrue();
+  });
+
+  it('should block viewProfile when services has duplicate error', () => {
+    const profileTab = component.theForm.get('ProfileTab');
+    const services = profileTab?.get('services');
+    services?.setErrors({ duplicates: true });
+
+    component.viewProfile();
+
+    // Should return early without proceeding
+    expect(component.submittedIPForm).toBeTrue();
+  });
+
+  it('should block viewProfile when providerGroups has duplicate error', () => {
+    const profileTab = component.theForm.get('ProfileTab');
+    const providerGroups = profileTab?.get('providerGroups');
+    providerGroups?.setErrors({ duplicates: true });
+
+    component.viewProfile();
+
+    // Should return early without proceeding
+    expect(component.submittedIPForm).toBeTrue();
+  });
+
+  it('should block viewProfile even when select all checkbox is checked and duplicates exist', () => {
+    const profileTab = component.theForm.get('ProfileTab');
+    profileTab?.get('selectAllFacilitiesCheckBox')?.setValue(true);
+    const facilities = profileTab?.get('facilities');
+    facilities?.setErrors({ duplicates: true });
+
+    component.viewProfile();
+
+    // Should return early due to duplicate error, not proceed
+    expect(component.submittedIPForm).toBeTrue();
   });
 
   it('should check crosstab validation when sidebar is visible', () => {
