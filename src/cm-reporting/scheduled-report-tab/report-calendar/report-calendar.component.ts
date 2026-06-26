@@ -1,9 +1,10 @@
 import { ChangeDetectorRef, Component, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA, signal, computed, OnDestroy, ElementRef, ViewChild, inject, input, output, effect, Output, EventEmitter } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { DxSchedulerModule, DxSchedulerComponent, DxTemplateModule } from 'devextreme-angular';
 import { AppointmentClickEvent, CellClickEvent, ContentReadyEvent } from 'devextreme/ui/scheduler';
 import { animationFrameScheduler } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReportItem, SidebarReportDetail, DateRange, CalendarStateSnapshot } from 'src/cm-model/scheduled-reports';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 
 export interface CalendarAppointment {
@@ -24,7 +25,7 @@ export interface FilterOption {
 
 @Component({
   selector: 'app-report-calendar',
-  imports: [CommonModule, DxSchedulerModule, DxTemplateModule, ScheduledReportsSidebarComponent],
+  imports: [DxSchedulerModule, DxTemplateModule, ScheduledReportsSidebarComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './report-calendar.component.html',
   styleUrls: ['./report-calendar.component.scss'],
@@ -41,6 +42,7 @@ export class ReportCalendarComponent implements OnDestroy {
 
   private el = inject(ElementRef);
   private cdRef = inject(ChangeDetectorRef);
+  private authService = inject(AuthenticationService);
 
   currentDate = signal(new Date());
   today = new Date();
@@ -50,6 +52,11 @@ export class ReportCalendarComponent implements OnDestroy {
   private firstContentReadyHandled = false;
   private layoutResizeObserver: ResizeObserver | null = null;
   private layoutSettledTimer: number | null = null;
+  private containerResizeObserver: ResizeObserver | null = null;
+  private lastContainerWidth: number | null = null;
+  private appSidebarOpen = false;
+  private appSidebarCloseTimer: number | null = null;
+  private sidebarChangeGen = 0;
   private collectorObserver: MutationObserver | null = null;
   private collectorRepositionScheduled = false;
   calendarMinWidth: string | null = null;
@@ -69,6 +76,12 @@ export class ReportCalendarComponent implements OnDestroy {
     this.reports.set(data);
     this.appointments.set(this.transformReports(data));
   });
+
+  constructor() {
+    this.authService.sideBarVisibilityChanged
+      .pipe(takeUntilDestroyed())
+      .subscribe(isOpen => this.onAppSidebarVisibilityChanged(isOpen));
+  }
 
   /** Reset the visible month when the date range changes — land on the end month if today is outside the range. */
   private dateRangeEffect = effect(() => {
@@ -156,16 +169,15 @@ export class ReportCalendarComponent implements OnDestroy {
     }
 
     setTimeout(() => {
-      if (this.selectedDate) setTimeout(() => this.applyCellStyling());
       if (state.sidebar?.showSidebar) {
-        const containerEl = this.el.nativeElement.querySelector('.report-calendar-container');
-        if (containerEl) {
-          this.calendarMinWidth = `${containerEl.offsetWidth}px`;
+        if (!this.calendarMinWidth) {
+          this.appSidebarOpen = document.body.classList.contains('sidebar-is-open') && window.innerWidth > 1024;
+          this.calendarMinWidth = `${this.resolveFullContainerWidth()}px`;
         }
         this.sidebar?.restoreState(state.sidebar, this.reports());
         this.sidebarVisible.set(this.sidebar?.showSidebar ?? false);
+        this.pendingRepaintAfterRestore = true;
         this.cdRef.detectChanges();
-        setTimeout(() => this.scheduler?.instance?.repaint());
       }
     }, 0);
   }
@@ -177,15 +189,87 @@ export class ReportCalendarComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.isDestroying = true;
-    document.body.classList.remove('timeline-sidebar-open');
+    if (this.appSidebarCloseTimer !== null) {
+      window.clearTimeout(this.appSidebarCloseTimer);
+      this.appSidebarCloseTimer = null;
+    }
     this.layoutResizeObserver?.disconnect();
     this.layoutResizeObserver = null;
+    this.containerResizeObserver?.disconnect();
+    this.containerResizeObserver = null;
     if (this.layoutSettledTimer !== null) {
       window.clearTimeout(this.layoutSettledTimer);
       this.layoutSettledTimer = null;
     }
     this.collectorObserver?.disconnect();
     this.collectorObserver = null;
+  }
+
+  private onAppSidebarVisibilityChanged(isOpen: boolean): void {
+    this.appSidebarOpen = isOpen;
+    const gen = ++this.sidebarChangeGen;
+    if (isOpen) {
+      if (this.appSidebarCloseTimer !== null) {
+        window.clearTimeout(this.appSidebarCloseTimer);
+        this.appSidebarCloseTimer = null;
+      }
+      const fullWidth = this.resolveFullContainerWidth();
+      if (fullWidth > 0) {
+        this.calendarMinWidth = `${fullWidth}px`;
+        this.lastContainerWidth = fullWidth;
+        this.cdRef.detectChanges();
+        setTimeout(() => {
+          if (gen !== this.sidebarChangeGen) return;
+          this.scheduler?.instance?.repaint();
+        });
+      }
+    } else {
+      this.appSidebarCloseTimer = window.setTimeout(() => {
+        this.appSidebarCloseTimer = null;
+        if (gen !== this.sidebarChangeGen) return;
+        if (!this.sidebarVisible()) {
+          this.calendarMinWidth = null;
+          this.cdRef.detectChanges();
+          setTimeout(() => {
+            if (gen !== this.sidebarChangeGen) return;
+            this.scheduler?.instance?.repaint();
+          });
+        }
+      });
+    }
+  }
+
+
+  private resolveFullContainerWidth(): number {
+    const containerEl = this.el.nativeElement.querySelector('.report-calendar-container');
+    const currentWidth: number = containerEl?.offsetWidth ?? 0;
+    // If the app sidebar is open on desktop, the container is already at 75% — back-compute the full width.
+    const appOpen = document.body.classList.contains('sidebar-is-open') && window.innerWidth > 1024;
+    return appOpen ? Math.round(currentWidth / 0.75) : currentWidth;
+  }
+
+  private observeContainerWidth(): void {
+    if (this.containerResizeObserver) return;
+    const containerEl = this.el.nativeElement.querySelector('.report-calendar-container');
+    if (!containerEl || typeof ResizeObserver === 'undefined') return;
+
+    this.appSidebarOpen = document.body.classList.contains('sidebar-is-open') && window.innerWidth > 1024;
+    this.lastContainerWidth = this.resolveFullContainerWidth();
+
+    if (this.appSidebarOpen) {
+      this.calendarMinWidth = `${this.lastContainerWidth}px`;
+      this.cdRef.detectChanges();
+    }
+
+    this.containerResizeObserver = new ResizeObserver(entries => {
+      const width = entries[0]?.contentRect.width;
+      // Only record as the reference full width when nothing has locked it yet
+      // AND the app sidebar is not open (otherwise this is the shrunken 75% value).
+      if (width && width > 0 && !this.calendarMinWidth && !this.appSidebarOpen) {
+        this.lastContainerWidth = width;
+      }
+    });
+    this.containerResizeObserver.observe(containerEl);
   }
 
   goToToday(): void {
@@ -244,6 +328,8 @@ export class ReportCalendarComponent implements OnDestroy {
     this.emitStateChanged();
   }
 
+  private pendingRepaintAfterRestore = false;
+
   onContentReady(e: ContentReadyEvent): void {
     this.schedulerElement = e.element;
     setTimeout(() => this.applyCellStyling());
@@ -252,10 +338,9 @@ export class ReportCalendarComponent implements OnDestroy {
     if (!this.firstContentReadyHandled) {
       this.firstContentReadyHandled = true;
       this.observeLayoutAndRepaintOnce();
-    } else if (this.sidebarVisible()) {
-      // Tab became visible again while sidebar is open — DX remeasured the full container
-      // width and reflowed appointments outside their cells. Repaint after the layout settles
-      // so DX respects calendarMinWidth on the scheduler element.
+      this.observeContainerWidth();
+    } else if (this.pendingRepaintAfterRestore) {
+      this.pendingRepaintAfterRestore = false;
       setTimeout(() => this.scheduler?.instance?.repaint());
     }
   }
@@ -337,7 +422,10 @@ export class ReportCalendarComponent implements OnDestroy {
   closeSidebar(): void {
     this.sidebar?.closeSidebar();
     this.sidebarVisible.set(false);
-    this.calendarMinWidth = null;
+    // Only release the locked width if the app sidebar is also closed.
+    if (!this.appSidebarOpen) {
+      this.calendarMinWidth = null;
+    }
     this.emitStateChanged();
   }
 
@@ -501,11 +589,9 @@ export class ReportCalendarComponent implements OnDestroy {
   }
 
   private openSidebarForDate(date: Date): void {
-    if (!this.sidebarVisible()) {
-      const containerEl = this.el.nativeElement.querySelector('.report-calendar-container');
-      if (containerEl) {
-        this.calendarMinWidth = `${containerEl.offsetWidth}px`;
-      }
+    if (!this.calendarMinWidth && this.lastContainerWidth) {
+      this.calendarMinWidth = `${this.lastContainerWidth}px`;
+      this.cdRef.detectChanges();
     }
     this.sidebar.openSidebar(date, this.reports());
     this.sidebarVisible.set(this.sidebar?.showSidebar ?? false);

@@ -39,6 +39,8 @@ export interface ScheduleReportState {
   recipientsInitialized?: boolean;
   setupRecurrence?: boolean;
   currentView?: 'general' | 'criteria' | 'settings';
+  generalSubmitted?: boolean;
+  settingsSubmitted?: boolean;
 }
 
 export interface IndicatorStorageEntity extends PillEntity {

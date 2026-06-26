@@ -481,6 +481,8 @@ export class ScheduleReportComponent {
       recipientsInitialized: this.recipientsHaveBeenSet(),
       setupRecurrence: this.setupRecurrence(),
       currentView: this.currentView(),
+      generalSubmitted: this.generalSubmitted(),
+      settingsSubmitted: this.settingsSubmitted(),
     };
   }
 
@@ -499,6 +501,8 @@ export class ScheduleReportComponent {
     this.recipientsHaveBeenSet.set(state.recipientsInitialized ?? false);
     this.setupRecurrence.set(state.setupRecurrence ?? false);
     this.currentView.set(state.currentView ?? 'general');
+    this.generalSubmitted.set(state.generalSubmitted ?? false);
+    this.settingsSubmitted.set(state.settingsSubmitted ?? false);
   }
 
   public onScheduleSettings(): void {
