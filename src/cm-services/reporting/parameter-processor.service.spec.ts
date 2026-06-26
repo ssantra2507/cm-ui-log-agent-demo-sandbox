@@ -1486,6 +1486,33 @@ describe('ParameterProcessorService', () => {
       expect(second[0].hooks).toBeUndefined();
     });
 
+    it('should deep-clone fieldGroup children so subscribers do not share child configs', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 5, DisplayName: 'Range', Operator: 'Between', Mandatory: false, PromptForValues: true },
+      ];
+
+      const first = resolveSync(service.processParameters(params));
+      const second = resolveSync(service.processParameters(params));
+
+      // Same shape, but distinct object references at every level of the group.
+      expect(first[0]).not.toBe(second[0]);
+      expect(first[0].fieldGroup![1]).not.toBe(second[0].fieldGroup![1]);
+      expect(first[0].fieldGroup![1].key).toBe(second[0].fieldGroup![1].key);
+    });
+
+    it('should isolate per-subscriber mutation of a fieldGroup child (e.g. Formly formControl)', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 5, DisplayName: 'Range', Operator: 'Between', Mandatory: false, PromptForValues: true },
+      ];
+
+      const first = resolveSync(service.processParameters(params));
+      // Simulate Formly attaching a control to one subscriber's start sub-field.
+      (first[0].fieldGroup![1] as any).formControl = { value: 'main-screen' };
+
+      const second = resolveSync(service.processParameters(params));
+      expect((second[0].fieldGroup![1] as any).formControl).toBeUndefined();
+    });
+
     it('should not call the API for empty parameters and not populate the cache', () => {
       resolveSync(service.processParameters([]));
       resolveSync(service.processParameters([]));

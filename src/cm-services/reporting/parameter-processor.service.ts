@@ -39,7 +39,23 @@ export class ParameterProcessorService {
       );
       this.processedCache.set(cacheKey, cached);
     }
-    return cached.pipe(map((fields) => fields.map((f) => ({ ...f, hooks: undefined }))));
+    return cached.pipe(map((fields) => fields.map((f) => this.cloneFieldConfig(f))));
+  }
+
+  /**
+   * Per-subscriber clone of a cached field config. Strips `hooks` (so each consumer can
+   * attach its own valueChanges hooks) and deep-clones nested `fieldGroup` children.
+   * The deep clone matters for `Between`/`NotBetween` date-range params, which render as a
+   * fieldGroup of `_start`/`_end` fields: a shallow spread would share those child configs
+   * (and the `formControl` Formly attaches to them) between the main screen and the schedule
+   * sidebar, so opening the sidebar would steal the controls and wipe the entered dates.
+   */
+  private cloneFieldConfig(field: ExtendedFormlyFieldConfig): ExtendedFormlyFieldConfig {
+    const clone: ExtendedFormlyFieldConfig = { ...field, hooks: undefined };
+    if (field.fieldGroup) {
+      clone.fieldGroup = field.fieldGroup.map((child) => this.cloneFieldConfig(child));
+    }
+    return clone;
   }
 
   private cacheKeyFor(parameters: ReporTrackReportParameter[]): string {
