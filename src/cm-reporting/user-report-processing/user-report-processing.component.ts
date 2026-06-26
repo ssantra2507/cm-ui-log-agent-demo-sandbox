@@ -1105,6 +1105,7 @@ export class UserReportProcessComponent
     if (this.currentReportTypeInfo?.ReportType === 'ReporTrack Group') {
       if (this.groupItems().length === 0) {
         this.toastService.ErrorToast('No group items available to schedule');
+        return;
       }
 
       const invalidGroup = this.groupItems().find((g) => g.report?.Message !== '');
@@ -1117,10 +1118,10 @@ export class UserReportProcessComponent
               this.toastService.ErrorToast(
                 report?.Message || 'One or more group items are invalid and cannot be scheduled'
               );
+              return;
             },
           });
       }
-      return;
     }
     const willOpen = !this.showScheduleSidebar();
     if (willOpen && !this.userReportForm.controls.ReportCreteria.controls.report.value) {
