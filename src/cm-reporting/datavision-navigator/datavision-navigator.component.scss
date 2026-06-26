@@ -1,0 +1,106 @@
+.datavision-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: var(--sympl-color-background-default, #ffffff);
+  padding: 1.5rem 3.5rem 0;
+  background: var(--Alias-Background-default, #F2F6FA);
+}
+
+.datavision-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  // padding: var(--sympl-spacing-lg, 16px);
+  padding: 12px 0 0;
+  // border-bottom: 1px solid var(--sympl-color-border-default, #e0e0e0);
+  // background-color: var(--sympl-color-background-neutral, #f5f5f5);
+
+  .header-title {
+    h1 {
+      // margin: 0;
+      // font-size: var(--sympl-font-size-lg, 20px);
+      // font-weight: 600;
+      // color: var(--sympl-color-text-primary, #333333);
+      // font-family: var(--alloy-alias-type-headingmd-font);
+    font-size: var(--alloy-alias-type-headingmd-size);
+    line-height: var(--alloy-alias-type-headingmd-height);
+    letter-spacing: var(--alloy-alias-type-headingmd-spacing);
+    font-weight: var(--alloy-alias-type-headingmd-weight);
+    color: var(--alloy-alias-color-text-strong) !important;
+    }
+  }
+
+  .header-actions {
+    display: flex;
+    gap: var(--sympl-spacing-md, 12px);
+  }
+}
+
+.datavision-content {
+  display: grid;
+  grid-template-columns: 70% 1fr;
+  gap: var(--sympl-spacing-md, 12px);
+  flex: 1;
+  overflow: hidden;
+  padding: var(--sympl-spacing-md, 12px);
+  padding:8px 0;
+
+  .left-panel {
+    border: 1px solid var(--sympl-color-border-default, #e0e0e0);
+    border-radius: 4px;
+    background-color: var(--sympl-color-background-default, #ffffff);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+
+    .tree-container {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      position: relative;
+
+      .error-message {
+        padding: var(--sympl-spacing-lg, 16px);
+        color: var(--sympl-color-text-error, #d32f2f);
+        text-align: center;
+        font-size: var(--sympl-font-size-sm, 12px);
+      }
+    }
+  }
+
+  .right-panel {
+    border: 1px solid var(--sympl-color-border-default, #e0e0e0);
+    border-radius: 4px;
+    background-color: var(--sympl-color-background-default, #ffffff);
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .datavision-content {
+    grid-template-columns: 1fr;
+
+    .left-panel {
+      max-height: 40%;
+    }
+
+    .right-panel {
+      max-height: 60%;
+    }
+  }
+
+  .datavision-header {
+    flex-direction: column;
+    gap: var(--sympl-spacing-md, 12px);
+    align-items: flex-start;
+
+    .header-actions {
+      width: 100%;
+
+      sympl-primary-button {
+        width: 100%;
+      }
+    }
+  }
+}

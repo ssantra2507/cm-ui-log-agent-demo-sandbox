@@ -288,6 +288,16 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       });
     }
 
+    // Add DataVision Navigator
+    // if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity('RSPRE', false)) {
+      this.menuItemsCenter = this.menuItemsCenter.concat({
+        label: 'DataVision',
+        styleClass: 'text-center no-drop-down',
+        routerLink: ['/reporting/datavision-navigator', 'RSPRE'],
+        items: [],
+      });
+    // }
+
     // Mega Menus (standard)
     //  Get Menu Structure and Filter based on permissions
     this.menuService.securityFilterMenus();
