@@ -329,6 +329,16 @@ describe('ScheduleReportComponent', () => {
       const state = component.getStateForStorage();
       expect(state.currentView).toBe('general');
     });
+
+    it('should include the submitted flags so validation errors persist across pill switches', () => {
+      component.generalSubmitted.set(true);
+      component.settingsSubmitted.set(true);
+
+      const state = component.getStateForStorage();
+
+      expect(state.generalSubmitted).toBeTrue();
+      expect(state.settingsSubmitted).toBeTrue();
+    });
   });
 
   // ─── restoreState ─────────────────────────────────────────────────────────
@@ -386,6 +396,20 @@ describe('ScheduleReportComponent', () => {
       component.reportNameCtrl.setValue('Existing');
       component.restoreState({ startDate: '01/2026' });
       expect(component.reportNameCtrl.value).toBe('Existing');
+    });
+
+    it('should restore the submitted flags so validation errors reappear', () => {
+      component.restoreState({ generalSubmitted: true, settingsSubmitted: true });
+      expect(component.generalSubmitted()).toBeTrue();
+      expect(component.settingsSubmitted()).toBeTrue();
+    });
+
+    it('should default the submitted flags to false when not provided', () => {
+      component.generalSubmitted.set(true);
+      component.settingsSubmitted.set(true);
+      component.restoreState({});
+      expect(component.generalSubmitted()).toBeFalse();
+      expect(component.settingsSubmitted()).toBeFalse();
     });
   });
 

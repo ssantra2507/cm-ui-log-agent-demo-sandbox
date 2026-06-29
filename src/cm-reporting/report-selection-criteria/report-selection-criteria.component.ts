@@ -264,6 +264,10 @@ export class ReportSelectionCriteriaComponent {
   }
 
   public onDocumentFunctionChange(value: string): void {
+    // Ignore no-op emits — the sympl-dropdown fires (symplvalue) when its [value] is set
+    // programmatically (e.g. while restoring the snapshot from the main screen). Without
+    // this guard that restore would wipe the episodes we just applied from the snapshot.
+    if (value === this.documentFunction()) return;
     this.documentFunction.set(value);
     this.selectedEpisodes.set([]);
     this.emitValidity();
