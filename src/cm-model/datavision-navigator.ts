@@ -1,0 +1,26 @@
+import { PillEntity } from './core';
+
+export interface IndicatorInfo {
+  Code: string;
+  Name: string;
+  OID: number;
+}
+
+export interface DatavisionNode {
+  Description: string;
+  NodeKey: string;
+  Level: 'Top' | 'Intermediate' | 'Indicator';
+  HasChildren: boolean;
+  DocumentCode?: string;
+  DocumentName?: string;
+  Indicator?: IndicatorInfo;
+  children?: DatavisionNode[];
+  isLoading?: boolean;
+}
+
+export interface DatavisionNavigatorState extends PillEntity {
+  selectedNodeKey?: string;
+  expandedNodeKeys?: string[];
+  scrollPosition?: number;
+  treeData?: DatavisionNode[];
+}

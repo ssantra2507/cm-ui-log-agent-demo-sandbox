@@ -1,0 +1,121 @@
+.actions-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.actions-header {
+  padding: var(--sympl-spacing-md, 12px) var(--sympl-spacing-lg, 16px);
+  border-bottom: 1px solid var(--sympl-color-border-default, #e0e0e0);
+  // background-color: var(--sympl-color-background-neutral, #f5f5f5);
+
+  .actions-title {
+    margin: 0;
+    font-size: var(--sympl-font-size-md, 16px);
+    font-weight: 600;
+    // color: var(--sympl-color-text-primary, #333333);
+    color: var(--Alias-Text-strong, #2D4460);
+  }
+}
+
+.actions-body {
+  flex: 1;
+  padding: var(--sympl-spacing-lg, 16px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+
+  .no-selection-message {
+    display: flex;
+    // align-items: center;
+    justify-content: center;
+    height: 100%;
+    text-align: center;
+    // color: var(--sympl-color-text-secondary, #666666);
+    color: var(--Alias-Text-strong, var(--Text-strong, #2D4460));
+    font-size: var(--sympl-font-size-sm, 12px);
+
+    p {
+      margin: 0;
+      padding: var(--sympl-spacing-md, 12px);
+    }
+  }
+
+  .selected-info {
+    margin-bottom: var(--sympl-spacing-lg, 16px);
+    padding-bottom: var(--sympl-spacing-md, 12px);
+    border-bottom: 1px solid var(--sympl-color-border-default, #e0e0e0);
+
+    .selected-node-name {
+      font-size: var(--sympl-font-size-md, 12px);
+      // color: var(--sympl-color-text-primary, #333333);
+      color: var(--Alias-Text-strong, #2D4460);
+      margin-bottom: var(--sympl-spacing-sm, 8px);
+      word-break: break-word;
+    }
+
+    .selected-node-code {
+      display: flex;
+      gap: var(--sympl-spacing-sm, 8px);
+      font-size: var(--sympl-font-size-xs, 11px);
+      color: var(--sympl-color-text-secondary, #666666);
+      
+
+      .code-label {
+        font-weight: 600;
+      }
+
+      span {
+        font-family: monospace;
+      }
+    }
+  }
+
+  .actions-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--sympl-spacing-sm, 8px);
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+:host {
+  --sympl-button-width: 100%;
+}
+
+:host ::ng-deep {
+  .actions-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .actions-list sympl-secondary-button {
+    display: grid !important;
+    grid-column: 1 / -1;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .actions-list sympl-secondary-button::part(button) {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .actions-list sympl-secondary-button::part(base) {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  sympl-secondary-button {
+    --sympl-button-width: 100% !important;
+  }
+}
