@@ -398,7 +398,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
         // Show appropriate toast messages based on results (after UI updates)
         // Check if this was a direct deletion (single recipient, no modal) or modal selection
-        const wasDirectDeletion = report.items.length === 1;
+        const wasDirectDeletion = oidsToDelete.length === 1 && report.items.length === 1;
 
         if (failedRecipients.length === 0 && successfulRecipients.length > 0) {
           // All succeeded
