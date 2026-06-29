@@ -609,15 +609,27 @@ export class IndicatorLandingComponent
     profileTab?.markAllAsTouched();
     profileTab?.markAsDirty();
 
-    const disabledArrays = this.disableIrrelevantFormArrays(profileTab);
-
-    // Update validation for all FormArrays
+    // Update validation for all FormArrays BEFORE disabling any controls
     ['facilities', 'provider', 'specialty', 'services', 'providerGroups'].forEach((arrayName) => {
       const formArray = profileTab?.get(arrayName);
       formArray?.markAsTouched();
       formArray?.updateValueAndValidity({ emitEvent: false });
     });
     profileTab?.updateValueAndValidity({ emitEvent: false });
+
+    // Check for duplicate errors BEFORE disabling controls
+    const hasDuplicateErrors = ['facilities', 'provider', 'specialty', 'services', 'providerGroups'].some(
+      (arrayName) => {
+        const formArray = profileTab?.get(arrayName);
+        return formArray?.hasError('duplicates');
+      }
+    );
+
+    if (hasDuplicateErrors) {
+      return;
+    }
+
+    const disabledArrays = this.disableIrrelevantFormArrays(profileTab);
 
     if (this.showCrossTabSidebar && this.crosstabSidebarComponent?.hasValidationErrors()) {
       this.crosstabSidebarComponent.focusOnFirstError();
@@ -1316,6 +1328,16 @@ export class IndicatorLandingComponent
     const graphTab = this.theForm.get('GraphTab');
     this.submittedIGForm = true;
     graphTab?.markAllAsTouched();
+    graphTab?.updateValueAndValidity({ emitEvent: false });
+    // Check for duplicate errors BEFORE disabling controls
+    const hasDuplicateErrors = ['indicators', 'facilities'].some((arrayName) => {
+      const formArray = graphTab?.get(arrayName);
+      return formArray?.hasError('duplicates');
+    });
+
+    if (hasDuplicateErrors) {
+      return;
+    }
 
     // When "All Facilities" is checked, temporarily disable facilities validation
     // to allow form submission even with empty facilities array
@@ -1324,8 +1346,6 @@ export class IndicatorLandingComponent
     if (selectAllChecked) {
       facilitiesCtrl?.disable({ emitEvent: false });
     }
-
-    graphTab?.updateValueAndValidity({ emitEvent: false });
 
     if (graphTab?.invalid) {
       // Re-enable facilities if validation fails
