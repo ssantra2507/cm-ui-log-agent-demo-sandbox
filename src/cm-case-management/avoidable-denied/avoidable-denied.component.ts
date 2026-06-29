@@ -777,7 +777,7 @@ export class AvoidableDeniedComponent
           setTimeout(() => {
             const scrollContainer = document.getElementsByClassName('scrollbar')[0];
             if (scrollContainer) {
-            scrollContainer.setAttribute('style', 'overflow-y:auto;');
+              scrollContainer.setAttribute('style', 'overflow-y:auto;');
             }
           }, 500);
         },
