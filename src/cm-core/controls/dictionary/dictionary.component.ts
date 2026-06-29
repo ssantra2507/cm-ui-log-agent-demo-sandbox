@@ -13,6 +13,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import $ from 'jquery';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm } from 'projects/cm-midas-api';
+import { take } from 'rxjs/operators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryService } from 'src/cm-services/public-api';
@@ -342,10 +343,10 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     );
     this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
 
-    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
-      finishedSubscriber.unsubscribe();
-      if (this.bsModalRef.content.selectedData.length === 1) {
-        this.value = this.bsModalRef.content.selectedData[0];
+    const openedModalRef = this.bsModalRef;
+    openedModalRef.onHide.pipe(take(1)).subscribe(() => {
+      if (openedModalRef.content?.selectedData?.length === 1) {
+        this.value = openedModalRef.content.selectedData[0];
       } else if (Number(this.value?.OID) === 0) {
         //typed and then clicked magnify icon but closed the modal without selecting the value
         //clearing the text by calling value setter

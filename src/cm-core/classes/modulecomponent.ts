@@ -195,6 +195,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Form value change subscription of module component */
   formValueChangeSubscription = [];
 
+  /** Tracks which (control + appVar) pairs already have valueChanges wired up,
+   *  so reactivating a tab (which re-runs assignFields/setupAppVarsWithPromise)
+   *  doesn't stack duplicate subscribers on the same form controls.
+   *  Each duplicate would re-run the rules engine and freeze the main thread
+   *  while a dictionary modal's API response sits pending. */
+  private subscribedAppVars = new WeakMap<AbstractControl, Set<string>>();
+
   /** Came From Worklist is set in ngOnInit if this item came from the worklist. */
   cameFromWorklist: boolean;
 
@@ -618,7 +625,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           sub.unsubscribe();
         }
       });
+      this.formValueChangeSubscription = [];
     }
+    this.subscribedAppVars = new WeakMap<AbstractControl, Set<string>>();
 
     this.closeAccessLog(fromCloseEvent);
   }
@@ -1304,6 +1313,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    */
   private subscribeAppVar(control: AbstractControl, appVarPropertyName: string, appVarColumnPropertyName: string = '') {
     if (control) {
+      let registered = this.subscribedAppVars.get(control);
+      if (!registered) {
+        registered = new Set<string>();
+        this.subscribedAppVars.set(control, registered);
+      }
+      if (registered.has(appVarPropertyName)) {
+        return;
+      }
+      registered.add(appVarPropertyName);
       this.formValueChangeSubscription.push(
         iif(
           //check if the control is dictionaryMultr/multiselect Component by comparing it to uicontrolList
