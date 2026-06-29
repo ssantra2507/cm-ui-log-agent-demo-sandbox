@@ -3,6 +3,22 @@ import { Observable, of } from 'rxjs';
 import { delay, map } from 'rxjs/operators';
 import { DatavisionNode } from 'src/cm-model/datavision-navigator';
 import { IndicatorProfileService } from 'projects/cm-midas-api';
+
+/** Shape of a node as returned by the dVNavNodeGet endpoint before mapping. */
+interface DatavisionRawNode {
+  Description?: string;
+  NodeKey?: string;
+  Level?: 'Top' | 'Intermediate' | 'Indicator';
+  HasChildren?: boolean;
+  DocumentCode?: string;
+  DocumentName?: string;
+  Indicator?: {
+    Code?: string;
+    Name?: string;
+    OID?: number;
+  };
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -255,8 +271,8 @@ private shouldTriggerError(): boolean {
       return [];
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
-    return response.Nodes.map((node: any) => ({
+    const nodes = response.Nodes as DatavisionRawNode[];
+    return nodes.map((node: DatavisionRawNode): DatavisionNode => ({
       Description: node.Description || '',
       NodeKey: node.NodeKey || '',
       Level: node.Level || 'Indicator',
