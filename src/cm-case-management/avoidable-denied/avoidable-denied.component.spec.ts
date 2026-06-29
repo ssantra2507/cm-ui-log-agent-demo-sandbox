@@ -396,7 +396,7 @@ describe('AvoidableDeniedComponent', () => {
 
       component.sidebarEnabled = true;
       component.ngAfterViewInit();
-      tick(600);
+      tick(250);
 
       expect(closeCommentSpy).toHaveBeenCalled();
       expect(registerSpy).toHaveBeenCalled();
@@ -1599,7 +1599,7 @@ describe('AvoidableDeniedComponent', () => {
       const setDocStatusSpy = spyOn(sideBarService, 'setDocumentSidebarStatus');
 
       component.ngAfterViewInit();
-      tick(600);
+      tick(500);
 
       expect(setDocStatusSpy).toHaveBeenCalledWith(false);
       expect(setDocStatusSpy).toHaveBeenCalledWith(true);
@@ -2274,7 +2274,7 @@ describe('AvoidableDeniedComponent', () => {
       (component as any).registerForSidebarDocument = () => {};
 
       component.ngAfterViewInit();
-      tick(600);
+      tick(200);
 
       expect(sidebarSvc.setCommentSidebarStatus).toHaveBeenCalledWith(true);
     }));
@@ -2290,7 +2290,7 @@ describe('AvoidableDeniedComponent', () => {
       (component as any).registerForSidebarDocument = () => {};
 
       component.ngAfterViewInit();
-      tick(600);
+      tick(500);
 
       expect(sidebarSvc.setDocumentSidebarStatus).toHaveBeenCalledWith(true);
     }));
