@@ -728,10 +728,10 @@ export class CMFunctionsTree {
     DefaultRoute: '/reporting/datavision-navigator/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.DVN],
-    GetPillKey: (_functionCode: MidasFunctions) => {
+    GetPillKey: () => {
       return 'DVN|RSPRE|0|0';
     },
-    GetRouteParams: (baseRoute: string, _functionCode: MidasFunctions) => {
+    GetRouteParams: (baseRoute: string) => {
       return [baseRoute, 'RSPRE'];
     },
   };
