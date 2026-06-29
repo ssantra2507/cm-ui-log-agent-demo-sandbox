@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, CUSTOM_ELEMENTS_SCHEMA, OnDestroy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
@@ -19,7 +19,7 @@ import { RecipientSelectionModalComponent } from '../recipient-selection-modal/r
 @Component({
   selector: 'cm-scheduled-reports-sidebar',
   standalone: true,
-  imports: [CommonModule, RecipientSelectionModalComponent],
+  imports: [CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   providers: [ScheduleReportingService],
   templateUrl: './scheduled-reports-sidebar.component.html',
@@ -46,7 +46,8 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     private scheduleReportingService: ScheduleReportingService,
     private modalService: BsModalService,
     private toastService: ToastNotificationService,
-    private sidebarCommentsService: SidebarCommentsService
+    private sidebarCommentsService: SidebarCommentsService,
+    private cdr: ChangeDetectorRef
   ) {
     this.closeRequestSub = this.sidebarCommentsService.scheduleCloseRequest$.subscribe(() => {
       if (this.showSidebar) {
@@ -57,6 +58,10 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.closeRequestSub.unsubscribe();
+  }
+
+  trackByReportOid(index: number, report: SidebarReportDetail): string {
+    return `${report.oid}_${report.items.map(i => i.oid).join('_')}`;
   }
 
   openSidebar(date: Date, allReports: ReportItem[], recipientName?: string, reportName?: string): void {
@@ -290,50 +295,19 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   }
 
   private deleteMultipleReportInstances(report: SidebarReportDetail, oidsToDelete: string[]): void {
-    const deletionPromises = oidsToDelete.map(oid => {
-      return this.deleteReportByOid(report, oid);
-    });
-
-    Promise.all(deletionPromises).then(() => {
-      // Emit the deleted OIDs so timeline can refresh
-      this.reportsDeleted.emit(oidsToDelete);
-
-      // Remove card from sidebar if all instances deleted
-      if (oidsToDelete.length === report.items.length) {
-        this.sidebarReports = this.sidebarReports.filter(r => r.oid !== report.oid);
-        this.recalculateTotalRecipientsCount();
-        this.deleted.emit(report);
-        if (this.sidebarReports.length === 0) {
-          this.closeSidebar();
-        }
-      } else {
-        // Partial deletion - update card's items array
-        report.items = report.items.filter(item => !oidsToDelete.includes(item.oid));
-        report.recipientName = report.items.map(i => i.recipientName).join(', ');
-        this.recalculateTotalRecipientsCount();
+    // Create a map of OID to recipient name for tracking results
+    const oidToRecipientMap = new Map<string, string>();
+    oidsToDelete.forEach(oid => {
+      const item = report.items.find(i => i.oid === oid);
+      if (item) {
+        oidToRecipientMap.set(oid, item.recipientName);
       }
-
-      // Show success toast
-      const recipientCount = oidsToDelete.length;
-      this.toastService.genericToast(
-        'Delete Success',
-        `Report instance${recipientCount > 1 ? 's' : ''} deleted successfully`,
-        'success'
-      );
-    }).catch((err: unknown) => {
-      console.error('Failed to delete some report instances:', err);
-      this.toastService.genericToast(
-        'Delete Failed',
-        'Failed to delete some report instances',
-        'error'
-      );
     });
-  }
 
-  private deleteReportByOid(report: SidebarReportDetail, oid: string): Promise<unknown> {
+    // Build payload with all OIDs in a single request
     const payload: SchedReportMaintRequest = {
       MOption: 2,
-      Schobj: {
+      SchobjList: oidsToDelete.map(oid => ({
         SchedReport: [
           {
             Compress: report.compress,
@@ -351,12 +325,133 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
             IsSchedReportInFuture: report.isSchedReportInFuture,
           },
         ],
-      },
+      })),
     };
 
-    return this.scheduleReportingService.schedReportMaint(payload).toPromise().catch(error => {
-      console.error('API call failed for OID:', oid, 'Error:', error);
-      throw error;
+    this.scheduleReportingService.schedReportMaint(payload).subscribe({
+      next: (response) => {
+        // Track successful and failed deletions with recipient names
+        const successfulRecipients: string[] = [];
+        const failedRecipients: string[] = [];
+
+        if (response?.Items) {
+          response.Items.forEach((item, index) => {
+            const oid = oidsToDelete[index];
+            const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
+
+            if (item.Result?.MessageError || item.Result?.MessageWarning) {
+              failedRecipients.push(recipientName);
+            } else {
+              successfulRecipients.push(recipientName);
+            }
+          });
+        } else {
+          // If no response items, assume all succeeded
+          oidsToDelete.forEach(oid => {
+            const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
+            successfulRecipients.push(recipientName);
+          });
+        }
+
+        // Get successful OIDs for UI updates
+        const successfulOids = oidsToDelete.filter(oid => {
+          const recipientName = oidToRecipientMap.get(oid);
+          return recipientName && successfulRecipients.includes(recipientName);
+        });
+
+        // Update card and UI immediately for successful deletions
+        if (successfulOids.length > 0) {
+          // Emit the successfully deleted OIDs so timeline can refresh
+          this.reportsDeleted.emit(successfulOids);
+
+          // Remove card from sidebar if all instances deleted
+          if (successfulOids.length === report.items.length) {
+            this.sidebarReports = this.sidebarReports.filter(r => r.oid !== report.oid);
+            this.recalculateTotalRecipientsCount();
+            this.deleted.emit(report);
+            if (this.sidebarReports.length === 0) {
+              this.closeSidebar();
+            }
+          } else {
+            // Partial deletion - update card's items array (only remove successful ones)
+            const updatedItems = report.items.filter(item => !successfulOids.includes(item.oid));
+            const updatedRecipientName = updatedItems.map(i => i.recipientName).join(', ');
+
+            // Find the report in the array by matching the report reference
+            const reportIndex = this.sidebarReports.findIndex(r => r === report);
+            if (reportIndex !== -1) {
+              // Update the report object in place
+              this.sidebarReports[reportIndex] = {
+                ...this.sidebarReports[reportIndex],
+                items: updatedItems,
+                recipientName: updatedRecipientName
+              };
+              // Create new array reference to ensure change detection
+              this.sidebarReports = [...this.sidebarReports];
+              // Manually trigger change detection
+              this.cdr.detectChanges();
+            }
+
+            this.recalculateTotalRecipientsCount();
+          }
+        }
+
+        // Show appropriate toast messages based on results (after UI updates)
+        // Check if this was a direct deletion (single recipient, no modal) or modal selection
+        const wasDirectDeletion = report.items.length === 1;
+
+        if (failedRecipients.length === 0 && successfulRecipients.length > 0) {
+          // All succeeded
+          if (wasDirectDeletion) {
+            // Direct deletion of single recipient - show generic message without name
+            this.toastService.genericToast(
+              'Delete Success',
+              'Report instance deleted successfully',
+              'success'
+            );
+          } else {
+            // Multiple recipients were available - show message with recipient names
+            const instanceText = successfulRecipients.length > 1 ? 'instances' : 'instance';
+            this.toastService.genericToast(
+              'Delete Success',
+              `Report ${instanceText} deleted successfully ${successfulRecipients.join(', ')}`,
+              'success'
+            );
+          }
+        } else {
+          // Partial success/failure - show specific recipient names
+          if (successfulRecipients.length > 0) {
+            const instanceText = successfulRecipients.length > 1 ? 'instances' : 'instance';
+            this.toastService.genericToast(
+              'Delete Success',
+              `Report ${instanceText} deleted successfully ${successfulRecipients.join(', ')}`,
+              'success'
+            );
+          }
+
+          if (failedRecipients.length > 0) {
+            console.error('Some deletions failed:', failedRecipients);
+            this.toastService.genericToast(
+              'Delete Failed',
+              `Couldn't delete ${failedRecipients.join(', ')}. Please try again`,
+              'error'
+            );
+          }
+        }
+      },
+      error: (err: unknown) => {
+        console.error('Failed to delete report instances:', err);
+        // Show all recipient names in error
+        const allRecipientNames = oidsToDelete
+          .map(oid => oidToRecipientMap.get(oid))
+          .filter(Boolean)
+          .join(', ');
+        this.toastService.genericToast(
+          'Delete Failed',
+          `Couldn't delete ${allRecipientNames}. Please try again`,
+          'error'
+        );
+      },
     });
   }
 
@@ -368,23 +463,25 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
     const payload: SchedReportMaintRequest = {
       MOption: 2,
-      Schobj: {
-        SchedReport: [
-          {
-            Compress: report.compress,
-            LockID: report.lockID,
-            OID: deleteOid,
-            ProcessingStarted: this.formatApiDate(report.processingStarted),
-            RecurrencePatternOID: Number(report.recurrencePatternOID) || 0,
-            ReportName: report.reportName,
-            ReportStyle: report.reportStyle,
-            ScheduledStart: this.formatApiDate(report.scheduledStart),
-            UserReportName: report.userReportName || report.reportName,
-            ReportGroupComplete: report.reportGroupComplete,
-            IsSchedReportInFuture: report.isSchedReportInFuture,
-          },
-        ],
-      },
+      SchobjList: [
+        {
+          SchedReport: [
+            {
+              Compress: report.compress,
+              LockID: report.lockID,
+              OID: deleteOid,
+              ProcessingStarted: this.formatApiDate(report.processingStarted),
+              RecurrencePatternOID: Number(report.recurrencePatternOID) || 0,
+              ReportName: report.reportName,
+              ReportStyle: report.reportStyle,
+              ScheduledStart: this.formatApiDate(report.scheduledStart),
+              UserReportName: report.userReportName || report.reportName,
+              ReportGroupComplete: report.reportGroupComplete,
+              IsSchedReportInFuture: report.isSchedReportInFuture,
+            },
+          ],
+        },
+      ],
     };
 
     this.scheduleReportingService.schedReportMaint(payload).subscribe({

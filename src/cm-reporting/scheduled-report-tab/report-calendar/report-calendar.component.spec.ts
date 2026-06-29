@@ -1111,6 +1111,103 @@ describe('ReportCalendarComponent', () => {
     });
   });
 
+  describe('PUBLIC METHODS - onReportsDeleted', () => {
+    it('should remove reports with deleted OIDs from reports signal', () => {
+      component.reports.set(mockReports);
+      const deletedOids = ['1', '2'];
+
+      component.onReportsDeleted(deletedOids);
+
+      expect(component.reports().length).toBe(1);
+      expect(component.reports().find(r => r.oid === '1')).toBeUndefined();
+      expect(component.reports().find(r => r.oid === '2')).toBeUndefined();
+      expect(component.reports().find(r => r.oid === '3')).toBeDefined();
+    });
+
+    it('should update appointments signal after deletion', () => {
+      component.reports.set(mockReports);
+      const deletedOids = ['1'];
+      spyOn(component as any, 'transformReports').and.returnValue([]);
+
+      component.onReportsDeleted(deletedOids);
+
+      expect((component as any).transformReports).toHaveBeenCalledWith(component.reports());
+      expect(component.appointments()).toEqual([]);
+    });
+
+    it('should schedule scheduler repaint after deletion', (done) => {
+      component.reports.set(mockReports);
+      const deletedOids = ['1'];
+      const mockSchedulerInstance = { repaint: jasmine.createSpy('repaint') };
+      component.scheduler = { instance: mockSchedulerInstance } as any;
+
+      component.onReportsDeleted(deletedOids);
+
+      // Wait for animationFrameScheduler
+      setTimeout(() => {
+        expect(mockSchedulerInstance.repaint).toHaveBeenCalled();
+        done();
+      }, 50);
+    });
+
+    it('should call emitStateChanged after deletion', () => {
+      component.reports.set(mockReports);
+      const deletedOids = ['1'];
+      spyOn(component as any, 'emitStateChanged');
+
+      component.onReportsDeleted(deletedOids);
+
+      expect((component as any).emitStateChanged).toHaveBeenCalled();
+    });
+
+    it('should handle empty deletedOids array', () => {
+      component.reports.set(mockReports);
+      const initialLength = component.reports().length;
+
+      component.onReportsDeleted([]);
+
+      expect(component.reports().length).toBe(initialLength);
+    });
+
+    it('should not error when scheduler instance is undefined', () => {
+      component.reports.set(mockReports);
+      const deletedOids = ['1'];
+      component.scheduler = undefined as any;
+
+      expect(() => component.onReportsDeleted(deletedOids)).not.toThrow();
+    });
+
+    it('should handle deleting all reports', () => {
+      component.reports.set(mockReports);
+      const allOids = mockReports.map(r => r.oid);
+
+      component.onReportsDeleted(allOids);
+
+      expect(component.reports().length).toBe(0);
+      expect(component.appointments().length).toBe(0);
+    });
+
+    it('should handle deleting non-existent OIDs gracefully', () => {
+      component.reports.set(mockReports);
+      const initialLength = component.reports().length;
+
+      component.onReportsDeleted(['non-existent-1', 'non-existent-2']);
+
+      expect(component.reports().length).toBe(initialLength);
+    });
+
+    it('should handle mix of existing and non-existing OIDs', () => {
+      component.reports.set(mockReports);
+
+      component.onReportsDeleted(['1', 'non-existent', '2']);
+
+      expect(component.reports().length).toBe(1);
+      expect(component.reports().find(r => r.oid === '1')).toBeUndefined();
+      expect(component.reports().find(r => r.oid === '2')).toBeUndefined();
+      expect(component.reports().find(r => r.oid === '3')).toBeDefined();
+    });
+  });
+
   describe('PRIVATE METHODS - transformReports', () => {
     it('should group reports by name, scheduledStart, and reportType', () => {
       const result: CalendarAppointment[] = component['transformReports'](mockReports);

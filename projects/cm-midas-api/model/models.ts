@@ -349,6 +349,8 @@ export * from './sPCGoodDirection';
 export * from './schedDocumentItems';
 export * from './schedReport';
 export * from './schedReportMaintRequest';
+export * from './schedReportMaintResponse';
+export * from './schedReportMaintResponseItem';
 export * from './schedReportParams';
 export * from './schedReportPreviewRequest';
 export * from './schedReportPreviewResponse';
