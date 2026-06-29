@@ -455,6 +455,25 @@ describe('ModuleComponent', () => {
       component.leavePage(null, component.accessLog);
       expect(router.navigate).toHaveBeenCalledWith(['/home']);
     });
+
+    it('should call updateTheFlagOnPage before cleanup', () => {
+      const updateFlagSpy = spyOn(component, 'updateTheFlagOnPage');
+      spyOn(component, 'getReturnRoute').and.returnValue('/home');
+      component.leavePage(null, component.accessLog);
+      expect(updateFlagSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('updateTheFlagOnPage', () => {
+    it('should be a no-op on the base class', () => {
+      expect(() => component.updateTheFlagOnPage()).not.toThrow();
+    });
+  });
+
+  describe('forDocUtilityDiscard', () => {
+    it('should default to false', () => {
+      expect(component.forDocUtilityDiscard).toBeFalse();
+    });
   });
 
   describe('handleError', () => {

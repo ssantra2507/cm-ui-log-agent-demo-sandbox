@@ -232,6 +232,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public sidebarEnabled: boolean = false;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   valueData: any;
+  forDocUtilityDiscard: boolean = false;
 
   /** resetFormArrays is used to reset the FormArrays for a form when a user arrives on the page. This is important when the page is navigated to from itself. */
   protected resetFormArrays(): void {}
@@ -947,6 +948,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
               });
             } else {
               this.rulesService.setclickedcancelformStatus(true);
+              this.forDocUtilityDiscard = true;
               // User selected "Discard Changes" in modal
               this.leavePage(theData, accessLog);
             }
@@ -969,6 +971,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param accessLog is the access log data
    */
   leavePage(theData: T, accessLog: AccessLog) {
+    this.updateTheFlagOnPage();
     if (theData) {
       this.cleanupPage(theData.LockID);
       // auditLog
@@ -981,6 +984,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.onClosePillRemoveDocDetails(this.storageKey);
   }
 
+  public updateTheFlagOnPage(){
+    //abstract overriden at documentlist-utility
+  }
   /** setFormStatus - Used to set form clean or dirty programmatically */
   setFormStatus() {
     if (this.theForm) {
