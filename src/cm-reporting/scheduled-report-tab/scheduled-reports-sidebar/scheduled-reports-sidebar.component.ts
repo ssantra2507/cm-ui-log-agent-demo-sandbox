@@ -333,6 +333,8 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
         // Track successful and failed deletions with recipient names
         const successfulRecipients: string[] = [];
         const failedRecipients: string[] = [];
+        const successfulOids: string[] = [];
+        const failedOids: string[] = [];
 
         if (response?.Items) {
           response.Items.forEach((item, index) => {
@@ -340,8 +342,10 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
             const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
 
             if (item.Result?.MessageError || item.Result?.MessageWarning) {
+              failedOids.push(oid);
               failedRecipients.push(recipientName);
             } else {
+              successfulOids.push(oid);
               successfulRecipients.push(recipientName);
             }
           });
@@ -349,15 +353,10 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
           // If no response items, assume all succeeded
           oidsToDelete.forEach(oid => {
             const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
+            successfulOids.push(oid);
             successfulRecipients.push(recipientName);
           });
         }
-
-        // Get successful OIDs for UI updates
-        const successfulOids = oidsToDelete.filter(oid => {
-          const recipientName = oidToRecipientMap.get(oid);
-          return recipientName && successfulRecipients.includes(recipientName);
-        });
 
         // Update card and UI immediately for successful deletions
         if (successfulOids.length > 0) {
