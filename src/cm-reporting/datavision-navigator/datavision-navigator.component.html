@@ -1,0 +1,56 @@
+<div class="datavision-container">
+  <div class="datavision-header">
+    <div class="header-title">
+      <h1>Datavision Navigator</h1>
+    </div>
+    <div class="header-actions">
+      <!-- <sympl-primary-button
+        text="Data Vision"
+        icon="si-arrow-right"
+        (click)="openDataVisionPage()">
+      </sympl-primary-button> -->
+      
+              <!-- <div class="Cross-tab-help-icon"> -->
+          <sympl-tertiary-button
+            icon="si-help-circle"
+            text="Help"
+            class="mirror-sympl-tools-menu help-action"
+            aria-label="Open Help Document"
+            (click)="loadHelpDocument()"
+          ></sympl-tertiary-button>
+        <!-- </div> -->
+    </div>
+  </div>
+
+  <div class="datavision-content">
+    <div class="left-panel">
+      <div class="tree-container">
+        @if (isLoading()) {
+          <ngx-spinner [fullScreen]="false"></ngx-spinner>
+        }
+        @if (!isLoading() && treeNodes().length > 0) {
+          <cm-app-datavision-tree
+            [nodes]="treeNodes()"
+            [expandedKeys]="expandedNodeKeys()"
+            [nodeChildrenMap]="nodeChildrenMap()"
+            [selectedNode]="selectedNode()"
+            (nodeExpanded)="onNodeExpand($event)"
+            (nodeSelected)="onNodeSelect($event)">
+          </cm-app-datavision-tree>
+        }
+        @if (hasError()) {
+          <div class="error-message">
+            <p>Unable to load navigation data. Please refresh the page.</p>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="right-panel">
+      <cm-app-datavision-actions
+        [selectedNode]="selectedNode()"
+        (actionClick)="onActionClick($event)">
+      </cm-app-datavision-actions>
+    </div>
+  </div>
+</div>

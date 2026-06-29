@@ -56,4 +56,14 @@ export const REPORTS_ROUTES: Routes = [
     loadComponent: () =>
       import('./scheduled-report-tab/report-timeline/report-timeline.component').then((m) => m.ReportTimelineComponent),
   },
+  {
+    path: 'datavision-navigator/:FunctionCode',
+    loadComponent: () =>
+      import('./datavision-navigator/datavision-navigator.component').then((c) => c.DatavisionNavigatorComponent),
+  },
+  {
+    path: 'datavision-dashboard',
+    loadComponent: () =>
+      import('./datavision-dashboard/datavision-dashboard.component').then((c) => c.DatavisionDashboardComponent),
+  },
 ];
