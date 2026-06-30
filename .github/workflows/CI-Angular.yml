@@ -1,10 +1,10 @@
 name: CI-Angular                                                                                                    
    
 on:                                                                                                                 
-    workflow_dispatch: 
-    push:
-      branches:
-        - ci-migration
+    #workflow_dispatch: 
+    #push:
+     # branches:
+     #   - ci-migration
 
 jobs:
     build:
