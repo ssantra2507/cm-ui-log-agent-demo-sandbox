@@ -20,7 +20,7 @@ import { FormlyBootstrapModule } from '@ngx-formly/bootstrap';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { switchMap, filter, tap, catchError, EMPTY, forkJoin, skip } from 'rxjs';
+import { switchMap, filter, tap, catchError, EMPTY, forkJoin, skip, take, takeUntil } from 'rxjs';
 import {
   DictTerm,
   DocumentGroupGetRequest,
@@ -67,6 +67,7 @@ import {
   GroupItemDefinition,
   SelectionCriteriaSnapshot,
 } from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
+import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { CommonModule } from '@angular/common';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 
@@ -156,6 +157,10 @@ interface ReportProcessingPillState {
   currentReportDefinition: ReporTrackReport | null;
   scheduledReports?: ScheduledReportsState | null;
   activeTab?: string;
+  scheduleSidebarOpen?: boolean;
+  scheduleSnapshot?: SelectionCriteriaSnapshot | null;
+  scheduleGroupDefinitions?: GroupItemDefinition[];
+  scheduleComponentState?: ScheduleReportState;
 }
 
 const OUTPUT_DEVICE_MAP: Record<string, string> = {
@@ -295,8 +300,15 @@ export class UserReportProcessComponent
   public showScheduleSidebar = signal<boolean>(false);
   public scheduleSnapshot = signal<SelectionCriteriaSnapshot | null>(null);
   public scheduleGroupDefinitions = signal<GroupItemDefinition[]>([]);
+  public scheduleRestoredState: ScheduleReportState | null = null;
+  private tabSwitchSidebarState: {
+    snapshot: SelectionCriteriaSnapshot | null;
+    groupDefs: GroupItemDefinition[];
+    componentState: ScheduleReportState | null;
+  } | null = null;
 
   @ViewChild('scheduledReportTab') scheduledReportTab?: ScheduledReportTabComponent;
+  @ViewChild('userScheduleReport') userScheduleReport?: ScheduleReportComponent;
 
   private cachedScheduledReportsState: ScheduledReportsState | null = null;
 
@@ -402,6 +414,14 @@ export class UserReportProcessComponent
     const displayName =
       this.careManagementFunctions.getFavoriteListDataForItem(this.functionCode)?.DisplayName || 'Reports';
     if (tab === 'Scheduled reports') {
+      if (this.showScheduleSidebar()) {
+        this.tabSwitchSidebarState = {
+          snapshot: this.userScheduleReport?.buildCriteriaSnapshot() ?? this.scheduleSnapshot(),
+          groupDefs: this.scheduleGroupDefinitions(),
+          componentState: this.userScheduleReport?.getStateForStorage() ?? null,
+        };
+        this.closeScheduleSidebar();
+      }
       this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Scheduled reports');
       this.openItemsService.setItemDescription(this.footerItemIndex, '');
       this.rewriteURL('RSPRE' as MidasFunctions);
@@ -416,6 +436,15 @@ export class UserReportProcessComponent
       // Leaving Scheduled reports — strip the sidebar body class so the User
       // reports tab content gets the full page width back.
       document.body.classList.remove('timeline-sidebar-open');
+      if (this.tabSwitchSidebarState) {
+        const saved = this.tabSwitchSidebarState;
+        this.tabSwitchSidebarState = null;
+        this.scheduleSnapshot.set(saved.snapshot);
+        this.scheduleGroupDefinitions.set(saved.groupDefs);
+        this.scheduleRestoredState = saved.componentState;
+        this.showScheduleSidebar.set(true);
+        this.sidebarService.setScheduleSidebarStatus(true);
+      }
       this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - User reports');
       const selectedReportKey = this.userReportForm.controls.ReportCreteria.controls.report.value;
       const reportOption = this.reportList().find((r) => r.key === selectedReportKey);
@@ -509,6 +538,10 @@ export class UserReportProcessComponent
         currentReportDefinition: this.currentReportDefinition,
         scheduledReports: this.scheduledReportTab?.getStateForStorage() ?? this.cachedScheduledReportsState,
         activeTab: this.activeTab(),
+        scheduleSidebarOpen: this.showScheduleSidebar(),
+        scheduleSnapshot: this.userScheduleReport?.buildCriteriaSnapshot() ?? this.scheduleSnapshot(),
+        scheduleGroupDefinitions: this.scheduleGroupDefinitions(),
+        scheduleComponentState: this.userScheduleReport?.getStateForStorage(),
       },
     };
   }
@@ -646,6 +679,14 @@ export class UserReportProcessComponent
       this.activeTab.set('Scheduled reports');
     } else {
       this.activeTab.set('User reports');
+    }
+
+    if (pillState.scheduleSidebarOpen && this.functionCode !== ('RSPRE' as MidasFunctions)) {
+      this.scheduleSnapshot.set(pillState.scheduleSnapshot ?? null);
+      this.scheduleGroupDefinitions.set(pillState.scheduleGroupDefinitions ?? []);
+      this.scheduleRestoredState = pillState.scheduleComponentState ?? null;
+      this.showScheduleSidebar.set(true);
+      this.sidebarService.setScheduleSidebarStatus(true);
     }
   }
 
@@ -1025,6 +1066,7 @@ export class UserReportProcessComponent
     if (formControlName === 'report') {
       const reportOption = this.reportList().find((r) => r.key === value);
       this.openItemsService.setItemDescription(this.footerItemIndex, reportOption?.text || '');
+      this.closeScheduleSidebar();
     }
   }
 
@@ -1050,7 +1092,42 @@ export class UserReportProcessComponent
       },
     };
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+    this.lookupFieldActive = '__episode__';
     this.modalService.show(PatientlookupComponent, modalOptions);
+
+    this.patientService.patientLookupDetails
+      .pipe(
+        skip(1),
+        filter((d) => !!(d?.OID || d?.Name)),
+        takeUntil(this.modalService.onHide),
+        take(1),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: (details) => {
+          const entry: EpisodeEntry = {
+            patientName: details.Name,
+            patientOID: details.OID,
+            encounterOID: details.SelectedEncounter?.OID,
+            encounterStartDate: details.SelectedEncounter?.StartDate,
+            episodeOID: details.SelectedEpisodeOID ?? 0,
+          };
+          const criteria = this.userReportForm.controls.ReportCreteria.controls;
+          const isDuplicate = this.selectedEpisodes().some(
+            (e) =>
+              e.patientOID === entry.patientOID &&
+              e.encounterOID === entry.encounterOID &&
+              e.episodeOID === entry.episodeOID
+          );
+          if (!isDuplicate) {
+            this.selectedEpisodes.update((list) => [...list, entry]);
+          }
+          criteria.episodeEntry.setValue(this.selectedEpisodes());
+        },
+        complete: () => {
+          this.lookupFieldActive = null;
+        },
+      });
   }
 
   removeEpisode(index: number): void {
@@ -1122,6 +1199,7 @@ export class UserReportProcessComponent
     this.showScheduleSidebar.set(false);
     this.scheduleSnapshot.set(null);
     this.scheduleGroupDefinitions.set([]);
+    this.scheduleRestoredState = null;
     this.sidebarService.setScheduleSidebarStatus(false);
   }
 

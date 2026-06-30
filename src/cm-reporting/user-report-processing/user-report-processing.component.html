@@ -711,6 +711,7 @@
 >
   @if (showScheduleSidebar()) {
     <schedule-report
+      #userScheduleReport
       scheduleType="user-report"
       [reportDefinition]="currentReportDefinition"
       [documentResponses]="currentDocumentResponses()"
@@ -721,6 +722,7 @@
       [hasDocumentSelectionCriteria]="hasDocumentSelectionCriteria()"
       [groupItemDefinitions]="scheduleGroupDefinitions()"
       [selectionSnapshot]="scheduleSnapshot()"
+      [restoredState]="scheduleRestoredState"
       (closeSidebarEvent)="closeScheduleSidebar()"
       (scheduled)="closeScheduleSidebar()"
     ></schedule-report>

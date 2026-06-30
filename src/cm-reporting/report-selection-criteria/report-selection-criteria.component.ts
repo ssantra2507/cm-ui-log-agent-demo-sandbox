@@ -11,7 +11,6 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { skip, take, takeUntil } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -119,7 +118,7 @@ interface GroupItemRuntime {
 @Component({
   selector: 'cm-report-selection-criteria',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, CmCoreModule],
+  imports: [ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './report-selection-criteria.component.html',
   styleUrl: './report-selection-criteria.component.scss',
@@ -237,6 +236,30 @@ export class ReportSelectionCriteriaComponent {
     };
   }
 
+  public buildSnapshot(): SelectionCriteriaSnapshot {
+    return {
+      documentFunction: this.documentFunction(),
+      recordSelection: this.recordSelection(),
+      selectedEpisodes: this.selectedEpisodes().map((e) => ({ ...e })),
+      selectionCriteriaModel: { ...this.selectionCriteriaModel },
+      multiTextEntries: Object.fromEntries(Object.entries(this.multiTextEntries).map(([k, v]) => [k, [...v]])),
+      multiDictEntries: Object.fromEntries(
+        Object.entries(this.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))])
+      ),
+      groupRecordSelection: this.groupRecordSelection(),
+      groupSelectedEpisodes: this.groupSelectedEpisodes().map((e) => ({ ...e })),
+      groupFunctionCode: this.groupFunctionCode(),
+      groupItems: this.groupItems().map((g) => ({
+        reportOID: g.reportOID,
+        selectionCriteriaModel: { ...g.selectionCriteriaModel },
+        multiTextEntries: Object.fromEntries(Object.entries(g.multiTextEntries).map(([k, v]) => [k, [...v]])),
+        multiDictEntries: Object.fromEntries(
+          Object.entries(g.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))])
+        ),
+      })),
+    };
+  }
+
   public isValid(): boolean {
     if (this.isGroupReport()) {
       if (this.groupHasFunction() && !this.groupRecordSelection() && !this.groupSelectedEpisodes().length) return false;
@@ -284,7 +307,7 @@ export class ReportSelectionCriteriaComponent {
   }
 
   public openEpisodeLookup(): void {
-    const selectedFunction = this.initialSnapshot().documentFunction || this.documentFunction();
+    const selectedFunction = this.documentFunction() || this.initialSnapshot()?.documentFunction || '';
     this.runPatientLookup(selectedFunction, (entry) => {
       const isDuplicate = this.selectedEpisodes().some(
         (e) =>
@@ -299,6 +322,7 @@ export class ReportSelectionCriteriaComponent {
   }
 
   openGroupEpisodeLookup(): void {
+    if (this.lookupFieldActive) return;
     const functionCode = (this.groupFunctionCode() || 'CMDL') as MidasFunctions;
     const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
     const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
@@ -315,30 +339,34 @@ export class ReportSelectionCriteriaComponent {
     };
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
 
+    this.lookupFieldActive = '__group__';
     this.modalService.show(PatientlookupComponent, modalOptions);
 
-    let sub: { unsubscribe(): void } | null = null;
-    sub = this.patientService.patientLookupDetails
-      .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe((details) => {
-        if (!details?.OID && !details?.Name) return;
-        sub?.unsubscribe();
-        const entry: EpisodeEntry = {
-          patientName: details.Name,
-          patientOID: details.OID,
-          encounterOID: details.SelectedEncounter?.OID,
-          encounterStartDate: details.SelectedEncounter?.StartDate,
-          episodeOID: details.SelectedEpisodeOID,
-        };
-        const isDuplicate = this.groupSelectedEpisodes().some(
-          (e) =>
-            e.patientOID === entry.patientOID &&
-            e.encounterOID === entry.encounterOID &&
-            e.episodeOID === entry.episodeOID
-        );
-        if (!isDuplicate) {
-          this.groupSelectedEpisodes.update((episodes) => [...episodes, entry]);
-        }
+    this.patientService.patientLookupDetails
+      .pipe(skip(1), takeUntil(this.modalService.onHide), take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (details) => {
+          if (!details?.OID && !details?.Name) return;
+          const entry: EpisodeEntry = {
+            patientName: details.Name,
+            patientOID: details.OID,
+            encounterOID: details.SelectedEncounter?.OID,
+            encounterStartDate: details.SelectedEncounter?.StartDate,
+            episodeOID: details.SelectedEpisodeOID,
+          };
+          const isDuplicate = this.groupSelectedEpisodes().some(
+            (e) =>
+              e.patientOID === entry.patientOID &&
+              e.encounterOID === entry.encounterOID &&
+              e.episodeOID === entry.episodeOID
+          );
+          if (!isDuplicate) {
+            this.groupSelectedEpisodes.update((episodes) => [...episodes, entry]);
+          }
+        },
+        complete: () => {
+          this.lookupFieldActive = null;
+        },
       });
   }
 
@@ -373,29 +401,24 @@ export class ReportSelectionCriteriaComponent {
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
     this.modalService.show(PatientlookupComponent, modalOptions);
 
-    const hideSub = this.modalService.onHide.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      hideSub.unsubscribe();
-      this.lookupFieldActive = null;
-    });
-
-    // takeUntil(onHide) prevents the subscription from outliving the modal — without
-    // it, a Cancel-without-pick leaves take(1) waiting and consumes the *next* unrelated
-    // patientLookupDetails emission anywhere in the app.
-    this.patientService.patientLookupDetails.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((details) => {
-      if (!details?.OID && !details?.Name) return;
-
-      if (this.lookupFieldActive) {
-        return;
-      }
-      const entry: SelectionCriteriaEpisode = {
-        patientName: details.Name,
-        patientOID: details.OID,
-        encounterOID: details.SelectedEncounter?.OID,
-        encounterStartDate: details.SelectedEncounter?.StartDate,
-        episodeOID: details.SelectedEpisodeOID ?? 0,
-      };
-      onResult(entry);
-    });
+    this.patientService.patientLookupDetails
+      .pipe(skip(1), takeUntil(this.modalService.onHide), take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (details) => {
+          if (!details?.OID && !details?.Name) return;
+          const entry: SelectionCriteriaEpisode = {
+            patientName: details.Name,
+            patientOID: details.OID,
+            encounterOID: details.SelectedEncounter?.OID,
+            encounterStartDate: details.SelectedEncounter?.StartDate,
+            episodeOID: details.SelectedEpisodeOID ?? 0,
+          };
+          onResult(entry);
+        },
+        complete: () => {
+          this.lookupFieldActive = null;
+        },
+      });
   }
 
   private applySnapshot(snap: SelectionCriteriaSnapshot): void {
@@ -424,8 +447,7 @@ export class ReportSelectionCriteriaComponent {
     }
 
     if (snap.documentFunction !== undefined) {
-      const fn = snap.documentFunction;
-      setTimeout(() => this.documentFunction.set(fn));
+      this.documentFunction.set(snap.documentFunction);
     }
     this.emitValidity();
   }
