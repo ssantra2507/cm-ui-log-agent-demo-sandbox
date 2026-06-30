@@ -665,7 +665,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
       // Generate week columns
       let weekCounter = 1;
-      const currentWeek = quarterStart;
+      const currentWeek = new Date(quarterStart);
 
       while (currentWeek < quarterEnd) {
         const weekStart = this.getMonday(new Date(currentWeek));

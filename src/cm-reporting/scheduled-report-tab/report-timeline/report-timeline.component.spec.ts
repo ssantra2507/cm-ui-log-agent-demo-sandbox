@@ -892,6 +892,81 @@ describe('ReportTimelineComponent', () => {
       component['generateColumns']();
       expect(component.monthColumns).toEqual([]);
     });
+
+    it('should generate correct quarter label for Q1', () => {
+      component.viewMode.set('quarter');
+      component.currentDate.set(makeDate(2025, 1, 15)); // January
+      component['generateColumns']();
+      expect(component.headerLabel).toBe('Q1 2025');
+    });
+
+    it('should generate correct quarter label for Q2', () => {
+      component.viewMode.set('quarter');
+      component.currentDate.set(makeDate(2025, 5, 15)); // May
+      component['generateColumns']();
+      expect(component.headerLabel).toBe('Q2 2025');
+    });
+
+    it('should generate correct quarter label for Q3', () => {
+      component.viewMode.set('quarter');
+      component.currentDate.set(makeDate(2025, 8, 15)); // August
+      component['generateColumns']();
+      expect(component.headerLabel).toBe('Q3 2025');
+    });
+
+    it('should generate correct quarter label for Q4', () => {
+      component.viewMode.set('quarter');
+      component.currentDate.set(makeDate(2025, 11, 15)); // November
+      component['generateColumns']();
+      expect(component.headerLabel).toBe('Q4 2025');
+    });
+
+    it('should generate columns within the correct quarter months for Q1', () => {
+      component.viewMode.set('quarter');
+      component.currentDate.set(makeDate(2025, 2, 15)); // February (Q1)
+      component['generateColumns']();
+
+      // All weeks should have monthName from Q1 months (January, February, March)
+      const q1Months = ['January', 'February', 'March'];
+      const allColumnsInQ1 = component.columns.every(col =>
+        col.monthName && q1Months.includes(col.monthName)
+      );
+      expect(allColumnsInQ1).toBeTrue();
+    });
+
+    it('should generate columns within the correct quarter months for Q2', () => {
+      component.viewMode.set('quarter');
+      component.currentDate.set(makeDate(2025, 5, 15)); // May (Q2)
+      component['generateColumns']();
+
+      // All weeks should have monthName from Q2 months (April, May, June)
+      const q2Months = ['April', 'May', 'June'];
+      const allColumnsInQ2 = component.columns.every(col =>
+        col.monthName && q2Months.includes(col.monthName)
+      );
+      expect(allColumnsInQ2).toBeTrue();
+    });
+
+    it('should not mutate quarterStart date when generating quarter columns', () => {
+      component.viewMode.set('quarter');
+      const testDate = makeDate(2025, 5, 15); // May (Q2)
+      component.currentDate.set(testDate);
+
+      // Get the quarter start before generateColumns
+      const quarterStart = component['getQuarterStart'](testDate);
+      const originalQuarterStartTime = quarterStart.getTime();
+
+      component['generateColumns']();
+
+      // quarterStart should still be April 1, 2025
+      const expectedQuarterStart = makeDate(2025, 4, 1); // April 1
+      expect(quarterStart.getTime()).toBe(originalQuarterStartTime);
+      expect(component.columns.length).toBeGreaterThan(0);
+
+      // First column should have weekStartDate in April
+      const firstWeekMonth = component.columns[0].weekStartDate?.getMonth();
+      expect(firstWeekMonth).toBe(3); // April is month index 3
+    });
   });
 
   // ─── generateDataSource (private) ────────────────────────────────────────
