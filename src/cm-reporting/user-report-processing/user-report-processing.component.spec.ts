@@ -36,6 +36,7 @@ import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-repo
 const pillTabSwitchSubject = new Subject<string>();
 const pillCloseSubject = new Subject<any>();
 const onHideSubject = new Subject<any>();
+const onHiddenSubject = new Subject<any>();
 const patientLookupSubject = new BehaviorSubject<any>(null);
 
 // ── Mock definitions ──────────────────────────────────────────────────────────
@@ -87,6 +88,7 @@ const mockLocation = {
 const mockModalService = {
   show: jasmine.createSpy('show').and.returnValue({ content: {} }),
   onHide: onHideSubject,
+  onHidden: onHiddenSubject,
   getModalsCount: jasmine.createSpy('getModalsCount').and.returnValue(0),
 };
 
@@ -1140,6 +1142,26 @@ describe('UserReportProcessComponent', () => {
       const modalArgs = mockModalService.show.calls.mostRecent().args;
       expect(modalArgs[1].initialState.cmFunction.DisplayName).toBe('Encounter');
       expect(modalArgs[1].initialState.cmFunction.LookupOptions.FormLevel).toBe('Encounter');
+    });
+
+    // Regression: the patient-lookup modal fires onHide synchronously (via close())
+    // BEFORE emitting the selected patient. With the schedule sidebar open the persistent
+    // subscription bails, so the per-click subscription must outlive onHide (it listens on
+    // onHidden) to capture the episode. Previously it used takeUntil(onHide) and lost it.
+    it('captures the episode when onHide fires before the patient emission and the sidebar is open', () => {
+      component.selectedEpisodes.set([]);
+      component.showScheduleSidebar.set(true);
+      component.openEpisodeLookup();
+      onHideSubject.next(null);
+      patientLookupSubject.next({
+        OID: 100,
+        Name: 'Smith, John',
+        SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 500,
+      });
+      expect(component.selectedEpisodes().length).toBe(1);
+      expect(component.selectedEpisodes()[0].patientOID).toBe(100);
+      component.showScheduleSidebar.set(false);
     });
   });
 
