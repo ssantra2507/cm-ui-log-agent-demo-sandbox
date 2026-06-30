@@ -1,7 +1,7 @@
 name: CI-Angular                                                                                                    
    
 on:                                                                                                                 
-    #workflow_dispatch: 
+    workflow_dispatch: 
     push:
       branches:
         - ci-migration
@@ -43,11 +43,10 @@ jobs:
           shell: pwsh
           run: |
             $npmrcContent = @"
-@symplr-ux:registry=https://symplr.pkgs.visualstudio.com/_packaging/symplr/npm/registry/
-always-auth=true
-//symplr.pkgs.visualstudio.com/_packaging/symplr/npm/registry/:_authToken=`${NPM_AUTH_TOKEN}
-//symplr.pkgs.visualstudio.com/_packaging/symplr/npm/:_authToken=`${NPM_AUTH_TOKEN}
-"@
+            @symplr-ux:registry=https://symplr.pkgs.visualstudio.com/_packaging/symplr/npm/registry/always-auth=true
+            //symplr.pkgs.visualstudio.com/_packaging/symplr/npm/registry/:_authToken=`${NPM_AUTH_TOKEN}
+            //symplr.pkgs.visualstudio.com/_packaging/symplr/npm/:_authToken=`${NPM_AUTH_TOKEN}
+            "@
             Set-Content -Path ".npmrc" -Value $npmrcContent -Encoding UTF8
             Write-Host ".npmrc configured (token via env var)"
 
