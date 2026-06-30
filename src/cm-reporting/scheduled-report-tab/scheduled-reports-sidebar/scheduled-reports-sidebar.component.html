@@ -10,11 +10,14 @@
 
     <div class="sidebar-date-section">
       <span class="sidebar-date-label">{{ getSidebarDateLabel() }}</span>
+      <span class="sidebar-report-count">
+        {{ sidebarReports.length }} {{ sidebarReports.length === 1 ? 'report' : 'reports' }}, {{ totalRecipientsCount }} {{ totalRecipientsCount === 1 ? 'recipient' : 'recipients' }}
+      </span>
     </div>
 
     <div class="sidebar-body">
       <div class="sidebar-report-list">
-        @for (report of sidebarReports; track report.oid) {
+        @for (report of sidebarReports; track trackByReportOid($index, report)) {
         <div class="sidebar-report-card">
           <div class="report-card-top">
             <span class="report-card-name">{{ report?.userReportName || report?.reportName }}</span>
@@ -31,6 +34,12 @@
                 <span class="timestamp-label">Server</span>
                 <span class="timestamp-value">{{ report?.processingStarted | date : 'MM/dd/yyyy hh:mm a' }}</span>
               </div>
+              @if (report?.Message) {
+                <div class="timestamp-row">
+                  <span class="timestamp-label">Note</span>
+                  <span class="timestamp-value">{{ report?.Message }}</span>
+                </div>
+              }
             </div>
           </div>
           <div class="report-card-recipients">
@@ -44,7 +53,7 @@
               size="sm"
               (click)="confirmDelete(report)"
             ></sympl-tertiary-button>
-            <sympl-tertiary-button icon="si-external-link" text="Open" size="sm"></sympl-tertiary-button>
+            <sympl-tertiary-button icon="si-external-link" text="Open" size="sm" (click)="openReport(report)"></sympl-tertiary-button>
           </div>
         </div>
         }

@@ -1,14 +1,7 @@
 @use 'src/cm-app/commonmixins' as *;
 
-:host ::ng-deep .scheduled-date-range sympl-dropdown::part(label),
-.scheduled-date-range .form-label {
-  color: var(--Alias-Text-strong, #2d4460);
-  font-feature-settings: 'liga' off;
-  font-family: Lato;
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 700;
-  line-height: 20px;
+.custom-date-field .form-label {
+  margin-bottom: 0.25rem;
 }
 
 .include-all-reports {
@@ -27,13 +20,13 @@
 
 .report-count-badge {
   display: flex;
-  padding: 10px;
+  padding: var(--alloy-150, 12px);
   justify-content: center;
   align-items: center;
-  gap: 10px;
-  align-self: stretch;
+  gap: var(--alloy-150, 12px);
+  flex: 1;
   border-radius: 4px;
-background: var(--Alias-Background-default, #F2F6FA);
+  background: var(--Alias-Background-default, #F2F6FA);
 }
 
 .report-count-badge .count {
@@ -45,12 +38,13 @@ background: var(--Alias-Background-default, #F2F6FA);
 .report-count-badge .daterangedisplay {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--alloy-150, 12px);
   @include typography-content('bodymd', --alloy-alias-color-text-midtone);
 }
 
 .view-controls-header {
-  gap: 0;
+  display: flex;
+  align-items: center;
 }
 
 .view-type-tabs {
@@ -127,6 +121,17 @@ background: var(--Alias-Background-default, #F2F6FA);
     gap: 0.5rem;
   }
 }
+.scheduled-empty-data {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--alloy-150, 12px);
+
+  p {
+    margin-top: 0.75rem;
+    @include typography-content('bodymd', --alloy-alias-color-text-subtle);
+  }
+}
 // Scheduled reports tab - empty state
 .scheduled-empty-state {
   display: flex;
@@ -150,20 +155,22 @@ background: var(--Alias-Background-default, #F2F6FA);
   bottom: 4px;
 }
 
-.custom-date-field .form-label {
-  color: var(--Alias-Text-strong, #2d4460);
-  font-feature-settings: 'liga' off;
-  font-family: Lato;
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 700;
-  line-height: 20px;
-  margin-bottom: 0;
+.custom-date-field {
+  position: relative;
 }
 
 .required-label::after {
   content: ' *';
   color: var(--Alias-Text-critical, #c62828);
+}
+
+.requiredAfter::after {
+  content: '*';
+  color: var(--alloy-alias-color-status-critical-strong);
+  display: inline;
+  margin-right: 0.25rem;
+  position: relative;
+  padding-left: 0.1875rem;
 }
 .pr-checkbox {
   padding-top: 2.5rem !important;

@@ -20,6 +20,7 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { CoreService as MidasCoreService } from 'projects/cm-midas-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -28,8 +29,11 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 
 // ── Shared subjects ──────────────────────────────────────────────────────────
+const pillTabSwitchSubject = new Subject<string>();
 const pillCloseSubject = new Subject<any>();
 const onHideSubject = new Subject<any>();
 const patientLookupSubject = new BehaviorSubject<any>(null);
@@ -52,6 +56,7 @@ const mockPatientService = {
 
 const mockOpenItemsService = {
   getOrInitializePill: jasmine.createSpy('getOrInitializePill').and.returnValue(null),
+  pillTabSwitch: pillTabSwitchSubject,
   pillCloseEvent: pillCloseSubject.asObservable(),
   setItemRoute: jasmine.createSpy('setItemRoute'),
   updateItem: jasmine.createSpy('updateItem'),
@@ -175,6 +180,12 @@ const mockSidebarCommentsService = {
   getDocumentSidebarStatus: jasmine.createSpy('getDocumentSidebarStatus').and.returnValue(of(false)),
   setDocumentSidebarStatus: jasmine.createSpy('setDocumentSidebarStatus'),
   setDocumentDetails: jasmine.createSpy('setDocumentDetails'),
+  scheduleCloseRequest$: new Subject<void>().asObservable(),
+  setScheduleSidebarStatus: jasmine.createSpy('setScheduleSidebarStatus'),
+};
+
+const mockScheduledReportService = {
+  getScheduledReports: jasmine.createSpy('getScheduledReports').and.returnValue(of([])),
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -186,6 +197,7 @@ describe('UserReportProcessComponent', () => {
 
   beforeEach(async () => {
     mockAuthService.getUser.and.returnValue({ SessionID: '123', Name: 'Test User', OID: 1 });
+    mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
     mockReportService.getReportList.and.returnValue(of({ Reports: [] }));
     mockReportService.getReportTypeDefinition.and.returnValue(of({
       ReporTrackName: 'TestReport',
@@ -205,6 +217,7 @@ describe('UserReportProcessComponent', () => {
     mockSpinner.show.calls.reset();
     mockSpinner.hide.calls.reset();
     mockToastService.ErrorToast.calls.reset();
+    mockOpenItemsService.cmItemList.OpenItems[0] = { route: '' };
 
     routerNavigateSpy = jasmine.createSpy('navigate');
 
@@ -236,6 +249,9 @@ describe('UserReportProcessComponent', () => {
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: DocumentService, useValue: mockDocumentService },
         { provide: SidebarCommentsService, useValue: mockSidebarCommentsService },
+        { provide: ScheduleReportingService, useValue: {} },
+        { provide: ScheduledReportService, useValue: mockScheduledReportService },
+        { provide: MidasCoreService, useValue: {} },
         FormBuilder,
       ],
       teardown: { destroyAfterEach: true },
@@ -248,8 +264,13 @@ describe('UserReportProcessComponent', () => {
 
     fixture = TestBed.createComponent(UserReportProcessComponent);
     component = fixture.componentInstance;
+    component['footerItemIndex'] = 0;
     spyOn(component, 'initializePageTracking');
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    mockOpenItemsService.cmItemList.OpenItems[0] = { route: '' };
   });
 
   // ── INITIAL STATE ───────────────────────────────────────────────────────────
@@ -1244,14 +1265,15 @@ describe('UserReportProcessComponent', () => {
       );
     });
 
-    it('should not set pill name or clear description when functionCode is not RSPRE', () => {
+    it('should set pill name to User reports when functionCode is not RSPRE', () => {
       spyOn(component, 'getOrInitializePill').and.returnValue(null);
       component['functionCode'] = 'GRPT' as MidasFunctions;
       mockOpenItemsService.setItemName.calls.reset();
-      mockOpenItemsService.setItemDescription.calls.reset();
       component.initializePageTracking({ functionCode: 'GRPT' as MidasFunctions });
-      expect(mockOpenItemsService.setItemName).not.toHaveBeenCalled();
-      expect(mockOpenItemsService.setItemDescription).not.toHaveBeenCalled();
+      expect(mockOpenItemsService.setItemName).toHaveBeenCalledWith(
+        component['footerItemIndex'],
+        jasmine.stringContaining('User reports')
+      );
     });
   });
 
@@ -3517,6 +3539,7 @@ describe('UserReportProcessComponent', () => {
       controls.output.setValue('gen');
       controls.episodeEntry.clearValidators();
       controls.episodeEntry.updateValueAndValidity();
+      component.functionList.set([{ key: 'CMDL', text: 'Function' }]);
       component['currentReportTypeInfo'] = { ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document' } as any;
       component['midasUser'] = { SessionID: '123', Name: 'Test User', OID: 1 } as any;
       component['currentParameters'] = [];
@@ -3645,6 +3668,49 @@ describe('UserReportProcessComponent', () => {
         { PatientOID: 100, EncounterOID: 200, EpisodeOID: 500 },
       ]);
     });
+
+    it('should NOT include selectedPatients when functionList is empty (hasNoLinkedFunction)', () => {
+      makeDocumentFormValid();
+      component.functionList.set([]);
+      component.selectedEpisodes.set([{ patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 500 }]);
+      component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false, { emitEvent: false });
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const storedData = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(storedData.selectedPatients).toBeUndefined();
+    });
+
+    it('should include selectionCriteria when hasNoLinkedFunction even if recordSelection is false', () => {
+      makeDocumentFormValid();
+      component.functionList.set([]);
+      mockParameterProcessor.isMultiTextParam.and.returnValue(false);
+      component['currentParameters'] = [{ OID: 1, DisplayName: 'Param', Operator: 'EqualTo', PredicateValues: [] }] as any;
+      component.selectionCriteriaModel = { '1': 'Val' };
+      component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false, { emitEvent: false });
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const storedData = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(storedData.selectionCriteria).toBeDefined();
+      expect(storedData.selectionCriteria.length).toBeGreaterThan(0);
+    });
+
+    it('should include predefinedSelectionCriteria when hasNoLinkedFunction even if recordSelection is false', () => {
+      makeDocumentFormValid();
+      component.functionList.set([]);
+      component['predefinedSelectionCriteria'] = [{
+        OID: 99, DisplayName: 'DateRange', Operator: 'Between', PromptForValues: false,
+        PredicateValues: [{ OID: 0, Name: '5/1/2026' }, { OID: 0, Name: '5/5/2026' }],
+      }] as any;
+      component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false, { emitEvent: false });
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      component.compileReport();
+      const storedData = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
+      expect(storedData.selectionCriteria).toBeDefined();
+      expect(storedData.selectionCriteria[0].DisplayName).toBe('DateRange');
+    });
   });
 
   // ── compileReport - Group path ────────────────────────────────────────────────
@@ -3659,6 +3725,7 @@ describe('UserReportProcessComponent', () => {
       component['currentReportTypeInfo'] = { ReporTrackName: 'TestGroup', ReportType: 'ReporTrack Group' } as any;
       component['midasUser'] = { SessionID: '123', Name: 'Test User', OID: 1 } as any;
       component['currentParameters'] = [];
+      mockAccessLogService.addAuditLog.and.returnValue(of(0));
     }
 
     it('should open a document-viewer tab for document-type group item', () => {
@@ -5457,6 +5524,7 @@ describe('UserReportProcessComponent', () => {
       criteria['episodeEntry'].clearValidators();
       criteria['episodeEntry'].setValue(null);
       criteria['episodeEntry'].updateValueAndValidity();
+      component.functionList.set([{ key: 'CMDL', text: 'Function' }]);
       component['currentReportTypeInfo'] = { ReportType: 'ReporTrack Document', ReporTrackName: 'Doc' } as any;
       component['currentReportDefinition'] = { ReportStyle: 6 } as any;
       component['currentParameters'] = [];
@@ -7210,6 +7278,44 @@ describe('UserReportProcessComponent', () => {
         component.onTabSelect('User reports');
         expect(rewriteSpy).toHaveBeenCalledWith('GRPT');
       });
+
+      it('should remove timeline-sidebar-open body class when switching to User reports', () => {
+        document.body.classList.add('timeline-sidebar-open');
+        component.activeTab.set('Scheduled reports');
+        component.onTabSelect('User reports');
+        expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+      });
+
+      it('should not add timeline-sidebar-open class when switching to Scheduled reports with sidebar closed', (done) => {
+        document.body.classList.remove('timeline-sidebar-open');
+        component.scheduledReportTab = { isSidebarOpen: () => false } as any;
+        component.onTabSelect('Scheduled reports');
+        setTimeout(() => {
+          expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+          done();
+        }, 50);
+      });
+
+      it('should add timeline-sidebar-open class when switching to Scheduled reports with sidebar open', (done) => {
+        document.body.classList.remove('timeline-sidebar-open');
+        component.scheduledReportTab = { isSidebarOpen: () => true } as any;
+        component.onTabSelect('Scheduled reports');
+        setTimeout(() => {
+          expect(document.body.classList.contains('timeline-sidebar-open')).toBeTrue();
+          document.body.classList.remove('timeline-sidebar-open');
+          done();
+        }, 50);
+      });
+
+      it('should not add timeline-sidebar-open class when scheduledReportTab is undefined', (done) => {
+        document.body.classList.remove('timeline-sidebar-open');
+        component.scheduledReportTab = undefined;
+        component.onTabSelect('Scheduled reports');
+        setTimeout(() => {
+          expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+          done();
+        }, 50);
+      });
     });
   });
 
@@ -7250,6 +7356,253 @@ describe('UserReportProcessComponent', () => {
       mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
       component['setTabAccess']();
       expect(component.activeTab()).toBe('User reports');
+    });
+  });
+
+  // ── Schedule sidebar lifecycle ─────────────────────────────────────
+
+  describe('Schedule sidebar', () => {
+    describe('openScheduleSidebar', () => {
+      it('should toggle sidebar from closed to open', () => {
+        component.showScheduleSidebar.set(false);
+        component.openScheduleSidebar();
+        expect(component.showScheduleSidebar()).toBeTrue();
+      });
+
+      it('should capture a snapshot when opening', () => {
+        component.showScheduleSidebar.set(false);
+        component.selectedEpisodes.set([
+          { patientName: 'Pat A', patientOID: 1, encounterOID: 10, episodeOID: 0 },
+        ]);
+        component.openScheduleSidebar();
+        const snap = component.scheduleSnapshot();
+        expect(snap).not.toBeNull();
+        expect(snap!.selectedEpisodes!.length).toBe(1);
+        expect(snap!.selectedEpisodes![0].patientName).toBe('Pat A');
+      });
+
+      it('should clone episodes so post-open edits do not mutate snapshot', () => {
+        component.showScheduleSidebar.set(false);
+        component.selectedEpisodes.set([
+          { patientName: 'Pat A', patientOID: 1, encounterOID: 10, episodeOID: 0 },
+        ]);
+        component.openScheduleSidebar();
+        const snap = component.scheduleSnapshot()!;
+        // Mutate parent state after capture; snapshot should be untouched.
+        component.selectedEpisodes.set([]);
+        expect(snap.selectedEpisodes!.length).toBe(1);
+      });
+
+      it('should clone selectionCriteriaModel so post-open edits do not bleed into snapshot', () => {
+        component.showScheduleSidebar.set(false);
+        component.selectionCriteriaModel = { foo: 'bar' };
+        component.openScheduleSidebar();
+        const snap = component.scheduleSnapshot()!;
+        component.selectionCriteriaModel['foo'] = 'changed';
+        expect(snap.selectionCriteriaModel!['foo']).toBe('bar');
+      });
+
+      it('should toggle sidebar closed and clear snapshot when called twice', () => {
+        component.showScheduleSidebar.set(false);
+        component.openScheduleSidebar();
+        expect(component.showScheduleSidebar()).toBeTrue();
+        expect(component.scheduleSnapshot()).not.toBeNull();
+
+        component.openScheduleSidebar();
+        expect(component.showScheduleSidebar()).toBeFalse();
+        expect(component.scheduleSnapshot()).toBeNull();
+        expect(component.scheduleGroupDefinitions()).toEqual([]);
+      });
+    });
+
+    describe('closeScheduleSidebar', () => {
+      it('should clear sidebar visibility, snapshot, and group definitions', () => {
+        component.showScheduleSidebar.set(true);
+        component.scheduleSnapshot.set({ documentFunction: 'CMDL' });
+        component.scheduleGroupDefinitions.set([
+          { reportOID: 1, reportName: 'X', parameters: [] },
+        ]);
+
+        component.closeScheduleSidebar();
+
+        expect(component.showScheduleSidebar()).toBeFalse();
+        expect(component.scheduleSnapshot()).toBeNull();
+        expect(component.scheduleGroupDefinitions()).toEqual([]);
+      });
+    });
+
+    describe('snapshot capture - group reports', () => {
+      it('should populate groupItemDefinitions from groupItems on open', () => {
+        component.showScheduleSidebar.set(false);
+        component.groupItems.set([
+          {
+            item: { ReportOID: 100, ReportName: 'G1', FunctionCode: 'CMDL' },
+            report: { Parameters: [{ OID: 1, DisplayName: 'P', Operator: 'EqualTo', PromptForValues: true } as any] },
+            functions: [],
+            selectionCriteriaFields: [],
+            selectionCriteriaModel: {},
+            multiTextEntries: {},
+            multiDictEntries: {},
+            resolvedDictionaryKeys: new Set(),
+            cachedSelectionCriteriaFields: null,
+            currentParameters: [],
+            predefinedSelectionCriteria: [],
+            functionList: [],
+            hasDocumentSelectionCriteria: false,
+            selectedEpisodes: [],
+            showSelectionCriteria: false,
+            documentFunction: '',
+            recordSelection: false,
+            isDocumentType: false,
+          } as any,
+        ]);
+        component.groupFunctionCode.set('CMDL');
+
+        component.openScheduleSidebar();
+
+        const defs = component.scheduleGroupDefinitions();
+        expect(defs.length).toBe(1);
+        expect(defs[0].reportOID).toBe(100);
+        expect(defs[0].reportName).toBe('G1');
+        expect(defs[0].functionCode).toBe('CMDL');
+        expect(defs[0].parameters.length).toBe(1);
+      });
+
+      it('should include groupSelectedEpisodes and groupRecordSelection in snapshot', () => {
+        component.showScheduleSidebar.set(false);
+        component.groupSelectedEpisodes.set([
+          { patientName: 'Pat A', patientOID: 1, encounterOID: 10, episodeOID: 0 },
+        ]);
+        component.groupRecordSelection.set(true);
+        component.groupFunctionCode.set('CMDL');
+
+        component.openScheduleSidebar();
+
+        const snap = component.scheduleSnapshot()!;
+        expect(snap.groupRecordSelection).toBeTrue();
+        expect(snap.groupFunctionCode).toBe('CMDL');
+        expect(snap.groupSelectedEpisodes!.length).toBe(1);
+      });
+    });
+
+    describe('report change auto-closes sidebar', () => {
+      it('should close the sidebar when report selection changes', () => {
+        component.showScheduleSidebar.set(true);
+        component.scheduleSnapshot.set({ documentFunction: 'CMDL' });
+        const closeSpy = spyOn(component, 'closeScheduleSidebar').and.callThrough();
+
+        // Simulate user picking a different report
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('');
+
+        expect(closeSpy).toHaveBeenCalled();
+        expect(component.showScheduleSidebar()).toBeFalse();
+      });
+    });
+
+    describe('patientLookupDetails guard', () => {
+      it('should ignore patient lookup emissions while the schedule sidebar is open', () => {
+        component.showScheduleSidebar.set(true);
+        const before = component.selectedEpisodes().length;
+
+        patientLookupSubject.next({
+          OID: 999,
+          Name: 'Should Not Appear',
+          SelectedEncounter: { OID: 1, StartDate: '' },
+          SelectedEpisodeOID: 0,
+        } as any);
+
+        // Sidebar is open → main-screen episode list must not grow.
+        expect(component.selectedEpisodes().length).toBe(before);
+      });
+    });
+  });
+
+  // ── pillTabSwitch (favorites tab navigation) ────────────────────────────────
+  describe('pillTabSwitch subscription', () => {
+    it('should switch to Scheduled reports tab when RSPRE is emitted', () => {
+      component.activeTab.set('User reports');
+      pillTabSwitchSubject.next('RSPRE' as MidasFunctions);
+      expect(component.activeTab()).toBe('Scheduled reports');
+    });
+
+    it('should switch to User reports tab when GRPT is emitted', () => {
+      component.activeTab.set('Scheduled reports');
+      pillTabSwitchSubject.next('GRPT' as MidasFunctions);
+      expect(component.activeTab()).toBe('User reports');
+    });
+
+    it('should not react to unrelated function codes', () => {
+      component.activeTab.set('User reports');
+      pillTabSwitchSubject.next('CMDL' as MidasFunctions);
+      expect(component.activeTab()).toBe('User reports');
+    });
+
+    it('should be a no-op when already on Scheduled reports and RSPRE is emitted', () => {
+      component.activeTab.set('Scheduled reports');
+      spyOn(component, 'onTabSelect').and.callThrough();
+      pillTabSwitchSubject.next('RSPRE' as MidasFunctions);
+      expect(component.activeTab()).toBe('Scheduled reports');
+    });
+
+    it('should be a no-op when already on User reports and GRPT is emitted', () => {
+      component.activeTab.set('User reports');
+      spyOn(component, 'onTabSelect').and.callThrough();
+      pillTabSwitchSubject.next('GRPT' as MidasFunctions);
+      expect(component.activeTab()).toBe('User reports');
+    });
+
+    it('should update pill name when switching to Scheduled reports', () => {
+      component.activeTab.set('User reports');
+      component['footerItemIndex'] = 0;
+      mockOpenItemsService.setItemName.calls.reset();
+      pillTabSwitchSubject.next('RSPRE' as MidasFunctions);
+      expect(mockOpenItemsService.setItemName).toHaveBeenCalledWith(
+        0,
+        jasmine.stringContaining('Scheduled reports')
+      );
+    });
+
+    it('should update pill name when switching to User reports', () => {
+      component.activeTab.set('Scheduled reports');
+      component['footerItemIndex'] = 0;
+      mockOpenItemsService.setItemName.calls.reset();
+      pillTabSwitchSubject.next('GRPT' as MidasFunctions);
+      expect(mockOpenItemsService.setItemName).toHaveBeenCalledWith(
+        0,
+        jasmine.stringContaining('User reports')
+      );
+    });
+  });
+
+  // ── onScheduledReportsStateChanged ──────────────────────────────────────────
+  describe('onScheduledReportsStateChanged', () => {
+    it('should cache the provided state', () => {
+      const state = { someKey: 'someValue' } as any;
+      component.onScheduledReportsStateChanged(state);
+      expect(component['cachedScheduledReportsState']).toBe(state);
+    });
+
+    it('should overwrite previously cached state with the latest state', () => {
+      const firstState = { version: 1 } as any;
+      const secondState = { version: 2 } as any;
+      component.onScheduledReportsStateChanged(firstState);
+      component.onScheduledReportsStateChanged(secondState);
+      expect(component['cachedScheduledReportsState']).toBe(secondState);
+    });
+
+    it('should cache null when null is passed', () => {
+      component.onScheduledReportsStateChanged(null as any);
+      expect(component['cachedScheduledReportsState']).toBeNull();
+    });
+
+    it('should not throw when called with undefined', () => {
+      expect(() => component.onScheduledReportsStateChanged(undefined as any)).not.toThrow();
+    });
+
+    it('should preserve the exact object reference (no deep copy)', () => {
+      const state = { items: [1, 2, 3] } as any;
+      component.onScheduledReportsStateChanged(state);
+      expect(component['cachedScheduledReportsState']).toBe(state);
     });
   });
 });

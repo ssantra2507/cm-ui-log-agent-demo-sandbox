@@ -1,4 +1,5 @@
-import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject, input, OnInit, output, signal } from '@angular/core';
+import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DictTerm } from 'projects/cm-midas-api';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
@@ -23,13 +24,17 @@ export interface Recipient {
   templateUrl: './recipient-multiselect.component.html',
   styleUrls: ['./recipient-multiselect.component.scss'],
 })
-export class RecipientMultiselectComponent implements OnInit {
+export class RecipientMultiselectComponent {
   private scheduleReportingService = inject(ScheduleReportingService);
   private authService = inject(AuthenticationService);
   private coreService = inject(CoreService);
+  private destroyRef = inject(DestroyRef);
 
   public label = input<string>('Recipients');
   public required = input<boolean>(true);
+  public invalid = input<boolean>(false);
+  // null = not provided (load default user); Recipient[] = use as-is (even if empty)
+  public initialRecipients = input<Recipient[] | null>(null);
 
   public recipientsChanged = output<Recipient[]>();
 
@@ -37,19 +42,51 @@ export class RecipientMultiselectComponent implements OnInit {
   public selectedIds = computed(() => this.selectedRecipients().map((r) => r.id));
   public selectedTerm = new FormControl<DictTerm>(null);
 
-  public ngOnInit(): void {
-    const oid = this.authService.getUser()?.OID;
+  private recipientsInitialized = false;
+  // undefined = first run (never seen a value yet)
+  private prevInitial: Recipient[] | null | undefined = undefined;
 
-    forkJoin({
-      userDefn: this.coreService.dictItemGet(DictionaryEnum.UserDefn, oid, 0),
-      hasEmail: this.scheduleReportingService.userDefnCheckMailID(oid),
-    }).subscribe(({ userDefn, hasEmail }) => {
-      const resolvedName = userDefn?.Name ?? '';
-      if (!oid || !resolvedName) return;
+  constructor() {
+    effect(() => {
+      const oid = this.authService.getUser()?.OID;
+      const initial = this.initialRecipients();
 
-      const defaultRecipient: Recipient = { id: oid, name: resolvedName, sendEmail: hasEmail, hasEmail };
-      this.selectedRecipients.set([defaultRecipient]);
-      this.recipientsChanged.emit(this.selectedRecipients());
+      if (initial !== null) {
+        // Apply when: null→non-null transition (restore after reset) OR new reference
+        // (guards against re-emitting on routine user add/remove which would loop).
+        const current = untracked(() => this.selectedRecipients());
+        if (this.prevInitial === null || current !== initial) {
+          this.selectedRecipients.set(initial);
+          this.recipientsChanged.emit(initial);
+        }
+        this.prevInitial = initial;
+        return;
+      }
+
+      // initial === null
+      // non-null → null transition means parent called resetState(); reset the gate
+      // so the default-user load runs again when the sidebar next opens.
+      if (this.prevInitial !== null && this.prevInitial !== undefined) {
+        this.recipientsInitialized = false;
+      }
+      this.prevInitial = null;
+
+      if (!oid || this.recipientsInitialized) return;
+      this.recipientsInitialized = true;
+
+      forkJoin({
+        userDefn: this.coreService.dictItemGet(DictionaryEnum.UserDefn, oid, 0),
+        hasEmail: this.scheduleReportingService.userDefnCheckMailID(oid),
+      })
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(({ userDefn, hasEmail }) => {
+          const resolvedName = userDefn?.Name ?? '';
+          if (!oid || !resolvedName) return;
+
+          const defaultRecipient: Recipient = { id: oid, name: resolvedName, sendEmail: hasEmail, hasEmail };
+          this.selectedRecipients.set([defaultRecipient]);
+          this.recipientsChanged.emit(this.selectedRecipients());
+        });
     });
   }
 

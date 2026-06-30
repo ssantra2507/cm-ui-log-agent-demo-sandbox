@@ -132,8 +132,8 @@ describe('ReportService (reporting)', () => {
     it('should call reporTrackService.getUserProccessingReports and transform response', () => {
       const mockResponse = {
         Reports: [
-          { Report: { OID: 554, Name: 'Report 1', Code: 'R1' } },
-          { Report: { OID: 555, Name: 'Report 2', Code: 'R2' } },
+          { Report: { OID: 554, Name: 'Report 1', Code: 'R1' }, ReportType: 'ReporTrack Document' },
+          { Report: { OID: 555, Name: 'Report 2', Code: 'R2' }, ReportType: 'ReporTrack Report' },
         ],
       } as any;
       reporTrackServiceSpy.getUserProccessingReports.and.returnValue(of(mockResponse));

@@ -26,6 +26,7 @@ export class CMFunction {
     | 'openUserFieldDefinitionLookup'
     | 'openRemoteDataEntryParameterLookup'
     | 'openDefaultRouteFunction'
+    | 'openDataVisionNavigator'
     | 'routerLink'
     | 'reportEpisodeLookup'
     | 'reportEncounterLookup';
@@ -720,6 +721,20 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+
+  public static DataVisionNavigator: CMModuleFunction = {
+    IDEdit: MidasFunctions.DVN,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/reporting/datavision-navigator/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.DVN],
+    GetPillKey: () => {
+      return 'DVN|RSPRE|0|0';
+    },
+    GetRouteParams: (baseRoute: string) => {
+      return [baseRoute, 'RSPRE'];
+    },
+  };
 }
 
 /** Reference Class for all Care Management Functions */
@@ -1054,13 +1069,11 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.CMDL,
       DisplayName: 'Document List',
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       FunctionCode: MidasFunctions.GRPT,
       DisplayName: 'Reports',
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       FunctionCode: MidasFunctions.RSPRE,
@@ -1072,7 +1085,6 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.GIND,
       DisplayName: 'Indicators',
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Focus Definition',
@@ -1171,6 +1183,11 @@ export class CareManagementFunctions {
       DisplayName: 'Dashboard Management',
       FunctionCode: MidasFunctions.DBM,
       ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'DataVision Navigator',
+      FunctionCode: MidasFunctions.DVN,
+      ClickAction: 'openDataVisionNavigator',
     },
   ];
 
@@ -1424,6 +1441,9 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.GIND,
+          },
+          {
+            FunctionCode: MidasFunctions.DVN,
           },
         ],
         columnSection: 4,

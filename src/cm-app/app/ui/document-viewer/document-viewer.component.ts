@@ -12,7 +12,7 @@ import {
   ElementRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { DomSanitizer } from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -32,7 +32,7 @@ import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { Observable, forkJoin, Subscription, of, Subject, EMPTY } from 'rxjs';
-import { catchError, map, switchMap, takeUntil } from 'rxjs/operators';
+import { catchError, map, switchMap, takeUntil, finalize } from 'rxjs/operators';
 import { saveAs } from 'file-saver';
 import {
   MessageAction,
@@ -46,6 +46,8 @@ import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import JSZip from 'jszip';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api';
+import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { GeneratedDocumentFile } from 'projects/cm-midas-api/model/generatedDocumentFile';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { LoaderComponent } from '../spinner/loader.component';
 import { UserpromptsComponent } from '../../userprompts/userprompts.component';
@@ -73,7 +75,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   files: string[];
   messageRef: BsModalRef;
 
-  frameSource;
+  frameSource: SafeResourceUrl;
   hasReloadedOnFailure: boolean;
   fileIndex: number = 0;
   iframeUrlDoc: string;
@@ -109,7 +111,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   private lastProgress = new Map<string, number>();
   private progressAnimationHandle: number | null = null;
   public isDocTypeWordDocument: boolean = false;
-  type: string;
+  type: string = 'not-scheduled';
   buttonsDisabled: boolean;
   @ViewChild('devExpressIframe') iFrame!: ElementRef<HTMLIFrameElement>;
   functionCode: string | null;
@@ -117,6 +119,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   outputOption: string | null;
   private compileDataStorageKey: string | null;
   selectionCriteria?: Array<ReporTrackReportParameter>;
+  public schedOid: string;
   constructor(
     private cd: ChangeDetectorRef,
     public sanitizer: DomSanitizer,
@@ -132,7 +135,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     private authenticationService: AuthenticationService,
     protected reporTrackService: ReporTrackService,
     private signalRService: SignalRNotificationService,
-    private envService: EnvironmentService
+    private envService: EnvironmentService,
+    private scheduleReportingService: ScheduleReportingService
   ) {
     this.isTabDevice = isIOSDevice();
     window.addEventListener('storage', this.storageListener);
@@ -170,16 +174,14 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       this.type = params.get('type');
     });
 
-    if (this.isTabDevice && this.type === 'group') {
-      this.environmentService.ApiToken = localStorage.getItem('APiToken');
-    }
-
     // cleanup subscription on destroy
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       this.isSingle = params.get('isSingle');
       this.userId = params.get('userId');
       this.sessionID = params.get('sessionID');
       this.downloadId = params.get('downloadId');
+      this.schedOid = params.get('schedOid');
+      this.documentName = params.get('name');
     });
 
     const userId = parseInt(this.userId);
@@ -191,340 +193,416 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     let selectedPatients = [];
     let userReportName: string | null = null;
     let isGroupItem = false;
-    this.route.queryParamMap
-      .pipe(
-        takeUntil(this.destroy$),
-        switchMap((params) => {
-          this.documentName = params.get('name');
-          functionCode = params.get('functionCode');
-          patientOID = params.get('patientOID');
-          encounterOID = params.get('encounterOID');
-          episodeOID = params.get('episodeOID');
-          this.outputOption = params.get('outputOption');
-          this.functionCode = functionCode;
 
-          // Support unique storageKey (from group compilation) or default key
-          this.compileDataStorageKey = params.get('storageKey') || 'document-compile-data';
-          const localStorageData = localStorage.getItem(this.compileDataStorageKey);
-          if (localStorageData) {
-            const compileData = JSON.parse(localStorageData);
-            // Verify the data matches current document
-            if (compileData.documentName === this.documentName) {
-              selectedPatients = compileData.selectedPatients || [];
-              userReportName = compileData.UserReportName || null;
-              isGroupItem = compileData.IsGroupItem || false;
-              // Restore other parameters if needed
-              if (!functionCode && compileData.functionCode) {
-                functionCode = compileData.functionCode;
-                this.functionCode = functionCode;
-              }
-              if (!this.outputOption && compileData.outputOption) {
-                this.outputOption = compileData.outputOption;
-              }
-              if (!this.selectionCriteria && compileData.selectionCriteria) {
-                this.selectionCriteria = compileData.selectionCriteria;
-              }
-            }
-          }
-          return this.documentReport
-            .getDocument({
-              Name: this.documentName,
-              InquiryMode: false,
-              IncludeReport: true,
-              ReportDisplayed: true,
-            })
-            .pipe(
-              catchError(() => {
-                this.loading = false;
-                this.error = true;
-                this.statusMessage = 'Failed to fetch document';
-                this.openMessage(
-                  '',
-                  this.statusMessage,
-                  MessageIcon.error,
-                  [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
-                  true
-                );
-                return of(null);
-              })
-            );
-        }),
-        switchMap((val: ReporTrackDocument | null) => {
-          if (val == null || val === undefined) {
-            this.loading = false;
-            this.error = true;
-            this.statusMessage = 'Failed to fetch document';
-            this.openMessage(
-              '',
-              this.statusMessage,
-              MessageIcon.error,
-              [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
-              true
-            );
-            return EMPTY;
-          }
-          if (val?.Report?.ReportItems) {
-            let reportItems = val.Report?.ReportItems;
-            let promptItems = [];
-            if (val.Report.ReportStyle === 2) {
-              this.isDocTypeWordDocument = true;
-            }
+    if (this.type === 'scheduled' && this.schedOid) {
+      // ── Scheduled report: call API, show spinner, display files when ready ──
+      this.isDocTypeWordDocument = true;
+      this.scheduleReportingService
+        .schedReportPreview(this.schedOid)
+        .pipe(
+          takeUntil(this.destroy$),
+          switchMap((schedReportResults) => {
+            const promptItems: (string | null)[] = [];
+            const reportItems =
+              schedReportResults?.ReporTrackDocumentItems?.[0]?.ReporTrackDocument?.Report?.ReportItems ?? [];
+
             reportItems.forEach((item) => {
               if (!item.DisplayName) return;
               if (item.DisplayName.includes('Prompt')) {
                 const match = item.DisplayName.match(/^Prompt\s*(\d+)\s*(.*)$/i);
                 if (match) {
-                  const matchedNumber = parseInt(match[1], 10);
-                  const label = match[2]?.trim() || null;
-                  promptItems[matchedNumber - 1] = label;
+                  promptItems[parseInt(match[1], 10) - 1] = match[2]?.trim() || null;
                 } else {
                   promptItems.push(null);
                 }
               }
             });
+
             if (promptItems.length > 0) {
-              return this.openPrompt$(promptItems).pipe(
-                map((userpromptItems: { [key: string]: string }) => [val, userpromptItems] as const)
+              return this.openPrompt$<{ [key: string]: string }>(promptItems).pipe(
+                switchMap((userPrompts) => {
+                  // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+                  return this.scheduleReportingService.schedReportPreviewAsyncDocuments({
+                    SchedReportResults: schedReportResults,
+                    userPrompts: userPrompts ?? {},
+                  });
+                })
               );
+            }
+
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+            return this.scheduleReportingService.schedReportPreviewAsyncDocuments({
+              SchedReportResults: schedReportResults,
+            });
+          }),
+          finalize(() => {
+            // Ensure loading state and spinner are always cleaned up
+            this.loading = false;
+            this.spinner.hide();
+          })
+        )
+        .subscribe({
+          next: (response) => {
+            if (response.JobId != null) {
+              this.jobID = response.JobId;
+            }
+            const files = response.DocumentFiles ?? [];
+            if (files.length) {
+              this.displayScheduledFiles(files);
             } else {
-              return of([val, {} as { [key: string]: string }] as const);
+              this.showScheduledError('No documents available for this scheduled report');
             }
-          } else {
-            return of([val, {} as { [key: string]: string }] as const);
-          }
-        }),
-        switchMap(([val, promptItems]: [ReporTrackDocument, { [key: string]: string }]) =>
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-          this.documentViewerService.workerStatus().pipe(
-            switchMap((status) => {
-              if (!status?.isWorkerRunning) {
-                this.loading = false;
-                this.error = true;
-                this.spinner.hide();
+          },
+          error: (err: unknown) => {
+            console.error('Failed to preview scheduled report:', err);
+            this.showScheduledError('Failed to preview scheduled report');
+          },
+        });
+    } else {
+      this.route.queryParamMap
+        .pipe(
+          takeUntil(this.destroy$),
+          switchMap((params) => {
+            this.documentName = params.get('name');
+            functionCode = params.get('functionCode');
+            patientOID = params.get('patientOID');
+            encounterOID = params.get('encounterOID');
+            episodeOID = params.get('episodeOID');
+            this.outputOption = params.get('outputOption');
+            this.functionCode = functionCode;
 
-                this.openMessage(
-                  '',
-                  'Service is currently unavailable. Please try again later or contact your admin if the issue persists.',
-                  MessageIcon.error,
-                  [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
-                  true
-                );
-
-                return of(null);
+            // Support unique storageKey (from group compilation) or default key
+            this.compileDataStorageKey = params.get('storageKey') || 'document-compile-data';
+            const localStorageData = localStorage.getItem(this.compileDataStorageKey);
+            if (localStorageData) {
+              const compileData = JSON.parse(localStorageData);
+              // Verify the data matches current document
+              if (compileData.documentName === this.documentName) {
+                selectedPatients = compileData.selectedPatients || [];
+                userReportName = compileData.UserReportName || null;
+                isGroupItem = compileData.IsGroupItem || false;
+                // Restore other parameters if needed
+                if (!functionCode && compileData.functionCode) {
+                  functionCode = compileData.functionCode;
+                  this.functionCode = functionCode;
+                }
+                if (!this.outputOption && compileData.outputOption) {
+                  this.outputOption = compileData.outputOption;
+                }
+                if (!this.selectionCriteria && compileData.selectionCriteria) {
+                  this.selectionCriteria = compileData.selectionCriteria;
+                }
               }
-
-              return of([val, promptItems] as const);
-            })
-          )
-        ),
-
-        switchMap(([val, promptItems]: [ReporTrackDocument, { [key: string]: string }]) => {
-          if (val.Report.Message === '') {
-            let userPrompts = promptItems;
-            this.statusMessage = 'Report generation started...';
-
-            // If Functions array contains only one element, use its FunctionCode
-            let effectiveFunctionCode = this.functionCode;
-            if (val.Functions && val.Functions.length === 1 && !this.functionCode) {
-              effectiveFunctionCode = val.Functions[0].FunctionCode;
             }
-
-            return this.reporTrackService
-              .apiReporTrackCompilePost({
-                FileName: this.documentName,
-                Report: val,
-                functionCode: effectiveFunctionCode,
-                patientOID,
-                encounterOID,
-                episodeOID,
-                sessionID,
-                userPrompts,
-                UserName: this.authenticationService.getUser()?.Name || '',
-                selectedPatients,
-                selectionCriteria: this.selectionCriteria,
-                ...(userReportName && { UserReportName: userReportName }),
-                ...(isGroupItem && { IsGroupItem: true }),
+            return this.documentReport
+              .getDocument({
+                Name: this.documentName,
+                InquiryMode: false,
+                IncludeReport: true,
+                ReportDisplayed: true,
               })
               .pipe(
                 catchError(() => {
+                  this.loading = false;
                   this.error = true;
-                  this.statusMessage = 'Failed to compile documents';
+                  this.statusMessage = 'Failed to fetch document';
                   this.openMessage(
                     '',
                     this.statusMessage,
                     MessageIcon.error,
-                    [
-                      {
-                        text: 'OK',
-                        value: 'OK',
-                        buttonType: MessageButtonType.secondary,
-                        action: MessageAction.close,
-                      },
-                    ],
+                    [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
                     true
                   );
-                  this.loading = false;
-                  this.spinner.hide();
                   return of(null);
                 })
               );
-          } else {
-            this.loading = false;
-            this.error = true;
-            this.openMessage(
-              val.Report.Name,
-              val.Report.Message,
-              MessageIcon.error,
-              [
-                {
-                  text: 'OK',
-                  value: 'OK',
-                  buttonType: MessageButtonType.secondary,
-                  action: MessageAction.close,
-                },
-              ],
-              true
-            );
-          }
-          return of(null);
-        })
-      )
-      .subscribe((jobId) => {
-        if (jobId) {
-          this.signalRService.startConnection(`${this.envService.HubURL}`, jobId);
-          this.jobID = jobId;
-
-          // Join SignalR group for this jobId
-          //this.signalRService.joinGroup(this.jobID);
-
-          // Listen for SignalR notifications
-          this.signalRService.notifications$.pipe(takeUntil(this.destroy$)).subscribe((notif: NotificationMessage) => {
-            if (notif) {
-              const prevPercent = this.lastProgress.get(this.jobID) ?? 0;
-              const incomingPercent = Number(notif.percent) || 0;
-
-              // Update percentage
-              this.percentageProgressUpdate(this.progress, incomingPercent);
-              this.lastProgress.set(this.jobID, Math.max(prevPercent, incomingPercent));
-
-              if (notif.status === 'Completed') {
-                this.statusMessage = 'Report generation completed! Loading document...';
-                // progress update to 100%
-                this.percentageProgressUpdate(this.progress, 100, 600);
-
-                setTimeout(() => {
-                  this.reportService
-                    .apiReporTrackGetreportrackdocumentUserIdJobIdGet(userId.toString(), this.jobID)
-                    .pipe(
-                      catchError(() => {
-                        this.error = true;
-                        this.statusMessage = 'Failed to load generated documents';
-                        this.openMessage(
-                          '',
-                          this.statusMessage,
-                          MessageIcon.error,
-                          [
-                            {
-                              text: 'OK',
-                              value: 'OK',
-                              buttonType: MessageButtonType.secondary,
-                              action: MessageAction.close,
-                            },
-                          ],
-                          true
-                        );
-                        this.loading = false;
-                        this.spinner.hide();
-                        return of(null);
-                      })
-                    )
-                    .subscribe((response) => {
-                      this.files = response;
-                      this.filePath = this.files[0];
-                      this.numOfDocuments = response?.length;
-                      if (response && response.length > 0) {
-                        // If output option is 'pdf', show document selection popup
-                        if (this.outputOption === 'pdf') {
-                          this.loading = false;
-                          this.spinner.hide();
-                          this.openDocumentListPopup(
-                            'Select documents to download as PDF',
-                            'Download selected documents',
-                            'download'
-                          );
-                        } else if (!this.isDocTypeWordDocument) {
-                          this.loading = false;
-                          this.spinner.hide();
-                          this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
-                            saveAs(blob, `${this.documentName}.docx`);
-                            if (this.downloadId && typeof BroadcastChannel !== 'undefined') {
-                              const channel = new BroadcastChannel(this.downloadId);
-                              channel.postMessage('success');
-                              channel.close();
-                            }
-                            window.close();
-                          });
-                        } else {
-                          this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
-                          this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
-                          this.statusMessage = 'Report loaded successfully';
-                        }
-                      } else {
-                        this.error = true;
-                        this.statusMessage = 'No documents generated';
-                        this.openMessage(
-                          '',
-                          this.statusMessage,
-                          MessageIcon.error,
-                          [
-                            {
-                              text: 'OK',
-                              value: 'OK',
-                              buttonType: MessageButtonType.secondary,
-                              action: MessageAction.close,
-                            },
-                          ],
-                          true
-                        );
-                      }
-                      this.loading = false;
-                      this.spinner.hide();
-                    });
-                }, 1000);
+          }),
+          switchMap((val: ReporTrackDocument | null) => {
+            if (val == null || val === undefined) {
+              this.loading = false;
+              this.error = true;
+              this.statusMessage = 'Failed to fetch document';
+              this.openMessage(
+                '',
+                this.statusMessage,
+                MessageIcon.error,
+                [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+                true
+              );
+              return EMPTY;
+            }
+            if (val?.Report?.ReportItems) {
+              let reportItems = val.Report?.ReportItems;
+              let promptItems = [];
+              if (val.Report.ReportStyle === 2) {
+                this.isDocTypeWordDocument = true;
               }
-
-              if (notif.type === 0 && notif.status === 'Error') {
-                if (
-                  notif.message === 'Compilaton stopped.There is some issue with the report.' ||
-                  notif.message === 'FileStreamData not found.' ||
-                  notif.message.includes('Compile Query')
-                ) {
-                  if (!this.hasReloadedOnFailure) {
-                    this.hasReloadedOnFailure = true;
-                    setTimeout(() => {
-                      window.location.reload();
-                    }, 1000);
+              reportItems.forEach((item) => {
+                if (!item.DisplayName) return;
+                if (item.DisplayName.includes('Prompt')) {
+                  const match = item.DisplayName.match(/^Prompt\s*(\d+)\s*(.*)$/i);
+                  if (match) {
+                    const matchedNumber = parseInt(match[1], 10);
+                    const label = match[2]?.trim() || null;
+                    promptItems[matchedNumber - 1] = label;
+                  } else {
+                    promptItems.push(null);
                   }
-                } else {
-                  this.statusMessage = `Report generation failed: ${notif.message}`;
+                }
+              });
+              if (promptItems.length > 0) {
+                return this.openPrompt$(promptItems).pipe(
+                  map((userpromptItems: { [key: string]: string }) => [val, userpromptItems] as const)
+                );
+              } else {
+                return of([val, {} as { [key: string]: string }] as const);
+              }
+            } else {
+              return of([val, {} as { [key: string]: string }] as const);
+            }
+          }),
+          switchMap(([val, promptItems]: [ReporTrackDocument, { [key: string]: string }]) =>
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+            this.documentViewerService.workerStatus().pipe(
+              switchMap((status) => {
+                if (!status?.isWorkerRunning) {
+                  this.loading = false;
+                  this.error = true;
+                  this.spinner.hide();
+
                   this.openMessage(
                     '',
-                    notif.message,
+                    'Service is currently unavailable. Please try again later or contact your admin if the issue persists.',
                     MessageIcon.error,
                     [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
                     true
                   );
-                  this.error = true;
-                  this.loading = false;
-                  this.spinner.hide();
+
+                  return of(null);
+                }
+
+                return of([val, promptItems] as const);
+              })
+            )
+          ),
+
+          switchMap(([val, promptItems]: [ReporTrackDocument, { [key: string]: string }]) => {
+            if (val.Report.Message === '') {
+              let userPrompts = promptItems;
+              this.statusMessage = 'Report generation started...';
+
+              // If Functions array contains only one element, use its FunctionCode
+              let effectiveFunctionCode = this.functionCode;
+              if (val.Functions && val.Functions.length === 1 && !this.functionCode) {
+                effectiveFunctionCode = val.Functions[0].FunctionCode;
+              }
+
+              return this.reporTrackService
+                .apiReporTrackCompilePost({
+                  FileName: this.documentName,
+                  Report: val,
+                  functionCode: effectiveFunctionCode,
+                  patientOID,
+                  encounterOID,
+                  episodeOID,
+                  sessionID,
+                  userPrompts,
+                  UserName: this.authenticationService.getUser()?.Name || '',
+                  selectedPatients,
+                  selectionCriteria: this.selectionCriteria,
+                  ...(userReportName && { UserReportName: userReportName }),
+                  ...(isGroupItem && { IsGroupItem: true }),
+                })
+                .pipe(
+                  catchError(() => {
+                    this.error = true;
+                    this.statusMessage = 'Failed to compile documents';
+                    this.openMessage(
+                      '',
+                      this.statusMessage,
+                      MessageIcon.error,
+                      [
+                        {
+                          text: 'OK',
+                          value: 'OK',
+                          buttonType: MessageButtonType.secondary,
+                          action: MessageAction.close,
+                        },
+                      ],
+                      true
+                    );
+                    this.loading = false;
+                    this.spinner.hide();
+                    return of(null);
+                  })
+                );
+            } else {
+              this.loading = false;
+              this.error = true;
+              this.openMessage(
+                val.Report.Name,
+                val.Report.Message,
+                MessageIcon.error,
+                [
+                  {
+                    text: 'OK',
+                    value: 'OK',
+                    buttonType: MessageButtonType.secondary,
+                    action: MessageAction.close,
+                  },
+                ],
+                true
+              );
+            }
+            return of(null);
+          })
+        )
+        .subscribe((jobId) => {
+          if (jobId) {
+            this.signalRService.startConnection(`${this.envService.HubURL}`, jobId);
+            this.jobID = jobId;
+
+            // Join SignalR group for this jobId
+            //this.signalRService.joinGroup(this.jobID);
+
+            // Listen for SignalR notifications
+            this.signalRService.notifications$
+              .pipe(takeUntil(this.destroy$))
+              .subscribe((notif: NotificationMessage) => {
+                if (notif) {
+                  const prevPercent = this.lastProgress.get(this.jobID) ?? 0;
+                  const incomingPercent = Number(notif.percent) || 0;
+
+                  // Update percentage
+                  this.percentageProgressUpdate(this.progress, incomingPercent);
+                  this.lastProgress.set(this.jobID, Math.max(prevPercent, incomingPercent));
+
+                  if (notif.status === 'Completed') {
+                    this.statusMessage = 'Report generation completed! Loading document...';
+                    // progress update to 100%
+                    this.percentageProgressUpdate(this.progress, 100, 600);
+
+                    setTimeout(() => {
+                      this.reportService
+                        .apiReporTrackGetreportrackdocumentUserIdJobIdGet(userId.toString(), this.jobID)
+                        .pipe(
+                          catchError(() => {
+                            this.error = true;
+                            this.statusMessage = 'Failed to load generated documents';
+                            this.openMessage(
+                              '',
+                              this.statusMessage,
+                              MessageIcon.error,
+                              [
+                                {
+                                  text: 'OK',
+                                  value: 'OK',
+                                  buttonType: MessageButtonType.secondary,
+                                  action: MessageAction.close,
+                                },
+                              ],
+                              true
+                            );
+                            this.loading = false;
+                            this.spinner.hide();
+                            return of(null);
+                          })
+                        )
+                        .subscribe((response) => {
+                          this.files = response;
+                          this.filePath = this.files[0];
+                          this.numOfDocuments = response?.length;
+                          if (response && response.length > 0) {
+                            // If output option is 'pdf', show document selection popup
+                            if (this.outputOption === 'pdf') {
+                              this.loading = false;
+                              this.spinner.hide();
+                              this.openDocumentListPopup(
+                                'Select documents to download as PDF',
+                                'Download selected documents',
+                                'download'
+                              );
+                            } else if (!this.isDocTypeWordDocument) {
+                              this.loading = false;
+                              this.spinner.hide();
+                              this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
+                                saveAs(blob, `${this.documentName}.docx`);
+                                if (this.downloadId && typeof BroadcastChannel !== 'undefined') {
+                                  const channel = new BroadcastChannel(this.downloadId);
+                                  channel.postMessage('success');
+                                  channel.close();
+                                }
+                                window.close();
+                              });
+                            } else {
+                              this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
+                              this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+                              this.statusMessage = 'Report loaded successfully';
+                            }
+                          } else {
+                            this.error = true;
+                            this.statusMessage = 'No documents generated';
+                            this.openMessage(
+                              '',
+                              this.statusMessage,
+                              MessageIcon.error,
+                              [
+                                {
+                                  text: 'OK',
+                                  value: 'OK',
+                                  buttonType: MessageButtonType.secondary,
+                                  action: MessageAction.close,
+                                },
+                              ],
+                              true
+                            );
+                          }
+                          this.loading = false;
+                          this.spinner.hide();
+                        });
+                    }, 1000);
+                  }
+
+                  if (notif.type === 0 && notif.status === 'Error') {
+                    if (
+                      notif.message === 'Compilaton stopped.There is some issue with the report.' ||
+                      notif.message === 'FileStreamData not found.' ||
+                      notif.message.includes('Compile Query')
+                    ) {
+                      if (!this.hasReloadedOnFailure) {
+                        this.hasReloadedOnFailure = true;
+                        setTimeout(() => {
+                          window.location.reload();
+                        }, 1000);
+                      }
+                    } else {
+                      this.statusMessage = `Report generation failed: ${notif.message}`;
+                      this.openMessage(
+                        '',
+                        notif.message,
+                        MessageIcon.error,
+                        [
+                          {
+                            text: 'OK',
+                            value: 'OK',
+                            buttonType: MessageButtonType.secondary,
+                            action: MessageAction.close,
+                          },
+                        ],
+                        true
+                      );
+                      this.error = true;
+                      this.loading = false;
+                      this.spinner.hide();
+                    }
+                    this.cd.detectChanges();
+                  }
                 }
                 this.cd.detectChanges();
-              }
-            }
-            this.cd.detectChanges();
-          });
-        }
-      });
+              });
+          }
+        });
+    } // end else (regular document path)
 
     document.body.classList.add('no-fixed-header-padding');
 
@@ -533,6 +611,29 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       this.showDocumentListOptions = false;
       this.cd.detectChanges();
     });
+  }
+
+  private displayScheduledFiles(files: GeneratedDocumentFile[]): void {
+    const filePaths = files.map((f) => f.FilePath).filter(Boolean) as string[];
+    this.files = filePaths;
+    this.filePath = filePaths[0];
+    this.numOfDocuments = filePaths.length;
+    this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
+    this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+    this.loading = false;
+    this.spinner.hide();
+    this.cd.detectChanges();
+  }
+
+  private showScheduledError(message: string): void {
+    this.error = true;
+    this.openMessage(
+      '',
+      message,
+      MessageIcon.error,
+      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+      true
+    );
   }
 
   ngOnDestroy(): void {

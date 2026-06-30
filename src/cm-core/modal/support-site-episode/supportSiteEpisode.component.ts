@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
 import {
@@ -19,7 +19,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 })
 
 /** Episode Select Component - a modal form which is used to select an episode for a patient event. */
-export class SupportSiteEpisodeselectComponent implements OnInit {
+export class SupportSiteEpisodeselectComponent implements OnInit, AfterViewInit {
   /** Patient: The patient that has been selected to be evaluated for episodes.  REQUIRED input parameter */
   patient: PatLUResultsPatient = null;
   /** Encounter: The encounter that has been selected to be evaluated for episodes.  REQUIRED input parameter */
@@ -75,6 +75,14 @@ export class SupportSiteEpisodeselectComponent implements OnInit {
     this.selectTitle = this.isInquiryMode
       ? 'Open an existing support entry'
       : 'Open an existing support entry or add new entry.';
+  }
+
+  /** After view initialization, select the first episode to ensure proper highlighting */
+  ngAfterViewInit() {
+    // Auto-select the first episode if available after view is initialized
+    if (this.episoderesult && this.episoderesult.length > 0) {
+      this.selectedepisode = this.episoderesult[0] as unknown as EpisodeLUResultsEpisode;
+    }
   }
 
   /**  closes the form without saving  */

@@ -32,7 +32,7 @@ import { CoreService } from 'src/cm-services/public-api';
 import { AccessLogService, AuthenticationService, LockingService, PatientService } from 'src/cm-services/public-api';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DxChartComponent, DxChartModule, DxPieChartModule, DxPolarChartModule } from 'devextreme-angular';
-import { PointClickEvent, SeriesClickEvent } from 'devextreme/viz/chart';
+import { PointClickEvent, SeriesClickEvent, LegendClickEvent } from 'devextreme/viz/chart';
 import { FormsModule, ReactiveFormsModule, UntypedFormBuilder } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -175,6 +175,7 @@ export class DisplayGraphComponent
     overlappingBehavior: 'hide',
   };
   private pointClickHandled = false;
+  private legendClickHandled = false;
   // Argument axis (X-axis) properties for template binding
   protected argumentAxisLabelRotationAngle = 0;
   protected argumentAxisLabelDisplayMode: 'rotate' | 'stagger' | 'standard' = 'stagger';
@@ -730,6 +731,7 @@ export class DisplayGraphComponent
       const stored = this.getStoredData();
       if (stored) {
         this.assignDataFromStorage(stored);
+        this.updateDetailProperties(this.graphPayload);
         // Restore sidebar state after data is loaded
         setTimeout(() => {
           this.restoreSidebarState();
@@ -933,6 +935,12 @@ export class DisplayGraphComponent
       return;
     }
 
+    // Check if click originated from legend - if so, don't navigate to drill down
+    if (this.legendClickHandled) {
+      this.legendClickHandled = false;
+      return;
+    }
+
     // For area-type charts (area, stackedArea, stepArea), onPointClick doesn't fire
     // when clicking the filled region. Grab the first point for its name, data and value.
     const series = e.target;
@@ -944,6 +952,23 @@ export class DisplayGraphComponent
     }
 
     this.drillDownFromPoint(point);
+  }
+
+  /**
+   * Handle legend click events to prevent navigation to drill-down page.
+   * Legends are display-only and do not toggle series visibility.
+   */
+  onLegendClick(e: LegendClickEvent): void {
+    // Cancel the default behavior (no visibility toggle)
+    e.cancel = true;
+
+    // Set flag to prevent subsequent onSeriesClick from navigating
+    this.legendClickHandled = true;
+
+    // Reset flag after a short delay (onSeriesClick should fire before this)
+    setTimeout(() => {
+      this.legendClickHandled = false;
+    }, 100);
   }
 
   /**
@@ -1029,7 +1054,7 @@ export class DisplayGraphComponent
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private buildDrillDownInput(point: any): { ddi: SmarTrackCompileDrillDownInput; facilityName: string } {
     const valueField: string = point.series?.getValueFields?.()?.[0] || '';
-    const { indicatorOID } = this.parseValueField(valueField);
+    const { indicatorOID, facilityOID } = this.parseValueField(valueField);
 
     // Look up clean indicator name from options (graphPayload.Indicators has un-appended names)
     const optionsMatch = this.options?.Indicators?.find((ind) => ind.OID === indicatorOID);
@@ -1047,9 +1072,15 @@ export class DisplayGraphComponent
     const argument = point.argument ?? '';
     const { startDate, endDate } = this.deriveDatesFromArgument(String(argument), indicatorName, seriesYear);
 
+    // Use the facility from the clicked data point
+    const encFacility = facilityOID > 0
+      ? { OID: facilityOID, Name: facilityName, Code: '' }
+      : null;
+
     return {
       ddi: {
         EncIndicator: { OID: indicatorOID, Name: indicatorName, Code: indicatorCode },
+        EncFacility: encFacility,
         StartDate: startDate,
         EndDate: endDate,
         ProfileType: SmarTrackCompileProfileType.Total,
@@ -1058,7 +1089,7 @@ export class DisplayGraphComponent
         PageSize: 7,
         Product: 'Angular',
       },
-      facilityName,
+      facilityName: encFacility?.Name || facilityName,
     };
   }
 
@@ -1627,6 +1658,10 @@ export class DisplayGraphComponent
   }
 
   toggleDetailsPopup(): void {
+    // Update facilities for crosstab/provider before showing
+    if (this.isCrosstabGraph || this.isProviderGraph) {
+      this.detailFacilities = this.graphSecondaryTitle || 'All Facilities';
+    }
     this.showDetailsPopup.set(!this.showDetailsPopup());
   }
 
@@ -1665,10 +1700,21 @@ export class DisplayGraphComponent
     this.detailEndDate = payload?.EndDate ?? '';
     this.detailTrend = payload?.Trend ?? '';
     this.detailIndicators = payload?.Indicators?.map((i: DictTerm) => i.Name).join(', ') ?? '';
-    const fac = payload?.Facilities;
-    this.detailFacilities = fac?.AllFacilities
-      ? 'All facilities'
-      : fac?.Facilities?.map((f: DictTerm) => f.Name).join(', ') ?? '';
+
+    if (this.isCrosstabGraph || this.isProviderGraph) {
+      // For crosstab/provider graphs, facility comes from the selected indicator's facility
+      this.detailFacilities = this.graphSecondaryTitle || 'All Facilities';
+    } else {
+      const fac = payload?.Facilities;
+      const facilityNames = fac?.Facilities?.map((f: DictTerm) => f.Name).join(', ') ?? '';
+      if (fac?.AllFacilities && facilityNames) {
+        this.detailFacilities = `All facilities, ${facilityNames}`;
+      } else if (fac?.AllFacilities) {
+        this.detailFacilities = 'All facilities';
+      } else {
+        this.detailFacilities = facilityNames;
+      }
+    }
   }
 
   applyTheme(paletteName: string): void {
@@ -1697,6 +1743,10 @@ export class DisplayGraphComponent
       return [];
     }
     this.totalLegendCount = items.length;
+    if (this.isProviderGraph || this.isCrosstabGraph) {
+      this.hasOverflowLegends = false;
+      return items;
+    }
     const maxVisible = this.LEGEND_COLUMNS * this.LEGEND_ROWS;
     if (items.length > maxVisible) {
       this.hasOverflowLegends = true;

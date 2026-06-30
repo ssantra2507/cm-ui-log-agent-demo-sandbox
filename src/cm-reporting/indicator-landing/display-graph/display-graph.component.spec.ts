@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { DisplayGraphComponent, DrillDownType } from './display-graph.component';
 import { GRAPH_FONTS, GRAPH_COLORS } from './graph.constants';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
@@ -72,6 +72,7 @@ describe('DisplayGraphComponent', () => {
   let mockGraphAxisConfigService: any;
   let mockGraphRenderingService: any;
   let mockIndicatorProfileService: any;
+  let mockAuthenticationService: any;
   let routerEventsSubject: Subject<Event>;
 
   const mockPayload: SmarTrackCompile = {
@@ -141,6 +142,7 @@ describe('DisplayGraphComponent', () => {
 
     mockFieldRulesService = {
       showRules$: new BehaviorSubject<boolean>(false),
+      setShowRules: jasmine.createSpy('setShowRules'),
     };
 
     mockLoaderService = {
@@ -156,7 +158,10 @@ describe('DisplayGraphComponent', () => {
       setCrossTabSidebarStatus: jasmine.createSpy('setCrossTabSidebarStatus'),
       requestCloseCrossTabSidebar: jasmine.createSpy('requestCloseCrossTabSidebar'),
       setCrossTabDetails: jasmine.createSpy('setCrossTabDetails'),
-      crossTabCheckedCount: { set: jasmine.createSpy('set') },
+      crossTabCheckedCount: Object.assign(jasmine.createSpy('crossTabCheckedCount').and.returnValue(0), {
+        set: jasmine.createSpy('set'),
+      }),
+      crossTabDetails: new BehaviorSubject<any>(null),
       indicatorSelected$: new Subject(),
       crosstabApplied$: new Subject(),
       providerApplied$: new Subject(),
@@ -218,6 +223,7 @@ describe('DisplayGraphComponent', () => {
     mockGraphRenderingService = {
       extractColorsFromChart: jasmine.createSpy('extractColorsFromChart').and.returnValue(new Map()),
       buildLegendItems: jasmine.createSpy('buildLegendItems').and.returnValue([]),
+      extractAllSeriesForLegends: jasmine.createSpy('extractAllSeriesForLegends').and.returnValue([]),
       mapChartType: jasmine.createSpy('mapChartType').and.callFake((type) => type),
     };
 
@@ -225,6 +231,15 @@ describe('DisplayGraphComponent', () => {
       smarTrackCompileDrillDown: jasmine
         .createSpy('smarTrackCompileDrillDown')
         .and.returnValue(of({ Encounters: [{ OID: 1 }], DrillDownType: 'D' })),
+    };
+
+    mockAuthenticationService = {
+      getUser: jasmine.createSpy('getUser').and.returnValue({
+        OID: 1,
+        Name: 'Test User',
+        Code: 'TUSER'
+      }),
+      isUserLoggedIn: jasmine.createSpy('isUserLoggedIn').and.returnValue(true),
     };
 
     await TestBed.configureTestingModule({
@@ -266,7 +281,7 @@ describe('DisplayGraphComponent', () => {
         { provide: GraphRenderingService, useValue: mockGraphRenderingService },
         BsModalService,
         CMValidators,
-        AuthenticationService,
+        { provide: AuthenticationService, useValue: mockAuthenticationService },
         ApiAuthService,
         ApiPatientService,
         ApiHelpService,
@@ -894,9 +909,8 @@ describe('DisplayGraphComponent', () => {
       expect(component['initializeAxisConfiguration']).toHaveBeenCalled();
     });
 
-    it('should set sidebar status to false', () => {
+    it('should subscribe to sidebar status changes and update signal', () => {
       component.ngOnInit();
-      expect(mockSidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
       expect(component['showCrossTabSidebar']()).toBe(false);
     });
 
@@ -939,9 +953,7 @@ describe('DisplayGraphComponent', () => {
         'crosstab',
         testData,
         component['options'],
-        component.functionCode,
-        jasmine.any(Function),
-        component['showCrossTabSidebar']
+        component.functionCode
       );
     });
 
@@ -957,9 +969,7 @@ describe('DisplayGraphComponent', () => {
         'provider',
         testData,
         component['options'],
-        component.functionCode,
-        jasmine.any(Function),
-        component['showCrossTabSidebar']
+        component.functionCode
       );
     });
 
@@ -1086,7 +1096,8 @@ describe('DisplayGraphComponent', () => {
         expect(mockToastService.genericToast).toHaveBeenCalledWith(
           'Drill Down',
           'Cannot "Drill Down" on a manual indicator.',
-          'warning'
+          'warning',
+          undefined
         );
         expect(mockRouter.navigate).not.toHaveBeenCalled();
       });
@@ -1106,7 +1117,8 @@ describe('DisplayGraphComponent', () => {
         expect(mockToastService.genericToast).toHaveBeenCalledWith(
           'Drill Down',
           'Drill Down not available by registrant.',
-          'warning'
+          'warning',
+          undefined
         );
         expect(mockRouter.navigate).not.toHaveBeenCalled();
       });
@@ -1126,7 +1138,8 @@ describe('DisplayGraphComponent', () => {
         expect(mockToastService.genericToast).toHaveBeenCalledWith(
           'Drill Down',
           'Drill Down not available.',
-          'warning'
+          'warning',
+          undefined
         );
         expect(mockRouter.navigate).not.toHaveBeenCalled();
       });
@@ -1238,12 +1251,131 @@ describe('DisplayGraphComponent', () => {
         component.onSeriesClick(mockEvent);
         expect(mockToastService.genericToast).toHaveBeenCalled();
       });
+
+      it('should skip navigation when legendClickHandled is true', () => {
+        component['pointClickHandled'] = false;
+        component['legendClickHandled'] = true;
+
+        const mockEvent = {
+          target: {
+            getAllPoints: () => [{ originalValue: 10 }],
+          },
+        } as any;
+
+        component.onSeriesClick(mockEvent);
+        expect(component['legendClickHandled']).toBe(false);
+        expect(mockRouter.navigate).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('onLegendClick', () => {
+      it('should be defined', () => {
+        expect(component.onLegendClick).toBeDefined();
+      });
+
+      it('should cancel the event to prevent default behavior', () => {
+        const mockEvent = {
+          cancel: false,
+          target: {
+            isVisible: () => true,
+            hide: jasmine.createSpy('hide'),
+            show: jasmine.createSpy('show'),
+          },
+        } as any;
+
+        component.onLegendClick(mockEvent);
+
+        expect(mockEvent.cancel).toBe(true);
+      });
+
+      it('should set legendClickHandled to true', () => {
+        component['legendClickHandled'] = false;
+
+        const mockEvent = {
+          cancel: false,
+          target: {
+            isVisible: () => true,
+            hide: jasmine.createSpy('hide'),
+            show: jasmine.createSpy('show'),
+          },
+        } as any;
+
+        component.onLegendClick(mockEvent);
+
+        expect(component['legendClickHandled']).toBe(true);
+      });
+
+      it('should not toggle series visibility', () => {
+        const mockEvent = {
+          cancel: false,
+          target: {
+            isVisible: () => true,
+            hide: jasmine.createSpy('hide'),
+            show: jasmine.createSpy('show'),
+          },
+        } as any;
+
+        component.onLegendClick(mockEvent);
+
+        // Legends are display-only, should not call hide or show
+        expect(mockEvent.target.hide).not.toHaveBeenCalled();
+        expect(mockEvent.target.show).not.toHaveBeenCalled();
+      });
+
+      it('should reset legendClickHandled flag after timeout', fakeAsync(() => {
+        const mockEvent = {
+          cancel: false,
+          target: {
+            isVisible: () => true,
+            hide: jasmine.createSpy('hide'),
+            show: jasmine.createSpy('show'),
+          },
+        } as any;
+
+        component.onLegendClick(mockEvent);
+        expect(component['legendClickHandled']).toBe(true);
+
+        tick(150);
+        expect(component['legendClickHandled']).toBe(false);
+      }));
+
+      it('should prevent navigation to drill-down when legend is clicked', () => {
+        // Simulate legend click
+        const mockLegendEvent = {
+          cancel: false,
+          target: {
+            isVisible: () => true,
+            hide: jasmine.createSpy('hide'),
+            show: jasmine.createSpy('show'),
+          },
+        } as any;
+
+        component.onLegendClick(mockLegendEvent);
+        expect(component['legendClickHandled']).toBe(true);
+
+        // Simulate subsequent series click (which fires after legend click)
+        const mockSeriesEvent = {
+          target: {
+            getAllPoints: () => [{ originalValue: 10 }],
+          },
+        } as any;
+
+        component.onSeriesClick(mockSeriesEvent);
+
+        // Should not navigate because legendClickHandled was set
+        expect(mockRouter.navigate).not.toHaveBeenCalled();
+        // Flag should be reset by onSeriesClick
+        expect(component['legendClickHandled']).toBe(false);
+      });
     });
 
     describe('onChartDrawn', () => {
+      beforeEach(() => {
+        spyOn(component['cdr'], 'detectChanges');
+      });
+
       it('should hide spinner when pendingSpinnerHide is true', () => {
         component['pendingSpinnerHide'] = true;
-        spyOn(component as any, 'extractColorsFromChart');
 
         component.onChartDrawn();
 
@@ -1251,20 +1383,10 @@ describe('DisplayGraphComponent', () => {
         expect(component['pendingSpinnerHide']).toBe(false);
       });
 
-      it('should call extractColorsFromChart', () => {
-        spyOn(component as any, 'extractColorsFromChart');
-
-        component.onChartDrawn();
-
-        expect(component['extractColorsFromChart']).toHaveBeenCalled();
-      });
-
       it('should call applyAxisTextDecoration', () => {
-        spyOn(component as any, 'extractColorsFromChart');
-
         component.onChartDrawn();
 
-        expect(mockGraphAxisConfigService.applyAxisTextDecoration).toBeDefined();
+        expect(mockGraphAxisConfigService.applyAxisTextDecoration).toHaveBeenCalled();
       });
 
       it('should return early for crosstab graph', () => {
@@ -1294,7 +1416,6 @@ describe('DisplayGraphComponent', () => {
           Title: 'Test Graph',
         } as DisplayGraphStorageEntity;
         spyOn(component as any, 'getStoredData').and.returnValue(storedData);
-        spyOn(component as any, 'extractColorsFromChart');
         spyOn(sessionStorage, 'setItem');
 
         component.onChartDrawn();
@@ -1314,7 +1435,6 @@ describe('DisplayGraphComponent', () => {
           Title: 'Test',
         } as DisplayGraphStorageEntity;
         spyOn(component as any, 'getStoredData').and.returnValue(storedData);
-        spyOn(component as any, 'extractColorsFromChart');
 
         component.onChartDrawn();
 
@@ -1329,7 +1449,6 @@ describe('DisplayGraphComponent', () => {
           Title: 'Test',
         } as DisplayGraphStorageEntity;
         spyOn(component as any, 'getStoredData').and.returnValue(storedData);
-        spyOn(component as any, 'extractColorsFromChart');
         spyOn(sessionStorage, 'setItem');
 
         component.onChartDrawn();
@@ -1341,7 +1460,6 @@ describe('DisplayGraphComponent', () => {
         component['isCrosstabGraph'] = false;
         component['isProviderGraph'] = false;
         spyOn(component as any, 'getStoredData').and.returnValue(null);
-        spyOn(component as any, 'extractColorsFromChart');
         spyOn(sessionStorage, 'setItem');
 
         component.onChartDrawn();
@@ -1355,18 +1473,17 @@ describe('DisplayGraphComponent', () => {
 
   describe('Modal Handlers', () => {
     describe('openEditLegendsModal', () => {
-      it('should call extractColorsFromChart', () => {
-        spyOn(component as any, 'extractColorsFromChart');
-        spyOn(component as any, 'buildLegendItems').and.returnValue([]);
+      it('should call extractAllSeriesForLegends on graphRenderingService', () => {
+        mockGraphRenderingService.extractAllSeriesForLegends = jasmine.createSpy('extractAllSeriesForLegends').and.returnValue([]);
 
         component.openEditLegendsModal();
 
-        expect(component['extractColorsFromChart']).toHaveBeenCalled();
+        expect(mockGraphRenderingService.extractAllSeriesForLegends).toHaveBeenCalled();
       });
 
       it('should call closeAllDropdowns', () => {
         spyOn(component, 'closeAllDropdowns');
-        spyOn(component as any, 'buildLegendItems').and.returnValue([]);
+        mockGraphRenderingService.extractAllSeriesForLegends = jasmine.createSpy('extractAllSeriesForLegends').and.returnValue([]);
 
         component.openEditLegendsModal();
 
@@ -1913,7 +2030,6 @@ describe('DisplayGraphComponent', () => {
 
       component['initializePageTracking']();
 
-      expect(mockSidebarService.requestCloseCrossTabSidebar).toHaveBeenCalled();
       expect(mockSidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
     });
 
@@ -1922,7 +2038,6 @@ describe('DisplayGraphComponent', () => {
 
       component['initializePageTracking']();
 
-      expect(mockSidebarService.requestCloseCrossTabSidebar).toHaveBeenCalled();
       expect(mockSidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
     });
 
@@ -1982,10 +2097,10 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should subscribe to notifyPillEvent and close sidebar', () => {
+      component['footerItemIndex'] = 5;
       component['initializePageTracking']();
-      mockOpenItemsService.notifyPillEvent.next();
+      mockOpenItemsService.notifyPillEvent.next({ id: 99 });
 
-      expect(mockSidebarService.requestCloseCrossTabSidebar).toHaveBeenCalled();
       expect(mockSidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
       expect(mockSidebarService.setCrossTabDetails).toHaveBeenCalledWith(null);
     });
@@ -2039,17 +2154,17 @@ describe('DisplayGraphComponent', () => {
       component['graphPayload'] = { ...mockPayload, chartType: 'pie' };
       component['restoredChartType'] = null;
       mockDashboardService.isCommonChart.and.returnValue(false);
-      mockGraphDataTransformService.buildPieChartData.and.returnValue([{ label: 'A', value: 100 }]);
+      mockDashboardService.isPolarChart.and.returnValue(false);
+      mockGraphDataTransformService.buildCommonChartData.and.returnValue({
+        data: [{ label: 'A', value: 100 }],
+        graphYears: [],
+      });
       spyOn(component as any, 'saveDataToSessionStorage');
 
       component['getData']();
 
       expect(component['options'].chartType).toBe('pie');
-      expect(mockGraphDataTransformService.buildPieChartData).toHaveBeenCalledWith(
-        component['rawIndicatorData'],
-        component['options'],
-        component['shouldAggregate']
-      );
+      expect(mockGraphDataTransformService.buildCommonChartData).toHaveBeenCalled();
       expect(component['indData']).toEqual([{ label: 'A', value: 100 }]);
       expect(component['saveDataToSessionStorage']).toHaveBeenCalled();
     });
@@ -2165,6 +2280,8 @@ describe('DisplayGraphComponent', () => {
       component['includeLegendToggle'] = false;
       const result = component.customizeLegendItems([{ text: 'Item', visible: true }]);
       expect(result).toEqual([]);
+      expect(component['hasOverflowLegends']).toBeFalse();
+      expect(component['totalLegendCount']).toBe(0);
     });
 
     it('customizeLegendItems should return items when toggle on', () => {
@@ -2172,6 +2289,41 @@ describe('DisplayGraphComponent', () => {
       const items = [{ text: 'Item', visible: true }];
       const result = component.customizeLegendItems(items);
       expect(result).toBe(items);
+    });
+
+    it('customizeLegendItems should cap regular graphs at LEGEND_COLUMNS * LEGEND_ROWS and flag overflow', () => {
+      component['includeLegendToggle'] = true;
+      component['isCrosstabGraph'] = false;
+      component['isProviderGraph'] = false;
+      const items = Array.from({ length: 13 }, (_, i) => ({ text: `Item ${i}`, visible: true }));
+      const result = component.customizeLegendItems(items);
+      expect(result.length).toBe(8);
+      expect(component['hasOverflowLegends']).toBeTrue();
+      expect(component['totalLegendCount']).toBe(13);
+    });
+
+    it('customizeLegendItems should return all items for crosstab graphs without overflow flag', () => {
+      component['includeLegendToggle'] = true;
+      component['isCrosstabGraph'] = true;
+      component['isProviderGraph'] = false;
+      const items = Array.from({ length: 13 }, (_, i) => ({ text: `Item ${i}`, visible: true }));
+      const result = component.customizeLegendItems(items);
+      expect(result).toBe(items);
+      expect(result.length).toBe(13);
+      expect(component['hasOverflowLegends']).toBeFalse();
+      expect(component['totalLegendCount']).toBe(13);
+    });
+
+    it('customizeLegendItems should return all items for provider graphs without overflow flag', () => {
+      component['includeLegendToggle'] = true;
+      component['isCrosstabGraph'] = false;
+      component['isProviderGraph'] = true;
+      const items = Array.from({ length: 13 }, (_, i) => ({ text: `Item ${i}`, visible: true }));
+      const result = component.customizeLegendItems(items);
+      expect(result).toBe(items);
+      expect(result.length).toBe(13);
+      expect(component['hasOverflowLegends']).toBeFalse();
+      expect(component['totalLegendCount']).toBe(13);
     });
 
     it('onResize should reset chartMargin', () => {
@@ -2691,15 +2843,18 @@ describe('DisplayGraphComponent', () => {
 
   // ========== loadChartDataSource ==========
   describe('loadChartDataSource', () => {
-    it('should build pie chart data when isPieChart', () => {
+    it('should build common chart data for pie chart', () => {
       component.rawIndicatorData = [{}] as any;
       component['options'] = { chartType: 'pie', Facilities: { Facilities: [] } } as any;
-      mockGraphDataTransformService.buildPieChartData.and.returnValue([{ label: 'A', value: 10 }]);
+      mockGraphDataTransformService.buildCommonChartData.and.returnValue({
+        data: [{ label: 'A', value: 10 }],
+        graphYears: [],
+      });
       spyOn(component as any, 'createAndLoadDataSource');
 
       component['loadChartDataSource']();
 
-      expect(mockGraphDataTransformService.buildPieChartData).toHaveBeenCalled();
+      expect(mockGraphDataTransformService.buildCommonChartData).toHaveBeenCalled();
       expect(component['chartData']).toEqual([{ label: 'A', value: 10 }]);
       expect(component['createAndLoadDataSource']).toHaveBeenCalledWith([{ label: 'A', value: 10 }]);
     });
@@ -2752,12 +2907,13 @@ describe('DisplayGraphComponent', () => {
       expect(component['indData']).toEqual(testData);
     });
 
-    it('should call markForCheck', () => {
+    it('should call markForCheck after reload', async () => {
       const testData = [{ x: 1, y: 10 }];
       spyOn(component['cdr'], 'markForCheck');
 
       component['createAndLoadDataSource'](testData);
 
+      await component['dataSource'].reload();
       expect(component['cdr'].markForCheck).toHaveBeenCalled();
     });
 

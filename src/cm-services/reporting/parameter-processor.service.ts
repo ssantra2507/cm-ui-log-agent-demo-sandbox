@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, of, forkJoin } from 'rxjs';
-import { map, catchError } from 'rxjs/operators';
+import { map, catchError, shareReplay } from 'rxjs/operators';
 import { ReporTrackReportParameter, ReporTrackService } from 'projects/cm-midas-api';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -15,11 +15,56 @@ export class ParameterProcessorService {
     Object.keys(DictionaryEnum).map(key => [DictionaryEnum[key], key])
   );
 
+  private readonly processedCache = new Map<string, Observable<ExtendedFormlyFieldConfig[]>>();
+
   /**
    * Convert ReporTrackReportParameter[] to FormlyFieldConfig[].
    * For dictionary fields, calls the API to resolve the dictionary name.
+   *
+   * Results are cached per parameter shape: repeat callers (e.g. main screen + schedule
+   * sidebar for the same report) share a single network round-trip. Each subscriber
+   * receives a shallow clone with `hooks` stripped so consumers can safely attach their
+   * own valueChanges hooks without colliding.
    */
   processParameters(parameters: ReporTrackReportParameter[]): Observable<ExtendedFormlyFieldConfig[]> {
+    if (!parameters || parameters.length === 0) {
+      return of([] as ExtendedFormlyFieldConfig[]);
+    }
+
+    const cacheKey = this.cacheKeyFor(parameters);
+    let cached = this.processedCache.get(cacheKey);
+    if (!cached) {
+      cached = this.processParametersUncached(parameters).pipe(
+        shareReplay({ bufferSize: 1, refCount: false })
+      );
+      this.processedCache.set(cacheKey, cached);
+    }
+    return cached.pipe(map((fields) => fields.map((f) => this.cloneFieldConfig(f))));
+  }
+
+  /**
+   * Per-subscriber clone of a cached field config. Strips `hooks` (so each consumer can
+   * attach its own valueChanges hooks) and deep-clones nested `fieldGroup` children.
+   * The deep clone matters for `Between`/`NotBetween` date-range params, which render as a
+   * fieldGroup of `_start`/`_end` fields: a shallow spread would share those child configs
+   * (and the `formControl` Formly attaches to them) between the main screen and the schedule
+   * sidebar, so opening the sidebar would steal the controls and wipe the entered dates.
+   */
+  private cloneFieldConfig(field: ExtendedFormlyFieldConfig): ExtendedFormlyFieldConfig {
+    const clone: ExtendedFormlyFieldConfig = { ...field, hooks: undefined };
+    if (field.fieldGroup) {
+      clone.fieldGroup = field.fieldGroup.map((child) => this.cloneFieldConfig(child));
+    }
+    return clone;
+  }
+
+  private cacheKeyFor(parameters: ReporTrackReportParameter[]): string {
+    return parameters
+      .map((p) => `${p.OID ?? ''}|${p.Operator ?? ''}|${p.DataType ?? ''}|${p.DisplayName ?? ''}|${p.PromptForValues ? 1 : 0}`)
+      .join('~');
+  }
+
+  private processParametersUncached(parameters: ReporTrackReportParameter[]): Observable<ExtendedFormlyFieldConfig[]> {
     if (!parameters || parameters.length === 0) {
       return of([] as ExtendedFormlyFieldConfig[]);
     }
@@ -130,45 +175,74 @@ export class ParameterProcessorService {
     lookupType?: string
   ): ExtendedFormlyFieldConfig {
     const operator = param.Operator;
-    const isDate = param.DataType === 'Date';
+    const isDate = param.DataType === 'Date' || param.DataType === 'DateTime' || param.DataType === 'Moment';
+    const isNumeric = param.DataType === 'Integer' || param.DataType === 'Numeric';
 
-    // Date Range (Between/NotBetween with DataType=Date) - 2 date fields
+    // IsEntered/IsNotEntered - No input needed
+    if (operator === 'IsEntered' || operator === 'IsNotEntered') {
+      return this.buildNoInputField(config, param);
+    }
+
+    // Date Range (Between/NotBetween with Date/DateTime/Moment) - 2 date fields
     if ((operator === 'Between' || operator === 'NotBetween') && isDate) {
       return this.buildDateRangeField(config, param);
     }
 
-    // Text Range (Between/NotBetween operators) - 2 text fields
+    // Text Range (Between/NotBetween operators for non-date fields) - 2 text/number fields
     if (operator === 'Between' || operator === 'NotBetween') {
       return this.buildTextRangeField(config, param);
     }
 
     // Dictionary Lookup (DataSourceFields > 1 with resolved dictionary key — highest priority after range)
+    // Handles: EqualTo, NotEqualTo, InList, NotInList with dictionary fields
+    // NOTE: InList/NotInList with dictionary fields should use dictionary lookup even if PredicateValues is empty
     if (param.DataSourceFields?.length > 1 && resolvedDictionary) {
       return this.buildDictionaryField(config, param, resolvedDictionary);
     }
 
     // Entity Lookup (Patient/Encounter/SeekerProvider resolved from DataSourceField)
+    // Handles: EqualTo (single), InList (multiple) for entity lookups
     if (lookupType && this.isSupportedLookupType(lookupType)) {
       return this.buildLookupField(config, param, lookupType);
     }
 
-    // List Selection (InList/NotInList with PredicateValues)
+    // List Selection (InList/NotInList with PredicateValues dropdown options)
     if ((operator === 'InList' || operator === 'NotInList') && param.PredicateValues?.length > 0) {
       return this.buildSelectField(config, param);
     }
 
-    // Multi-text input (InList/NotInList with DataSourceFields but no resolved dictionary)
+    // InList/NotInList for dates without dictionary - multiple date picker
+    if ((operator === 'InList' || operator === 'NotInList') && isDate) {
+      return this.buildMultiDateField(config, param);
+    }
+
+    // InList/NotInList for numbers without dictionary - multiple number input
+    if ((operator === 'InList' || operator === 'NotInList') && isNumeric) {
+      return this.buildMultiNumericField(config, param);
+    }
+
+    // Multi-text input (InList/NotInList with text/string type, no dictionary, no PredicateValues)
     if (this.isMultiTextParam(param)) {
       return this.buildMultiTextField(config, param);
     }
 
-    // Date field (single date input for other operators)
+    // IsLike/IsNotLike - Always text input (pattern matching)
+    if (operator === 'IsLike' || operator === 'IsNotLike') {
+      return this.buildTextInputField(config, param, 'text');
+    }
+
+    // Date field (single date input for comparison operators: EqualTo, NotEqualTo, GreaterThan, etc.)
     if (isDate) {
       return this.buildDateField(config, param);
     }
 
-    // All other comparison operators - 1 text field
-    // EqualTo, NotEqualTo, GreaterThan, NotGreaterThan, LessThan, NotLessThan, IsLike, IsNotLike
+    // Numeric field (single number input for comparison operators)
+    if (isNumeric) {
+      return this.buildNumericInputField(config, param);
+    }
+
+    // All other operators with String/TimeAsString - text input
+    // EqualTo, NotEqualTo, GreaterThan, NotGreaterThan, LessThan, NotLessThan
     return this.buildTextInputField(config, param);
   }
 
@@ -446,7 +520,8 @@ export class ParameterProcessorService {
 
   private buildTextInputField(
     config: ExtendedFormlyFieldConfig,
-    param: ReporTrackReportParameter
+    param: ReporTrackReportParameter,
+    forceType?: 'text' | 'number'
   ): ExtendedFormlyFieldConfig {
     config.type = 'cm-formly-text';
     config.wrappers = ['form-field'];
@@ -460,7 +535,7 @@ export class ParameterProcessorService {
       model: null,
     };
 
-    const inputType = param.DataType === 'Integer' ? 'number' : 'text';
+    const inputType = forceType || (param.DataType === 'Integer' || param.DataType === 'Numeric' ? 'number' : 'text');
     config.props = {
       ...config.props,
       type: inputType,
@@ -468,6 +543,87 @@ export class ParameterProcessorService {
     config.templateOptions = {
       ...config.templateOptions,
       type: inputType,
+    };
+    return config;
+  }
+
+  private buildNumericInputField(
+    config: ExtendedFormlyFieldConfig,
+    param: ReporTrackReportParameter
+  ): ExtendedFormlyFieldConfig {
+    config.type = 'cm-formly-text';
+    config.wrappers = ['form-field'];
+
+    config.data = {
+      fieldID: param.OID?.toString() || param.DisplayName || '',
+      inGrid: false,
+      fieldType: param.DataType === 'Integer' ? 'Numeric' : 'Numeric',
+      fieldWidth: '100%',
+      field: null,
+      model: null,
+    };
+
+    config.props = {
+      ...config.props,
+      type: 'number',
+      step: param.DataType === 'Integer' ? 1 : 0.01,
+    };
+    config.templateOptions = {
+      ...config.templateOptions,
+      type: 'number',
+      step: param.DataType === 'Integer' ? 1 : 0.01,
+    };
+    return config;
+  }
+
+  private buildNoInputField(
+    config: ExtendedFormlyFieldConfig,
+    param: ReporTrackReportParameter
+  ): ExtendedFormlyFieldConfig {
+    config.className = 'd-none';
+    config.data = {
+      fieldID: param.OID?.toString() || param.DisplayName || '',
+      field: null,
+      model: null,
+      fieldType: 'NoInput',
+    };
+    config.props = {
+      ...config.props,
+      disabled: true,
+      description: `${param.Operator === 'IsEntered' ? 'Only records with values' : 'Only records without values'} will be included`,
+    };
+    config.templateOptions = {
+      ...config.templateOptions,
+      disabled: true,
+      description: `${param.Operator === 'IsEntered' ? 'Only records with values' : 'Only records without values'} will be included`,
+    };
+    return config;
+  }
+
+  private buildMultiDateField(
+    config: ExtendedFormlyFieldConfig,
+    param: ReporTrackReportParameter
+  ): ExtendedFormlyFieldConfig {
+    config.className = 'd-none';
+    config.data = {
+      fieldID: param.OID?.toString() || param.DisplayName || '',
+      field: null,
+      model: null,
+      fieldType: 'MultiDate',
+    };
+    return config;
+  }
+
+  private buildMultiNumericField(
+    config: ExtendedFormlyFieldConfig,
+    param: ReporTrackReportParameter
+  ): ExtendedFormlyFieldConfig {
+    config.className = 'd-none';
+    config.data = {
+      fieldID: param.OID?.toString() || param.DisplayName || '',
+      field: null,
+      model: null,
+      fieldType: 'MultiNumeric',
     };
     return config;
   }

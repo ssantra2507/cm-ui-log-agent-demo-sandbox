@@ -3,7 +3,11 @@
   @if (currentView() === 'general') {
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
-      <h3 class="sidebar-title mb-0">Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}</h3>
+      <h3 class="sidebar-title mb-0">
+        @if (scheduleType() === 'user-report') { Schedule report } @else { Schedule indicator
+        {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
+        }
+      </h3>
       <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
     </div>
     <sympl-separator type="horizontal"></sympl-separator>
@@ -11,58 +15,232 @@
 
   <div class="sidebar-content">
     <div class="sidebar-body">
-      <!-- Report Name -->
+      <!-- Report Name (graph/profile only — user-report name comes from the left selector) -->
+      @if (!isUserReport()) {
       <div class="form-group mb-3">
         <label class="field-label required mb-2">Report name</label>
         <cm-text
           [formControl]="reportNameCtrl"
           [maxlength]="25"
+          [cmclass]="
+            reportNameCtrl.hasError('invalidCacheCharacters') || reportNameCtrl.hasError('duplicate') || (generalSubmitted() && reportNameCtrl.hasError('required'))
+              ? 'form-icon-field-invalid'
+              : ''
+          "
           placeholder="Maximum 25 characters"
         ></cm-text>
-        @if (reportName().length > 0) {
-          <small class="help-text d-block mt-1">{{ reportName().length }}/25 characters</small>
+        @if (reportNameCtrl.hasError('invalidCacheCharacters')) {
+        <span class="text-invalid pt-1 d-block mt-1"
+          >Cannot contain {{ reportNameCtrl.errors?.['invalidCacheCharacters'] }}</span
+        >
+        } @else if (reportNameCtrl.hasError('duplicate')) {
+        <span class="text-invalid pt-1 d-block mt-1">{{ reportName() }} already exists. Enter a different name.</span>
+        } @else if (generalSubmitted() && reportNameCtrl.hasError('required')) {
+        <span class="text-invalid pt-1 d-block mt-1">Required</span>
+        } @else if (reportName().length > 0) {
+        <small class="help-text d-block mt-1">{{ reportName().length }}/25 characters</small>
         }
       </div>
+      } @else {
+      <p class="report-name-title">{{ reportName() }}</p>
+      }
 
       <!-- Date Settings -->
       <div class="form-group">
         <label class="field-label required mb-2">Date settings</label>
-        <p class="help-description mb-3">
-          Choose whether the selected months stay the same or update automatically relative to the report date.
-        </p>
-
-        <div class="radio-options">
-          <div class="radio-option-item mb-2">
-            <input
-              type="radio"
-              id="keep-months"
-              name="dateSettings"
-              value="keep"
-              [checked]="dateSettings() === 'keep'"
-              (change)="dateSettings.set('keep')"
-              class="radio-input"
-            />
-            <label for="keep-months" class="radio-text mb-0">
-              Keep selected months{{ monthRangeLabel() ? ': ' + monthRangeLabel() : '' }}
-            </label>
+        @if (isUserReport() && dateRangeParameters().length > 0) {
+        <p class="help-description mb-3">Choose the date range type for this scheduled report.</p>
+          @if (reportType() === 'ReporTrack Group' && groupDateParams().length > 0) {
+            <!-- Document group: one section per report with its own date settings -->
+            @for (group of groupDateParams(); track group.reportOID) {
+              <div class="group-date-section mb-3">
+                <p class="group-report-name mb-2">{{ group.reportName }}</p>
+                @for (param of group.params; track paramKey(param)) {
+                  <sympl-accordion class="mb-2">
+                    <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first">
+                      <div class="radio-options pt-2">
+                        <div class="radio-option-item mb-2">
+                          <input
+                            type="radio"
+                            [id]="'fixed-dates-' + groupParamKey(group.reportOID, param)"
+                            [name]="'dateSettings-' + groupParamKey(group.reportOID, param)"
+                            value="keep"
+                            [checked]="getGroupDateSetting(group.reportOID, param) === 'keep'"
+                            (change)="setGroupDateSetting(group.reportOID, param, 'keep')"
+                            class="radio-input"
+                          />
+                          <label [for]="'fixed-dates-' + groupParamKey(group.reportOID, param)" class="radio-text mb-0">Fixed dates</label>
+                        </div>
+                        <div class="radio-option-item mb-2">
+                          <input
+                            type="radio"
+                            [id]="'last-days-' + groupParamKey(group.reportOID, param)"
+                            [name]="'dateSettings-' + groupParamKey(group.reportOID, param)"
+                            value="auto"
+                            [checked]="getGroupDateSetting(group.reportOID, param) === 'auto'"
+                            (change)="setGroupDateSetting(group.reportOID, param, 'auto')"
+                            class="radio-input"
+                          />
+                          <label [for]="'last-days-' + groupParamKey(group.reportOID, param)" class="radio-text mb-0">Last</label>
+                          <sympl-number-field class="ms-2" [value]="getCalculatedLastDaysForParam(param)" disabled></sympl-number-field>
+                          <span class="radio-text ms-2">days</span>
+                        </div>
+                        <div class="radio-option-item">
+                          <input
+                            type="radio"
+                            [id]="'monthly-' + groupParamKey(group.reportOID, param)"
+                            [name]="'dateSettings-' + groupParamKey(group.reportOID, param)"
+                            value="monthly"
+                            [checked]="getGroupDateSetting(group.reportOID, param) === 'monthly'"
+                            (change)="setGroupDateSetting(group.reportOID, param, 'monthly')"
+                            class="radio-input"
+                          />
+                          <label [for]="'monthly-' + groupParamKey(group.reportOID, param)" class="radio-text mb-0">Monthly</label>
+                        </div>
+                      </div>
+                    </sympl-accordion-item>
+                  </sympl-accordion>
+                }
+              </div>
+            }
+          } @else {
+            <!-- Per-parameter accordion (single user-report with date range params) -->
+            @for (param of dateRangeParameters(); track paramKey(param)) {
+              <sympl-accordion class="mb-2">
+                <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first">
+                  <div class="radio-options pt-2">
+                    <div class="radio-option-item mb-2">
+                      <input
+                        type="radio"
+                        [id]="'fixed-dates-' + paramKey(param)"
+                        [name]="'dateSettings-' + paramKey(param)"
+                        value="keep"
+                        [checked]="getDateSetting(param) === 'keep'"
+                        (change)="setDateSetting(param, 'keep')"
+                        class="radio-input"
+                      />
+                      <label [for]="'fixed-dates-' + paramKey(param)" class="radio-text mb-0">Fixed dates</label>
+                    </div>
+                    <div class="radio-option-item mb-2">
+                      <input
+                        type="radio"
+                        [id]="'last-days-' + paramKey(param)"
+                        [name]="'dateSettings-' + paramKey(param)"
+                        value="auto"
+                        [checked]="getDateSetting(param) === 'auto'"
+                        (change)="setDateSetting(param, 'auto')"
+                        class="radio-input"
+                      />
+                      <label [for]="'last-days-' + paramKey(param)" class="radio-text mb-0">Last</label>
+                      <sympl-number-field class="ms-2" [value]="getCalculatedLastDaysForParam(param)" disabled></sympl-number-field>
+                      <span class="radio-text ms-2">days</span>
+                    </div>
+                    <div class="radio-option-item">
+                      <input
+                        type="radio"
+                        [id]="'monthly-' + paramKey(param)"
+                        [name]="'dateSettings-' + paramKey(param)"
+                        value="monthly"
+                        [checked]="getDateSetting(param) === 'monthly'"
+                        (change)="setDateSetting(param, 'monthly')"
+                        class="radio-input"
+                      />
+                      <label [for]="'monthly-' + paramKey(param)" class="radio-text mb-0">Monthly</label>
+                    </div>
+                  </div>
+                </sympl-accordion-item>
+              </sympl-accordion>
+            }
+          }
+        } @else {
+          <!-- Two radios for graph/profile -->
+          <p class="help-description mb-3">Choose whether the selected months stay the same or update automatically relative to the report date.</p>
+          <div class="radio-options">
+            <div class="radio-option-item mb-2">
+              <input
+                type="radio"
+                [id]="'fixed-dates-' + scheduleType()"
+                [name]="'dateSettings-' + scheduleType()"
+                value="keep"
+                [checked]="dateSettings() === 'keep'"
+                (change)="onDateSettingsChange('keep')"
+                class="radio-input"
+              />
+              <label [for]="'fixed-dates-' + scheduleType()" class="radio-text mb-0">Keep selected months: {{ monthRangeLabel() }}</label>
+            </div>
+            <div class="radio-option-item">
+              <input
+                type="radio"
+                [id]="'last-days-' + scheduleType()"
+                [name]="'dateSettings-' + scheduleType()"
+                value="auto"
+                [checked]="dateSettings() === 'auto'"
+                (change)="onDateSettingsChange('auto')"
+                class="radio-input"
+              />
+              <label [for]="'last-days-' + scheduleType()" class="radio-text mb-0">Update months automatically: {{ monthRangeCount() }}-month range</label>
+            </div>
           </div>
+        }
+      </div>
+    </div>
 
-          <div class="radio-option-item">
-            <input
-              type="radio"
-              id="auto-update"
-              name="dateSettings"
-              value="auto"
-              [checked]="dateSettings() === 'auto'"
-              (change)="dateSettings.set('auto')"
-              class="radio-input"
-            />
-            <label for="auto-update" class="radio-text mb-0">
-              Update months automatically{{ monthRangeCount() > 0 ? ': ' + monthRangeCount() + '-month range' : '' }}
-            </label>
-          </div>
+    <div class="sidebar-footer">
+      <sympl-separator type="horizontal"></sympl-separator>
+      <div class="footer-actions">
+        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
+        <div class="d-flex align-items-center gap-2">
+          @if (isUserReport() && hasSelectionCriteria()) {
+          <sympl-secondary-button
+            type="button"
+            text="Back"
+            icon="si-chevron-left"
+            icon-position="left"
+            size="sm"
+            (click)="onGeneralBack()"
+          ></sympl-secondary-button>
+          }
+          <sympl-primary-button
+            type="button"
+            text="Schedule Settings"
+            icon="si-chevron-right"
+            icon-position="right"
+            size="sm"
+            (click)="onScheduleSettings()"
+          ></sympl-primary-button>
         </div>
       </div>
+    </div>
+  </div>
+  }
+
+  <!-- View: Selection Criteria (user-report only) -->
+  @if (currentView() === 'criteria') {
+  <div class="sidebar-header">
+    <div class="d-flex align-items-center justify-content-between">
+      <h3 class="sidebar-title mb-0">Schedule report</h3>
+      <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
+    </div>
+    <sympl-separator type="horizontal"></sympl-separator>
+  </div>
+
+  <div class="sidebar-content">
+    <div class="sidebar-body">
+      <p class="report-name-title">{{ reportName() }}</p>
+      @if ( reportParameters().length || (reportType() === 'ReporTrack Document' && functionList().length > 0) ||
+      (reportType() === 'ReporTrack Group' && groupItemDefinitions().length > 0) ) {
+      <cm-report-selection-criteria
+        [parameters]="reportParameters()"
+        [reportType]="reportType()"
+        [functionList]="functionList()"
+        [hasDocumentSelectionCriteria]="hasDocumentSelectionCriteria()"
+        [groupItemDefinitions]="groupItemDefinitions()"
+        [initialSnapshot]="selectionSnapshot()"
+        [compileAttempted]="criteriaSubmitted()"
+      ></cm-report-selection-criteria>
+      } @else {
+      <p class="help-description mb-0">This report has no selection criteria.</p>
+      }
     </div>
 
     <div class="sidebar-footer">
@@ -75,8 +253,7 @@
           icon="si-chevron-right"
           icon-position="right"
           size="sm"
-          [disabled]="!isScheduleFormValid()"
-          (click)="onScheduleSettings()"
+          (click)="onCriteriaContinue()"
         ></sympl-primary-button>
       </div>
     </div>
@@ -87,7 +264,11 @@
   @if (currentView() === 'settings') {
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
-      <h3 class="sidebar-title mb-0">Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}</h3>
+      <h3 class="sidebar-title mb-0">
+        @if (scheduleType() === 'user-report') { Schedule report } @else { Schedule indicator
+        {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
+        }
+      </h3>
       <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
     </div>
     <sympl-separator type="horizontal"></sympl-separator>
@@ -104,10 +285,22 @@
           <cm-date
             [formControl]="startDateCtrl"
             [dpConfig]="baseDpConfig"
-            [cmclass]="'form-icon-field'"
+            [cmclass]="
+              (startDateCtrl.invalid && settingsSubmitted()) ||
+              startDateCtrl.hasError('dateSyntax') ||
+              startDateCtrl.hasError('yearTooHigh')
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
           ></cm-date>
-          @if (serverDate()) {
-            <small class="server-text d-block mt-1">Server: {{ serverDate() }}</small>
+          @if (startDateCtrl.hasError('required') && settingsSubmitted()) {
+          <span class="text-invalid pt-1 d-block mt-1">Required</span>
+          } @else if (startDateCtrl.hasError('dateSyntax')) {
+          <span class="text-invalid pt-1 d-block mt-1">Invalid date</span>
+          } @else if (startDateCtrl.hasError('yearTooHigh')) {
+          <span class="text-invalid pt-1 d-block mt-1">Must be before 2700</span>
+          } @else if (serverDate()) {
+          <small class="server-text d-block mt-1">Server date: {{ serverDate() }}</small>
           }
         </div>
 
@@ -116,10 +309,18 @@
           <label class="field-label required mb-2">Start time</label>
           <cm-time
             [formControl]="startTimeCtrl"
-            [cmclass]="'form-icon-field'"
+            [cmclass]="
+              (startTimeCtrl.invalid && settingsSubmitted()) || startTimeCtrl.hasError('invalidTime')
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
           ></cm-time>
-          @if (serverTime()) {
-            <small class="server-text d-block mt-1">Server: {{ serverTime() }}</small>
+          @if (startTimeCtrl.hasError('required') && settingsSubmitted()) {
+          <span class="text-invalid pt-1 d-block mt-1">Required</span>
+          } @else if (startTimeCtrl.hasError('invalidTime')) {
+          <span class="text-invalid pt-1 d-block mt-1">Invalid time</span>
+          } @else if (serverTime()) {
+          <small class="server-text d-block mt-1">Server time: {{ serverTime() }}</small>
           }
         </div>
       </div>
@@ -139,12 +340,19 @@
       </div>
 
       <!-- Recipients -->
-      <div class="form-group recipients-section">
-        <recipient-multiselect
-          label="Recipients"
-          [required]="true"
-          (recipientsChanged)="recipients.set($event)"
-        ></recipient-multiselect>
+      <div class="form-group">
+        <div class="recipients-section">
+          <recipient-multiselect
+            label="Recipients"
+            [required]="true"
+            [invalid]="settingsSubmitted() && recipients().length === 0"
+            [initialRecipients]="recipientsHaveBeenSet() ? recipients() : null"
+            (recipientsChanged)="onRecipientsChanged($event)"
+          ></recipient-multiselect>
+        </div>
+        @if (settingsSubmitted() && recipients().length === 0) {
+        <span class="text-invalid pt-1 d-block mt-1">Required</span>
+        }
       </div>
     </div>
 
@@ -153,6 +361,7 @@
       <div class="footer-actions">
         <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
         <div class="d-flex align-items-center gap-2">
+          @if (canGoBackFromSettings()) {
           <sympl-secondary-button
             type="button"
             text="Back"
@@ -161,9 +370,10 @@
             size="sm"
             (click)="onBack()"
           ></sympl-secondary-button>
+          }
           <sympl-primary-button
             type="button"
-            [text]="scheduleType() === 'profile' ? 'Schedule profile' : 'Schedule graph'"
+            [text]="scheduleButtonText()"
             size="sm"
             (click)="onScheduleGraph()"
           ></sympl-primary-button>

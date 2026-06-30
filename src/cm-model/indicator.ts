@@ -265,4 +265,5 @@ export interface IndicatorGraphResponse {
   DaysAtRiskVariable?: { Name?: string };
   SumVariable?: { Name?: string };
   TargetTable?: { Name?: string };
+  SystemIndicator?: boolean;
 }

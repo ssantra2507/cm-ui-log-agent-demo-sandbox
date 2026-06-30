@@ -92,7 +92,9 @@ export class GeneralTabComponent implements AfterViewInit, OnChanges {
     } else if (
       this.formStatus === 'Pending' ||
       this.formStatus === 'Complete' ||
-      (this.formStatus === 'New' && this.theForm?.get('DateOfReview').value !== this.currentDate)
+      (this.formStatus === 'New' &&
+        this.theForm?.get('DateOfReview').value &&
+        this.theForm?.get('DateOfReview').value !== this.currentDate)
     ) {
       this.disableDateOfReview = true;
     }

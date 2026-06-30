@@ -2,10 +2,7 @@
 
 <div class="indicator-layout-container">
   <!-- Main Content Area -->
-  <div
-    class="indicator-content-area"
-    [class.with-sidebar]="showWithSidebar"
-  >
+  <div class="indicator-content-area" [class.with-sidebar]="showWithSidebar()">
     <form
       *ngIf="theForm"
       [formGroup]="theForm"
@@ -109,7 +106,6 @@
                   type="button"
                   text="Schedule"
                   class="text-nowrap button-pad float-end"
-                  [disabled]="!isGraphFormValid()"
                   (click)="openScheduleSidebar()"
                 ></sympl-secondary-button>
                 <sympl-tertiary-button
@@ -129,7 +125,6 @@
                   type="button"
                   text="Schedule"
                   class="text-nowrap button-pad float-end"
-                  [disabled]="!isProfileFormValid()"
                   (click)="openScheduleSidebar()"
                 ></sympl-secondary-button>
                 <sympl-tertiary-button
@@ -150,21 +145,37 @@
   <!-- Crosstab Sidebar Area -->
   <div
     class="indicator-sidebar-area"
-    [class.visible]="showCrossTabSidebar && !showScheduleSidebar && activeTab === 'ProfileTab'"
+    [class.visible]="showCrossTabSidebar() && !showProfileScheduleSidebar() && activeTab === 'ProfileTab'"
   >
     <cm-app-crosstab-sidebar></cm-app-crosstab-sidebar>
   </div>
 
-  <!-- Schedule Sidebar Area -->
-  <div
-    class="indicator-sidebar-area"
-    [class.visible]="showScheduleSidebar && !showCrossTabSidebar && (activeTab === 'ProfileTab' || activeTab === 'GraphTab')"
-  >
+  <!-- Graph Schedule Sidebar -->
+  <div class="indicator-sidebar-area" [class.visible]="showGraphScheduleSidebar() && activeTab === 'GraphTab'">
     <schedule-report
-      [scheduleType]="activeTab === 'ProfileTab' ? 'profile' : 'graph'"
-      [startMonth]="theForm.get(activeTab + '.startMonth')?.value || ''"
-      [endMonth]="theForm.get(activeTab + '.endMonth')?.value || ''"
-      (closeSidebarEvent)="closeScheduleSidebar()"
+      #graphScheduleReport
+      scheduleType="graph"
+      [startMonth]="theForm.get('GraphTab.startMonth')?.value || ''"
+      [endMonth]="theForm.get('GraphTab.endMonth')?.value || ''"
+      [graphPayload]="scheduleGraphPayload"
+      [restoredState]="graphScheduleRestoredState"
+      (closeSidebarEvent)="closeGraphScheduleSidebar()"
+      (scheduled)="closeGraphScheduleSidebar()"
+    ></schedule-report>
+  </div>
+
+  <!-- Profile Schedule Sidebar -->
+  <div class="indicator-sidebar-area" [class.visible]="showProfileScheduleSidebar() && activeTab === 'ProfileTab'">
+    <schedule-report
+      #profileScheduleReport
+      scheduleType="profile"
+      [startMonth]="theForm.get('ProfileTab.startMonth')?.value || ''"
+      [endMonth]="theForm.get('ProfileTab.endMonth')?.value || ''"
+      [profilePayload]="scheduleProfilePayload"
+      [payloadLoading]="profilePayloadLoading()"
+      [restoredState]="profileScheduleRestoredState"
+      (closeSidebarEvent)="closeProfileScheduleSidebar()"
+      (scheduled)="closeProfileScheduleSidebar()"
     ></schedule-report>
   </div>
 </div>

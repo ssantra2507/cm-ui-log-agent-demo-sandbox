@@ -3,6 +3,7 @@ import {
   IndicatorProfiles,
   MidasFunctions,
   SmarTrackCompileCompileResults,
+  SmarTrackCompileGINDInput,
   SmarTrackCompileInput,
   SmarTrackCompileProfileType,
 } from 'projects/cm-midas-api';
@@ -28,6 +29,20 @@ export interface ProfileViewContext {
   confidentialityStatement?: string;
   profileComment?: string;
 }
+export interface ScheduleReportState {
+  reportName?: string;
+  startDate?: string;
+  startTime?: string;
+  dateSettings?: 'keep' | 'auto' | 'monthly';
+  dateSettingsMap?: Record<string, 'keep' | 'auto' | 'monthly'>;
+  recipients?: Array<{ id: number; name: string; sendEmail: boolean; hasEmail: boolean }>;
+  recipientsInitialized?: boolean;
+  setupRecurrence?: boolean;
+  currentView?: 'general' | 'criteria' | 'settings';
+  generalSubmitted?: boolean;
+  settingsSubmitted?: boolean;
+}
+
 export interface IndicatorStorageEntity extends PillEntity {
   functionCode: MidasFunctions;
   theData: IndicatorEntity;
@@ -45,6 +60,12 @@ export interface IndicatorStorageEntity extends PillEntity {
     value: boolean;
     disabled: boolean;
   };
+  graphScheduleSidebarOpen?: boolean;
+  profileScheduleSidebarOpen?: boolean;
+  graphSchedulePayload?: SmarTrackCompileGINDInput | null;
+  profileSchedulePayload?: SmarTrackCompileInput | null;
+  graphScheduleComponentState?: ScheduleReportState;
+  profileScheduleComponentState?: ScheduleReportState;
 }
 export interface DisplayGraphStorageEntity extends PillEntity {
   Title: string;

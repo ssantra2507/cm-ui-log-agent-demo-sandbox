@@ -1,11 +1,21 @@
 <div class="timeline-layout-container">
+  <!-- Loader Overlay -->
+  @if (isGroupingLoading()) {
+    <app-loader
+      [open]="isGroupingLoading()"
+      title="Updating timeline"
+      subtitle="Please wait while timeline is updating."
+      [progress]="progress"
+    ></app-loader>
+  }
+
   <!-- Main Content Area -->
   <div class="timeline-content-area">
     <div class="reports-container">
+      <!-- Navigation and View Mode Controls -->
+      @if (dataSource.length>0) {
       <!-- Timeline View Container -->
       <div class="timeline-view">
-        <!-- Navigation and View Mode Controls -->
-        @if (dataSource.length) {
         <div class="timeline-controls">
           <div class="left-controls">
             <sympl-secondary-button text="Today" size="sm" (click)="navigateToday()"></sympl-secondary-button>
@@ -47,18 +57,104 @@
               >
               </sympl-secondary-button>
             </div>
-            <sympl-secondary-button icon="si-layers" text="Group by" size="sm"> </sympl-secondary-button>
+            <div class="group-by-wrapper" clickOutside (clickOutside)="closeGroupDropdown()">
+              <sympl-secondary-button
+                icon="si-layers"
+                text="Group by"
+                size="sm"
+                (click)="toggleGroupDropdown($event)"
+              >
+              </sympl-secondary-button>
+
+              <!-- Dropdown Panel -->
+              @if (showGroupDropdown) {
+              <div class="group-dropdown" [style.top]="dropdownPosition.top" [style.left]="dropdownPosition.left">
+                <div class="dropdown-content">
+
+                  <!-- GROUP BY -->
+                  <div class="section">
+                    <label class="section-label">GROUP BY</label>
+                    <div class="dropdown-row">
+                      <sympl-dropdown
+                        lang="en"
+                        [value]="groupBy"
+                        [options]="groupByOptions"
+                        (symplvalue)="onGroupByChange($event.detail)"
+                      >
+                      </sympl-dropdown>
+                      <button class="sort-toggle-btn" (click)="toggleGroupBySort()" [attr.aria-label]="groupBySortAsc ? 'Ascending' : 'Descending'" [disabled]="!groupBy || groupBy === 'none'">
+                        @if (groupBySortAsc) {
+                          <span class="sort-text">A</span>
+                          <sympl-icon name="si-arrow-up" size="sm"></sympl-icon>
+                        } @else {
+                          <span class="sort-text">A</span>
+                          <sympl-icon name="si-arrow-down" size="sm"></sympl-icon>
+                        }
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- THEN BY 1 -->
+                  <div class="section">
+                    <label class="section-label">THEN BY</label>
+                    <div class="dropdown-row">
+                      <sympl-dropdown
+                        lang="en"
+                        [value]="thenBy1"
+                        [options]="thenBy1Options"
+                        [disabled]="!groupBy || groupBy === 'none'"
+                        (symplvalue)="onThenBy1Change($event.detail)"
+                      >
+                      </sympl-dropdown>
+                      <button class="sort-toggle-btn" (click)="toggleThenBy1Sort()" [attr.aria-label]="thenBy1SortAsc ? 'Ascending' : 'Descending'" [disabled]="!groupBy || groupBy === 'none' || !thenBy1 || thenBy1 === 'none'">
+                        @if (thenBy1SortAsc) {
+                          <span class="sort-text">A</span>
+                          <sympl-icon name="si-arrow-up" size="sm"></sympl-icon>
+                        } @else {
+                          <span class="sort-text">A</span>
+                          <sympl-icon name="si-arrow-down" size="sm"></sympl-icon>
+                        }
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- THEN BY 2 -->
+                  <div class="section">
+                    <label class="section-label">THEN BY</label>
+                    <div class="dropdown-row">
+                      <sympl-dropdown
+                        lang="en"
+                        [value]="thenBy2"
+                        [options]="thenBy2Options"
+                        [disabled]="!thenBy1 || thenBy1 === 'none'"
+                        (symplvalue)="onThenBy2Change($event.detail)"
+                      >
+                      </sympl-dropdown>
+                      <button class="sort-toggle-btn" (click)="toggleThenBy2Sort()" [attr.aria-label]="thenBy2SortAsc ? 'Ascending' : 'Descending'" [disabled]="!thenBy1 || thenBy1 === 'none' || !thenBy2 || thenBy2 === 'none'">
+                        @if (thenBy2SortAsc) {
+                          <span class="sort-text">A</span>
+                          <sympl-icon name="si-arrow-up" size="sm"></sympl-icon>
+                        } @else {
+                          <span class="sort-text">A</span>
+                          <sympl-icon name="si-arrow-down" size="sm"></sympl-icon>
+                        }
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Footer -->
+                  <div class="dropdown-footer">
+                    <sympl-tertiary-button text="Clear" size="sm" (click)="clearGrouping()"></sympl-tertiary-button>
+                    <sympl-primary-button text="Apply" size="sm" (click)="applyGrouping()"></sympl-primary-button>
+                  </div>
+
+                </div>
+              </div>
+              }
+            </div>
           </div>
         </div>
-        }
 
-        <!-- No Reports Empty State -->
-        @if (dataSource.length === 0) {
-          <div class="timeline-empty-state">
-            <sympl-icon name="si-calendar" size="lg"></sympl-icon>
-            <p>No scheduled reports for the selected range</p>
-          </div>
-        } @else {
         <!-- DevExtreme TreeList -->
         <dx-tree-list
           [dataSource]="dataSource"
@@ -70,10 +166,17 @@
           keyExpr="id"
           parentIdExpr="parentId"
           [autoExpandAll]="false"
+          [expandedRowKeys]="expandedRowKeys"
           [rootValue]="undefined"
           (onRowPrepared)="onRowPrepared($event)"
+          (onCellPrepared)="onCellPrepared($event)"
+          (onContentReady)="onContentReady($event)"
           (onCellClick)="onCellClick($event)"
-          [height]="'auto'"
+          [height]="'100%'"
+          (onRowExpanded)="onRowExpanded($event)"
+          (onRowCollapsed)="onRowCollapsed($event)"
+          (onOptionChanged)="onTreeListOptionChanged($event)"
+
           width="100%"
           noDataText=""
         >
@@ -170,8 +273,8 @@
             }
           </div>
         </dx-tree-list>
-        }
       </div>
+    }
     </div>
   </div>
 
@@ -181,7 +284,7 @@
     [class.sidebar-visible]="isSidebarVisible"
     [viewMode]="viewMode()"
     (closed)="closeSidebar()"
-    (deleted)="onReportDeleted($event)"
+    (reportsDeleted)="onReportsDeletedByOids($event)"
   >
   </cm-scheduled-reports-sidebar>
 </div>
