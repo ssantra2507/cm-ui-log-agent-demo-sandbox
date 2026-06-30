@@ -191,6 +191,12 @@ export class DocumentlistUtilityComponent
     this.cdRef.detectChanges();
   }
 
+  updateTheFlagOnPage(): void {
+    if (this.documentListComponent) {
+      this.documentListComponent.discardCleanupFromUtility = this.forDocUtilityDiscard;
+    }
+  }
+
   ngOnDestroy(): void {
     if (this.savedData) {
       this.documentListComponent?.storeCurrentPageData();
