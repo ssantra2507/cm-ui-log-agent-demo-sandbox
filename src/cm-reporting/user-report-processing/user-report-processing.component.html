@@ -656,6 +656,11 @@
               <cm-scheduled-report-tab></cm-scheduled-report-tab>
             </sympl-tab>
             }
+            @if (hasStandardReportsAccess()) {
+            <sympl-tab name="Standard reports" icon="si-file-bar-chart-2" [selected]="activeTab() === 'Standard reports'">
+              <cm-standard-report-tab></cm-standard-report-tab>
+            </sympl-tab>
+            }
           </sympl-tabs>
         </form>
       </div>
