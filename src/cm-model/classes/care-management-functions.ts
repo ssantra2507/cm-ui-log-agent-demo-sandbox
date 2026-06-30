@@ -26,6 +26,7 @@ export class CMFunction {
     | 'openUserFieldDefinitionLookup'
     | 'openRemoteDataEntryParameterLookup'
     | 'openDefaultRouteFunction'
+    | 'openDataVisionNavigator'
     | 'routerLink'
     | 'reportEpisodeLookup'
     | 'reportEncounterLookup';
@@ -720,6 +721,20 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+
+  public static DataVisionNavigator: CMModuleFunction = {
+    IDEdit: MidasFunctions.DVN,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/reporting/datavision-navigator/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.DVN],
+    GetPillKey: () => {
+      return 'DVN|RSPRE|0|0';
+    },
+    GetRouteParams: (baseRoute: string) => {
+      return [baseRoute, 'RSPRE'];
+    },
+  };
 }
 
 /** Reference Class for all Care Management Functions */
@@ -1169,6 +1184,11 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.DBM,
       ClickAction: 'openDefaultRouteFunction',
     },
+    {
+      DisplayName: 'DataVision Navigator',
+      FunctionCode: MidasFunctions.DVN,
+      ClickAction: 'openDataVisionNavigator',
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -1421,6 +1441,9 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.GIND,
+          },
+          {
+            FunctionCode: MidasFunctions.DVN,
           },
         ],
         columnSection: 4,

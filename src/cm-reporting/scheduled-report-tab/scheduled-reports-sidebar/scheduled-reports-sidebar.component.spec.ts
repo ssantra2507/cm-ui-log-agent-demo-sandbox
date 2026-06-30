@@ -901,8 +901,9 @@ describe('ScheduledReportsSidebarComponent', () => {
       callDeleteMultiple(report, ['1001']);
 
       await new Promise(resolve => setTimeout(resolve, 50));
-      expect(report.items.length).toBe(1);
-      expect(report.items[0].oid).toBe('1002');
+      // Check the updated report in sidebarReports (new reference created)
+      expect(component.sidebarReports[0].items.length).toBe(1);
+      expect(component.sidebarReports[0].items[0].oid).toBe('1002');
     });
 
     it('should show error toast on deletion failure', async () => {
@@ -915,7 +916,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       await new Promise(resolve => setTimeout(resolve, 50));
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
         'Delete Failed',
-        'Failed to delete some report instances',
+        jasmine.stringContaining("Couldn't delete"),
         'error'
       );
     });
@@ -1055,7 +1056,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       callDelete(report);
 
       const callArgs = mockScheduledReportService.schedReportMaint.calls.mostRecent().args[0];
-      expect(callArgs.Schobj.SchedReport[0].OID).toBe('1002');
+      expect(callArgs.SchobjList[0].SchedReport[0].OID).toBe('1002');
     });
 
     it('should fall back to first item oid when no activeRecipientName', () => {
@@ -1073,7 +1074,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       callDelete(report);
 
       const callArgs = mockScheduledReportService.schedReportMaint.calls.mostRecent().args[0];
-      expect(callArgs.Schobj.SchedReport[0].OID).toBe('1001');
+      expect(callArgs.SchobjList[0].SchedReport[0].OID).toBe('1001');
     });
 
     it('should fallback to report.oid when targetItem is undefined', () => {
@@ -1085,7 +1086,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       callDelete(report);
 
       const callArgs = mockScheduledReportService.schedReportMaint.calls.mostRecent().args[0];
-      expect(callArgs.Schobj.SchedReport[0].OID).toBe('fallback-oid');
+      expect(callArgs.SchobjList[0].SchedReport[0].OID).toBe('fallback-oid');
     });
 
     it('should pass recurrencePatternOID as 0 when value is NaN (non-numeric string)', () => {
@@ -1096,7 +1097,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       callDelete(report);
 
       const callArgs = mockScheduledReportService.schedReportMaint.calls.mostRecent().args[0];
-      expect(callArgs.Schobj.SchedReport[0].RecurrencePatternOID).toBe(0);
+      expect(callArgs.SchobjList[0].SchedReport[0].RecurrencePatternOID).toBe(0);
     });
 
     it('should pass numeric recurrencePatternOID when value is valid', () => {
@@ -1107,7 +1108,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       callDelete(report);
 
       const callArgs = mockScheduledReportService.schedReportMaint.calls.mostRecent().args[0];
-      expect(callArgs.Schobj.SchedReport[0].RecurrencePatternOID).toBe(42);
+      expect(callArgs.SchobjList[0].SchedReport[0].RecurrencePatternOID).toBe(42);
     });
 
     it('should format processingStarted as non-empty string when not null', () => {
@@ -1118,8 +1119,8 @@ describe('ScheduledReportsSidebarComponent', () => {
       callDelete(report);
 
       const callArgs = mockScheduledReportService.schedReportMaint.calls.mostRecent().args[0];
-      expect(callArgs.Schobj.SchedReport[0].ProcessingStarted).toBeTruthy();
-      expect(callArgs.Schobj.SchedReport[0].ProcessingStarted).toContain('2025');
+      expect(callArgs.SchobjList[0].SchedReport[0].ProcessingStarted).toBeTruthy();
+      expect(callArgs.SchobjList[0].SchedReport[0].ProcessingStarted).toContain('2025');
     });
 
     it('should pass empty string for ProcessingStarted when processingStarted is null', () => {
@@ -1130,7 +1131,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       callDelete(report);
 
       const callArgs = mockScheduledReportService.schedReportMaint.calls.mostRecent().args[0];
-      expect(callArgs.Schobj.SchedReport[0].ProcessingStarted).toBe('');
+      expect(callArgs.SchobjList[0].SchedReport[0].ProcessingStarted).toBe('');
     });
 
     it('should emit deleted event with oid set to deleteOid', () => {

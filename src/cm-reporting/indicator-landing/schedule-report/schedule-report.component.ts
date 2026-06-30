@@ -49,6 +49,7 @@ import {
 import { DictTerm } from 'projects/cm-midas-api/model/dictTerm';
 import { ReportChosenPatient } from 'projects/cm-midas-api/model/reportChosenPatient';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
+import { ReportType } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
 
 const MONTH_NAMES = [
   'January',
@@ -979,7 +980,29 @@ export class ScheduleReportComponent {
       .subscribe({
         next: (recurrenceOID) => {
           this.isSaving.set(false);
-          const message = this.scheduleMessages[this.scheduleType()].success;
+
+          const type = this.reportType();
+          const documents = this.documentResponses();
+          let message = 'Report has has been successfully scheduled.';
+          if (type === 'ReporTrack Report') {
+            switch (documents?.[0]?.Report.ReportStyle) {
+              case ReportType.WordDocument:
+                message = 'Document has  been successfully scheduled.';
+                break;
+              case ReportType.WordEnvelope:
+                message = 'Envelopes  has been successfully scheduled.';
+                break;
+              case ReportType.WordLabels:
+                message = 'Labels has been successfully scheduled.';
+                break;
+              case ReportType.WordListing:
+                message = 'Listing has been successfully scheduled.';
+                break;
+            }
+          } else {
+            message = this.scheduleMessages[this.scheduleType()].success;
+          }
+
           this.toastService.genericToast(message, '', 'success');
           this.scheduled.emit(recurrenceOID);
           this.closeSidebar();
@@ -1089,9 +1112,18 @@ export class ScheduleReportComponent {
     // STANDARD REPORTRACK: Single API call
     const reportPayload = this.buildReporTrackPayload();
     if (!reportPayload) return of(void 0);
-
     return this.scheduleReportingService.reporTrackReportStart(reportPayload, recurrenceOID).pipe(
-      map(() => void 0),
+      map((response) => {
+        if (response?.MessageError && response.MessageError.trim() !== '') {
+          if (!this.setupRecurrence()) {
+            // Error occurred in SQL
+            this.toastService.ErrorToast(`Error in SQL code: ${response.MessageError}\n\nReport processing canceled.`);
+          } else {
+            this.toastService.ErrorToast(`${response.MessageError}\n\nScheduling of this report has been canceled.`);
+          }
+        }
+        return of(void 0); // Continue even if fails
+      }),
       catchError((err: unknown) => {
         console.error('[Standard Report] ReporTrackReportStart failed:', err);
         return of(void 0); // Continue even if fails

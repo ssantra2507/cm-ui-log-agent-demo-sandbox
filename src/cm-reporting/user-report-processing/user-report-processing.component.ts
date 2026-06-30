@@ -63,6 +63,7 @@ import { extReporTrackDocument } from 'src/cm-core/modal/dictlookup/generate-doc
 import { ScheduledReportTabComponent } from 'src/cm-reporting/scheduled-report-tab/scheduled-report-tab.component';
 import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
+import { StandardReportTabComponent } from 'src/cm-reporting/standard-report-tab/standard-report-tab.component';
 import {
   GroupItemDefinition,
   SelectionCriteriaSnapshot,
@@ -189,6 +190,7 @@ const OUTPUT_OPTIONS_BY_TYPE: Record<string, string[]> = {
     CmCoreModule,
     ScheduledReportTabComponent,
     ScheduleReportComponent,
+    StandardReportTabComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './user-report-processing.component.html',
@@ -295,6 +297,7 @@ export class UserReportProcessComponent
   // Tab access control
   public hasUserReportsAccess = signal<boolean>(true);
   public hasScheduledReportsAccess = signal<boolean>(true);
+  public hasStandardReportsAccess = signal<boolean>(true);
 
   // Schedule sidebar
   public showScheduleSidebar = signal<boolean>(false);
@@ -393,14 +396,25 @@ export class UserReportProcessComponent
       false
     );
 
+    const standardReportsAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'SR' as MidasFunctions,
+      true,
+      false,
+      false,
+      false
+    );
+
     this.hasUserReportsAccess.set(userReportsAccess);
     this.hasScheduledReportsAccess.set(scheduledReportsAccess);
+    this.hasStandardReportsAccess.set(standardReportsAccess);
 
     // Default to the first visible tab
     if (userReportsAccess) {
       this.activeTab.set('User reports');
     } else if (scheduledReportsAccess) {
       this.activeTab.set('Scheduled reports');
+    } else if (standardReportsAccess) {
+      this.activeTab.set('Standard reports');
     }
   }
 
@@ -432,6 +446,10 @@ export class UserReportProcessComponent
           document.body.classList.add('timeline-sidebar-open');
         }
       });
+    } else if (tab === 'Standard reports') {
+      this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Standard reports');
+      this.openItemsService.setItemDescription(this.footerItemIndex, '');
+      this.rewriteURL('SR' as MidasFunctions);
     } else {
       // Leaving Scheduled reports — strip the sidebar body class so the User
       // reports tab content gets the full page width back.
@@ -1179,6 +1197,30 @@ export class UserReportProcessComponent
   }
 
   public openScheduleSidebar(): void {
+    if (this.currentReportTypeInfo?.ReportType === 'ReporTrack Group') {
+      if (this.groupItems().length === 0) {
+        this.toastService.ErrorToast('No group items available to schedule');
+        this.showScheduleSidebar.set(false);
+        return;
+      }
+
+      const invalidGroup = this.groupItems().find((g) => g.report?.Message !== '');
+
+      if (invalidGroup) {
+        this.subSink.sink = this.reportService
+          .reporTrackReportGetByName(invalidGroup.item.ReportName, true, false)
+          .subscribe({
+            next: (report) => {
+              this.toastService.ErrorToast(
+                report?.Message || 'One or more group items are invalid and cannot be scheduled'
+              );
+              this.showScheduleSidebar.set(false);
+              return;
+            },
+          });
+        return;
+      }
+    }
     const willOpen = !this.showScheduleSidebar();
     if (willOpen && !this.userReportForm.controls.ReportCreteria.controls.report.value) {
       this.compileAttempted.set(true);

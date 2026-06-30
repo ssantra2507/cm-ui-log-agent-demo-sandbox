@@ -437,6 +437,16 @@ export class ReportCalendarComponent implements OnDestroy {
     this.emitStateChanged();
   }
 
+  onReportsDeleted(deletedOids: string[]): void {
+    // Remove deleted report instances from the reports array
+    this.reports.update(current => current.filter(r => !deletedOids.includes(r.oid)));
+    // Recalculate appointments to update recipient counts
+    this.appointments.set(this.transformReports(this.reports()));
+    // Repaint the scheduler to reflect changes
+    animationFrameScheduler.schedule(() => this.scheduler?.instance?.repaint());
+    this.emitStateChanged();
+  }
+
   @ViewChild('filterOverlay') filterOverlay!: ElementRef<HTMLElement>;
 
   toggleFilterPopup(): void {
