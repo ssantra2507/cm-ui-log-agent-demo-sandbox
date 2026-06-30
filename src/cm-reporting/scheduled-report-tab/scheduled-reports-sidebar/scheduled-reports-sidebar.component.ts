@@ -1,4 +1,12 @@
-import { Component, Input, Output, EventEmitter, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import {
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  CUSTOM_ELEMENTS_SCHEMA,
+  OnDestroy,
+  ChangeDetectorRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
@@ -14,6 +22,8 @@ import {
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
+import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { RecipientSelectionModalComponent } from '../recipient-selection-modal/recipient-selection-modal.component';
 
 @Component({
@@ -35,6 +45,8 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   sidebarDate: Date | null = null;
   sidebarReports: SidebarReportDetail[] = [];
   totalRecipientsCount = 0;
+  groupReportLoadingOid: string | null = null;
+  private groupInfoCache = new Map<string, { Name: string; Type: string; Index: number }[]>();
   private activeRecipientName: string | null = null;
   private lastFilterRecipientName: string | undefined;
   private lastFilterReportName: string | undefined;
@@ -44,6 +56,8 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
   constructor(
     private scheduleReportingService: ScheduleReportingService,
+    private scheduledReportService: ScheduledReportService,
+    private environmentService: EnvironmentService,
     private modalService: BsModalService,
     private toastService: ToastNotificationService,
     private sidebarCommentsService: SidebarCommentsService,
@@ -61,7 +75,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   }
 
   trackByReportOid(index: number, report: SidebarReportDetail): string {
-    return `${report.oid}_${report.items.map(i => i.oid).join('_')}`;
+    return `${report.oid}_${report.items.map((i) => i.oid).join('_')}`;
   }
 
   openSidebar(date: Date, allReports: ReportItem[], recipientName?: string, reportName?: string): void {
@@ -130,6 +144,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     this.showSidebar = true;
     document.body.classList.add('timeline-sidebar-open');
     this.sidebarCommentsService.setScheduleSidebarStatus(true);
+    this.prefetchGroupInfo();
   }
 
   openSidebarWithReports(date: Date, reports: ReportItem[], allReports: ReportItem[]): void {
@@ -171,6 +186,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     this.showSidebar = true;
     document.body.classList.add('timeline-sidebar-open');
     this.sidebarCommentsService.setScheduleSidebarStatus(true);
+    this.prefetchGroupInfo();
   }
 
   closeSidebar(): void {
@@ -179,20 +195,96 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     this.sidebarReports = [];
     this.totalRecipientsCount = 0;
     this.sidebarDate = null;
+    this.groupInfoCache.clear();
     document.body.classList.remove('timeline-sidebar-open');
     this.sidebarCommentsService.setScheduleSidebarStatus(false);
     this.closed.emit();
   }
 
+  private prefetchGroupInfo(): void {
+    for (const report of this.sidebarReports) {
+      if (report.reportGroupIdentifier !== 'Owner') continue;
+      if (this.groupInfoCache.has(report.oid)) continue;
+      this.scheduledReportService.getSchedReportGroupInfo(report.oid).subscribe({
+        next: (info) => {
+          this.groupInfoCache.set(report.oid, info.Items || []);
+        },
+        error: (err: unknown) => {
+          console.error('Failed to prefetch group report info:', err);
+        },
+      });
+    }
+  }
+
   openReport(report: SidebarReportDetail): void {
-    const reportName =  report?.reportName || report?.userReportName ;
+    if (report.reportGroupIdentifier === 'Owner') {
+      this.openGroupReport(report);
+      return;
+    }
+    const reportName = report?.reportName || report?.userReportName;
     const baseHref = window.location.href.split('#')[0];
-    if (report.reportStyle >= 2) {
-      const url = `${baseHref}#/document-viewer?schedOid=${encodeURIComponent(report.oid)}&name=${encodeURIComponent(reportName)}&type=scheduled`;
+    // Only ReporTrack reports with style >= 2 (Word Document/Envelope/Labels/Listing)
+    // open in the document viewer. All other types (tabular, worksheet, CSQL, Standard, Crystal)
+    // render to PDF and open in the pdf-viewer.
+    const isWordDocument = report.reportType === 'ReporTrack' && report.reportStyle >= 2;
+    if (isWordDocument) {
+      const url = `${baseHref}#/document-viewer?schedOid=${encodeURIComponent(report.oid)}&name=${encodeURIComponent(
+        reportName
+      )}&type=scheduled`;
       window.open(url, '_blank');
     } else {
-      const url = `${baseHref}#/pdf-viewer?schedOid=${encodeURIComponent(report.oid)}&name=${encodeURIComponent(reportName)}`;
+      const url = `${baseHref}#/pdf-viewer?schedOid=${encodeURIComponent(report.oid)}&name=${encodeURIComponent(
+        reportName
+      )}`;
       window.open(url, '_blank');
+    }
+  }
+
+  private openGroupReport(report: SidebarReportDetail): void {
+    const cached = this.groupInfoCache.get(report.oid);
+    if (cached) {
+      this.openGroupReportTabs(report, cached);
+      return;
+    }
+    if (this.groupReportLoadingOid) return;
+    this.groupReportLoadingOid = report.oid;
+    this.scheduledReportService.getSchedReportGroupInfo(report.oid).subscribe({
+      next: (info) => {
+        this.groupReportLoadingOid = null;
+        const items = info.Items || [];
+        this.groupInfoCache.set(report.oid, items);
+        this.openGroupReportTabs(report, items);
+      },
+      error: (err: unknown) => {
+        this.groupReportLoadingOid = null;
+        console.error('Failed to get group report info:', err);
+        this.toastService.genericToast('Open Failed', 'Failed to open group report', 'error');
+      },
+    });
+  }
+
+  private openGroupReportTabs(
+    report: SidebarReportDetail,
+    items: { Name: string; Type: string; Index: number }[]
+  ): void {
+    if (!items.length) {
+      this.toastService.genericToast('No Reports', 'No report files found in this group', 'warning');
+      return;
+    }
+    const baseHref = window.location.href.split('#')[0];
+    for (const item of items) {
+      const name = encodeURIComponent(item.Name || 'Report');
+      if (item.Type === 'document') {
+        const url = `${baseHref}#/document-viewer?schedOid=${encodeURIComponent(
+          report.oid
+        )}&name=${name}&type=scheduled`;
+        window.open(url, '_blank');
+      } else {
+        const url = `${baseHref}#/pdf-viewer?schedGroupOid=${encodeURIComponent(report.oid)}&index=${
+          item.Index
+        }&name=${name}`;
+        window.open(url, '_blank');
+      }
     }
   }
 
@@ -209,10 +301,10 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
   private openRecipientSelectionModal(report: SidebarReportDetail): void {
     const reportName = report?.userReportName || report?.reportName;
-    const recipients = report.items.map(item => ({
+    const recipients = report.items.map((item) => ({
       oid: item.oid,
       recipientName: item.recipientName,
-      selected: false
+      selected: false,
     }));
 
     const modalOptions = {
@@ -223,15 +315,12 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
         modalData: {
           reportName,
           reportDate: report.scheduledStart,
-          recipients
-        }
-      }
+          recipients,
+        },
+      },
     };
 
-    const recipientModalRef = this.modalService.show(
-      RecipientSelectionModalComponent,
-      modalOptions
-    );
+    const recipientModalRef = this.modalService.show(RecipientSelectionModalComponent, modalOptions);
 
     // Subscribe immediately, unsubscribe after first emission, call confirmation synchronously
     const subscription = recipientModalRef.content.submitClicked.subscribe((selectedOids: string[]) => {
@@ -297,8 +386,8 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   private deleteMultipleReportInstances(report: SidebarReportDetail, oidsToDelete: string[]): void {
     // Create a map of OID to recipient name for tracking results
     const oidToRecipientMap = new Map<string, string>();
-    oidsToDelete.forEach(oid => {
-      const item = report.items.find(i => i.oid === oid);
+    oidsToDelete.forEach((oid) => {
+      const item = report.items.find((i) => i.oid === oid);
       if (item) {
         oidToRecipientMap.set(oid, item.recipientName);
       }
@@ -307,15 +396,13 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     // Build payload with all OIDs in a single request
     const payload: SchedReportMaintRequest = {
       MOption: 2,
-      SchobjList: oidsToDelete.map(oid => ({
+      SchobjList: oidsToDelete.map((oid) => ({
         SchedReport: [
           {
             Compress: report.compress,
             LockID: report.lockID,
             OID: oid,
-            ProcessingStarted: report.processingStarted
-              ? this.formatApiDate(report.processingStarted)
-              : null,
+            ProcessingStarted: report.processingStarted ? this.formatApiDate(report.processingStarted) : null,
             RecurrencePatternOID: Number(report.recurrencePatternOID) || 0,
             ReportName: report.reportName,
             ReportStyle: report.reportStyle,
@@ -351,7 +438,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
           });
         } else {
           // If no response items, assume all succeeded
-          oidsToDelete.forEach(oid => {
+          oidsToDelete.forEach((oid) => {
             const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
             successfulOids.push(oid);
             successfulRecipients.push(recipientName);
@@ -365,7 +452,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
           // Remove card from sidebar if all instances deleted
           if (successfulOids.length === report.items.length) {
-            this.sidebarReports = this.sidebarReports.filter(r => r.oid !== report.oid);
+            this.sidebarReports = this.sidebarReports.filter((r) => r.oid !== report.oid);
             this.recalculateTotalRecipientsCount();
             this.deleted.emit(report);
             if (this.sidebarReports.length === 0) {
@@ -373,17 +460,17 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
             }
           } else {
             // Partial deletion - update card's items array (only remove successful ones)
-            const updatedItems = report.items.filter(item => !successfulOids.includes(item.oid));
-            const updatedRecipientName = updatedItems.map(i => i.recipientName).join(', ');
+            const updatedItems = report.items.filter((item) => !successfulOids.includes(item.oid));
+            const updatedRecipientName = updatedItems.map((i) => i.recipientName).join(', ');
 
             // Find the report in the array by matching the report reference
-            const reportIndex = this.sidebarReports.findIndex(r => r === report);
+            const reportIndex = this.sidebarReports.findIndex((r) => r === report);
             if (reportIndex !== -1) {
               // Update the report object in place
               this.sidebarReports[reportIndex] = {
                 ...this.sidebarReports[reportIndex],
                 items: updatedItems,
-                recipientName: updatedRecipientName
+                recipientName: updatedRecipientName,
               };
               // Create new array reference to ensure change detection
               this.sidebarReports = [...this.sidebarReports];
@@ -403,11 +490,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
           // All succeeded
           if (wasDirectDeletion) {
             // Direct deletion of single recipient - show generic message without name
-            this.toastService.genericToast(
-              'Delete Success',
-              'Report instance deleted successfully',
-              'success'
-            );
+            this.toastService.genericToast('Delete Success', 'Report instance deleted successfully', 'success');
           } else {
             // Multiple recipients were available - show message with recipient names
             const instanceText = successfulRecipients.length > 1 ? 'instances' : 'instance';
@@ -442,7 +525,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
         console.error('Failed to delete report instances:', err);
         // Show all recipient names in error
         const allRecipientNames = oidsToDelete
-          .map(oid => oidToRecipientMap.get(oid))
+          .map((oid) => oidToRecipientMap.get(oid))
           .filter(Boolean)
           .join(', ');
         this.toastService.genericToast(
@@ -573,7 +656,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   private recalculateTotalRecipientsCount(): void {
     // Get unique recipient names across all sidebar reports (single pass)
     this.totalRecipientsCount = new Set(
-      this.sidebarReports.flatMap(r => r.items?.map(i => i.recipientName) ?? []).filter(Boolean)
+      this.sidebarReports.flatMap((r) => r.items?.map((i) => i.recipientName) ?? []).filter(Boolean)
     ).size;
   }
 
@@ -605,6 +688,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
           compress: r.compress,
           lockID: r.lockID,
           reportGroupComplete: r.reportGroupComplete,
+          reportGroupIdentifier: r.reportGroupIdentifier,
           isSchedReportInFuture: r.isSchedReportInFuture,
           resultDataFile: r.resultDataFile,
         });

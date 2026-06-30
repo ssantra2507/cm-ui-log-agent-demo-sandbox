@@ -11,7 +11,8 @@
     <div class="sidebar-date-section">
       <span class="sidebar-date-label">{{ getSidebarDateLabel() }}</span>
       <span class="sidebar-report-count">
-        {{ sidebarReports.length }} {{ sidebarReports.length === 1 ? 'report' : 'reports' }}, {{ totalRecipientsCount }} {{ totalRecipientsCount === 1 ? 'recipient' : 'recipients' }}
+        {{ sidebarReports.length }} {{ sidebarReports.length === 1 ? 'report' : 'reports' }},
+        {{ totalRecipientsCount }} {{ totalRecipientsCount === 1 ? 'recipient' : 'recipients' }}
       </span>
     </div>
 
@@ -35,10 +36,10 @@
                 <span class="timestamp-value">{{ report?.processingStarted | date : 'MM/dd/yyyy hh:mm a' }}</span>
               </div>
               @if (report?.Message) {
-                <div class="timestamp-row">
-                  <span class="timestamp-label">Note</span>
-                  <span class="timestamp-value">{{ report?.Message }}</span>
-                </div>
+              <div class="timestamp-row">
+                <span class="timestamp-label">Note</span>
+                <span class="timestamp-value">{{ report?.Message }}</span>
+              </div>
               }
             </div>
           </div>
@@ -53,7 +54,12 @@
               size="sm"
               (click)="confirmDelete(report)"
             ></sympl-tertiary-button>
-            <sympl-tertiary-button icon="si-external-link" text="Open" size="sm" (click)="openReport(report)"></sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-external-link"
+              text="Open"
+              size="sm"
+              (click)="openReport(report)"
+            ></sympl-tertiary-button>
           </div>
         </div>
         }
