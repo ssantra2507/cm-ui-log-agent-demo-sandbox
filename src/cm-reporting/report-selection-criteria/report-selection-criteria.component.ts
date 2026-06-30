@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { skip, take, takeUntil } from 'rxjs';
+import { filter, skip, take, takeUntil } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
@@ -343,7 +343,13 @@ export class ReportSelectionCriteriaComponent {
     this.modalService.show(PatientlookupComponent, modalOptions);
 
     this.patientService.patientLookupDetails
-      .pipe(skip(1), takeUntil(this.modalService.onHidden), take(1), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        skip(1),
+        filter((d) => !!(d?.OID || d?.Name)),
+        takeUntil(this.modalService.onHidden),
+        take(1),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe({
         next: (details) => {
           if (!details?.OID && !details?.Name) return;
@@ -402,7 +408,13 @@ export class ReportSelectionCriteriaComponent {
     this.modalService.show(PatientlookupComponent, modalOptions);
 
     this.patientService.patientLookupDetails
-      .pipe(skip(1), takeUntil(this.modalService.onHidden), take(1), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        skip(1),
+        filter((d) => !!(d?.OID || d?.Name)),
+        takeUntil(this.modalService.onHidden),
+        take(1),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe({
         next: (details) => {
           if (!details?.OID && !details?.Name) return;
@@ -952,7 +964,13 @@ export class ReportSelectionCriteriaComponent {
     });
 
     this.patientService.patientLookupDetails
-      .pipe(skip(1), takeUntil(this.modalService.onHidden), take(1), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        skip(1),
+        filter((d) => !!(d?.OID || d?.Name)),
+        takeUntil(this.modalService.onHidden),
+        take(1),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe((details) => {
         if (!details?.OID && !details?.Name) return;
         const newVal = {
@@ -1019,7 +1037,13 @@ export class ReportSelectionCriteriaComponent {
     });
 
     this.patientService.patientLookupDetails
-      .pipe(skip(1), takeUntil(this.modalService.onHidden), take(1), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        skip(1),
+        filter((d) => !!(d?.OID || d?.Name)),
+        takeUntil(this.modalService.onHidden),
+        take(1),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe((details) => {
         if (!details?.OID && !details?.Name) return;
         this.selectionCriteriaModel = {
