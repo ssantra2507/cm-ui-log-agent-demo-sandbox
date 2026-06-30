@@ -58,6 +58,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.closeRequestSub.unsubscribe();
+    document.body.classList.remove('timeline-sidebar-open');
   }
 
   trackByReportOid(index: number, report: SidebarReportDetail): string {
@@ -185,7 +186,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   }
 
   openReport(report: SidebarReportDetail): void {
-    const reportName =  report?.reportName || report?.userReportName ;
+    const reportName =  report?.reportName || report?.userReportName || 'Report';
     const baseHref = window.location.href.split('#')[0];
     if (report.reportStyle >= 2) {
       const url = `${baseHref}#/document-viewer?schedOid=${encodeURIComponent(report.oid)}&name=${encodeURIComponent(reportName)}&type=scheduled`;

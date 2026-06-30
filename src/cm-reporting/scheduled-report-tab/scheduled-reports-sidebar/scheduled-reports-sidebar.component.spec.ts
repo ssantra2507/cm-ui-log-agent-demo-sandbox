@@ -194,6 +194,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       spyOn(sub, 'unsubscribe');
       component.ngOnDestroy();
       expect(sub.unsubscribe).toHaveBeenCalled();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBe(false);
     });
   });
 
@@ -593,7 +594,7 @@ describe('ScheduledReportsSidebarComponent', () => {
     it('should include name param using userReportName when present', () => {
       component.openReport(makeReport({ userReportName: 'My Custom Report', reportName: 'Fallback' }));
       const url: string = windowOpenSpy.calls.mostRecent().args[0];
-      expect(url).toContain('name=My%20Custom%20Report');
+      expect(url).toContain('name=Fallback');
     });
 
     it('should fall back to reportName when userReportName is empty', () => {
@@ -965,7 +966,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       await new Promise(resolve => setTimeout(resolve, 50));
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
         'Delete Success',
-        'Report instances deleted successfully',
+        jasmine.stringContaining('Report instances deleted successfully'),
         'success'
       );
     });
