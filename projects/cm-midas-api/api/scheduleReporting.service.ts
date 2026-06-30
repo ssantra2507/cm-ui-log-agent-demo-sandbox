@@ -26,6 +26,7 @@ import { ReporTrackReport } from '../model/reporTrackReport';
 import { ReportRecurrenceSet } from '../model/reportRecurrenceSet';
 import { ReportReturnValue } from '../model/reportReturnValue';
 import { SchedReportMaintRequest } from '../model/schedReportMaintRequest';
+import { SchedReportMaintResponse } from '../model/schedReportMaintResponse';
 import { SchedReportPreviewRequest } from '../model/schedReportPreviewRequest';
 import { SchedReportPreviewResponse } from '../model/schedReportPreviewResponse';
 import { SchedReportResults } from '../model/schedReportResults';
@@ -705,9 +706,9 @@ export class ScheduleReportingService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public schedReportMaint(body?: SchedReportMaintRequest, observe?: 'body', reportProgress?: boolean): Observable<ReportReturnValue>;
-    public schedReportMaint(body?: SchedReportMaintRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<ReportReturnValue>>;
-    public schedReportMaint(body?: SchedReportMaintRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<ReportReturnValue>>;
+    public schedReportMaint(body?: SchedReportMaintRequest, observe?: 'body', reportProgress?: boolean): Observable<SchedReportMaintResponse>;
+    public schedReportMaint(body?: SchedReportMaintRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SchedReportMaintResponse>>;
+    public schedReportMaint(body?: SchedReportMaintRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SchedReportMaintResponse>>;
     public schedReportMaint(body?: SchedReportMaintRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
@@ -741,7 +742,7 @@ export class ScheduleReportingService {
             headers = headers.set('Content-Type', httpContentTypeSelected);
         }
 
-        return this.httpClient.request<ReportReturnValue>('post',`${this.basePath}/api/ScheduleReporting/SchedReportMaint`,
+        return this.httpClient.request<SchedReportMaintResponse>('post',`${this.basePath}/api/ScheduleReporting/SchedReportMaint`,
             {
                 body: body,
                 withCredentials: this.configuration.withCredentials,
