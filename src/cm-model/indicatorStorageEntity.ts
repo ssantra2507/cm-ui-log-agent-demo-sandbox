@@ -41,6 +41,7 @@ export interface ScheduleReportState {
   currentView?: 'general' | 'criteria' | 'settings';
   generalSubmitted?: boolean;
   settingsSubmitted?: boolean;
+  criteriaSubmitted?: boolean;
 }
 
 export interface IndicatorStorageEntity extends PillEntity {

@@ -235,7 +235,7 @@
         [functionList]="functionList()"
         [hasDocumentSelectionCriteria]="hasDocumentSelectionCriteria()"
         [groupItemDefinitions]="groupItemDefinitions()"
-        [initialSnapshot]="selectionSnapshot()"
+        [initialSnapshot]="cachedCriteriaSnapshot() ?? selectionSnapshot()"
         [compileAttempted]="criteriaSubmitted()"
       ></cm-report-selection-criteria>
       } @else {
@@ -345,12 +345,12 @@
           <recipient-multiselect
             label="Recipients"
             [required]="true"
-            [invalid]="settingsSubmitted() && recipients().length === 0"
+            [invalid]="settingsSubmitted() && validRecipients().length === 0"
             [initialRecipients]="recipientsHaveBeenSet() ? recipients() : null"
             (recipientsChanged)="onRecipientsChanged($event)"
           ></recipient-multiselect>
         </div>
-        @if (settingsSubmitted() && recipients().length === 0) {
+        @if (settingsSubmitted() && validRecipients().length === 0) {
         <span class="text-invalid pt-1 d-block mt-1">Required</span>
         }
       </div>

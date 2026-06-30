@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import {
   Component,
   computed,
@@ -216,6 +215,7 @@ export class ScheduleReportComponent {
   public currentView = signal<'general' | 'criteria' | 'settings'>('general');
   // Guards the one-shot entry redirect so returning to 'general' via Back doesn't bounce.
   private entryRedirectDone = false;
+  private cachedCriteriaSnapshot = signal<SelectionCriteriaSnapshot | null>(null);
 
   constructor() {
     effect(() => {
@@ -338,6 +338,7 @@ export class ScheduleReportComponent {
   public criteriaSubmitted = signal(false);
   public setupRecurrence = signal(false);
   public recipients = signal<Recipient[]>([]);
+  public validRecipients = computed(() => this.recipients().filter((r) => r.id > 0));
   // false = sidebar never opened (child loads default user); true = use stored recipients as-is
   protected recipientsHaveBeenSet = signal(false);
 
@@ -468,7 +469,8 @@ export class ScheduleReportComponent {
     this.capturedDateRangesMap.set(new Map());
     this.currentView.set('general');
     this.entryRedirectDone = false;
-    this.cachedSelectionCriteriaPayload.set(null); // Clear cached payload
+    this.cachedSelectionCriteriaPayload.set(null);
+    this.cachedCriteriaSnapshot.set(null);
   }
 
   public getStateForStorage(): ScheduleReportState {
@@ -484,6 +486,7 @@ export class ScheduleReportComponent {
       currentView: this.currentView(),
       generalSubmitted: this.generalSubmitted(),
       settingsSubmitted: this.settingsSubmitted(),
+      criteriaSubmitted: this.criteriaSubmitted(),
     };
   }
 
@@ -502,8 +505,10 @@ export class ScheduleReportComponent {
     this.recipientsHaveBeenSet.set(state.recipientsInitialized ?? false);
     this.setupRecurrence.set(state.setupRecurrence ?? false);
     this.currentView.set(state.currentView ?? 'general');
+    this.entryRedirectDone = true;
     this.generalSubmitted.set(state.generalSubmitted ?? false);
     this.settingsSubmitted.set(state.settingsSubmitted ?? false);
+    this.criteriaSubmitted.set(state.criteriaSubmitted ?? false);
   }
 
   public onScheduleSettings(): void {
@@ -554,12 +559,17 @@ export class ScheduleReportComponent {
     if (criteriaRef) {
       const payload = criteriaRef.buildPayload();
       this.cachedSelectionCriteriaPayload.set(payload);
+      this.cachedCriteriaSnapshot.set(criteriaRef.buildSnapshot());
     }
 
     this.criteriaSubmitted.set(true);
     if (!this.selectionCriteriaRef()?.isValid()) return;
     this.captureEnteredDateRange();
     this.currentView.set(this.hasDateParameters() ? 'general' : 'settings');
+  }
+
+  public buildCriteriaSnapshot(): SelectionCriteriaSnapshot | null {
+    return this.selectionCriteriaRef()?.buildSnapshot() ?? this.cachedCriteriaSnapshot();
   }
 
   /** Pull entered date ranges from the criteria payload for ALL date params. */
@@ -653,10 +663,12 @@ export class ScheduleReportComponent {
       DataFontColor: reportDef.DataFontColor,
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       DataSources: (reportDef.DataSources || []).map(
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         ({ Fields, ChildDataSources, SQLMultiTable, ReferencesFacility, ...ds }) => ({
           ...ds,
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           ChildDataSources: ChildDataSources?.map(
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
             ({ Fields: _f, SQLMultiTable: _s, ReferencesFacility: _r, ...child }) => child
           ),
         })
@@ -789,15 +801,18 @@ export class ScheduleReportComponent {
   }
 
   private convertParameters(params: ReporTrackReportParameter[]): ReporTrackReportParameter[] {
+    const applyRelative = this.isUserReport() && this.dateSettings() === 'auto';
     return params.map((param, i) => {
       const cleaned = this.cleanParameterPredicateValues(param);
+      const isDateRange =
+        cleaned.DataType === 'Date' && (cleaned.Operator === 'Between' || cleaned.Operator === 'NotBetween');
       return {
         OID: i + 1,
         ParameterType: cleaned.ParameterType,
         DisplayName: cleaned.DisplayName,
         DataSourceFields: cleaned.DataSourceFields,
-        DatesRelative: cleaned.DatesRelative,
-        Monthly: cleaned.Monthly,
+        DatesRelative: isDateRange && applyRelative ? true : cleaned.DatesRelative,
+        Monthly: isDateRange && applyRelative ? false : cleaned.Monthly,
         IndAllFacilities: cleaned.IndAllFacilities,
         Operator: cleaned.Operator,
         PredicateValues: cleaned.PredicateValues,
@@ -879,8 +894,7 @@ export class ScheduleReportComponent {
     }
 
     // Check recipients
-    const validRecipients = this.recipients().filter((r) => r.id > 0);
-    if (validRecipients.length === 0) {
+    if (this.validRecipients().length === 0) {
       return {
         valid: false,
         message: 'You must make an entry in recipient field',
@@ -916,7 +930,7 @@ export class ScheduleReportComponent {
       return;
     }
 
-    const recipients = this.recipients().filter((r) => r.id > 0);
+    const recipients = this.validRecipients();
 
     this.isSaving.set(true);
     this.scheduledReportService
