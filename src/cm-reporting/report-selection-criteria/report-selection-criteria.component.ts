@@ -343,7 +343,7 @@ export class ReportSelectionCriteriaComponent {
     this.modalService.show(PatientlookupComponent, modalOptions);
 
     this.patientService.patientLookupDetails
-      .pipe(skip(1), takeUntil(this.modalService.onHide), take(1), takeUntilDestroyed(this.destroyRef))
+      .pipe(skip(1), takeUntil(this.modalService.onHidden), take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (details) => {
           if (!details?.OID && !details?.Name) return;
@@ -402,7 +402,7 @@ export class ReportSelectionCriteriaComponent {
     this.modalService.show(PatientlookupComponent, modalOptions);
 
     this.patientService.patientLookupDetails
-      .pipe(skip(1), takeUntil(this.modalService.onHide), take(1), takeUntilDestroyed(this.destroyRef))
+      .pipe(skip(1), takeUntil(this.modalService.onHidden), take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (details) => {
           if (!details?.OID && !details?.Name) return;
@@ -952,7 +952,7 @@ export class ReportSelectionCriteriaComponent {
     });
 
     this.patientService.patientLookupDetails
-      .pipe(skip(1), takeUntil(this.modalService.onHide), take(1), takeUntilDestroyed(this.destroyRef))
+      .pipe(skip(1), takeUntil(this.modalService.onHidden), take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe((details) => {
         if (!details?.OID && !details?.Name) return;
         const newVal = {
@@ -1019,7 +1019,7 @@ export class ReportSelectionCriteriaComponent {
     });
 
     this.patientService.patientLookupDetails
-      .pipe(skip(1), takeUntil(this.modalService.onHide), take(1), takeUntilDestroyed(this.destroyRef))
+      .pipe(skip(1), takeUntil(this.modalService.onHidden), take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe((details) => {
         if (!details?.OID && !details?.Name) return;
         this.selectionCriteriaModel = {

@@ -1117,7 +1117,7 @@ export class UserReportProcessComponent
       .pipe(
         skip(1),
         filter((d) => !!(d?.OID || d?.Name)),
-        takeUntil(this.modalService.onHide),
+        takeUntil(this.modalService.onHidden),
         take(1),
         takeUntilDestroyed(this.destroyRef)
       )
