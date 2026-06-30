@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, ViewChild, input, computed, signal, Output, EventEmitter, effect, untracked } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, ViewChild, input, computed, signal, Output, EventEmitter, effect } from '@angular/core';
 import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
 import { CommonModule } from '@angular/common';
 import { NgxSpinnerModule } from 'ngx-spinner';
@@ -133,22 +133,31 @@ get thenBy2Options(): ISymplDropdownOption[] {
 }
 
   dropdownPosition = { top: '0px', left: '0px' };
+  private previousRangeStart: Date | null = null;
 
 
   constructor() {
+    // Effect for handling selectedRange changes (dropdown filter changes)
+    effect(() => {
+      const range = this.selectedRange();
+      const newRangeStart = range?.start ? new Date(range.start) : null;
+
+      // Update currentDate when range changes (dropdown filter change)
+      if (this.previousRangeStart?.getTime() !== newRangeStart?.getTime()) {
+        if (newRangeStart) {
+          this.currentDate.set(newRangeStart);
+        } else {
+          this.currentDate.set(new Date());
+        }
+        this.previousRangeStart = newRangeStart;
+      }
+    });
+
+    // Effect for handling reportsData changes (initial load, deletions, etc.)
     effect(() => {
       const data = this.reportsData();
       if (data.length > 0) {
         this.isGroupingLoading.set(true);
-
-        // Focus on selected date range if provided, otherwise use today
-        // Use untracked() to read selectedRange without creating a reactive dependency
-        const range = untracked(() => this.selectedRange());
-        if (range?.start) {
-          this.currentDate.set(new Date(range.start));
-        } else {
-          this.currentDate.set(new Date());
-        }
 
         setTimeout(() => {
           this.reportsList = [...data];
