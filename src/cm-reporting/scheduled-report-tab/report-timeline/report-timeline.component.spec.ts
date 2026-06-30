@@ -892,6 +892,81 @@ describe('ReportTimelineComponent', () => {
       component['generateColumns']();
       expect(component.monthColumns).toEqual([]);
     });
+
+    it('should generate correct quarter label for Q1', () => {
+      component.viewMode.set('quarter');
+      component.currentDate.set(makeDate(2025, 1, 15)); // January
+      component['generateColumns']();
+      expect(component.headerLabel).toBe('Q1 2025');
+    });
+
+    it('should generate correct quarter label for Q2', () => {
+      component.viewMode.set('quarter');
+      component.currentDate.set(makeDate(2025, 5, 15)); // May
+      component['generateColumns']();
+      expect(component.headerLabel).toBe('Q2 2025');
+    });
+
+    it('should generate correct quarter label for Q3', () => {
+      component.viewMode.set('quarter');
+      component.currentDate.set(makeDate(2025, 8, 15)); // August
+      component['generateColumns']();
+      expect(component.headerLabel).toBe('Q3 2025');
+    });
+
+    it('should generate correct quarter label for Q4', () => {
+      component.viewMode.set('quarter');
+      component.currentDate.set(makeDate(2025, 11, 15)); // November
+      component['generateColumns']();
+      expect(component.headerLabel).toBe('Q4 2025');
+    });
+
+    it('should generate columns within the correct quarter months for Q1', () => {
+      component.viewMode.set('quarter');
+      component.currentDate.set(makeDate(2025, 2, 15)); // February (Q1)
+      component['generateColumns']();
+
+      // All weeks should have monthName from Q1 months (January, February, March)
+      const q1Months = ['January', 'February', 'March'];
+      const allColumnsInQ1 = component.columns.every(col =>
+        col.monthName && q1Months.includes(col.monthName)
+      );
+      expect(allColumnsInQ1).toBeTrue();
+    });
+
+    it('should generate columns within the correct quarter months for Q2', () => {
+      component.viewMode.set('quarter');
+      component.currentDate.set(makeDate(2025, 5, 15)); // May (Q2)
+      component['generateColumns']();
+
+      // All weeks should have monthName from Q2 months (April, May, June)
+      const q2Months = ['April', 'May', 'June'];
+      const allColumnsInQ2 = component.columns.every(col =>
+        col.monthName && q2Months.includes(col.monthName)
+      );
+      expect(allColumnsInQ2).toBeTrue();
+    });
+
+    it('should not mutate quarterStart date when generating quarter columns', () => {
+      component.viewMode.set('quarter');
+      const testDate = makeDate(2025, 5, 15); // May (Q2)
+      component.currentDate.set(testDate);
+
+      // Get the quarter start before generateColumns
+      const quarterStart = component['getQuarterStart'](testDate);
+      const originalQuarterStartTime = quarterStart.getTime();
+
+      component['generateColumns']();
+
+      // quarterStart should still be April 1, 2025
+      const expectedQuarterStart = makeDate(2025, 4, 1); // April 1
+      expect(quarterStart.getTime()).toBe(originalQuarterStartTime);
+      expect(component.columns.length).toBeGreaterThan(0);
+
+      // First column should have weekStartDate in April
+      const firstWeekMonth = component.columns[0].weekStartDate?.getMonth();
+      expect(firstWeekMonth).toBe(3); // April is month index 3
+    });
   });
 
   // ─── generateDataSource (private) ────────────────────────────────────────
@@ -1915,5 +1990,98 @@ describe('ReportTimelineComponent', () => {
       expect(component.dataSource.some(r => r.isRecipient)).toBeTrue();
       expect(component.dataSource.some(r => !r.isRecipient)).toBeTrue();
     });
+  });
+
+  // ─── Date Navigation Fix Tests ────────────────────────────────────────
+
+  describe('Date Navigation - Preserve viewing date on deletion', () => {
+    it('should update currentDate when selectedRange changes (dropdown filter change)', fakeAsync(() => {
+      const initialRange = { start: makeDate(2025, 5, 1), end: makeDate(2025, 5, 31) };
+      fixture.componentRef.setInput('selectedRange', initialRange);
+      fixture.detectChanges();
+      tick(0);
+
+      const newRange = { start: makeDate(2025, 6, 1), end: makeDate(2025, 6, 30) };
+      fixture.componentRef.setInput('selectedRange', newRange);
+      fixture.detectChanges();
+      tick(0);
+
+      expect(component.currentDate().getTime()).toBe(makeDate(2025, 6, 1).getTime());
+    }));
+
+    it('should preserve currentDate when reportsData changes (deletion scenario)', fakeAsync(() => {
+      // Set up initial state with specific viewing date
+      const viewingDate = makeDate(2025, 5, 15);
+      component.currentDate.set(viewingDate);
+
+      // Set initial range
+      const range = { start: makeDate(2025, 5, 1), end: makeDate(2025, 5, 31) };
+      fixture.componentRef.setInput('selectedRange', range);
+      fixture.detectChanges();
+      tick(0);
+
+      // Set initial reports
+      const initialReports = [
+        makeReport({ oid: 'oid-1', recipientName: 'Alice', date: makeDate(2025, 5, 10) }),
+        makeReport({ oid: 'oid-2', recipientName: 'Bob', date: makeDate(2025, 5, 12) }),
+      ];
+      fixture.componentRef.setInput('reportsData', initialReports);
+      fixture.detectChanges();
+      tick(0);
+
+      // User navigates to different date
+      const newViewingDate = makeDate(2025, 5, 20);
+      component.currentDate.set(newViewingDate);
+
+      // Simulate deletion - reportsData changes but range stays same
+      const updatedReports = [
+        makeReport({ oid: 'oid-1', recipientName: 'Alice', date: makeDate(2025, 5, 10) }),
+      ];
+      fixture.componentRef.setInput('reportsData', updatedReports);
+      fixture.detectChanges();
+      tick(0);
+
+      // currentDate should still be the viewing date (not reset to range.start)
+      expect(component.currentDate().getTime()).toBe(newViewingDate.getTime());
+    }));
+
+    it('should set currentDate to range.start on initial load', fakeAsync(() => {
+      const range = { start: makeDate(2025, 7, 1), end: makeDate(2025, 7, 31) };
+      fixture.componentRef.setInput('selectedRange', range);
+      fixture.detectChanges();
+      tick(0);
+
+      expect(component.currentDate().getTime()).toBe(makeDate(2025, 7, 1).getTime());
+    }));
+
+    it('should set currentDate to today when range is null', fakeAsync(() => {
+      fixture.componentRef.setInput('selectedRange', null);
+      fixture.detectChanges();
+      tick(0);
+
+      const now = new Date();
+      const diff = Math.abs(component.currentDate().getTime() - now.getTime());
+      expect(diff).toBeLessThan(1000); // Within 1 second
+    }));
+
+    it('should not update currentDate when range start has same timestamp', fakeAsync(() => {
+      const range1 = { start: makeDate(2025, 5, 1), end: makeDate(2025, 5, 31) };
+      fixture.componentRef.setInput('selectedRange', range1);
+      fixture.detectChanges();
+      tick(0);
+
+      // User navigates to different date
+      component.currentDate.set(makeDate(2025, 5, 20));
+      const userDate = component.currentDate().getTime();
+
+      // Set range with same start date (but different object reference)
+      const range2 = { start: makeDate(2025, 5, 1), end: makeDate(2025, 5, 31) };
+      fixture.componentRef.setInput('selectedRange', range2);
+      fixture.detectChanges();
+      tick(0);
+
+      // currentDate should remain unchanged
+      expect(component.currentDate().getTime()).toBe(userDate);
+    }));
   });
 });
