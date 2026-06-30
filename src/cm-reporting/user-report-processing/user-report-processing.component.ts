@@ -559,7 +559,7 @@ export class UserReportProcessComponent
         scheduleSidebarOpen: this.showScheduleSidebar(),
         scheduleSnapshot: this.userScheduleReport?.buildCriteriaSnapshot() ?? this.scheduleSnapshot(),
         scheduleGroupDefinitions: this.scheduleGroupDefinitions(),
-        scheduleComponentState: this.userScheduleReport?.getStateForStorage(),
+        scheduleComponentState: this.userScheduleReport?.getStateForStorage() ?? this.scheduleRestoredState,
       },
     };
   }
