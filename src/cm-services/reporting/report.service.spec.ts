@@ -110,6 +110,24 @@ describe('ReportService (reporting)', () => {
     });
   });
 
+  describe('getStandardReportList', () => {
+    it('should return a non-empty list of standard reports', (done) => {
+      service.getStandardReportList().subscribe((reports) => {
+        expect(reports.length).toBeGreaterThan(0);
+        expect(reports[0].key).toBeDefined();
+        expect(reports[0].text).toBeDefined();
+        done();
+      });
+    });
+
+    it('should return reports with string keys', (done) => {
+      service.getStandardReportList().subscribe((reports) => {
+        reports.forEach((r) => expect(typeof r.key).toBe('string'));
+        done();
+      });
+    });
+  });
+
   describe('getReportList', () => {
     it('should call reporTrackService.getUserProccessingReports and transform response', () => {
       const mockResponse = {

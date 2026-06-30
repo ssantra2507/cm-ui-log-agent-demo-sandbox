@@ -82,6 +82,20 @@ export class ReportService {
     );
   }
 
+  private mockStandardReports: { key: string; text: string }[] = [
+    { key: '1', text: 'Monthly Case Summary' },
+    { key: '2', text: 'Quarterly Risk Report' },
+    { key: '3', text: 'Annual Quality Metrics' },
+    { key: '4', text: 'Patient Encounter Overview' },
+    { key: '5', text: 'Worklist Activity Report' },
+  ];
+
+  getStandardReportList(): Observable<{ key: string; text: string }[]> {
+    // TODO: replace of() with real call when endpoint is ready:
+    // return this.http.get<{ key: string; text: string }[]>('/api/ReporTrack/standardreports');
+    return of(this.mockStandardReports).pipe(delay(300));
+  }
+
   private getMockReportDefinition(reportOID: string): ReporTrackReport {
     // Different mock data based on report type
     const mockDefinitions: Record<string, ReporTrackReport> = {
