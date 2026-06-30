@@ -1916,4 +1916,97 @@ describe('ReportTimelineComponent', () => {
       expect(component.dataSource.some(r => !r.isRecipient)).toBeTrue();
     });
   });
+
+  // ─── Date Navigation Fix Tests ────────────────────────────────────────
+
+  describe('Date Navigation - Preserve viewing date on deletion', () => {
+    it('should update currentDate when selectedRange changes (dropdown filter change)', fakeAsync(() => {
+      const initialRange = { start: makeDate(2025, 5, 1), end: makeDate(2025, 5, 31) };
+      fixture.componentRef.setInput('selectedRange', initialRange);
+      fixture.detectChanges();
+      tick(0);
+
+      const newRange = { start: makeDate(2025, 6, 1), end: makeDate(2025, 6, 30) };
+      fixture.componentRef.setInput('selectedRange', newRange);
+      fixture.detectChanges();
+      tick(0);
+
+      expect(component.currentDate().getTime()).toBe(makeDate(2025, 6, 1).getTime());
+    }));
+
+    it('should preserve currentDate when reportsData changes (deletion scenario)', fakeAsync(() => {
+      // Set up initial state with specific viewing date
+      const viewingDate = makeDate(2025, 5, 15);
+      component.currentDate.set(viewingDate);
+
+      // Set initial range
+      const range = { start: makeDate(2025, 5, 1), end: makeDate(2025, 5, 31) };
+      fixture.componentRef.setInput('selectedRange', range);
+      fixture.detectChanges();
+      tick(0);
+
+      // Set initial reports
+      const initialReports = [
+        makeReport({ oid: 'oid-1', recipientName: 'Alice', date: makeDate(2025, 5, 10) }),
+        makeReport({ oid: 'oid-2', recipientName: 'Bob', date: makeDate(2025, 5, 12) }),
+      ];
+      fixture.componentRef.setInput('reportsData', initialReports);
+      fixture.detectChanges();
+      tick(0);
+
+      // User navigates to different date
+      const newViewingDate = makeDate(2025, 5, 20);
+      component.currentDate.set(newViewingDate);
+
+      // Simulate deletion - reportsData changes but range stays same
+      const updatedReports = [
+        makeReport({ oid: 'oid-1', recipientName: 'Alice', date: makeDate(2025, 5, 10) }),
+      ];
+      fixture.componentRef.setInput('reportsData', updatedReports);
+      fixture.detectChanges();
+      tick(0);
+
+      // currentDate should still be the viewing date (not reset to range.start)
+      expect(component.currentDate().getTime()).toBe(newViewingDate.getTime());
+    }));
+
+    it('should set currentDate to range.start on initial load', fakeAsync(() => {
+      const range = { start: makeDate(2025, 7, 1), end: makeDate(2025, 7, 31) };
+      fixture.componentRef.setInput('selectedRange', range);
+      fixture.detectChanges();
+      tick(0);
+
+      expect(component.currentDate().getTime()).toBe(makeDate(2025, 7, 1).getTime());
+    }));
+
+    it('should set currentDate to today when range is null', fakeAsync(() => {
+      fixture.componentRef.setInput('selectedRange', null);
+      fixture.detectChanges();
+      tick(0);
+
+      const now = new Date();
+      const diff = Math.abs(component.currentDate().getTime() - now.getTime());
+      expect(diff).toBeLessThan(1000); // Within 1 second
+    }));
+
+    it('should not update currentDate when range start has same timestamp', fakeAsync(() => {
+      const range1 = { start: makeDate(2025, 5, 1), end: makeDate(2025, 5, 31) };
+      fixture.componentRef.setInput('selectedRange', range1);
+      fixture.detectChanges();
+      tick(0);
+
+      // User navigates to different date
+      component.currentDate.set(makeDate(2025, 5, 20));
+      const userDate = component.currentDate().getTime();
+
+      // Set range with same start date (but different object reference)
+      const range2 = { start: makeDate(2025, 5, 1), end: makeDate(2025, 5, 31) };
+      fixture.componentRef.setInput('selectedRange', range2);
+      fixture.detectChanges();
+      tick(0);
+
+      // currentDate should remain unchanged
+      expect(component.currentDate().getTime()).toBe(userDate);
+    }));
+  });
 });
