@@ -58,12 +58,16 @@ export class PdfViewerComponent implements OnInit {
       this.fileName = params.get('name');
       const filePath = params.get('filePath');
       const schedOid = params.get('schedOid');
+      const schedGroupOid = params.get('schedGroupOid');
+      const groupIndex = params.get('index');
 
-      // Load by server file path (used by compiled reports) or by OID
+      // Load by server file path, OID, scheduled report OID, or group sub-report
       const blob$ = filePath
         ? this.documentService.downloadDocumentViewer(filePath)
         : this.fileId
         ? this.documentService.getFileByOID(this.fileId)
+        : schedGroupOid && groupIndex != null
+        ? this.scheduledReportService.openSchedReportGroupItem(schedGroupOid, parseInt(groupIndex, 10))
         : schedOid
         ? this.scheduledReportService.openSchedReport(schedOid)
         : null;
