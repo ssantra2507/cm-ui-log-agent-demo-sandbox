@@ -38,19 +38,22 @@ jobs:
             }
 
         # NPM Authentication (replaces ADO's 'NPM for Angular' service connection)
+        # Writes npm's own ${VAR} placeholder syntax so the token never lands on disk as plaintext.
+        # npm resolves ${NPM_AUTH_TOKEN} from the environment at install time.
         - name: Authenticate npm for @symplr-ux packages
           shell: pwsh
-          env:
-            NPM_AUTH_TOKEN: ${{ secrets.AZURE_DEVOPS_PAT }}
           run: |
-            npm config set "@symplr-ux:registry" "https://symplr.pkgs.visualstudio.com/_packaging/symplr/npm/registry/"
-            npm config set "//symplr.pkgs.visualstudio.com/_packaging/symplr/npm/registry/:_authToken" "$env:NPM_AUTH_TOKEN"
-            npm config set "//symplr.pkgs.visualstudio.com/_packaging/symplr/npm/:_authToken" "$env:NPM_AUTH_TOKEN"
-            Write-Host ".npmrc configured"
+            Set-Content .npmrc '@symplr-ux:registry=https://symplr.pkgs.visualstudio.com/_packaging/symplr/npm/registry/'
+            Add-Content .npmrc 'always-auth=true'
+            Add-Content .npmrc '//symplr.pkgs.visualstudio.com/_packaging/symplr/npm/registry/:_authToken=${NPM_AUTH_TOKEN}'
+            Add-Content .npmrc '//symplr.pkgs.visualstudio.com/_packaging/symplr/npm/:_authToken=${NPM_AUTH_TOKEN}'
+            Write-Host ".npmrc configured (token via env var placeholder)"
 
         # Step 4: npm qa-build
         - name: npm qa-build
           shell: cmd
+          env:
+            NPM_AUTH_TOKEN: ${{ secrets.AZURE_DEVOPS_PAT }}
           run: npm run qa-build
 
         # Step 5: Remove read-only attributes from json files
