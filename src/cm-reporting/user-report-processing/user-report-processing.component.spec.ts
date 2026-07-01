@@ -86,7 +86,7 @@ const mockLocation = {
 };
 
 const mockModalService = {
-  show: jasmine.createSpy('show').and.returnValue({ content: {} }),
+  show: jasmine.createSpy('show').and.returnValue({ content: {}, onHide: onHideSubject, onHidden: onHiddenSubject }),
   onHide: onHideSubject,
   onHidden: onHiddenSubject,
   getModalsCount: jasmine.createSpy('getModalsCount').and.returnValue(0),
@@ -213,7 +213,7 @@ describe('UserReportProcessComponent', () => {
     patientLookupSubject.next(null);
     mockOpenItemsService.setItemRoute.calls.reset();
     mockOpenItemsService.updateItem.calls.reset();
-    mockModalService.show.and.returnValue({ content: {} });
+    mockModalService.show.and.returnValue({ content: {}, onHide: onHideSubject, onHidden: onHiddenSubject });
     mockModalService.show.calls.reset();
     mockHelpService.loadHelpDocument.calls.reset();
     mockSpinner.show.calls.reset();

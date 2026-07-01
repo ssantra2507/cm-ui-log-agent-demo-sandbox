@@ -49,6 +49,11 @@ describe('ReportSelectionCriteriaComponent', () => {
       onHide: new Subject<unknown>(),
       onHidden: new Subject<unknown>(),
     };
+    mockModalService.show.and.returnValue({
+      content: {},
+      onHide: mockModalService.onHide,
+      onHidden: mockModalService.onHidden,
+    });
 
     TestBed.configureTestingModule({
       imports: [ReportSelectionCriteriaComponent],

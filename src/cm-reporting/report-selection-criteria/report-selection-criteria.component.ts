@@ -340,12 +340,12 @@ export class ReportSelectionCriteriaComponent {
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
 
     this.lookupFieldActive = '__group__';
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
 
-    // Resets the guard if the modal chain closes without a value (e.g. user cancels).
-    // Independent of the value subscription below — see runPatientLookup for why onHide
-    // cannot be relied on to catch the actual value for episode-level functions.
-    const hideSub = this.modalService.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+    // Resets the guard once the modal we opened (not any other lookup's modal) closes.
+    // modalRef.onHidden is this modal's own event emitter, distinct from the service-wide
+    // modalService.onHidden that every open lookup shares.
+    const hideSub = modalRef.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       hideSub.unsubscribe();
       this.lookupFieldActive = null;
     });
@@ -405,13 +405,12 @@ export class ReportSelectionCriteriaComponent {
     };
     this.lookupFieldActive = '__episode__';
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
 
-    // Resets the guard if the modal chain closes without a value (e.g. user cancels).
-    // Independent of the value subscription below — onHide fires on every modal in the
-    // chain (patient lookup, then episode select for episode-level functions), so it
-    // cannot be relied on to catch the actual value, only to clear the guard once done.
-    const hideSub = this.modalService.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+    // Resets the guard once the modal we opened (not any other lookup's modal) closes.
+    // modalRef.onHidden is this modal's own event emitter, distinct from the service-wide
+    // modalService.onHidden that every open lookup shares.
+    const hideSub = modalRef.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       hideSub.unsubscribe();
       this.lookupFieldActive = null;
     });
