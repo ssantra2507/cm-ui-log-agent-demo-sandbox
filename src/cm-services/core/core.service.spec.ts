@@ -311,10 +311,36 @@ describe('CoreService', () => {
   });
 
   describe('doesFunctionEpisodeExist', () => {
-    it('should call dictionaryExists with the mapped dictionary key', () => {
-      apiMock.dictionaryExists.and.returnValue(of(null) as any);
-      service.doesFunctionEpisodeExist('RE' as MidasFunctions, 123);
-      expect(apiMock.dictionaryExists).toHaveBeenCalled();
+    it('should call dictionaryExists with the mapped dictionary for RE function code', () => {
+      apiMock.dictionaryExists.and.returnValue(of(true) as any);
+      service.doesFunctionEpisodeExist(MidasFunctions.RE, 123);
+      expect(apiMock.dictionaryExists).toHaveBeenCalledWith('RiskManagement_11' as any, 123);
+    });
+
+    it('should call dictionaryExists with the mapped dictionary for RI function code', () => {
+      apiMock.dictionaryExists.and.returnValue(of(true) as any);
+      service.doesFunctionEpisodeExist(MidasFunctions.RI, 456);
+      expect(apiMock.dictionaryExists).toHaveBeenCalledWith('RiskManagement_11' as any, 456);
+    });
+
+    it('should call dictionaryExists with the mapped dictionary for QAE function code', () => {
+      apiMock.dictionaryExists.and.returnValue(of(true) as any);
+      service.doesFunctionEpisodeExist(MidasFunctions.QAE, 789);
+      expect(apiMock.dictionaryExists).toHaveBeenCalledWith('QualityManagement_47' as any, 789);
+    });
+
+    it('should return the result from dictionaryExists', () => {
+      const expectedResult = of(true);
+      apiMock.dictionaryExists.and.returnValue(expectedResult);
+      const result = service.doesFunctionEpisodeExist(MidasFunctions.RE, 123);
+      expect(result).toBe(expectedResult);
+    });
+
+    it('should handle function codes not in CMFunctionsTree gracefully', () => {
+      apiMock.dictionaryExists.and.returnValue(of(false) as any);
+      service.doesFunctionEpisodeExist('UNKNOWN' as MidasFunctions, 999);
+      // Should call dictionaryExists with empty string as dictionary
+      expect(apiMock.dictionaryExists).toHaveBeenCalledWith('' as any, 999);
     });
   });
 
@@ -449,6 +475,73 @@ describe('CoreService', () => {
       const firstValue = DictionaryEnum[firstKey];
       const result = service.getDictKeyByValue(firstValue as string);
       expect(result).toBe(firstKey);
+    });
+  });
+
+  // ─── getDictValueByFunctionCode ──────────────────────────────────────────────
+
+  describe('getDictValueByFunctionCode', () => {
+    it('should return RiskManagement_11 for function code RE', () => {
+      const result = service.getDictValueByFunctionCode(MidasFunctions.RE);
+      expect(result).toBe('RiskManagement_11');
+    });
+
+    it('should return RiskManagement_11 for function code RI', () => {
+      const result = service.getDictValueByFunctionCode(MidasFunctions.RI);
+      expect(result).toBe('RiskManagement_11');
+    });
+
+    it('should return PatientRelations_36 for function code PRE', () => {
+      const result = service.getDictValueByFunctionCode(MidasFunctions.PRE);
+      expect(result).toBe('PatientRelations_36');
+    });
+
+    it('should return PatientRelations_36 for function code PRI', () => {
+      const result = service.getDictValueByFunctionCode(MidasFunctions.PRI);
+      expect(result).toBe('PatientRelations_36');
+    });
+
+    it('should return QualityManagement_47 for function code QAE', () => {
+      const result = service.getDictValueByFunctionCode(MidasFunctions.QAE);
+      expect(result).toBe('QualityManagement_47');
+    });
+
+    it('should return QualityManagement_47 for function code QAI', () => {
+      const result = service.getDictValueByFunctionCode(MidasFunctions.QAI);
+      expect(result).toBe('QualityManagement_47');
+    });
+
+    it('should return Encounter_72 for function code EE', () => {
+      const result = service.getDictValueByFunctionCode(MidasFunctions.EE);
+      expect(result).toBe('Encounter_72');
+    });
+
+    it('should return Encounter_72 for function code EI', () => {
+      const result = service.getDictValueByFunctionCode(MidasFunctions.EI);
+      expect(result).toBe('Encounter_72');
+    });
+
+    it('should return Patient_70 for function code REG', () => {
+      const result = service.getDictValueByFunctionCode(MidasFunctions.REG);
+      expect(result).toBe('Patient_70');
+    });
+
+    it('should return Patient_70 for function code REGI', () => {
+      const result = service.getDictValueByFunctionCode(MidasFunctions.REGI);
+      expect(result).toBe('Patient_70');
+    });
+
+    it('should return empty string for function code not in CMFunctionsTree', () => {
+      // Use a function code that doesn't have a CMModuleFunction mapping
+      const result = service.getDictValueByFunctionCode('UNKNOWN' as MidasFunctions);
+      expect(result).toBe('');
+    });
+
+    it('should return empty string when CMModuleFunction has no MidFMNumber', () => {
+      // Some functions may not have MidFMNumber defined
+      // Using a system function that might not have it
+      const result = service.getDictValueByFunctionCode(MidasFunctions.STW);
+      expect(result).toBe('');
     });
   });
 
