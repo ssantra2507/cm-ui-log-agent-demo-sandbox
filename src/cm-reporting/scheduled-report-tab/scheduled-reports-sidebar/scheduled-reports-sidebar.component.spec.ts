@@ -194,6 +194,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       spyOn(sub, 'unsubscribe');
       component.ngOnDestroy();
       expect(sub.unsubscribe).toHaveBeenCalled();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBe(false);
     });
   });
 

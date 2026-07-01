@@ -58,6 +58,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.closeRequestSub.unsubscribe();
+    document.body.classList.remove('timeline-sidebar-open');
   }
 
   trackByReportOid(index: number, report: SidebarReportDetail): string {
