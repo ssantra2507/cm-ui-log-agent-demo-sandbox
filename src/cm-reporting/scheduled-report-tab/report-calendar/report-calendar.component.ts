@@ -127,6 +127,11 @@ export class ReportCalendarComponent implements OnDestroy {
     return !this.isTodayWithin(range);
   });
 
+  isFilterDisabled = computed(() => {
+    const { visibleStart, visibleEnd } = this.getVisibleDateRange(this.currentDate());
+    return !this.reportData().some(r => r.scheduledStart >= visibleStart && r.scheduledStart < visibleEnd);
+  });
+
   getStateForStorage(): CalendarStateSnapshot {
     return {
       currentDate: this.currentDate(),
@@ -277,8 +282,22 @@ export class ReportCalendarComponent implements OnDestroy {
     this.closeSidebar();
     this.currentDate.set(new Date());
     this.selectedDate = new Date(this.today.getFullYear(), this.today.getMonth(), this.today.getDate());
+    this.clearFilterState();
     setTimeout(() => this.applyCellStyling());
     this.emitStateChanged();
+  }
+
+  private getVisibleDateRange(monthDate: Date): { visibleStart: Date; visibleEnd: Date } {
+    const firstOfMonth = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
+    const lastOfMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0);
+    // Grid starts on the Sunday on or before the 1st
+    const visibleStart = new Date(firstOfMonth);
+    visibleStart.setDate(firstOfMonth.getDate() - firstOfMonth.getDay());
+    // Grid ends on the Saturday on or after the last day (exclusive: day after)
+    const daysUntilSaturday = (6 - lastOfMonth.getDay() + 7) % 7;
+    const visibleEnd = new Date(lastOfMonth);
+    visibleEnd.setDate(lastOfMonth.getDate() + daysUntilSaturday + 1);
+    return { visibleStart, visibleEnd };
   }
 
   private isTodayWithin(range: DateRange): boolean {
@@ -294,6 +313,7 @@ export class ReportCalendarComponent implements OnDestroy {
     this.closeSidebar();
     const current = this.currentDate();
     this.currentDate.set(new Date(current.getFullYear(), current.getMonth() - 1, 1));
+    this.clearFilterState();
     this.emitStateChanged();
   }
 
@@ -302,7 +322,17 @@ export class ReportCalendarComponent implements OnDestroy {
     this.closeSidebar();
     const current = this.currentDate();
     this.currentDate.set(new Date(current.getFullYear(), current.getMonth() + 1, 1));
+    this.clearFilterState();
     this.emitStateChanged();
+  }
+
+  private clearFilterState(): void {
+    this.recipientFilters.set([]);
+    this.reportTypeFilters.set([]);
+    const allReports = this.reportData();
+    this.reports.set(allReports);
+    this.appointments.set(this.transformReports(allReports));
+    animationFrameScheduler.schedule(() => this.scheduler?.instance?.repaint());
   }
 
   onAppointmentClick(e: AppointmentClickEvent): void {
@@ -526,12 +556,10 @@ export class ReportCalendarComponent implements OnDestroy {
   }
 
   private buildFilterOptions(): void {
-    const currentMonth = this.currentDate();
-    const monthStart = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
-    const monthEnd = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1);
+    const { visibleStart, visibleEnd } = this.getVisibleDateRange(this.currentDate());
 
     const reports = this.reportData().filter(r =>
-      r.scheduledStart >= monthStart && r.scheduledStart < monthEnd
+      r.scheduledStart >= visibleStart && r.scheduledStart < visibleEnd
     );
 
     const recipientMap = new Map<string, number>();
@@ -544,15 +572,6 @@ export class ReportCalendarComponent implements OnDestroy {
 
     const currentRecipients = this.recipientFilters();
     const currentTypes = this.reportTypeFilters();
-
-    // Ensure committed items always appear in the popup even when the month map
-    // comes back empty (e.g. data not yet loaded or a timing edge case).
-    for (const f of currentRecipients) {
-      if (!recipientMap.has(f.name)) recipientMap.set(f.name, 0);
-    }
-    for (const f of currentTypes) {
-      if (!typeMap.has(f.name)) typeMap.set(f.name, 0);
-    }
 
     this.recipientFilters.set(
       Array.from(recipientMap.entries()).map(([name, count]) => ({
