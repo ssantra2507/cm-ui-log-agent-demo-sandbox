@@ -25,6 +25,7 @@ describe('ReportSelectionCriteriaComponent', () => {
   let mockModalService: {
     show: jasmine.Spy;
     onHide: typeof EMPTY;
+    onHidden: typeof EMPTY;
   };
 
   const makeEpisode = (oid: number): SelectionCriteriaEpisode => ({
@@ -46,6 +47,7 @@ describe('ReportSelectionCriteriaComponent', () => {
     mockModalService = {
       show: jasmine.createSpy('show'),
       onHide: EMPTY,
+      onHidden: EMPTY,
     };
 
     TestBed.configureTestingModule({

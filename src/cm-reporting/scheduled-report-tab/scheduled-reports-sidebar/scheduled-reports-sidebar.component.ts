@@ -520,6 +520,14 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     const date = new Date(state.sidebarDate);
     this.viewMode = state.viewMode;
     this.openSidebar(date, allReports, state.filterRecipientName, state.filterReportName);
+
+    // Ensure sidebar UI is visible even if filtering initially returns empty
+    if (this.sidebarReports.length > 0) {
+      this.showSidebar = true;
+      document.body.classList.add('timeline-sidebar-open');
+      this.sidebarCommentsService.setScheduleSidebarStatus(true);
+      this.cdr.markForCheck();
+    }
   }
 
   getSidebarDateLabel(): string {

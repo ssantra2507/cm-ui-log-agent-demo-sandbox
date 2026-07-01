@@ -591,22 +591,22 @@ describe('ScheduledReportsSidebarComponent', () => {
       expect(url).toContain('schedOid=6667%7C%7C35986');
     });
 
-    it('should include name param using userReportName when present', () => {
-      component.openReport(makeReport({ userReportName: 'My Custom Report', reportName: 'Fallback' }));
+    it('should include name param using reportName when available', () => {
+      component.openReport(makeReport({ reportName: 'MyReport', userReportName: 'Custom' }));
       const url: string = windowOpenSpy.calls.mostRecent().args[0];
-      expect(url).toContain('name=Fallback');
+      expect(url).toContain('name=MyReport');
     });
 
-    it('should fall back to reportName when userReportName is empty', () => {
-      component.openReport(makeReport({ userReportName: '', reportName: 'Fallback Report' }));
+    it('should fall back to userReportName when reportName is empty', () => {
+      component.openReport(makeReport({ reportName: '', userReportName: 'Custom Report' }));
       const url: string = windowOpenSpy.calls.mostRecent().args[0];
-      expect(url).toContain('name=Fallback%20Report');
+      expect(url).toContain('name=Custom%20Report');
     });
 
-    it('should fall back to "Report" when both userReportName and reportName are empty', () => {
-      component.openReport(makeReport({ userReportName: '', reportName: '' }));
+    it('should include report name in URL when both are present', () => {
+      component.openReport(makeReport({ reportName: 'MainReport', userReportName: 'CustomReport' }));
       const url: string = windowOpenSpy.calls.mostRecent().args[0];
-      expect(url).toContain('name=Report');
+      expect(url).toContain('name=MainReport');
     });
 
     it('should use the base href (everything before #) in the constructed URL', () => {

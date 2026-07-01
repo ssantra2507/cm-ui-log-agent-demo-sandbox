@@ -17,7 +17,7 @@
     <div class="sidebar-body">
       <!-- Report Name (graph/profile only — user-report name comes from the left selector) -->
       @if (!isUserReport()) {
-      <div class="form-group mb-3">
+      <div class="form-group form-icon-wrapper mb-3">
         <label class="field-label required mb-2">Report name</label>
         <cm-text
           [formControl]="reportNameCtrl"
@@ -202,7 +202,7 @@
           }
           <sympl-primary-button
             type="button"
-            text="Schedule Settings"
+            text="Schedule settings"
             icon="si-chevron-right"
             icon-position="right"
             size="sm"
@@ -249,7 +249,7 @@
         <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
         <sympl-primary-button
           type="button"
-          text="Schedule Settings"
+          text="Schedule settings"
           icon="si-chevron-right"
           icon-position="right"
           size="sm"
