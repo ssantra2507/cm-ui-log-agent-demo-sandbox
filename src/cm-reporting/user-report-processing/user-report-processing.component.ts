@@ -20,7 +20,7 @@ import { FormlyBootstrapModule } from '@ngx-formly/bootstrap';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { switchMap, filter, tap, catchError, EMPTY, forkJoin, skip, take, takeUntil } from 'rxjs';
+import { switchMap, filter, tap, catchError, EMPTY, forkJoin, skip } from 'rxjs';
 import {
   DictTerm,
   DocumentGroupGetRequest,
@@ -1113,38 +1113,40 @@ export class UserReportProcessComponent
     this.lookupFieldActive = '__episode__';
     this.modalService.show(PatientlookupComponent, modalOptions);
 
-    this.patientService.patientLookupDetails
-      .pipe(
-        skip(1),
-        filter((d) => !!(d?.OID || d?.Name)),
-        takeUntil(this.modalService.onHidden),
-        take(1),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe({
-        next: (details) => {
-          const entry: EpisodeEntry = {
-            patientName: details.Name,
-            patientOID: details.OID,
-            encounterOID: details.SelectedEncounter?.OID,
-            encounterStartDate: details.SelectedEncounter?.StartDate,
-            episodeOID: details.SelectedEpisodeOID ?? 0,
-          };
-          const criteria = this.userReportForm.controls.ReportCreteria.controls;
-          const isDuplicate = this.selectedEpisodes().some(
-            (e) =>
-              e.patientOID === entry.patientOID &&
-              e.encounterOID === entry.encounterOID &&
-              e.episodeOID === entry.episodeOID
-          );
-          if (!isDuplicate) {
-            this.selectedEpisodes.update((list) => [...list, entry]);
-          }
-          criteria.episodeEntry.setValue(this.selectedEpisodes());
-        },
-        complete: () => {
-          this.lookupFieldActive = null;
-        },
+    // Resets the guard if the modal chain closes without a value (e.g. user cancels).
+    // Independent of the value subscription below — for episode-level functions the
+    // real value arrives from a SECOND (Episode Selection) modal, so onHidden from the
+    // first modal cannot be used to gate the value subscription (see openGroupEpisodeLookup
+    // in report-selection-criteria.component.ts for the same issue).
+    const hideSub = this.modalService.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      hideSub.unsubscribe();
+      this.lookupFieldActive = null;
+    });
+
+    let sub: { unsubscribe(): void } | null = null;
+    sub = this.patientService.patientLookupDetails
+      .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((details) => {
+        if (!details?.OID && !details?.Name) return;
+        sub?.unsubscribe();
+        const entry: EpisodeEntry = {
+          patientName: details.Name,
+          patientOID: details.OID,
+          encounterOID: details.SelectedEncounter?.OID,
+          encounterStartDate: details.SelectedEncounter?.StartDate,
+          episodeOID: details.SelectedEpisodeOID ?? 0,
+        };
+        const criteria = this.userReportForm.controls.ReportCreteria.controls;
+        const isDuplicate = this.selectedEpisodes().some(
+          (e) =>
+            e.patientOID === entry.patientOID &&
+            e.encounterOID === entry.encounterOID &&
+            e.episodeOID === entry.episodeOID
+        );
+        if (!isDuplicate) {
+          this.selectedEpisodes.update((list) => [...list, entry]);
+        }
+        criteria.episodeEntry.setValue(this.selectedEpisodes());
       });
   }
 

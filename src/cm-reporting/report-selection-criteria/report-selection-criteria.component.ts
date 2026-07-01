@@ -342,37 +342,37 @@ export class ReportSelectionCriteriaComponent {
     this.lookupFieldActive = '__group__';
     this.modalService.show(PatientlookupComponent, modalOptions);
 
-    this.patientService.patientLookupDetails
-      .pipe(
-        skip(1),
-        filter((d) => !!(d?.OID || d?.Name)),
-        takeUntil(this.modalService.onHidden),
-        take(1),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe({
-        next: (details) => {
-          if (!details?.OID && !details?.Name) return;
-          const entry: EpisodeEntry = {
-            patientName: details.Name,
-            patientOID: details.OID,
-            encounterOID: details.SelectedEncounter?.OID,
-            encounterStartDate: details.SelectedEncounter?.StartDate,
-            episodeOID: details.SelectedEpisodeOID,
-          };
-          const isDuplicate = this.groupSelectedEpisodes().some(
-            (e) =>
-              e.patientOID === entry.patientOID &&
-              e.encounterOID === entry.encounterOID &&
-              e.episodeOID === entry.episodeOID
-          );
-          if (!isDuplicate) {
-            this.groupSelectedEpisodes.update((episodes) => [...episodes, entry]);
-          }
-        },
-        complete: () => {
-          this.lookupFieldActive = null;
-        },
+    // Resets the guard if the modal chain closes without a value (e.g. user cancels).
+    // Independent of the value subscription below — see runPatientLookup for why onHide
+    // cannot be relied on to catch the actual value for episode-level functions.
+    const hideSub = this.modalService.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      hideSub.unsubscribe();
+      this.lookupFieldActive = null;
+    });
+
+    let sub: { unsubscribe(): void } | null = null;
+    sub = this.patientService.patientLookupDetails
+      .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((details) => {
+        if (!details?.OID && !details?.Name) return;
+        sub?.unsubscribe();
+        const entry: EpisodeEntry = {
+          patientName: details.Name,
+          patientOID: details.OID,
+          encounterOID: details.SelectedEncounter?.OID,
+          encounterStartDate: details.SelectedEncounter?.StartDate,
+          episodeOID: details.SelectedEpisodeOID,
+        };
+        const isDuplicate = this.groupSelectedEpisodes().some(
+          (e) =>
+            e.patientOID === entry.patientOID &&
+            e.encounterOID === entry.encounterOID &&
+            e.episodeOID === entry.episodeOID
+        );
+        if (!isDuplicate) {
+          this.groupSelectedEpisodes.update((episodes) => [...episodes, entry]);
+        }
+        this.emitValidity();
       });
   }
 
@@ -407,29 +407,29 @@ export class ReportSelectionCriteriaComponent {
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
     this.modalService.show(PatientlookupComponent, modalOptions);
 
-    this.patientService.patientLookupDetails
-      .pipe(
-        skip(1),
-        filter((d) => !!(d?.OID || d?.Name)),
-        takeUntil(this.modalService.onHidden),
-        take(1),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe({
-        next: (details) => {
-          if (!details?.OID && !details?.Name) return;
-          const entry: SelectionCriteriaEpisode = {
-            patientName: details.Name,
-            patientOID: details.OID,
-            encounterOID: details.SelectedEncounter?.OID,
-            encounterStartDate: details.SelectedEncounter?.StartDate,
-            episodeOID: details.SelectedEpisodeOID ?? 0,
-          };
-          onResult(entry);
-        },
-        complete: () => {
-          this.lookupFieldActive = null;
-        },
+    // Resets the guard if the modal chain closes without a value (e.g. user cancels).
+    // Independent of the value subscription below — onHide fires on every modal in the
+    // chain (patient lookup, then episode select for episode-level functions), so it
+    // cannot be relied on to catch the actual value, only to clear the guard once done.
+    const hideSub = this.modalService.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      hideSub.unsubscribe();
+      this.lookupFieldActive = null;
+    });
+
+    let sub: { unsubscribe(): void } | null = null;
+    sub = this.patientService.patientLookupDetails
+      .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((details) => {
+        if (!details?.OID && !details?.Name) return;
+        sub?.unsubscribe();
+        const entry: SelectionCriteriaEpisode = {
+          patientName: details.Name,
+          patientOID: details.OID,
+          encounterOID: details.SelectedEncounter?.OID,
+          encounterStartDate: details.SelectedEncounter?.StartDate,
+          episodeOID: details.SelectedEpisodeOID ?? 0,
+        };
+        onResult(entry);
       });
   }
 
