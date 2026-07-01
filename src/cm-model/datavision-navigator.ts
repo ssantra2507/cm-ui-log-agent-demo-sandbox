@@ -1,4 +1,5 @@
 import { PillEntity } from './core';
+import { DatavisionSection } from './datavision-mock-data';
 
 export interface IndicatorInfo {
   Code: string;
@@ -22,5 +23,5 @@ export interface DatavisionNavigatorState extends PillEntity {
   selectedNodeKey?: string;
   expandedNodeKeys?: string[];
   scrollPosition?: number;
-  treeData?: DatavisionNode[];
+  sections?: DatavisionSection[];
 }
