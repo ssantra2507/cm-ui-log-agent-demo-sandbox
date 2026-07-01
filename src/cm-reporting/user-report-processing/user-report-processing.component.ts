@@ -2242,11 +2242,14 @@ export class UserReportProcessComponent
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
 
     this.lookupFieldActive = '__group__';
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
 
-    const hideSub = this.modalService.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+    // Resets the guard once the modal we opened (not any other lookup's modal) closes.
+    // modalRef.onHidden is this modal's own event emitter, distinct from the service-wide
+    // modalService.onHidden that every open lookup shares - so there's no cross-talk.
+    const hideSub = modalRef.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       hideSub.unsubscribe();
-      setTimeout(() => (this.lookupFieldActive = null));
+      this.lookupFieldActive = null;
     });
 
     let sub: { unsubscribe(): void } | null = null;
