@@ -24,7 +24,8 @@ import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 import { FunctionDefn } from 'projects/cm-midas-api/model/functionDefn';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { tap } from 'rxjs/operators';
-import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { Dictionaries, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { UserFieldsModel } from 'src/cm-model/user-fields';
 /** Injectable declarator */
 @Injectable({
@@ -196,11 +197,11 @@ export class CoreService {
 
   /** Method will look to determine if a given OID exists for a provided function
    * @param pFunctionCode - string - The OID for the Focus Form Definition
-   * @param pEpisodeOID - number - The episode OID for this particular function
+   * @param episodeOID - number - The episode OID for this particular function
    * @return Result of episode check
    */
   public doesFunctionEpisodeExist(pFunctionCode: MidasFunctions, episodeOID: number) {
-    const dictionary = this.getDictKeyByValue(pFunctionCode) as Dictionary;
+    const dictionary = this.getDictValueByFunctionCode(pFunctionCode) as Dictionary;
     return this.doesDictionaryOIDExist(dictionary, episodeOID);
   }
 
@@ -889,6 +890,24 @@ export class CoreService {
   public getDictKeyByValue(value: string): string {
     const keys = Object.keys(DictionaryEnum).filter((x) => DictionaryEnum[x] === value);
     return keys.length > 0 ? keys[0] : '';
+  }
+
+  /** getDictValueByFunctionCode - Get dictionary enum value by function code
+   * @param functionCode - The function code (e.g., 'RE', 'RI')
+   * @returns Dictionary enum value - The dictionary value (e.g., 'RiskManagement_11'), or empty string if not found
+   */
+  public getDictValueByFunctionCode(functionCode: MidasFunctions): string {
+    const careManagementFunctions = new CareManagementFunctions();
+    const moduleFunction = careManagementFunctions.getFunctionFromFunctionCode(functionCode);
+
+    if (moduleFunction?.MidFMNumber) {
+      const dictKey = Dictionaries.getDictKeyByMidFMNumber(moduleFunction.MidFMNumber);
+      if (dictKey && dictKey in DictionaryEnum) {
+        return DictionaryEnum[dictKey as keyof typeof DictionaryEnum];
+      }
+    }
+
+    return '';
   }
 
   /** Find Invalid Controls
