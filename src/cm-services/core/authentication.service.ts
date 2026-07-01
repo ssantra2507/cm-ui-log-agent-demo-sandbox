@@ -588,7 +588,7 @@ export class AuthenticationService {
     // Logout the user
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
-    this.authService.GetSSOConfig().subscribe((response:any)=>{
+    this.authService.GetSSOConfig().subscribe((response)=>{
       if (!this.nameId || response === '0') {
         if (this.midasUser) {
           this.authService.logout().subscribe(
@@ -597,20 +597,14 @@ export class AuthenticationService {
           );
           // Stop idle
           this.logoutEvent.emit();
-  
           // Log user out of web interface regardless of successful API Call, requiring new session to be established.
           this.loggedIn = false;
-  
           // Remove user from memory
           this.midasUser = null;
-  
           this.environmentService.ApiToken = null;
-  
           // Perform Care Management Cleanup
           this.CMCleanup(true);
-  
           this.loggingOut = false;
-  
           // Redirect to appropriate login
           const redirect = this.isAppModeRDE()
             ? '/rde/login'
@@ -621,7 +615,7 @@ export class AuthenticationService {
               !this.sessionExpired
             ? '/focus'
             : '/login';
-  
+
           if (!this.showSwitchSitesMenu) {
             this.router.navigate([redirect], { queryParams: { menu: 0 }, state: { reason: logoutReason } });
           } else {
@@ -630,9 +624,9 @@ export class AuthenticationService {
         }
       } else {
         const userID = this.getUser().Code;
-        
+
         this.authService.logout().subscribe(() => {
-  
+
           this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
             if (data) {
               this.logoutOkta();
@@ -646,9 +640,8 @@ export class AuthenticationService {
 
     });
 
-  
-  }
 
+  }
   logoutOkta() {
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
