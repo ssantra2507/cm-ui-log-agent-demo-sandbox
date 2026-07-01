@@ -588,61 +588,60 @@ export class AuthenticationService {
     // Logout the user
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
-    if (!this.nameId) {
-      if (this.midasUser) {
-        this.authService.logout().subscribe(
-          () => {},
-          () => {} //we do not care if it fails or not. If user already logged out or session is invalid
-        );
-        // Stop idle
-        this.logoutEvent.emit();
+    this.authService.GetSSOConfig().subscribe((response)=>{
+      if (!this.nameId || response === '0') {
+        if (this.midasUser) {
+          this.authService.logout().subscribe(
+            () => {},
+            () => {} //we do not care if it fails or not. If user already logged out or session is invalid
+          );
+          // Stop idle
+          this.logoutEvent.emit();
+          // Log user out of web interface regardless of successful API Call, requiring new session to be established.
+          this.loggedIn = false;
+          // Remove user from memory
+          this.midasUser = null;
+          this.environmentService.ApiToken = null;
+          // Perform Care Management Cleanup
+          this.CMCleanup(true);
+          this.loggingOut = false;
+          // Redirect to appropriate login
+          const redirect = this.isAppModeRDE()
+            ? '/rde/login'
+            : this.isAppModeFOCUSRDE() &&
+              !this.isPrevieMode() &&
+              !this.unauthorizedCall &&
+              !this.timedOut &&
+              !this.sessionExpired
+            ? '/focus'
+            : '/login';
 
-        // Log user out of web interface regardless of successful API Call, requiring new session to be established.
-        this.loggedIn = false;
-
-        // Remove user from memory
-        this.midasUser = null;
-
-        this.environmentService.ApiToken = null;
-
-        // Perform Care Management Cleanup
-        this.CMCleanup(true);
-
-        this.loggingOut = false;
-
-        // Redirect to appropriate login
-        const redirect = this.isAppModeRDE()
-          ? '/rde/login'
-          : this.isAppModeFOCUSRDE() &&
-            !this.isPrevieMode() &&
-            !this.unauthorizedCall &&
-            !this.timedOut &&
-            !this.sessionExpired
-          ? '/focus'
-          : '/login';
-
-        if (!this.showSwitchSitesMenu) {
-          this.router.navigate([redirect], { queryParams: { menu: 0 }, state: { reason: logoutReason } });
-        } else {
-          this.router.navigate([redirect], { state: { reason: logoutReason } });
-        }
-      }
-    } else {
-      const userID = this.getUser().Code;
-      this.authService.logout().subscribe(() => {
-
-        this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
-          if (data) {
-            this.logoutOkta();
+          if (!this.showSwitchSitesMenu) {
+            this.router.navigate([redirect], { queryParams: { menu: 0 }, state: { reason: logoutReason } });
           } else {
-            const signonurl = this.sessionStorage.getItemAsString('signonurl');
-            window.location.href = signonurl;
+            this.router.navigate([redirect], { state: { reason: logoutReason } });
           }
-        });
-      });
-    }
-  }
+        }
+      } else {
+        const userID = this.getUser().Code;
 
+        this.authService.logout().subscribe(() => {
+
+          this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
+            if (data) {
+              this.logoutOkta();
+            } else {
+              const signonurl = this.sessionStorage.getItemAsString('signonurl');
+              window.location.href = signonurl;
+            }
+          });
+        });
+      }
+
+    });
+
+
+  }
   logoutOkta() {
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
