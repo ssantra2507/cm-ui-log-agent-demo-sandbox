@@ -86,7 +86,7 @@ const mockLocation = {
 };
 
 const mockModalService = {
-  show: jasmine.createSpy('show').and.returnValue({ content: {} }),
+  show: jasmine.createSpy('show').and.returnValue({ content: {}, onHide: onHideSubject, onHidden: onHiddenSubject }),
   onHide: onHideSubject,
   onHidden: onHiddenSubject,
   getModalsCount: jasmine.createSpy('getModalsCount').and.returnValue(0),
@@ -213,7 +213,7 @@ describe('UserReportProcessComponent', () => {
     patientLookupSubject.next(null);
     mockOpenItemsService.setItemRoute.calls.reset();
     mockOpenItemsService.updateItem.calls.reset();
-    mockModalService.show.and.returnValue({ content: {} });
+    mockModalService.show.and.returnValue({ content: {}, onHide: onHideSubject, onHidden: onHiddenSubject });
     mockModalService.show.calls.reset();
     mockHelpService.loadHelpDocument.calls.reset();
     mockSpinner.show.calls.reset();
@@ -1146,8 +1146,8 @@ describe('UserReportProcessComponent', () => {
 
     // Regression: the patient-lookup modal fires onHide synchronously (via close())
     // BEFORE emitting the selected patient. With the schedule sidebar open the persistent
-    // subscription bails, so the per-click subscription must outlive onHide (it listens on
-    // onHidden) to capture the episode. Previously it used takeUntil(onHide) and lost it.
+    // subscription bails, so the per-click subscription must outlive onHide to capture the
+    // episode. The value subscription no longer relies on any onHide/onHidden gating at all.
     it('captures the episode when onHide fires before the patient emission and the sidebar is open', () => {
       component.selectedEpisodes.set([]);
       component.showScheduleSidebar.set(true);
@@ -1162,6 +1162,41 @@ describe('UserReportProcessComponent', () => {
       expect(component.selectedEpisodes().length).toBe(1);
       expect(component.selectedEpisodes()[0].patientOID).toBe(100);
       component.showScheduleSidebar.set(false);
+    });
+
+    // Regression: for episode-level functions, PatientlookupComponent chains a SECOND
+    // (Episode Selection) modal and only emits the value when THAT modal closes. onHidden
+    // fires once the FIRST modal closes, so it must not be used to gate the value
+    // subscription (a previous fix used takeUntil(onHidden) and lost the value).
+    it('captures the episode even after onHidden has already fired once', () => {
+      component.selectedEpisodes.set([]);
+      component.openEpisodeLookup();
+      onHiddenSubject.next(null);
+      patientLookupSubject.next({
+        OID: 100,
+        Name: 'Smith, John',
+        SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 500,
+      });
+      expect(component.selectedEpisodes().length).toBe(1);
+      expect(component.selectedEpisodes()[0].patientOID).toBe(100);
+    });
+
+    it('resets lookupFieldActive when the modal is cancelled without a value', () => {
+      component.openEpisodeLookup();
+      expect(component['lookupFieldActive']).toBe('__episode__');
+      onHiddenSubject.next(null);
+      expect(component['lookupFieldActive']).toBeNull();
+    });
+
+    it('allows reopening the lookup after a cancelled attempt', () => {
+      component.openEpisodeLookup();
+      onHiddenSubject.next(null);
+      mockModalService.show.calls.reset();
+
+      component.openEpisodeLookup();
+
+      expect(mockModalService.show).toHaveBeenCalledWith(PatientlookupComponent, jasmine.anything());
     });
   });
 

@@ -20,7 +20,7 @@ import { FormlyBootstrapModule } from '@ngx-formly/bootstrap';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { switchMap, filter, tap, catchError, EMPTY, forkJoin, skip, take, takeUntil } from 'rxjs';
+import { switchMap, filter, tap, catchError, EMPTY, forkJoin, skip } from 'rxjs';
 import {
   DictTerm,
   DocumentGroupGetRequest,
@@ -1111,40 +1111,43 @@ export class UserReportProcessComponent
     };
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
     this.lookupFieldActive = '__episode__';
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
 
-    this.patientService.patientLookupDetails
-      .pipe(
-        skip(1),
-        filter((d) => !!(d?.OID || d?.Name)),
-        takeUntil(this.modalService.onHidden),
-        take(1),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe({
-        next: (details) => {
-          const entry: EpisodeEntry = {
-            patientName: details.Name,
-            patientOID: details.OID,
-            encounterOID: details.SelectedEncounter?.OID,
-            encounterStartDate: details.SelectedEncounter?.StartDate,
-            episodeOID: details.SelectedEpisodeOID ?? 0,
-          };
-          const criteria = this.userReportForm.controls.ReportCreteria.controls;
-          const isDuplicate = this.selectedEpisodes().some(
-            (e) =>
-              e.patientOID === entry.patientOID &&
-              e.encounterOID === entry.encounterOID &&
-              e.episodeOID === entry.episodeOID
-          );
-          if (!isDuplicate) {
-            this.selectedEpisodes.update((list) => [...list, entry]);
-          }
-          criteria.episodeEntry.setValue(this.selectedEpisodes());
-        },
-        complete: () => {
-          this.lookupFieldActive = null;
-        },
+    // Resets the guard once the modal we opened (not any other lookup's modal) closes,
+    // covering both the value and cancel paths. modalRef.onHidden is this modal's own
+    // event emitter, distinct from the service-wide modalService.onHidden that every
+    // open lookup shares - so there's no cross-talk between concurrent lookups.
+    const hideSub = modalRef.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      hideSub.unsubscribe();
+      this.lookupFieldActive = null;
+    });
+
+    let sub: { unsubscribe(): void } | null = null;
+    sub = this.patientService.patientLookupDetails
+      .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((details) => {
+        if (!details?.OID && !details?.Name) return;
+        if (this.lookupFieldActive !== '__episode__') return;
+        sub?.unsubscribe();
+        this.lookupFieldActive = null;
+        const entry: EpisodeEntry = {
+          patientName: details.Name,
+          patientOID: details.OID,
+          encounterOID: details.SelectedEncounter?.OID,
+          encounterStartDate: details.SelectedEncounter?.StartDate,
+          episodeOID: details.SelectedEpisodeOID ?? 0,
+        };
+        const criteria = this.userReportForm.controls.ReportCreteria.controls;
+        const isDuplicate = this.selectedEpisodes().some(
+          (e) =>
+            e.patientOID === entry.patientOID &&
+            e.encounterOID === entry.encounterOID &&
+            e.episodeOID === entry.episodeOID
+        );
+        if (!isDuplicate) {
+          this.selectedEpisodes.update((list) => [...list, entry]);
+        }
+        criteria.episodeEntry.setValue(this.selectedEpisodes());
       });
   }
 
@@ -2177,14 +2180,22 @@ export class UserReportProcessComponent
     };
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
 
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    this.lookupFieldActive = '__group_item__';
+    const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
+
+    const hideSub = modalRef.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      hideSub.unsubscribe();
+      this.lookupFieldActive = null;
+    });
 
     let sub: { unsubscribe(): void } | null = null;
     sub = this.patientService.patientLookupDetails
       .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
       .subscribe((details) => {
         if (!details?.OID && !details?.Name) return;
+        if (this.lookupFieldActive !== '__group_item__') return;
         sub?.unsubscribe();
+        this.lookupFieldActive = null;
         const entry: EpisodeEntry = {
           patientName: details.Name,
           patientOID: details.OID,
@@ -2230,13 +2241,23 @@ export class UserReportProcessComponent
     };
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
 
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    this.lookupFieldActive = '__group__';
+    const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
+
+    // Resets the guard once the modal we opened (not any other lookup's modal) closes.
+    // modalRef.onHidden is this modal's own event emitter, distinct from the service-wide
+    // modalService.onHidden that every open lookup shares - so there's no cross-talk.
+    const hideSub = modalRef.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      hideSub.unsubscribe();
+      this.lookupFieldActive = null;
+    });
 
     let sub: { unsubscribe(): void } | null = null;
     sub = this.patientService.patientLookupDetails
       .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
       .subscribe((details) => {
         if (!details?.OID && !details?.Name) return;
+        if (this.lookupFieldActive !== '__group__') return;
         sub?.unsubscribe();
         const entry: EpisodeEntry = {
           patientName: details.Name,

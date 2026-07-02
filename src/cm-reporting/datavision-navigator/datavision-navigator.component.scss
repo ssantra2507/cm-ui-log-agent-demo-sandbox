@@ -56,9 +56,45 @@
 
     .tree-container {
       flex: 1;
-      overflow-y: auto;
-      overflow-x: hidden;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
       position: relative;
+
+      .global-search-container {
+        padding: var(--sympl-spacing-md, 12px);
+        border-bottom: 1px solid var(--sympl-color-border-default, #e0e0e0);
+        background-color: var(--sympl-color-background-default, #ffffff);
+        flex-shrink: 0;
+        position: relative;
+
+        ::ng-deep sympl-search-box {
+          .sympl-search-box-wrapper {
+            position: relative;
+          }
+
+          input {
+            padding-right: 2.5rem !important;
+          }
+
+          .fa-search,
+          button[type='button'] {
+            position: absolute;
+            right: 1rem;
+            transform: translateY(-6%);
+          }
+        }
+      }
+
+      .global-search-box {
+        width: 100%;
+      }
+
+      .sections-scrollable-container {
+        flex: 1;
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
 
       .error-message {
         padding: var(--sympl-spacing-lg, 16px);
@@ -77,30 +113,13 @@
   }
 }
 
-@media (max-width: 768px) {
-  .datavision-content {
-    grid-template-columns: 1fr;
-
-    .left-panel {
-      max-height: 40%;
-    }
-
-    .right-panel {
-      max-height: 60%;
-    }
+:host ::ng-deep {
+  .global-search-box sympl-search-box {
+    width: 100%;
   }
 
-  .datavision-header {
-    flex-direction: column;
-    gap: var(--sympl-spacing-md, 12px);
-    align-items: flex-start;
-
-    .header-actions {
-      width: 100%;
-
-      sympl-primary-button {
-        width: 100%;
-      }
-    }
+  .global-search-box sympl-search-box input {
+    width: 100%;
   }
 }
+
