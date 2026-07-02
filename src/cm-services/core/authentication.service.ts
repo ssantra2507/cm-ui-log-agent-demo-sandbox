@@ -588,8 +588,8 @@ export class AuthenticationService {
     // Logout the user
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
-    this.authService.GetSSOConfig().subscribe((response)=>{
-      if (!this.nameId || response === '0') {
+    const SLO = this.sessionStorage.getItemAsString('SLO');
+      if (!this.nameId || SLO === '0' || !SLO) {
         if (this.midasUser) {
           this.authService.logout().subscribe(
             () => {},
@@ -637,9 +637,6 @@ export class AuthenticationService {
           });
         });
       }
-
-    });
-
 
   }
   logoutOkta() {
