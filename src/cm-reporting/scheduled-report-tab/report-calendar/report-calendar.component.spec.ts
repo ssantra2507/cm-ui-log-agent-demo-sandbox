@@ -1135,19 +1135,19 @@ describe('ReportCalendarComponent', () => {
       expect(component.appointments()).toEqual([]);
     });
 
-    it('should schedule scheduler repaint after deletion', (done) => {
+    it('should schedule scheduler repaint after deletion', () => {
       component.reports.set(mockReports);
       const deletedOids = ['1'];
       const mockSchedulerInstance = { repaint: jasmine.createSpy('repaint') };
       component.scheduler = { instance: mockSchedulerInstance } as any;
+      spyOn(animationFrameScheduler, 'schedule').and.callFake((work: any) => {
+        work();
+        return { unsubscribe: () => undefined } as any;
+      });
 
       component.onReportsDeleted(deletedOids);
 
-      // Wait for animationFrameScheduler
-      setTimeout(() => {
-        expect(mockSchedulerInstance.repaint).toHaveBeenCalled();
-        done();
-      }, 50);
+      expect(mockSchedulerInstance.repaint).toHaveBeenCalled();
     });
 
     it('should call emitStateChanged after deletion', () => {
