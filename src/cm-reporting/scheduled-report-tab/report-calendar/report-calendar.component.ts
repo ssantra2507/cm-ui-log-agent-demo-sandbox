@@ -60,6 +60,7 @@ export class ReportCalendarComponent implements OnDestroy {
   private collectorObserver: MutationObserver | null = null;
   private collectorRepositionScheduled = false;
   calendarMinWidth: string | null = null;
+  private readonly MS_PER_MINUTE = 60000;
 
   reports = signal<ReportItem[]>([]);
   appointments = signal<CalendarAppointment[]>([]);
@@ -573,16 +574,27 @@ export class ReportCalendarComponent implements OnDestroy {
 
   private transformReports(reports: ReportItem[]): CalendarAppointment[] {
     const grouped = new Map<string, CalendarAppointment>();
+    const uniqueRecipients = new Map<string, Set<string>>();
 
     for (const report of reports) {
       const startDate = new Date(report.scheduledStart.getFullYear(), report.scheduledStart.getMonth(), report.scheduledStart.getDate());
       const time = report.scheduledStart.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-      const key = `${report.reportName}|${report.scheduledStart.getTime()}|${report.reportType}`;
+      // Truncate timestamps to minute precision to match the sidebar's grouping key.
+      // Including processingStarted ensures separate runs of the same report at the same
+      // scheduledStart (different processingStarted) appear as distinct calendar tiles.
+      const compiledKey = Math.floor(report.scheduledStart.getTime() / this.MS_PER_MINUTE);
+      const serverKey = report.processingStarted ? Math.floor(report.processingStarted.getTime() / this.MS_PER_MINUTE) : 0;
+      const key = `${report.reportName}|${report.reportType}|${compiledKey}|${serverKey}`;
 
-      const existing = grouped.get(key);
-      if (existing) {
-        existing.recipients++;
+      const existingAppointment = grouped.get(key);
+      if (existingAppointment) {
+        const recipientSet = uniqueRecipients.get(key);
+        if (recipientSet) {
+          recipientSet.add(report.recipientName);
+          existingAppointment.recipients = recipientSet.size;
+        }
       } else {
+        uniqueRecipients.set(key, new Set([report.recipientName]));
         grouped.set(key, {
           text: report.reportName,
           startDate,

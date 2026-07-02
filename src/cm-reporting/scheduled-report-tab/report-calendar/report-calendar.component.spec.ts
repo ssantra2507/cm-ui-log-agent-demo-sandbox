@@ -1209,12 +1209,12 @@ describe('ReportCalendarComponent', () => {
   });
 
   describe('PRIVATE METHODS - transformReports', () => {
-    it('should group reports by name, scheduledStart, and reportType', () => {
+    it('should produce one tile per unique report name, type, scheduledStart minute, and processingStarted minute', () => {
       const result: CalendarAppointment[] = component['transformReports'](mockReports);
       expect(result.length).toBe(3);
     });
 
-    it('should increment recipients count for same report key', () => {
+    it('should count distinct recipients for same report key', () => {
       const duplicateReports: ReportItem[] = [
         { ...mockReports[0], oid: '1', recipientName: 'John Doe' },
         { ...mockReports[0], oid: '4', recipientName: 'Jane Smith' },
@@ -1222,6 +1222,23 @@ describe('ReportCalendarComponent', () => {
       const result = component['transformReports'](duplicateReports);
       expect(result.length).toBe(1);
       expect(result[0].recipients).toBe(2);
+    });
+
+    it('should create separate tiles for same report run at same scheduledStart but different processingStarted', () => {
+      const base = { ...mockReports[0], oid: '1', recipientName: 'John Doe' };
+      const run2 = { ...base, oid: '2', processingStarted: new Date(reportDate1.getTime() + 10 * 60000) };
+      const result = component['transformReports']([base, run2]);
+      expect(result.length).toBe(2);
+    });
+
+    it('should not double-count the same recipient via multiple recurrence patterns', () => {
+      const sameRecipientReports: ReportItem[] = [
+        { ...mockReports[0], oid: '1', recipientName: 'John Doe' },
+        { ...mockReports[0], oid: '2', recipientName: 'John Doe' },
+      ];
+      const result = component['transformReports'](sameRecipientReports);
+      expect(result.length).toBe(1);
+      expect(result[0].recipients).toBe(1);
     });
 
     it('should set text to reportName', () => {
