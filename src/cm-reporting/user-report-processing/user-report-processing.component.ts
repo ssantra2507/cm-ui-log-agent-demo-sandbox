@@ -63,10 +63,12 @@ import { extReporTrackDocument } from 'src/cm-core/modal/dictlookup/generate-doc
 import { ScheduledReportTabComponent } from 'src/cm-reporting/scheduled-report-tab/scheduled-report-tab.component';
 import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
+import { StandardReportTabComponent } from 'src/cm-reporting/standard-report-tab/standard-report-tab.component';
 import {
   GroupItemDefinition,
   SelectionCriteriaSnapshot,
 } from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
+import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { CommonModule } from '@angular/common';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 
@@ -156,6 +158,10 @@ interface ReportProcessingPillState {
   currentReportDefinition: ReporTrackReport | null;
   scheduledReports?: ScheduledReportsState | null;
   activeTab?: string;
+  scheduleSidebarOpen?: boolean;
+  scheduleSnapshot?: SelectionCriteriaSnapshot | null;
+  scheduleGroupDefinitions?: GroupItemDefinition[];
+  scheduleComponentState?: ScheduleReportState;
 }
 
 const OUTPUT_DEVICE_MAP: Record<string, string> = {
@@ -184,6 +190,7 @@ const OUTPUT_OPTIONS_BY_TYPE: Record<string, string[]> = {
     CmCoreModule,
     ScheduledReportTabComponent,
     ScheduleReportComponent,
+    StandardReportTabComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './user-report-processing.component.html',
@@ -290,13 +297,21 @@ export class UserReportProcessComponent
   // Tab access control
   public hasUserReportsAccess = signal<boolean>(true);
   public hasScheduledReportsAccess = signal<boolean>(true);
+  public hasStandardReportsAccess = signal<boolean>(true);
 
   // Schedule sidebar
   public showScheduleSidebar = signal<boolean>(false);
   public scheduleSnapshot = signal<SelectionCriteriaSnapshot | null>(null);
   public scheduleGroupDefinitions = signal<GroupItemDefinition[]>([]);
+  public scheduleRestoredState: ScheduleReportState | null = null;
+  private tabSwitchSidebarState: {
+    snapshot: SelectionCriteriaSnapshot | null;
+    groupDefs: GroupItemDefinition[];
+    componentState: ScheduleReportState | null;
+  } | null = null;
 
   @ViewChild('scheduledReportTab') scheduledReportTab?: ScheduledReportTabComponent;
+  @ViewChild('userScheduleReport') userScheduleReport?: ScheduleReportComponent;
 
   private cachedScheduledReportsState: ScheduledReportsState | null = null;
 
@@ -381,14 +396,25 @@ export class UserReportProcessComponent
       false
     );
 
+    const standardReportsAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'SR' as MidasFunctions,
+      true,
+      false,
+      false,
+      false
+    );
+
     this.hasUserReportsAccess.set(userReportsAccess);
     this.hasScheduledReportsAccess.set(scheduledReportsAccess);
+    this.hasStandardReportsAccess.set(standardReportsAccess);
 
     // Default to the first visible tab
     if (userReportsAccess) {
       this.activeTab.set('User reports');
     } else if (scheduledReportsAccess) {
       this.activeTab.set('Scheduled reports');
+    } else if (standardReportsAccess) {
+      this.activeTab.set('Standard reports');
     }
   }
 
@@ -402,6 +428,14 @@ export class UserReportProcessComponent
     const displayName =
       this.careManagementFunctions.getFavoriteListDataForItem(this.functionCode)?.DisplayName || 'Reports';
     if (tab === 'Scheduled reports') {
+      if (this.showScheduleSidebar()) {
+        this.tabSwitchSidebarState = {
+          snapshot: this.userScheduleReport?.buildCriteriaSnapshot() ?? this.scheduleSnapshot(),
+          groupDefs: this.scheduleGroupDefinitions(),
+          componentState: this.userScheduleReport?.getStateForStorage() ?? null,
+        };
+        this.closeScheduleSidebar();
+      }
       this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Scheduled reports');
       this.openItemsService.setItemDescription(this.footerItemIndex, '');
       this.rewriteURL('RSPRE' as MidasFunctions);
@@ -412,10 +446,23 @@ export class UserReportProcessComponent
           document.body.classList.add('timeline-sidebar-open');
         }
       });
+    } else if (tab === 'Standard reports') {
+      this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Standard reports');
+      this.openItemsService.setItemDescription(this.footerItemIndex, '');
+      this.rewriteURL('SR' as MidasFunctions);
     } else {
       // Leaving Scheduled reports — strip the sidebar body class so the User
       // reports tab content gets the full page width back.
       document.body.classList.remove('timeline-sidebar-open');
+      if (this.tabSwitchSidebarState) {
+        const saved = this.tabSwitchSidebarState;
+        this.tabSwitchSidebarState = null;
+        this.scheduleSnapshot.set(saved.snapshot);
+        this.scheduleGroupDefinitions.set(saved.groupDefs);
+        this.scheduleRestoredState = saved.componentState;
+        this.showScheduleSidebar.set(true);
+        this.sidebarService.setScheduleSidebarStatus(true);
+      }
       this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - User reports');
       const selectedReportKey = this.userReportForm.controls.ReportCreteria.controls.report.value;
       const reportOption = this.reportList().find((r) => r.key === selectedReportKey);
@@ -509,6 +556,10 @@ export class UserReportProcessComponent
         currentReportDefinition: this.currentReportDefinition,
         scheduledReports: this.scheduledReportTab?.getStateForStorage() ?? this.cachedScheduledReportsState,
         activeTab: this.activeTab(),
+        scheduleSidebarOpen: this.showScheduleSidebar(),
+        scheduleSnapshot: this.userScheduleReport?.buildCriteriaSnapshot() ?? this.scheduleSnapshot(),
+        scheduleGroupDefinitions: this.scheduleGroupDefinitions(),
+        scheduleComponentState: this.userScheduleReport?.getStateForStorage() ?? this.scheduleRestoredState,
       },
     };
   }
@@ -646,6 +697,14 @@ export class UserReportProcessComponent
       this.activeTab.set('Scheduled reports');
     } else {
       this.activeTab.set('User reports');
+    }
+
+    if (pillState.scheduleSidebarOpen && this.functionCode !== ('RSPRE' as MidasFunctions)) {
+      this.scheduleSnapshot.set(pillState.scheduleSnapshot ?? null);
+      this.scheduleGroupDefinitions.set(pillState.scheduleGroupDefinitions ?? []);
+      this.scheduleRestoredState = pillState.scheduleComponentState ?? null;
+      this.showScheduleSidebar.set(true);
+      this.sidebarService.setScheduleSidebarStatus(true);
     }
   }
 
@@ -1025,6 +1084,7 @@ export class UserReportProcessComponent
     if (formControlName === 'report') {
       const reportOption = this.reportList().find((r) => r.key === value);
       this.openItemsService.setItemDescription(this.footerItemIndex, reportOption?.text || '');
+      this.closeScheduleSidebar();
     }
   }
 
@@ -1050,7 +1110,45 @@ export class UserReportProcessComponent
       },
     };
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    this.lookupFieldActive = '__episode__';
+    const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
+
+    // Resets the guard once the modal we opened (not any other lookup's modal) closes,
+    // covering both the value and cancel paths. modalRef.onHidden is this modal's own
+    // event emitter, distinct from the service-wide modalService.onHidden that every
+    // open lookup shares - so there's no cross-talk between concurrent lookups.
+    const hideSub = modalRef.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      hideSub.unsubscribe();
+      this.lookupFieldActive = null;
+    });
+
+    let sub: { unsubscribe(): void } | null = null;
+    sub = this.patientService.patientLookupDetails
+      .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((details) => {
+        if (!details?.OID && !details?.Name) return;
+        if (this.lookupFieldActive !== '__episode__') return;
+        sub?.unsubscribe();
+        this.lookupFieldActive = null;
+        const entry: EpisodeEntry = {
+          patientName: details.Name,
+          patientOID: details.OID,
+          encounterOID: details.SelectedEncounter?.OID,
+          encounterStartDate: details.SelectedEncounter?.StartDate,
+          episodeOID: details.SelectedEpisodeOID ?? 0,
+        };
+        const criteria = this.userReportForm.controls.ReportCreteria.controls;
+        const isDuplicate = this.selectedEpisodes().some(
+          (e) =>
+            e.patientOID === entry.patientOID &&
+            e.encounterOID === entry.encounterOID &&
+            e.episodeOID === entry.episodeOID
+        );
+        if (!isDuplicate) {
+          this.selectedEpisodes.update((list) => [...list, entry]);
+        }
+        criteria.episodeEntry.setValue(this.selectedEpisodes());
+      });
   }
 
   removeEpisode(index: number): void {
@@ -1146,6 +1244,7 @@ export class UserReportProcessComponent
     this.showScheduleSidebar.set(false);
     this.scheduleSnapshot.set(null);
     this.scheduleGroupDefinitions.set([]);
+    this.scheduleRestoredState = null;
     this.sidebarService.setScheduleSidebarStatus(false);
   }
 
@@ -2081,14 +2180,22 @@ export class UserReportProcessComponent
     };
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
 
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    this.lookupFieldActive = '__group_item__';
+    const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
+
+    const hideSub = modalRef.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      hideSub.unsubscribe();
+      this.lookupFieldActive = null;
+    });
 
     let sub: { unsubscribe(): void } | null = null;
     sub = this.patientService.patientLookupDetails
       .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
       .subscribe((details) => {
         if (!details?.OID && !details?.Name) return;
+        if (this.lookupFieldActive !== '__group_item__') return;
         sub?.unsubscribe();
+        this.lookupFieldActive = null;
         const entry: EpisodeEntry = {
           patientName: details.Name,
           patientOID: details.OID,
@@ -2134,13 +2241,23 @@ export class UserReportProcessComponent
     };
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
 
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    this.lookupFieldActive = '__group__';
+    const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
+
+    // Resets the guard once the modal we opened (not any other lookup's modal) closes.
+    // modalRef.onHidden is this modal's own event emitter, distinct from the service-wide
+    // modalService.onHidden that every open lookup shares - so there's no cross-talk.
+    const hideSub = modalRef.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      hideSub.unsubscribe();
+      this.lookupFieldActive = null;
+    });
 
     let sub: { unsubscribe(): void } | null = null;
     sub = this.patientService.patientLookupDetails
       .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
       .subscribe((details) => {
         if (!details?.OID && !details?.Name) return;
+        if (this.lookupFieldActive !== '__group__') return;
         sub?.unsubscribe();
         const entry: EpisodeEntry = {
           patientName: details.Name,

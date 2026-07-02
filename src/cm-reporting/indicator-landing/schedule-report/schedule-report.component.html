@@ -17,7 +17,7 @@
     <div class="sidebar-body">
       <!-- Report Name (graph/profile only — user-report name comes from the left selector) -->
       @if (!isUserReport()) {
-      <div class="form-group mb-3">
+      <div class="form-group form-icon-wrapper mb-3">
         <label class="field-label required mb-2">Report name</label>
         <cm-text
           [formControl]="reportNameCtrl"
@@ -202,7 +202,7 @@
           }
           <sympl-primary-button
             type="button"
-            text="Schedule Settings"
+            text="Schedule settings"
             icon="si-chevron-right"
             icon-position="right"
             size="sm"
@@ -235,7 +235,7 @@
         [functionList]="functionList()"
         [hasDocumentSelectionCriteria]="hasDocumentSelectionCriteria()"
         [groupItemDefinitions]="groupItemDefinitions()"
-        [initialSnapshot]="selectionSnapshot()"
+        [initialSnapshot]="cachedCriteriaSnapshot() ?? selectionSnapshot()"
         [compileAttempted]="criteriaSubmitted()"
       ></cm-report-selection-criteria>
       } @else {
@@ -249,7 +249,7 @@
         <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
         <sympl-primary-button
           type="button"
-          text="Schedule Settings"
+          text="Schedule settings"
           icon="si-chevron-right"
           icon-position="right"
           size="sm"
@@ -345,12 +345,12 @@
           <recipient-multiselect
             label="Recipients"
             [required]="true"
-            [invalid]="settingsSubmitted() && recipients().length === 0"
+            [invalid]="settingsSubmitted() && validRecipients().length === 0"
             [initialRecipients]="recipientsHaveBeenSet() ? recipients() : null"
             (recipientsChanged)="onRecipientsChanged($event)"
           ></recipient-multiselect>
         </div>
-        @if (settingsSubmitted() && recipients().length === 0) {
+        @if (settingsSubmitted() && validRecipients().length === 0) {
         <span class="text-invalid pt-1 d-block mt-1">Required</span>
         }
       </div>
