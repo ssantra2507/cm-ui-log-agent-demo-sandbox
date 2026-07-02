@@ -5,6 +5,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { ReportCalendarComponent, CalendarAppointment } from './report-calendar.component';
 import { ReportItem, SidebarReportDetail, CalendarStateSnapshot, SidebarStateSnapshot } from 'src/cm-model/scheduled-reports';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 
 describe('ReportCalendarComponent', () => {
   let component: ReportCalendarComponent;
@@ -43,7 +44,7 @@ describe('ReportCalendarComponent', () => {
       reportGroupComplete: false,
       reportGroupIdentifier: '',
       isSchedReportInFuture: false,
-      recipientOID: "",
+      recipientOID: "OID001",
       resultDataFile: "",
     },
     {
@@ -63,7 +64,7 @@ describe('ReportCalendarComponent', () => {
       reportGroupComplete: false,
       reportGroupIdentifier: '',
       isSchedReportInFuture: false,
-      recipientOID: "",
+      recipientOID: "OID002",
       resultDataFile: "",
     },
     {
@@ -83,7 +84,7 @@ describe('ReportCalendarComponent', () => {
       reportGroupComplete: false,
       reportGroupIdentifier: '',
       isSchedReportInFuture: false,
-      recipientOID: "",
+      recipientOID: "OID001",
       resultDataFile: "",
     },
   ];
@@ -94,6 +95,7 @@ describe('ReportCalendarComponent', () => {
       providers: [
         { provide: AuthenticationService, useValue: authServiceMock },
         { provide: BsModalService, useValue: bsModalServiceMock },
+        { provide: ScheduledReportService, useValue: {} },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -1222,8 +1224,8 @@ describe('ReportCalendarComponent', () => {
 
     it('should count distinct recipients for same report key', () => {
       const duplicateReports: ReportItem[] = [
-        { ...mockReports[0], oid: '1', recipientName: 'John Doe' },
-        { ...mockReports[0], oid: '4', recipientName: 'Jane Smith' },
+        { ...mockReports[0], oid: '1', recipientName: 'John Doe', recipientOID: 'OID001' },
+        { ...mockReports[0], oid: '4', recipientName: 'Jane Smith', recipientOID: 'OID002' },
       ];
       const result = component['transformReports'](duplicateReports);
       expect(result.length).toBe(1);
@@ -1239,8 +1241,8 @@ describe('ReportCalendarComponent', () => {
 
     it('should not double-count the same recipient via multiple recurrence patterns', () => {
       const sameRecipientReports: ReportItem[] = [
-        { ...mockReports[0], oid: '1', recipientName: 'John Doe' },
-        { ...mockReports[0], oid: '2', recipientName: 'John Doe' },
+        { ...mockReports[0], oid: '1', recipientName: 'John Doe', recipientOID: 'OID001' },
+        { ...mockReports[0], oid: '2', recipientName: 'John Doe', recipientOID: 'OID001' },
       ];
       const result = component['transformReports'](sameRecipientReports);
       expect(result.length).toBe(1);

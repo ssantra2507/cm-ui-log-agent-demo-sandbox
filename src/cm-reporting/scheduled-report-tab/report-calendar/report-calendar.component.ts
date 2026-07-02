@@ -611,11 +611,11 @@ export class ReportCalendarComponent implements OnDestroy {
       if (existingAppointment) {
         const recipientSet = uniqueRecipients.get(key);
         if (recipientSet) {
-          recipientSet.add(report.recipientName);
+          recipientSet.add(report.recipientOID);
           existingAppointment.recipients = recipientSet.size;
         }
       } else {
-        uniqueRecipients.set(key, new Set([report.recipientName]));
+        uniqueRecipients.set(key, new Set([report.recipientOID]));
         grouped.set(key, {
           text: report.reportName,
           startDate,
