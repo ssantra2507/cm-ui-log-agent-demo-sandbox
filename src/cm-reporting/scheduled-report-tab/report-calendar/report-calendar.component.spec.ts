@@ -6,7 +6,7 @@ import { ReportCalendarComponent, CalendarAppointment } from './report-calendar.
 import { ReportItem, SidebarReportDetail, CalendarStateSnapshot, SidebarStateSnapshot } from 'src/cm-model/scheduled-reports';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 
-fdescribe('ReportCalendarComponent', () => {
+describe('ReportCalendarComponent', () => {
   let component: ReportCalendarComponent;
   let fixture: ComponentFixture<ReportCalendarComponent>;
 
