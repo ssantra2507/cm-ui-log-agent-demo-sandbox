@@ -36,6 +36,7 @@ export interface ReportItem {
   compress: boolean;
   lockID: number;
   reportGroupComplete: boolean;
+  reportGroupIdentifier: string;
   isSchedReportInFuture: boolean;
   resultDataFile: string;
 }
@@ -60,6 +61,7 @@ export interface SidebarReportDetail {
   compress: boolean;
   lockID: number;
   reportGroupComplete: boolean;
+  reportGroupIdentifier: string;
   isSchedReportInFuture: boolean;
   resultDataFile: string;
 }
