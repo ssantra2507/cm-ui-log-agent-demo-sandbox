@@ -12,7 +12,8 @@
   .actions-title {
     margin: 0;
     font-size: var(--sympl-font-size-md, 16px);
-    font-weight: 600;
+    font-weight: 700;
+    line-height: 20px;
     // color: var(--sympl-color-text-primary, #333333);
     color: var(--Alias-Text-strong, #2D4460);
   }
@@ -45,15 +46,13 @@
 
   .selected-info {
     margin-bottom: var(--sympl-spacing-lg, 16px);
-    padding-bottom: var(--sympl-spacing-md, 12px);
-    border-bottom: 1px solid var(--sympl-color-border-default, #e0e0e0);
-
     .selected-node-name {
       font-size: var(--sympl-font-size-md, 12px);
       // color: var(--sympl-color-text-primary, #333333);
       color: var(--Alias-Text-strong, #2D4460);
       margin-bottom: var(--sympl-spacing-sm, 8px);
       word-break: break-word;
+      font-weight: 700;
     }
 
     .selected-node-code {

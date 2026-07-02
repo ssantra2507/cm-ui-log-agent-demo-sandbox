@@ -1,17 +1,15 @@
-.tree-search-container {
-  padding: var(--sympl-spacing-md, 12px);
-  border-bottom: 1px solid var(--sympl-color-border-default, #e0e0e0);
-  background-color: var(--sympl-color-background-default, #ffffff);
+:host {
+  display: block;
 }
 
-.tree-search-box {
-  width: 100%;
+.tree-section-container {
+  display: flex;
+  flex-direction: column;
 }
 
 .tree-section-header {
   padding: var(--sympl-spacing-md, 12px) var(--sympl-spacing-lg, 16px);
-  // background-color: var(--sympl-color-background-neutral, #f5f5f5);
-  // border-bottom: 1px solid var(--sympl-color-border-default, #e0e0e0);
+  background-color: var(--sympl-color-background-default, #ffffff);
 
   .section-title {
     color: var(--Alias-Text-strong, #2D4460);
@@ -21,16 +19,6 @@
     font-style: normal;
     font-weight: 700;
     line-height: 24px;
-  }
-}
-
-:host ::ng-deep {
-  .tree-search-box sympl-search-box {
-    width: 100%;
-  }
-
-  .tree-search-box sympl-search-box input {
-    width: 100%;
   }
 }
 
@@ -112,7 +100,7 @@
     }
 
     .node-text {
-      font-size: var(--sympl-font-size-sm, 12px);
+      font-size: var(--sympl-font-size-sm, 14px);
       color: var(--sympl-color-text-primary, #333333);
       overflow: hidden;
       text-overflow: ellipsis;

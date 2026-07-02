@@ -28,15 +28,35 @@
         @if (isLoading()) {
           <ngx-spinner [fullScreen]="false"></ngx-spinner>
         }
-        @if (!isLoading() && treeNodes().length > 0) {
-          <cm-app-datavision-tree
-            [nodes]="treeNodes()"
-            [expandedKeys]="expandedNodeKeys()"
-            [nodeChildrenMap]="nodeChildrenMap()"
-            [selectedNode]="selectedNode()"
-            (nodeExpanded)="onNodeExpand($event)"
-            (nodeSelected)="onNodeSelect($event)">
-          </cm-app-datavision-tree>
+        @if (!isLoading() && sections().length > 0) {
+          <!-- Single search box at the top -->
+          <div class="global-search-container">
+            <sympl-search-box
+              placeholder="Search hint text"
+              [value]="searchTerm()"
+              (valueChange)="onSearchChange($event.detail?.value || '')"
+              class="global-search-box">
+            </sympl-search-box>
+        
+        <button type="button" class="fa fa-search form-icon mt-n4"></button>
+  
+          </div>
+
+          <!-- Scrollable sections -->
+          <div class="sections-scrollable-container">
+            @for (section of sections(); track section.SectionKey) {
+              <cm-app-datavision-tree
+                [sectionName]="section.SectionName"
+                [nodes]="section.Nodes"
+                [searchTerm]="searchTerm()"
+                [expandedKeys]="expandedNodeKeys()"
+                [nodeChildrenMap]="nodeChildrenMap()"
+                [selectedNode]="selectedNode()"
+                (nodeExpanded)="onNodeExpand($event)"
+                (nodeSelected)="onNodeSelect($event)">
+              </cm-app-datavision-tree>
+            }
+          </div>
         }
         @if (hasError()) {
           <div class="error-message">
