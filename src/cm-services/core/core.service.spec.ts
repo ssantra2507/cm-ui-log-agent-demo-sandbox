@@ -330,7 +330,7 @@ describe('CoreService', () => {
     });
 
     it('should return the result from dictionaryExists', () => {
-      const expectedResult = of(true);
+      const expectedResult = of(true) as any;
       apiMock.dictionaryExists.and.returnValue(expectedResult);
       const result = service.doesFunctionEpisodeExist(MidasFunctions.RE, 123);
       expect(result).toBe(expectedResult);
