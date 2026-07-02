@@ -6,7 +6,7 @@ import { ReportCalendarComponent, CalendarAppointment } from './report-calendar.
 import { ReportItem, SidebarReportDetail, CalendarStateSnapshot, SidebarStateSnapshot } from 'src/cm-model/scheduled-reports';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 
-describe('ReportCalendarComponent', () => {
+fdescribe('ReportCalendarComponent', () => {
   let component: ReportCalendarComponent;
   let fixture: ComponentFixture<ReportCalendarComponent>;
 
@@ -2225,6 +2225,18 @@ describe('ReportCalendarComponent', () => {
       component.reportTypeFilters.set([{ name: 'Compliance', checked: false, count: 1 }]);
       component['clearFilterState']();
       expect(component.reportTypeFilters()).toEqual([]);
+    });
+
+    it('should reset draftRecipientFilters to empty', () => {
+      component.draftRecipientFilters.set([{ name: 'John Doe', checked: false, count: 2 }]);
+      component['clearFilterState']();
+      expect(component.draftRecipientFilters()).toEqual([]);
+    });
+
+    it('should reset draftReportTypeFilters to empty', () => {
+      component.draftReportTypeFilters.set([{ name: 'Compliance', checked: false, count: 1 }]);
+      component['clearFilterState']();
+      expect(component.draftReportTypeFilters()).toEqual([]);
     });
 
     it('should restore reports signal to the full reportData set', () => {

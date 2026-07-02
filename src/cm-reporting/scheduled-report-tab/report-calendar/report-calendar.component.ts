@@ -329,6 +329,8 @@ export class ReportCalendarComponent implements OnDestroy {
   private clearFilterState(): void {
     this.recipientFilters.set([]);
     this.reportTypeFilters.set([]);
+    this.draftRecipientFilters.set([]);
+    this.draftReportTypeFilters.set([]);
     const allReports = this.reportData();
     this.reports.set(allReports);
     this.appointments.set(this.transformReports(allReports));
