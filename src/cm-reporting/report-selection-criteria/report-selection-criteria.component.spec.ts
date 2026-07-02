@@ -1,5 +1,5 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { EMPTY, BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, Subject, of } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api';
 import { PatientService } from 'src/cm-services/core/patient.service';
@@ -24,8 +24,8 @@ describe('ReportSelectionCriteriaComponent', () => {
   };
   let mockModalService: {
     show: jasmine.Spy;
-    onHide: typeof EMPTY;
-    onHidden: typeof EMPTY;
+    onHide: Subject<unknown>;
+    onHidden: Subject<unknown>;
   };
 
   const makeEpisode = (oid: number): SelectionCriteriaEpisode => ({
@@ -46,9 +46,14 @@ describe('ReportSelectionCriteriaComponent', () => {
     };
     mockModalService = {
       show: jasmine.createSpy('show'),
-      onHide: EMPTY,
-      onHidden: EMPTY,
+      onHide: new Subject<unknown>(),
+      onHidden: new Subject<unknown>(),
     };
+    mockModalService.show.and.returnValue({
+      content: {},
+      onHide: mockModalService.onHide,
+      onHidden: mockModalService.onHidden,
+    });
 
     TestBed.configureTestingModule({
       imports: [ReportSelectionCriteriaComponent],
@@ -82,6 +87,62 @@ describe('ReportSelectionCriteriaComponent', () => {
       const modalOptions = mockModalService.show.calls.mostRecent().args[1];
       expect(modalOptions.initialState.cmFunction.FunctionCode).toBe('CMDL');
     });
+
+    it('adds the episode once the lookup value arrives, even after onHidden has already fired', () => {
+      // Regression: for episode-level functions PatientlookupComponent chains a SECOND
+      // (Episode Selection) modal and only emits the value when THAT modal closes. The first
+      // modal's onHidden must not be allowed to kill the value subscription (previous bug).
+      component.openEpisodeLookup();
+      mockModalService.onHidden.next(null);
+      mockPatientService.patientLookupDetails.next({
+        OID: 100,
+        Name: 'Smith, John',
+        SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 500,
+      });
+
+      expect(component.selectedEpisodes().length).toBe(1);
+      expect(component.selectedEpisodes()[0].patientOID).toBe(100);
+    });
+
+    it('does not add a duplicate episode', () => {
+      component.openEpisodeLookup();
+      mockPatientService.patientLookupDetails.next({
+        OID: 100,
+        Name: 'Smith, John',
+        SelectedEncounter: { OID: 200 },
+        SelectedEpisodeOID: 500,
+      });
+
+      component.openEpisodeLookup();
+      mockPatientService.patientLookupDetails.next({
+        OID: 100,
+        Name: 'Smith, John',
+        SelectedEncounter: { OID: 200 },
+        SelectedEpisodeOID: 500,
+      });
+
+      expect(component.selectedEpisodes().length).toBe(1);
+    });
+
+    it('does not open a second modal while a lookup is already active', () => {
+      component.openEpisodeLookup();
+      mockModalService.show.calls.reset();
+
+      component.openEpisodeLookup();
+
+      expect(mockModalService.show).not.toHaveBeenCalled();
+    });
+
+    it('resets the lookup guard when the modal is cancelled without a value, allowing reopen', () => {
+      component.openEpisodeLookup();
+      mockModalService.onHidden.next(null);
+      mockModalService.show.calls.reset();
+
+      component.openEpisodeLookup();
+
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
   });
 
   describe('openGroupEpisodeLookup', () => {
@@ -95,6 +156,51 @@ describe('ReportSelectionCriteriaComponent', () => {
 
     it('opens the modal when no lookup field is active', () => {
       (component as unknown as { lookupFieldActive: string | null }).lookupFieldActive = null;
+
+      component.openGroupEpisodeLookup();
+
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+
+    it('adds the group episode once the lookup value arrives, even after onHidden has already fired', () => {
+      component.openGroupEpisodeLookup();
+      mockModalService.onHidden.next(null);
+      mockPatientService.patientLookupDetails.next({
+        OID: 100,
+        Name: 'Smith, John',
+        SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 500,
+      });
+
+      expect(component.groupSelectedEpisodes().length).toBe(1);
+      expect(component.groupSelectedEpisodes()[0].patientOID).toBe(100);
+    });
+
+    it('does not add a duplicate group episode', () => {
+      component.openGroupEpisodeLookup();
+      mockPatientService.patientLookupDetails.next({
+        OID: 100,
+        Name: 'Smith, John',
+        SelectedEncounter: { OID: 200 },
+        SelectedEpisodeOID: 500,
+      });
+
+      (component as unknown as { lookupFieldActive: string | null }).lookupFieldActive = null;
+      component.openGroupEpisodeLookup();
+      mockPatientService.patientLookupDetails.next({
+        OID: 100,
+        Name: 'Smith, John',
+        SelectedEncounter: { OID: 200 },
+        SelectedEpisodeOID: 500,
+      });
+
+      expect(component.groupSelectedEpisodes().length).toBe(1);
+    });
+
+    it('resets the lookup guard when the modal is cancelled without a value, allowing reopen', () => {
+      component.openGroupEpisodeLookup();
+      mockModalService.onHidden.next(null);
+      mockModalService.show.calls.reset();
 
       component.openGroupEpisodeLookup();
 
