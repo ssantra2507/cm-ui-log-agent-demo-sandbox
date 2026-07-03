@@ -170,10 +170,6 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       this.type = params.get('type');
     });
 
-    if (this.isTabDevice && this.type === 'group') {
-      this.environmentService.ApiToken = localStorage.getItem('APiToken');
-    }
-
     // cleanup subscription on destroy
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       this.isSingle = params.get('isSingle');

@@ -467,9 +467,8 @@ describe('GenerateDocumentDictlookupComponent', () => {
   });
 
   describe('openGroupDocumentIpad', () => {
-    it('should set APiToken and open windows for each item', fakeAsync(() => {
+    it('should open windows for each item', fakeAsync(() => {
       const openSpy = spyOn(window, 'open');
-      spyOn(localStorage, 'setItem');
       component.SelectedRowGroup = {
         expandedData: {
           Items: [{ ReportName: 'Doc1' }],
@@ -478,13 +477,11 @@ describe('GenerateDocumentDictlookupComponent', () => {
 
       component.openGroupDocumentIpad();
 
-      expect(localStorage.setItem).toHaveBeenCalledWith('APiToken', 'token123');
       tick(1000);
       expect(openSpy).toHaveBeenCalled();
     }));
 
     it('should handle null SelectedRowGroup', fakeAsync(() => {
-      spyOn(localStorage, 'setItem');
       component.SelectedRowGroup = null;
 
       component.openGroupDocumentIpad();
