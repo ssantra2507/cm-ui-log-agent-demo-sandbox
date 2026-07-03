@@ -96,16 +96,6 @@ const parseMonthYear = (value: string): { month: number; year: number } | null =
   return null;
 };
 
-const parseFullDate = (value: string): Date | null => {
-  if (!value) return null;
-  const datePart = value.toString().trim().split(/[ T]/)[0];
-  const mdy = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(datePart);
-  if (mdy) return new Date(+mdy[3], +mdy[1] - 1, +mdy[2]);
-  const iso = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(datePart);
-  if (iso) return new Date(+iso[1], +iso[2] - 1, +iso[3]);
-  return null;
-};
-
 @Component({
   selector: 'schedule-report',
   standalone: true,
@@ -261,6 +251,9 @@ export class ScheduleReportComponent {
   public dateSettings = signal<'keep' | 'auto' | 'monthly'>('keep');
   public dateSettingsMap = signal<Record<string, 'keep' | 'auto' | 'monthly'>>({});
   public expandedParamKeys = signal<Set<string>>(new Set());
+  // User-entered "Last N days" value per param, keyed by paramKey/groupParamKey. Blank until
+  // typed — no longer auto-calculated from the selection-criteria date range.
+  public lastDaysMap = signal<Record<string, number | null>>({});
 
   public paramKey(p: ReporTrackReportParameter): string {
     return String(p.OID ?? p.DisplayName ?? '');
@@ -303,14 +296,22 @@ export class ScheduleReportComponent {
     return this.expandedParamKeys().has(key);
   }
 
-  public getCalculatedLastDaysForParam(p: ReporTrackReportParameter): number {
-    const captured = this.capturedDateRangesMap().get(this.paramKey(p));
-    const v1 = captured?.start ?? p.PredicateValues?.[0]?.Name ?? '';
-    const v2 = captured?.end ?? p.PredicateValues?.[1]?.Name ?? '';
-    const start = parseFullDate(v1);
-    const end = parseFullDate(v2);
-    if (!start || !end) return 0;
-    return Math.round((end.getTime() - start.getTime()) / 86400000) + 1;
+  // Mirrors DateComponent.minDate (1/2/1800) — caps "Last N days" so the calculated start date can't go earlier.
+  public getMaxLastDays(): number {
+    const minDate = new Date(1800, 0, 2);
+    return Math.floor((Date.now() - minDate.getTime()) / 86400000);
+  }
+
+  public getLastDaysValue(key: string): number | null {
+    return this.lastDaysMap()[key] ?? null;
+  }
+
+  public setLastDaysValue(key: string, value: number | null): void {
+    this.lastDaysMap.update((m) => ({ ...m, [key]: value }));
+  }
+
+  public isLastDaysMissing(key: string, active: boolean): boolean {
+    return active && this.getLastDaysValue(key) == null;
   }
   // Calculated from the report's date range (first day of startMonth to last day of endMonth).
   // Mirrors the legacy "Relative" checkbox behavior — the run engine offsets by this many days.
@@ -480,6 +481,7 @@ export class ScheduleReportComponent {
       startTime: this.startTimeCtrl.value,
       dateSettings: this.dateSettings(),
       dateSettingsMap: this.dateSettingsMap(),
+      capturedDateRangesMap: Object.fromEntries(this.capturedDateRangesMap()),
       recipients: this.recipients(),
       recipientsInitialized: this.recipientsHaveBeenSet(),
       setupRecurrence: this.setupRecurrence(),
@@ -501,6 +503,7 @@ export class ScheduleReportComponent {
     if (state.startTime) this.startTimeCtrl.setValue(state.startTime);
     this.dateSettings.set(state.dateSettings ?? 'keep');
     if (state.dateSettingsMap) this.dateSettingsMap.set(state.dateSettingsMap);
+    if (state.capturedDateRangesMap) this.capturedDateRangesMap.set(new Map(Object.entries(state.capturedDateRangesMap)));
     this.recipients.set(state.recipients ?? []);
     this.recipientsHaveBeenSet.set(state.recipientsInitialized ?? false);
     this.setupRecurrence.set(state.setupRecurrence ?? false);
@@ -511,11 +514,24 @@ export class ScheduleReportComponent {
     this.criteriaSubmitted.set(state.criteriaSubmitted ?? false);
   }
 
+  private hasMissingLastDays(): boolean {
+    if (this.reportType() === 'ReporTrack Group' && this.groupDateParams().length > 0) {
+      return this.groupDateParams().some((group) =>
+        group.params.some((param) =>
+          this.isLastDaysMissing(this.groupParamKey(group.reportOID, param), this.getGroupDateSetting(group.reportOID, param) === 'auto')
+        )
+      );
+    }
+    return this.dateRangeParameters().some((param) =>
+      this.isLastDaysMissing(this.paramKey(param), this.getDateSetting(param) === 'auto')
+    );
+  }
+
   public onScheduleSettings(): void {
     if (this.payloadLoading()) return;
     this.generalSubmitted.set(true);
     this.reportNameCtrl.markAsTouched();
-    if (!this.isScheduleFormValid()) return;
+    if (!this.isScheduleFormValid() || this.hasMissingLastDays()) return;
 
     if (!this.cachedSelectionCriteriaPayload()) {
       const criteriaRef = this.selectionCriteriaRef();

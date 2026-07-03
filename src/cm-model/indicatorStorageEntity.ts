@@ -35,6 +35,7 @@ export interface ScheduleReportState {
   startTime?: string;
   dateSettings?: 'keep' | 'auto' | 'monthly';
   dateSettingsMap?: Record<string, 'keep' | 'auto' | 'monthly'>;
+  capturedDateRangesMap?: Record<string, { start: string; end: string }>;
   recipients?: Array<{ id: number; name: string; sendEmail: boolean; hasEmail: boolean }>;
   recipientsInitialized?: boolean;
   setupRecurrence?: boolean;
