@@ -3151,7 +3151,9 @@ describe('DocumentViewerComponent', () => {
       component.ngOnInit();
 
       expect((component as any).showScheduledError)
-        .toHaveBeenCalledWith('No documents available for this scheduled report');
+        .toHaveBeenCalledWith(
+          'There are no records to match the requested document. You may wish to review Selection Criteria for this document.'
+        );
     });
 
     it('should call showScheduledError when DocumentFiles is null', () => {
@@ -3161,7 +3163,9 @@ describe('DocumentViewerComponent', () => {
       component.ngOnInit();
 
       expect((component as any).showScheduledError)
-        .toHaveBeenCalledWith('No documents available for this scheduled report');
+        .toHaveBeenCalledWith(
+          'There are no records to match the requested document. You may wish to review Selection Criteria for this document.'
+        );
     });
 
     it('should call showScheduledError on API error', () => {
