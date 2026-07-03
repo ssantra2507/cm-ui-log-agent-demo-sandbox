@@ -203,6 +203,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     if (this.type === 'scheduled' && this.schedOid) {
       // ── Scheduled report: call API, show spinner, display files when ready ──
       this.isDocTypeWordDocument = true;
+      const capturedItemIndex = this.schedItemIndex;
       this.scheduleReportingService
         .schedReportPreview(this.schedOid)
         .pipe(
@@ -231,7 +232,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                   return this.scheduleReportingService.schedReportPreviewAsyncDocuments({
                     SchedReportResults: schedReportResults,
                     userPrompts: userPrompts ?? {},
-                    ...(this.schedItemIndex != null && { ItemIndex: this.schedItemIndex }),
+                    ...(capturedItemIndex != null && { ItemIndex: capturedItemIndex }),
                   });
                 })
               );
@@ -240,7 +241,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             // eslint-disable-next-line @typescript-eslint/no-unsafe-return
             return this.scheduleReportingService.schedReportPreviewAsyncDocuments({
               SchedReportResults: schedReportResults,
-              ...(this.schedItemIndex != null && { ItemIndex: this.schedItemIndex }),
+              ...(capturedItemIndex != null && { ItemIndex: capturedItemIndex }),
             });
           }),
           finalize(() => {
