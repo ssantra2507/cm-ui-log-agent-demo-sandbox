@@ -65,8 +65,8 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as string || 'RSPRE';
 
     const pillParams = {
-      Name: 'DataVision Navigator',
-      Description: 'Healthcare Indicators',
+      Name: 'DataVision',
+      Description: 'Navigator',
       Route: `/reporting/datavision-navigator/${this.functionCode}`,
       componentKey: `DVN|${this.functionCode}|0|0`
     };
