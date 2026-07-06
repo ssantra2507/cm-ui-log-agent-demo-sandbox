@@ -15,12 +15,11 @@ cm-scheduled-reports-sidebar {
   right: 0;
   bottom: 38px;
   width: 0;
-  display: none;
+  overflow: hidden;
   z-index: 980;
   transition: width 0.3s ease;
 
   &.sidebar-visible {
-    display: block;
     width: 30%;
   }
 }

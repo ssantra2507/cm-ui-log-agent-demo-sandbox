@@ -219,14 +219,28 @@ export class ReportCalendarComponent implements OnDestroy {
         window.clearTimeout(this.appSidebarCloseTimer);
         this.appSidebarCloseTimer = null;
       }
-      const fullWidth = this.resolveFullContainerWidth();
-      if (fullWidth > 0) {
-        this.calendarMinWidth = `${fullWidth}px`;
-        this.lastContainerWidth = fullWidth;
-        this.cdRef.detectChanges();
-        setTimeout(() => {
+      // If the report sidebar already holds the width lock, preserve it — reading
+      // offsetWidth now would give a reduced value (30% report sidebar is open) and
+      // would override calendarMinWidth with a smaller number, causing cell reflow.
+      if (this.calendarMinWidth) {
+        requestAnimationFrame(() => {
           if (gen !== this.sidebarChangeGen) return;
           this.scheduler?.instance?.repaint();
+          requestAnimationFrame(() => this.applyCellStyling());
+        });
+        return;
+      }
+      // Use lastContainerWidth (tracked by containerResizeObserver while nav was closed)
+      // as the authoritative pre-nav width. resolveFullContainerWidth() reads offsetWidth
+      // mid-transition and back-computes via /0.75, which is slightly inaccurate.
+      const lockWidth = this.lastContainerWidth ?? this.resolveFullContainerWidth();
+      if (lockWidth > 0) {
+        this.calendarMinWidth = `${lockWidth}px`;
+        this.cdRef.detectChanges();
+        requestAnimationFrame(() => {
+          if (gen !== this.sidebarChangeGen) return;
+          this.scheduler?.instance?.repaint();
+          requestAnimationFrame(() => this.applyCellStyling());
         });
       }
     } else {
@@ -236,9 +250,10 @@ export class ReportCalendarComponent implements OnDestroy {
         if (!this.sidebarVisible()) {
           this.calendarMinWidth = null;
           this.cdRef.detectChanges();
-          setTimeout(() => {
+          requestAnimationFrame(() => {
             if (gen !== this.sidebarChangeGen) return;
             this.scheduler?.instance?.repaint();
+            requestAnimationFrame(() => this.applyCellStyling());
           });
         }
       });
@@ -634,10 +649,10 @@ export class ReportCalendarComponent implements OnDestroy {
   private openSidebarForDate(date: Date): void {
     if (!this.calendarMinWidth && this.lastContainerWidth) {
       this.calendarMinWidth = `${this.lastContainerWidth}px`;
-      this.cdRef.detectChanges();
     }
     this.sidebar.openSidebar(date, this.reports());
     this.sidebarVisible.set(this.sidebar?.showSidebar ?? false);
+    this.cdRef.detectChanges();
   }
 
   private applyCellStyling(): void {
