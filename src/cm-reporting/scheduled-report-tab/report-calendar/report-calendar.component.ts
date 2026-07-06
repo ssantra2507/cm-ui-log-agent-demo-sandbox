@@ -223,11 +223,9 @@ export class ReportCalendarComponent implements OnDestroy {
       // offsetWidth now would give a reduced value (30% report sidebar is open) and
       // would override calendarMinWidth with a smaller number, causing cell reflow.
       if (this.calendarMinWidth) {
-        requestAnimationFrame(() => {
-          if (gen !== this.sidebarChangeGen) return;
-          this.scheduler?.instance?.repaint();
-          requestAnimationFrame(() => this.applyCellStyling());
-        });
+        // Width lock already held — no DOM change needed, just repaint DX.
+        this.scheduler?.instance?.repaint();
+        requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
         return;
       }
       // Use lastContainerWidth (tracked by containerResizeObserver while nav was closed)
@@ -240,7 +238,7 @@ export class ReportCalendarComponent implements OnDestroy {
         requestAnimationFrame(() => {
           if (gen !== this.sidebarChangeGen) return;
           this.scheduler?.instance?.repaint();
-          requestAnimationFrame(() => this.applyCellStyling());
+          requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
         });
       }
     } else {
@@ -253,7 +251,7 @@ export class ReportCalendarComponent implements OnDestroy {
           requestAnimationFrame(() => {
             if (gen !== this.sidebarChangeGen) return;
             this.scheduler?.instance?.repaint();
-            requestAnimationFrame(() => this.applyCellStyling());
+            requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
           });
         }
       });
@@ -299,7 +297,6 @@ export class ReportCalendarComponent implements OnDestroy {
     this.currentDate.set(new Date());
     this.selectedDate = new Date(this.today.getFullYear(), this.today.getMonth(), this.today.getDate());
     this.clearFilterState();
-    setTimeout(() => this.applyCellStyling());
     this.emitStateChanged();
   }
 
@@ -358,7 +355,6 @@ export class ReportCalendarComponent implements OnDestroy {
     const appointmentDate = e.appointmentData?.startDate as Date;
     if (appointmentDate) {
       this.selectedDate = new Date(appointmentDate.getFullYear(), appointmentDate.getMonth(), appointmentDate.getDate());
-      setTimeout(() => this.applyCellStyling());
       this.openSidebarForDate(this.selectedDate);
       this.emitStateChanged();
     }
@@ -371,7 +367,6 @@ export class ReportCalendarComponent implements OnDestroy {
       return;
     }
     this.selectedDate = cellDate as Date;
-    setTimeout(() => this.applyCellStyling());
     this.openSidebarForDate(cellDate as Date);
     this.emitStateChanged();
   }
@@ -380,8 +375,8 @@ export class ReportCalendarComponent implements OnDestroy {
 
   onContentReady(e: ContentReadyEvent): void {
     this.schedulerElement = e.element;
-    setTimeout(() => this.applyCellStyling());
-    this.scheduleCollectorReposition();
+    this.applyCellStyling();
+    this.repositionCollectors();
     this.ensureCollectorObserver();
     if (!this.firstContentReadyHandled) {
       this.firstContentReadyHandled = true;
@@ -389,7 +384,7 @@ export class ReportCalendarComponent implements OnDestroy {
       this.observeContainerWidth();
     } else if (this.pendingRepaintAfterRestore) {
       this.pendingRepaintAfterRestore = false;
-      setTimeout(() => this.scheduler?.instance?.repaint());
+      this.scheduler?.instance?.repaint();
     }
   }
 
@@ -474,6 +469,11 @@ export class ReportCalendarComponent implements OnDestroy {
     if (!this.appSidebarOpen) {
       this.calendarMinWidth = null;
     }
+    this.cdRef.detectChanges();
+    requestAnimationFrame(() => {
+      this.scheduler?.instance?.repaint();
+      requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
+    });
     this.emitStateChanged();
   }
 
@@ -653,6 +653,10 @@ export class ReportCalendarComponent implements OnDestroy {
     this.sidebar.openSidebar(date, this.reports());
     this.sidebarVisible.set(this.sidebar?.showSidebar ?? false);
     this.cdRef.detectChanges();
+    requestAnimationFrame(() => {
+      this.scheduler?.instance?.repaint();
+      requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
+    });
   }
 
   private applyCellStyling(): void {
