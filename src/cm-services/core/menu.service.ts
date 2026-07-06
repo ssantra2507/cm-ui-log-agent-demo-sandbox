@@ -423,11 +423,6 @@ export class MenuService {
     return false;
   }
 
-  /** Navigates directly to the DataVision Navigator component. */
-  public openDataVisionNavigator(): void {
-    this.router.navigate(['/reporting/datavision-navigator', 'RSPRE']);
-  }
-
   /** opens modules directly using Default Route of module and Function Code only (no modal lookup)
    * @param cmFunction is the Care Management Functions object to use.
    */
