@@ -728,11 +728,11 @@ export class CMFunctionsTree {
     DefaultRoute: '/reporting/datavision-navigator/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.DVN],
-    GetPillKey: () => {
-      return 'DVN|RSPRE|0|0';
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
     },
-    GetRouteParams: (baseRoute: string) => {
-      return [baseRoute, 'RSPRE'];
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
     },
   };
 
@@ -742,11 +742,11 @@ export class CMFunctionsTree {
     DefaultRoute: 'reporting/datavision-smartreport/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.DVR],
-    GetPillKey: () => {
-      return 'DVR|RSPRE|0|0';
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
     },
-    GetRouteParams: (baseRoute: string) => {
-      return [baseRoute, 'RSPRE'];
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
     },
   };
 }
@@ -1201,7 +1201,7 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Navigator',
       FunctionCode: MidasFunctions.DVN,
-      ClickAction: 'openDataVisionNavigator',
+      ClickAction: 'openDefaultRouteFunction',
     },
     {
       DisplayName: 'Smart Report',
