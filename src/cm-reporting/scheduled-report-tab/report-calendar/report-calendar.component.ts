@@ -578,10 +578,10 @@ export class ReportCalendarComponent implements OnDestroy {
       const tileKey = this.getTileKey(r);
 
       if (!recipientTileKeys.has(r.recipientName)) recipientTileKeys.set(r.recipientName, new Set());
-      recipientTileKeys.get(r.recipientName)!.add(tileKey);
+      (recipientTileKeys.get(r.recipientName) as Set<string>).add(tileKey);
 
       if (!typeTileKeys.has(r.reportType)) typeTileKeys.set(r.reportType, new Set());
-      typeTileKeys.get(r.reportType)!.add(tileKey);
+      (typeTileKeys.get(r.reportType) as Set<string>).add(tileKey);
     }
 
     const recipientMap = new Map<string, number>(
