@@ -80,11 +80,15 @@ export class StandardReportTabComponent implements OnInit {
     this.definitionLoaded.set(false);
     this.compileAttempted.set(false);
     this.criteriaForm = this.fb.group({ output: [null] });
-    this.loadSelectionCriteria(this.selectedReport()!, key);
+    const reportOid = this.selectedReport();
+    if (reportOid) {
+      this.loadSelectionCriteria(reportOid, key);
+    }
   }
 
   getDropdownValue(fieldId: string): string {
-    return this.criteriaForm.get(this.fkey(fieldId))?.value ?? '';
+    const val: unknown = this.criteriaForm.get(this.fkey(fieldId))?.value;
+    return typeof val === 'string' ? val : '';
   }
 
   onDropdownChange(fieldId: string, value: string): void {
