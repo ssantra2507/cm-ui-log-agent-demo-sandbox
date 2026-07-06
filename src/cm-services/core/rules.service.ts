@@ -2023,23 +2023,21 @@ export class RulesService {
         this.visibilityTabCheck(fieldID, !conditionMet);
 
         if (this.enableInvisibleDeleteFix && !conditionMet && fieldType === BaseFieldTypes.Grid) {
-          if (!this.isGridFieldVisibilityChange) {
-            return;
-          }
+          if (this.isGridFieldVisibilityChange) {
+            if (!this.context.theModel[fieldID]) {
+              this.context.theModel[fieldID] = [];
+            }
 
-          if (!this.context.theModel[fieldID]) {
-            this.context.theModel[fieldID] = [];
-          }
-
-          try {
-            this.isGridFieldVisibilityChange.next({
-              gridId: fieldID,
-              fieldId: fieldID,
-              action: 'gridVisible',
-              value: true
-            });
-          } catch {
-            // Silent catch - event emission is non-critical
+            try {
+              this.isGridFieldVisibilityChange.next({
+                gridId: fieldID,
+                fieldId: fieldID,
+                action: 'gridVisible',
+                value: true
+              });
+            } catch {
+              // Silent catch - event emission is non-critical
+            }
           }
         }
 

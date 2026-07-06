@@ -1108,17 +1108,17 @@ export class FocusEntryComponent
         this.rulesService &&
         this.theData?.DateOfFocusAppVarOID &&
         this.theForm.get('focusDate')?.value) {
-      try {
-        setTimeout(() => {
+      setTimeout(() => {
+        try {
           if (this.rulesService && !this.destroyed) {
             this.rulesService.updateAppVarIDValue(this.theData.DateOfFocusAppVarOID, this.theForm.get('focusDate').value);
             this.rulesService.processRuleByAppVarID(this.theData.DateOfFocusAppVarOID);
             this.wasRestoredFromStorage = false;
           }
-        }, 100);
-      } catch {
-        this.wasRestoredFromStorage = false;
-      }
+        } catch {
+          this.wasRestoredFromStorage = false;
+        }
+      }, 100);
     }
   }
 
