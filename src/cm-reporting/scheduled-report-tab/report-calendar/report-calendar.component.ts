@@ -558,6 +558,12 @@ export class ReportCalendarComponent implements OnDestroy {
     this.draftReportTypeFilters.update(filters => filters.map(f => ({ ...f, checked: true })));
   }
 
+  private getTileKey(report: ReportItem): string {
+    const compiledKey = Math.floor(report.scheduledStart.getTime() / this.MS_PER_MINUTE);
+    const serverKey = report.processingStarted ? Math.floor(report.processingStarted.getTime() / this.MS_PER_MINUTE) : 0;
+    return `${report.reportName}|${report.reportType}|${compiledKey}|${serverKey}`;
+  }
+
   private buildFilterOptions(): void {
     const { visibleStart, visibleEnd } = this.getVisibleDateRange(this.currentDate());
 
@@ -565,13 +571,25 @@ export class ReportCalendarComponent implements OnDestroy {
       r.scheduledStart >= visibleStart && r.scheduledStart < visibleEnd
     );
 
-    const recipientMap = new Map<string, number>();
-    const typeMap = new Map<string, number>();
+    const recipientTileKeys = new Map<string, Set<string>>();
+    const typeTileKeys = new Map<string, Set<string>>();
 
     for (const r of reports) {
-      recipientMap.set(r.recipientName, (recipientMap.get(r.recipientName) || 0) + 1);
-      typeMap.set(r.reportType, (typeMap.get(r.reportType) || 0) + 1);
+      const tileKey = this.getTileKey(r);
+
+      if (!recipientTileKeys.has(r.recipientName)) recipientTileKeys.set(r.recipientName, new Set());
+      recipientTileKeys.get(r.recipientName)!.add(tileKey);
+
+      if (!typeTileKeys.has(r.reportType)) typeTileKeys.set(r.reportType, new Set());
+      typeTileKeys.get(r.reportType)!.add(tileKey);
     }
+
+    const recipientMap = new Map<string, number>(
+      Array.from(recipientTileKeys.entries()).map(([name, keys]) => [name, keys.size])
+    );
+    const typeMap = new Map<string, number>(
+      Array.from(typeTileKeys.entries()).map(([type, keys]) => [type, keys.size])
+    );
 
     const currentRecipients = this.recipientFilters();
     const currentTypes = this.reportTypeFilters();
@@ -600,12 +618,7 @@ export class ReportCalendarComponent implements OnDestroy {
     for (const report of reports) {
       const startDate = new Date(report.scheduledStart.getFullYear(), report.scheduledStart.getMonth(), report.scheduledStart.getDate());
       const time = report.scheduledStart.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-      // Truncate timestamps to minute precision to match the sidebar's grouping key.
-      // Including processingStarted ensures separate runs of the same report at the same
-      // scheduledStart (different processingStarted) appear as distinct calendar tiles.
-      const compiledKey = Math.floor(report.scheduledStart.getTime() / this.MS_PER_MINUTE);
-      const serverKey = report.processingStarted ? Math.floor(report.processingStarted.getTime() / this.MS_PER_MINUTE) : 0;
-      const key = `${report.reportName}|${report.reportType}|${compiledKey}|${serverKey}`;
+      const key = this.getTileKey(report);
 
       const existingAppointment = grouped.get(key);
       if (existingAppointment) {
