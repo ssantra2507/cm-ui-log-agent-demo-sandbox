@@ -5,9 +5,9 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 import { ScheduledReportMaintenanceComponent, ScheduledReportMaintenancePillState } from './scheduled-report-maintenance.component';
 import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
-import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 
 describe('ScheduledReportMaintenanceComponent', () => {
   let component: ScheduledReportMaintenanceComponent;

@@ -7,9 +7,9 @@ import { MidasFunctions } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { OpenComponent, PillParameter } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/core';
+import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 import { closePillEventData, OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
-import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 
 export interface ScheduledReportMaintenancePillState extends PillEntity {
   functionCode: string;
@@ -34,6 +34,7 @@ export class ScheduledReportMaintenanceComponent
 
   functionCode = signal<string>('');
   private cachedScheduledReportsState: ScheduledReportsState | null = null;
+  private restoreTimerId: ReturnType<typeof setTimeout> | null = null;
 
   maintenanceDateRangeOptions: ISymplDropdownOption[] = [
     { key: 'Next 7 days', text: 'Next 7 days' },
@@ -54,7 +55,7 @@ export class ScheduledReportMaintenanceComponent
   }
 
   ngOnInit(): void {
-    this.functionCode.set(this.route.snapshot.params['FunctionCode'] || MidasFunctions.RSMGR);
+    this.functionCode.set(this.route.snapshot.params.FunctionCode || MidasFunctions.RSMGR);
     this.initializePill();
   }
 
@@ -92,7 +93,8 @@ export class ScheduledReportMaintenanceComponent
     }
     if (data?.scheduledReports) {
       this.cachedScheduledReportsState = data.scheduledReports;
-      setTimeout(() => {
+      this.restoreTimerId = setTimeout(() => {
+        this.restoreTimerId = null;
         this.scheduledReportTab?.restoreState(this.cachedScheduledReportsState);
       });
     }
@@ -103,6 +105,10 @@ export class ScheduledReportMaintenanceComponent
   }
 
   override ngOnDestroy(): void {
+    if (this.restoreTimerId !== null) {
+      clearTimeout(this.restoreTimerId);
+      this.restoreTimerId = null;
+    }
     this.saveDataToSessionStorage();
     super.ngOnDestroy();
   }
