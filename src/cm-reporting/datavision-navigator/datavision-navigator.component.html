@@ -4,13 +4,6 @@
       <h1>Datavision Navigator</h1>
     </div>
     <div class="header-actions">
-      <!-- <sympl-primary-button
-        text="Data Vision"
-        icon="si-arrow-right"
-        (click)="openDataVisionPage()">
-      </sympl-primary-button> -->
-      
-              <!-- <div class="Cross-tab-help-icon"> -->
           <sympl-tertiary-button
             icon="si-help-circle"
             text="Help"
@@ -18,7 +11,6 @@
             aria-label="Open Help Document"
             (click)="loadHelpDocument()"
           ></sympl-tertiary-button>
-        <!-- </div> -->
     </div>
   </div>
 
@@ -31,31 +23,52 @@
         @if (!isLoading() && sections().length > 0) {
           <!-- Single search box at the top -->
           <div class="global-search-container">
-            <sympl-search-box
-              placeholder="Search hint text"
-              [value]="searchTerm()"
-              (valueChange)="onSearchChange($event.detail?.value || '')"
-              class="global-search-box">
-            </sympl-search-box>
-        
-        <button type="button" class="fa fa-search form-icon mt-n4"></button>
-  
+            <div class="search-box-wrapper">
+              <sympl-search-box
+                placeholder="Search hint text"
+                [value]="searchTerm()"
+                (symplvalue)="onSearchChange($event.detail?.value || '')"
+                class="global-search-box">
+              </sympl-search-box>
+              <button type="button" class="fa fa-search form-icon"></button>
+            </div>
+            <sympl-secondary-button
+              icon="si-arrow-down"
+              text="Find Next"
+              class="find-next-button"
+              aria-label="Find Next"
+              (click)="onFindNext()">
+            </sympl-secondary-button>
           </div>
+           
 
           <!-- Scrollable sections -->
           <div class="sections-scrollable-container">
-            @for (section of sections(); track section.SectionKey) {
-              <cm-app-datavision-tree
-                [sectionName]="section.SectionName"
-                [nodes]="section.Nodes"
-                [searchTerm]="searchTerm()"
-                [expandedKeys]="expandedNodeKeys()"
-                [nodeChildrenMap]="nodeChildrenMap()"
-                [selectedNode]="selectedNode()"
-                (nodeExpanded)="onNodeExpand($event)"
-                (nodeSelected)="onNodeSelect($event)">
-              </cm-app-datavision-tree>
-            }
+            <!-- Clinical Product Lines Section -->
+            <div class="section-group">
+              <div class="section-group-header">
+                <span class="section-group-title">Clinical Product Lines</span>
+              </div>
+              @for (section of sections(); track section.SectionKey) {
+                <cm-app-datavision-tree
+                  [nodes]="section.Nodes"
+                  [searchTerm]="searchTerm()"
+                  [expandedKeys]="expandedNodeKeys()"
+                  [nodeChildrenMap]="nodeChildrenMap()"
+                  [selectedNode]="selectedNode()"
+                  [level]="1"
+                  (nodeExpanded)="onNodeExpand($event)"
+                  (nodeSelected)="onNodeSelect($event)">
+                </cm-app-datavision-tree>
+              }
+            </div>
+
+            <!-- Areas of Special Interest Section -->
+            <div class="section-group">
+              <div class="section-group-header">
+                <span class="section-group-title">Areas of Special Interest</span>
+              </div>
+            </div>
           </div>
         }
         @if (hasError()) {

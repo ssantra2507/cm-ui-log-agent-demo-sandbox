@@ -13,63 +13,23 @@
         <div class="selected-node-name">
           <p>{{ selectedNode?.Description }}</p>
         </div>
-        @if (selectedNode?.Indicator?.Code) {
-          <div class="selected-node-code">
-            <span class="code-label">Code:</span>
-            <span>{{ selectedNode.Indicator.Code }}</span>
-          </div>
-        }
       </div>
 
-      <div class="actions-list" style="width: 100%; max-width: 100%;">
-        <sympl-secondary-button
-          text="Indicator Profile"
-          icon="si-bar-chart-2"
-          style="width: 100%; max-width: 100%; box-sizing: border-box;"
-          (click)="onActionClick('indicator-profile')">
-        </sympl-secondary-button>
-
-        <sympl-secondary-button
-          text="Detail Profile"
-          icon="si-package"
-          style="width: 100%; max-width: 100%; box-sizing: border-box;"
-          (click)="onActionClick('detail-profile')">
-        </sympl-secondary-button>
-        <sympl-secondary-button
-          text="Indicator Graph"
-          icon="si-bar-chart-2"
-          style="width: 100%; max-width: 100%; box-sizing: border-box;"
-          (click)="onActionClick('indicator-graph')">
-        </sympl-secondary-button>
-
-        <sympl-secondary-button
-          text="Report Toolpack"
-          icon="si-package"
-          style="width: 100%; max-width: 100%; box-sizing: border-box;"
-          (click)="onActionClick('report-toolpack')">
-        </sympl-secondary-button>
-
-        <sympl-secondary-button
-          text="Data Transfer (EXCEL)"
-          icon="si-download"
-          style="width: 100%; max-width: 100%; box-sizing: border-box;"
-          (click)="onActionClick('data-transfer')">
-        </sympl-secondary-button>
-
-        <sympl-secondary-button
-          text="Comparative Reports"
-          icon="si-layers"
-          style="width: 100%; max-width: 100%; box-sizing: border-box;"
-          (click)="onActionClick('comparative-reports')">
-        </sympl-secondary-button>
-
-        <sympl-secondary-button
-          text="Measure Definition (PDF)"
-          icon="si-file-spreadsheet"
-          style="width: 100%; max-width: 100%; box-sizing: border-box;"
-          (click)="onActionClick('measure-definition')">
-        </sympl-secondary-button>
-      </div>
+      @if (hasVisibleActions()) {
+        <div class="actions-list">
+          @for (action of visibleActions(); track action.id) {
+            <sympl-secondary-button
+              [text]="action.label"
+              [icon]="action.icon"
+              (click)="onActionClick(action)">
+            </sympl-secondary-button>
+          }
+        </div>
+      } @else {
+        <div class="no-actions-message">
+          <p>No actions available at this level.</p>
+        </div>
+      }
     }
   </div>
 </div>
