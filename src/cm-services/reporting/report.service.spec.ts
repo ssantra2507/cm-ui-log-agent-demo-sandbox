@@ -1,22 +1,31 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { of, throwError } from 'rxjs';
 import { ReportService } from './report.service';
-import { ReporTrackService } from 'projects/cm-midas-api';
-import { of } from 'rxjs';
+import { ReporTrackService, StdReport } from 'projects/cm-midas-api';
+
+/** Wraps a value in of() and casts to any to satisfy overloaded spy return types. */
+const ret = (val: unknown) => of(val) as any;
 
 describe('ReportService (reporting)', () => {
   let service: ReportService;
   let httpMock: HttpTestingController;
-  let reporTrackServiceSpy: jasmine.SpyObj<ReporTrackService>;
+  let reporTrackSpy: jasmine.SpyObj<ReporTrackService>;
 
   beforeEach(() => {
-    reporTrackServiceSpy = jasmine.createSpyObj('ReporTrackService', ['getUserProccessingReports']);
+    reporTrackSpy = jasmine.createSpyObj('ReporTrackService', [
+      'getUserProccessingReports',
+      'userReportDefnGet',
+      'reporTrackReportGetByName',
+      'getReportsList',
+      'getStandardReport',
+    ]);
 
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
       providers: [
         ReportService,
-        { provide: ReporTrackService, useValue: reporTrackServiceSpy },
+        { provide: ReporTrackService, useValue: reporTrackSpy },
       ],
     });
     service = TestBed.inject(ReportService);
@@ -29,6 +38,8 @@ describe('ReportService (reporting)', () => {
     expect(service).toBeTruthy();
     expect(service.useMockData).toBeTrue();
   });
+
+  // ─── getReportDefinition ──────────────────────────────────────────────────
 
   describe('getReportDefinition', () => {
     it('should return mock definition for known reportOID when useMockData is true', fakeAsync(() => {
@@ -110,52 +121,329 @@ describe('ReportService (reporting)', () => {
     });
   });
 
-  describe('getStandardReportList', () => {
-    it('should return a non-empty list of standard reports', (done) => {
-      service.getStandardReportList().subscribe((reports) => {
-        expect(reports.length).toBeGreaterThan(0);
-        expect(reports[0].key).toBeDefined();
-        expect(reports[0].text).toBeDefined();
-        done();
-      });
-    });
-
-    it('should return reports with string keys', (done) => {
-      service.getStandardReportList().subscribe((reports) => {
-        reports.forEach((r) => expect(typeof r.key).toBe('string'));
-        done();
-      });
-    });
-  });
+  // ─── getReportList ────────────────────────────────────────────────────────
 
   describe('getReportList', () => {
-    it('should call reporTrackService.getUserProccessingReports and transform response', () => {
-      const mockResponse = {
+    it('should call getUserProccessingReports and transform the response', () => {
+      reporTrackSpy.getUserProccessingReports.and.returnValue(ret({
         Reports: [
           { Report: { OID: 554, Name: 'Report 1', Code: 'R1' }, ReportType: 'ReporTrack Document' },
           { Report: { OID: 555, Name: 'Report 2', Code: 'R2' }, ReportType: 'ReporTrack Report' },
         ],
-      } as any;
-      reporTrackServiceSpy.getUserProccessingReports.and.returnValue(of(mockResponse));
+      }));
 
       service.getReportList().subscribe((result) => {
-        expect(result.Reports.length).toBe(2);
-        expect(result.Reports[0].OID).toBe(554);
-        expect(result.Reports[0].Name).toBe('Report 1');
-        expect(result.Reports[0].Code).toBe('R1');
-        expect(result.Reports[1].OID).toBe(555);
+        expect(result.Reports!.length).toBe(2);
+        expect(result.Reports![0].OID).toBe(554);
+        expect(result.Reports![0].Name).toBe('Report 1');
+        expect(result.Reports![1].OID).toBe(555);
       });
 
-      expect(reporTrackServiceSpy.getUserProccessingReports).toHaveBeenCalled();
+      expect(reporTrackSpy.getUserProccessingReports).toHaveBeenCalled();
     });
 
     it('should return empty Reports array when response has no Reports', () => {
-      const mockResponse = { Reports: null } as any;
-      reporTrackServiceSpy.getUserProccessingReports.and.returnValue(of(mockResponse));
+      reporTrackSpy.getUserProccessingReports.and.returnValue(ret({ Reports: null }));
 
       service.getReportList().subscribe((result) => {
-        expect(result.Reports.length).toBe(0);
+        expect(result.Reports!.length).toBe(0);
       });
+    });
+
+    it('should exclude reports whose ReportType is not in the allowed list', () => {
+      reporTrackSpy.getUserProccessingReports.and.returnValue(ret({
+        Reports: [
+          { Report: { OID: 1, Name: 'Good' }, ReportType: 'ReporTrack Report' },
+          { Report: { OID: 2, Name: 'Bad' }, ReportType: 'SomeOtherType' },
+        ],
+      }));
+
+      service.getReportList().subscribe((result) => {
+        expect(result.Reports!.length).toBe(1);
+        expect(result.Reports![0].Name).toBe('Good');
+      });
+    });
+  });
+
+  // ─── getStandardReportList ────────────────────────────────────────────────
+
+  describe('getStandardReportList', () => {
+    it('should call getReportsList with function code SR', () => {
+      reporTrackSpy.getReportsList.and.returnValue(ret({ Reports: [] }));
+
+      service.getStandardReportList().subscribe();
+
+      expect(reporTrackSpy.getReportsList).toHaveBeenCalledWith('SR');
+    });
+
+    it('should map ReportList items to {key, text} options', () => {
+      reporTrackSpy.getReportsList.and.returnValue(ret({
+        Reports: [
+          { OID: 508, Name: 'ACCESS LOG - CM' },
+          { OID: 510, Name: 'BILLING REPORT' },
+        ],
+      }));
+
+      service.getStandardReportList().subscribe((reports) => {
+        expect(reports.length).toBe(2);
+        expect(reports[0]).toEqual({ key: '508', text: 'ACCESS LOG - CM' });
+        expect(reports[1]).toEqual({ key: '510', text: 'BILLING REPORT' });
+      });
+    });
+
+    it('should filter out items with null OID or missing Name', () => {
+      reporTrackSpy.getReportsList.and.returnValue(ret({
+        Reports: [
+          { OID: 1, Name: 'Valid' },
+          { OID: null, Name: 'No OID' },
+          { OID: 2, Name: undefined },
+        ],
+      }));
+
+      service.getStandardReportList().subscribe((reports) => {
+        expect(reports.length).toBe(1);
+        expect(reports[0].key).toBe('1');
+      });
+    });
+
+    it('should return empty array when Reports is null', () => {
+      reporTrackSpy.getReportsList.and.returnValue(ret({ Reports: null }));
+
+      service.getStandardReportList().subscribe((reports) => {
+        expect(reports).toEqual([]);
+      });
+    });
+
+    it('should return empty array and not propagate API error', () => {
+      reporTrackSpy.getReportsList.and.returnValue(throwError(() => new Error('Network error')) as any);
+
+      service.getStandardReportList().subscribe({
+        next: (reports) => expect(reports).toEqual([]),
+        error: () => fail('should not propagate error'),
+      });
+    });
+  });
+
+  // ─── getStandardReportDefinition ─────────────────────────────────────────
+
+  describe('getStandardReportDefinition', () => {
+    it('should call getStandardReport with numeric OID and subOid 0', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({ ReportType: 'Mumps', SubTypes: [] } as StdReport));
+
+      service.getStandardReportDefinition('508').subscribe();
+
+      expect(reporTrackSpy.getStandardReport).toHaveBeenCalledWith(508, 0);
+    });
+
+    it('should map SubTypes to subReports and expose reportType', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        ReportType: 'Mumps',
+        SubTypes: [
+          { OID: 1, Name: 'User Access Log' },
+          { OID: 2, Name: 'Patient Access Log' },
+        ],
+      } as StdReport));
+
+      service.getStandardReportDefinition('508').subscribe((def) => {
+        expect(def.reportType).toBe('Mumps');
+        expect(def.subReports.length).toBe(2);
+        expect(def.subReports[0]).toEqual({ key: '1', text: 'User Access Log' });
+        expect(def.subReports[1]).toEqual({ key: '2', text: 'Patient Access Log' });
+      });
+    });
+
+    it('should return empty subReports when SubTypes is absent', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({ ReportType: 'Crystal' } as StdReport));
+
+      service.getStandardReportDefinition('508').subscribe((def) => {
+        expect(def.subReports).toEqual([]);
+        expect(def.reportType).toBe('Crystal');
+      });
+    });
+
+    it('should filter out SubTypes entries with null OID or missing Name', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        ReportType: 'Mumps',
+        SubTypes: [
+          { OID: 1, Name: 'Valid' },
+          { OID: null, Name: 'No OID' },
+          { OID: 3, Name: undefined },
+        ],
+      }));
+
+      service.getStandardReportDefinition('508').subscribe((def) => {
+        expect(def.subReports.length).toBe(1);
+        expect(def.subReports[0].key).toBe('1');
+      });
+    });
+
+    it('should return empty definition and not propagate API error', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(throwError(() => new Error('500')) as any);
+
+      service.getStandardReportDefinition('508').subscribe({
+        next: (def) => {
+          expect(def.reportType).toBe('');
+          expect(def.subReports).toEqual([]);
+        },
+        error: () => fail('should not propagate error'),
+      });
+    });
+
+    it('should return empty definition for non-numeric reportOid without calling API', () => {
+      service.getStandardReportDefinition('abc').subscribe((def) => {
+        expect(def.reportType).toBe('');
+        expect(def.subReports).toEqual([]);
+      });
+
+      expect(reporTrackSpy.getStandardReport).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── getSubReportDefinition ───────────────────────────────────────────────
+
+  describe('getSubReportDefinition', () => {
+    it('should call getStandardReport with the numeric reportOid and subOid', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({ Fields: [] } as StdReport));
+
+      service.getSubReportDefinition('508', '1').subscribe();
+
+      expect(reporTrackSpy.getStandardReport).toHaveBeenCalledWith(508, 1);
+    });
+
+    it('should map BaseField array to SubReportField objects', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 3,
+            FieldType: 'DateField',
+            Label: 'From:',
+            Mandatory: true,
+            NewLine: false,
+            Dictionary: 'None',
+            SelectItems: [],
+          },
+          {
+            FieldID: 7,
+            FieldType: 'SelectSingleFromList',
+            Label: 'Sort By:',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'None',
+            SelectItems: [{ InternalValue: 'User', ExternalValue: 'User' }],
+          },
+        ],
+      } as StdReport));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields.length).toBe(2);
+
+        expect(fields[0].fieldId).toBe('3');
+        expect(fields[0].fieldType).toBe('DateField');
+        expect(fields[0].label).toBe('From:');
+        expect(fields[0].mandatory).toBeTrue();
+        expect(fields[0].newLine).toBeFalse();
+        expect(fields[0].dictionary).toBe('');
+
+        expect(fields[1].fieldId).toBe('7');
+        expect(fields[1].fieldType).toBe('SelectSingleFromList');
+        expect(fields[1].selectItems).toEqual([{ key: 'User', text: 'User' }]);
+        expect(fields[1].newLine).toBeTrue();
+      });
+    });
+
+    it('should resolve Dictionary value to DictionaryEnum key for cm-dictionary', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 6,
+            FieldType: 'SelectMultipleFromLookup',
+            Label: 'User Name:',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'UserDefn_2006',
+            SelectItems: [],
+          },
+        ],
+      } as StdReport));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields.length).toBe(1);
+        // 'UserDefn_2006' is the enum value; the resolved key passed to cm-dictionary is 'UserDefn'
+        expect(fields[0].dictionary).toBe('UserDefn');
+      });
+    });
+
+    it('should keep unknown Dictionary values as-is when no enum key matches', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 99,
+            FieldType: 'SelectSingleFromLookup',
+            Label: 'Custom:',
+            Mandatory: false,
+            NewLine: false,
+            Dictionary: 'UnknownDict_9999' as any,
+            SelectItems: [],
+          },
+        ],
+      } as StdReport));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields[0].dictionary).toBe('UnknownDict_9999');
+      });
+    });
+
+    it('should return empty string for dictionary when Dictionary is None', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 1,
+            FieldType: 'Literal',
+            Label: '',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'None',
+            SelectItems: [],
+          },
+        ],
+      } as StdReport));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields[0].dictionary).toBe('');
+      });
+    });
+
+    it('should return empty array when Fields is absent', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({} as StdReport));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields).toEqual([]);
+      });
+    });
+
+    it('should return empty array and not propagate API error', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(throwError(() => new Error('500')) as any);
+
+      service.getSubReportDefinition('508', '1').subscribe({
+        next: (fields) => expect(fields).toEqual([]),
+        error: () => fail('should not propagate error'),
+      });
+    });
+
+    it('should return empty array for non-numeric reportOid without calling API', () => {
+      service.getSubReportDefinition('abc', '1').subscribe((fields) => {
+        expect(fields).toEqual([]);
+      });
+
+      expect(reporTrackSpy.getStandardReport).not.toHaveBeenCalled();
+    });
+
+    it('should return empty array for non-numeric subOid without calling API', () => {
+      service.getSubReportDefinition('508', 'xyz').subscribe((fields) => {
+        expect(fields).toEqual([]);
+      });
+
+      expect(reporTrackSpy.getStandardReport).not.toHaveBeenCalled();
     });
   });
 });
