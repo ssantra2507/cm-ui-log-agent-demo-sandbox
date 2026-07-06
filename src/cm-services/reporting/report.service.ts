@@ -102,8 +102,8 @@ export class ReportService {
     return this.reporTrackService.getReportsList('SR').pipe(
       map((list) =>
         (list.Reports ?? [])
-          .filter((r) => r.OID != null && r.Name)
-          .map((r) => ({ key: String(r.OID), text: r.Name! }))
+          .filter((r): r is typeof r & { OID: NonNullable<typeof r.OID>; Name: string } => r.OID != null && !!r.Name)
+          .map((r) => ({ key: String(r.OID), text: r.Name }))
       ),
       catchError((error) => {
         console.error('Failed to fetch standard report list:', error);
@@ -119,8 +119,8 @@ export class ReportService {
       map((report: StdReport) => ({
         reportType: report.ReportType ?? '',
         subReports: (report.SubTypes ?? [])
-          .filter((d) => d.OID != null && d.Name)
-          .map((d) => ({ key: String(d.OID), text: d.Name! })),
+          .filter((d): d is typeof d & { OID: NonNullable<typeof d.OID>; Name: string } => d.OID != null && !!d.Name)
+          .map((d) => ({ key: String(d.OID), text: d.Name })),
       })),
       catchError((error) => {
         console.error('Failed to fetch standard report definition:', error);
@@ -132,7 +132,7 @@ export class ReportService {
   getSubReportDefinition(reportOid: string, subOid: string): Observable<SubReportField[]> {
     const oid = parseInt(reportOid, 10);
     const subOidNum = parseInt(subOid, 10);
-    if (isNaN(oid) || isNaN(subOidNum)) return of([]);
+    if (isNaN(oid) || isNaN(subOidNum)) return of([] as SubReportField[]);
     return this.reporTrackService.getStandardReport(oid, subOidNum).pipe(
       map((report: StdReport) => this.mapBaseFields(report.Fields ?? [])),
       catchError((error) => {
