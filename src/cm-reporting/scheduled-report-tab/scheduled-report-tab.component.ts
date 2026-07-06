@@ -82,22 +82,7 @@ export class ScheduledReportTabComponent implements OnInit {
     const range = this.scheduledDateRange();
     if (!range) return null;
     if (range === 'Custom range') return this.customRange();
-    const today = new Date();
-    const end = new Date(today);
-    const start = new Date(today);
-    switch (range) {
-      case 'Last 7 days':   start.setDate(today.getDate() - 7); break;
-      case 'Last 15 days':  start.setDate(today.getDate() - 15); break;
-      case 'Last 30 days':  start.setDate(today.getDate() - 30); break;
-      case 'Next 7 days':   end.setDate(today.getDate() + 7); break;
-      case 'Next 15 days':  end.setDate(today.getDate() + 15); break;
-      case 'Next 30 days':  end.setDate(today.getDate() + 30); break;
-      case 'Next 90 days':  end.setDate(today.getDate() + 90); break;
-      case 'Next 6 months': end.setMonth(today.getMonth() + 6); break;
-      case 'Next year':     end.setFullYear(today.getFullYear() + 1); break;
-      default: return null;
-    }
-    return { start, end };
+    return this.computeDateRangeFromKey(range);
   });
 
   dateRangeLabel = signal<string>('');
@@ -264,22 +249,9 @@ export class ScheduledReportTabComponent implements OnInit {
       return '';
     }
 
-    const today = new Date();
-    const end = new Date(today);
-    const start = new Date(today);
-    switch (range) {
-      case 'Last 7 days':   start.setDate(today.getDate() - 7); break;
-      case 'Last 15 days':  start.setDate(today.getDate() - 15); break;
-      case 'Last 30 days':  start.setDate(today.getDate() - 30); break;
-      case 'Next 7 days':   end.setDate(today.getDate() + 7); break;
-      case 'Next 15 days':  end.setDate(today.getDate() + 15); break;
-      case 'Next 30 days':  end.setDate(today.getDate() + 30); break;
-      case 'Next 90 days':  end.setDate(today.getDate() + 90); break;
-      case 'Next 6 months': end.setMonth(today.getMonth() + 6); break;
-      case 'Next year':     end.setFullYear(today.getFullYear() + 1); break;
-      default: return '';
-    }
-    return `${fmt(start)} – ${fmt(end)}`;
+    const dates = this.computeDateRangeFromKey(range);
+    if (!dates) return '';
+    return `${fmt(dates.start)} – ${fmt(dates.end)}`;
   }
 
   private getDateRange(): { start: Date; end: Date } | null {
@@ -292,6 +264,10 @@ export class ScheduledReportTabComponent implements OnInit {
       }
       return null;
     }
+    return this.computeDateRangeFromKey(range);
+  }
+
+  private computeDateRangeFromKey(range: string): DateRange | null {
     const today = new Date();
     const start = new Date(today);
     const end = new Date(today);
