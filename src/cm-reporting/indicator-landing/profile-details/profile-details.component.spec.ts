@@ -1773,10 +1773,10 @@ describe('ProfileDetailsComponent', () => {
 
   describe('exportToExcel', () => {
     beforeEach(() => {
-      spyOn(Utilities, 'exportCSVFile');
+      spyOn(Utilities, 'exportToExcelFile');
     });
 
-    it('should call Utilities.exportCSVFile with header row followed by formatted data', () => {
+    it('should call Utilities.exportToExcelFile with header row followed by formatted data', () => {
       component.profileTitle.set('Export Test');
       component.columns.set([{ Label: 'Jan 2024' }, { Label: 'Feb 2024' }] as any[]);
       component.rows.set([
@@ -1785,7 +1785,7 @@ describe('ProfileDetailsComponent', () => {
       component['payload'] = { Facilities: { AllFacilities: false, Facilities: [{ OID: 1 }, { OID: 2 }] } } as any;
       component.showBenchMark.set(true);
       component.exportToExcel();
-      const exportedData = (Utilities.exportCSVFile as jasmine.Spy).calls.mostRecent().args[0];
+      const exportedData = (Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[0];
       expect(exportedData[0]).toEqual(jasmine.objectContaining({
         Indicator: 'Indicator',
         Facility: 'Facility',
@@ -1794,7 +1794,7 @@ describe('ProfileDetailsComponent', () => {
         'Feb 2024': 'Feb 2024',
       }));
       expect(exportedData[1]).toEqual(jasmine.objectContaining({ Indicator: 'Ind1', Facility: 'Fac1', 'Bench Mark': '90%' }));
-      expect((Utilities.exportCSVFile as jasmine.Spy).calls.mostRecent().args[1]).toBe('Export Test');
+      expect((Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[1]).toBe('Export Test');
     });
 
     it('should not include Facility column when showFacilityColumn is false', () => {
@@ -1803,7 +1803,7 @@ describe('ProfileDetailsComponent', () => {
       component['payload'] = { Facilities: { AllFacilities: true, Facilities: [] } } as any;
       component.showBenchMark.set(false);
       component.exportToExcel();
-      const exportedData = (Utilities.exportCSVFile as jasmine.Spy).calls.mostRecent().args[0];
+      const exportedData = (Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[0];
       expect(exportedData[0].Facility).toBeUndefined();
       expect(exportedData[1].Facility).toBeUndefined();
     });
@@ -1818,7 +1818,7 @@ describe('ProfileDetailsComponent', () => {
       ]);
       component['payload'] = { Facilities: { AllFacilities: true, Facilities: [] } } as any;
       component.exportToExcel();
-      const data = (Utilities.exportCSVFile as jasmine.Spy).calls.mostRecent().args[0];
+      const data = (Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[0];
       expect(data.length).toBe(2);
       expect(data[0].Indicator).toBe('Indicator');
       expect(data[1].Indicator).toBe('Real');
@@ -1828,14 +1828,14 @@ describe('ProfileDetailsComponent', () => {
       component.rows.set([]);
       component.columns.set([{ Label: 'Jan' }] as any[]);
       component.exportToExcel();
-      expect(Utilities.exportCSVFile).not.toHaveBeenCalled();
+      expect(Utilities.exportToExcelFile).not.toHaveBeenCalled();
     });
 
     it('should not export when no columns', () => {
       component.rows.set([{ indicator: 'X' } as any]);
       component.columns.set([]);
       component.exportToExcel();
-      expect(Utilities.exportCSVFile).not.toHaveBeenCalled();
+      expect(Utilities.exportToExcelFile).not.toHaveBeenCalled();
     });
 
     it('should use Profile as fallback title when profileTitle is empty', () => {
@@ -1844,7 +1844,7 @@ describe('ProfileDetailsComponent', () => {
       component.rows.set([{ indicator: 'Ind', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { Jan: '1' } } as any]);
       component['payload'] = { Facilities: { AllFacilities: true, Facilities: [] } } as any;
       component.exportToExcel();
-      expect((Utilities.exportCSVFile as jasmine.Spy).calls.mostRecent().args[1]).toBe('Profile');
+      expect((Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[1]).toBe('Profile');
     });
   });
 

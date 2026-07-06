@@ -1276,7 +1276,7 @@ export class ProfileDetailsComponent
         return obj;
       });
 
-    Utilities.exportCSVFile([headerRow, ...dataRows], this.profileTitle() || 'Profile');
+    Utilities.exportToExcelFile([headerRow, ...dataRows], this.profileTitle() || 'Profile');
   }
 
   copyAsText(): void {
