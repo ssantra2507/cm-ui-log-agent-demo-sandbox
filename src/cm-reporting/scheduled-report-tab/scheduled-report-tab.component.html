@@ -16,6 +16,7 @@
       <label class="form-label requiredAfter">From</label>
       <cm-date
         formControlName="fromDate"
+        [dpConfig]="fromDateDpConfig"
         (changed)="validationOfDate()"
         [cmclass]="
           scheduledForm.get('fromDate')?.invalid && scheduledForm.get('fromDate')?.touched

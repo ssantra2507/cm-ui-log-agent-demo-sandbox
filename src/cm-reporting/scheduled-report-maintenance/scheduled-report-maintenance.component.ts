@@ -1,0 +1,111 @@
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit, signal, ViewChild } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { MidasFunctions } from 'projects/cm-midas-api';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { OpenComponent, PillParameter } from 'src/cm-core/classes/opencomponent';
+import { PillEntity } from 'src/cm-model/core';
+import { closePillEventData, OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
+import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
+
+export interface ScheduledReportMaintenancePillState extends PillEntity {
+  functionCode: string;
+  scheduledReports?: ScheduledReportsState | null;
+}
+
+@Component({
+  selector: 'cm-scheduled-report-maintenance',
+  standalone: true,
+  imports: [CommonModule, CmCoreModule, ScheduledReportTabComponent],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './scheduled-report-maintenance.component.html',
+  styleUrl: './scheduled-report-maintenance.component.scss',
+})
+export class ScheduledReportMaintenanceComponent
+  extends OpenComponent<ScheduledReportMaintenancePillState>
+  implements OnInit
+{
+  @ViewChild('scheduledReportTab') scheduledReportTab?: ScheduledReportTabComponent;
+
+  private route = inject(ActivatedRoute);
+
+  functionCode = signal<string>('');
+  private cachedScheduledReportsState: ScheduledReportsState | null = null;
+
+  maintenanceDateRangeOptions: ISymplDropdownOption[] = [
+    { key: 'Next 7 days', text: 'Next 7 days' },
+    { key: 'Next 15 days', text: 'Next 15 days' },
+    { key: 'Next 30 days', text: 'Next 30 days' },
+    { key: 'Next 90 days', text: 'Next 90 days' },
+    { key: 'Next 6 months', text: 'Next 6 months' },
+    { key: 'Next year', text: 'Next year' },
+    { key: 'Custom range', text: 'Custom range' },
+  ];
+
+  constructor(
+    protected openItemsService: OpenitemsService,
+    protected modalService: BsModalService,
+    protected router: Router
+  ) {
+    super(openItemsService, modalService, router);
+  }
+
+  ngOnInit(): void {
+    this.functionCode.set(this.route.snapshot.params['FunctionCode'] || MidasFunctions.RSMGR);
+    this.initializePill();
+  }
+
+  private initializePill(): void {
+    const pillParams: PillParameter = {
+      Name: 'Scheduled Report Maintenance',
+      Description: '',
+      Route: `/reporting/scheduled-report-maintenance/${this.functionCode()}`,
+      componentKey: this.functionCode(),
+    };
+    const foundPill = this.getOrInitializePill(pillParams);
+
+    if (foundPill) {
+      const storedData = this.getStoredData();
+      if (storedData) {
+        this.assignDataFromStorage(storedData);
+      }
+    }
+
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
+      if (event?.id === this.footerItemIndex) {
+        this.closePill();
+      }
+    });
+  }
+
+  private closePill(): void {
+    this.purgeSelf();
+    this.router.navigate([this.getReturnRoute()]);
+  }
+
+  private assignDataFromStorage(data: ScheduledReportMaintenancePillState): void {
+    if (data?.functionCode) {
+      this.functionCode.set(data.functionCode);
+    }
+    if (data?.scheduledReports) {
+      this.cachedScheduledReportsState = data.scheduledReports;
+      setTimeout(() => {
+        this.scheduledReportTab?.restoreState(this.cachedScheduledReportsState);
+      });
+    }
+  }
+
+  onScheduledReportsStateChanged(state: ScheduledReportsState): void {
+    this.cachedScheduledReportsState = state;
+  }
+
+  protected getDataToStore(): ScheduledReportMaintenancePillState {
+    return {
+      functionCode: this.functionCode(),
+      scheduledReports: this.scheduledReportTab?.getStateForStorage() ?? this.cachedScheduledReportsState,
+    };
+  }
+}

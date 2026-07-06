@@ -7,6 +7,7 @@ import { ScheduledReportTabComponent } from './scheduled-report-tab.component';
 import { ScheduledReportService, ScheduledReport } from 'src/cm-services/reporting/scheduled-report.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
+import { ReportCalendarComponent } from './report-calendar/report-calendar.component';
 
 const mockReports: ScheduledReport[] = [
   {
@@ -85,7 +86,7 @@ describe('ScheduledReportTabComponent', () => {
       ],
     })
     .overrideComponent(ScheduledReportTabComponent, {
-      remove: { imports: [ReportTimelineComponent] },
+      remove: { imports: [ReportTimelineComponent, ReportCalendarComponent] },
     })
     .compileComponents();
 
@@ -111,7 +112,7 @@ describe('ScheduledReportTabComponent', () => {
       ],
     })
     .overrideComponent(ScheduledReportTabComponent, {
-      remove: { imports: [ReportTimelineComponent] },
+      remove: { imports: [ReportTimelineComponent, ReportCalendarComponent] },
     })
     .compileComponents();
 
@@ -137,8 +138,8 @@ describe('ScheduledReportTabComponent', () => {
       expect(component.includeAllReports()).toBe(false);
     });
 
-    it('should have 7 date range options', () => {
-      expect(component.dateRangeOptions.length).toBe(7);
+    it('should have 4 date range options', () => {
+      expect(component.dateRangeOptions.length).toBe(4);
     });
 
     it('should initialize reports as an empty array before API response', () => {
@@ -344,18 +345,6 @@ describe('ScheduledReportTabComponent', () => {
       expect(diffDays).toBe(30);
     });
 
-    it('should set start 6 months before end for "Last 6 months"', () => {
-      component.scheduledDateRange.set('Last 6 months');
-      const dates = component.dateRangeDates();
-      expect(dates!.end.getMonth()).toBe((dates!.start.getMonth() + 6) % 12);
-    });
-
-    it('should set start a year before end for "Last year"', () => {
-      component.scheduledDateRange.set('Last year');
-      const dates = component.dateRangeDates();
-      expect(dates!.end.getFullYear()).toBe(dates!.start.getFullYear() + 1);
-    });
-
     it('should return null for "Custom range" (not yet wired up)', () => {
       component.scheduledDateRange.set('Custom range');
       expect(component.dateRangeDates()).toBeNull();
@@ -427,7 +416,8 @@ describe('ScheduledReportTabComponent', () => {
       expect(mockScheduledReportService.getScheduledReports).toHaveBeenCalledWith(
         true,
         jasmine.any(Date),
-        jasmine.any(Date)
+        jasmine.any(Date),
+        'Yes'
       );
     });
 
@@ -557,8 +547,8 @@ describe('ScheduledReportTabComponent', () => {
       component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
       component.onLoadReport();
       expect(component.dateRangeLabel()).toContain('–');
-      expect(component.dateRangeLabel()).toContain('1/1/2025');
-      expect(component.dateRangeLabel()).toContain('1/31/2025');
+      expect(component.dateRangeLabel()).toContain('01/01/2025');
+      expect(component.dateRangeLabel()).toContain('01/31/2025');
     });
 
     it('should return empty dateRangeLabel when scheduledDateRange is empty', () => {
@@ -1543,6 +1533,98 @@ describe('ScheduledReportTabComponent', () => {
 
       component.onScheduledDateRangeChange('Custom range');
       expect(component.viewMode).toBe('calendar');
+    });
+  });
+
+  describe('maintenance mode', () => {
+    let maintenanceComponent: ScheduledReportTabComponent;
+    let maintenanceFixture: ComponentFixture<ScheduledReportTabComponent>;
+
+    beforeEach(async () => {
+      await TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({
+        imports: [ScheduledReportTabComponent, ReactiveFormsModule],
+        schemas: [NO_ERRORS_SCHEMA],
+        providers: [
+          { provide: ScheduledReportService, useValue: mockScheduledReportService },
+          { provide: AuthenticationService, useValue: mockAuthService },
+        ],
+      })
+      .overrideComponent(ScheduledReportTabComponent, {
+        remove: { imports: [ReportTimelineComponent] },
+      })
+      .compileComponents();
+
+      maintenanceFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      maintenanceComponent = maintenanceFixture.componentInstance;
+      maintenanceComponent.mode = 'maintenance';
+      maintenanceFixture.detectChanges();
+    });
+
+    it('should set canIncludeAllReports to true without checking auth service', () => {
+      expect(maintenanceComponent.canIncludeAllReports()).toBe(true);
+    });
+
+    it('should set fromDateDpConfig with minDate as today for maintenance mode', () => {
+      const today = new Date();
+      expect(maintenanceComponent.fromDateDpConfig.minDate).toBeDefined();
+      expect(maintenanceComponent.fromDateDpConfig.minDate!.toDateString()).toBe(today.toDateString());
+    });
+
+    it('should pass comp="No" to getScheduledReports in maintenance mode', () => {
+      mockScheduledReportService.getScheduledReports.calls.reset();
+      maintenanceComponent.scheduledDateRange.set('Next 7 days');
+      maintenanceComponent.onLoadReport();
+      expect(mockScheduledReportService.getScheduledReports).toHaveBeenCalledWith(
+        jasmine.any(Boolean),
+        jasmine.any(Date),
+        jasmine.any(Date),
+        'No'
+      );
+    });
+
+    it('should compute dateRangeDates for "Next 7 days"', () => {
+      maintenanceComponent.scheduledDateRange.set('Next 7 days');
+      const dates = maintenanceComponent.dateRangeDates();
+      expect(dates).not.toBeNull();
+      const diffDays = Math.round((dates!.end.getTime() - dates!.start.getTime()) / (24 * 60 * 60 * 1000));
+      expect(diffDays).toBe(7);
+      expect(dates!.end.getTime()).toBeGreaterThan(dates!.start.getTime());
+    });
+
+    it('should compute dateRangeDates for "Next 6 months"', () => {
+      maintenanceComponent.scheduledDateRange.set('Next 6 months');
+      const dates = maintenanceComponent.dateRangeDates();
+      expect(dates).not.toBeNull();
+      expect(dates!.end.getMonth()).toBe((dates!.start.getMonth() + 6) % 12);
+    });
+
+    it('should compute dateRangeDates for "Next year"', () => {
+      maintenanceComponent.scheduledDateRange.set('Next year');
+      const dates = maintenanceComponent.dateRangeDates();
+      expect(dates).not.toBeNull();
+      expect(dates!.end.getFullYear()).toBe(dates!.start.getFullYear() + 1);
+    });
+  });
+
+  describe('user mode (default)', () => {
+    it('should set fromDateDpConfig with minDate 30 days ago', () => {
+      const expected = new Date();
+      expected.setDate(expected.getDate() - 30);
+      expect(component.fromDateDpConfig.minDate).toBeDefined();
+      expect(component.fromDateDpConfig.minDate!.toDateString()).toBe(expected.toDateString());
+    });
+
+    it('should pass comp="Yes" to getScheduledReports in user mode', () => {
+      mockScheduledReportService.getScheduledReports.calls.reset();
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(mockScheduledReportService.getScheduledReports).toHaveBeenCalledWith(
+        jasmine.any(Boolean),
+        jasmine.any(Date),
+        jasmine.any(Date),
+        'Yes'
+      );
     });
   });
 });

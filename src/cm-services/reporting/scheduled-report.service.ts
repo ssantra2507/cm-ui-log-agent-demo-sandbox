@@ -59,13 +59,13 @@ export class ScheduledReportService {
     private commonPropertiesService: CommonPropertiesService
   ) {}
 
-  getScheduledReports(includeAllReports = false, startDate?: Date, endDate?: Date): Observable<ScheduledReport[]> {
+  getScheduledReports(includeAllReports = false, startDate?: Date, endDate?: Date, comp: 'Yes' | 'No' = 'Yes'): Observable<ScheduledReport[]> {
     const formatDate = (d: Date): string =>
       `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`;
 
     const payload: SchedReportsRequest = {
       UserOID: includeAllReports ? 0 : this.commonPropertiesService.getMidasUser()?.OID ?? 0,
-      Comp: 'Yes',
+      Comp: comp,
       StartDate: startDate ? formatDate(startDate) : '01/01/0001',
       EndDate: endDate ? formatDate(endDate) : '12/31/9999',
     };
