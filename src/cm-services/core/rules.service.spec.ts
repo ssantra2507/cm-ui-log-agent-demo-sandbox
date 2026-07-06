@@ -3494,4 +3494,133 @@ describe('RulesService', () => {
       expect(() => service['deleteElementItems'](fa, 'GridField')).not.toThrow();
     });
   });
+
+  describe('actionInvisibleAndDelete with GROUP and GRID handling', () => {
+    beforeEach(() => {
+      spyOn(service as any, 'actionOnGroup').and.callFake(() => {});
+      spyOn(service as any, 'actionOnGrid').and.callFake(() => {});
+      spyOn(service as any, 'actionOnTab').and.callFake(() => {});
+    });
+
+    it('should delete GROUP field even when field not in form', () => {
+      service.context.userFields.set('GroupField', {
+        FieldID: 'GroupField',
+        Type: BaseFieldTypes.Group,
+        Fields: [{ FieldID: 'NestedField1' } as any]
+      } as any);
+
+      spyOn(service as any, 'clearFromFormRawDataCache');
+      spyOn(service as any, 'deleteElementItems').and.callThrough();
+
+      service['actionInvisibleAndDelete'](
+        { Action: RuleAction.InvisibleAndDelete, FieldIDs: ['GroupField'] },
+        true,
+        {} as any,
+        0
+      );
+
+      expect(service['deleteElementItems']).toHaveBeenCalled();
+    });
+
+    it('should emit gridVisible event when GRID becomes visible', (done) => {
+      service.context.userFields.set('GridField', {
+        FieldID: 'GridField',
+        Type: BaseFieldTypes.Grid
+      } as any);
+      service.context.theModel['GridField'] = [];
+
+      service.isGridFieldVisibilityChange$.subscribe((event) => {
+        if (event.action === 'gridVisible') {
+          expect(event.gridId).toBe('GridField');
+          expect(event.fieldId).toBe('GridField');
+          expect(event.value).toBeTrue();
+          done();
+        }
+      });
+
+      service['actionInvisibleAndDelete'](
+        { Action: RuleAction.InvisibleAndDelete, FieldIDs: ['GridField'] },
+        false,
+        {} as any,
+        0
+      );
+    });
+
+    it('should initialize GRID model array when GRID becomes visible and model is missing', () => {
+      service.context.userFields.set('GridField', {
+        FieldID: 'GridField',
+        Type: BaseFieldTypes.Grid
+      } as any);
+      service.context.theModel['GridField'] = null;
+
+      service['actionInvisibleAndDelete'](
+        { Action: RuleAction.InvisibleAndDelete, FieldIDs: ['GridField'] },
+        false,
+        {} as any,
+        0
+      );
+
+      expect(service.context.theModel['GridField']).toEqual([]);
+    });
+  });
+
+  describe('clearFromFormRawDataCache (private)', () => {
+    it('should safely remove field from formRawData.Data cache', () => {
+      service.context.formRawData.Data = [
+        { FieldID: 'Field1', DisplayValue: 'test1' } as any,
+        { FieldID: 'Field2', DisplayValue: 'test2' } as any,
+        { FieldID: 'Field3', DisplayValue: 'test3' } as any
+      ];
+
+      service['clearFromFormRawDataCache']('Field2');
+
+      expect(service.context.formRawData.Data.length).toBe(2);
+      expect(service.context.formRawData.Data.some(d => d?.FieldID === 'Field2')).toBeFalse();
+      expect(service.context.formRawData.Data.some(d => d?.FieldID === 'Field1')).toBeTrue();
+      expect(service.context.formRawData.Data.some(d => d?.FieldID === 'Field3')).toBeTrue();
+    });
+
+    it('should not throw when formRawData.Data is null', () => {
+      service.context.formRawData.Data = null;
+      expect(() => service['clearFromFormRawDataCache']('Field1')).not.toThrow();
+    });
+
+    it('should not throw when field does not exist in cache', () => {
+      service.context.formRawData.Data = [
+        { FieldID: 'Field1', DisplayValue: 'test1' } as any
+      ];
+      expect(() => service['clearFromFormRawDataCache']('NonExistent')).not.toThrow();
+    });
+  });
+
+  describe('deleteElementItems recursion depth limit', () => {
+    it('should stop recursion when depth exceeds maxRecursionDepth', () => {
+      service.context.userFields.set('GroupLvl1', {
+        FieldID: 'GroupLvl1',
+        Type: BaseFieldTypes.Group,
+        Fields: [{ FieldID: 'GroupLvl2' } as any]
+      } as any);
+
+      const spy = spyOn(service as any, 'deleteElementItems').and.callThrough();
+
+      service['deleteElementItems'](null, 'GroupLvl1', 11);
+
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should allow recursion up to maxRecursionDepth', () => {
+      service.context.userFields.set('GroupLvl1', {
+        FieldID: 'GroupLvl1',
+        Type: BaseFieldTypes.Group,
+        Fields: [{ FieldID: 'NestedField' } as any]
+      } as any);
+
+      spyOn(service as any, 'clearFromFormRawDataCache');
+      const spy = spyOn(service as any, 'deleteElementItems').and.callThrough();
+
+      service['deleteElementItems'](null, 'GroupLvl1', 9);
+
+      expect(spy.calls.count()).toBeGreaterThan(1);
+    });
+  });
 });

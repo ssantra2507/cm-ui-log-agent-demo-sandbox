@@ -137,6 +137,9 @@ export class FocusEntryComponent
 
   public focusFiles: FileDictTerm[];
   private documentSidebarEnable: boolean;
+  private wasRestoredFromStorage: boolean = false;
+  private readonly enablePillRestoreReprocessing = true;
+  private destroyed = false;
   documentLength: number = 0;
   public valueData: ReporTrackDocumentListQuery;
   countEffect: EffectRef;
@@ -334,6 +337,7 @@ export class FocusEntryComponent
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.documentSidebarEnable = this.sidebarEnabled;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.coreService.countOfDocument?.set(false);
@@ -448,6 +452,7 @@ export class FocusEntryComponent
     if (fromStorage) {
       const storedData = this.getStoredData();
       if (storedData) {
+        this.wasRestoredFromStorage = true; // Mark as restored
         this.functionCode = storedData.functionCode;
         this.focusName = storedData.focusName;
         this.encounterOID = storedData.encounterOID;
@@ -1096,6 +1101,24 @@ export class FocusEntryComponent
       this.spinner.hide();
     } else {
       this.spinner.hide();
+    }
+
+    if (this.enablePillRestoreReprocessing &&
+        this.wasRestoredFromStorage &&
+        this.rulesService &&
+        this.theData?.DateOfFocusAppVarOID &&
+        this.theForm.get('focusDate')?.value) {
+      try {
+        setTimeout(() => {
+          if (this.rulesService && !this.destroyed) {
+            this.rulesService.updateAppVarIDValue(this.theData.DateOfFocusAppVarOID, this.theForm.get('focusDate').value);
+            this.rulesService.processRuleByAppVarID(this.theData.DateOfFocusAppVarOID);
+            this.wasRestoredFromStorage = false;
+          }
+        }, 100);
+      } catch {
+        this.wasRestoredFromStorage = false;
+      }
     }
   }
 
