@@ -278,7 +278,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       if (item.Type === 'document') {
         const url = `${baseHref}#/document-viewer?schedOid=${encodeURIComponent(
           report.oid
-        )}&name=${name}&type=scheduled`;
+        )}&name=${name}&type=scheduled&index=${item.Index}`;
         window.open(url, '_blank');
       } else {
         const url = `${baseHref}#/pdf-viewer?schedGroupOid=${encodeURIComponent(report.oid)}&index=${

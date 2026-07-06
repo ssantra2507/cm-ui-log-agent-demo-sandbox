@@ -3108,6 +3108,51 @@ describe('DocumentViewerComponent', () => {
       expect(callArgs.SchedReportResults).toEqual(previewResult);
     });
 
+    it('should include ItemIndex when the index query param is present', () => {
+      component['route'] = { queryParamMap: of(makeScheduledParamMap({ index: '2' })) } as any;
+      component.ngOnInit();
+      const callArgs = scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.calls.mostRecent().args[0];
+      expect(callArgs.ItemIndex).toBe(2);
+    });
+
+    it('should include ItemIndex=0 when the index query param is "0" (falsy-but-valid)', () => {
+      component['route'] = { queryParamMap: of(makeScheduledParamMap({ index: '0' })) } as any;
+      component.ngOnInit();
+      const callArgs = scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.calls.mostRecent().args[0];
+      expect(callArgs.ItemIndex).toBe(0);
+    });
+
+    it('should omit ItemIndex when no index query param is present', () => {
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component.ngOnInit();
+      const callArgs = scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.calls.mostRecent().args[0];
+      expect('ItemIndex' in callArgs).toBeFalse();
+    });
+
+    it('should omit ItemIndex when the index query param is an empty string', () => {
+      component['route'] = { queryParamMap: of(makeScheduledParamMap({ index: '' })) } as any;
+      component.ngOnInit();
+      const callArgs = scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.calls.mostRecent().args[0];
+      expect('ItemIndex' in callArgs).toBeFalse();
+    });
+
+    it('should omit ItemIndex when the index query param is non-numeric', () => {
+      component['route'] = { queryParamMap: of(makeScheduledParamMap({ index: 'abc' })) } as any;
+      component.ngOnInit();
+      const callArgs = scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.calls.mostRecent().args[0];
+      expect('ItemIndex' in callArgs).toBeFalse();
+    });
+
+    it('should send the ItemIndex captured at request-start even if schedItemIndex is mutated later', () => {
+      component['route'] = { queryParamMap: of(makeScheduledParamMap({ index: '1' })) } as any;
+      component.ngOnInit();
+      // Simulate a later route re-emission mutating the instance field. The in-flight
+      // request must still carry the ItemIndex captured when the call began.
+      component.schedItemIndex = 999;
+      const callArgs = scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.calls.mostRecent().args[0];
+      expect(callArgs.ItemIndex).toBe(1);
+    });
+
     it('should display files when DocumentFiles are returned', () => {
       scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.and.returnValue(of({
         DocumentFiles: [{ FilePath: 'sched1.docx' }, { FilePath: 'sched2.docx' }],
@@ -3151,7 +3196,9 @@ describe('DocumentViewerComponent', () => {
       component.ngOnInit();
 
       expect((component as any).showScheduledError)
-        .toHaveBeenCalledWith('No documents available for this scheduled report');
+        .toHaveBeenCalledWith(
+          'There are no records to match the requested document. You may wish to review Selection Criteria for this document.'
+        );
     });
 
     it('should call showScheduledError when DocumentFiles is null', () => {
@@ -3161,7 +3208,9 @@ describe('DocumentViewerComponent', () => {
       component.ngOnInit();
 
       expect((component as any).showScheduledError)
-        .toHaveBeenCalledWith('No documents available for this scheduled report');
+        .toHaveBeenCalledWith(
+          'There are no records to match the requested document. You may wish to review Selection Criteria for this document.'
+        );
     });
 
     it('should call showScheduledError on API error', () => {
