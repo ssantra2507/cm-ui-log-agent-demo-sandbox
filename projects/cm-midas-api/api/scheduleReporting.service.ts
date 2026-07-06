@@ -803,9 +803,73 @@ export class ScheduleReportingService {
     }
 
     /**
-     * 
-     * 
-     * @param SchedReportOID 
+     * Export a completed scheduled ReporTrack report as an Excel (XLSX) file.
+     * @param SchedReportOID OID of the scheduled report
+     */
+    public schedReportExportExcel(SchedReportOID?: string, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public schedReportExportExcel(SchedReportOID?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public schedReportExportExcel(SchedReportOID?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public schedReportExportExcel(SchedReportOID?: string, observe: any = 'body', reportProgress: boolean = false): Observable<any> {
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (SchedReportOID !== undefined && SchedReportOID !== null) {
+            queryParameters = queryParameters.set('SchedReportOID', <any>SchedReportOID);
+        }
+
+        let headers = this.defaultHeaders;
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        return this.httpClient.request<any>('get', `${this.basePath}/api/ScheduleReporting/SchedReportExportExcel`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                responseType: 'blob' as 'json',
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Export a completed scheduled ReporTrack report as a delimited text file.
+     * @param SchedReportOID OID of the scheduled report
+     * @param delimiter Column delimiter character (default: tab)
+     */
+    public schedReportExportText(SchedReportOID?: string, delimiter?: string, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public schedReportExportText(SchedReportOID?: string, delimiter?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public schedReportExportText(SchedReportOID?: string, delimiter?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public schedReportExportText(SchedReportOID?: string, delimiter?: string, observe: any = 'body', reportProgress: boolean = false): Observable<any> {
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (SchedReportOID !== undefined && SchedReportOID !== null) {
+            queryParameters = queryParameters.set('SchedReportOID', <any>SchedReportOID);
+        }
+        if (delimiter !== undefined && delimiter !== null) {
+            queryParameters = queryParameters.set('delimiter', <any>delimiter);
+        }
+
+        let headers = this.defaultHeaders;
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        return this.httpClient.request<any>('get', `${this.basePath}/api/ScheduleReporting/SchedReportExportText`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                responseType: 'blob' as 'json',
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param SchedReportOID
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */

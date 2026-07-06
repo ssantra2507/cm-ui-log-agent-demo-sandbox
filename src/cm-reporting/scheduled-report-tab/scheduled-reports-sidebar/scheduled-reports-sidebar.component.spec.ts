@@ -1705,4 +1705,264 @@ describe('ScheduledReportsSidebarComponent', () => {
       });
     });
   });
+
+  // ── onReportMenu ──────────────────────────────────────────────────────────
+
+  describe('onReportMenu', () => {
+    let windowOpenSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      windowOpenSpy = spyOn(window, 'open');
+    });
+
+    it('should open a new tab with excel download URL when key is ExportExcel', () => {
+      const report = makeDetail({ oid: 'r001', userReportName: 'MyReport' });
+      component.onReportMenu({ detail: 'ExportExcel' }, report);
+      expect(windowOpenSpy).toHaveBeenCalledWith(
+        jasmine.stringContaining('sched-report-download'),
+        '_blank'
+      );
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('format=excel');
+      expect(url).toContain('schedOid=r001');
+    });
+
+    it('should include encoded report name in excel URL', () => {
+      const report = makeDetail({ oid: 'r001', userReportName: 'My Report' });
+      component.onReportMenu({ detail: 'ExportExcel' }, report);
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('name=My%20Report');
+    });
+
+    it('should fall back to reportName when userReportName is empty for excel', () => {
+      const report = makeDetail({ oid: 'r001', userReportName: '', reportName: 'NT_Test' });
+      component.onReportMenu({ detail: 'ExportExcel' }, report);
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('name=NT_Test');
+    });
+
+    it('should use "Report" as name fallback when both names are empty', () => {
+      const report = makeDetail({ oid: 'r001', userReportName: '', reportName: '' });
+      component.onReportMenu({ detail: 'ExportExcel' }, report);
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('name=Report');
+    });
+
+    it('should set activeDelimiterReport and reset delimiter state when key is ExportText', () => {
+      const report = makeDetail({ oid: 'r001' });
+      component.selectedDelimiter = 'comma';
+      component.customDelimiter = 'custom';
+      component.onReportMenu({ detail: 'ExportText' }, report);
+      expect(component.activeDelimiterReport).toBe(report);
+      expect(component.selectedDelimiter).toBe('tab');
+      expect(component.customDelimiter).toBe('');
+    });
+
+    it('should NOT open a new tab when key is ExportText', () => {
+      const report = makeDetail({ oid: 'r001' });
+      component.onReportMenu({ detail: 'ExportText' }, report);
+      expect(windowOpenSpy).not.toHaveBeenCalled();
+    });
+
+    it('should do nothing for an unknown key', () => {
+      const report = makeDetail({ oid: 'r001' });
+      component.onReportMenu({ detail: 'UnknownKey' }, report);
+      expect(windowOpenSpy).not.toHaveBeenCalled();
+      expect(component.activeDelimiterReport).toBeNull();
+    });
+  });
+
+  // ── delimiter inline state ────────────────────────────────────────────────
+
+  describe('delimiter state (isOtherDelimiter / isDelimiterValid)', () => {
+    it('isOtherDelimiter should return true when selectedDelimiter is "other"', () => {
+      component.selectedDelimiter = 'other';
+      expect(component.isOtherDelimiter).toBe(true);
+    });
+
+    it('isOtherDelimiter should return false for non-other delimiters', () => {
+      for (const d of ['comma', 'tab', 'space'] as const) {
+        component.selectedDelimiter = d;
+        expect(component.isOtherDelimiter).toBe(false);
+      }
+    });
+
+    it('isDelimiterValid should return true for non-other delimiter regardless of customDelimiter', () => {
+      component.selectedDelimiter = 'tab';
+      component.customDelimiter = '';
+      expect(component.isDelimiterValid).toBe(true);
+    });
+
+    it('isDelimiterValid should return false when "other" and customDelimiter is empty', () => {
+      component.selectedDelimiter = 'other';
+      component.customDelimiter = '  ';
+      expect(component.isDelimiterValid).toBe(false);
+    });
+
+    it('isDelimiterValid should return true when "other" and customDelimiter has content', () => {
+      component.selectedDelimiter = 'other';
+      component.customDelimiter = '|';
+      expect(component.isDelimiterValid).toBe(true);
+    });
+  });
+
+  // ── onDelimiterChange ─────────────────────────────────────────────────────
+
+  describe('onDelimiterChange', () => {
+    it('should update selectedDelimiter from event detail', () => {
+      component.onDelimiterChange(new CustomEvent('symplvalue', { detail: 'comma' }));
+      expect(component.selectedDelimiter).toBe('comma');
+    });
+
+    it('should clear customDelimiter when switching away from "other"', () => {
+      component.selectedDelimiter = 'other';
+      component.customDelimiter = '|';
+      component.onDelimiterChange(new CustomEvent('symplvalue', { detail: 'tab' }));
+      expect(component.customDelimiter).toBe('');
+    });
+
+    it('should NOT clear customDelimiter when switching to "other"', () => {
+      component.customDelimiter = '|';
+      component.onDelimiterChange(new CustomEvent('symplvalue', { detail: 'other' }));
+      expect(component.customDelimiter).toBe('|');
+    });
+  });
+
+  // ── cancelDelimiter ───────────────────────────────────────────────────────
+
+  describe('cancelDelimiter', () => {
+    it('should clear activeDelimiterReport and customDelimiter', () => {
+      component.activeDelimiterReport = makeDetail();
+      component.customDelimiter = '|';
+      component.cancelDelimiter();
+      expect(component.activeDelimiterReport).toBeNull();
+      expect(component.customDelimiter).toBe('');
+    });
+  });
+
+  // ── downloadText ──────────────────────────────────────────────────────────
+
+  describe('downloadText', () => {
+    let windowOpenSpy: jasmine.Spy;
+    let report: SidebarReportDetail;
+
+    beforeEach(() => {
+      windowOpenSpy = spyOn(window, 'open');
+      report = makeDetail({ oid: 'r001', userReportName: 'MyReport' });
+      component.activeDelimiterReport = report;
+    });
+
+    it('should open new tab with text download URL using tab delimiter', () => {
+      component.selectedDelimiter = 'tab';
+      component.downloadText();
+      expect(windowOpenSpy).toHaveBeenCalledWith(
+        jasmine.stringContaining('sched-report-download'),
+        '_blank'
+      );
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('format=text');
+      expect(url).toContain('schedOid=r001');
+    });
+
+    it('should encode tab delimiter as %09 in URL', () => {
+      component.selectedDelimiter = 'tab';
+      component.downloadText();
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('delimiter=%09');
+    });
+
+    it('should encode comma delimiter in URL', () => {
+      component.selectedDelimiter = 'comma';
+      component.downloadText();
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('delimiter=%2C');
+    });
+
+    it('should encode space delimiter in URL', () => {
+      component.selectedDelimiter = 'space';
+      component.downloadText();
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('delimiter=+');  // encodeURIComponent(' ') = '%20' but URL.toString may vary
+    });
+
+    it('should use custom delimiter when "other" is selected', () => {
+      component.selectedDelimiter = 'other';
+      component.customDelimiter = '|';
+      component.downloadText();
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('delimiter=%7C');
+    });
+
+    it('should clear activeDelimiterReport after download', () => {
+      component.selectedDelimiter = 'tab';
+      component.downloadText();
+      expect(component.activeDelimiterReport).toBeNull();
+    });
+
+    it('should clear customDelimiter after download', () => {
+      component.selectedDelimiter = 'other';
+      component.customDelimiter = '|';
+      component.downloadText();
+      expect(component.customDelimiter).toBe('');
+    });
+
+    it('should NOT open tab when isDelimiterValid is false', () => {
+      component.selectedDelimiter = 'other';
+      component.customDelimiter = '';
+      component.downloadText();
+      expect(windowOpenSpy).not.toHaveBeenCalled();
+    });
+
+    it('should NOT open tab when activeDelimiterReport is null', () => {
+      component.activeDelimiterReport = null;
+      component.selectedDelimiter = 'tab';
+      component.downloadText();
+      expect(windowOpenSpy).not.toHaveBeenCalled();
+    });
+
+    it('should fall back to reportName in URL when userReportName is empty', () => {
+      component.activeDelimiterReport = makeDetail({ oid: 'r001', userReportName: '', reportName: 'Fallback' });
+      component.selectedDelimiter = 'tab';
+      component.downloadText();
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('name=Fallback');
+    });
+
+    it('should use "Report" when both names are empty', () => {
+      component.activeDelimiterReport = makeDetail({ oid: 'r001', userReportName: '', reportName: '' });
+      component.selectedDelimiter = 'tab';
+      component.downloadText();
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('name=Report');
+    });
+  });
+
+  // ── reportMenuItems ────────────────────────────────────────────────────────
+
+  describe('reportMenuItems', () => {
+    it('should have ExportExcel and ExportText items', () => {
+      const keys = component.reportMenuItems.map((i) => i.key);
+      expect(keys).toContain('ExportExcel');
+      expect(keys).toContain('ExportText');
+    });
+
+    it('should have correct icons for each item', () => {
+      const excelItem = component.reportMenuItems.find((i) => i.key === 'ExportExcel');
+      const textItem = component.reportMenuItems.find((i) => i.key === 'ExportText');
+      expect(excelItem?.icon).toBe('si-file-spreadsheet');
+      expect(textItem?.icon).toBe('si-file-text');
+    });
+  });
+
+  // ── delimiterOptions ──────────────────────────────────────────────────────
+
+  describe('delimiterOptions', () => {
+    it('should include comma, tab, space, and other options', () => {
+      const keys = component.delimiterOptions.map((o) => o.key);
+      expect(keys).toContain('comma');
+      expect(keys).toContain('tab');
+      expect(keys).toContain('space');
+      expect(keys).toContain('other');
+    });
+  });
 });
