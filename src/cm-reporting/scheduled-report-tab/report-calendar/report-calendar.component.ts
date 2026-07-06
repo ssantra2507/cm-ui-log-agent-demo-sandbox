@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA, signal, computed, OnDestroy, ElementRef, ViewChild, inject, input, output, effect, Output, EventEmitter } from '@angular/core';
 import { DxSchedulerModule, DxSchedulerComponent, DxTemplateModule } from 'devextreme-angular';
-import { AppointmentClickEvent, CellClickEvent, ContentReadyEvent } from 'devextreme/ui/scheduler';
+import { AppointmentClickEvent, AppointmentDblClickEvent, CellClickEvent, ContentReadyEvent } from 'devextreme/ui/scheduler';
 import { animationFrameScheduler } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReportItem, SidebarReportDetail, DateRange, CalendarStateSnapshot } from 'src/cm-model/scheduled-reports';
@@ -360,6 +360,10 @@ export class ReportCalendarComponent implements OnDestroy {
     }
   }
 
+  onAppointmentDblClick(e: AppointmentDblClickEvent): void {
+    e.cancel = true;
+  }
+
   onCellClick(e: CellClickEvent): void {
     const cellDate = e.cellData?.startDate;
     if (!cellDate || cellDate > this.today) {
@@ -470,10 +474,7 @@ export class ReportCalendarComponent implements OnDestroy {
       this.calendarMinWidth = null;
     }
     this.cdRef.detectChanges();
-    requestAnimationFrame(() => {
-      this.scheduler?.instance?.repaint();
-      requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
-    });
+    requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
     this.emitStateChanged();
   }
 
@@ -666,10 +667,7 @@ export class ReportCalendarComponent implements OnDestroy {
     this.sidebar.openSidebar(date, this.reports());
     this.sidebarVisible.set(this.sidebar?.showSidebar ?? false);
     this.cdRef.detectChanges();
-    requestAnimationFrame(() => {
-      this.scheduler?.instance?.repaint();
-      requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
-    });
+    requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
   }
 
   private applyCellStyling(): void {

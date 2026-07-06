@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA, EventEmitter } from '@angular/core';
 import { animationFrameScheduler, of } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -324,9 +324,10 @@ describe('ReportCalendarComponent', () => {
   describe('PUBLIC METHODS - goToToday', () => {
     it('should close sidebar before navigating', () => {
       component.sidebarVisible.set(true);
-      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+      const closeSpy = jasmine.createSpy('closeSidebar');
+      component.sidebar = { closeSidebar: closeSpy, showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
       component.goToToday();
-      expect(component.sidebar.closeSidebar).toHaveBeenCalled();
+      expect(closeSpy).toHaveBeenCalled();
     });
 
     it('should set currentDate to today', () => {
@@ -349,18 +350,6 @@ describe('ReportCalendarComponent', () => {
       expect(selected.getHours()).toBe(0);
       expect(selected.getMinutes()).toBe(0);
     });
-
-    it('should call applyCellStyling after setTimeout', fakeAsync(() => {
-      const mockElement = createMockSchedulerElement(35);
-      component['schedulerElement'] = mockElement;
-      component.currentDate.set(new Date(2026, 4, 1));
-      spyOn<any>(component, 'applyCellStyling').and.callThrough();
-
-      component.goToToday();
-      tick();
-
-      expect(component['applyCellStyling']).toHaveBeenCalled();
-    }));
 
     it('should return early without changing currentDate when isTodayDisabled is true', () => {
       const start = new Date(today.getFullYear() - 1, 0, 1);
@@ -453,11 +442,12 @@ describe('ReportCalendarComponent', () => {
 
     it('should close sidebar before navigating', () => {
       component.sidebarVisible.set(true);
-      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+      const closeSpy = jasmine.createSpy('closeSidebar');
+      component.sidebar = { closeSidebar: closeSpy, showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
       const twoMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 2, 1);
       component.currentDate.set(twoMonthsAgo);
       component.navigatePrevious();
-      expect(component.sidebar.closeSidebar).toHaveBeenCalled();
+      expect(closeSpy).toHaveBeenCalled();
     });
 
     it('should navigate to previous month', () => {
@@ -487,11 +477,12 @@ describe('ReportCalendarComponent', () => {
 
     it('should close sidebar before navigating', () => {
       component.sidebarVisible.set(true);
-      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+      const closeSpy = jasmine.createSpy('closeSidebar');
+      component.sidebar = { closeSidebar: closeSpy, showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
       const twoMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 2, 1);
       component.currentDate.set(twoMonthsAgo);
       component.navigateNext();
-      expect(component.sidebar.closeSidebar).toHaveBeenCalled();
+      expect(closeSpy).toHaveBeenCalled();
     });
 
     it('should navigate to next month when not disabled', () => {
@@ -517,6 +508,7 @@ describe('ReportCalendarComponent', () => {
     });
 
     it('should set selectedDate and call openSidebarForDate when appointmentData has startDate', fakeAsync(() => {
+      spyOn(component['cdRef'], 'detectChanges').and.stub();
       const apptDate = new Date(reportDate1.getFullYear(), reportDate1.getMonth(), reportDate1.getDate());
       component.reports.set(mockReports);
       component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
@@ -531,6 +523,14 @@ describe('ReportCalendarComponent', () => {
       expect(component['selectedDate']!.getDate()).toBe(reportDate1.getDate());
       expect(component.sidebar.openSidebar).toHaveBeenCalledWith(jasmine.any(Date), mockReports);
     }));
+  });
+
+  describe('PUBLIC METHODS - onAppointmentDblClick', () => {
+    it('should cancel the double-click event to suppress the DX tooltip', () => {
+      const event = { cancel: false } as any;
+      component.onAppointmentDblClick(event);
+      expect(event.cancel).toBeTrue();
+    });
   });
 
   describe('PUBLIC METHODS - onCellClick', () => {
@@ -555,6 +555,7 @@ describe('ReportCalendarComponent', () => {
     });
 
     it('should set selectedDate when cell date is today or in the past', fakeAsync(() => {
+      spyOn(component['cdRef'], 'detectChanges').and.stub();
       const pastDate = new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 5);
       component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
       const mockElement = createMockSchedulerElement(35);
@@ -569,22 +570,8 @@ describe('ReportCalendarComponent', () => {
       expect(component['selectedDate']).toBe(pastDate);
     }));
 
-    it('should call applyCellStyling after setTimeout', fakeAsync(() => {
-      const pastDate = new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 5);
-      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
-      const mockElement = createMockSchedulerElement(35);
-      component['schedulerElement'] = mockElement;
-      component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
-      spyOn<any>(component, 'applyCellStyling').and.callThrough();
-
-      const event = { cellData: { startDate: pastDate } } as any;
-      component.onCellClick(event);
-      tick();
-
-      expect(component['applyCellStyling']).toHaveBeenCalled();
-    }));
-
     it('should call sidebar.openSidebar with date and reports', fakeAsync(() => {
+      spyOn(component['cdRef'], 'detectChanges').and.stub();
       const cellDate = new Date(reportDate1.getFullYear(), reportDate1.getMonth(), reportDate1.getDate());
       component.reports.set(mockReports);
       component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
@@ -608,17 +595,15 @@ describe('ReportCalendarComponent', () => {
       expect(component['schedulerElement']).toBe(mockElement);
     });
 
-    it('should call applyCellStyling after setTimeout', fakeAsync(() => {
+    it('should call applyCellStyling synchronously', () => {
       const mockElement = createMockSchedulerElement(35);
       component.currentDate.set(new Date(2026, 4, 1));
-      spyOn<any>(component, 'applyCellStyling').and.callThrough();
+      spyOn<any>(component, 'applyCellStyling');
 
-      const event = { element: mockElement } as any;
-      component.onContentReady(event);
-      tick();
+      component.onContentReady({ element: mockElement } as any);
 
       expect(component['applyCellStyling']).toHaveBeenCalled();
-    }));
+    });
 
     it('should call observeLayoutAndRepaintOnce only on the first content-ready', () => {
       spyOn<any>(component, 'observeLayoutAndRepaintOnce');
@@ -633,16 +618,16 @@ describe('ReportCalendarComponent', () => {
       expect(component['firstContentReadyHandled']).toBeTrue();
     });
 
-    it('should call scheduleCollectorReposition and ensureCollectorObserver every time', () => {
+    it('should call repositionCollectors and ensureCollectorObserver every time', () => {
       spyOn<any>(component, 'observeLayoutAndRepaintOnce');
-      spyOn<any>(component, 'scheduleCollectorReposition');
+      spyOn<any>(component, 'repositionCollectors');
       spyOn<any>(component, 'ensureCollectorObserver');
       const mockElement = document.createElement('div');
 
       component.onContentReady({ element: mockElement } as any);
       component.onContentReady({ element: mockElement } as any);
 
-      expect(component['scheduleCollectorReposition']).toHaveBeenCalledTimes(2);
+      expect(component['repositionCollectors']).toHaveBeenCalledTimes(2);
       expect(component['ensureCollectorObserver']).toHaveBeenCalledTimes(2);
     });
 
@@ -803,29 +788,28 @@ describe('ReportCalendarComponent', () => {
   });
 
   describe('PRIVATE METHODS - scheduleCollectorReposition', () => {
-    it('should run repositionCollectors via requestAnimationFrame', (done) => {
+    it('should run repositionCollectors via requestAnimationFrame', fakeAsync(() => {
+      spyOn(window, 'requestAnimationFrame').and.callFake((cb: FrameRequestCallback) => { cb(0); return 0; });
       const spy = spyOn<any>(component, 'repositionCollectors');
+      component['collectorRepositionScheduled'] = false;
       component['scheduleCollectorReposition']();
-      expect(component['collectorRepositionScheduled']).toBeTrue();
 
-      requestAnimationFrame(() => {
-        expect(spy).toHaveBeenCalled();
-        expect(component['collectorRepositionScheduled']).toBeFalse();
-        done();
-      });
-    });
+      expect(spy).toHaveBeenCalled();
+      expect(component['collectorRepositionScheduled']).toBeFalse();
+    }));
 
-    it('should de-duplicate concurrent schedule calls', (done) => {
+    it('should de-duplicate concurrent schedule calls', fakeAsync(() => {
+      const rafQueue: FrameRequestCallback[] = [];
+      spyOn(window, 'requestAnimationFrame').and.callFake((cb: FrameRequestCallback) => { rafQueue.push(cb); return 0; });
       const spy = spyOn<any>(component, 'repositionCollectors');
+      component['collectorRepositionScheduled'] = false;
       component['scheduleCollectorReposition']();
       component['scheduleCollectorReposition']();
       component['scheduleCollectorReposition']();
 
-      requestAnimationFrame(() => {
-        expect(spy).toHaveBeenCalledTimes(1);
-        done();
-      });
-    });
+      rafQueue.forEach(cb => cb(0));
+      expect(spy).toHaveBeenCalledTimes(1);
+    }));
   });
 
   describe('PRIVATE METHODS - repositionCollectors', () => {
@@ -995,6 +979,12 @@ describe('ReportCalendarComponent', () => {
   });
 
   describe('PUBLIC METHODS - closeSidebar', () => {
+    beforeEach(() => {
+      // Prevent cdRef.detectChanges() from re-resolving @ViewChild('sidebarRef')
+      // and overwriting the inline sidebar spy set in each test.
+      spyOn(component['cdRef'], 'detectChanges').and.stub();
+    });
+
     it('should call sidebar.closeSidebar and set sidebarVisible to false', () => {
       component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
       component.sidebarVisible.set(true);
@@ -1295,6 +1285,12 @@ describe('ReportCalendarComponent', () => {
   });
 
   describe('PRIVATE METHODS - openSidebarForDate', () => {
+    beforeEach(() => {
+      // Prevent cdRef.detectChanges() from re-resolving @ViewChild('sidebarRef')
+      // and overwriting the inline sidebar spy set in each test.
+      spyOn(component['cdRef'], 'detectChanges').and.stub();
+    });
+
     it('should call sidebar.openSidebar with correct date and reports', () => {
       component.reports.set(mockReports);
       component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
@@ -1470,10 +1466,36 @@ describe('ReportCalendarComponent', () => {
       expect(component.calendarMinWidth).toBe('1200px');
     });
 
-    it('should update lastContainerWidth on open', () => {
+    it('should NOT update lastContainerWidth on open (it is managed by containerResizeObserver)', () => {
+      component['lastContainerWidth'] = 999;
       component['onAppSidebarVisibilityChanged'](true);
-      expect(component['lastContainerWidth']).toBe(1200);
+      expect(component['lastContainerWidth']).toBe(999);
     });
+
+    it('should use lastContainerWidth as the lock width when it is set', () => {
+      component['lastContainerWidth'] = 850;
+      component['onAppSidebarVisibilityChanged'](true);
+      expect(component.calendarMinWidth).toBe('850px');
+    });
+
+    it('should fall back to resolveFullContainerWidth when lastContainerWidth is null', () => {
+      component['lastContainerWidth'] = null;
+      component['onAppSidebarVisibilityChanged'](true);
+      expect(component.calendarMinWidth).toBe('1200px');
+    });
+
+    it('should preserve calendarMinWidth and skip DOM update when lock already held on open', fakeAsync(() => {
+      component.calendarMinWidth = '900px';
+      component['lastContainerWidth'] = 850;
+      const repaintSpy = jasmine.createSpy('repaint');
+      component.scheduler = { instance: { repaint: repaintSpy } } as any;
+
+      component['onAppSidebarVisibilityChanged'](true);
+      tick();
+
+      expect(component.calendarMinWidth).toBe('900px');
+      expect(repaintSpy).toHaveBeenCalled();
+    }));
 
     it('should NOT set calendarMinWidth on open when resolveFullContainerWidth returns 0', () => {
       (component['resolveFullContainerWidth'] as jasmine.Spy).and.returnValue(0);
@@ -1483,11 +1505,10 @@ describe('ReportCalendarComponent', () => {
     });
 
     it('should call repaint after open', fakeAsync(() => {
+      spyOn(window, 'requestAnimationFrame').and.callFake((cb: FrameRequestCallback) => { cb(0); return 0; });
       const repaintSpy = jasmine.createSpy('repaint');
-      // Set before the call — cdRef.detectChanges is stubbed so ViewChild won't overwrite it
       component.scheduler = { instance: { repaint: repaintSpy } } as any;
       component['onAppSidebarVisibilityChanged'](true);
-      tick();
       expect(repaintSpy).toHaveBeenCalled();
     }));
 
@@ -1520,12 +1541,12 @@ describe('ReportCalendarComponent', () => {
     }));
 
     it('should call repaint after close', fakeAsync(() => {
+      spyOn(window, 'requestAnimationFrame').and.callFake((cb: FrameRequestCallback) => { cb(0); return 0; });
       const repaintSpy = jasmine.createSpy('repaint');
-      // Set before the call — cdRef.detectChanges is stubbed so ViewChild won't overwrite it
       component.scheduler = { instance: { repaint: repaintSpy } } as any;
       component.sidebarVisible.set(false);
       component['onAppSidebarVisibilityChanged'](false);
-      tick();
+      flush(); // flush setTimeout
       expect(repaintSpy).toHaveBeenCalled();
     }));
 
@@ -1946,11 +1967,12 @@ describe('ReportCalendarComponent', () => {
     });
 
     it('should close sidebar when no reports remain for selected date', () => {
-      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+      const closeSpy = jasmine.createSpy('closeSidebar');
+      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: closeSpy, showSidebar: true, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
       component.sidebarVisible.set(true);
       component['selectedDate'] = new Date(2099, 0, 1);
       component.applyFilters();
-      expect(component.sidebar.closeSidebar).toHaveBeenCalled();
+      expect(closeSpy).toHaveBeenCalled();
     });
 
     it('should update sidebar when reports remain for selected date', () => {

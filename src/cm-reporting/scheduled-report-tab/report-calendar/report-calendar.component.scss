@@ -34,10 +34,12 @@ cm-scheduled-reports-sidebar {
   flex: 1;
   min-height: 0;
   min-width: 0;
+  overflow: hidden;
 
   &.overflow-auto {
     overflow-x: auto;
-    overflow-y: hidden;
+    // Reserve horizontal scrollbar gutter so its appearance never shifts row heights.
+    scrollbar-gutter: stable;
   }
 }
 
