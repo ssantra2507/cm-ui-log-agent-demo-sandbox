@@ -1,7 +1,23 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { delay, map, Observable, of, catchError } from 'rxjs';
-import { ReporTrackReport, ReportList, ReportListItem, ReporTrackService, UserReportDefn } from 'projects/cm-midas-api';
+import { ReporTrackReport, ReportList, ReportListItem, ReporTrackService, StdReport, UserReportDefn } from 'projects/cm-midas-api';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+
+export interface StandardReportDefinition {
+  reportType: string;
+  subReports: { key: string; text: string }[];
+}
+
+export interface SubReportField {
+  fieldId: string;
+  fieldType: 'Literal' | 'DateField' | 'SelectSingleFromList' | 'SelectMultipleFromLookup' | string;
+  label: string;
+  mandatory: boolean;
+  newLine: boolean;
+  dictionary: string;
+  selectItems: { key: string; text: string }[];
+}
 
 // Extended interface for mock data that includes Code property
 interface ReportListItemWithCode extends ReportListItem {
@@ -82,18 +98,75 @@ export class ReportService {
     );
   }
 
-  private mockStandardReports: { key: string; text: string }[] = [
-    { key: '1', text: 'Monthly Case Summary' },
-    { key: '2', text: 'Quarterly Risk Report' },
-    { key: '3', text: 'Annual Quality Metrics' },
-    { key: '4', text: 'Patient Encounter Overview' },
-    { key: '5', text: 'Worklist Activity Report' },
-  ];
-
   getStandardReportList(): Observable<{ key: string; text: string }[]> {
-    // TODO: replace of() with real call when endpoint is ready:
-    // return this.http.get<{ key: string; text: string }[]>('/api/ReporTrack/standardreports');
-    return of(this.mockStandardReports).pipe(delay(300));
+    return this.reporTrackService.getReportsList('SR').pipe(
+      map((list) =>
+        (list.Reports ?? [])
+          .filter((r) => r.OID != null && r.Name)
+          .map((r) => ({ key: String(r.OID), text: r.Name! }))
+      ),
+      catchError((error) => {
+        console.error('Failed to fetch standard report list:', error);
+        return of([]);
+      })
+    );
+  }
+
+  getStandardReportDefinition(reportOid: string): Observable<StandardReportDefinition> {
+    const oid = parseInt(reportOid, 10);
+    if (isNaN(oid)) return of({ reportType: '', subReports: [] });
+    return this.reporTrackService.getStandardReport(oid, 0).pipe(
+      map((report: StdReport) => ({
+        reportType: report.ReportType ?? '',
+        subReports: (report.SubTypes ?? [])
+          .filter((d) => d.OID != null && d.Name)
+          .map((d) => ({ key: String(d.OID), text: d.Name! })),
+      })),
+      catchError((error) => {
+        console.error('Failed to fetch standard report definition:', error);
+        return of({ reportType: '', subReports: [] });
+      })
+    );
+  }
+
+  getSubReportDefinition(reportOid: string, subOid: string): Observable<SubReportField[]> {
+    const oid = parseInt(reportOid, 10);
+    const subOidNum = parseInt(subOid, 10);
+    if (isNaN(oid) || isNaN(subOidNum)) return of([]);
+    return this.reporTrackService.getStandardReport(oid, subOidNum).pipe(
+      map((report: StdReport) => this.mapBaseFields(report.Fields ?? [])),
+      catchError((error) => {
+        console.error('Failed to fetch sub-report definition:', error);
+        return of([]);
+      })
+    );
+  }
+
+  private mapBaseFields(fields: StdReport['Fields'] & {}): SubReportField[] {
+    return (fields ?? []).map((f) => {
+      const selectItems = (f.SelectItems ?? []).map((s) => ({
+        key: s.InternalValue ?? '',
+        text: s.ExternalValue ?? '',
+      }));
+      // Resolve API Dictionary value (e.g. 'UserDefn_2006') to DictionaryEnum key (e.g. 'UserDefn')
+      // cm-dictionary / cm-dictionarymultr expect the enum key
+      const rawDict = f.Dictionary as string | undefined;
+      const dictKey =
+        rawDict && rawDict !== 'None'
+          ? (Object.keys(DictionaryEnum) as (keyof typeof DictionaryEnum)[]).find(
+              (k) => DictionaryEnum[k] === rawDict
+            ) ?? rawDict
+          : (rawDict ?? '');
+      return {
+        fieldId: String(f.FieldID ?? ''),
+        fieldType: (f.FieldType as string) ?? '',
+        label: f.Label ?? '',
+        mandatory: !!f.Mandatory,
+        newLine: !!f.NewLine,
+        dictionary: dictKey,
+        selectItems,
+      };
+    });
   }
 
   private getMockReportDefinition(reportOID: string): ReporTrackReport {

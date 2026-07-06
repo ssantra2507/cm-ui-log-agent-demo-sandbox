@@ -1,20 +1,190 @@
-<div class="row g-3">
-  <div class="col-lg-9 col-md-9">
-    @if (isLoading()) {
-      <div class="d-flex align-items-center gap-2">
-        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-        <span>Loading reports...</span>
+<form [formGroup]="criteriaForm" autocomplete="off">
+
+  <!-- Report selection -->
+  <div class="row g-3">
+    <div class="col-lg-9 col-md-9">
+      @if (isLoading()) {
+        <div class="d-flex align-items-center gap-2">
+          <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+          <span>Loading reports...</span>
+        </div>
+      } @else {
+        <sympl-dropdown
+          lang="en"
+          [label]="'Choose a report'"
+          required
+          placeholder="Select a report"
+          [value]="selectedReport()"
+          [options]="standardReportList()"
+          (symplvalue)="onReportSelect($event.detail)"
+          [class.field-error]="compileAttempted() && !selectedReport()"
+        >
+        </sympl-dropdown>
+        @if (compileAttempted() && !selectedReport()) {
+          <div class="invalid-feedback d-block">Choose a report is required</div>
+        }
+      }
+    </div>
+    @if (reportType()) {
+      <div class="col-lg-3 col-md-3 d-flex align-items-end pb-1">
+        <span><b>Type: </b>{{ reportType() }}</span>
       </div>
-    } @else {
-      <sympl-dropdown
-        lang="en"
-        [label]="'Choose a report'"
-        placeholder="Select a report"
-        [value]="selectedReport()"
-        [options]="standardReportList()"
-        (symplvalue)="onReportSelect($event.detail)"
-      >
-      </sympl-dropdown>
     }
   </div>
-</div>
+
+  <!-- Sub report dropdown -->
+  @if (selectedReport() && subReportList().length > 0) {
+    <div class="row g-3 mt-1">
+      <div class="col-lg-9 col-md-9">
+        <sympl-dropdown
+          lang="en"
+          [label]="'Select a sub report'"
+          required
+          placeholder=""
+          [value]="selectedSubReport()"
+          [options]="subReportList()"
+          (symplvalue)="onSubReportSelect($event.detail)"
+        >
+        </sympl-dropdown>
+      </div>
+    </div>
+  }
+
+  <!-- Selection criteria -->
+  @if (selectionCriteriaRows().length > 0) {
+    <div class="col-lg-12 col-md-12 mt-3">
+      <hr class="form-separator" />
+    </div>
+    <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
+
+    @for (row of selectionCriteriaRows(); track $index) {
+      <div class="row g-3 mb-2 align-items-end">
+        @for (field of row; track field.fieldId) {
+
+          <!-- Literal with label — text only, no input -->
+          @if (isLiteralWithLabel(field)) {
+            <div class="col-auto d-flex align-items-end pb-1">
+              <span class="fw-semibold">{{ field.label }}</span>
+            </div>
+          }
+
+          <!-- Date field -->
+          @if (isDateField(field)) {
+            <div class="col-lg-3 col-md-4">
+              <label class="form-label">
+                {{ field.label }}
+                @if (field.mandatory) { <span class="text-danger">*</span> }
+              </label>
+              <cm-date
+                [formControlName]="fkey(field.fieldId)"
+                cmclass="form-icon-field"
+              ></cm-date>
+            </div>
+          }
+
+          <!-- Single-select from list (no dictionary) → sympl-dropdown -->
+          @if (isSelectFromList(field)) {
+            <div class="col-lg-4 col-md-4">
+              <sympl-dropdown
+                lang="en"
+                [label]="field.label"
+                [required]="field.mandatory"
+                [value]="getDropdownValue(field.fieldId)"
+                [options]="field.selectItems"
+                (symplvalue)="onDropdownChange(field.fieldId, $event.detail)"
+              >
+              </sympl-dropdown>
+            </div>
+          }
+
+          <!-- Single dictionary lookup → cm-dictionary -->
+          @if (isSingleDict(field)) {
+            <div class="col-lg-4 col-md-4">
+              <label class="form-label">
+                {{ field.label }}
+                @if (field.mandatory) { <span class="text-danger">*</span> }
+              </label>
+              <cm-dictionary
+                [formControlName]="fkey(field.fieldId)"
+                [dictionary]="field.dictionary"
+                cmclass="form-icon-field"
+                [fieldLabelText]="field.label"
+              ></cm-dictionary>
+            </div>
+          }
+
+          <!-- Multi-select dictionary lookup → cm-dictionarymultr -->
+          @if (isMultiDict(field)) {
+            <div class="col-lg-4 col-md-4">
+              <label class="form-label">
+                {{ field.label }}
+                @if (field.mandatory) { <span class="text-danger">*</span> }
+              </label>
+              <cm-dictionarymultr
+                [fgName]="fkey(field.fieldId)"
+                [dictionary]="field.dictionary"
+                [templateItem]="multiDictTemplate"
+                [parentArray]="[]"
+                displayField="Name"
+              ></cm-dictionarymultr>
+            </div>
+          }
+
+        }
+      </div>
+    }
+  }
+
+  <!-- Output section -->
+  @if (definitionLoaded()) {
+    <div class="col-lg-12 col-md-12 mt-3">
+      <hr class="form-separator" />
+    </div>
+    <sympl-card-header size="sm" class="pb-2">Output</sympl-card-header>
+    <div class="row g-3">
+      <div class="col-lg-12 col-md-12">
+        <sympl-dropdown
+          lang="en"
+          [label]="'Select the output'"
+          required
+          [value]="criteriaForm.get('output')?.value"
+          [options]="outputOptions"
+          (symplvalue)="onOutputChange($event.detail)"
+          [class.field-error]="compileAttempted() && !criteriaForm.get('output')?.value"
+        >
+        </sympl-dropdown>
+        @if (compileAttempted() && !criteriaForm.get('output')?.value) {
+          <div class="invalid-feedback d-block">Output is required</div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Action buttons -->
+  @if (definitionLoaded()) {
+    <div class="col-lg-12 col-md-12 mt-3">
+      <hr class="form-separator" />
+    </div>
+    <div class="button-section float-end lower-btn-section">
+      <sympl-primary-button
+        type="button"
+        text="Compile"
+        class="text-nowrap button-pad float-end"
+        (click)="onCompile()"
+      ></sympl-primary-button>
+      <sympl-secondary-button
+        type="button"
+        text="Schedule"
+        class="text-nowrap button-pad float-end"
+        (click)="onSchedule()"
+      ></sympl-secondary-button>
+      <sympl-tertiary-button
+        type="button"
+        text="Clear"
+        class="text-nowrap button-pad float-end"
+        (click)="onClear()"
+      ></sympl-tertiary-button>
+    </div>
+  }
+
+</form>
