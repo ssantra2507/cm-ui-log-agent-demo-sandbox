@@ -2199,7 +2199,7 @@ export class RulesService {
           }
         }
       }
-    } else if (!(abstractControl instanceof UntypedFormArray)) {
+    } else if (abstractControl && !(abstractControl instanceof UntypedFormArray)) {
       abstractControl.setValue(null);
     }
   }

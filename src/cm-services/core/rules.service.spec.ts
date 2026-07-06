@@ -3497,7 +3497,6 @@ describe('RulesService', () => {
 
   describe('actionInvisibleAndDelete with GROUP and GRID handling', () => {
     beforeEach(() => {
-      spyOn(service as any, 'actionOnGroup').and.callFake(() => {});
       spyOn(service as any, 'actionOnGrid').and.callFake(() => {});
       spyOn(service as any, 'actionOnTab').and.callFake(() => {});
     });
