@@ -2012,6 +2012,88 @@ describe('ReportCalendarComponent', () => {
     });
   });
 
+  describe('PRIVATE METHODS - getTileKey', () => {
+    const sameTimestamp = new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 10, 9, 30);
+    const baseKeyReport: ReportItem = {
+      oid: 'k1',
+      recipientId: 1,
+      recipientName: 'Alice',
+      recipientOID: 'OID-A',
+      reportName: 'Key Report',
+      userReportName: 'Key Report',
+      date: sameTimestamp,
+      scheduledStart: sameTimestamp,
+      processingStarted: null,
+      reportType: 'KeyType',
+      recurrencePatternOID: 'RP-K',
+      reportStyle: 0,
+      compress: false,
+      lockID: 0,
+      reportGroupComplete: false,
+      reportGroupIdentifier: '',
+      isSchedReportInFuture: false,
+      resultDataFile: '',
+    };
+
+    it('should use 0 for serverKey when processingStarted is null', () => {
+      const key = component['getTileKey']({ ...baseKeyReport, processingStarted: null });
+      expect(key.endsWith('|0')).toBeTrue();
+    });
+
+    it('should compute a non-zero serverKey from processingStarted when set', () => {
+      const ps = new Date(sameTimestamp.getTime() + 5 * 60000);
+      const keyWithPs = component['getTileKey']({ ...baseKeyReport, processingStarted: ps });
+      const keyNullPs = component['getTileKey']({ ...baseKeyReport, processingStarted: null });
+      expect(keyWithPs).not.toBe(keyNullPs);
+    });
+
+    it('should return the same key for two reports differing only in recipientName and recipientOID', () => {
+      const r1 = { ...baseKeyReport, recipientName: 'Alice', recipientOID: 'OID-A' };
+      const r2 = { ...baseKeyReport, recipientName: 'Bob', recipientOID: 'OID-B' };
+      expect(component['getTileKey'](r1)).toBe(component['getTileKey'](r2));
+    });
+
+    it('should return the same key for reports scheduled seconds apart within the same minute', () => {
+      const d1 = new Date(sameTimestamp); d1.setSeconds(5);
+      const d2 = new Date(sameTimestamp); d2.setSeconds(55);
+      expect(component['getTileKey']({ ...baseKeyReport, scheduledStart: d1 }))
+        .toBe(component['getTileKey']({ ...baseKeyReport, scheduledStart: d2 }));
+    });
+
+    it('should return different keys for reports scheduled in different minutes', () => {
+      const d1 = new Date(sameTimestamp); d1.setMinutes(30);
+      const d2 = new Date(sameTimestamp); d2.setMinutes(31);
+      expect(component['getTileKey']({ ...baseKeyReport, scheduledStart: d1 }))
+        .not.toBe(component['getTileKey']({ ...baseKeyReport, scheduledStart: d2 }));
+    });
+
+    it('should return different keys for reports with different reportName', () => {
+      const r1 = { ...baseKeyReport, reportName: 'Report A' };
+      const r2 = { ...baseKeyReport, reportName: 'Report B' };
+      expect(component['getTileKey'](r1)).not.toBe(component['getTileKey'](r2));
+    });
+
+    it('should return different keys for reports with different reportType', () => {
+      const r1 = { ...baseKeyReport, reportType: 'TypeA' };
+      const r2 = { ...baseKeyReport, reportType: 'TypeB' };
+      expect(component['getTileKey'](r1)).not.toBe(component['getTileKey'](r2));
+    });
+
+    it('should return different keys for reports with different processingStarted minutes', () => {
+      const ps1 = new Date(sameTimestamp.getTime() + 5 * 60000);
+      const ps2 = new Date(sameTimestamp.getTime() + 10 * 60000);
+      const r1 = { ...baseKeyReport, processingStarted: ps1 };
+      const r2 = { ...baseKeyReport, processingStarted: ps2 };
+      expect(component['getTileKey'](r1)).not.toBe(component['getTileKey'](r2));
+    });
+
+    it('should ignore oid when computing the key', () => {
+      const r1 = { ...baseKeyReport, oid: 'X' };
+      const r2 = { ...baseKeyReport, oid: 'Y' };
+      expect(component['getTileKey'](r1)).toBe(component['getTileKey'](r2));
+    });
+  });
+
   describe('PRIVATE METHODS - buildFilterOptions', () => {
     it('should populate recipientFilters from reports in current month', () => {
       component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
@@ -2116,6 +2198,134 @@ describe('ReportCalendarComponent', () => {
       expect(recipients.find(r => r.name === 'Jane Smith')!.checked).toBeFalse();
       const types = component.reportTypeFilters();
       expect(types.every(t => !t.checked)).toBeTrue();
+    });
+
+    it('should count 1 tile not N rows when the same report run is sent to multiple recipients', () => {
+      // Same reportName, reportType, scheduledStart, processingStarted → one tile regardless of recipient count
+      const sharedDate = new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 12, 10, 0);
+      const multiRecipientReports: ReportItem[] = [
+        {
+          ...mockReports[0],
+          oid: 'm1',
+          recipientName: 'Alice',
+          recipientOID: 'OID-A',
+          reportName: 'Shared Report',
+          reportType: 'Shared',
+          scheduledStart: sharedDate,
+          date: sharedDate,
+          processingStarted: null,
+        },
+        {
+          ...mockReports[0],
+          oid: 'm2',
+          recipientName: 'Alice',
+          recipientOID: 'OID-A',
+          reportName: 'Shared Report',
+          reportType: 'Shared',
+          scheduledStart: sharedDate,
+          date: sharedDate,
+          processingStarted: null,
+        },
+        {
+          ...mockReports[0],
+          oid: 'm3',
+          recipientName: 'Alice',
+          recipientOID: 'OID-A',
+          reportName: 'Shared Report',
+          reportType: 'Shared',
+          scheduledStart: sharedDate,
+          date: sharedDate,
+          processingStarted: null,
+        },
+      ];
+      component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
+      fixture.componentRef.setInput('reportData', multiRecipientReports);
+      component['buildFilterOptions']();
+      const aliceFilter = component.recipientFilters().find(r => r.name === 'Alice');
+      expect(aliceFilter).toBeTruthy();
+      // 3 raw rows but they all map to 1 unique tile → count must be 1
+      expect(aliceFilter!.count).toBe(1);
+    });
+
+    it('should count N distinct tiles for the same recipient across N different report runs', () => {
+      const date1 = new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 12, 9, 0);
+      const date2 = new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 12, 10, 0);
+      const multiRunReports: ReportItem[] = [
+        {
+          ...mockReports[0],
+          oid: 'r1',
+          recipientName: 'Bob',
+          recipientOID: 'OID-B',
+          reportName: 'Run Report',
+          reportType: 'RunType',
+          scheduledStart: date1,
+          date: date1,
+          processingStarted: null,
+        },
+        {
+          ...mockReports[0],
+          oid: 'r2',
+          recipientName: 'Bob',
+          recipientOID: 'OID-B',
+          reportName: 'Run Report',
+          reportType: 'RunType',
+          scheduledStart: date2,
+          date: date2,
+          processingStarted: null,
+        },
+      ];
+      component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
+      fixture.componentRef.setInput('reportData', multiRunReports);
+      component['buildFilterOptions']();
+      const bobFilter = component.recipientFilters().find(r => r.name === 'Bob');
+      expect(bobFilter).toBeTruthy();
+      expect(bobFilter!.count).toBe(2);
+    });
+
+    it('should count tile-based report type totals matching calendar tile count, not raw row count', () => {
+      // 3 raw rows for the same (name+type+time) combination → reportType count must be 1, not 3
+      const sharedDate = new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 14, 8, 30);
+      const duplicateTypeReports: ReportItem[] = [
+        {
+          ...mockReports[0],
+          oid: 't1',
+          recipientName: 'Carol',
+          recipientOID: 'OID-C1',
+          reportName: 'Type Test',
+          reportType: 'TileType',
+          scheduledStart: sharedDate,
+          date: sharedDate,
+          processingStarted: null,
+        },
+        {
+          ...mockReports[0],
+          oid: 't2',
+          recipientName: 'Dave',
+          recipientOID: 'OID-C2',
+          reportName: 'Type Test',
+          reportType: 'TileType',
+          scheduledStart: sharedDate,
+          date: sharedDate,
+          processingStarted: null,
+        },
+        {
+          ...mockReports[0],
+          oid: 't3',
+          recipientName: 'Eve',
+          recipientOID: 'OID-C3',
+          reportName: 'Type Test',
+          reportType: 'TileType',
+          scheduledStart: sharedDate,
+          date: sharedDate,
+          processingStarted: null,
+        },
+      ];
+      component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
+      fixture.componentRef.setInput('reportData', duplicateTypeReports);
+      component['buildFilterOptions']();
+      const tileTypeFilter = component.reportTypeFilters().find(t => t.name === 'TileType');
+      expect(tileTypeFilter).toBeTruthy();
+      expect(tileTypeFilter!.count).toBe(1);
     });
   });
 
