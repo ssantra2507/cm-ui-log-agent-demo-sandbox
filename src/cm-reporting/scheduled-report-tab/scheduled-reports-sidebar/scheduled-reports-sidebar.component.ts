@@ -23,8 +23,11 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
+import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { RecipientSelectionModalComponent } from '../recipient-selection-modal/recipient-selection-modal.component';
+
+type DelimiterKey = 'comma' | 'tab' | 'space' | 'other';
 
 @Component({
   selector: 'cm-scheduled-reports-sidebar',
@@ -51,6 +54,30 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   private lastFilterRecipientName: string | undefined;
   private lastFilterReportName: string | undefined;
 
+  reportMenuItems: Array<{ text: string; icon: string; key: string }> = [
+    { text: 'Export to excel', icon: 'si-file-spreadsheet', key: 'ExportExcel' },
+    { text: 'Save as text file', icon: 'si-file-text', key: 'ExportText' },
+  ];
+
+  delimiterOptions: ISymplRadioGroupOption[] = [
+    { key: 'comma', text: 'Comma' },
+    { key: 'tab', text: 'Tab' },
+    { key: 'space', text: 'Space' },
+    { key: 'other', text: 'Other' },
+  ];
+
+  activeDelimiterReport: SidebarReportDetail | null = null;
+  selectedDelimiter: DelimiterKey = 'tab';
+  customDelimiter = '';
+
+  get isOtherDelimiter(): boolean {
+    return this.selectedDelimiter === 'other';
+  }
+  get isDelimiterValid(): boolean {
+    return this.selectedDelimiter !== 'other' || this.customDelimiter.trim().length > 0;
+  }
+
+  private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
   private messageRef: BsModalRef<MessageComponent> | null = null;
   private closeRequestSub: Subscription;
 
@@ -215,6 +242,77 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
         },
       });
     }
+  }
+
+  onReportMenu(event: { detail: string }, report: SidebarReportDetail): void {
+    const key = event?.detail;
+    const reportName = report?.userReportName || report?.reportName || 'Report';
+    const baseHref = window.location.href.split('#')[0];
+    if (key === 'ExportExcel') {
+      const url = `${baseHref}#/sched-report-download?schedOid=${encodeURIComponent(
+        report.oid
+      )}&format=excel&name=${encodeURIComponent(reportName)}`;
+      window.open(url, '_blank');
+    } else if (key === 'ExportText') {
+      this.activeDelimiterReport = report;
+      this.selectedDelimiter = 'tab';
+      this.customDelimiter = '';
+    }
+  }
+
+  onDelimiterChange(event: CustomEvent<string>): void {
+    this.selectedDelimiter = event.detail as DelimiterKey;
+    if (this.selectedDelimiter !== 'other') this.customDelimiter = '';
+  }
+
+  cancelDelimiter(): void {
+    this.activeDelimiterReport = null;
+    this.customDelimiter = '';
+  }
+
+  downloadText(): void {
+    if (!this.isDelimiterValid || !this.activeDelimiterReport) return;
+    const report = this.activeDelimiterReport;
+    const reportName = report?.userReportName || report?.reportName || 'Report';
+    const delim = this.resolvedDelimiter();
+    const baseHref = window.location.href.split('#')[0];
+    const url = `${baseHref}#/sched-report-download?schedOid=${encodeURIComponent(
+      report.oid
+    )}&format=text&delimiter=${encodeURIComponent(delim)}&name=${encodeURIComponent(reportName)}`;
+    window.open(url, '_blank');
+    this.activeDelimiterReport = null;
+    this.customDelimiter = '';
+  }
+
+  private resolvedDelimiter(): string {
+    switch (this.selectedDelimiter) {
+      case 'comma':
+        return ',';
+      case 'tab':
+        return '\t';
+      case 'space':
+        return ' ';
+      case 'other':
+        return this.customDelimiter;
+      default:
+        return '\t';
+    }
+  }
+
+  portalMenu(event: Event): void {
+    const host = (event.target as HTMLElement)?.closest('sympl-quick-menu') as HTMLElement;
+    const menu = host?.querySelector('sympl-contextual-menu') as HTMLElement;
+    if (menu && host) {
+      this.activePortal = { host, menu };
+      document.body.appendChild(menu);
+    }
+  }
+
+  unportalMenu(event: Event): void {
+    const host = (event.target as HTMLElement)?.closest('sympl-quick-menu') as HTMLElement;
+    if (!host || !this.activePortal) return;
+    host.appendChild(this.activePortal.menu);
+    this.activePortal = null;
   }
 
   openReport(report: SidebarReportDetail): void {
