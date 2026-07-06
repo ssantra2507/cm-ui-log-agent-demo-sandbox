@@ -619,19 +619,6 @@ export class IndicatorLandingComponent
     });
     profileTab?.updateValueAndValidity({ emitEvent: false });
 
-    // // Check for duplicate errors BEFORE disabling controls
-    // const hasDuplicateErrors = ['facilities', 'provider', 'specialty', 'services', 'providerGroups'].some(
-    //   (arrayName) => {
-    //     const formArray = profileTab?.get(arrayName);
-    //     return formArray?.hasError('duplicates');
-    //   }
-    // );
-
-    // if (hasDuplicateErrors) {
-    //   return;
-    // }
-
-
     if (this.showCrossTabSidebar && this.crosstabSidebarComponent?.hasValidationErrors()) {
       this.crosstabSidebarComponent.focusOnFirstError();
       this.reEnableControls(disabledArrays);
