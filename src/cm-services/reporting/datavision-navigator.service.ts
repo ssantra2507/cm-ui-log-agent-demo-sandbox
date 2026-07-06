@@ -39,18 +39,6 @@ export class DatavisionNavigatorService {
         return this.mapApiResponseToSections(response);
       })
     );
-
-    // COMMENTED OUT - Mock data below for reference
-    // // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    // return of(JSON.parse(JSON.stringify(DATAVISION_SECTIONS)) as DatavisionSection[]).pipe(
-    //   delay(this.getRandomDelay()),
-    //   map((sections: DatavisionSection[]) => {
-    //     if (this.shouldTriggerError()) {
-    //       throw new Error('Failed to load sections');
-    //     }
-    //     return sections;
-    //   })
-    // );
   }
 
   constructor() {}
@@ -66,19 +54,6 @@ export class DatavisionNavigatorService {
         return this.mapApiResponseToNodes(response);
       })
     );
-
-    // COMMENTED OUT - Using mock data below for reference
-    // const children = DATAVISION_CHILD_NODES[parentKey] || [];
-    // // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    // return of(JSON.parse(JSON.stringify(children)) as DatavisionNode[]).pipe(
-    //   delay(this.getRandomDelay()),
-    //   map((nodes: DatavisionNode[]) => {
-    //     if (this.shouldTriggerError()) {
-    //       throw new Error(`Failed to load children for parent ${parentKey}`);
-    //     }
-    //     return nodes;
-    //   })
-    // );
   }
 
   /**
@@ -141,7 +116,7 @@ export class DatavisionNavigatorService {
     sectionMap.forEach((sectionNodes, key) => {
       sections.push({
         SectionKey: key,
-        SectionName: sectionNodes[0]?.Description.length > 0 ? sectionNodes[0].Description : 'key',
+        SectionName: sectionNodes[0].Description || key,
         Nodes: sectionNodes
       });
     });
