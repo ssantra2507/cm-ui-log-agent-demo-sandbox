@@ -77,6 +77,9 @@ describe('ScheduledReportMaintenanceComponent', () => {
 
     fixture = TestBed.createComponent(ScheduledReportMaintenanceComponent);
     component = fixture.componentInstance;
+    // Mock the sessionStorage service that OpenComponent uses internally
+    // to prevent errors during ngOnDestroy -> saveDataToSessionStorage on cleanup.
+    (component as any).sessionStorage = { setItem: () => {}, removeItem: () => {}, getItemAsValue: () => null, getItemAsString: () => null };
   });
 
   it('should create the component', () => {
@@ -112,9 +115,11 @@ describe('ScheduledReportMaintenanceComponent', () => {
 
       const localFixture = TestBed.createComponent(ScheduledReportMaintenanceComponent);
       const localComponent = localFixture.componentInstance;
+      (localComponent as any).sessionStorage = { setItem: () => {}, removeItem: () => {}, getItemAsValue: () => null, getItemAsString: () => null };
       localFixture.detectChanges();
 
       expect(localComponent.functionCode()).toBe('RSMGR');
+      localFixture.destroy();
     });
 
     it('should register a new pill when no existing pill is found', () => {
@@ -242,6 +247,27 @@ describe('ScheduledReportMaintenanceComponent', () => {
 
       expect((component as any).purgeSelf).not.toHaveBeenCalled();
       expect(mockRouter.navigate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('ngOnDestroy', () => {
+    it('should call saveDataToSessionStorage before destroying', () => {
+      fixture.detectChanges();
+      spyOn(component, 'saveDataToSessionStorage');
+
+      component.ngOnDestroy();
+
+      expect(component.saveDataToSessionStorage).toHaveBeenCalled();
+    });
+
+    it('should unsubscribe subscriptions on destroy', () => {
+      fixture.detectChanges();
+      spyOn(component, 'saveDataToSessionStorage');
+      const subSinkSpy = spyOn((component as any).subSink, 'unsubscribe');
+
+      component.ngOnDestroy();
+
+      expect(subSinkSpy).toHaveBeenCalled();
     });
   });
 

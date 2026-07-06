@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -26,7 +26,7 @@ export interface ScheduledReportMaintenancePillState extends PillEntity {
 })
 export class ScheduledReportMaintenanceComponent
   extends OpenComponent<ScheduledReportMaintenancePillState>
-  implements OnInit
+  implements OnInit, OnDestroy
 {
   @ViewChild('scheduledReportTab') scheduledReportTab?: ScheduledReportTabComponent;
 
@@ -102,10 +102,18 @@ export class ScheduledReportMaintenanceComponent
     this.cachedScheduledReportsState = state;
   }
 
+  override ngOnDestroy(): void {
+    this.saveDataToSessionStorage();
+    super.ngOnDestroy();
+  }
+
   protected getDataToStore(): ScheduledReportMaintenancePillState {
+    const tabState = this.scheduledReportTab && typeof this.scheduledReportTab.getStateForStorage === 'function'
+      ? this.scheduledReportTab.getStateForStorage()
+      : null;
     return {
       functionCode: this.functionCode(),
-      scheduledReports: this.scheduledReportTab?.getStateForStorage() ?? this.cachedScheduledReportsState,
+      scheduledReports: tabState ?? this.cachedScheduledReportsState,
     };
   }
 }
