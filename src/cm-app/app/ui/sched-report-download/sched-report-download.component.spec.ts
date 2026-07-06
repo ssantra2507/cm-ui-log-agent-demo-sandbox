@@ -287,5 +287,27 @@ describe('SchedReportDownloadComponent', () => {
       component.ngOnDestroy();
       expect(mockSpinnerService.hide).toHaveBeenCalled();
     });
+
+    it('should unsubscribe routeSub when component is destroyed', () => {
+      const sub = component['routeSub'];
+      spyOn(sub, 'unsubscribe');
+      component.ngOnDestroy();
+      expect(sub.unsubscribe).toHaveBeenCalled();
+    });
+
+    it('should unsubscribe onHideSub when it exists', () => {
+      const onHideSubject = new Subject<void>();
+      const modalRef = makeModalRef(onHideSubject);
+      mockModalService.show.and.returnValue(modalRef);
+      mockScheduledReportService.exportSchedReportToExcel.and.returnValue(
+        throwError(() => new Error('500'))
+      );
+      triggerParams({ schedOid: 'abc', format: 'excel', name: 'R' });
+
+      const sub = component['onHideSub'];
+      spyOn(sub, 'unsubscribe');
+      component.ngOnDestroy();
+      expect(sub.unsubscribe).toHaveBeenCalled();
+    });
   });
 });

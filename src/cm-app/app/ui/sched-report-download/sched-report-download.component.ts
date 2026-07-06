@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { Subscription } from 'rxjs';
 import { saveAs } from 'file-saver';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { Utilities, ModalResponseButton } from 'src/cm-core/classes/utilities';
@@ -23,6 +24,8 @@ import {
 })
 export class SchedReportDownloadComponent implements OnInit, OnDestroy {
   private messageRef: BsModalRef;
+  private routeSub: Subscription;
+  private onHideSub: Subscription;
 
   constructor(
     private route: ActivatedRoute,
@@ -34,7 +37,7 @@ export class SchedReportDownloadComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
-    this.route.queryParamMap.subscribe((params) => {
+    this.routeSub = this.route.queryParamMap.subscribe((params) => {
       const oid = params.get('schedOid') || '';
       const format = params.get('format') || 'excel';
       const delimiter = params.get('delimiter') || '\t';
@@ -69,6 +72,8 @@ export class SchedReportDownloadComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.spinner.hide();
+    this.routeSub?.unsubscribe();
+    this.onHideSub?.unsubscribe();
   }
 
   private showError(msg: string): void {
@@ -85,6 +90,6 @@ export class SchedReportDownloadComponent implements OnInit, OnDestroy {
       'message-dialog'
     );
     this.messageRef = this.modalService.show(MessageComponent, modalOptions);
-    this.messageRef.onHide.subscribe(() => window.close());
+    this.onHideSub = this.messageRef.onHide.subscribe(() => window.close());
   }
 }

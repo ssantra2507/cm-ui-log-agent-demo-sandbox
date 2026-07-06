@@ -100,6 +100,10 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   ngOnDestroy(): void {
     this.closeRequestSub.unsubscribe();
     document.body.classList.remove('timeline-sidebar-open');
+    if (this.activePortal) {
+      this.activePortal.host.appendChild(this.activePortal.menu);
+      this.activePortal = null;
+    }
   }
 
   trackByReportOid(index: number, report: SidebarReportDetail): string {
@@ -303,6 +307,9 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     const host = (event.target as HTMLElement)?.closest('sympl-quick-menu') as HTMLElement;
     const menu = host?.querySelector('sympl-contextual-menu') as HTMLElement;
     if (menu && host) {
+      if (this.activePortal) {
+        this.activePortal.host.appendChild(this.activePortal.menu);
+      }
       this.activePortal = { host, menu };
       document.body.appendChild(menu);
     }
