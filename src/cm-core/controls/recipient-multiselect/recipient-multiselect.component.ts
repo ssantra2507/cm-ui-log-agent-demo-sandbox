@@ -1,4 +1,15 @@
-import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DictTerm } from 'projects/cm-midas-api';
@@ -92,7 +103,8 @@ export class RecipientMultiselectComponent {
 
   public onRecipientSelected(term: DictTerm): void {
     if (!term?.OID) return;
-    if (this.selectedIds().includes(term.OID)) {
+
+    if (this.selectedIds().includes(Number(term.OID)) || this.selectedIds().includes(term.OID)) {
       this.selectedTerm.setValue(null, { emitEvent: false });
       return;
     }
