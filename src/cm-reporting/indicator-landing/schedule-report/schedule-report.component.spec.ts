@@ -339,6 +339,14 @@ describe('ScheduleReportComponent', () => {
       expect(state.generalSubmitted).toBeTrue();
       expect(state.settingsSubmitted).toBeTrue();
     });
+
+    it('should include capturedDateRangesMap as a plain object so "Last N days" survives a pill switch', () => {
+      (component as any).capturedDateRangesMap.set(new Map([['1', { start: '6/15/2025', end: '6/18/2025' }]]));
+
+      const state = component.getStateForStorage();
+
+      expect(state.capturedDateRangesMap).toEqual({ '1': { start: '6/15/2025', end: '6/18/2025' } });
+    });
   });
 
   // ─── restoreState ─────────────────────────────────────────────────────────
@@ -390,6 +398,13 @@ describe('ScheduleReportComponent', () => {
 
     it('should do nothing and not throw when called with null', () => {
       expect(() => component.restoreState(null as any)).not.toThrow();
+    });
+
+    it('should restore capturedDateRangesMap as a Map after a pill switch', () => {
+      component.restoreState({ capturedDateRangesMap: { '1': { start: '6/15/2025', end: '6/18/2025' } } });
+
+      const restored = (component as any).capturedDateRangesMap() as Map<string, { start: string; end: string }>;
+      expect(restored.get('1')).toEqual({ start: '6/15/2025', end: '6/18/2025' });
     });
 
     it('should skip setting reportName when not provided in state', () => {
@@ -981,37 +996,53 @@ describe('ScheduleReportComponent', () => {
     });
   });
 
-  // ─── parseFullDate (exercised via getCalculatedLastDaysForParam) ──────────
+  // ─── Last N days (getLastDaysValue / setLastDaysValue / isLastDaysMissing) ─
 
-  describe('parseFullDate (via getCalculatedLastDaysForParam)', () => {
-    it("parses '6/15/2025' .. '6/18/2025' into a 4-day inclusive span", () => {
-      const param = makeDateParam({
-        PredicateValues: [
-          { OID: 0, Name: '6/15/2025' },
-          { OID: 0, Name: '6/18/2025' },
-        ],
-      });
-      expect(component.getCalculatedLastDaysForParam(param)).toBe(4);
+  describe('getLastDaysValue / setLastDaysValue', () => {
+    it('returns null for a key with no entered value', () => {
+      expect(component.getLastDaysValue('1')).toBeNull();
     });
 
-    it("returns 0 for an invalid month '13/1/2025' (parse returns null)", () => {
-      const param = makeDateParam({
-        PredicateValues: [
-          { OID: 0, Name: '13/1/2025' },
-          { OID: 0, Name: '6/18/2025' },
-        ],
-      });
-      expect(component.getCalculatedLastDaysForParam(param)).toBe(0);
+    it('returns the value set via setLastDaysValue', () => {
+      component.setLastDaysValue('1', 30);
+      expect(component.getLastDaysValue('1')).toBe(30);
+    });
+  });
+
+  describe('isLastDaysMissing', () => {
+    it('is false when the radio is not active, regardless of value', () => {
+      expect(component.isLastDaysMissing('1', false)).toBeFalse();
     });
 
-    it('returns 0 when the date string is empty (parse returns null)', () => {
-      const param = makeDateParam({
-        PredicateValues: [
-          { OID: 0, Name: '' },
-          { OID: 0, Name: '' },
-        ],
-      });
-      expect(component.getCalculatedLastDaysForParam(param)).toBe(0);
+    it('is true when active and no value has been entered', () => {
+      expect(component.isLastDaysMissing('1', true)).toBeTrue();
+    });
+
+    it('is false when active and a value has been entered', () => {
+      component.setLastDaysValue('1', 15);
+      expect(component.isLastDaysMissing('1', true)).toBeFalse();
+    });
+  });
+
+  // ─── getMaxLastDays ────────────────────────────────────────────────────────
+
+  describe('getMaxLastDays', () => {
+    afterEach(() => {
+      jasmine.clock().uninstall();
+    });
+
+    it('returns the day count between 1/2/1800 and today', () => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date(2026, 6, 2)); // July 2, 2026
+
+      expect(component.getMaxLastDays()).toBe(82726);
+    });
+
+    it('tracks a different "today" consistently (one year later = +365)', () => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date(2027, 6, 2)); // July 2, 2027
+
+      expect(component.getMaxLastDays()).toBe(82726 + 365);
     });
   });
 
@@ -1155,4 +1186,5 @@ describe('ScheduleReportComponent', () => {
       expect(reportDef.Parameters[0].DatesRelative).toBeFalse();
     });
   });
+
 });

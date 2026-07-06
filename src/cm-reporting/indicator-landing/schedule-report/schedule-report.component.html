@@ -23,7 +23,9 @@
           [formControl]="reportNameCtrl"
           [maxlength]="25"
           [cmclass]="
-            reportNameCtrl.hasError('invalidCacheCharacters') || reportNameCtrl.hasError('duplicate') || (generalSubmitted() && reportNameCtrl.hasError('required'))
+            reportNameCtrl.hasError('invalidCacheCharacters') ||
+            reportNameCtrl.hasError('duplicate') ||
+            (generalSubmitted() && reportNameCtrl.hasError('required'))
               ? 'form-icon-field-invalid'
               : ''
           "
@@ -50,137 +52,142 @@
         <label class="field-label required mb-2">Date settings</label>
         @if (isUserReport() && dateRangeParameters().length > 0) {
         <p class="help-description mb-3">Choose the date range type for this scheduled report.</p>
-          @if (reportType() === 'ReporTrack Group' && groupDateParams().length > 0) {
-            <!-- Document group: one section per report with its own date settings -->
-            @for (group of groupDateParams(); track group.reportOID) {
-              <div class="group-date-section mb-3">
-                <p class="group-report-name mb-2">{{ group.reportName }}</p>
-                @for (param of group.params; track paramKey(param)) {
-                  <sympl-accordion class="mb-2">
-                    <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first">
-                      <div class="radio-options pt-2">
-                        <div class="radio-option-item mb-2">
-                          <input
-                            type="radio"
-                            [id]="'fixed-dates-' + groupParamKey(group.reportOID, param)"
-                            [name]="'dateSettings-' + groupParamKey(group.reportOID, param)"
-                            value="keep"
-                            [checked]="getGroupDateSetting(group.reportOID, param) === 'keep'"
-                            (change)="setGroupDateSetting(group.reportOID, param, 'keep')"
-                            class="radio-input"
-                          />
-                          <label [for]="'fixed-dates-' + groupParamKey(group.reportOID, param)" class="radio-text mb-0">Fixed dates</label>
-                        </div>
-                        <div class="radio-option-item mb-2">
-                          <input
-                            type="radio"
-                            [id]="'last-days-' + groupParamKey(group.reportOID, param)"
-                            [name]="'dateSettings-' + groupParamKey(group.reportOID, param)"
-                            value="auto"
-                            [checked]="getGroupDateSetting(group.reportOID, param) === 'auto'"
-                            (change)="setGroupDateSetting(group.reportOID, param, 'auto')"
-                            class="radio-input"
-                          />
-                          <label [for]="'last-days-' + groupParamKey(group.reportOID, param)" class="radio-text mb-0">Last</label>
-                          <sympl-number-field class="ms-2" [value]="getCalculatedLastDaysForParam(param)" disabled></sympl-number-field>
-                          <span class="radio-text ms-2">days</span>
-                        </div>
-                        <div class="radio-option-item">
-                          <input
-                            type="radio"
-                            [id]="'monthly-' + groupParamKey(group.reportOID, param)"
-                            [name]="'dateSettings-' + groupParamKey(group.reportOID, param)"
-                            value="monthly"
-                            [checked]="getGroupDateSetting(group.reportOID, param) === 'monthly'"
-                            (change)="setGroupDateSetting(group.reportOID, param, 'monthly')"
-                            class="radio-input"
-                          />
-                          <label [for]="'monthly-' + groupParamKey(group.reportOID, param)" class="radio-text mb-0">Monthly</label>
-                        </div>
-                      </div>
-                    </sympl-accordion-item>
-                  </sympl-accordion>
-                }
+        @if (reportType() === 'ReporTrack Group' && groupDateParams().length > 0) {
+        <!-- Document group: one section per report with its own date settings -->
+        @for (group of groupDateParams(); track group.reportOID) {
+        <div class="group-date-section mb-3">
+          <p class="group-report-name mb-2">{{ group.reportName }}</p>
+          @for (param of group.params; track paramKey(param)) {
+          <sympl-accordion class="mb-2">
+            <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first">
+              <div class="radio-options pt-2">
+                <div class="radio-option-item mb-2">
+                  <input
+                    type="radio"
+                    [id]="'last-days-' + groupParamKey(group.reportOID, param)"
+                    [name]="'dateSettings-' + groupParamKey(group.reportOID, param)"
+                    value="auto"
+                    [checked]="getGroupDateSetting(group.reportOID, param) === 'auto'"
+                    (change)="setGroupDateSetting(group.reportOID, param, 'auto')"
+                    class="radio-input"
+                  />
+                  <label [for]="'last-days-' + groupParamKey(group.reportOID, param)" class="radio-text mb-0"
+                    >Last</label
+                  >
+                  <sympl-number-field
+                    class="ms-2"
+                    [value]="getLastDaysValue(groupParamKey(group.reportOID, param))"
+                    [min]="1"
+                    [max]="getMaxLastDays()"
+                    [required]="true"
+                    [disabled]="getGroupDateSetting(group.reportOID, param) !== 'auto'"
+                    [errorMessage]="
+                      isLastDaysMissing(groupParamKey(group.reportOID, param), getGroupDateSetting(group.reportOID, param) === 'auto') && generalSubmitted()
+                        ? 'Required'
+                        : ''
+                    "
+                    (symplvalue)="setLastDaysValue(groupParamKey(group.reportOID, param), $event.detail)"
+                  ></sympl-number-field>
+                  <span class="radio-text ms-2">days</span>
+                </div>
+                <div class="radio-option-item mb-2">
+                  <input
+                    type="radio"
+                    [id]="'fixed-dates-' + groupParamKey(group.reportOID, param)"
+                    [name]="'dateSettings-' + groupParamKey(group.reportOID, param)"
+                    value="keep"
+                    [checked]="getGroupDateSetting(group.reportOID, param) === 'keep'"
+                    (change)="setGroupDateSetting(group.reportOID, param, 'keep')"
+                    class="radio-input"
+                  />
+                  <label [for]="'fixed-dates-' + groupParamKey(group.reportOID, param)" class="radio-text mb-0"
+                    >Fixed dates</label
+                  >
+                </div>
               </div>
-            }
-          } @else {
-            <!-- Per-parameter accordion (single user-report with date range params) -->
-            @for (param of dateRangeParameters(); track paramKey(param)) {
-              <sympl-accordion class="mb-2">
-                <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first">
-                  <div class="radio-options pt-2">
-                    <div class="radio-option-item mb-2">
-                      <input
-                        type="radio"
-                        [id]="'fixed-dates-' + paramKey(param)"
-                        [name]="'dateSettings-' + paramKey(param)"
-                        value="keep"
-                        [checked]="getDateSetting(param) === 'keep'"
-                        (change)="setDateSetting(param, 'keep')"
-                        class="radio-input"
-                      />
-                      <label [for]="'fixed-dates-' + paramKey(param)" class="radio-text mb-0">Fixed dates</label>
-                    </div>
-                    <div class="radio-option-item mb-2">
-                      <input
-                        type="radio"
-                        [id]="'last-days-' + paramKey(param)"
-                        [name]="'dateSettings-' + paramKey(param)"
-                        value="auto"
-                        [checked]="getDateSetting(param) === 'auto'"
-                        (change)="setDateSetting(param, 'auto')"
-                        class="radio-input"
-                      />
-                      <label [for]="'last-days-' + paramKey(param)" class="radio-text mb-0">Last</label>
-                      <sympl-number-field class="ms-2" [value]="getCalculatedLastDaysForParam(param)" disabled></sympl-number-field>
-                      <span class="radio-text ms-2">days</span>
-                    </div>
-                    <div class="radio-option-item">
-                      <input
-                        type="radio"
-                        [id]="'monthly-' + paramKey(param)"
-                        [name]="'dateSettings-' + paramKey(param)"
-                        value="monthly"
-                        [checked]="getDateSetting(param) === 'monthly'"
-                        (change)="setDateSetting(param, 'monthly')"
-                        class="radio-input"
-                      />
-                      <label [for]="'monthly-' + paramKey(param)" class="radio-text mb-0">Monthly</label>
-                    </div>
-                  </div>
-                </sympl-accordion-item>
-              </sympl-accordion>
-            }
+            </sympl-accordion-item>
+          </sympl-accordion>
           }
-        } @else {
-          <!-- Two radios for graph/profile -->
-          <p class="help-description mb-3">Choose whether the selected months stay the same or update automatically relative to the report date.</p>
-          <div class="radio-options">
-            <div class="radio-option-item mb-2">
-              <input
-                type="radio"
-                [id]="'fixed-dates-' + scheduleType()"
-                [name]="'dateSettings-' + scheduleType()"
-                value="keep"
-                [checked]="dateSettings() === 'keep'"
-                (change)="onDateSettingsChange('keep')"
-                class="radio-input"
-              />
-              <label [for]="'fixed-dates-' + scheduleType()" class="radio-text mb-0">Keep selected months: {{ monthRangeLabel() }}</label>
+        </div>
+        } } @else {
+        <!-- Per-parameter accordion (single user-report with date range params) -->
+        @for (param of dateRangeParameters(); track paramKey(param)) {
+        <sympl-accordion class="mb-2">
+          <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first">
+            <div class="radio-options pt-2">
+              <div class="radio-option-item mb-2">
+                <input
+                  type="radio"
+                  [id]="'last-days-' + paramKey(param)"
+                  [name]="'dateSettings-' + paramKey(param)"
+                  value="auto"
+                  [checked]="getDateSetting(param) === 'auto'"
+                  (change)="setDateSetting(param, 'auto')"
+                  class="radio-input"
+                />
+                <label [for]="'last-days-' + paramKey(param)" class="radio-text mb-0">Last</label>
+                <sympl-number-field
+                  class="ms-2"
+                  [value]="getLastDaysValue(paramKey(param))"
+                  [min]="1"
+                  [max]="getMaxLastDays()"
+                  [required]="true"
+                  [disabled]="getDateSetting(param) !== 'auto'"
+                  [errorMessage]="isLastDaysMissing(paramKey(param), getDateSetting(param) === 'auto') && generalSubmitted() ? 'Required' : ''"
+                  (symplvalue)="setLastDaysValue(paramKey(param), $event.detail)"
+                ></sympl-number-field>
+                <span class="radio-text ms-2">days</span>
+              </div>
+              <div class="radio-option-item mb-2">
+                <input
+                  type="radio"
+                  [id]="'fixed-dates-' + paramKey(param)"
+                  [name]="'dateSettings-' + paramKey(param)"
+                  value="keep"
+                  [checked]="getDateSetting(param) === 'keep'"
+                  (change)="setDateSetting(param, 'keep')"
+                  class="radio-input"
+                />
+                <label [for]="'fixed-dates-' + paramKey(param)" class="radio-text mb-0">Fixed dates</label>
+              </div>
             </div>
-            <div class="radio-option-item">
-              <input
-                type="radio"
-                [id]="'last-days-' + scheduleType()"
-                [name]="'dateSettings-' + scheduleType()"
-                value="auto"
-                [checked]="dateSettings() === 'auto'"
-                (change)="onDateSettingsChange('auto')"
-                class="radio-input"
-              />
-              <label [for]="'last-days-' + scheduleType()" class="radio-text mb-0">Update months automatically: {{ monthRangeCount() }}-month range</label>
-            </div>
+          </sympl-accordion-item>
+        </sympl-accordion>
+        } } } @else {
+        <!-- Two radios for graph/profile -->
+        <p class="help-description mb-3">
+          Choose whether the selected months stay the same or update automatically relative to the report date.
+        </p>
+        <div class="radio-options">
+          <div class="radio-option-item mb-2">
+            <input
+              type="radio"
+              [id]="'fixed-dates-' + scheduleType()"
+              [name]="'dateSettings-' + scheduleType()"
+              value="keep"
+              [checked]="dateSettings() === 'keep'"
+              (change)="onDateSettingsChange('keep')"
+              class="radio-input"
+            />
+            <label [for]="'fixed-dates-' + scheduleType()" class="radio-text mb-0"
+              >Keep selected months: {{ monthRangeLabel() }}</label
+            >
           </div>
+          <div class="radio-option-item">
+            <input
+              type="radio"
+              [id]="'last-days-' + scheduleType()"
+              [name]="'dateSettings-' + scheduleType()"
+              value="auto"
+              [checked]="dateSettings() === 'auto'"
+              (change)="onDateSettingsChange('auto')"
+              class="radio-input"
+            />
+            <label [for]="'last-days-' + scheduleType()" class="radio-text mb-0"
+              >Update months automatically: {{ monthRangeCount() }}-month range</label
+            >
+          </div>
+        </div>
         }
       </div>
     </div>
