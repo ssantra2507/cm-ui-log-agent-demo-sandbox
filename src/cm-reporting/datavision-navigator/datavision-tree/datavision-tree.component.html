@@ -1,82 +1,79 @@
-<!-- Search Box (only show at root level) -->
+<!-- Section Header (only at root level) -->
 @if (level === 0) {
-  <div class="tree-search-container">
-    <sympl-search-box
-      placeholder="Search hint text"
-      [value]="searchText()"
-      (valueChange)="onSearchChange($event.detail?.value || '')"
-      class="tree-search-box">
-    </sympl-search-box>
-  </div>
-
-  <!-- Section Header -->
-  <div class="tree-section-header">
-    <span class="section-title">Clinical Product Lines</span>
+  <div class="tree-section-container">
+    <div class="tree-section-header">
+      <span class="section-title">{{ sectionName }}</span>
+    </div>
+    <ng-container *ngTemplateOutlet="nodeList; context: { nodes: getDisplayNodes() }"></ng-container>
   </div>
 }
 
-<div class="tree-nodes" [style.margin-left.px]="level * 20">
-  @for (node of getDisplayNodes(); track node.NodeKey) {
-    <div class="tree-node-wrapper">
-      <div
-        class="tree-node"
-        [class.selected]="isSelected(node)"
-        [class.has-children]="node.HasChildren">
+<!-- Nested levels: just render node list -->
+@if (level !== 0) {
+  <ng-container *ngTemplateOutlet="nodeList; context: { nodes: nodes }"></ng-container>
+}
 
-        <div class="node-content">
-          <!-- Expand/Collapse Control -->
-          @if (node.HasChildren) {
-            <button
-              class="expand-button"
-              (click)="onExpandClick($event, node)"
-              [attr.aria-label]="isExpanded(node) ? 'Collapse' : 'Expand'">
-              @if (isExpanded(node)) {
-                <sympl-icon name="si-chevron-down"></sympl-icon>
-              } @else {
-                <sympl-icon name="si-chevron-right"></sympl-icon>
-              }
-            </button>
-          } @else {
-            <div class="expand-spacer"></div>
-          }
+<!-- Reusable node list template -->
+<ng-template #nodeList let-nodes="nodes">
+  <div class="tree-nodes" [style.margin-left.px]="level * 20">
+    @for (node of nodes; track node.NodeKey) {
+      <div class="tree-node-wrapper">
+        <div
+          class="tree-node"
+          [class.selected]="isSelected(node)"
+          [class.has-children]="node.HasChildren">
 
-          <!-- Node Icon and Label -->
-          <div class="node-label" (click)="onNodeClick(node)">
-            @switch (node.Level) {
-              @case ('Top') {
-                <sympl-icon name="si-folder" class="node-icon"></sympl-icon>
-              }
-              @case ('Intermediate') {
-                <sympl-icon name="si-folder" class="node-icon"></sympl-icon>
-              }
-              @case ('Indicator') {
-                <sympl-icon name="si-file-text" class="node-icon"></sympl-icon>
-              }
+          <div class="node-content">
+            @if (node.HasChildren) {
+              <button
+                class="expand-button"
+                (click)="onExpandClick($event, node)"
+                [attr.aria-label]="isExpanded(node) ? 'Collapse' : 'Expand'">
+                @if (isExpanded(node)) {
+                  <sympl-icon name="si-chevron-down"></sympl-icon>
+                } @else {
+                  <sympl-icon name="si-chevron-right"></sympl-icon>
+                }
+              </button>
+            } @else {
+              <div class="expand-spacer"></div>
             }
-            <span class="node-text">{{ node.Description }}</span>
+
+            <div class="node-label" (click)="onNodeClick(node)">
+              @switch (node.Level) {
+                @case ('Top') {
+                  <sympl-icon name="si-folder" class="node-icon"></sympl-icon>
+                }
+                @case ('Intermediate') {
+                  <sympl-icon name="si-folder" class="node-icon"></sympl-icon>
+                }
+                @case ('Indicator') {
+                  <sympl-icon name="si-file-text" class="node-icon"></sympl-icon>
+                }
+              }
+              <span class="node-text">{{ node.Description }}</span>
+            </div>
+
+            @if (node.isLoading) {
+              <span class="loading-indicator">
+                <sympl-icon name="si-loader"></sympl-icon>
+              </span>
+            }
           </div>
-
-          <!-- Loading Indicator -->
-          @if (node.isLoading) {
-            <span class="loading-indicator">
-              <sympl-icon name="si-loader"></sympl-icon>
-            </span>
-          }
         </div>
-      </div>
 
-      <!-- Child Nodes -->
-      @if (hasVisibleChildren(node)) {
-        <cm-app-datavision-tree
-          [nodes]="getChildNodes(node)"
-          [expandedKeys]="expandedKeys"
-          [nodeChildrenMap]="nodeChildrenMap"
-          [selectedNode]="selectedNode"
-          [level]="level + 1"
-          (nodeExpanded)="nodeExpanded.emit($event)"
-          (nodeSelected)="nodeSelected.emit($event)">
-        </cm-app-datavision-tree>
-      }
-    </div>
-  }
-</div>
+        @if (hasVisibleChildren(node)) {
+          <cm-app-datavision-tree
+            [nodes]="getChildNodes(node)"
+            [expandedKeys]="expandedKeys"
+            [nodeChildrenMap]="nodeChildrenMap"
+            [selectedNode]="selectedNode"
+            [level]="level + 1"
+            (nodeExpanded)="nodeExpanded.emit($event)"
+            (nodeSelected)="nodeSelected.emit($event)">
+          </cm-app-datavision-tree>
+        }
+      </div>
+    }
+  </div>
+</ng-template>

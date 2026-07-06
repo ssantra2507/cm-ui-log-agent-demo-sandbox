@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import {
   Component,
   computed,
@@ -94,16 +93,6 @@ const parseMonthYear = (value: string): { month: number; year: number } | null =
     const month = +iso[2];
     if (month >= 1 && month <= 12) return { month, year: +iso[1] };
   }
-  return null;
-};
-
-const parseFullDate = (value: string): Date | null => {
-  if (!value) return null;
-  const datePart = value.toString().trim().split(/[ T]/)[0];
-  const mdy = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(datePart);
-  if (mdy) return new Date(+mdy[3], +mdy[1] - 1, +mdy[2]);
-  const iso = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(datePart);
-  if (iso) return new Date(+iso[1], +iso[2] - 1, +iso[3]);
   return null;
 };
 
@@ -216,6 +205,7 @@ export class ScheduleReportComponent {
   public currentView = signal<'general' | 'criteria' | 'settings'>('general');
   // Guards the one-shot entry redirect so returning to 'general' via Back doesn't bounce.
   private entryRedirectDone = false;
+  private cachedCriteriaSnapshot = signal<SelectionCriteriaSnapshot | null>(null);
 
   constructor() {
     effect(() => {
@@ -261,6 +251,9 @@ export class ScheduleReportComponent {
   public dateSettings = signal<'keep' | 'auto' | 'monthly'>('keep');
   public dateSettingsMap = signal<Record<string, 'keep' | 'auto' | 'monthly'>>({});
   public expandedParamKeys = signal<Set<string>>(new Set());
+  // User-entered "Last N days" value per param, keyed by paramKey/groupParamKey. Blank until
+  // typed — no longer auto-calculated from the selection-criteria date range.
+  public lastDaysMap = signal<Record<string, number | null>>({});
 
   public paramKey(p: ReporTrackReportParameter): string {
     return String(p.OID ?? p.DisplayName ?? '');
@@ -303,14 +296,22 @@ export class ScheduleReportComponent {
     return this.expandedParamKeys().has(key);
   }
 
-  public getCalculatedLastDaysForParam(p: ReporTrackReportParameter): number {
-    const captured = this.capturedDateRangesMap().get(this.paramKey(p));
-    const v1 = captured?.start ?? p.PredicateValues?.[0]?.Name ?? '';
-    const v2 = captured?.end ?? p.PredicateValues?.[1]?.Name ?? '';
-    const start = parseFullDate(v1);
-    const end = parseFullDate(v2);
-    if (!start || !end) return 0;
-    return Math.round((end.getTime() - start.getTime()) / 86400000) + 1;
+  // Mirrors DateComponent.minDate (1/2/1800) — caps "Last N days" so the calculated start date can't go earlier.
+  public getMaxLastDays(): number {
+    const minDate = new Date(1800, 0, 2);
+    return Math.floor((Date.now() - minDate.getTime()) / 86400000);
+  }
+
+  public getLastDaysValue(key: string): number | null {
+    return this.lastDaysMap()[key] ?? null;
+  }
+
+  public setLastDaysValue(key: string, value: number | null): void {
+    this.lastDaysMap.update((m) => ({ ...m, [key]: value }));
+  }
+
+  public isLastDaysMissing(key: string, active: boolean): boolean {
+    return active && this.getLastDaysValue(key) == null;
   }
   // Calculated from the report's date range (first day of startMonth to last day of endMonth).
   // Mirrors the legacy "Relative" checkbox behavior — the run engine offsets by this many days.
@@ -338,6 +339,7 @@ export class ScheduleReportComponent {
   public criteriaSubmitted = signal(false);
   public setupRecurrence = signal(false);
   public recipients = signal<Recipient[]>([]);
+  public validRecipients = computed(() => this.recipients().filter((r) => r.id > 0));
   // false = sidebar never opened (child loads default user); true = use stored recipients as-is
   protected recipientsHaveBeenSet = signal(false);
 
@@ -468,7 +470,8 @@ export class ScheduleReportComponent {
     this.capturedDateRangesMap.set(new Map());
     this.currentView.set('general');
     this.entryRedirectDone = false;
-    this.cachedSelectionCriteriaPayload.set(null); // Clear cached payload
+    this.cachedSelectionCriteriaPayload.set(null);
+    this.cachedCriteriaSnapshot.set(null);
   }
 
   public getStateForStorage(): ScheduleReportState {
@@ -478,12 +481,14 @@ export class ScheduleReportComponent {
       startTime: this.startTimeCtrl.value,
       dateSettings: this.dateSettings(),
       dateSettingsMap: this.dateSettingsMap(),
+      capturedDateRangesMap: Object.fromEntries(this.capturedDateRangesMap()),
       recipients: this.recipients(),
       recipientsInitialized: this.recipientsHaveBeenSet(),
       setupRecurrence: this.setupRecurrence(),
       currentView: this.currentView(),
       generalSubmitted: this.generalSubmitted(),
       settingsSubmitted: this.settingsSubmitted(),
+      criteriaSubmitted: this.criteriaSubmitted(),
     };
   }
 
@@ -498,19 +503,35 @@ export class ScheduleReportComponent {
     if (state.startTime) this.startTimeCtrl.setValue(state.startTime);
     this.dateSettings.set(state.dateSettings ?? 'keep');
     if (state.dateSettingsMap) this.dateSettingsMap.set(state.dateSettingsMap);
+    if (state.capturedDateRangesMap) this.capturedDateRangesMap.set(new Map(Object.entries(state.capturedDateRangesMap)));
     this.recipients.set(state.recipients ?? []);
     this.recipientsHaveBeenSet.set(state.recipientsInitialized ?? false);
     this.setupRecurrence.set(state.setupRecurrence ?? false);
     this.currentView.set(state.currentView ?? 'general');
+    this.entryRedirectDone = true;
     this.generalSubmitted.set(state.generalSubmitted ?? false);
     this.settingsSubmitted.set(state.settingsSubmitted ?? false);
+    this.criteriaSubmitted.set(state.criteriaSubmitted ?? false);
+  }
+
+  private hasMissingLastDays(): boolean {
+    if (this.reportType() === 'ReporTrack Group' && this.groupDateParams().length > 0) {
+      return this.groupDateParams().some((group) =>
+        group.params.some((param) =>
+          this.isLastDaysMissing(this.groupParamKey(group.reportOID, param), this.getGroupDateSetting(group.reportOID, param) === 'auto')
+        )
+      );
+    }
+    return this.dateRangeParameters().some((param) =>
+      this.isLastDaysMissing(this.paramKey(param), this.getDateSetting(param) === 'auto')
+    );
   }
 
   public onScheduleSettings(): void {
     if (this.payloadLoading()) return;
     this.generalSubmitted.set(true);
     this.reportNameCtrl.markAsTouched();
-    if (!this.isScheduleFormValid()) return;
+    if (!this.isScheduleFormValid() || this.hasMissingLastDays()) return;
 
     if (!this.cachedSelectionCriteriaPayload()) {
       const criteriaRef = this.selectionCriteriaRef();
@@ -554,12 +575,17 @@ export class ScheduleReportComponent {
     if (criteriaRef) {
       const payload = criteriaRef.buildPayload();
       this.cachedSelectionCriteriaPayload.set(payload);
+      this.cachedCriteriaSnapshot.set(criteriaRef.buildSnapshot());
     }
 
     this.criteriaSubmitted.set(true);
     if (!this.selectionCriteriaRef()?.isValid()) return;
     this.captureEnteredDateRange();
     this.currentView.set(this.hasDateParameters() ? 'general' : 'settings');
+  }
+
+  public buildCriteriaSnapshot(): SelectionCriteriaSnapshot | null {
+    return this.selectionCriteriaRef()?.buildSnapshot() ?? this.cachedCriteriaSnapshot();
   }
 
   /** Pull entered date ranges from the criteria payload for ALL date params. */
@@ -653,10 +679,12 @@ export class ScheduleReportComponent {
       DataFontColor: reportDef.DataFontColor,
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       DataSources: (reportDef.DataSources || []).map(
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         ({ Fields, ChildDataSources, SQLMultiTable, ReferencesFacility, ...ds }) => ({
           ...ds,
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           ChildDataSources: ChildDataSources?.map(
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
             ({ Fields: _f, SQLMultiTable: _s, ReferencesFacility: _r, ...child }) => child
           ),
         })
@@ -789,15 +817,18 @@ export class ScheduleReportComponent {
   }
 
   private convertParameters(params: ReporTrackReportParameter[]): ReporTrackReportParameter[] {
+    const applyRelative = this.isUserReport() && this.dateSettings() === 'auto';
     return params.map((param, i) => {
       const cleaned = this.cleanParameterPredicateValues(param);
+      const isDateRange =
+        cleaned.DataType === 'Date' && (cleaned.Operator === 'Between' || cleaned.Operator === 'NotBetween');
       return {
         OID: i + 1,
         ParameterType: cleaned.ParameterType,
         DisplayName: cleaned.DisplayName,
         DataSourceFields: cleaned.DataSourceFields,
-        DatesRelative: cleaned.DatesRelative,
-        Monthly: cleaned.Monthly,
+        DatesRelative: isDateRange && applyRelative ? true : cleaned.DatesRelative,
+        Monthly: isDateRange && applyRelative ? false : cleaned.Monthly,
         IndAllFacilities: cleaned.IndAllFacilities,
         Operator: cleaned.Operator,
         PredicateValues: cleaned.PredicateValues,
@@ -879,8 +910,7 @@ export class ScheduleReportComponent {
     }
 
     // Check recipients
-    const validRecipients = this.recipients().filter((r) => r.id > 0);
-    if (validRecipients.length === 0) {
+    if (this.validRecipients().length === 0) {
       return {
         valid: false,
         message: 'You must make an entry in recipient field',
@@ -916,7 +946,7 @@ export class ScheduleReportComponent {
       return;
     }
 
-    const recipients = this.recipients().filter((r) => r.id > 0);
+    const recipients = this.validRecipients();
 
     this.isSaving.set(true);
     this.scheduledReportService

@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DatavisionNode } from 'src/cm-model/datavision-navigator';
@@ -13,7 +13,9 @@ import { DatavisionNode } from 'src/cm-model/datavision-navigator';
   styleUrl: './datavision-tree.component.scss'
 })
 export class DatavisionTreeComponent {
+  @Input() sectionName: string = '';
   @Input() nodes: DatavisionNode[] = [];
+  @Input() searchTerm: string = '';
   @Input() expandedKeys: Set<string> = new Set();
   @Input() nodeChildrenMap: Map<string, DatavisionNode[]> = new Map();
   @Input() selectedNode: DatavisionNode | null = null;
@@ -21,10 +23,6 @@ export class DatavisionTreeComponent {
 
   @Output() nodeExpanded = new EventEmitter<DatavisionNode>();
   @Output() nodeSelected = new EventEmitter<DatavisionNode>();
-
-  searchText = signal('');
-
-  filteredNodes = signal<DatavisionNode[]>([]);
 
   isExpanded(node: DatavisionNode): boolean {
     return this.expandedKeys.has(node.NodeKey);
@@ -51,35 +49,17 @@ export class DatavisionTreeComponent {
     return node.HasChildren && this.isExpanded(node) && this.getChildNodes(node).length > 0;
   }
 
-  onSearchChange(value: string): void {
-    this.searchText.set(value);
-    this.filterNodes();
-  }
-
-  private filterNodes(): void {
-    const searchTerm = this.searchText().toLowerCase().trim();
-    if (!searchTerm) {
-      this.filteredNodes.set(this.nodes);
-      return;
+  getDisplayNodes(): DatavisionNode[] {
+    const searchValue = this.searchTerm?.toLowerCase().trim();
+    if (!searchValue) {
+      return this.nodes;
     }
-    const filtered = this.nodes.filter(node =>
-      this.matchesSearch(node, searchTerm)
-    );
-    this.filteredNodes.set(filtered);
+    return this.nodes.filter(node => this.matchesSearch(node, searchValue));
   }
 
   private matchesSearch(node: DatavisionNode, searchTerm: string): boolean {
     return node.Description.toLowerCase().includes(searchTerm) ||
            (node.Indicator?.Code?.toLowerCase().includes(searchTerm) ?? false) ||
            (node.DocumentCode?.toLowerCase().includes(searchTerm) ?? false);
-  }
-
-  getDisplayNodes(): DatavisionNode[] {
-    return this.searchText().trim() ? this.filteredNodes() : this.nodes;
-  }
-
-  clearSearch(): void {
-    this.searchText.set('');
-    this.filteredNodes.set(this.nodes);
   }
 }

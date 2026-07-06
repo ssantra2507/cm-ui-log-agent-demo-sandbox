@@ -60,6 +60,7 @@ export class ReportCalendarComponent implements OnDestroy {
   private collectorObserver: MutationObserver | null = null;
   private collectorRepositionScheduled = false;
   calendarMinWidth: string | null = null;
+  private readonly MS_PER_MINUTE = 60000;
 
   reports = signal<ReportItem[]>([]);
   appointments = signal<CalendarAppointment[]>([]);
@@ -125,6 +126,11 @@ export class ReportCalendarComponent implements OnDestroy {
     const range = this.dateRange();
     if (!range) return false;
     return !this.isTodayWithin(range);
+  });
+
+  isFilterDisabled = computed(() => {
+    const { visibleStart, visibleEnd } = this.getVisibleDateRange(this.currentDate());
+    return !this.reportData().some(r => r.scheduledStart >= visibleStart && r.scheduledStart < visibleEnd);
   });
 
   getStateForStorage(): CalendarStateSnapshot {
@@ -277,8 +283,22 @@ export class ReportCalendarComponent implements OnDestroy {
     this.closeSidebar();
     this.currentDate.set(new Date());
     this.selectedDate = new Date(this.today.getFullYear(), this.today.getMonth(), this.today.getDate());
+    this.clearFilterState();
     setTimeout(() => this.applyCellStyling());
     this.emitStateChanged();
+  }
+
+  private getVisibleDateRange(monthDate: Date): { visibleStart: Date; visibleEnd: Date } {
+    const firstOfMonth = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
+    const lastOfMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0);
+    // Grid starts on the Sunday on or before the 1st
+    const visibleStart = new Date(firstOfMonth);
+    visibleStart.setDate(firstOfMonth.getDate() - firstOfMonth.getDay());
+    // Grid ends on the Saturday on or after the last day (exclusive: day after)
+    const daysUntilSaturday = (6 - lastOfMonth.getDay() + 7) % 7;
+    const visibleEnd = new Date(lastOfMonth);
+    visibleEnd.setDate(lastOfMonth.getDate() + daysUntilSaturday + 1);
+    return { visibleStart, visibleEnd };
   }
 
   private isTodayWithin(range: DateRange): boolean {
@@ -294,6 +314,7 @@ export class ReportCalendarComponent implements OnDestroy {
     this.closeSidebar();
     const current = this.currentDate();
     this.currentDate.set(new Date(current.getFullYear(), current.getMonth() - 1, 1));
+    this.clearFilterState();
     this.emitStateChanged();
   }
 
@@ -302,7 +323,19 @@ export class ReportCalendarComponent implements OnDestroy {
     this.closeSidebar();
     const current = this.currentDate();
     this.currentDate.set(new Date(current.getFullYear(), current.getMonth() + 1, 1));
+    this.clearFilterState();
     this.emitStateChanged();
+  }
+
+  private clearFilterState(): void {
+    this.recipientFilters.set([]);
+    this.reportTypeFilters.set([]);
+    this.draftRecipientFilters.set([]);
+    this.draftReportTypeFilters.set([]);
+    const allReports = this.reportData();
+    this.reports.set(allReports);
+    this.appointments.set(this.transformReports(allReports));
+    animationFrameScheduler.schedule(() => this.scheduler?.instance?.repaint());
   }
 
   onAppointmentClick(e: AppointmentClickEvent): void {
@@ -525,34 +558,41 @@ export class ReportCalendarComponent implements OnDestroy {
     this.draftReportTypeFilters.update(filters => filters.map(f => ({ ...f, checked: true })));
   }
 
+  private getTileKey(report: ReportItem): string {
+    const compiledKey = Math.floor(report.scheduledStart.getTime() / this.MS_PER_MINUTE);
+    const serverKey = report.processingStarted ? Math.floor(report.processingStarted.getTime() / this.MS_PER_MINUTE) : 0;
+    return `${report.reportName}|${report.reportType}|${compiledKey}|${serverKey}`;
+  }
+
   private buildFilterOptions(): void {
-    const currentMonth = this.currentDate();
-    const monthStart = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
-    const monthEnd = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1);
+    const { visibleStart, visibleEnd } = this.getVisibleDateRange(this.currentDate());
 
     const reports = this.reportData().filter(r =>
-      r.scheduledStart >= monthStart && r.scheduledStart < monthEnd
+      r.scheduledStart >= visibleStart && r.scheduledStart < visibleEnd
     );
 
-    const recipientMap = new Map<string, number>();
-    const typeMap = new Map<string, number>();
+    const recipientTileKeys = new Map<string, Set<string>>();
+    const typeTileKeys = new Map<string, Set<string>>();
 
     for (const r of reports) {
-      recipientMap.set(r.recipientName, (recipientMap.get(r.recipientName) || 0) + 1);
-      typeMap.set(r.reportType, (typeMap.get(r.reportType) || 0) + 1);
+      const tileKey = this.getTileKey(r);
+
+      if (!recipientTileKeys.has(r.recipientName)) recipientTileKeys.set(r.recipientName, new Set());
+      (recipientTileKeys.get(r.recipientName) as Set<string>).add(tileKey);
+
+      if (!typeTileKeys.has(r.reportType)) typeTileKeys.set(r.reportType, new Set());
+      (typeTileKeys.get(r.reportType) as Set<string>).add(tileKey);
     }
+
+    const recipientMap = new Map<string, number>(
+      Array.from(recipientTileKeys.entries()).map(([name, keys]) => [name, keys.size])
+    );
+    const typeMap = new Map<string, number>(
+      Array.from(typeTileKeys.entries()).map(([type, keys]) => [type, keys.size])
+    );
 
     const currentRecipients = this.recipientFilters();
     const currentTypes = this.reportTypeFilters();
-
-    // Ensure committed items always appear in the popup even when the month map
-    // comes back empty (e.g. data not yet loaded or a timing edge case).
-    for (const f of currentRecipients) {
-      if (!recipientMap.has(f.name)) recipientMap.set(f.name, 0);
-    }
-    for (const f of currentTypes) {
-      if (!typeMap.has(f.name)) typeMap.set(f.name, 0);
-    }
 
     this.recipientFilters.set(
       Array.from(recipientMap.entries()).map(([name, count]) => ({
@@ -573,16 +613,22 @@ export class ReportCalendarComponent implements OnDestroy {
 
   private transformReports(reports: ReportItem[]): CalendarAppointment[] {
     const grouped = new Map<string, CalendarAppointment>();
+    const uniqueRecipients = new Map<string, Set<string>>();
 
     for (const report of reports) {
       const startDate = new Date(report.scheduledStart.getFullYear(), report.scheduledStart.getMonth(), report.scheduledStart.getDate());
       const time = report.scheduledStart.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-      const key = `${report.reportName}|${report.scheduledStart.getTime()}|${report.reportType}`;
+      const key = this.getTileKey(report);
 
-      const existing = grouped.get(key);
-      if (existing) {
-        existing.recipients++;
+      const existingAppointment = grouped.get(key);
+      if (existingAppointment) {
+        const recipientSet = uniqueRecipients.get(key);
+        if (recipientSet) {
+          recipientSet.add(report.recipientOID);
+          existingAppointment.recipients = recipientSet.size;
+        }
       } else {
+        uniqueRecipients.set(key, new Set([report.recipientOID]));
         grouped.set(key, {
           text: report.reportName,
           startDate,

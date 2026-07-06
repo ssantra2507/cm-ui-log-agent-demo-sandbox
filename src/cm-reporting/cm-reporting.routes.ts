@@ -68,9 +68,4 @@ export const REPORTS_ROUTES: Routes = [
     loadComponent: () =>
       import('./datavision-navigator/datavision-navigator.component').then((c) => c.DatavisionNavigatorComponent),
   },
-  {
-    path: 'datavision-dashboard',
-    loadComponent: () =>
-      import('./datavision-dashboard/datavision-dashboard.component').then((c) => c.DatavisionDashboardComponent),
-  },
 ];

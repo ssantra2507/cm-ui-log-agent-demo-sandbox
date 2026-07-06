@@ -120,6 +120,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   private compileDataStorageKey: string | null;
   selectionCriteria?: Array<ReporTrackReportParameter>;
   public schedOid: string;
+  public schedItemIndex: number | null = null;
   constructor(
     private cd: ChangeDetectorRef,
     public sanitizer: DomSanitizer,
@@ -182,6 +183,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       this.downloadId = params.get('downloadId');
       this.schedOid = params.get('schedOid');
       this.documentName = params.get('name');
+      const rawIndex = params.get('index');
+      this.schedItemIndex = rawIndex != null && rawIndex !== '' ? Number(rawIndex) : null;
+      if (this.schedItemIndex != null && Number.isNaN(this.schedItemIndex)) {
+        this.schedItemIndex = null;
+      }
     });
 
     const userId = parseInt(this.userId);
@@ -197,6 +203,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     if (this.type === 'scheduled' && this.schedOid) {
       // ── Scheduled report: call API, show spinner, display files when ready ──
       this.isDocTypeWordDocument = true;
+      const capturedItemIndex = this.schedItemIndex;
       this.scheduleReportingService
         .schedReportPreview(this.schedOid)
         .pipe(
@@ -225,6 +232,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                   return this.scheduleReportingService.schedReportPreviewAsyncDocuments({
                     SchedReportResults: schedReportResults,
                     userPrompts: userPrompts ?? {},
+                    ...(capturedItemIndex != null && { ItemIndex: capturedItemIndex }),
                   });
                 })
               );
@@ -233,6 +241,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             // eslint-disable-next-line @typescript-eslint/no-unsafe-return
             return this.scheduleReportingService.schedReportPreviewAsyncDocuments({
               SchedReportResults: schedReportResults,
+              ...(capturedItemIndex != null && { ItemIndex: capturedItemIndex }),
             });
           }),
           finalize(() => {
@@ -250,7 +259,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             if (files.length) {
               this.displayScheduledFiles(files);
             } else {
-              this.showScheduledError('No documents available for this scheduled report');
+              this.showScheduledError(
+                'There are no records to match the requested document. You may wish to review Selection Criteria for this document.'
+              );
             }
           },
           error: (err: unknown) => {

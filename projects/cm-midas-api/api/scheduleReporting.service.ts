@@ -908,9 +908,150 @@ export class ScheduleReportingService {
     }
 
     /**
-     * 
-     * 
-     * @param body 
+     * Open a scheduled group report — renders all sub-reports and returns file paths.
+     *
+     * @param SchedReportOID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public schedReportOpenGroup(SchedReportOID?: string, observe?: 'body', reportProgress?: boolean): Observable<SchedReportPreviewResponse>;
+    public schedReportOpenGroup(SchedReportOID?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SchedReportPreviewResponse>>;
+    public schedReportOpenGroup(SchedReportOID?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SchedReportPreviewResponse>>;
+    public schedReportOpenGroup(SchedReportOID?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (SchedReportOID !== undefined && SchedReportOID !== null) {
+            queryParameters = queryParameters.set('SchedReportOID', <any>SchedReportOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<SchedReportPreviewResponse>('post',`${this.basePath}/api/ScheduleReporting/SchedReportOpenGroup`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Get metadata for a scheduled group report's sub-reports without rendering.
+     *
+     * @param SchedReportOID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public schedReportGroupInfo(SchedReportOID?: string, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public schedReportGroupInfo(SchedReportOID?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public schedReportGroupInfo(SchedReportOID?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public schedReportGroupInfo(SchedReportOID?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (SchedReportOID !== undefined && SchedReportOID !== null) {
+            queryParameters = queryParameters.set('SchedReportOID', <any>SchedReportOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        return this.httpClient.request<any>('get',`${this.basePath}/api/ScheduleReporting/SchedReportGroupInfo`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Render and return a single sub-report from a scheduled group by index.
+     *
+     * @param SchedReportOID
+     * @param Index Zero-based index of the sub-report to render
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public schedReportOpenGroupItem(SchedReportOID?: string, Index?: number, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public schedReportOpenGroupItem(SchedReportOID?: string, Index?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public schedReportOpenGroupItem(SchedReportOID?: string, Index?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public schedReportOpenGroupItem(SchedReportOID?: string, Index?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (SchedReportOID !== undefined && SchedReportOID !== null) {
+            queryParameters = queryParameters.set('SchedReportOID', <any>SchedReportOID);
+        }
+        if (Index !== undefined && Index !== null) {
+            queryParameters = queryParameters.set('Index', <any>Index);
+        }
+
+        let headers = this.defaultHeaders;
+
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        return this.httpClient.request<any>('get',`${this.basePath}/api/ScheduleReporting/SchedReportOpenGroupItem`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                responseType: 'blob' as 'json',
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param body
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */

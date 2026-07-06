@@ -5,6 +5,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { ReportCalendarComponent, CalendarAppointment } from './report-calendar.component';
 import { ReportItem, SidebarReportDetail, CalendarStateSnapshot, SidebarStateSnapshot } from 'src/cm-model/scheduled-reports';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 
 describe('ReportCalendarComponent', () => {
   let component: ReportCalendarComponent;
@@ -41,8 +42,9 @@ describe('ReportCalendarComponent', () => {
       compress: false,
       lockID: 0,
       reportGroupComplete: false,
+      reportGroupIdentifier: '',
       isSchedReportInFuture: false,
-      recipientOID: "",
+      recipientOID: "OID001",
       resultDataFile: "",
     },
     {
@@ -60,8 +62,9 @@ describe('ReportCalendarComponent', () => {
       compress: false,
       lockID: 0,
       reportGroupComplete: false,
+      reportGroupIdentifier: '',
       isSchedReportInFuture: false,
-      recipientOID: "",
+      recipientOID: "OID002",
       resultDataFile: "",
     },
     {
@@ -79,8 +82,9 @@ describe('ReportCalendarComponent', () => {
       compress: false,
       lockID: 0,
       reportGroupComplete: false,
+      reportGroupIdentifier: '',
       isSchedReportInFuture: false,
-      recipientOID: "",
+      recipientOID: "OID001",
       resultDataFile: "",
     },
   ];
@@ -91,6 +95,7 @@ describe('ReportCalendarComponent', () => {
       providers: [
         { provide: AuthenticationService, useValue: authServiceMock },
         { provide: BsModalService, useValue: bsModalServiceMock },
+        { provide: ScheduledReportService, useValue: {} },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -1043,6 +1048,7 @@ describe('ReportCalendarComponent', () => {
         compress: false,
         lockID: 0,
         reportGroupComplete: false,
+      reportGroupIdentifier: '',
         isSchedReportInFuture: false,
         recipientOID: "",
         resultDataFile: "",
@@ -1070,6 +1076,7 @@ describe('ReportCalendarComponent', () => {
         compress: false,
         lockID: 0,
         reportGroupComplete: false,
+      reportGroupIdentifier: '',
         isSchedReportInFuture: false,
         recipientOID: "",
         resultDataFile: "",
@@ -1097,6 +1104,7 @@ describe('ReportCalendarComponent', () => {
         compress: false,
         lockID: 0,
         reportGroupComplete: false,
+      reportGroupIdentifier: '',
         isSchedReportInFuture: false,
         recipientOID: "",
         resultDataFile: "",
@@ -1135,19 +1143,19 @@ describe('ReportCalendarComponent', () => {
       expect(component.appointments()).toEqual([]);
     });
 
-    it('should schedule scheduler repaint after deletion', (done) => {
+    it('should schedule scheduler repaint after deletion', () => {
       component.reports.set(mockReports);
       const deletedOids = ['1'];
-      const mockSchedulerInstance = { repaint: jasmine.createSpy('repaint') };
-      component.scheduler = { instance: mockSchedulerInstance } as any;
+      const repaintSpy = jasmine.createSpy('repaint');
+      component.scheduler = { instance: { repaint: repaintSpy } } as any;
+      spyOn(animationFrameScheduler, 'schedule').and.callFake((work: any) => {
+        work();
+        return { unsubscribe: () => undefined } as any;
+      });
 
       component.onReportsDeleted(deletedOids);
 
-      // Wait for animationFrameScheduler
-      setTimeout(() => {
-        expect(mockSchedulerInstance.repaint).toHaveBeenCalled();
-        done();
-      }, 50);
+      expect(repaintSpy).toHaveBeenCalled();
     });
 
     it('should call emitStateChanged after deletion', () => {
@@ -1209,19 +1217,36 @@ describe('ReportCalendarComponent', () => {
   });
 
   describe('PRIVATE METHODS - transformReports', () => {
-    it('should group reports by name, scheduledStart, and reportType', () => {
+    it('should produce one tile per unique report name, type, scheduledStart minute, and processingStarted minute', () => {
       const result: CalendarAppointment[] = component['transformReports'](mockReports);
       expect(result.length).toBe(3);
     });
 
-    it('should increment recipients count for same report key', () => {
+    it('should count distinct recipients for same report key', () => {
       const duplicateReports: ReportItem[] = [
-        { ...mockReports[0], oid: '1', recipientName: 'John Doe' },
-        { ...mockReports[0], oid: '4', recipientName: 'Jane Smith' },
+        { ...mockReports[0], oid: '1', recipientName: 'John Doe', recipientOID: 'OID001' },
+        { ...mockReports[0], oid: '4', recipientName: 'Jane Smith', recipientOID: 'OID002' },
       ];
       const result = component['transformReports'](duplicateReports);
       expect(result.length).toBe(1);
       expect(result[0].recipients).toBe(2);
+    });
+
+    it('should create separate tiles for same report run at same scheduledStart but different processingStarted', () => {
+      const base = { ...mockReports[0], oid: '1', recipientName: 'John Doe' };
+      const run2 = { ...base, oid: '2', processingStarted: new Date(reportDate1.getTime() + 10 * 60000) };
+      const result = component['transformReports']([base, run2]);
+      expect(result.length).toBe(2);
+    });
+
+    it('should not double-count the same recipient via multiple recurrence patterns', () => {
+      const sameRecipientReports: ReportItem[] = [
+        { ...mockReports[0], oid: '1', recipientName: 'John Doe', recipientOID: 'OID001' },
+        { ...mockReports[0], oid: '2', recipientName: 'John Doe', recipientOID: 'OID001' },
+      ];
+      const result = component['transformReports'](sameRecipientReports);
+      expect(result.length).toBe(1);
+      expect(result[0].recipients).toBe(1);
     });
 
     it('should set text to reportName', () => {
@@ -1987,6 +2012,88 @@ describe('ReportCalendarComponent', () => {
     });
   });
 
+  describe('PRIVATE METHODS - getTileKey', () => {
+    const sameTimestamp = new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 10, 9, 30);
+    const baseKeyReport: ReportItem = {
+      oid: 'k1',
+      recipientId: 1,
+      recipientName: 'Alice',
+      recipientOID: 'OID-A',
+      reportName: 'Key Report',
+      userReportName: 'Key Report',
+      date: sameTimestamp,
+      scheduledStart: sameTimestamp,
+      processingStarted: null,
+      reportType: 'KeyType',
+      recurrencePatternOID: 'RP-K',
+      reportStyle: 0,
+      compress: false,
+      lockID: 0,
+      reportGroupComplete: false,
+      reportGroupIdentifier: '',
+      isSchedReportInFuture: false,
+      resultDataFile: '',
+    };
+
+    it('should use 0 for serverKey when processingStarted is null', () => {
+      const key = component['getTileKey']({ ...baseKeyReport, processingStarted: null });
+      expect(key.endsWith('|0')).toBeTrue();
+    });
+
+    it('should compute a non-zero serverKey from processingStarted when set', () => {
+      const ps = new Date(sameTimestamp.getTime() + 5 * 60000);
+      const keyWithPs = component['getTileKey']({ ...baseKeyReport, processingStarted: ps });
+      const keyNullPs = component['getTileKey']({ ...baseKeyReport, processingStarted: null });
+      expect(keyWithPs).not.toBe(keyNullPs);
+    });
+
+    it('should return the same key for two reports differing only in recipientName and recipientOID', () => {
+      const r1 = { ...baseKeyReport, recipientName: 'Alice', recipientOID: 'OID-A' };
+      const r2 = { ...baseKeyReport, recipientName: 'Bob', recipientOID: 'OID-B' };
+      expect(component['getTileKey'](r1)).toBe(component['getTileKey'](r2));
+    });
+
+    it('should return the same key for reports scheduled seconds apart within the same minute', () => {
+      const d1 = new Date(sameTimestamp); d1.setSeconds(5);
+      const d2 = new Date(sameTimestamp); d2.setSeconds(55);
+      expect(component['getTileKey']({ ...baseKeyReport, scheduledStart: d1 }))
+        .toBe(component['getTileKey']({ ...baseKeyReport, scheduledStart: d2 }));
+    });
+
+    it('should return different keys for reports scheduled in different minutes', () => {
+      const d1 = new Date(sameTimestamp); d1.setMinutes(30);
+      const d2 = new Date(sameTimestamp); d2.setMinutes(31);
+      expect(component['getTileKey']({ ...baseKeyReport, scheduledStart: d1 }))
+        .not.toBe(component['getTileKey']({ ...baseKeyReport, scheduledStart: d2 }));
+    });
+
+    it('should return different keys for reports with different reportName', () => {
+      const r1 = { ...baseKeyReport, reportName: 'Report A' };
+      const r2 = { ...baseKeyReport, reportName: 'Report B' };
+      expect(component['getTileKey'](r1)).not.toBe(component['getTileKey'](r2));
+    });
+
+    it('should return different keys for reports with different reportType', () => {
+      const r1 = { ...baseKeyReport, reportType: 'TypeA' };
+      const r2 = { ...baseKeyReport, reportType: 'TypeB' };
+      expect(component['getTileKey'](r1)).not.toBe(component['getTileKey'](r2));
+    });
+
+    it('should return different keys for reports with different processingStarted minutes', () => {
+      const ps1 = new Date(sameTimestamp.getTime() + 5 * 60000);
+      const ps2 = new Date(sameTimestamp.getTime() + 10 * 60000);
+      const r1 = { ...baseKeyReport, processingStarted: ps1 };
+      const r2 = { ...baseKeyReport, processingStarted: ps2 };
+      expect(component['getTileKey'](r1)).not.toBe(component['getTileKey'](r2));
+    });
+
+    it('should ignore oid when computing the key', () => {
+      const r1 = { ...baseKeyReport, oid: 'X' };
+      const r2 = { ...baseKeyReport, oid: 'Y' };
+      expect(component['getTileKey'](r1)).toBe(component['getTileKey'](r2));
+    });
+  });
+
   describe('PRIVATE METHODS - buildFilterOptions', () => {
     it('should populate recipientFilters from reports in current month', () => {
       component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
@@ -2032,7 +2139,7 @@ describe('ReportCalendarComponent', () => {
       expect(component.reportTypeFilters().length).toBe(0);
     });
 
-    it('should show committed filter items with count 0 when month has no reports', () => {
+    it('should return empty arrays when no reports exist in the visible date range', () => {
       component.currentDate.set(new Date(2099, 0, 1));
       fixture.componentRef.setInput('reportData', mockReports);
       component.recipientFilters.set([
@@ -2045,19 +2152,34 @@ describe('ReportCalendarComponent', () => {
 
       component['buildFilterOptions']();
 
-      const recipients = component.recipientFilters();
-      expect(recipients.length).toBe(2);
-      expect(recipients.find(r => r.name === 'John Doe')!.checked).toBeFalse();
-      expect(recipients.find(r => r.name === 'Jane Smith')!.checked).toBeFalse();
-      const types = component.reportTypeFilters();
-      expect(types.length).toBe(1);
-      expect(types[0].checked).toBeFalse();
+      // Stale-padding was removed: no reports in 2099 → empty filter lists
+      expect(component.recipientFilters().length).toBe(0);
+      expect(component.reportTypeFilters().length).toBe(0);
     });
 
-    it('should show committed unchecked items alongside new items from current month', () => {
+    it('should include overflow reports from adjacent months in filter options', () => {
+      // June 2026 starts on Monday → visibleStart = May 31 (Sunday)
+      component.currentDate.set(new Date(2026, 5, 1));
+      const may31Report: ReportItem = {
+        ...mockReports[0],
+        oid: 'overflow',
+        scheduledStart: new Date(2026, 4, 31, 10, 0),
+        date: new Date(2026, 4, 31),
+        recipientName: 'Overflow User',
+        reportType: 'Overflow Type',
+      };
+      fixture.componentRef.setInput('reportData', [may31Report]);
+
+      component['buildFilterOptions']();
+
+      expect(component.recipientFilters().find(r => r.name === 'Overflow User')).toBeTruthy();
+      expect(component.reportTypeFilters().find(t => t.name === 'Overflow Type')).toBeTruthy();
+    });
+
+    it('should preserve unchecked committed state for items that exist in the current visible range', () => {
       component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
       fixture.componentRef.setInput('reportData', mockReports);
-      // Simulate all-unchecked state after user removed all selections
+      // All previously committed filters are unchecked (user narrowed the view)
       component.recipientFilters.set([
         { name: 'John Doe', checked: false, count: 2 },
         { name: 'Jane Smith', checked: false, count: 1 },
@@ -2070,11 +2192,140 @@ describe('ReportCalendarComponent', () => {
 
       component['buildFilterOptions']();
 
+      // Items that ARE in the current month should still carry their unchecked state
       const recipients = component.recipientFilters();
       expect(recipients.find(r => r.name === 'John Doe')!.checked).toBeFalse();
       expect(recipients.find(r => r.name === 'Jane Smith')!.checked).toBeFalse();
       const types = component.reportTypeFilters();
       expect(types.every(t => !t.checked)).toBeTrue();
+    });
+
+    it('should count 1 tile not N rows when the same report run is sent to multiple recipients', () => {
+      // Same reportName, reportType, scheduledStart, processingStarted → one tile regardless of recipient count
+      const sharedDate = new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 12, 10, 0);
+      const multiRecipientReports: ReportItem[] = [
+        {
+          ...mockReports[0],
+          oid: 'm1',
+          recipientName: 'Alice',
+          recipientOID: 'OID-A',
+          reportName: 'Shared Report',
+          reportType: 'Shared',
+          scheduledStart: sharedDate,
+          date: sharedDate,
+          processingStarted: null,
+        },
+        {
+          ...mockReports[0],
+          oid: 'm2',
+          recipientName: 'Alice',
+          recipientOID: 'OID-A',
+          reportName: 'Shared Report',
+          reportType: 'Shared',
+          scheduledStart: sharedDate,
+          date: sharedDate,
+          processingStarted: null,
+        },
+        {
+          ...mockReports[0],
+          oid: 'm3',
+          recipientName: 'Alice',
+          recipientOID: 'OID-A',
+          reportName: 'Shared Report',
+          reportType: 'Shared',
+          scheduledStart: sharedDate,
+          date: sharedDate,
+          processingStarted: null,
+        },
+      ];
+      component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
+      fixture.componentRef.setInput('reportData', multiRecipientReports);
+      component['buildFilterOptions']();
+      const aliceFilter = component.recipientFilters().find(r => r.name === 'Alice');
+      expect(aliceFilter).toBeTruthy();
+      // 3 raw rows but they all map to 1 unique tile → count must be 1
+      expect(aliceFilter!.count).toBe(1);
+    });
+
+    it('should count N distinct tiles for the same recipient across N different report runs', () => {
+      const date1 = new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 12, 9, 0);
+      const date2 = new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 12, 10, 0);
+      const multiRunReports: ReportItem[] = [
+        {
+          ...mockReports[0],
+          oid: 'r1',
+          recipientName: 'Bob',
+          recipientOID: 'OID-B',
+          reportName: 'Run Report',
+          reportType: 'RunType',
+          scheduledStart: date1,
+          date: date1,
+          processingStarted: null,
+        },
+        {
+          ...mockReports[0],
+          oid: 'r2',
+          recipientName: 'Bob',
+          recipientOID: 'OID-B',
+          reportName: 'Run Report',
+          reportType: 'RunType',
+          scheduledStart: date2,
+          date: date2,
+          processingStarted: null,
+        },
+      ];
+      component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
+      fixture.componentRef.setInput('reportData', multiRunReports);
+      component['buildFilterOptions']();
+      const bobFilter = component.recipientFilters().find(r => r.name === 'Bob');
+      expect(bobFilter).toBeTruthy();
+      expect(bobFilter!.count).toBe(2);
+    });
+
+    it('should count tile-based report type totals matching calendar tile count, not raw row count', () => {
+      // 3 raw rows for the same (name+type+time) combination → reportType count must be 1, not 3
+      const sharedDate = new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 14, 8, 30);
+      const duplicateTypeReports: ReportItem[] = [
+        {
+          ...mockReports[0],
+          oid: 't1',
+          recipientName: 'Carol',
+          recipientOID: 'OID-C1',
+          reportName: 'Type Test',
+          reportType: 'TileType',
+          scheduledStart: sharedDate,
+          date: sharedDate,
+          processingStarted: null,
+        },
+        {
+          ...mockReports[0],
+          oid: 't2',
+          recipientName: 'Dave',
+          recipientOID: 'OID-C2',
+          reportName: 'Type Test',
+          reportType: 'TileType',
+          scheduledStart: sharedDate,
+          date: sharedDate,
+          processingStarted: null,
+        },
+        {
+          ...mockReports[0],
+          oid: 't3',
+          recipientName: 'Eve',
+          recipientOID: 'OID-C3',
+          reportName: 'Type Test',
+          reportType: 'TileType',
+          scheduledStart: sharedDate,
+          date: sharedDate,
+          processingStarted: null,
+        },
+      ];
+      component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
+      fixture.componentRef.setInput('reportData', duplicateTypeReports);
+      component['buildFilterOptions']();
+      const tileTypeFilter = component.reportTypeFilters().find(t => t.name === 'TileType');
+      expect(tileTypeFilter).toBeTruthy();
+      expect(tileTypeFilter!.count).toBe(1);
     });
   });
 
@@ -2195,6 +2446,223 @@ describe('ReportCalendarComponent', () => {
         expect(restoreSpy).not.toHaveBeenCalled();
         done();
       }, 50);
+    });
+  });
+
+  describe('PRIVATE METHODS - clearFilterState', () => {
+    it('should reset recipientFilters to empty', () => {
+      component.recipientFilters.set([{ name: 'John Doe', checked: false, count: 2 }]);
+      component['clearFilterState']();
+      expect(component.recipientFilters()).toEqual([]);
+    });
+
+    it('should reset reportTypeFilters to empty', () => {
+      component.reportTypeFilters.set([{ name: 'Compliance', checked: false, count: 1 }]);
+      component['clearFilterState']();
+      expect(component.reportTypeFilters()).toEqual([]);
+    });
+
+    it('should reset draftRecipientFilters to empty', () => {
+      component.draftRecipientFilters.set([{ name: 'John Doe', checked: false, count: 2 }]);
+      component['clearFilterState']();
+      expect(component.draftRecipientFilters()).toEqual([]);
+    });
+
+    it('should reset draftReportTypeFilters to empty', () => {
+      component.draftReportTypeFilters.set([{ name: 'Compliance', checked: false, count: 1 }]);
+      component['clearFilterState']();
+      expect(component.draftReportTypeFilters()).toEqual([]);
+    });
+
+    it('should restore reports signal to the full reportData set', () => {
+      fixture.componentRef.setInput('reportData', mockReports);
+      component.reports.set([mockReports[0]]);
+      component['clearFilterState']();
+      expect(component.reports()).toEqual(mockReports);
+    });
+
+    it('should restore appointments signal from the full reportData', () => {
+      fixture.componentRef.setInput('reportData', mockReports);
+      component.appointments.set([]);
+      component['clearFilterState']();
+      expect(component.appointments().length).toBe(3);
+    });
+
+    it('should not throw when scheduler instance is undefined', () => {
+      component.scheduler = undefined as any;
+      expect(() => component['clearFilterState']()).not.toThrow();
+    });
+  });
+
+  describe('PRIVATE METHODS - getVisibleDateRange', () => {
+    it('should return visibleStart on the Sunday on or before the 1st of the month', () => {
+      // July 2026: 1st is a Wednesday → visibleStart should be Jun 28 (Sunday)
+      const { visibleStart } = component['getVisibleDateRange'](new Date(2026, 6, 1));
+      expect(visibleStart.getFullYear()).toBe(2026);
+      expect(visibleStart.getMonth()).toBe(5);
+      expect(visibleStart.getDate()).toBe(28);
+      expect(visibleStart.getDay()).toBe(0);
+    });
+
+    it('should return visibleStart equal to the 1st when it falls on a Sunday', () => {
+      // March 2026: 1st is a Sunday
+      const { visibleStart } = component['getVisibleDateRange'](new Date(2026, 2, 1));
+      expect(visibleStart.getMonth()).toBe(2);
+      expect(visibleStart.getDate()).toBe(1);
+      expect(visibleStart.getDay()).toBe(0);
+    });
+
+    it('should return visibleEnd (exclusive) on the day after the Saturday on or after the last day', () => {
+      // July 2026: last day is July 31 (Friday) → next Saturday is Aug 1 → visibleEnd = Aug 2
+      const { visibleEnd } = component['getVisibleDateRange'](new Date(2026, 6, 1));
+      expect(visibleEnd.getFullYear()).toBe(2026);
+      expect(visibleEnd.getMonth()).toBe(7);
+      expect(visibleEnd.getDate()).toBe(2);
+    });
+
+    it('should return visibleEnd equal to the day after the last day when last day is Saturday', () => {
+      // January 2026: last day is Jan 31 (Saturday) → visibleEnd = Feb 1
+      const { visibleEnd } = component['getVisibleDateRange'](new Date(2026, 0, 1));
+      expect(visibleEnd.getMonth()).toBe(1);
+      expect(visibleEnd.getDate()).toBe(1);
+    });
+
+    it('visibleStart should be before or equal to the 1st of the month', () => {
+      const months = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+      for (const m of months) {
+        const { visibleStart } = component['getVisibleDateRange'](new Date(2026, m, 1));
+        expect(visibleStart.getTime()).toBeLessThanOrEqual(new Date(2026, m, 1).getTime());
+        expect(visibleStart.getDay()).toBe(0);
+      }
+    });
+
+    it('visibleEnd should be after the last day of the month', () => {
+      const months = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+      for (const m of months) {
+        const lastDay = new Date(2026, m + 1, 0);
+        const { visibleEnd } = component['getVisibleDateRange'](new Date(2026, m, 1));
+        expect(visibleEnd.getTime()).toBeGreaterThan(lastDay.getTime());
+        // Day before visibleEnd should be a Saturday
+        const dayBeforeEnd = new Date(visibleEnd);
+        dayBeforeEnd.setDate(visibleEnd.getDate() - 1);
+        expect(dayBeforeEnd.getDay()).toBe(6);
+      }
+    });
+  });
+
+  describe('COMPUTED - isFilterDisabled', () => {
+    it('should return true when there are no reports in the visible date range', () => {
+      component.currentDate.set(new Date(2099, 0, 1));
+      fixture.componentRef.setInput('reportData', mockReports);
+      expect(component.isFilterDisabled()).toBeTrue();
+    });
+
+    it('should return false when at least one report falls within the visible date range', () => {
+      component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 1));
+      fixture.componentRef.setInput('reportData', mockReports);
+      expect(component.isFilterDisabled()).toBeFalse();
+    });
+
+    it('should return true when reportData is empty', () => {
+      component.currentDate.set(new Date());
+      fixture.componentRef.setInput('reportData', []);
+      expect(component.isFilterDisabled()).toBeTrue();
+    });
+
+    it('should return false when a report falls on an overflow day visible in the grid', () => {
+      // July 2026 starts on Wed → visibleStart = Jun 28 (Sunday)
+      component.currentDate.set(new Date(2026, 6, 1));
+      const overflowReport: ReportItem = {
+        ...mockReports[0],
+        oid: 'overflow1',
+        scheduledStart: new Date(2026, 5, 28, 9, 0),
+        date: new Date(2026, 5, 28),
+      };
+      fixture.componentRef.setInput('reportData', [overflowReport]);
+      expect(component.isFilterDisabled()).toBeFalse();
+    });
+  });
+
+  describe('FILTER RESET on navigation', () => {
+    beforeEach(() => {
+      const rangeStart = new Date(today.getFullYear(), today.getMonth() - 6, 1);
+      const rangeEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      fixture.componentRef.setInput('dateRange', { start: rangeStart, end: rangeEnd });
+      fixture.componentRef.setInput('reportData', mockReports);
+      component.recipientFilters.set([{ name: 'John Doe', checked: false, count: 2 }]);
+      component.reportTypeFilters.set([{ name: 'Compliance', checked: false, count: 1 }]);
+      component.reports.set([mockReports[0]]);
+    });
+
+    it('navigatePrevious should clear recipientFilters', () => {
+      const twoMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 2, 1);
+      component.currentDate.set(twoMonthsAgo);
+      component.navigatePrevious();
+      expect(component.recipientFilters()).toEqual([]);
+    });
+
+    it('navigatePrevious should clear reportTypeFilters', () => {
+      const twoMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 2, 1);
+      component.currentDate.set(twoMonthsAgo);
+      component.navigatePrevious();
+      expect(component.reportTypeFilters()).toEqual([]);
+    });
+
+    it('navigatePrevious should restore reports to full reportData', () => {
+      const twoMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 2, 1);
+      component.currentDate.set(twoMonthsAgo);
+      component.navigatePrevious();
+      expect(component.reports()).toEqual(mockReports);
+    });
+
+    it('navigateNext should clear recipientFilters', () => {
+      const twoMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 2, 1);
+      component.currentDate.set(twoMonthsAgo);
+      component.navigateNext();
+      expect(component.recipientFilters()).toEqual([]);
+    });
+
+    it('navigateNext should clear reportTypeFilters', () => {
+      const twoMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 2, 1);
+      component.currentDate.set(twoMonthsAgo);
+      component.navigateNext();
+      expect(component.reportTypeFilters()).toEqual([]);
+    });
+
+    it('navigateNext should restore reports to full reportData', () => {
+      const twoMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 2, 1);
+      component.currentDate.set(twoMonthsAgo);
+      component.navigateNext();
+      expect(component.reports()).toEqual(mockReports);
+    });
+
+    it('goToToday should clear recipientFilters', () => {
+      component.goToToday();
+      expect(component.recipientFilters()).toEqual([]);
+    });
+
+    it('goToToday should clear reportTypeFilters', () => {
+      component.goToToday();
+      expect(component.reportTypeFilters()).toEqual([]);
+    });
+
+    it('goToToday should restore reports to full reportData', () => {
+      component.goToToday();
+      expect(component.reports()).toEqual(mockReports);
+    });
+
+    it('navigatePrevious should NOT clear filters when isPrevDisabled', () => {
+      const rangeStart = new Date(today.getFullYear(), today.getMonth(), 1);
+      fixture.componentRef.setInput('dateRange', { start: rangeStart, end: new Date(today.getFullYear(), today.getMonth(), today.getDate()) });
+      component.currentDate.set(rangeStart);
+      component.navigatePrevious();
+      expect(component.recipientFilters()).toEqual([{ name: 'John Doe', checked: false, count: 2 }]);
+    });
+
+    it('navigateNext should NOT clear filters when isNextDisabled', () => {
+      component.currentDate.set(new Date(today.getFullYear(), today.getMonth(), 1));
+      component.navigateNext();
+      expect(component.recipientFilters()).toEqual([{ name: 'John Doe', checked: false, count: 2 }]);
     });
   });
 

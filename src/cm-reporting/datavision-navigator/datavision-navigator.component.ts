@@ -14,6 +14,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { DatavisionNavigatorService } from 'src/cm-services/reporting/datavision-navigator.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DatavisionNode, DatavisionNavigatorState } from 'src/cm-model/datavision-navigator';
+import { DatavisionSection } from 'src/cm-model/datavision-mock-data';
 import { DatavisionTreeComponent } from './datavision-tree/datavision-tree.component';
 import { DatavisionActionsComponent } from './datavision-actions/datavision-actions.component';
 
@@ -37,12 +38,17 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
 
   functionCode: string = 'RSPRE';
   isLoading = signal(false);
-  treeNodes = signal<DatavisionNode[]>([]);
+  sections = signal<DatavisionSection[]>([]);
   selectedNode = signal<DatavisionNode | null>(null);
   expandedNodeKeys = signal<Set<string>>(new Set());
   nodeChildrenMap = signal<Map<string, DatavisionNode[]>>(new Map());
+  searchTerm = signal<string>('');
 
-  hasError = computed(() => !this.isLoading() && this.treeNodes().length === 0);
+  hasError = computed(() => !this.isLoading() && this.sections().length === 0);
+
+  onSearchChange(value: string): void {
+    this.searchTerm.set(value);
+  }
 
   constructor(
     openItemsService: OpenitemsService,
@@ -59,8 +65,8 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as string || 'RSPRE';
 
     const pillParams = {
-      Name: 'DataVision Navigator',
-      Description: 'Healthcare Indicators',
+      Name: 'DataVision',
+      Description: 'Navigator',
       Route: `/reporting/datavision-navigator/${this.functionCode}`,
       componentKey: `DVN|${this.functionCode}|0|0`
     };
@@ -80,9 +86,9 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
 
   private loadTopLevelNodes(): void {
     this.isLoading.set(true);
-    this.subSink.sink = this.datavisionService.getTopLevelNodes().subscribe({
-      next: (nodes) => {
-        this.treeNodes.set(nodes);
+    this.subSink.sink = this.datavisionService.getSections().subscribe({
+      next: (sections) => {
+        this.sections.set(sections);
         this.isLoading.set(false);
       },
       error: (error) => {
@@ -190,19 +196,21 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     return {
       selectedNodeKey: this.selectedNode()?.NodeKey,
       expandedNodeKeys: Array.from(this.expandedNodeKeys()),
-      treeData: this.treeNodes()
+      sections: this.sections()
     };
   }
 
   private restoreState(state: DatavisionNavigatorState): void {
-    if (state.treeData) {
-      this.treeNodes.set(state.treeData);
+    if (state.sections) {
+      this.sections.set(state.sections);
     }
     if (state.expandedNodeKeys) {
       this.expandedNodeKeys.set(new Set(state.expandedNodeKeys));
     }
     if (state.selectedNodeKey) {
-      const selected = this.findNodeByKey(state.selectedNodeKey, this.treeNodes());
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return
+      const allNodes: DatavisionNode[] = this.sections().flatMap(s => s.Nodes);
+      const selected = this.findNodeByKey(state.selectedNodeKey, allNodes);
       if (selected) {
         this.selectedNode.set(selected);
       }
@@ -212,14 +220,15 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   private findNodeByKey(key: string, nodes: DatavisionNode[]): DatavisionNode | null {
     for (const node of nodes) {
       if (node.NodeKey === key) return node;
-      const found = this.findNodeByKey(key, node.children || []);
+      const children = this.nodeChildrenMap().get(node.NodeKey) || [];
+      const found = this.findNodeByKey(key, children);
       if (found) return found;
     }
     return null;
   }
 
   private triggerTreeUpdate(): void {
-    this.treeNodes.set([...this.treeNodes()]);
+    this.sections.set([...this.sections()]);
   }
 
   override ngOnDestroy(): void {

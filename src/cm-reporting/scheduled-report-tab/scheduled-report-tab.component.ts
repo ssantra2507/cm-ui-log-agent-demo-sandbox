@@ -451,6 +451,7 @@ export class ScheduledReportTabComponent implements OnInit {
             compress: r.compress,
             lockID: r.lockID,
             reportGroupComplete: r.reportGroupComplete,
+            reportGroupIdentifier: r.reportGroupIdentifier,
             isSchedReportInFuture: r.isSchedReportInFuture,
             resultDataFile: r.resultDataFile,
           };

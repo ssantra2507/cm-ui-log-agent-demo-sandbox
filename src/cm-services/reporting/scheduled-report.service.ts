@@ -9,8 +9,20 @@ import { SchedReport } from 'projects/cm-midas-api/model/schedReport';
 import { ReportRecurrenceSet } from 'projects/cm-midas-api/model/reportRecurrenceSet';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
 import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
+import { SchedReportPreviewResponse } from 'projects/cm-midas-api/model/schedReportPreviewResponse';
 import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrackCompileGINDInput';
 import { SmarTrackCompileInput } from 'projects/cm-midas-api/model/smarTrackCompileInput';
+
+export interface SchedReportGroupInfoResponse {
+  Items: SchedReportGroupItem[];
+  TotalItems: number;
+}
+
+export interface SchedReportGroupItem {
+  Index: number;
+  Name: string;
+  Type: string; // "tabular" or "document"
+}
 
 export interface ScheduledReport {
   oid: string;
@@ -26,6 +38,7 @@ export interface ScheduledReport {
   compress: boolean;
   lockID: number;
   reportGroupComplete: boolean;
+  reportGroupIdentifier: string;
   isSchedReportInFuture: boolean;
   resultDataFile: string;
 }
@@ -77,6 +90,18 @@ export class ScheduledReportService {
 
   openSchedReport(schedReportOID: string): Observable<Blob> {
     return this.scheduleReportingService.schedReportOpen(schedReportOID) as Observable<Blob>;
+  }
+
+  openSchedReportGroup(schedReportOID: string): Observable<SchedReportPreviewResponse> {
+    return this.scheduleReportingService.schedReportOpenGroup(schedReportOID) as Observable<SchedReportPreviewResponse>;
+  }
+
+  getSchedReportGroupInfo(schedReportOID: string): Observable<SchedReportGroupInfoResponse> {
+    return this.scheduleReportingService.schedReportGroupInfo(schedReportOID) as Observable<SchedReportGroupInfoResponse>;
+  }
+
+  openSchedReportGroupItem(schedReportOID: string, index: number): Observable<Blob> {
+    return this.scheduleReportingService.schedReportOpenGroupItem(schedReportOID, index) as Observable<Blob>;
   }
 
   /**
@@ -194,6 +219,7 @@ export class ScheduledReportService {
       compress: r.Compress ?? false,
       lockID: r.LockID ?? 0,
       reportGroupComplete: r.ReportGroupComplete ?? false,
+      reportGroupIdentifier: r.ReportGroupIdentifier || '',
       isSchedReportInFuture: r.IsSchedReportInFuture ?? false,
       resultDataFile: r.ResultDataFile || '',
     }));

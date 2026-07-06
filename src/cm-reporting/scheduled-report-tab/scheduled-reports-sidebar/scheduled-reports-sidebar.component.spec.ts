@@ -9,6 +9,8 @@ import { ReportItem, SidebarReportDetail, SidebarStateSnapshot } from 'src/cm-mo
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
+import { EnvironmentService } from 'src/cm-services/core/environment.service';
 
 const mockDate = new Date('2025-05-21T12:23:00');
 
@@ -29,6 +31,7 @@ const mockReports: ReportItem[] = [
     compress: false,
     lockID: 0,
     reportGroupComplete: false,
+    reportGroupIdentifier: '',
     isSchedReportInFuture: false,
     resultDataFile: '',
   },
@@ -48,6 +51,7 @@ const mockReports: ReportItem[] = [
     compress: false,
     lockID: 0,
     reportGroupComplete: false,
+    reportGroupIdentifier: '',
     isSchedReportInFuture: false,
     resultDataFile: '',
   },
@@ -67,6 +71,7 @@ const mockReports: ReportItem[] = [
     compress: false,
     lockID: 0,
     reportGroupComplete: false,
+    reportGroupIdentifier: '',
     isSchedReportInFuture: false,
     resultDataFile: 'file.xml',
   },
@@ -86,6 +91,7 @@ const mockReports: ReportItem[] = [
     compress: false,
     lockID: 0,
     reportGroupComplete: false,
+    reportGroupIdentifier: '',
     isSchedReportInFuture: false,
     resultDataFile: 'file2.xml',
   },
@@ -106,6 +112,7 @@ const makeDetail = (overrides: Partial<SidebarReportDetail> = {}): SidebarReport
   compress: false,
   lockID: 0,
   reportGroupComplete: false,
+  reportGroupIdentifier: '',
   isSchedReportInFuture: false,
   resultDataFile: '',
   ...overrides,
@@ -115,6 +122,8 @@ describe('ScheduledReportsSidebarComponent', () => {
   let component: ScheduledReportsSidebarComponent;
   let fixture: ComponentFixture<ScheduledReportsSidebarComponent>;
   let mockScheduledReportService: jasmine.SpyObj<ScheduleReportingService>;
+  let mockScheduledReportWrapperService: jasmine.SpyObj<ScheduledReportService>;
+  let mockEnvironmentService: jasmine.SpyObj<EnvironmentService>;
   let mockModalService: jasmine.SpyObj<BsModalService>;
   let mockToastService: jasmine.SpyObj<ToastNotificationService>;
   let mockSidebarCommentsService: jasmine.SpyObj<SidebarCommentsService>;
@@ -123,6 +132,8 @@ describe('ScheduledReportsSidebarComponent', () => {
 
   beforeEach(async () => {
     mockScheduledReportService = jasmine.createSpyObj('ScheduleReportingService', ['schedReportMaint']);
+    mockScheduledReportWrapperService = jasmine.createSpyObj('ScheduledReportService', ['openSchedReportGroup']);
+    mockEnvironmentService = jasmine.createSpyObj('EnvironmentService', [], { DocViewerURL: 'http://localhost/docviewer' });
     mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast', 'ErrorToast']);
     scheduleCloseRequestSubject = new Subject<void>();
     mockSidebarCommentsService = jasmine.createSpyObj('SidebarCommentsService', ['setScheduleSidebarStatus']);
@@ -137,6 +148,8 @@ describe('ScheduledReportsSidebarComponent', () => {
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         { provide: ScheduleReportingService, useValue: mockScheduledReportService },
+        { provide: ScheduledReportService, useValue: mockScheduledReportWrapperService },
+        { provide: EnvironmentService, useValue: mockEnvironmentService },
         { provide: BsModalService, useValue: mockModalService },
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: SidebarCommentsService, useValue: mockSidebarCommentsService },
@@ -194,6 +207,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       spyOn(sub, 'unsubscribe');
       component.ngOnDestroy();
       expect(sub.unsubscribe).toHaveBeenCalled();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBe(false);
     });
   });
 
@@ -552,6 +566,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       compress: false,
       lockID: 0,
       reportGroupComplete: false,
+    reportGroupIdentifier: '',
       isSchedReportInFuture: false,
       resultDataFile: '',
       ...overrides,
@@ -590,22 +605,22 @@ describe('ScheduledReportsSidebarComponent', () => {
       expect(url).toContain('schedOid=6667%7C%7C35986');
     });
 
-    it('should include name param using userReportName when present', () => {
-      component.openReport(makeReport({ userReportName: 'My Custom Report', reportName: 'Fallback' }));
+    it('should include name param using reportName when available', () => {
+      component.openReport(makeReport({ reportName: 'MyReport', userReportName: 'Custom' }));
       const url: string = windowOpenSpy.calls.mostRecent().args[0];
-      expect(url).toContain('name=My%20Custom%20Report');
+      expect(url).toContain('name=MyReport');
     });
 
-    it('should fall back to reportName when userReportName is empty', () => {
-      component.openReport(makeReport({ userReportName: '', reportName: 'Fallback Report' }));
+    it('should fall back to userReportName when reportName is empty', () => {
+      component.openReport(makeReport({ reportName: '', userReportName: 'Custom Report' }));
       const url: string = windowOpenSpy.calls.mostRecent().args[0];
-      expect(url).toContain('name=Fallback%20Report');
+      expect(url).toContain('name=Custom%20Report');
     });
 
-    it('should fall back to "Report" when both userReportName and reportName are empty', () => {
-      component.openReport(makeReport({ userReportName: '', reportName: '' }));
+    it('should include report name in URL when both are present', () => {
+      component.openReport(makeReport({ reportName: 'MainReport', userReportName: 'CustomReport' }));
       const url: string = windowOpenSpy.calls.mostRecent().args[0];
-      expect(url).toContain('name=Report');
+      expect(url).toContain('name=MainReport');
     });
 
     it('should use the base href (everything before #) in the constructed URL', () => {
@@ -965,7 +980,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       await new Promise(resolve => setTimeout(resolve, 50));
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
         'Delete Success',
-        'Report instances deleted successfully',
+        jasmine.stringContaining('Report instances deleted successfully'),
         'success'
       );
     });

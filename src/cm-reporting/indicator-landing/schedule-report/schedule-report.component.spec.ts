@@ -213,7 +213,7 @@ describe('ScheduleReportComponent', () => {
       component.recipients.set([]);
       component.onScheduleGraph();
       expect(mockScheduledReportService.scheduleReport).not.toHaveBeenCalled();
-      expect(mockToastService.genericToast).toHaveBeenCalledWith(jasmine.any(String), jasmine.any(String), 'warning');
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(jasmine.any(String), jasmine.any(String), 'error');
     });
 
     it('should send IndGraph report type and a descriptor param row for graph mode', () => {
@@ -339,6 +339,14 @@ describe('ScheduleReportComponent', () => {
       expect(state.generalSubmitted).toBeTrue();
       expect(state.settingsSubmitted).toBeTrue();
     });
+
+    it('should include capturedDateRangesMap as a plain object so "Last N days" survives a pill switch', () => {
+      (component as any).capturedDateRangesMap.set(new Map([['1', { start: '6/15/2025', end: '6/18/2025' }]]));
+
+      const state = component.getStateForStorage();
+
+      expect(state.capturedDateRangesMap).toEqual({ '1': { start: '6/15/2025', end: '6/18/2025' } });
+    });
   });
 
   // ─── restoreState ─────────────────────────────────────────────────────────
@@ -390,6 +398,13 @@ describe('ScheduleReportComponent', () => {
 
     it('should do nothing and not throw when called with null', () => {
       expect(() => component.restoreState(null as any)).not.toThrow();
+    });
+
+    it('should restore capturedDateRangesMap as a Map after a pill switch', () => {
+      component.restoreState({ capturedDateRangesMap: { '1': { start: '6/15/2025', end: '6/18/2025' } } });
+
+      const restored = (component as any).capturedDateRangesMap() as Map<string, { start: string; end: string }>;
+      expect(restored.get('1')).toEqual({ start: '6/15/2025', end: '6/18/2025' });
     });
 
     it('should skip setting reportName when not provided in state', () => {
@@ -900,4 +915,276 @@ describe('ScheduleReportComponent', () => {
       });
     });
   });
+
+  // Helpers below: a Date/Between parameter and a report definition wrapping it,
+  // reused by the date-parameter and non-mutation tests.
+  const makeDateParam = (overrides: Record<string, unknown> = {}): any => ({
+    OID: 1,
+    DisplayName: 'Admit Date',
+    DataType: 'Date',
+    Operator: 'Between',
+    DatesRelative: false,
+    Monthly: false,
+    PredicateValues: [
+      { OID: 0, Name: '1/2025' },
+      { OID: 0, Name: '6/2025' },
+    ],
+    ...overrides,
+  });
+
+  const makeReportDef = (params: any[]): any => ({
+    Name: 'Test Report',
+    OID: 100,
+    DataSources: [],
+    LinkInfo: [],
+    ReportItems: [],
+    Parameters: params,
+  });
+
+  // ─── parseMonthYear (exercised via monthRangeLabel in user-report mode) ────
+
+  describe('parseMonthYear (via monthRangeLabel)', () => {
+    it("parses '1/2025' and '12/2025' to January and December", () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput(
+        'reportDefinition',
+        makeReportDef([
+          makeDateParam({
+            PredicateValues: [
+              { OID: 0, Name: '1/2025' },
+              { OID: 0, Name: '12/2025' },
+            ],
+          }),
+        ])
+      );
+      fixture.detectChanges();
+      expect(component.monthRangeLabel()).toBe('January 2025 - December 2025');
+    });
+
+    it("parses '12/2024' correctly", () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput(
+        'reportDefinition',
+        makeReportDef([
+          makeDateParam({
+            PredicateValues: [
+              { OID: 0, Name: '12/2024' },
+              { OID: 0, Name: '1/2025' },
+            ],
+          }),
+        ])
+      );
+      fixture.detectChanges();
+      expect(component.monthRangeLabel()).toBe('December 2024 - January 2025');
+    });
+
+    it('yields an empty label for an invalid month/year string (parse returns null)', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput(
+        'reportDefinition',
+        makeReportDef([
+          makeDateParam({
+            PredicateValues: [
+              { OID: 0, Name: 'not-a-date' },
+              { OID: 0, Name: 'also-bad' },
+            ],
+          }),
+        ])
+      );
+      fixture.detectChanges();
+      expect(component.monthRangeLabel()).toBe('');
+    });
+  });
+
+  // ─── Last N days (getLastDaysValue / setLastDaysValue / isLastDaysMissing) ─
+
+  describe('getLastDaysValue / setLastDaysValue', () => {
+    it('returns null for a key with no entered value', () => {
+      expect(component.getLastDaysValue('1')).toBeNull();
+    });
+
+    it('returns the value set via setLastDaysValue', () => {
+      component.setLastDaysValue('1', 30);
+      expect(component.getLastDaysValue('1')).toBe(30);
+    });
+  });
+
+  describe('isLastDaysMissing', () => {
+    it('is false when the radio is not active, regardless of value', () => {
+      expect(component.isLastDaysMissing('1', false)).toBeFalse();
+    });
+
+    it('is true when active and no value has been entered', () => {
+      expect(component.isLastDaysMissing('1', true)).toBeTrue();
+    });
+
+    it('is false when active and a value has been entered', () => {
+      component.setLastDaysValue('1', 15);
+      expect(component.isLastDaysMissing('1', true)).toBeFalse();
+    });
+  });
+
+  // ─── getMaxLastDays ────────────────────────────────────────────────────────
+
+  describe('getMaxLastDays', () => {
+    afterEach(() => {
+      jasmine.clock().uninstall();
+    });
+
+    it('returns the day count between 1/2/1800 and today', () => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date(2026, 6, 2)); // July 2, 2026
+
+      expect(component.getMaxLastDays()).toBe(82726);
+    });
+
+    it('tracks a different "today" consistently (one year later = +365)', () => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date(2027, 6, 2)); // July 2, 2027
+
+      expect(component.getMaxLastDays()).toBe(82726 + 365);
+    });
+  });
+
+  // ─── formatDateForCache (private) ─────────────────────────────────────────
+
+  describe('formatDateForCache', () => {
+    const format = (str: string | undefined): string | undefined =>
+      (component as any).formatDateForCache(str);
+
+    it("converts '6/18/2026,7:08 AM' -> '6/18/2026 0708'", () => {
+      expect(format('6/18/2026,7:08 AM')).toBe('6/18/2026 0708');
+    });
+
+    it("converts '6/18/2026,12:00 PM' -> '6/18/2026 1200'", () => {
+      expect(format('6/18/2026,12:00 PM')).toBe('6/18/2026 1200');
+    });
+
+    it("converts '6/18/2026,12:00 AM' -> '6/18/2026 0000'", () => {
+      expect(format('6/18/2026,12:00 AM')).toBe('6/18/2026 0000');
+    });
+
+    it('returns an already-formatted string as-is', () => {
+      expect(format('6/18/2026 0708')).toBe('6/18/2026 0708');
+    });
+
+    it('returns undefined for undefined input', () => {
+      expect(format(undefined)).toBeUndefined();
+    });
+
+    it('returns undefined for an empty string', () => {
+      expect(format('')).toBeUndefined();
+    });
+  });
+
+  // ─── isSettingsFormValid computed ─────────────────────────────────────────
+
+  describe('isSettingsFormValid', () => {
+    it('is true with valid start date and time', () => {
+      component.startDateCtrl.setValue('6/15/2025');
+      component.startTimeCtrl.setValue('7:08 AM');
+      expect(component.isSettingsFormValid()).toBeTrue();
+    });
+
+    it('is false with a blank start date', () => {
+      component.startDateCtrl.setValue('');
+      component.startTimeCtrl.setValue('7:08 AM');
+      expect(component.isSettingsFormValid()).toBeFalse();
+    });
+  });
+
+  // ─── validRecipients computed ─────────────────────────────────────────────
+
+  describe('validRecipients', () => {
+    it('filters out recipients with id <= 0', () => {
+      component.recipients.set([
+        { id: 1, name: 'A', sendEmail: false, hasEmail: true },
+        { id: 0, name: 'B', sendEmail: false, hasEmail: true },
+      ]);
+      expect(component.validRecipients().length).toBe(1);
+      expect(component.validRecipients()[0].name).toBe('A');
+    });
+
+    it('returns an empty array for an empty recipient list', () => {
+      component.recipients.set([]);
+      expect(component.validRecipients().length).toBe(0);
+    });
+  });
+
+  // ─── validateScheduleFields (private) ─────────────────────────────────────
+
+  describe('validateScheduleFields', () => {
+    const validate = (): { valid: boolean; message?: string } =>
+      (component as any).validateScheduleFields();
+
+    it('is invalid with no start date', () => {
+      component.startDateCtrl.setValue('');
+      component.startTimeCtrl.setValue('7:08 AM');
+      component.recipients.set([{ id: 5, name: 'A', sendEmail: false, hasEmail: true }]);
+      const result = validate();
+      expect(result.valid).toBeFalse();
+      expect(result.message).toBeTruthy();
+    });
+
+    it('is invalid with a valid date/time but no recipients', () => {
+      component.startDateCtrl.setValue('6/15/2025');
+      component.startTimeCtrl.setValue('7:08 AM');
+      component.recipients.set([]);
+      const result = validate();
+      expect(result.valid).toBeFalse();
+      expect(result.message).toBeTruthy();
+    });
+
+    it('is valid with a valid date/time and a valid recipient', () => {
+      component.startDateCtrl.setValue('6/15/2025');
+      component.startTimeCtrl.setValue('7:08 AM');
+      component.recipients.set([{ id: 5, name: 'A', sendEmail: false, hasEmail: true }]);
+      const result = validate();
+      expect(result.valid).toBeTrue();
+    });
+  });
+
+  // ─── hasDateParameters computed ───────────────────────────────────────────
+
+  describe('hasDateParameters', () => {
+    it('is true for a Date/Between parameter', () => {
+      fixture.componentRef.setInput('reportDefinition', makeReportDef([makeDateParam()]));
+      fixture.detectChanges();
+      expect(component.hasDateParameters()).toBeTrue();
+    });
+
+    it('is false for a report with no parameters', () => {
+      fixture.componentRef.setInput('reportDefinition', makeReportDef([]));
+      fixture.detectChanges();
+      expect(component.hasDateParameters()).toBeFalse();
+    });
+  });
+
+  // ─── onGeneralBack ────────────────────────────────────────────────────────
+
+  describe('onGeneralBack', () => {
+    it('sets currentView to criteria', () => {
+      component.currentView.set('general');
+      component.onGeneralBack();
+      expect(component.currentView()).toBe('criteria');
+    });
+  });
+
+  // ─── applyDateSettingsToParameters non-mutation ──────────────────────────
+
+  describe('applyDateSettingsToParameters', () => {
+    it('does not mutate the input parameter DatesRelative field', () => {
+      const param = makeDateParam({ DatesRelative: false });
+      const reportDef = makeReportDef([param]);
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', reportDef);
+      fixture.detectChanges();
+
+      component.dateSettings.set('auto');
+      (component as any).applyDateSettingsToParameters();
+
+      expect(reportDef.Parameters[0].DatesRelative).toBeFalse();
+    });
+  });
+
 });
