@@ -36,7 +36,7 @@
                       [class.field-error]="compileAttempted() && !controls.report.value">
                   </sympl-dropdown>
                   @if (compileAttempted() && !controls.report.value) {
-                    <div class="invalid-feedback d-block">Choose a report is required</div>
+                    <div class="text-invalid">Required</div>
                   }
                 </div>
                 @if (controls.report.value) {
@@ -87,7 +87,7 @@
                             [class]="'cmDict' + (compileAttempted() && controls.episodeEntry.invalid ? ' is-invalid' : '')"
                           ></cm-dictionary>
                           @if (compileAttempted() && controls.episodeEntry.invalid) {
-                            <div class="invalid-feedback d-block">Observation entries is required</div>
+                            <div class="text-invalid">Required</div>
                           }
                         </section>
 
@@ -185,16 +185,13 @@
                               <label class="form-label mb-1">{{ getIndicatorName(field) }}</label>
                               @let rangeConfig = getIndicatorRangeConfig(field);
                               @if (rangeConfig) {
-                                <div [class.date-error]="compileAttempted() && isIndicatorRangeEmpty(field)">
+                                <div [class.date-error]="compileAttempted() && isIndicatorRangeHasErrors(field)">
                                   <formly-form
                                     [form]="criteria"
                                     [fields]="[rangeConfig]"
                                     [model]="selectionCriteriaModel">
                                   </formly-form>
                                 </div>
-                                @if (compileAttempted() && isIndicatorRangeEmpty(field)) {
-                                  <div class="invalid-feedback d-block">Start and End months are required</div>
-                                }
                               }
                               <div class="mb-2 mt-2 d-flex justify-content-end">
                                 <label class="form-check d-inline-flex align-items-center mb-0">
@@ -212,7 +209,7 @@
                                 </formly-form>
                               </div>
                               @if (compileAttempted() && isIndicatorFacilitiesEmpty(field)) {
-                                <div class="invalid-feedback d-block">Facilities is required</div>
+                                <div class="text-invalid">Required</div>
                               }
                               @if (!allFacilitiesMap[field.key.toString()] && multiDictEntries[field.key.toString()]?.length > 0) {
                                 <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected facilities for ' + getIndicatorName(field)">
@@ -235,32 +232,39 @@
                               }
                             </div>
                           } @else {
-                            <div [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)"
-                                 [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)">
+                            <div [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && (isDateFieldEmpty(field) || isDateRangeEndBeforeStart(field) || isDateBeforeMinimum(field))"
+                                 [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)"
+                                 [class.text-error]="isTextField(field) && compileAttempted() && isTextFieldEmpty(field)">
                               <formly-form
                                 [form]="criteria"
                                 [fields]="[field]"
                                 [model]="selectionCriteriaModel">
                               </formly-form>
                             </div>
-                            @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)) {
-                              <div class="invalid-feedback d-block">{{ getDateFieldLabel(field) }} is required</div>
+                            @if (isTextField(field) && compileAttempted() && isTextFieldEmpty(field)) {
+                              <div class="text-invalid">Required</div>
+                            }
+                            @if (isDateField(field) && compileAttempted() && isDateFieldEmpty(field)) {
+                              <div class="text-invalid">Required</div>
+                            }
+                            @if (isDateField(field) && compileAttempted() && isDateBeforeMinimum(field)) {
+                              <div class="text-invalid">Invalid date</div>
                             }
                             @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
-                              <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
+                              <div class="text-invalid">Required</div>
                             }
                             @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
                               <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
                                 @for (entry of multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
                                   <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
-                                    <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
+                                    <span class="text-truncate" [title]="getDictEntryDisplay(field, entry)">{{ getDictEntryDisplay(field, entry) }}</span>
                                     <sympl-icon
                                       name="si-x"
                                       size="sm"
                                       role="button"
                                       tabindex="0"
                                       class="multi-text-delete-icon ms-2"
-                                      [attr.aria-label]="'Remove ' + entry.Name"
+                                      [attr.aria-label]="'Remove ' + getDictEntryDisplay(field, entry)"
                                       (click)="removeDictEntry(field.key.toString(), i)"
                                       (keydown.enter)="removeDictEntry(field.key.toString(), i)"
                                     ></sympl-icon>
@@ -304,7 +308,7 @@
                             [class]="'cmDict' + (compileAttempted() && !groupSelectedEpisodes().length ? ' is-invalid' : '')"
                           ></cm-dictionary>
                           @if (compileAttempted() && !groupSelectedEpisodes().length) {
-                            <div class="invalid-feedback d-block">Observation entries is required</div>
+                            <div class="text-invalid">Required</div>
                           }
                         </section>
 
@@ -416,16 +420,13 @@
                                   <label class="form-label mb-1">{{ getIndicatorName(field) }}</label>
                                   @let rangeConfigG = getIndicatorRangeConfig(field);
                                   @if (rangeConfigG) {
-                                    <div [class.date-error]="compileAttempted() && isIndicatorRangeEmpty(field, gItem.selectionCriteriaModel)">
+                                    <div [class.date-error]="compileAttempted() && isIndicatorRangeHasErrors(field)">
                                       <formly-form
                                         [form]="criteria"
                                         [fields]="[rangeConfigG]"
                                         [model]="gItem.selectionCriteriaModel">
                                       </formly-form>
                                     </div>
-                                    @if (compileAttempted() && isIndicatorRangeEmpty(field, gItem.selectionCriteriaModel)) {
-                                      <div class="invalid-feedback d-block">Start and End months are required</div>
-                                    }
                                   }
                                   <div class="mb-2 mt-2 d-flex justify-content-end">
                                     <label class="form-check d-inline-flex align-items-center mb-0">
@@ -443,7 +444,7 @@
                                     </formly-form>
                                   </div>
                                   @if (compileAttempted() && isIndicatorFacilitiesEmpty(field, gItem.allFacilitiesMap, gItem.multiDictEntries)) {
-                                    <div class="invalid-feedback d-block">Facilities is required</div>
+                                    <div class="text-invalid">Required</div>
                                   }
                                   @if (!(gItem.allFacilitiesMap || {})[field.key.toString()] && gItem.multiDictEntries[field.key.toString()]?.length > 0) {
                                     <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected facilities for ' + getIndicatorName(field)">
@@ -466,32 +467,39 @@
                                   }
                                 </div>
                               } @else {
-                                <div [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field, gItem.selectionCriteriaModel)"
-                                     [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field, gItem.multiDictEntries)">
+                                <div [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && (isDateFieldEmpty(field, gItem.selectionCriteriaModel) || isDateRangeEndBeforeStart(field, gItem.selectionCriteriaModel) || isDateBeforeMinimum(field, gItem.selectionCriteriaModel))"
+                                     [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field, gItem.multiDictEntries, gItem.selectionCriteriaModel)"
+                                     [class.text-error]="isTextField(field) && compileAttempted() && isTextFieldEmpty(field, gItem.selectionCriteriaModel)">
                                   <formly-form
                                     [form]="criteria"
                                     [fields]="[field]"
                                     [model]="gItem.selectionCriteriaModel">
                                   </formly-form>
                                 </div>
-                                @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field, gItem.selectionCriteriaModel)) {
-                                  <div class="invalid-feedback d-block">{{ getDateFieldLabel(field) }} is required</div>
+                                @if (isTextField(field) && compileAttempted() && isTextFieldEmpty(field, gItem.selectionCriteriaModel)) {
+                                  <div class="text-invalid">Required</div>
                                 }
-                                @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field, gItem.multiDictEntries)) {
-                                  <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
+                                @if (isDateField(field) && compileAttempted() && isDateFieldEmpty(field, gItem.selectionCriteriaModel)) {
+                                  <div class="text-invalid">Required</div>
+                                }
+                                @if (isDateField(field) && compileAttempted() && isDateBeforeMinimum(field, gItem.selectionCriteriaModel)) {
+                                  <div class="text-invalid">Invalid date</div>
+                                }
+                                @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field, gItem.multiDictEntries, gItem.selectionCriteriaModel)) {
+                                  <div class="text-invalid">Required</div>
                                 }
                                 @if (isDictionaryField(field) && gItem.multiDictEntries[field.key.toString()]?.length > 0) {
                                   <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
                                     @for (entry of gItem.multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
                                       <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
-                                        <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
+                                        <span class="text-truncate" [title]="getDictEntryDisplay(field, entry)">{{ getDictEntryDisplay(field, entry) }}</span>
                                         <sympl-icon
                                           name="si-x"
                                           size="sm"
                                           role="button"
                                           tabindex="0"
                                           class="multi-text-delete-icon ms-2"
-                                          [attr.aria-label]="'Remove ' + entry.Name"
+                                          [attr.aria-label]="'Remove ' + getDictEntryDisplay(field, entry)"
                                           (click)="removeGroupItemDictEntry(gItem, field.key.toString(), i)"
                                           (keydown.enter)="removeGroupItemDictEntry(gItem, field.key.toString(), i)"
                                         ></sympl-icon>
@@ -590,16 +598,13 @@
                             <label class="form-label mb-1">{{ getIndicatorName(field) }}</label>
                             @let rangeConfigR = getIndicatorRangeConfig(field);
                             @if (rangeConfigR) {
-                              <div [class.date-error]="compileAttempted() && isIndicatorRangeEmpty(field)">
+                              <div [class.date-error]="compileAttempted() && isIndicatorRangeHasErrors(field)">
                                 <formly-form
                                   [form]="criteria"
                                   [fields]="[rangeConfigR]"
                                   [model]="selectionCriteriaModel">
                                 </formly-form>
                               </div>
-                              @if (compileAttempted() && isIndicatorRangeEmpty(field)) {
-                                <div class="invalid-feedback d-block">Start and End months are required</div>
-                              }
                             }
                             <div class="mb-2 mt-2 d-flex justify-content-end">
                               <label class="form-check d-inline-flex align-items-center mb-0">
@@ -617,20 +622,20 @@
                               </formly-form>
                             </div>
                             @if (compileAttempted() && isIndicatorFacilitiesEmpty(field)) {
-                              <div class="invalid-feedback d-block">Facilities is required</div>
+                              <div class="text-invalid">Required</div>
                             }
                             @if (!allFacilitiesMap[field.key.toString()] && multiDictEntries[field.key.toString()]?.length > 0) {
                               <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected facilities for ' + getIndicatorName(field)">
                                 @for (entry of multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
                                   <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
-                                    <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
+                                    <span class="text-truncate" [title]="getDictEntryDisplay(field, entry)">{{ getDictEntryDisplay(field, entry) }}</span>
                                     <sympl-icon
                                       name="si-x"
                                       size="sm"
                                       role="button"
                                       tabindex="0"
                                       class="multi-text-delete-icon ms-2"
-                                      [attr.aria-label]="'Remove ' + entry.Name"
+                                      [attr.aria-label]="'Remove ' + getDictEntryDisplay(field, entry)"
                                       (click)="removeDictEntry(field.key.toString(), i)"
                                       (keydown.enter)="removeDictEntry(field.key.toString(), i)"
                                     ></sympl-icon>
@@ -640,19 +645,26 @@
                             }
                           </div>
                         } @else {
-                          <div [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)"
-                               [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)">
+                          <div [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && (isDateFieldEmpty(field) || isDateRangeEndBeforeStart(field) || isDateBeforeMinimum(field))"
+                               [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)"
+                               [class.text-error]="isTextField(field) && compileAttempted() && isTextFieldEmpty(field)">
                             <formly-form
                               [form]="criteria"
                               [fields]="[field]"
                               [model]="selectionCriteriaModel">
                             </formly-form>
                           </div>
-                          @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)) {
-                            <div class="invalid-feedback d-block">{{ getDateFieldLabel(field) }} is required</div>
+                          @if (isTextField(field) && compileAttempted() && isTextFieldEmpty(field)) {
+                            <div class="text-invalid">Required</div>
+                          }
+                          @if (isDateField(field) && compileAttempted() && isDateFieldEmpty(field)) {
+                            <div class="text-invalid">Required</div>
+                          }
+                          @if (isDateField(field) && compileAttempted() && isDateBeforeMinimum(field)) {
+                            <div class="text-invalid">Invalid date</div>
                           }
                           @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
-                            <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
+                            <div class="text-invalid">Required</div>
                           }
                           @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
                             <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
@@ -688,7 +700,7 @@
                         [class.field-error]="compileAttempted() && !controls.output.value">
                     </sympl-dropdown>
                     @if (compileAttempted() && !controls.output.value) {
-                      <div class="invalid-feedback d-block">Output is required</div>
+                      <div class="text-invalid">Required</div>
                     }
                   </section>
                   @if (showDelimiterOptions()) {
@@ -703,7 +715,7 @@
                         class="vertical-radio-group">
                       </sympl-radio-group>
                       @if (compileAttempted() && controls.delimiter.invalid && controls.delimiter.touched) {
-                        <div class="invalid-feedback d-block">Delimiter is required</div>
+                        <div class="text-invalid">Required</div>
                       }
                     </section>
                     @if (showCustomDelimiter()) {
@@ -715,7 +727,7 @@
                           maxlength="5"
                           placeholder="Enter custom delimiter"/>
                         @if (controls.customDelimiter.invalid && controls.customDelimiter.touched) {
-                          <span class="text-danger small">Custom delimiter is required</span>
+                          <span class="text-danger small">Required</span>
                         }
                       </div>
                     }
