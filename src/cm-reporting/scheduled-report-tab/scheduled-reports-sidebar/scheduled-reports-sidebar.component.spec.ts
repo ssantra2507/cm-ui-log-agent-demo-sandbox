@@ -1764,6 +1764,20 @@ describe('ScheduledReportsSidebarComponent', () => {
       expect(windowOpenSpy).not.toHaveBeenCalled();
     });
 
+    it('should call openReport when key is Open', () => {
+      const report = makeDetail({ oid: 'r001' });
+      spyOn(component, 'openReport');
+      component.onReportMenu({ detail: 'Open' }, report);
+      expect(component.openReport).toHaveBeenCalledWith(report);
+    });
+
+    it('should call confirmDelete when key is Delete', () => {
+      const report = makeDetail({ oid: 'r001' });
+      spyOn(component, 'confirmDelete');
+      component.onReportMenu({ detail: 'Delete' }, report);
+      expect(component.confirmDelete).toHaveBeenCalledWith(report);
+    });
+
     it('should do nothing for an unknown key', () => {
       const report = makeDetail({ oid: 'r001' });
       component.onReportMenu({ detail: 'UnknownKey' }, report);
@@ -1937,20 +1951,48 @@ describe('ScheduledReportsSidebarComponent', () => {
     });
   });
 
-  // ── reportMenuItems ────────────────────────────────────────────────────────
+  // ── getReportMenuItems ────────────────────────────────────────────────────
 
-  describe('reportMenuItems', () => {
-    it('should have ExportExcel and ExportText items', () => {
-      const keys = component.reportMenuItems.map((i) => i.key);
+  describe('getReportMenuItems', () => {
+    const makeReport = (overrides: Partial<SidebarReportDetail> = {}): SidebarReportDetail =>
+      makeDetail({ reportType: 'ReporTrack', reportStyle: 0, reportGroupIdentifier: 'Member', ...overrides });
+
+    it('should always include Open and Delete items', () => {
+      const keys = component.getReportMenuItems(makeReport()).map((i) => i.key);
+      expect(keys).toContain('Open');
+      expect(keys).toContain('Delete');
+    });
+
+    it('should include ExportExcel and ExportText for ReporTrack tabular (style < 2, non-Owner)', () => {
+      const keys = component.getReportMenuItems(makeReport()).map((i) => i.key);
       expect(keys).toContain('ExportExcel');
       expect(keys).toContain('ExportText');
     });
 
-    it('should have correct icons for each item', () => {
-      const excelItem = component.reportMenuItems.find((i) => i.key === 'ExportExcel');
-      const textItem = component.reportMenuItems.find((i) => i.key === 'ExportText');
-      expect(excelItem?.icon).toBe('si-file-spreadsheet');
-      expect(textItem?.icon).toBe('si-file-text');
+    it('should NOT include export items for reportStyle >= 2', () => {
+      const keys = component.getReportMenuItems(makeReport({ reportStyle: 2 })).map((i) => i.key);
+      expect(keys).not.toContain('ExportExcel');
+      expect(keys).not.toContain('ExportText');
+    });
+
+    it('should NOT include export items when reportGroupIdentifier is Owner', () => {
+      const keys = component.getReportMenuItems(makeReport({ reportGroupIdentifier: 'Owner' })).map((i) => i.key);
+      expect(keys).not.toContain('ExportExcel');
+      expect(keys).not.toContain('ExportText');
+    });
+
+    it('should NOT include export items for non-ReporTrack report type', () => {
+      const keys = component.getReportMenuItems(makeReport({ reportType: 'Crystal' })).map((i) => i.key);
+      expect(keys).not.toContain('ExportExcel');
+      expect(keys).not.toContain('ExportText');
+    });
+
+    it('should have correct icons', () => {
+      const items = component.getReportMenuItems(makeReport());
+      expect(items.find((i) => i.key === 'Open')?.icon).toBe('si-external-link');
+      expect(items.find((i) => i.key === 'Delete')?.icon).toBe('si-trash-2');
+      expect(items.find((i) => i.key === 'ExportExcel')?.icon).toBe('si-file-spreadsheet');
+      expect(items.find((i) => i.key === 'ExportText')?.icon).toBe('si-file-text');
     });
   });
 

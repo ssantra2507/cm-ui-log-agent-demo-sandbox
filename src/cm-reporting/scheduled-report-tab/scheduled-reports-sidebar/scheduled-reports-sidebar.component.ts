@@ -54,10 +54,19 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   private lastFilterRecipientName: string | undefined;
   private lastFilterReportName: string | undefined;
 
-  reportMenuItems: Array<{ text: string; icon: string; key: string }> = [
-    { text: 'Export to excel', icon: 'si-file-spreadsheet', key: 'ExportExcel' },
-    { text: 'Save as text file', icon: 'si-file-text', key: 'ExportText' },
-  ];
+  getReportMenuItems(report: SidebarReportDetail): Array<{ text: string; icon: string; key: string }> {
+    const items: Array<{ text: string; icon: string; key: string }> = [
+      { text: 'Open', icon: 'si-external-link', key: 'Open' },
+    ];
+    if (report.reportType === 'ReporTrack' && report.reportGroupIdentifier !== 'Owner' && report.reportStyle < 2) {
+      items.push(
+        { text: 'Export to excel', icon: 'si-file-spreadsheet', key: 'ExportExcel' },
+        { text: 'Save as text file', icon: 'si-file-text', key: 'ExportText' }
+      );
+    }
+    items.push({ text: 'Delete', icon: 'si-trash-2', key: 'Delete' });
+    return items;
+  }
 
   delimiterOptions: ISymplRadioGroupOption[] = [
     { key: 'comma', text: 'Comma' },
@@ -252,7 +261,11 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     const key = event?.detail;
     const reportName = report?.userReportName || report?.reportName || 'Report';
     const baseHref = window.location.href.split('#')[0];
-    if (key === 'ExportExcel') {
+    if (key === 'Open') {
+      this.openReport(report);
+    } else if (key === 'Delete') {
+      this.confirmDelete(report);
+    } else if (key === 'ExportExcel') {
       const url = `${baseHref}#/sched-report-download?schedOid=${encodeURIComponent(
         report.oid
       )}&format=excel&name=${encodeURIComponent(reportName)}`;
