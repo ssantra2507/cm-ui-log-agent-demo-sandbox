@@ -868,6 +868,10 @@ export class IndicatorDrilldownComponent
     // Determine if this is a Focus module - affects payer restriction handling
     const isFocusModule = this.authenticationService.isAFocusRule(codeForSecurity) !== null;
 
+    // For Focus modules with only entry access (no inquiry), we cannot fall back to inquiry
+    const { hasEntryAccess, hasInquiryAccess } = this.getEntryAndInquiryAccess(codeForSecurity);
+    const hasOnlyEntryAccess = hasEntryAccess && !hasInquiryAccess;
+
     // Check patient security: try entry first, then inquiry fallback
     const patientCheck$ = entryCode
       ? this.coreService.userHasSecurityForPatient(entryCode, patientOID).pipe(
@@ -875,7 +879,7 @@ export class IndicatorDrilldownComponent
             if (!entryMessage) {
               // Entry patient check passed
               return of({ passed: true, useCode: entryCode });
-            }else if(entryMessage && isFocusModule){
+            }else if(entryMessage && isFocusModule && hasOnlyEntryAccess){
               this.showSecurityWarning(entryMessage);
               return of({ passed: false, useCode: null });
             }
