@@ -460,8 +460,11 @@ export class UserReportProcessComponent
             fields
               .filter((f) => f.type === 'cm-formly-dictionary')
               .forEach((f) => {
+                const existingOnInit = f.hooks?.onInit;
                 f.hooks = {
+                  ...f.hooks,
                   onInit: (field) => {
+                    existingOnInit?.(field);
                     field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
                       if (val?.OID || val?.Name) {
                         this.addDictEntryFromField(field);
