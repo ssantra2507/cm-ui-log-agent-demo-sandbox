@@ -92,6 +92,14 @@ export class ScheduledReportService {
     return this.scheduleReportingService.schedReportOpen(schedReportOID) as Observable<Blob>;
   }
 
+  exportSchedReportToExcel(schedReportOID: string): Observable<Blob> {
+    return this.scheduleReportingService.schedReportExportExcel(schedReportOID) as Observable<Blob>;
+  }
+
+  exportSchedReportToText(schedReportOID: string, delimiter = '\t'): Observable<Blob> {
+    return this.scheduleReportingService.schedReportExportText(schedReportOID, delimiter) as Observable<Blob>;
+  }
+
   openSchedReportGroup(schedReportOID: string): Observable<SchedReportPreviewResponse> {
     return this.scheduleReportingService.schedReportOpenGroup(schedReportOID) as Observable<SchedReportPreviewResponse>;
   }
