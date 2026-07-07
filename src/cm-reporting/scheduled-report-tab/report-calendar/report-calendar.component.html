@@ -72,6 +72,7 @@
             [showAllDayPanel]="false"
             [editing]="{ allowAdding: false, allowDeleting: false, allowUpdating: false, allowResizing: false, allowDragging: false }"
             (onAppointmentClick)="onAppointmentClick($event)"
+            (onAppointmentDblClick)="onAppointmentDblClick($event)"
             (onCellClick)="onCellClick($event)"
             (onContentReady)="onContentReady($event)"
             appointmentTemplate="appointmentTpl"
