@@ -11,7 +11,7 @@ function resolveSync(obs: ReturnType<ParameterProcessorService['processParameter
   return result;
 }
 
-fdescribe('ParameterProcessorService', () => {
+describe('ParameterProcessorService', () => {
   let service: ParameterProcessorService;
   let mockReporTrackService: jasmine.SpyObj<ReporTrackService>;
 
