@@ -132,7 +132,8 @@ describe('ScheduledReportsSidebarComponent', () => {
 
   beforeEach(async () => {
     mockScheduledReportService = jasmine.createSpyObj('ScheduleReportingService', ['schedReportMaint']);
-    mockScheduledReportWrapperService = jasmine.createSpyObj('ScheduledReportService', ['openSchedReportGroup']);
+    mockScheduledReportWrapperService = jasmine.createSpyObj('ScheduledReportService', ['openSchedReportGroup', 'getSchedReportGroupInfo']);
+    (mockScheduledReportWrapperService.getSchedReportGroupInfo as jasmine.Spy).and.returnValue(of([]));
     mockEnvironmentService = jasmine.createSpyObj('EnvironmentService', [], {
       DocViewerURL: 'http://localhost/docviewer',
     });
@@ -1650,8 +1651,8 @@ describe('ScheduledReportsSidebarComponent', () => {
         openFixture.detectChanges();
         const el: HTMLElement = openFixture.nativeElement;
         const recipients = el.querySelector('.recipients-names');
-        expect(recipients?.textContent).toContain('Nikhil,Arya');
-        expect(recipients?.textContent).toContain('nt,mv');
+        expect(recipients?.textContent).toContain('Nikhil, Arya');
+        expect(recipients?.textContent).toContain('nt, mv');
       });
 
       it('should have visible class on sidebar area', () => {
@@ -1892,7 +1893,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       component.selectedDelimiter = 'space';
       component.downloadText();
       const url: string = windowOpenSpy.calls.mostRecent().args[0];
-      expect(url).toContain('delimiter=+'); // encodeURIComponent(' ') = '%20' but URL.toString may vary
+      expect(url).toContain('delimiter=%20'); // encodeURIComponent(' ') = '%20'
     });
 
     it('should use custom delimiter when "other" is selected', () => {
