@@ -460,17 +460,18 @@ export class UserReportProcessComponent
             fields
               .filter((f) => f.type === 'cm-formly-dictionary')
               .forEach((f) => {
-                if (f.props?.multiple || f.templateOptions?.multiple) {
-                  f.hooks = {
-                    onInit: (field) => {
-                      field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
-                        if (val?.OID || val?.Name) {
-                          this.addDictEntryFromField(field);
-                        }
-                      });
-                    },
-                  };
-                }
+                const existingOnInit = f.hooks?.onInit;
+                f.hooks = {
+                  ...f.hooks,
+                  onInit: (field) => {
+                    existingOnInit?.(field);
+                    field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+                      if (val?.OID || val?.Name) {
+                        this.addDictEntryFromField(field);
+                      }
+                    });
+                  },
+                };
               });
             fields.filter((f) => this.isIndicatorField(f)).forEach((f) => {
               const key = f.key?.toString();
@@ -1516,17 +1517,15 @@ export class UserReportProcessComponent
           fields
             .filter((f) => f.type === 'cm-formly-dictionary')
             .forEach((f) => {
-              if (f.props?.multiple || f.templateOptions?.multiple) {
-                f.hooks = {
-                  onInit: (field) => {
-                    field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
-                      if (val?.OID || val?.Name) {
-                        this.addDictEntryFromField(field);
-                      }
-                    });
-                  },
-                };
-              }
+              f.hooks = {
+                onInit: (field) => {
+                  field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+                    if (val?.OID || val?.Name) {
+                      this.addDictEntryFromField(field);
+                    }
+                  });
+                },
+              };
             });
           this.addSelectionCriteriaControls();
         },
