@@ -17,6 +17,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
       [formControl]="formControl"
       [dictionary]="props.dictionary || to.dictionary"
       [fieldLabelText]="props.label || to.label"
+      [displayFields]="props.displayFields || to.displayFields || ['Name']"
     ></cm-dictionary>
     @if (props.description || to.description) {
       <small class="form-text text-muted">{{ props.description || to.description }}</small>
