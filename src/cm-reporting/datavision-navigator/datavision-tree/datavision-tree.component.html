@@ -1,26 +1,15 @@
-<!-- Section Header (only at root level) -->
-@if (level === 0) {
-  <div class="tree-section-container">
-    <div class="tree-section-header">
-      <span class="section-title">{{ sectionName }}</span>
-    </div>
-    <ng-container *ngTemplateOutlet="nodeList; context: { nodes: getDisplayNodes() }"></ng-container>
-  </div>
-}
-
-<!-- Nested levels: just render node list -->
-@if (level !== 0) {
-  <ng-container *ngTemplateOutlet="nodeList; context: { nodes: nodes }"></ng-container>
-}
+<!-- Render node list at all levels -->
+<ng-container *ngTemplateOutlet="nodeList; context: { nodes: level === 0 ? getDisplayNodes() : nodes }"></ng-container>
 
 <!-- Reusable node list template -->
 <ng-template #nodeList let-nodes="nodes">
-  <div class="tree-nodes" [style.margin-left.px]="level * 20">
+  <div class="tree-nodes" [style.margin-left.px]="level > 1 ? 20 : 0">
     @for (node of nodes; track node.NodeKey) {
       <div class="tree-node-wrapper">
         <div
           class="tree-node"
           [class.selected]="isSelected(node)"
+          [class.highlighted]="shouldHighlightNode(node)"
           [class.has-children]="node.HasChildren">
 
           <div class="node-content">

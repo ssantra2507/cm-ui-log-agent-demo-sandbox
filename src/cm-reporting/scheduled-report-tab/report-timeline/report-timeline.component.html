@@ -285,6 +285,7 @@
     [viewMode]="viewMode()"
     (closed)="closeSidebar()"
     (reportsDeleted)="onReportsDeletedByOids($event)"
+    (selectionCleared)="closeSidebar()"
   >
   </cm-scheduled-reports-sidebar>
 </div>

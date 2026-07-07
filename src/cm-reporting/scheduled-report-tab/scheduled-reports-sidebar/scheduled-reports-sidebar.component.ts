@@ -6,6 +6,8 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   OnDestroy,
   ChangeDetectorRef,
+  ViewChild,
+  ElementRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subscription } from 'rxjs';
@@ -43,6 +45,8 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   @Output() closed = new EventEmitter<void>();
   @Output() deleted = new EventEmitter<SidebarReportDetail>();
   @Output() reportsDeleted = new EventEmitter<string[]>();
+  @Output() selectionCleared = new EventEmitter<void>();
+  @ViewChild('sidebarBody') sidebarBody: ElementRef<HTMLDivElement> | undefined;
 
   showSidebar = false;
   sidebarDate: Date | null = null;
@@ -54,10 +58,27 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   private lastFilterRecipientName: string | undefined;
   private lastFilterReportName: string | undefined;
 
-  reportMenuItems: Array<{ text: string; icon: string; key: string }> = [
-    { text: 'Export to excel', icon: 'si-file-spreadsheet', key: 'ExportExcel' },
-    { text: 'Save as text file', icon: 'si-file-text', key: 'ExportText' },
-  ];
+  reportMenuItemsCache = new Map<string, Array<{ text: string; icon: string; key: string }>>();
+
+  private buildMenuItems(report: SidebarReportDetail): Array<{ text: string; icon: string; key: string }> {
+    const items: Array<{ text: string; icon: string; key: string }> = [
+      { text: 'Open', icon: 'si-external-link', key: 'Open' },
+    ];
+    if (report.reportType === 'ReporTrack' && report.reportGroupIdentifier !== 'Owner' && report.reportStyle < 2) {
+      items.push(
+        { text: 'Export to excel', icon: 'si-file-spreadsheet', key: 'ExportExcel' },
+        { text: 'Save as text file', icon: 'si-file-text', key: 'ExportText' }
+      );
+    }
+    items.push({ text: 'Delete', icon: 'si-trash-2', key: 'Delete' });
+    return items;
+  }
+
+  private rebuildMenuCache(): void {
+    this.reportMenuItemsCache = new Map(
+      this.sidebarReports.map((r) => [r.oid, this.buildMenuItems(r)])
+    );
+  }
 
   delimiterOptions: ISymplRadioGroupOption[] = [
     { key: 'comma', text: 'Comma' },
@@ -172,11 +193,20 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     this.sidebarReports = this.groupReportsByName(matchingReports).sort((a, b) =>
       (a.userReportName || a.reportName).localeCompare(b.userReportName || b.reportName)
     );
+    this.rebuildMenuCache();
     this.recalculateTotalRecipientsCount();
     this.showSidebar = true;
     document.body.classList.add('timeline-sidebar-open');
     this.sidebarCommentsService.setScheduleSidebarStatus(true);
     this.prefetchGroupInfo();
+    this.scrollSidebarToTop();
+  }
+
+  private scrollSidebarToTop(): void {
+      if (this.sidebarBody?.nativeElement) {
+        this.sidebarBody.nativeElement.scrollTop = 0;
+      }
+
   }
 
   openSidebarWithReports(date: Date, reports: ReportItem[], allReports: ReportItem[]): void {
@@ -214,6 +244,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     this.sidebarReports = this.groupReportsByName(matchingReports).sort((a, b) =>
       (a.userReportName || a.reportName).localeCompare(b.userReportName || b.reportName)
     );
+    this.rebuildMenuCache();
     this.recalculateTotalRecipientsCount();
     this.showSidebar = true;
     document.body.classList.add('timeline-sidebar-open');
@@ -225,6 +256,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     if (!this.showSidebar) return;
     this.showSidebar = false;
     this.sidebarReports = [];
+    this.reportMenuItemsCache.clear();
     this.totalRecipientsCount = 0;
     this.sidebarDate = null;
     this.groupInfoCache.clear();
@@ -252,7 +284,11 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     const key = event?.detail;
     const reportName = report?.userReportName || report?.reportName || 'Report';
     const baseHref = window.location.href.split('#')[0];
-    if (key === 'ExportExcel') {
+    if (key === 'Open') {
+      this.openReport(report);
+    } else if (key === 'Delete') {
+      this.confirmDelete(report);
+    } else if (key === 'ExportExcel') {
       const url = `${baseHref}#/sched-report-download?schedOid=${encodeURIComponent(
         report.oid
       )}&format=excel&name=${encodeURIComponent(reportName)}`;
@@ -559,6 +595,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
           // Remove card from sidebar if all instances deleted
           if (successfulOids.length === report.items.length) {
             this.sidebarReports = this.sidebarReports.filter((r) => r.oid !== report.oid);
+            this.rebuildMenuCache();
             this.recalculateTotalRecipientsCount();
             this.deleted.emit(report);
             if (this.sidebarReports.length === 0) {
@@ -580,8 +617,15 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
               };
               // Create new array reference to ensure change detection
               this.sidebarReports = [...this.sidebarReports];
+              this.rebuildMenuCache();
               // Manually trigger change detection
               this.cdr.detectChanges();
+            }
+
+            // If the originally-clicked recipient was deleted, clear the selection
+            if (this.activeRecipientName && !updatedItems.find((item) => item.recipientName === this.activeRecipientName)) {
+              this.activeRecipientName = null;
+              this.selectionCleared.emit();
             }
 
             this.recalculateTotalRecipientsCount();
@@ -679,6 +723,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
         const deletedReport = { ...report, oid: deleteOid };
         this.sidebarReports = this.sidebarReports.filter((r) => r !== report);
+        this.rebuildMenuCache();
         this.recalculateTotalRecipientsCount();
         this.deleted.emit(deletedReport);
         this.toastService.genericToast('Delete Success', 'The report has been successfully deleted', 'success');
@@ -736,6 +781,11 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     });
   }
 
+  formatRecipientNames(names: string | undefined): string {
+    if (!names) return '';
+    return names.replace(/,(?! )/g, ', ');
+  }
+
   private formatApiDate(d: Date | null): string {
     if (!d) return '';
     const month = d.getMonth() + 1;
@@ -784,7 +834,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       if (existing) {
         existing.items.push({ oid: r.oid, recipientName: r.recipientName });
         if (!existing.recipientName.includes(r.recipientName)) {
-          existing.recipientName += ', ' + r.recipientName;
+          existing.recipientName += '   ' + r.recipientName;
         }
       } else {
         grouped.set(key, {

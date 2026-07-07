@@ -13,7 +13,6 @@ import { DatavisionNode } from 'src/cm-model/datavision-navigator';
   styleUrl: './datavision-tree.component.scss'
 })
 export class DatavisionTreeComponent {
-  @Input() sectionName: string = '';
   @Input() nodes: DatavisionNode[] = [];
   @Input() searchTerm: string = '';
   @Input() expandedKeys: Set<string> = new Set();
@@ -55,6 +54,14 @@ export class DatavisionTreeComponent {
       return this.nodes;
     }
     return this.nodes.filter(node => this.matchesSearch(node, searchValue));
+  }
+
+  shouldHighlightNode(node: DatavisionNode): boolean {
+    const searchValue = this.searchTerm?.toLowerCase().trim();
+    if (!searchValue) {
+      return false;
+    }
+    return this.matchesSearch(node, searchValue);
   }
 
   private matchesSearch(node: DatavisionNode, searchTerm: string): boolean {

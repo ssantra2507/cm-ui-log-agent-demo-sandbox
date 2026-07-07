@@ -50,6 +50,15 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     this.searchTerm.set(value);
   }
 
+  onFindNext(): void {
+    const searchValue = this.searchTerm().trim();
+    if (!searchValue) {
+      this.toastService.genericToast('Info', 'Please enter a search term', 'warning');
+      return;
+    }
+    this.toastService.genericToast('Info', `Finding next occurrence of "${searchValue}"`, 'success');
+  }
+
   constructor(
     openItemsService: OpenitemsService,
     modalService: BsModalService,
@@ -172,6 +181,12 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         break;
       case 'comparative-reports':
         this.toastService.genericToast('Notice', 'Comparative Reports navigation not yet implemented', 'warning');
+        break;
+      case 'radar-graph':
+        this.toastService.genericToast('Notice', 'Radar Graph navigation not yet implemented', 'warning');
+        break;
+      case 'zynx-database':
+        this.toastService.genericToast('Notice', 'Zynx Database navigation not yet implemented', 'warning');
         break;
       case 'measure-definition':
         if (node.DocumentName) {

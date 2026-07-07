@@ -16,7 +16,7 @@
       </span>
     </div>
 
-    <div class="sidebar-body">
+    <div class="sidebar-body" #sidebarBody>
       <div class="sidebar-report-list">
         @for (report of sidebarReports; track trackByReportOid($index, report)) {
         <div class="sidebar-report-card">
@@ -45,32 +45,16 @@
           </div>
           <div class="report-card-recipients">
             <span class="recipients-label">Recipients</span>
-            <span class="recipients-names">{{ report?.recipientName }}</span>
+            <span class="recipients-names">{{ formatRecipientNames(report?.recipientName) }}</span>
           </div>
           <div class="report-card-actions">
-            <sympl-tertiary-button
-              icon="si-trash-2"
-              text="Delete"
-              size="sm"
-              (click)="confirmDelete(report)"
-            ></sympl-tertiary-button>
-            <sympl-tertiary-button
-              icon="si-external-link"
-              text="Open"
-              size="sm"
-              (click)="openReport(report)"
-            ></sympl-tertiary-button>
-
-            @if (report.reportType === 'ReporTrack' && report.reportGroupIdentifier !== 'Owner' && report.reportStyle <
-            2) {
             <sympl-quick-menu
-              [items]="reportMenuItems"
+              [items]="reportMenuItemsCache.get(report.oid)"
               directional-hint="bottom-end"
               (selected)="onReportMenu($event, report)"
               (menuOpen)="portalMenu($event)"
               (menuClose)="unportalMenu($event)"
             ></sympl-quick-menu>
-            }
           </div>
 
           @if (activeDelimiterReport === report) {
@@ -105,7 +89,7 @@
               ></sympl-secondary-button>
               <sympl-primary-button
                 type="button"
-                text="Download"
+                text="Save as text file"
                 size="sm"
                 [disabled]="!isDelimiterValid"
                 (click)="downloadText()"

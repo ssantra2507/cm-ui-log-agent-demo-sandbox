@@ -722,6 +722,20 @@ export class CMFunctionsTree {
     },
   };
 
+  public static ScheduledReportMaintenance: CMModuleFunction = {
+    IDEdit: MidasFunctions.RSMGR,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/scheduled-report-maintenance/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.RSMGR],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
   public static DataVisionNavigator: CMModuleFunction = {
     IDEdit: MidasFunctions.DVN,
     FeatureLevel: FeatureLevel.System,
@@ -1199,6 +1213,11 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
+      DisplayName: 'Scheduled Report Maintenance',
+      FunctionCode: MidasFunctions.RSMGR,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
       DisplayName: 'Navigator',
       FunctionCode: MidasFunctions.DVN,
       ClickAction: 'openDefaultRouteFunction',
@@ -1552,6 +1571,9 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.DBM,
+          },
+          {
+            FunctionCode: MidasFunctions.RSMGR,
           },
         ],
       },
