@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA, inject, OnChanges, SimpleChanges, signal, ChangeDetectorRef } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA, inject, OnChanges, SimpleChanges, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DatavisionNode } from 'src/cm-model/datavision-navigator';
 import { DatavisionActionVisibilityService, ActionButton } from 'src/cm-services/reporting/datavision-action-visibility.service';
@@ -17,21 +17,13 @@ export class DatavisionActionsComponent implements OnChanges {
   @Output() actionClick = new EventEmitter<string>();
 
   private visibilityService = inject(DatavisionActionVisibilityService);
-  private cdr = inject(ChangeDetectorRef);
-
-  // Signal-based visible actions
-  visibleActionsSignal = signal<ActionButton[]>([]);
+  private visibleActionsSignal = signal<ActionButton[]>([]);
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes.selectedNode) {
-      this.updateVisibleActions();
+      const actions = this.visibilityService.getVisibleActions(this.selectedNode);
+      this.visibleActionsSignal.set(actions);
     }
-  }
-
-  private updateVisibleActions(): void {
-    const actions = this.visibilityService.getVisibleActions(this.selectedNode);
-    this.visibleActionsSignal.set(actions);
-    this.cdr.markForCheck();
   }
 
   visibleActions(): ActionButton[] {

@@ -46,9 +46,6 @@
           <div class="sections-scrollable-container">
             <!-- Clinical Product Lines Section -->
             <div class="section-group">
-              <div class="section-group-header">
-                <span class="section-group-title">Clinical Product Lines</span>
-              </div>
               @for (section of sections(); track section.SectionKey) {
                 <cm-app-datavision-tree
                   [nodes]="section.Nodes"
@@ -63,12 +60,6 @@
               }
             </div>
 
-            <!-- Areas of Special Interest Section -->
-            <div class="section-group">
-              <div class="section-group-header">
-                <span class="section-group-title">Areas of Special Interest</span>
-              </div>
-            </div>
           </div>
         }
         @if (hasError()) {

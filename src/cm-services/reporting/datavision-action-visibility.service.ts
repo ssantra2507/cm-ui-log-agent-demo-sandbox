@@ -1,31 +1,15 @@
 import { Injectable, inject } from '@angular/core';
 import { DatavisionNode } from 'src/cm-model/datavision-navigator';
+import { ActionButton, DATAVISION_ACTION_BUTTONS } from 'src/cm-model/datavision-actions';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 
-export interface ActionButton {
-  id: string;
-  label: string;
-  icon: string;
-}
+export { ActionButton } from 'src/cm-model/datavision-actions';
 
 @Injectable({
   providedIn: 'root'
 })
 export class DatavisionActionVisibilityService {
   private authService = inject(AuthenticationService);
-
-  private readonly ACTION_BUTTONS: Record<string, ActionButton> = {
-    'indicator-graph': { id: 'indicator-graph', label: 'Indicator graph', icon: 'si-bar-chart-3' },
-    'report-toolpack': { id: 'report-toolpack', label: 'Report toolpack', icon: 'si-package' },
-    'report-data-transfer': { id: 'report-data-transfer', label: 'Data transfer (Excel)', icon: 'si-file-spreadsheet' },
-    'measure-definition': { id: 'measure-definition', label: 'Measure definition (PDF)', icon: 'si-file-bar-chart' },
-    'indicator-profile': { id: 'indicator-profile', label: 'Indicator profile', icon: 'si-clipboard-edit' },
-    'detail-profile': { id: 'detail-profile', label: 'Detail profile', icon: 'si-clipboard-list' },
-    'comparative-reports': { id: 'comparative-reports', label: 'Comparative reports', icon: 'si-file-bar-chart-2' },
-    'radar-graph': { id: 'radar-graph', label: 'Radar graph', icon: 'si-radar' },
-    'zynx-database': { id: 'zynx-database', label: 'Zynx database', icon: 'si-database' },
-    'dvstandard-reports': { id: 'dvstandard-reports', label: 'DataVision standard reports', icon: 'si-bar-chart' }
-  };
 
   /**
    * Get visible actions for a selected node based on level and conditions
@@ -45,48 +29,48 @@ export class DatavisionActionVisibilityService {
     } else if (level === 'CLINICALTOPIC' || level === 'CLINICAL TOPIC' || level === 'C') {
       // Zynx Database when Anchor (Indicator.Code) is non-empty
       if (node.Indicator?.Code) {
-        actions.push(this.ACTION_BUTTONS['zynx-database']);
+        actions.push(DATAVISION_ACTION_BUTTONS['zynx-database']);
       }
     } else if (level === 'EXTENDEDTOPIC' || level === 'EXTENDED TOPIC' || level === 'E') {
-      actions.push(this.ACTION_BUTTONS['indicator-profile']);
+      actions.push(DATAVISION_ACTION_BUTTONS['indicator-profile']);
     } else if (level === 'PROFILE' || level === 'P') {
       // Indicator Profile + Detail Profile (when DocumentCode != "MDC")
       if (node.DocumentCode !== 'MDC') {
-        actions.push(this.ACTION_BUTTONS['indicator-profile']);
-        actions.push(this.ACTION_BUTTONS['detail-profile']);
+        actions.push(DATAVISION_ACTION_BUTTONS['indicator-profile']);
+        actions.push(DATAVISION_ACTION_BUTTONS['detail-profile']);
       }
       // Radar Graph (when Indicator.Code starts with "CME" AND has DVR access)
       if (hasDVRAccess && node.Indicator?.Code?.startsWith('CME')) {
-        actions.push(this.ACTION_BUTTONS['radar-graph']);
+        actions.push(DATAVISION_ACTION_BUTTONS['radar-graph']);
       }
       // Comparative Reports (when DocumentCode starts with "ICD" or "MDC" AND has DVR access)
       if (hasDVRAccess && (node.DocumentCode?.startsWith('ICD') || node.DocumentCode?.startsWith('MDC'))) {
-        actions.push(this.ACTION_BUTTONS['comparative-reports']);
+        actions.push(DATAVISION_ACTION_BUTTONS['comparative-reports']);
       }
     } else if (level === 'RATE' || level === 'R') {
-      actions.push(this.ACTION_BUTTONS['indicator-graph']);
-      actions.push(this.ACTION_BUTTONS['report-toolpack']);
-      actions.push(this.ACTION_BUTTONS['report-data-transfer']);
-      actions.push(this.ACTION_BUTTONS['measure-definition']);
+      actions.push(DATAVISION_ACTION_BUTTONS['indicator-graph']);
+      actions.push(DATAVISION_ACTION_BUTTONS['report-toolpack']);
+      actions.push(DATAVISION_ACTION_BUTTONS['report-data-transfer']);
+      actions.push(DATAVISION_ACTION_BUTTONS['measure-definition']);
       // Comparative Reports (when has DVR access)
       if (hasDVRAccess) {
-        actions.push(this.ACTION_BUTTONS['comparative-reports']);
+        actions.push(DATAVISION_ACTION_BUTTONS['comparative-reports']);
       }
     } else if (level === 'INDICATOR' || level === 'I') {
-      actions.push(this.ACTION_BUTTONS['indicator-graph']);
-      actions.push(this.ACTION_BUTTONS['report-toolpack']);
-      actions.push(this.ACTION_BUTTONS['report-data-transfer']);
+      actions.push(DATAVISION_ACTION_BUTTONS['indicator-graph']);
+      actions.push(DATAVISION_ACTION_BUTTONS['report-toolpack']);
+      actions.push(DATAVISION_ACTION_BUTTONS['report-data-transfer']);
     } else if (level === 'USERSELECTABLE' || level === 'USER SELECTABLE' || level === 'U') {
-      actions.push(this.ACTION_BUTTONS['indicator-graph']);
-      actions.push(this.ACTION_BUTTONS['report-toolpack']);
-      actions.push(this.ACTION_BUTTONS['report-data-transfer']);
+      actions.push(DATAVISION_ACTION_BUTTONS['indicator-graph']);
+      actions.push(DATAVISION_ACTION_BUTTONS['report-toolpack']);
+      actions.push(DATAVISION_ACTION_BUTTONS['report-data-transfer']);
     } else if (level === 'DYNAMICREPORTING' || level === 'DYNAMIC REPORTING' || level === 'D') {
       return [];
     } else if (level === 'INTERMEDIATE') {
       // Default for Intermediate level: show Indicator Graph
-      actions.push(this.ACTION_BUTTONS['indicator-graph']);
-      actions.push(this.ACTION_BUTTONS['report-toolpack']);
-      actions.push(this.ACTION_BUTTONS['report-data-transfer']);
+      actions.push(DATAVISION_ACTION_BUTTONS['indicator-graph']);
+      actions.push(DATAVISION_ACTION_BUTTONS['report-toolpack']);
+      actions.push(DATAVISION_ACTION_BUTTONS['report-data-transfer']);
     }
 
     return actions;
@@ -117,6 +101,6 @@ export class DatavisionActionVisibilityService {
    * Get action button by ID
    */
   getActionButton(actionId: string): ActionButton | undefined {
-    return this.ACTION_BUTTONS[actionId];
+    return DATAVISION_ACTION_BUTTONS[actionId];
   }
 }

@@ -114,17 +114,6 @@
           display: flex;
           flex-direction: column;
 
-          .section-group-header {
-            padding: var(--sympl-spacing-md, 12px) var(--sympl-spacing-lg, 16px);
-            background-color: var(--sympl-color-background-default, #ffffff);
-
-            .section-group-title {
-              color: var(--Alias-Text-strong, #2D4460);
-              font-size: var(--alloy-alias-type-bodylg-size, 16px);
-              font-weight: var(--alloy-alias-type-bodymdbold-weight, 700);
-              line-height: var(--alloy-alias-type-bodylg-height, 24px);
-            }
-          }
         }
       }
 
