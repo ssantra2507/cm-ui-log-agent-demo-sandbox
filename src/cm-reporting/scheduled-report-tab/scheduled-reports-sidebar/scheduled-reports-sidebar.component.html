@@ -16,7 +16,7 @@
       </span>
     </div>
 
-    <div class="sidebar-body">
+    <div class="sidebar-body" #sidebarBody>
       <div class="sidebar-report-list">
         @for (report of sidebarReports; track trackByReportOid($index, report)) {
         <div class="sidebar-report-card">
@@ -45,7 +45,7 @@
           </div>
           <div class="report-card-recipients">
             <span class="recipients-label">Recipients</span>
-            <span class="recipients-names">{{ report?.recipientName }}</span>
+            <span class="recipients-names">{{ formatRecipientNames(report?.recipientName) }}</span>
           </div>
           <div class="report-card-actions">
             <sympl-quick-menu

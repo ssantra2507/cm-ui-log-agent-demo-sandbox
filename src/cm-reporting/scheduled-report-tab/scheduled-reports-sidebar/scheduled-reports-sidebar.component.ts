@@ -6,6 +6,8 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   OnDestroy,
   ChangeDetectorRef,
+  ViewChild,
+  ElementRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subscription } from 'rxjs';
@@ -43,6 +45,8 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   @Output() closed = new EventEmitter<void>();
   @Output() deleted = new EventEmitter<SidebarReportDetail>();
   @Output() reportsDeleted = new EventEmitter<string[]>();
+  @Output() selectionCleared = new EventEmitter<void>();
+  @ViewChild('sidebarBody') sidebarBody: ElementRef<HTMLDivElement> | undefined;
 
   showSidebar = false;
   sidebarDate: Date | null = null;
@@ -195,6 +199,14 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     document.body.classList.add('timeline-sidebar-open');
     this.sidebarCommentsService.setScheduleSidebarStatus(true);
     this.prefetchGroupInfo();
+    this.scrollSidebarToTop();
+  }
+
+  private scrollSidebarToTop(): void {
+      if (this.sidebarBody?.nativeElement) {
+        this.sidebarBody.nativeElement.scrollTop = 0;
+      }
+
   }
 
   openSidebarWithReports(date: Date, reports: ReportItem[], allReports: ReportItem[]): void {
@@ -610,6 +622,12 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
               this.cdr.detectChanges();
             }
 
+            // If the originally-clicked recipient was deleted, clear the selection
+            if (this.activeRecipientName && !updatedItems.find((item) => item.recipientName === this.activeRecipientName)) {
+              this.activeRecipientName = null;
+              this.selectionCleared.emit();
+            }
+
             this.recalculateTotalRecipientsCount();
           }
         }
@@ -763,6 +781,11 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     });
   }
 
+  formatRecipientNames(names: string | undefined): string {
+    if (!names) return '';
+    return names.replace(/,(?! )/g, ', ');
+  }
+
   private formatApiDate(d: Date | null): string {
     if (!d) return '';
     const month = d.getMonth() + 1;
@@ -811,7 +834,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       if (existing) {
         existing.items.push({ oid: r.oid, recipientName: r.recipientName });
         if (!existing.recipientName.includes(r.recipientName)) {
-          existing.recipientName += ', ' + r.recipientName;
+          existing.recipientName += '   ' + r.recipientName;
         }
       } else {
         grouped.set(key, {
