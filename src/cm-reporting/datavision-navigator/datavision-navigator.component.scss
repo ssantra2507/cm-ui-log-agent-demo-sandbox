@@ -11,18 +11,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  // padding: var(--sympl-spacing-lg, 16px);
   padding: 12px 0 0;
-  // border-bottom: 1px solid var(--sympl-color-border-default, #e0e0e0);
-  // background-color: var(--sympl-color-background-neutral, #f5f5f5);
 
   .header-title {
     h1 {
-      // margin: 0;
-      // font-size: var(--sympl-font-size-lg, 20px);
-      // font-weight: 600;
-      // color: var(--sympl-color-text-primary, #333333);
-      // font-family: var(--alloy-alias-type-headingmd-font);
     font-size: var(--alloy-alias-type-headingmd-size);
     line-height: var(--alloy-alias-type-headingmd-height);
     letter-spacing: var(--alloy-alias-type-headingmd-spacing);
@@ -66,23 +58,42 @@
         border-bottom: 1px solid var(--sympl-color-border-default, #e0e0e0);
         background-color: var(--sympl-color-background-default, #ffffff);
         flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        gap: var(--sympl-spacing-sm, 8px);
+      }
+
+      .search-box-wrapper {
+        flex: 1;
+        min-width: 0;
         position: relative;
 
         ::ng-deep sympl-search-box {
+          width: 100%;
+
           .sympl-search-box-wrapper {
             position: relative;
           }
 
           input {
-            padding-right: 2.5rem !important;
+            padding-right: 3rem !important;
           }
+          .sympl-search-box--action-button {
+            right: 1.3rem;
+          }
+        }
 
-          .fa-search,
-          button[type='button'] {
-            position: absolute;
-            right: 1rem;
-            transform: translateY(-6%);
-          }
+        button.fa-search {
+          position: absolute;
+          right: 0.5rem;
+          top: 50%;
+          transform: translateY(-50%);
+          background: none;
+          border: none;
+          cursor: pointer;
+          padding: 0;
+          z-index: 5;
+          pointer-events: auto;
         }
       }
 
@@ -90,10 +101,20 @@
         width: 100%;
       }
 
+      .find-next-button {
+        flex-shrink: 0;
+      }
+
       .sections-scrollable-container {
         flex: 1;
         overflow-y: auto;
         overflow-x: hidden;
+
+        .section-group {
+          display: flex;
+          flex-direction: column;
+
+        }
       }
 
       .error-message {

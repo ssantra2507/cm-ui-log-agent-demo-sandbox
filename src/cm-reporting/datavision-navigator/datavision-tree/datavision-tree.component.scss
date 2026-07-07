@@ -2,26 +2,6 @@
   display: block;
 }
 
-.tree-section-container {
-  display: flex;
-  flex-direction: column;
-}
-
-.tree-section-header {
-  padding: var(--sympl-spacing-md, 12px) var(--sympl-spacing-lg, 16px);
-  background-color: var(--sympl-color-background-default, #ffffff);
-
-  .section-title {
-    color: var(--Alias-Text-strong, #2D4460);
-    font-feature-settings: 'liga' off;
-    font-family: Lato;
-    font-size: 16px;
-    font-style: normal;
-    font-weight: 700;
-    line-height: 24px;
-  }
-}
-
 .tree-nodes {
   display: flex;
   flex-direction: column;
@@ -40,21 +20,20 @@
     display: flex;
     align-items: center;
     padding: var(--sympl-spacing-sm, 8px) var(--sympl-spacing-md, 12px);
-    // border-radius: 4px;
     transition: background-color 0.2s ease;
     gap: var(--sympl-spacing-xs, 4px);
 
     &:hover {
-      // background-color: var(--sympl-color-background-hover, #f0f0f0);
        background: var(--alloy-alias-color-background-secondary-subtle);
     }
   }
 
   &.selected .node-content {
-    // background-color: var(--sympl-color-background-selected, #e3f2fd);
     background: var(--alloy-alias-color-background-secondary-subtle);
-    // border-left: 3px solid var(--sympl-color-primary, #1976d2);
-    // padding-left: calc(var(--sympl-spacing-md, 12px) - 3px);
+  }
+
+  &.highlighted .node-content {
+    background-color: #fffacd;
   }
 
   .expand-button {

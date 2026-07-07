@@ -10,7 +10,7 @@ export interface IndicatorInfo {
 export interface DatavisionNode {
   Description: string;
   NodeKey: string;
-  Level: 'Top' | 'Intermediate' | 'Indicator';
+  Level: 'Top' | 'Intermediate' | 'Indicator' | 'T' | 'C' | 'E' | 'P' | 'R' | 'I' | 'U' | 'D';
   HasChildren: boolean;
   DocumentCode?: string;
   DocumentName?: string;
