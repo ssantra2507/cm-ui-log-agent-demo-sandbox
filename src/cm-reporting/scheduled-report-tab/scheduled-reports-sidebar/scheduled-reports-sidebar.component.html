@@ -60,7 +60,59 @@
               size="sm"
               (click)="openReport(report)"
             ></sympl-tertiary-button>
+
+            @if (report.reportType === 'ReporTrack' && report.reportGroupIdentifier !== 'Owner' && report.reportStyle <
+            2) {
+            <sympl-quick-menu
+              [items]="reportMenuItems"
+              directional-hint="bottom-end"
+              (selected)="onReportMenu($event, report)"
+              (menuOpen)="portalMenu($event)"
+              (menuClose)="unportalMenu($event)"
+            ></sympl-quick-menu>
+            }
           </div>
+
+          @if (activeDelimiterReport === report) {
+          <div class="delimiter-section">
+            <sympl-radio-group
+              [label]="'Delimiter'"
+              required
+              [options]="delimiterOptions"
+              [value]="selectedDelimiter"
+              inline="false"
+              class="vertical-radio-group"
+              (symplvalue)="onDelimiterChange($event)"
+            ></sympl-radio-group>
+            @if (isOtherDelimiter) {
+            <div class="custom-delimiter-section">
+              <input
+                type="text"
+                class="form-control"
+                maxlength="5"
+                placeholder="Enter custom delimiter"
+                [value]="customDelimiter"
+                (input)="customDelimiter = $any($event.target).value"
+              />
+            </div>
+            }
+            <div class="delimiter-actions">
+              <sympl-secondary-button
+                type="button"
+                text="Cancel"
+                size="sm"
+                (click)="cancelDelimiter()"
+              ></sympl-secondary-button>
+              <sympl-primary-button
+                type="button"
+                text="Download"
+                size="sm"
+                [disabled]="!isDelimiterValid"
+                (click)="downloadText()"
+              ></sympl-primary-button>
+            </div>
+          </div>
+          }
         </div>
         }
       </div>

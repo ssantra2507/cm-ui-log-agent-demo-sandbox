@@ -14,6 +14,8 @@ describe('ScheduledReportService', () => {
     mockScheduleReportingService = jasmine.createSpyObj('ScheduleReportingService', [
       'schedReportsPost',
       'schedReportOpen',
+      'schedReportExportExcel',
+      'schedReportExportText',
     ]);
     mockCommonPropertiesService = jasmine.createSpyObj('CommonPropertiesService', ['getMidasUser']);
 
@@ -192,6 +194,60 @@ describe('ScheduledReportService', () => {
       const payload = mockScheduleReportingService.schedReportsPost.calls.mostRecent().args[0];
       expect(payload.StartDate).toBe('01/01/0001');
       expect(payload.EndDate).toBe('12/31/9999');
+    });
+  });
+
+  // ─── exportSchedReportToExcel ─────────────────────────────────────────────
+
+  describe('exportSchedReportToExcel', () => {
+    it('should delegate to scheduleReportingService.schedReportExportExcel', () => {
+      const fakeBlob = new Blob(['xlsx'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      mockScheduleReportingService.schedReportExportExcel.and.returnValue(of(fakeBlob) as any);
+
+      let result: Blob | undefined;
+      service.exportSchedReportToExcel('oid123').subscribe((b) => (result = b));
+
+      expect(mockScheduleReportingService.schedReportExportExcel).toHaveBeenCalledWith('oid123');
+      expect(result).toBe(fakeBlob);
+    });
+
+    it('should pass the OID string unchanged', () => {
+      mockScheduleReportingService.schedReportExportExcel.and.returnValue(of(new Blob()) as any);
+      service.exportSchedReportToExcel('abc||def||123').subscribe();
+      expect(mockScheduleReportingService.schedReportExportExcel).toHaveBeenCalledWith('abc||def||123');
+    });
+  });
+
+  // ─── exportSchedReportToText ──────────────────────────────────────────────
+
+  describe('exportSchedReportToText', () => {
+    it('should delegate to scheduleReportingService.schedReportExportText with default tab delimiter', () => {
+      const fakeBlob = new Blob(['col1\tcol2'], { type: 'text/plain' });
+      mockScheduleReportingService.schedReportExportText.and.returnValue(of(fakeBlob) as any);
+
+      let result: Blob | undefined;
+      service.exportSchedReportToText('oid123').subscribe((b) => (result = b));
+
+      expect(mockScheduleReportingService.schedReportExportText).toHaveBeenCalledWith('oid123', '\t');
+      expect(result).toBe(fakeBlob);
+    });
+
+    it('should pass a custom delimiter through to the API service', () => {
+      mockScheduleReportingService.schedReportExportText.and.returnValue(of(new Blob()) as any);
+      service.exportSchedReportToText('oid123', ',').subscribe();
+      expect(mockScheduleReportingService.schedReportExportText).toHaveBeenCalledWith('oid123', ',');
+    });
+
+    it('should pass space delimiter correctly', () => {
+      mockScheduleReportingService.schedReportExportText.and.returnValue(of(new Blob()) as any);
+      service.exportSchedReportToText('oid123', ' ').subscribe();
+      expect(mockScheduleReportingService.schedReportExportText).toHaveBeenCalledWith('oid123', ' ');
+    });
+
+    it('should pass custom pipe delimiter correctly', () => {
+      mockScheduleReportingService.schedReportExportText.and.returnValue(of(new Blob()) as any);
+      service.exportSchedReportToText('oid123', '|').subscribe();
+      expect(mockScheduleReportingService.schedReportExportText).toHaveBeenCalledWith('oid123', '|');
     });
   });
 
