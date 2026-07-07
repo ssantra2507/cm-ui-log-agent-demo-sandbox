@@ -4,7 +4,11 @@
   </div>
 
   <div class="actions-body">
-    @if (!isNodeSelected()) {
+    @if (showNoData || hasError) {
+      <div class="no-data-message">
+        <p>Nothing to display</p>
+      </div>
+    } @else if (!isNodeSelected()) {
       <div class="no-selection-message">
         <p>Select an item from the navigator to see available actions.</p>
       </div>

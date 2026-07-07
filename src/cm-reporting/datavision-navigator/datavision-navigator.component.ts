@@ -43,8 +43,10 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   expandedNodeKeys = signal<Set<string>>(new Set());
   nodeChildrenMap = signal<Map<string, DatavisionNode[]>>(new Map());
   searchTerm = signal<string>('');
+  hasLoadingError = signal(false);
 
-  hasError = computed(() => !this.isLoading() && this.sections().length === 0);
+  hasError = computed(() => !this.isLoading() && this.sections().length === 0 && this.hasLoadingError());
+  showNoData = computed(() => !this.isLoading() && this.sections().length === 0 && !this.hasLoadingError());
 
   onSearchChange(value: string): void {
     this.searchTerm.set(value);
@@ -93,18 +95,34 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     this.loadTopLevelNodes();
   }
 
-  private loadTopLevelNodes(): void {
+  loadTopLevelNodes(): void {
     this.isLoading.set(true);
+    this.hasLoadingError.set(false);
     this.subSink.sink = this.datavisionService.getSections().subscribe({
       next: (sections) => {
-        this.sections.set(sections);
         this.isLoading.set(false);
+        if (sections && sections.length > 0) {
+          this.sections.set(sections);
+          this.toastService.genericToast(
+            'Success',
+            `Loaded ${sections.length} navigation section(s)`,
+            'success'
+          );
+        } else {
+          this.hasLoadingError.set(true);
+          this.toastService.genericToast(
+            'No Data',
+            'No navigation data available. Please contact support if this persists.',
+            'warning'
+          );
+        }
       },
       error: (error) => {
         this.isLoading.set(false);
+        this.hasLoadingError.set(true);
         this.toastService.genericToast(
           'Error',
-          'Failed to load navigation data: ' + error.message,
+          'Failed to load navigation data: ' + (error?.message || 'Unknown error'),
           'error'
         );
       }
@@ -136,15 +154,23 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     this.subSink.sink = this.datavisionService.getChildNodes(node.NodeKey).subscribe({
       next: (children) => {
         node.isLoading = false;
-        childrenMap.set(node.NodeKey, children);
-        this.nodeChildrenMap.set(childrenMap);
-        this.triggerTreeUpdate();
+        if (children && children.length > 0) {
+          childrenMap.set(node.NodeKey, children);
+          this.nodeChildrenMap.set(childrenMap);
+          this.triggerTreeUpdate();
+        } else {
+          this.toastService.genericToast(
+            'Info',
+            `No child nodes found for "${node.Description}"`,
+            'warning'
+          );
+        }
       },
       error: (error) => {
         node.isLoading = false;
         this.toastService.genericToast(
           'Error',
-          'Failed to load child nodes: ' + error.message,
+          'Failed to load child nodes: ' + (error?.message || 'Unknown error'),
           'error'
         );
       }
