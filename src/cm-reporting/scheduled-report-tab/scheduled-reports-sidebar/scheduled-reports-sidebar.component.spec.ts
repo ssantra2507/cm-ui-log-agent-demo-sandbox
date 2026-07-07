@@ -133,7 +133,9 @@ describe('ScheduledReportsSidebarComponent', () => {
   beforeEach(async () => {
     mockScheduledReportService = jasmine.createSpyObj('ScheduleReportingService', ['schedReportMaint']);
     mockScheduledReportWrapperService = jasmine.createSpyObj('ScheduledReportService', ['openSchedReportGroup']);
-    mockEnvironmentService = jasmine.createSpyObj('EnvironmentService', [], { DocViewerURL: 'http://localhost/docviewer' });
+    mockEnvironmentService = jasmine.createSpyObj('EnvironmentService', [], {
+      DocViewerURL: 'http://localhost/docviewer',
+    });
     mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast', 'ErrorToast']);
     scheduleCloseRequestSubject = new Subject<void>();
     mockSidebarCommentsService = jasmine.createSpyObj('SidebarCommentsService', ['setScheduleSidebarStatus']);
@@ -307,7 +309,9 @@ describe('ScheduledReportsSidebarComponent', () => {
       ];
       component.openSidebar(new Date('2025-05-21'), reports);
 
-      expect(component.sidebarReports[0].userReportName.localeCompare(component.sidebarReports[1].userReportName)).toBeLessThanOrEqual(0);
+      expect(
+        component.sidebarReports[0].userReportName.localeCompare(component.sidebarReports[1].userReportName)
+      ).toBeLessThanOrEqual(0);
     });
 
     it('should use week range filtering in quarter viewMode', () => {
@@ -450,7 +454,9 @@ describe('ScheduledReportsSidebarComponent', () => {
 
     it('should not open sidebar when no reports match the time keys', () => {
       const targetDate = new Date('2025-05-21');
-      const clickedReports = [{ ...mockReports[0], oid: 'nonexistent', scheduledStart: new Date('2025-05-21T23:00:00') }];
+      const clickedReports = [
+        { ...mockReports[0], oid: 'nonexistent', scheduledStart: new Date('2025-05-21T23:00:00') },
+      ];
       component.openSidebarWithReports(targetDate, clickedReports, mockReports);
 
       expect(component.showSidebar).toBe(false);
@@ -566,7 +572,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       compress: false,
       lockID: 0,
       reportGroupComplete: false,
-    reportGroupIdentifier: '',
+      reportGroupIdentifier: '',
       isSchedReportInFuture: false,
       resultDataFile: '',
       ...overrides,
@@ -696,7 +702,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       component.confirmDelete(report);
       messageHiddenSubject.next();
 
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
       expect(mockScheduledReportService.schedReportMaint).toHaveBeenCalled();
     });
 
@@ -791,13 +797,15 @@ describe('ScheduledReportsSidebarComponent', () => {
       // First call returns recipient modal, second call returns message modal
       mockModalService.show.and.returnValues(recipientModalRef, messageModalRef);
 
-      component.confirmDelete(makeDetail({
-        items: [
-          { oid: '1001', recipientName: 'Alice' },
-          { oid: '1002', recipientName: 'Bob' },
-          { oid: '1003', recipientName: 'Charlie' },
-        ],
-      }));
+      component.confirmDelete(
+        makeDetail({
+          items: [
+            { oid: '1001', recipientName: 'Alice' },
+            { oid: '1002', recipientName: 'Bob' },
+            { oid: '1003', recipientName: 'Charlie' },
+          ],
+        })
+      );
 
       // Emit from recipient modal - selecting only 2 out of 3 recipients
       recipientSubmitSubject.next(['1001', '1002']);
@@ -822,12 +830,14 @@ describe('ScheduledReportsSidebarComponent', () => {
       // First call returns recipient modal, second call returns message modal
       mockModalService.show.and.returnValues(recipientModalRef, messageModalRef);
 
-      component.confirmDelete(makeDetail({
-        items: [
-          { oid: '1001', recipientName: 'Alice' },
-          { oid: '1002', recipientName: 'Bob' },
-        ],
-      }));
+      component.confirmDelete(
+        makeDetail({
+          items: [
+            { oid: '1001', recipientName: 'Alice' },
+            { oid: '1002', recipientName: 'Bob' },
+          ],
+        })
+      );
 
       // Emit from recipient modal - selecting ALL recipients (2 out of 2)
       recipientSubmitSubject.next(['1001', '1002']);
@@ -856,7 +866,7 @@ describe('ScheduledReportsSidebarComponent', () => {
 
       callDeleteMultiple(report, ['1001']);
 
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
       expect(component.reportsDeleted.emit).toHaveBeenCalledWith(['1001']);
     });
 
@@ -867,7 +877,7 @@ describe('ScheduledReportsSidebarComponent', () => {
 
       callDeleteMultiple(report, ['1001']);
 
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
         'Delete Success',
         jasmine.stringContaining('deleted successfully'),
@@ -884,7 +894,7 @@ describe('ScheduledReportsSidebarComponent', () => {
 
       callDeleteMultiple(report, ['1001']);
 
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
       expect(component.sidebarReports.length).toBe(0);
     });
 
@@ -899,7 +909,7 @@ describe('ScheduledReportsSidebarComponent', () => {
 
       callDeleteMultiple(report, ['1001']);
 
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
       expect(component.showSidebar).toBe(false);
     });
 
@@ -915,7 +925,7 @@ describe('ScheduledReportsSidebarComponent', () => {
 
       callDeleteMultiple(report, ['1001']);
 
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
       // Check the updated report in sidebarReports (new reference created)
       expect(component.sidebarReports[0].items.length).toBe(1);
       expect(component.sidebarReports[0].items[0].oid).toBe('1002');
@@ -928,7 +938,7 @@ describe('ScheduledReportsSidebarComponent', () => {
 
       callDeleteMultiple(report, ['1001']);
 
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
         'Delete Failed',
         jasmine.stringContaining("Couldn't delete"),
@@ -946,7 +956,7 @@ describe('ScheduledReportsSidebarComponent', () => {
 
       callDeleteMultiple(report, ['1001']);
 
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
       expect(component.deleted.emit).toHaveBeenCalledWith(report);
     });
 
@@ -957,7 +967,7 @@ describe('ScheduledReportsSidebarComponent', () => {
 
       callDeleteMultiple(report, ['1001']);
 
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
         'Delete Success',
         'Report instance deleted successfully',
@@ -977,7 +987,7 @@ describe('ScheduledReportsSidebarComponent', () => {
 
       callDeleteMultiple(report, ['1001', '1002']);
 
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
         'Delete Success',
         jasmine.stringContaining('Report instances deleted successfully'),
@@ -989,8 +999,7 @@ describe('ScheduledReportsSidebarComponent', () => {
   // ── deleteReport (private) ────────────────────────────────────────────────
 
   describe('deleteReport (private via bracket notation)', () => {
-    const callDelete = (report: SidebarReportDetail) =>
-      (component as any).deleteReport(report);
+    const callDelete = (report: SidebarReportDetail) => (component as any).deleteReport(report);
 
     it('should call schedReportMaint and emit deleted event on success', () => {
       const report = makeDetail();
@@ -1264,12 +1273,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       component.restoreState(state, mockReports);
 
       expect(component.viewMode).toBe('quarter');
-      expect(component.openSidebar).toHaveBeenCalledWith(
-        jasmine.any(Date),
-        mockReports,
-        'Alice',
-        'ReportA'
-      );
+      expect(component.openSidebar).toHaveBeenCalledWith(jasmine.any(Date), mockReports, 'Alice', 'ReportA');
     });
   });
 
@@ -1320,8 +1324,7 @@ describe('ScheduledReportsSidebarComponent', () => {
   // ── formatApiDate (private) ───────────────────────────────────────────────
 
   describe('formatApiDate (private)', () => {
-    const fmt = (d: Date | null): string =>
-      (component as any).formatApiDate(d);
+    const fmt = (d: Date | null): string => (component as any).formatApiDate(d);
 
     it('should return empty string when date is null', () => {
       expect(fmt(null)).toBe('');
@@ -1371,8 +1374,7 @@ describe('ScheduledReportsSidebarComponent', () => {
   // ── groupReportsByName (private) ──────────────────────────────────────────
 
   describe('groupReportsByName (private)', () => {
-    const group = (reports: ReportItem[]): SidebarReportDetail[] =>
-      (component as any).groupReportsByName(reports);
+    const group = (reports: ReportItem[]): SidebarReportDetail[] => (component as any).groupReportsByName(reports);
 
     it('should NOT duplicate recipientName when same recipient appears twice on same key', () => {
       const r1: ReportItem = { ...mockReports[0], recipientName: 'Alice' };
@@ -1424,7 +1426,9 @@ describe('ScheduledReportsSidebarComponent', () => {
     it('should use actual serverKey when processingStarted is not null', () => {
       const r1: ReportItem = { ...mockReports[0], processingStarted: new Date('2025-05-21T13:00:00') };
       const r2: ReportItem = {
-        ...mockReports[0], oid: '9999', recipientName: 'Bob',
+        ...mockReports[0],
+        oid: '9999',
+        recipientName: 'Bob',
         processingStarted: new Date('2025-05-21T14:00:00'),
       };
       const result = group([r1, r2]);
@@ -1518,8 +1522,7 @@ describe('ScheduledReportsSidebarComponent', () => {
   // ── getMonday (private) ─────────────────────────────────────────────────────
 
   describe('getMonday (private)', () => {
-    const getMonday = (d: Date): Date =>
-      (component as any).getMonday(d);
+    const getMonday = (d: Date): Date => (component as any).getMonday(d);
 
     it('should return Monday for a Monday date', () => {
       const monday = new Date('2025-05-19');
@@ -1552,8 +1555,7 @@ describe('ScheduledReportsSidebarComponent', () => {
   // ── isSameDay (private) ────────────────────────────────────────────────────
 
   describe('isSameDay (private)', () => {
-    const isSame = (d1: Date, d2: Date): boolean =>
-      (component as any).isSameDay(d1, d2);
+    const isSame = (d1: Date, d2: Date): boolean => (component as any).isSameDay(d1, d2);
 
     it('should return true for same dates', () => {
       const date1 = new Date('2025-05-21T10:00:00');
@@ -1718,10 +1720,7 @@ describe('ScheduledReportsSidebarComponent', () => {
     it('should open a new tab with excel download URL when key is ExportExcel', () => {
       const report = makeDetail({ oid: 'r001', userReportName: 'MyReport' });
       component.onReportMenu({ detail: 'ExportExcel' }, report);
-      expect(windowOpenSpy).toHaveBeenCalledWith(
-        jasmine.stringContaining('sched-report-download'),
-        '_blank'
-      );
+      expect(windowOpenSpy).toHaveBeenCalledWith(jasmine.stringContaining('sched-report-download'), '_blank');
       const url: string = windowOpenSpy.calls.mostRecent().args[0];
       expect(url).toContain('format=excel');
       expect(url).toContain('schedOid=r001');
@@ -1762,6 +1761,20 @@ describe('ScheduledReportsSidebarComponent', () => {
       const report = makeDetail({ oid: 'r001' });
       component.onReportMenu({ detail: 'ExportText' }, report);
       expect(windowOpenSpy).not.toHaveBeenCalled();
+    });
+
+    it('should call openReport when key is Open', () => {
+      const report = makeDetail({ oid: 'r001' });
+      spyOn(component, 'openReport');
+      component.onReportMenu({ detail: 'Open' }, report);
+      expect(component.openReport).toHaveBeenCalledWith(report);
+    });
+
+    it('should call confirmDelete when key is Delete', () => {
+      const report = makeDetail({ oid: 'r001' });
+      spyOn(component, 'confirmDelete');
+      component.onReportMenu({ detail: 'Delete' }, report);
+      expect(component.confirmDelete).toHaveBeenCalledWith(report);
     });
 
     it('should do nothing for an unknown key', () => {
@@ -1855,10 +1868,7 @@ describe('ScheduledReportsSidebarComponent', () => {
     it('should open new tab with text download URL using tab delimiter', () => {
       component.selectedDelimiter = 'tab';
       component.downloadText();
-      expect(windowOpenSpy).toHaveBeenCalledWith(
-        jasmine.stringContaining('sched-report-download'),
-        '_blank'
-      );
+      expect(windowOpenSpy).toHaveBeenCalledWith(jasmine.stringContaining('sched-report-download'), '_blank');
       const url: string = windowOpenSpy.calls.mostRecent().args[0];
       expect(url).toContain('format=text');
       expect(url).toContain('schedOid=r001');
@@ -1882,7 +1892,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       component.selectedDelimiter = 'space';
       component.downloadText();
       const url: string = windowOpenSpy.calls.mostRecent().args[0];
-      expect(url).toContain('delimiter=+');  // encodeURIComponent(' ') = '%20' but URL.toString may vary
+      expect(url).toContain('delimiter=+'); // encodeURIComponent(' ') = '%20' but URL.toString may vary
     });
 
     it('should use custom delimiter when "other" is selected', () => {
@@ -1937,20 +1947,90 @@ describe('ScheduledReportsSidebarComponent', () => {
     });
   });
 
-  // ── reportMenuItems ────────────────────────────────────────────────────────
+  // ── reportMenuItemsCache ──────────────────────────────────────────────────
 
-  describe('reportMenuItems', () => {
-    it('should have ExportExcel and ExportText items', () => {
-      const keys = component.reportMenuItems.map((i) => i.key);
+  describe('reportMenuItemsCache', () => {
+    const makeReportItem = (overrides: Partial<ReportItem> = {}): ReportItem => ({
+      oid: 'r-cache-01',
+      recipientId: 1,
+      recipientOID: '1',
+      recipientName: 'Test User',
+      reportName: 'Test Report',
+      userReportName: 'Test Report',
+      date: new Date('2025-05-21'),
+      scheduledStart: new Date('2025-05-21'),
+      processingStarted: null,
+      reportType: 'ReporTrack',
+      recurrencePatternOID: '10',
+      reportStyle: 0,
+      compress: false,
+      lockID: 0,
+      reportGroupComplete: false,
+      reportGroupIdentifier: 'Member',
+      isSchedReportInFuture: false,
+      resultDataFile: '',
+      ...overrides,
+    });
+
+    const openAndGetFirst = (overrides: Partial<ReportItem> = {}) => {
+      component.openSidebar(new Date('2025-05-21'), [makeReportItem(overrides)]);
+      return component.sidebarReports[0];
+    };
+
+    it('should always include Open and Delete items', () => {
+      const report = openAndGetFirst();
+      const keys = component.reportMenuItemsCache.get(report.oid).map((i) => i.key);
+      expect(keys).toContain('Open');
+      expect(keys).toContain('Delete');
+    });
+
+    it('should include ExportExcel and ExportText for ReporTrack tabular (style < 2, non-Owner)', () => {
+      const report = openAndGetFirst();
+      const keys = component.reportMenuItemsCache.get(report.oid).map((i) => i.key);
       expect(keys).toContain('ExportExcel');
       expect(keys).toContain('ExportText');
     });
 
-    it('should have correct icons for each item', () => {
-      const excelItem = component.reportMenuItems.find((i) => i.key === 'ExportExcel');
-      const textItem = component.reportMenuItems.find((i) => i.key === 'ExportText');
-      expect(excelItem?.icon).toBe('si-file-spreadsheet');
-      expect(textItem?.icon).toBe('si-file-text');
+    it('should NOT include export items for reportStyle >= 2', () => {
+      const report = openAndGetFirst({ reportStyle: 2 });
+      const keys = component.reportMenuItemsCache.get(report.oid).map((i) => i.key);
+      expect(keys).not.toContain('ExportExcel');
+      expect(keys).not.toContain('ExportText');
+    });
+
+    it('should NOT include export items when reportGroupIdentifier is Owner', () => {
+      const report = openAndGetFirst({ reportGroupIdentifier: 'Owner' });
+      const keys = component.reportMenuItemsCache.get(report.oid).map((i) => i.key);
+      expect(keys).not.toContain('ExportExcel');
+      expect(keys).not.toContain('ExportText');
+    });
+
+    it('should NOT include export items for non-ReporTrack report type', () => {
+      const report = openAndGetFirst({ reportType: 'Crystal' });
+      const keys = component.reportMenuItemsCache.get(report.oid).map((i) => i.key);
+      expect(keys).not.toContain('ExportExcel');
+      expect(keys).not.toContain('ExportText');
+    });
+
+    it('should have correct icons', () => {
+      const report = openAndGetFirst();
+      const items = component.reportMenuItemsCache.get(report.oid);
+      expect(items.find((i) => i.key === 'Open')?.icon).toBe('si-external-link');
+      expect(items.find((i) => i.key === 'Delete')?.icon).toBe('si-trash-2');
+      expect(items.find((i) => i.key === 'ExportExcel')?.icon).toBe('si-file-spreadsheet');
+      expect(items.find((i) => i.key === 'ExportText')?.icon).toBe('si-file-text');
+    });
+
+    it('Delete should always be the last item', () => {
+      const report = openAndGetFirst();
+      const items = component.reportMenuItemsCache.get(report.oid);
+      expect(items[items.length - 1].key).toBe('Delete');
+    });
+
+    it('should clear cache when sidebar is closed', () => {
+      openAndGetFirst();
+      component.closeSidebar();
+      expect(component.reportMenuItemsCache.size).toBe(0);
     });
   });
 
