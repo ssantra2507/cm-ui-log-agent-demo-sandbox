@@ -11,7 +11,7 @@ import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 
-fdescribe('ReportCalendarComponent', () => {
+describe('ReportCalendarComponent', () => {
   let component: ReportCalendarComponent;
   let fixture: ComponentFixture<ReportCalendarComponent>;
 
