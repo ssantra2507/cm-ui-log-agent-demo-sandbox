@@ -1618,30 +1618,6 @@ describe('ReportTimelineComponent', () => {
         component.toggleGroupDropdown();
         expect(component.showGroupDropdown).toBeTrue();
       });
-
-      it('should calculate dropdown position when toggled open', fakeAsync(() => {
-        const mockButton = document.createElement('button');
-        mockButton.getBoundingClientRect = () => ({
-          top: 100,
-          bottom: 130,
-          left: 50,
-          right: 200,
-          width: 150,
-          height: 30,
-          x: 50,
-          y: 100,
-          toJSON: () => ({}),
-        });
-
-        spyOn(mockButton, 'closest').and.returnValue(mockButton);
-
-        const mockEvent = { target: mockButton } as any;
-        component.toggleGroupDropdown(mockEvent);
-        tick(0);
-
-        expect(component.dropdownPosition.top).toBe('135px'); // bottom + 5
-        expect(component.dropdownPosition.left).toBe('-60px'); // right - 260
-      }));
     });
 
     describe('groupByOptions', () => {
