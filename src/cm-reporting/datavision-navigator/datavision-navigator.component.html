@@ -51,6 +51,8 @@
                   [searchTerm]="searchTerm()"
                   [expandedKeys]="expandedNodeKeys()"
                   [nodeChildrenMap]="nodeChildrenMap()"
+                  [nodeLoadingKeys]="nodeLoadingKeys()"
+                  [nodeLoadErrors]="nodeLoadErrors()"
                   [selectedNode]="selectedNode()"
                   [level]="1"
                   (nodeExpanded)="onNodeExpand($event)"
@@ -87,7 +89,7 @@
               <sympl-icon name="si-exclamation-circle" size="lg" class="error-icon"></sympl-icon>
               <h2 class="error-title">Unable to Load Data</h2>
               <p class="error-message">
-                An error occurred while loading the navigation data.
+                An error occurred while loading DataVision Navigator.
               </p>
               <p class="error-hint">
                 Please refresh the page or contact support if this issue continues.

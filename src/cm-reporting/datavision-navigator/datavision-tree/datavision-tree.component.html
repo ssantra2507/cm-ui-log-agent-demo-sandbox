@@ -43,12 +43,20 @@
               <span class="node-text">{{ node.Description }}</span>
             </div>
 
-            @if (node.isLoading) {
+            @if (isNodeLoading(node)) {
               <span class="loading-indicator">
                 <sympl-icon name="si-loader"></sympl-icon>
               </span>
             }
+           
           </div>
+
+          @if (getNodeError(node) && isExpanded(node)) {
+            <div class="node-error-message">
+              <sympl-icon name="si-exclamation-circle"></sympl-icon>
+              <span>{{ getNodeError(node) }}</span>
+            </div>
+          }
         </div>
 
         @if (hasVisibleChildren(node)) {
@@ -56,6 +64,8 @@
             [nodes]="getChildNodes(node)"
             [expandedKeys]="expandedKeys"
             [nodeChildrenMap]="nodeChildrenMap"
+            [nodeLoadingKeys]="nodeLoadingKeys"
+            [nodeLoadErrors]="nodeLoadErrors"
             [selectedNode]="selectedNode"
             [level]="level + 1"
             (nodeExpanded)="nodeExpanded.emit($event)"

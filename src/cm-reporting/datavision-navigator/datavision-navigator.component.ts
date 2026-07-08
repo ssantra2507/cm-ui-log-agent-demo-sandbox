@@ -33,7 +33,6 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   private navRouter = inject(Router);
   private datavisionService = inject(DatavisionNavigatorService);
   private toastService = inject(ToastNotificationService);
-
   protected subSink = new SubSink();
 
   functionCode: string = 'RSPRE';
@@ -42,6 +41,8 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   selectedNode = signal<DatavisionNode | null>(null);
   expandedNodeKeys = signal<Set<string>>(new Set());
   nodeChildrenMap = signal<Map<string, DatavisionNode[]>>(new Map());
+  nodeLoadingKeys = signal<Set<string>>(new Set());
+  nodeLoadErrors = signal<Map<string, string>>(new Map());
   searchTerm = signal<string>('');
   hasLoadingError = signal(false);
 
@@ -149,32 +150,45 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
       return;
     }
 
-    node.isLoading = true;
+    this.setNodeLoading(node.NodeKey, true);
+    this.setNodeError(node.NodeKey, undefined);
 
     this.subSink.sink = this.datavisionService.getChildNodes(node.NodeKey).subscribe({
       next: (children) => {
-        node.isLoading = false;
+        this.setNodeLoading(node.NodeKey, false);
         if (children && children.length > 0) {
+          this.setNodeError(node.NodeKey, undefined);
           childrenMap.set(node.NodeKey, children);
           this.nodeChildrenMap.set(childrenMap);
-          this.triggerTreeUpdate();
         } else {
-          this.toastService.genericToast(
-            'Info',
-            `No child nodes found for "${node.Description}"`,
-            'warning'
-          );
+          this.setNodeError(node.NodeKey, 'Unable to load children');
         }
       },
-      error: (error) => {
-        node.isLoading = false;
-        this.toastService.genericToast(
-          'Error',
-          'Failed to load child nodes: ' + (error?.message || 'Unknown error'),
-          'error'
-        );
+      error: () => {
+        this.setNodeLoading(node.NodeKey, false);
+        this.setNodeError(node.NodeKey, 'Unable to load children');
       }
     });
+  }
+
+  private setNodeLoading(nodeKey: string, isLoading: boolean): void {
+    const loadingKeys = new Set(this.nodeLoadingKeys());
+    if (isLoading) {
+      loadingKeys.add(nodeKey);
+    } else {
+      loadingKeys.delete(nodeKey);
+    }
+    this.nodeLoadingKeys.set(loadingKeys);
+  }
+
+  private setNodeError(nodeKey: string, error: string | undefined): void {
+    const errors = new Map(this.nodeLoadErrors());
+    if (error) {
+      errors.set(nodeKey, error);
+    } else {
+      errors.delete(nodeKey);
+    }
+    this.nodeLoadErrors.set(errors);
   }
 
   onNodeSelect(node: DatavisionNode): void {
@@ -266,10 +280,6 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
       if (found) return found;
     }
     return null;
-  }
-
-  private triggerTreeUpdate(): void {
-    this.sections.set([...this.sections()]);
   }
 
   override ngOnDestroy(): void {
