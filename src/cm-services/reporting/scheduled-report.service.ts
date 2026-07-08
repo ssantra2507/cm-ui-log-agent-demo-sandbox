@@ -10,19 +10,11 @@ import { ReportRecurrenceSet } from 'projects/cm-midas-api/model/reportRecurrenc
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
 import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
 import { SchedReportPreviewResponse } from 'projects/cm-midas-api/model/schedReportPreviewResponse';
+import { SchedReportGroupInfoResponse } from 'projects/cm-midas-api/model/schedReportGroupInfoResponse';
 import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrackCompileGINDInput';
 import { SmarTrackCompileInput } from 'projects/cm-midas-api/model/smarTrackCompileInput';
-
-export interface SchedReportGroupInfoResponse {
-  Items: SchedReportGroupItem[];
-  TotalItems: number;
-}
-
-export interface SchedReportGroupItem {
-  Index: number;
-  Name: string;
-  Type: string; // "tabular" or "document"
-}
+import { SmarTrackCompileGetIndGrpProfResult } from 'projects/cm-midas-api/model/smarTrackCompileGetIndGrpProfResult';
+import { SmarTrackCompileGetIndProfileResults } from 'projects/cm-midas-api/model/smarTrackCompileGetIndProfileResults';
 
 export interface ScheduledReport {
   oid: string;
@@ -83,9 +75,9 @@ export class ScheduledReportService {
       EndDate: endDate ? formatDate(endDate) : '12/31/9999',
     };
 
-    return this.scheduleReportingService.schedReportsPost(payload).pipe(
-      map((response) => this.mapResponse(response as SchedReports))
-    );
+    return this.scheduleReportingService
+      .schedReportsPost(payload)
+      .pipe(map((response) => this.mapResponse(response as SchedReports)));
   }
 
   openSchedReport(schedReportOID: string): Observable<Blob> {
@@ -105,7 +97,9 @@ export class ScheduledReportService {
   }
 
   getSchedReportGroupInfo(schedReportOID: string): Observable<SchedReportGroupInfoResponse> {
-    return this.scheduleReportingService.schedReportGroupInfo(schedReportOID) as Observable<SchedReportGroupInfoResponse>;
+    return this.scheduleReportingService.schedReportGroupInfo(
+      schedReportOID
+    ) as Observable<SchedReportGroupInfoResponse>;
   }
 
   openSchedReportGroupItem(schedReportOID: string, index: number): Observable<Blob> {
@@ -181,7 +175,7 @@ export class ScheduledReportService {
       IndicatorDatesRelative: indicatorDatesRelative,
       IndicatorReportName: indicatorReportName,
       IndicatorReportType: indicatorReportType,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any;
     return this.scheduleReportingService.insertIndicatorGraphData(body);
   }
@@ -206,9 +200,35 @@ export class ScheduledReportService {
       IndicatorDatesRelative: indicatorDatesRelative,
       IndicatorReportName: indicatorReportName,
       IndicatorReportType: indicatorReportType,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any;
     return this.scheduleReportingService.insertIndicatorProfileData(body);
+  }
+
+  /**
+   * Load the compiled graph input payload for a scheduled IndGraph report
+   * (legacy IndicatorGraphCompileGINDDataGet).
+   */
+  getSchedIndicatorGraph(
+    schedReportOID: string,
+    reportName: string,
+    reportType: string
+  ): Observable<SmarTrackCompileGetIndGrpProfResult> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.scheduleReportingService.schedIndicatorGraphGet(schedReportOID, reportName, reportType);
+  }
+
+  /**
+   * Load the compiled profile input payload for a scheduled IndProfile report
+   * (legacy IndicatorProfileCompileDataGet).
+   */
+  getSchedIndicatorProfile(
+    schedReportOID: string,
+    reportName: string,
+    reportType: string
+  ): Observable<SmarTrackCompileGetIndProfileResults> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.scheduleReportingService.schedIndicatorProfileGet(schedReportOID, reportName, reportType);
   }
 
   private mapResponse(response: SchedReports): ScheduledReport[] {
