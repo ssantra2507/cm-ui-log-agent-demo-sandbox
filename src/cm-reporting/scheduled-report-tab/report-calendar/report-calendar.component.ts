@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA, signal, computed, OnDestroy, ElementRef, ViewChild, inject, input, output, effect, Output, EventEmitter } from '@angular/core';
+import { ChangeDetectorRef, Component, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA, signal, computed, OnDestroy, ElementRef, ViewChild, inject, input, output, effect, untracked, Output, EventEmitter } from '@angular/core';
 import { DxSchedulerModule, DxSchedulerComponent, DxTemplateModule } from 'devextreme-angular';
 import { AppointmentClickEvent, AppointmentDblClickEvent, CellClickEvent, ContentReadyEvent } from 'devextreme/ui/scheduler';
 import { animationFrameScheduler } from 'rxjs';
@@ -93,6 +93,17 @@ export class ReportCalendarComponent implements OnDestroy {
     } else {
       this.currentDate.set(new Date(range.end.getFullYear(), range.end.getMonth(), 1));
     }
+  });
+
+  /** Rebuild filter options when visible month or data changes, without creating a cycle. */
+  private currentDateEffect = effect(() => {
+    this.currentDate();
+    this.reportData();
+    untracked(() => {
+      this.recipientFilters.set([]);
+      this.reportTypeFilters.set([]);
+      this.buildFilterOptions();
+    });
   });
 
   get isSidebarVisible(): boolean {
