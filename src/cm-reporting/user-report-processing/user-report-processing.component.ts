@@ -1085,7 +1085,8 @@ export class UserReportProcessComponent
   }
 
   public loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('User_Reports');
+    const help_Arg = this.activeTab() === 'Scheduled reports' ? 'Scheduled_reports' : 'User_Reports';
+    this.helpService.loadHelpDocument(help_Arg);
   }
 
   public openScheduleSidebar(): void {
