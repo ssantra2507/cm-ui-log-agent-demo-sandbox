@@ -107,13 +107,13 @@ export class ParameterProcessorService {
       className: 'col-12 mb-3 d-block',
       props: {
         label,
-        required: param.Mandatory,
+        required: false,
         description: param.PromptForValues ? '' : 'Value will be requested at runtime',
         disabled: !param.PromptForValues,
       },
       templateOptions: {
         label,
-        required: param.Mandatory,
+        required: false,
         description: param.PromptForValues ? '' : 'Value will be requested at runtime',
         disabled: !param.PromptForValues,
       },
@@ -148,7 +148,8 @@ export class ParameterProcessorService {
     }
 
     // Dictionary Lookup (DataSourceFields > 1 with resolved dictionary key — highest priority after range)
-    if (param.DataSourceFields?.length > 1 && resolvedDictionary) {
+    // IsLike/IsNotLike always use a text input even when DataSourceFields are present
+    if (param.DataSourceFields?.length > 1 && resolvedDictionary && operator !== 'IsLike' && operator !== 'IsNotLike') {
       return this.buildDictionaryField(config, param, resolvedDictionary);
     }
 
@@ -368,7 +369,11 @@ export class ParameterProcessorService {
 
     const label = config.props.label;
     const dictionary = resolvedDictionary || param.SpecialLookup;
-    const isMandatory = this.isMandatoryFacilityDictionary(param, resolvedDictionary);
+    const isMandatory = !!param.Mandatory;
+    const hasCodeField = (param.DataSourceFields || []).some(
+      f => f?.toUpperCase().endsWith('.CODE')
+    );
+    const displayFields = hasCodeField ? ['Code'] : ['Name'];
 
     config.className = isMandatory ? 'col-12 mb-3 d-block dict-required' : 'col-12 mb-3 d-block';
 
@@ -379,6 +384,7 @@ export class ParameterProcessorService {
       required: false,
       mandatory: isMandatory,
       multiple: param.Operator === 'InList' || param.Operator === 'NotInList',
+      displayFields,
     };
     config.templateOptions = {
       ...config.templateOptions,
@@ -387,17 +393,10 @@ export class ParameterProcessorService {
       required: false,
       mandatory: isMandatory,
       multiple: param.Operator === 'InList' || param.Operator === 'NotInList',
+      displayFields,
     };
 
     return config;
-  }
-
-  private isMandatoryFacilityDictionary(param: ReporTrackReportParameter, resolvedDictionary?: string): boolean {
-    if (resolvedDictionary === 'Facilities' || resolvedDictionary === 'Facility' || resolvedDictionary === DictionaryEnum.Facilities) {
-      return true;
-    }
-    const facilityFields = param.DataSourceFields || [];
-    return facilityFields.some(f => f?.toUpperCase() === 'CSQL.FACILITY.CODE');
   }
 
   private buildSelectField(
@@ -475,14 +474,18 @@ export class ParameterProcessorService {
       model: null,
     };
 
+    const isMandatory = !!param.Mandatory;
     const inputType = param.DataType === 'Integer' ? 'number' : 'text';
+    config.className = isMandatory ? 'col-12 mb-3 d-block text-required' : 'col-12 mb-3 d-block';
     config.props = {
       ...config.props,
       type: inputType,
+      mandatory: isMandatory,
     };
     config.templateOptions = {
       ...config.templateOptions,
       type: inputType,
+      mandatory: isMandatory,
     };
     return config;
   }

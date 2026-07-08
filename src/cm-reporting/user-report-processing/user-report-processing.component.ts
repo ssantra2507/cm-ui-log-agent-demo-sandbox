@@ -454,6 +454,7 @@ export class UserReportProcessComponent
           next: (fields) => {
             this.cachedSelectionCriteriaFields = fields;
             this.selectionCriteriaFields.set(fields);
+            this.applyMinDateValidatorsToRangeFields(fields);
             this.resolvedDictionaryKeys = new Set(
               fields.filter((f) => f.type === 'cm-formly-dictionary').map((f) => f.key as string)
             );
@@ -461,13 +462,18 @@ export class UserReportProcessComponent
               .filter((f) => f.type === 'cm-formly-dictionary')
               .forEach((f) => {
                 const existingOnInit = f.hooks?.onInit;
+                const isMulti = f.props?.multiple || (f as ExtendedFormlyFieldConfig).templateOptions?.multiple;
                 f.hooks = {
                   ...f.hooks,
                   onInit: (field) => {
                     existingOnInit?.(field);
                     field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
                       if (val?.OID || val?.Name) {
-                        this.addDictEntryFromField(field);
+                        if (isMulti) {
+                          this.addDictEntryFromField(field);
+                        } else {
+                          this.selectionCriteriaModel[field.key.toString()] = val;
+                        }
                       }
                     });
                   },
@@ -940,6 +946,10 @@ export class UserReportProcessComponent
 
   public compileReport(): void {
     this.compileAttempted.set(true);
+    this.markRangeFieldsRequiredErrors(this.selectionCriteriaFields(), this.selectionCriteriaModel);
+    for (const gItem of this.groupItems()) {
+      this.markRangeFieldsRequiredErrors(gItem.selectionCriteriaFields, gItem.selectionCriteriaModel);
+    }
 
     const criteria = this.userReportForm.controls.ReportCreteria.controls;
     if (!criteria.report.value || !criteria.output.value || !this.userReportForm.valid) {
@@ -1241,13 +1251,33 @@ export class UserReportProcessComponent
       }
     }
 
+    // Check required text fields
+    for (const field of this.selectionCriteriaFields()) {
+      if (this.isTextFieldEmpty(field)) return true;
+    }
+
     // Check required dictionary fields (skip indicator params — already checked above)
     for (const field of this.selectionCriteriaFields()) {
       if (field.type === 'cm-formly-dictionary' && field.props?.mandatory && !field.props?.indicatorParam) {
         const key = field.key?.toString();
-        const entries = this.multiDictEntries[key];
-        if (!entries || entries.length === 0) return true;
+        const isMulti = field.props?.multiple;
+        if (isMulti) {
+          const entries = this.multiDictEntries[key];
+          if (!entries || entries.length === 0) return true;
+        } else {
+          if (!this.selectionCriteriaModel[key]) return true;
+        }
       }
+    }
+
+    // Check date range end-before-start
+    for (const field of this.selectionCriteriaFields()) {
+      if (this.isDateRangeField(field) && this.isDateRangeEndBeforeStart(field)) return true;
+    }
+
+    // Check minimum/maximum date
+    for (const field of this.selectionCriteriaFields()) {
+      if ((this.isDateField(field) || this.isDateRangeField(field)) && (this.isDateBeforeMinimum(field) || this.isDateAfterMaximum(field))) return true;
     }
 
     return false;
@@ -1265,14 +1295,22 @@ export class UserReportProcessComponent
         if (!allFacilities && (!gItem.multiDictEntries[paramKey] || gItem.multiDictEntries[paramKey].length === 0)) return true;
       }
       for (const field of gItem.selectionCriteriaFields) {
+        if (this.isTextFieldEmpty(field, gItem.selectionCriteriaModel)) return true;
         if (this.isDateField(field) || this.isDateRangeField(field)) {
           if (this.isDateFieldEmpty(field, gItem.selectionCriteriaModel)) return true;
         }
         if (field.type === 'cm-formly-dictionary' && field.props?.mandatory && !field.props?.indicatorParam) {
           const key = field.key?.toString();
-          const entries = gItem.multiDictEntries[key];
-          if (!entries || entries.length === 0) return true;
+          const isMulti = field.props?.multiple;
+          if (isMulti) {
+            const entries = gItem.multiDictEntries[key];
+            if (!entries || entries.length === 0) return true;
+          } else {
+            if (!gItem.selectionCriteriaModel[key]) return true;
+          }
         }
+        if (this.isDateRangeField(field) && this.isDateRangeEndBeforeStart(field, gItem.selectionCriteriaModel)) return true;
+        if ((this.isDateField(field) || this.isDateRangeField(field)) && (this.isDateBeforeMinimum(field, gItem.selectionCriteriaModel) || this.isDateAfterMaximum(field, gItem.selectionCriteriaModel))) return true;
       }
     }
     return false;
@@ -1510,6 +1548,7 @@ export class UserReportProcessComponent
           this.cachedSelectionCriteriaFields = fields;
           this.showSelectionCriteria.set(true);
           this.selectionCriteriaFields.set(fields);
+          this.applyMinDateValidatorsToRangeFields(fields);
           this.selectionCriteriaModel = {};
           this.resolvedDictionaryKeys = new Set(
             fields.filter((f) => f.type === 'cm-formly-dictionary').map((f) => f.key as string)
@@ -1517,11 +1556,16 @@ export class UserReportProcessComponent
           fields
             .filter((f) => f.type === 'cm-formly-dictionary')
             .forEach((f) => {
+              const isMulti = f.props?.multiple || (f as ExtendedFormlyFieldConfig).templateOptions?.multiple;
               f.hooks = {
                 onInit: (field) => {
                   field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
                     if (val?.OID || val?.Name) {
-                      this.addDictEntryFromField(field);
+                      if (isMulti) {
+                        this.addDictEntryFromField(field);
+                      } else {
+                        this.selectionCriteriaModel[field.key.toString()] = val;
+                      }
                     }
                   });
                 },
@@ -1712,6 +1756,12 @@ export class UserReportProcessComponent
     return !m[`${key}_start`] || !m[`${key}_end`];
   }
 
+  isIndicatorRangeHasErrors(field: FormlyFieldConfig): boolean {
+    const rangeConfig = (field as ExtendedFormlyFieldConfig).data?.rangeConfig as FormlyFieldConfig;
+    if (!rangeConfig?.fieldGroup) return false;
+    return rangeConfig.fieldGroup.some(sub => sub.formControl?.status === 'INVALID');
+  }
+
   isIndicatorFacilitiesEmpty(field: FormlyFieldConfig, allFacilitiesMap?: Record<string, boolean>, multiDictEntries?: Record<string, DictTerm[]>): boolean {
     const key = field.key?.toString();
     const afMap = allFacilitiesMap || this.allFacilitiesMap;
@@ -1763,11 +1813,34 @@ export class UserReportProcessComponent
     );
   }
 
-  isDictFieldEmpty(field: FormlyFieldConfig, entries?: Record<string, DictTerm[]>): boolean {
+  getDictEntryDisplay(field: FormlyFieldConfig, entry: DictTerm): string {
+    const displayFields: string[] = (field as ExtendedFormlyFieldConfig).props?.displayFields as string[];
+    if (displayFields?.includes('Code') && entry.Code) return entry.Code;
+    return entry.Name ?? '';
+  }
+
+  isDictFieldEmpty(field: FormlyFieldConfig, entries?: Record<string, DictTerm[]>, model?: Record<string, unknown>): boolean {
     if (!field.props?.mandatory) return false;
     const key = field.key?.toString();
-    const dict = entries || this.multiDictEntries;
-    return !dict[key] || dict[key].length === 0;
+    const isMulti = field.props?.multiple;
+    if (isMulti) {
+      const dict = entries || this.multiDictEntries;
+      return !dict[key] || dict[key].length === 0;
+    }
+    const m = model || this.selectionCriteriaModel;
+    const val = m[key] as DictTerm | undefined;
+    return !val?.OID && !val?.Name;
+  }
+
+  isTextField(field: FormlyFieldConfig): boolean {
+    return field.type === 'cm-formly-text';
+  }
+
+  isTextFieldEmpty(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
+    if (!field.props?.mandatory) return false;
+    const m = model || this.selectionCriteriaModel;
+    const val = m[field.key?.toString()] as string;
+    return !val || val.toString().trim() === '';
   }
 
   isDateField(field: FormlyFieldConfig): boolean {
@@ -1792,6 +1865,250 @@ export class UserReportProcessComponent
     return label.replace(/\s+is\s+(Between|NotBetween|EqualTo|NotEqualTo|GreaterThan|NotGreaterThan|LessThan|NotLessThan|IsLike|IsNotLike|InList|NotInList)$/i, '');
   }
 
+  private readonly MIN_DATE = new Date(1800, 0, 1);
+  private readonly MAX_DATE = new Date(2700, 0, 1);
+
+  isDateBeforeMinimum(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
+    const m = model || this.selectionCriteriaModel;
+    if (field.type === 'cm-formly-date') {
+      if ((field as ExtendedFormlyFieldConfig).data?.isMoment) return false;
+      const val = m[field.key?.toString()] as string;
+      if (!val) return false;
+      const d = new Date(val);
+      return d < this.MIN_DATE;
+    }
+    if (field.fieldGroup) {
+      return field.fieldGroup
+        .filter(f => f.type === 'cm-formly-date' && !(f as ExtendedFormlyFieldConfig).data?.isMoment)
+        .some(f => {
+          const val = m[f.key?.toString()] as string;
+          if (!val) return false;
+          const d = new Date(val);
+          return d < this.MIN_DATE;
+        });
+    }
+    return false;
+  }
+
+  isDateAfterMaximum(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
+    const m = model || this.selectionCriteriaModel;
+    if (field.type === 'cm-formly-date') {
+      if ((field as ExtendedFormlyFieldConfig).data?.isMoment) return false;
+      const val = m[field.key?.toString()] as string;
+      if (!val) return false;
+      const d = new Date(val);
+      return d >= this.MAX_DATE;
+    }
+    if (field.fieldGroup) {
+      return field.fieldGroup
+        .filter(f => f.type === 'cm-formly-date' && !(f as ExtendedFormlyFieldConfig).data?.isMoment)
+        .some(f => {
+          const val = m[f.key?.toString()] as string;
+          if (!val) return false;
+          const d = new Date(val);
+          return d >= this.MAX_DATE;
+        });
+    }
+    return false;
+  }
+
+  private markRangeFieldsRequiredErrors(fields: FormlyFieldConfig[], model: Record<string, unknown>): void {
+    for (const field of fields) {
+      if (!field.fieldGroup) continue;
+      for (const sub of field.fieldGroup) {
+        if (sub.type !== 'cm-formly-date' || (sub as ExtendedFormlyFieldConfig).data?.isMoment) continue;
+        if (!model[sub.key?.toString()]) {
+          const errs = { ...sub.formControl?.errors, message: 'Required' };
+          sub.formControl?.setErrors(errs);
+        }
+      }
+    }
+
+    // Indicator month range fields
+    for (const field of fields) {
+      const rangeConfig = (field as ExtendedFormlyFieldConfig).data?.rangeConfig as FormlyFieldConfig;
+      if (!rangeConfig?.fieldGroup) continue;
+      for (const sub of rangeConfig.fieldGroup) {
+        if (sub.type !== 'cm-formly-date') continue;
+        if (!model[sub.key?.toString()]) {
+          const errs = { ...sub.formControl?.errors, message: 'Required' };
+          sub.formControl?.setErrors(errs);
+        }
+      }
+    }
+  }
+
+  private parseMonthDate(val: string): Date | null {
+    if (!val) return null;
+    const parts = val.split('/');
+    if (parts.length === 2) {
+      const month = parseInt(parts[0], 10) - 1;
+      const year = parseInt(parts[1], 10);
+      if (!isNaN(month) && !isNaN(year)) return new Date(year, month, 1);
+    }
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  private applyMinDateValidatorsToRangeFields(fields: FormlyFieldConfig[]): void {
+    const minDate = this.MIN_DATE;
+    const maxDate = this.MAX_DATE;
+    for (const field of fields) {
+      if (!field.fieldGroup) continue;
+      const startSub = field.fieldGroup.find(
+        f => f.type === 'cm-formly-date' && f.key?.toString().endsWith('_start') && !(f as ExtendedFormlyFieldConfig).data?.isMoment
+      );
+      const endSub = field.fieldGroup.find(
+        f => f.type === 'cm-formly-date' && f.key?.toString().endsWith('_end') && !(f as ExtendedFormlyFieldConfig).data?.isMoment
+      );
+
+      const getDateError = (d: Date): string | null => {
+        if (d < minDate) return 'Invalid date';
+        if (d >= maxDate) return 'Must be before 2700';
+        return null;
+      };
+
+      const hookSub = (sub: FormlyFieldConfig, isStart: boolean, sibling: FormlyFieldConfig) => {
+        const existing = sub.hooks?.onInit;
+        sub.hooks = {
+          ...sub.hooks,
+          onInit: (f) => {
+            existing?.(f);
+            f.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val: string) => {
+              const sibVal = sibling?.formControl?.value as string;
+
+              const errs: Record<string, unknown> = { ...f.formControl.errors };
+              delete errs.message;
+              if (!val) {
+                // keep required error if already set, will be re-evaluated on compile
+              } else {
+                const cur = new Date(val);
+                const dateErr = getDateError(cur);
+                if (dateErr) {
+                  errs.message = dateErr;
+                } else if (sibVal) {
+                  const sib = new Date(sibVal);
+                  if (isStart && cur > sib) errs.message = 'Start cannot be after End';
+                  if (!isStart && cur < sib) errs.message = 'End cannot be before Start';
+                }
+              }
+              f.formControl.setErrors(Object.keys(errs).length ? errs : null);
+
+              // Update sibling's cross-field error when this value changes
+              if (sibling?.formControl && sibVal) {
+                const sibErrs: Record<string, unknown> = { ...sibling.formControl.errors };
+                delete sibErrs.message;
+                const sibDate = new Date(sibVal);
+                const sibDateErr = getDateError(sibDate);
+                if (sibDateErr) {
+                  sibErrs.message = sibDateErr;
+                } else if (val && !getDateError(new Date(val))) {
+                  const cur = new Date(val);
+                  if (!isStart && sibDate > cur) sibErrs.message = 'Start cannot be after End';
+                  if (isStart && sibDate < cur) sibErrs.message = 'End cannot be before Start';
+                }
+                sibling.formControl.setErrors(Object.keys(sibErrs).length ? sibErrs : null);
+              }
+            });
+          },
+        };
+      };
+
+      if (startSub && endSub) {
+        hookSub(startSub, true, endSub);
+        hookSub(endSub, false, startSub);
+      }
+    }
+
+    // Indicator month range fields — month-aware parsing, minDate + maxDate + cross-field validation
+    for (const field of fields) {
+      const rangeConfig = (field as ExtendedFormlyFieldConfig).data?.rangeConfig as FormlyFieldConfig;
+      if (!rangeConfig?.fieldGroup) continue;
+      const startSub = rangeConfig.fieldGroup.find(f => f.type === 'cm-formly-date' && f.key?.toString().endsWith('_start'));
+      const endSub = rangeConfig.fieldGroup.find(f => f.type === 'cm-formly-date' && f.key?.toString().endsWith('_end'));
+
+      const getMonthDateError = (d: Date): string | null => {
+        if (d < minDate) return 'Invalid date';
+        if (d >= maxDate) return 'Must be before 2700';
+        return null;
+      };
+
+      const hookMonthSub = (sub: FormlyFieldConfig, isStart: boolean, sibling: FormlyFieldConfig) => {
+        const existing = sub.hooks?.onInit;
+        sub.hooks = {
+          ...sub.hooks,
+          onInit: (f) => {
+            existing?.(f);
+            f.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val: string) => {
+              const sibVal = sibling?.formControl?.value as string;
+              const errs: Record<string, unknown> = { ...f.formControl.errors };
+              delete errs.message;
+              if (val) {
+                const cur = this.parseMonthDate(val);
+                const dateErr = cur ? getMonthDateError(cur) : 'Invalid date';
+                if (dateErr) {
+                  errs.message = dateErr;
+                } else if (sibVal) {
+                  const sib = this.parseMonthDate(sibVal);
+                  if (sib && !getMonthDateError(sib)) {
+                    if (isStart && cur > sib) errs.message = 'Start cannot be after End';
+                    if (!isStart && cur < sib) errs.message = 'End cannot be before Start';
+                  }
+                }
+              }
+              f.formControl.setErrors(Object.keys(errs).length ? errs : null);
+
+              // Update sibling's cross-field error when this value changes
+              if (sibling?.formControl && sibVal) {
+                const sibErrs: Record<string, unknown> = { ...sibling.formControl.errors };
+                delete sibErrs.message;
+                const sib = this.parseMonthDate(sibVal);
+                const sibDateErr = sib ? getMonthDateError(sib) : 'Invalid date';
+                if (sibDateErr) {
+                  sibErrs.message = sibDateErr;
+                } else if (val) {
+                  const cur = this.parseMonthDate(val);
+                  if (cur && !getMonthDateError(cur)) {
+                    if (!isStart && sib > cur) sibErrs.message = 'Start cannot be after End';
+                    if (isStart && sib < cur) sibErrs.message = 'End cannot be before Start';
+                  }
+                }
+                sibling.formControl.setErrors(Object.keys(sibErrs).length ? sibErrs : null);
+              }
+            });
+          },
+        };
+      };
+
+      if (startSub && endSub) {
+        hookMonthSub(startSub, true, endSub);
+        hookMonthSub(endSub, false, startSub);
+      }
+    }
+  }
+
+  isDateRangeEndBeforeStart(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
+    if (!this.isDateRangeField(field)) return false;
+    const m = model || this.selectionCriteriaModel;
+    const startKey = field.fieldGroup?.find(f => f.key?.toString().endsWith('_start'))?.key?.toString();
+    const endKey = field.fieldGroup?.find(f => f.key?.toString().endsWith('_end'))?.key?.toString();
+    if (!startKey || !endKey) return false;
+    const start = m[startKey] as string;
+    const end = m[endKey] as string;
+    if (!start || !end) return false;
+    return new Date(end) < new Date(start);
+  }
+
+  getDateRangeStartFormatted(field: FormlyFieldConfig, model?: Record<string, unknown>): string {
+    const m = model || this.selectionCriteriaModel;
+    const startKey = field.fieldGroup?.find(f => f.key?.toString().endsWith('_start'))?.key?.toString();
+    if (!startKey) return '';
+    const val = m[startKey] as string;
+    if (!val) return '';
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? val : d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+  }
+
   isDateFieldEmpty(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
     const m = model || this.selectionCriteriaModel;
     if (field.type === 'cm-formly-date') {
@@ -1806,6 +2123,7 @@ export class UserReportProcessComponent
     }
     return false;
   }
+
 
   addDictEntryFromField(field: FormlyFieldConfig): void {
     const fieldKey = field.key.toString();
@@ -1868,23 +2186,33 @@ export class UserReportProcessComponent
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (fields) => {
+          this.applyMinDateValidatorsToRangeFields(fields);
           const resolvedDictionaryKeys = new Set(
             fields.filter((f) => f.type === 'cm-formly-dictionary').map((f) => f.key as string)
           );
           fields
             .filter((f) => f.type === 'cm-formly-dictionary')
             .forEach((f) => {
-              if (f.props?.multiple || f.templateOptions?.multiple) {
-                f.hooks = {
-                  onInit: (field) => {
-                    field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
-                      if (val?.OID || val?.Name) {
+              const isMulti = f.props?.multiple || f.templateOptions?.multiple;
+              f.hooks = {
+                onInit: (field) => {
+                  field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+                    if (val?.OID || val?.Name) {
+                      if (isMulti) {
                         this.addGroupItemDictEntry(gItem, field);
+                      } else {
+                        this.groupItems.update((items) =>
+                          items.map((item) =>
+                            item === gItem
+                              ? { ...item, selectionCriteriaModel: { ...item.selectionCriteriaModel, [field.key.toString()]: val } }
+                              : item
+                          )
+                        );
                       }
-                    });
-                  },
-                };
-              }
+                    }
+                  });
+                },
+              };
             });
           this.groupItems.update((items) =>
             items.map((item) =>

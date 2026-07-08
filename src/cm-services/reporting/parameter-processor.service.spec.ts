@@ -206,13 +206,14 @@ describe('ParameterProcessorService', () => {
       expect(result[0].key).toBe('FallbackKey');
     });
 
-    it('should set required to true when Mandatory is true', () => {
+    it('should set mandatory to true when Mandatory is true (text input)', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 1, DisplayName: 'Req', Operator: 'EqualTo', Mandatory: true, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['required']).toBeTrue();
-      expect(result[0].templateOptions!['required']).toBeTrue();
+      expect(result[0].props!['mandatory']).toBeTrue();
+      expect(result[0].templateOptions!['mandatory']).toBeTrue();
+      expect(result[0].className).toBe('col-12 mb-3 d-block text-required');
     });
 
     it('should set required to false when Mandatory is false', () => {
@@ -475,10 +476,10 @@ describe('ParameterProcessorService', () => {
       expect(result[0].wrappers).toEqual(['form-field']);
     });
 
-    it('should set className to "col-12 mb-3 d-block dict-required" for Facility dictionary', () => {
+    it('should set className to "col-12 mb-3 d-block dict-required" when Mandatory is true', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
       const params: ReporTrackReportParameter[] = [
-        { OID: 10, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
+        { OID: 10, DisplayName: 'D', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: true, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
       expect(result[0].className).toBe('col-12 mb-3 d-block dict-required');
@@ -550,42 +551,42 @@ describe('ParameterProcessorService', () => {
       expect(result[0].templateOptions!['mandatory']).toBeTrue();
     });
 
-    it('should set mandatory to false for non-Facility dictionary', () => {
+    it('should set mandatory to true for non-Facility dictionary when Mandatory is true', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Status_98' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 10, DisplayName: 'Status', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: true, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
       expect(result[0].props!['required']).toBeFalse();
-      expect(result[0].props!['mandatory']).toBeFalse();
+      expect(result[0].props!['mandatory']).toBeTrue();
     });
 
-    it('should set mandatory to true when DataSourceFields contains CSQL.FACILITY.CODE', () => {
+    it('should set mandatory to false when Mandatory is false even with CSQL.Facility.Code in DataSourceFields', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Status_98' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 10, DisplayName: 'Fac', Operator: 'InList', DataSourceFields: ['CSQL.Facility.Code', 'CSQL.Table.Field'], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['mandatory']).toBeTrue();
-      expect(result[0].className).toBe('col-12 mb-3 d-block dict-required');
+      expect(result[0].props!['mandatory']).toBeFalse();
+      expect(result[0].className).toBe('col-12 mb-3 d-block');
     });
 
-    it('should set mandatory to true when resolvedDictionary is "Facilities"', () => {
+    it('should set mandatory based on param.Mandatory even when resolvedDictionary is "Facilities"', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facilities' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 10, DisplayName: 'Fac', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['mandatory']).toBeTrue();
+      expect(result[0].props!['mandatory']).toBeFalse();
     });
 
-    it('should be case-insensitive for CSQL.FACILITY.CODE check', () => {
+    it('should set mandatory to false when Mandatory is false regardless of DataSourceFields content', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Status_98' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 10, DisplayName: 'Fac', Operator: 'InList', DataSourceFields: ['csql.facility.code', 'CSQL.Other'], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['mandatory']).toBeTrue();
+      expect(result[0].props!['mandatory']).toBeFalse();
     });
 
     it('should not set mandatory when DataSourceFields do not contain CSQL.FACILITY.CODE', () => {
@@ -760,13 +761,13 @@ describe('ParameterProcessorService', () => {
       expect(result[0].props!['label']).toBe('My Multi Field is InList');
     });
 
-    it('should preserve required from props when Mandatory is true', () => {
+    it('should keep required false for multi-text even when Mandatory is true', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'None' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 44, DisplayName: 'MF', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: true, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['required']).toBeTrue();
+      expect(result[0].props!['required']).toBeFalse();
     });
 
     it('should preserve disabled from props when PromptForValues is false', () => {

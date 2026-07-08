@@ -2512,8 +2512,8 @@ describe('UserReportProcessComponent', () => {
       expect(component.isDictFieldEmpty(field)).toBeTrue();
     });
 
-    it('should return false when mandatory field has entries', () => {
-      const field = { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true } } as any;
+    it('should return false when mandatory multiple field has entries', () => {
+      const field = { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true, multiple: true } } as any;
       component.multiDictEntries = { dict1: [{ OID: 1, Name: 'Facility A', Code: 'FA' }] };
       expect(component.isDictFieldEmpty(field)).toBeFalse();
     });
@@ -2602,11 +2602,12 @@ describe('UserReportProcessComponent', () => {
       expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
     });
 
-    it('should return false when mandatory dictionary field has entries', () => {
+    it('should return false when mandatory multiple dictionary field has entries', () => {
       component['currentParameters'] = [];
       component.selectionCriteriaFields.set([
-        { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true } } as any,
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true, multiple: true } } as any,
       ]);
+      component.selectionCriteriaModel = { dict1: { OID: 1, Name: 'Fac' } as any };
       component.multiDictEntries = { dict1: [{ OID: 1, Name: 'Fac', Code: 'F' }] };
       expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
     });
@@ -3635,6 +3636,7 @@ describe('UserReportProcessComponent', () => {
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
         multiTextEntries: {},
+        selectionCriteriaFields: [],
         selectionCriteriaModel: {},
       }] as any);
       spyOn(localStorage, 'setItem');
@@ -3660,6 +3662,7 @@ describe('UserReportProcessComponent', () => {
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
         multiTextEntries: {},
+        selectionCriteriaFields: [],
         selectionCriteriaModel: {},
       }] as any);
       spyOn(localStorage, 'setItem');
@@ -3687,6 +3690,7 @@ describe('UserReportProcessComponent', () => {
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
         multiTextEntries: {},
+        selectionCriteriaFields: [],
         selectionCriteriaModel: { '1': 'TestVal' },
       }] as any);
       spyOn(localStorage, 'setItem');
@@ -3713,6 +3717,7 @@ describe('UserReportProcessComponent', () => {
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
         multiTextEntries: {},
+        selectionCriteriaFields: [],
         selectionCriteriaModel: { '1': 'Val' },
       }] as any);
       spyOn(localStorage, 'setItem');
@@ -3740,6 +3745,7 @@ describe('UserReportProcessComponent', () => {
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
         multiTextEntries: {},
+        selectionCriteriaFields: [],
         selectionCriteriaModel: { '1': 'Val' },
       }] as any);
       spyOn(localStorage, 'setItem');
@@ -3763,6 +3769,7 @@ describe('UserReportProcessComponent', () => {
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
         multiTextEntries: {},
+        selectionCriteriaFields: [],
         selectionCriteriaModel: {},
       }] as any);
       spyOn(localStorage, 'setItem');
@@ -3786,6 +3793,7 @@ describe('UserReportProcessComponent', () => {
           resolvedDictionaryKeys: new Set<string>(),
           multiDictEntries: {},
           multiTextEntries: {},
+          selectionCriteriaFields: [],
           selectionCriteriaModel: {},
         },
         {
@@ -3799,6 +3807,7 @@ describe('UserReportProcessComponent', () => {
           resolvedDictionaryKeys: new Set<string>(),
           multiDictEntries: {},
           multiTextEntries: {},
+          selectionCriteriaFields: [],
           selectionCriteriaModel: {},
         },
       ] as any);
@@ -3821,6 +3830,7 @@ describe('UserReportProcessComponent', () => {
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
         multiTextEntries: {},
+        selectionCriteriaFields: [],
         selectionCriteriaModel: {},
       }] as any);
       spyOn(localStorage, 'setItem');
@@ -3846,6 +3856,7 @@ describe('UserReportProcessComponent', () => {
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
         multiTextEntries: {},
+        selectionCriteriaFields: [],
         selectionCriteriaModel: {},
       }] as any);
       spyOn(localStorage, 'setItem');
@@ -4703,13 +4714,13 @@ describe('UserReportProcessComponent', () => {
       expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeTrue();
     });
 
-    it('should return false when mandatory dictionary field has entries', () => {
+    it('should return false when mandatory multiple dictionary field has entries', () => {
       component.groupItems.set([{
         item: { ReportOID: 1 },
         showSelectionCriteria: true,
         currentParameters: [],
-        selectionCriteriaFields: [{ key: '14492', type: 'cm-formly-dictionary', props: { mandatory: true } }],
-        selectionCriteriaModel: {},
+        selectionCriteriaFields: [{ key: '14492', type: 'cm-formly-dictionary', props: { mandatory: true, multiple: true } }],
+        selectionCriteriaModel: { '14492': { OID: 1, Name: 'Test' } as any },
         multiDictEntries: { '14492': [{ OID: 1, Name: 'Test' }] },
       }] as any);
       expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
@@ -5951,7 +5962,7 @@ describe('UserReportProcessComponent', () => {
 
   // ── loadSelectionCriteria - multi-select dictionary valueChanges hooks ────────
   describe('loadSelectionCriteria - multi-select dictionary valueChanges hooks', () => {
-    it('should set hooks.onInit on dictionary fields with props.multiple=true', () => {
+    it('should set hooks.onInit on all dictionary fields regardless of multiple flag', () => {
       const fields = [
         { key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } },
         { key: 'dict2', type: 'cm-formly-dictionary', props: { multiple: false } },
@@ -5960,7 +5971,8 @@ describe('UserReportProcessComponent', () => {
       component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }, { PromptForValues: true }] } as any);
       expect((fields[0] as any).hooks).toBeDefined();
       expect((fields[0] as any).hooks.onInit).toBeDefined();
-      expect((fields[1] as any).hooks).toBeUndefined();
+      expect((fields[1] as any).hooks).toBeDefined();
+      expect((fields[1] as any).hooks.onInit).toBeDefined();
     });
 
     it('should set hooks.onInit on dictionary fields with templateOptions.multiple=true', () => {
@@ -5982,13 +5994,14 @@ describe('UserReportProcessComponent', () => {
       expect((fields[0] as any).hooks).toBeUndefined();
     });
 
-    it('should NOT set hooks on dictionary fields without multiple flag', () => {
+    it('should set hooks on dictionary fields even without multiple flag', () => {
       const fields = [
         { key: 'dict1', type: 'cm-formly-dictionary', props: {} },
       ];
       mockParameterProcessor.processParameters.and.returnValue(of(fields));
       component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
-      expect((fields[0] as any).hooks).toBeUndefined();
+      expect((fields[0] as any).hooks).toBeDefined();
+      expect((fields[0] as any).hooks.onInit).toBeDefined();
     });
 
     it('should call addDictEntryFromField when onInit hook valueChanges emits a valid OID', () => {
@@ -6777,7 +6790,7 @@ describe('UserReportProcessComponent', () => {
   // ── isDictFieldEmpty - with custom entries parameter ──────────────────────────
   describe('isDictFieldEmpty - entries parameter', () => {
     it('should use provided entries instead of component multiDictEntries', () => {
-      const field = { key: 'dictKey', props: { mandatory: true } } as any;
+      const field = { key: 'dictKey', props: { mandatory: true, multiple: true } } as any;
       const customEntries = { dictKey: [{ OID: 1, Name: 'Entry' }] } as any;
       expect(component.isDictFieldEmpty(field, customEntries)).toBeFalse();
     });
@@ -7339,6 +7352,7 @@ describe('UserReportProcessComponent', () => {
       component.selectionCriteriaFields.set([
         { key: 'ind1', type: 'cm-formly-dictionary', props: { mandatory: true, indicatorParam: true } } as any,
       ]);
+      component.selectionCriteriaModel = { ind1: { OID: 1, Name: 'Fac' } as any };
       component.multiDictEntries = {};
       expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
     });
@@ -7877,6 +7891,529 @@ describe('UserReportProcessComponent', () => {
       component.selectionCriteriaModel = { '1': '2026-01-01', '2': null };
       component.selectionCriteriaFields.set([]);
       expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+  });
+
+  // ── isDateBeforeMinimum ────────────────────────────────────────────────────
+  describe('isDateBeforeMinimum', () => {
+    it('should return false when field type is not cm-formly-date and has no fieldGroup', () => {
+      const field: any = { type: 'cm-formly-text', key: 'f1' };
+      component.selectionCriteriaModel = { f1: '1700-01-01' };
+      expect(component.isDateBeforeMinimum(field)).toBeFalse();
+    });
+
+    it('should return false for a cm-formly-date field with isMoment=true', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: { isMoment: true } };
+      component.selectionCriteriaModel = { f1: '1700-01-01' };
+      expect(component.isDateBeforeMinimum(field)).toBeFalse();
+    });
+
+    it('should return true for a cm-formly-date field with date before 1800-01-01', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '1799-12-31' };
+      expect(component.isDateBeforeMinimum(field)).toBeTrue();
+    });
+
+    it('should return false for a cm-formly-date field with date on 1800-01-01', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '1800-01-01' };
+      expect(component.isDateBeforeMinimum(field)).toBeFalse();
+    });
+
+    it('should return false for a cm-formly-date field with date after 1800-01-01', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2024-06-15' };
+      expect(component.isDateBeforeMinimum(field)).toBeFalse();
+    });
+
+    it('should return false when the model value is null/empty', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '' };
+      expect(component.isDateBeforeMinimum(field)).toBeFalse();
+    });
+
+    it('should return true when any date sub-field in fieldGroup is before minimum', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start', data: {} },
+          { type: 'cm-formly-date', key: 'f1_end', data: {} },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '1799-06-01', f1_end: '2024-01-01' };
+      expect(component.isDateBeforeMinimum(field)).toBeTrue();
+    });
+
+    it('should return false when all date sub-fields in fieldGroup are after minimum', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start', data: {} },
+          { type: 'cm-formly-date', key: 'f1_end', data: {} },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2024-01-01', f1_end: '2024-06-01' };
+      expect(component.isDateBeforeMinimum(field)).toBeFalse();
+    });
+
+    it('should skip Moment sub-fields in fieldGroup', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start', data: { isMoment: true } },
+          { type: 'cm-formly-date', key: 'f1_end', data: {} },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '1700-01-01', f1_end: '2024-01-01' };
+      expect(component.isDateBeforeMinimum(field)).toBeFalse();
+    });
+
+    it('should use the provided model parameter instead of component model', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2024-01-01' };
+      const customModel = { f1: '1700-01-01' };
+      expect(component.isDateBeforeMinimum(field, customModel)).toBeTrue();
+    });
+  });
+
+  // ── isDateAfterMaximum ────────────────────────────────────────────────────
+  describe('isDateAfterMaximum', () => {
+    it('should return false when field type is not cm-formly-date and has no fieldGroup', () => {
+      const field: any = { type: 'cm-formly-text', key: 'f1' };
+      component.selectionCriteriaModel = { f1: '2700-01-01' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should return false for a cm-formly-date field with isMoment=true', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: { isMoment: true } };
+      component.selectionCriteriaModel = { f1: '2700-01-01' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should return true for a cm-formly-date field with date on 2700-01-01', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2700-01-01' };
+      expect(component.isDateAfterMaximum(field)).toBeTrue();
+    });
+
+    it('should return true for a cm-formly-date field with date after 2700-01-01', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2800-06-15' };
+      expect(component.isDateAfterMaximum(field)).toBeTrue();
+    });
+
+    it('should return false for a cm-formly-date field with date before 2700-01-01', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2699-12-31' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should return false for a normal date well within range', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2024-06-15' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should return false when the model value is null/empty', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should return true when any date sub-field in fieldGroup is on or after 2700', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start', data: {} },
+          { type: 'cm-formly-date', key: 'f1_end', data: {} },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2024-01-01', f1_end: '2700-01-01' };
+      expect(component.isDateAfterMaximum(field)).toBeTrue();
+    });
+
+    it('should return false when all date sub-fields in fieldGroup are before 2700', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start', data: {} },
+          { type: 'cm-formly-date', key: 'f1_end', data: {} },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2024-01-01', f1_end: '2699-12-31' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should skip Moment sub-fields in fieldGroup', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start', data: { isMoment: true } },
+          { type: 'cm-formly-date', key: 'f1_end', data: {} },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2700-01-01', f1_end: '2024-01-01' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should use the provided model parameter instead of component model', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2024-01-01' };
+      const customModel = { f1: '2700-01-01' };
+      expect(component.isDateAfterMaximum(field, customModel)).toBeTrue();
+    });
+  });
+
+  // ── markRangeFieldsRequiredErrors ──────────────────────────────────────────
+  describe('markRangeFieldsRequiredErrors', () => {
+    it('should set Required error on date sub-fields with empty model values', () => {
+      const fc1 = new FormControl('');
+      const fc2 = new FormControl('');
+      const fields: any[] = [{
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start', data: {}, formControl: fc1 },
+          { type: 'cm-formly-date', key: 'f1_end', data: {}, formControl: fc2 },
+        ],
+      }];
+      const model = { f1_start: '', f1_end: '' };
+      component['markRangeFieldsRequiredErrors'](fields, model);
+      expect(fc1.errors).toEqual(jasmine.objectContaining({ message: 'Required' }));
+      expect(fc2.errors).toEqual(jasmine.objectContaining({ message: 'Required' }));
+    });
+
+    it('should not set Required error on date sub-fields with model values', () => {
+      const fc1 = new FormControl('2024-01-01');
+      const fc2 = new FormControl('2024-06-01');
+      const fields: any[] = [{
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start', data: {}, formControl: fc1 },
+          { type: 'cm-formly-date', key: 'f1_end', data: {}, formControl: fc2 },
+        ],
+      }];
+      const model = { f1_start: '2024-01-01', f1_end: '2024-06-01' };
+      component['markRangeFieldsRequiredErrors'](fields, model);
+      expect(fc1.errors).toBeNull();
+      expect(fc2.errors).toBeNull();
+    });
+
+    it('should skip Moment sub-fields', () => {
+      const fc1 = new FormControl('');
+      const fields: any[] = [{
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start', data: { isMoment: true }, formControl: fc1 },
+        ],
+      }];
+      const model = { f1_start: '' };
+      component['markRangeFieldsRequiredErrors'](fields, model);
+      expect(fc1.errors).toBeNull();
+    });
+
+    it('should skip fields without fieldGroup', () => {
+      const fields: any[] = [{ type: 'cm-formly-text', key: 'f1' }];
+      const model = { f1: '' };
+      expect(() => component['markRangeFieldsRequiredErrors'](fields, model)).not.toThrow();
+    });
+
+    it('should set Required error on indicator month range sub-fields with empty model values', () => {
+      const fc1 = new FormControl('');
+      const fc2 = new FormControl('');
+      const fields: any[] = [{
+        data: {
+          rangeConfig: {
+            fieldGroup: [
+              { type: 'cm-formly-date', key: '500_start', formControl: fc1 },
+              { type: 'cm-formly-date', key: '500_end', formControl: fc2 },
+            ],
+          },
+        },
+      }];
+      const model = { '500_start': '', '500_end': '' };
+      component['markRangeFieldsRequiredErrors'](fields, model);
+      expect(fc1.errors).toEqual(jasmine.objectContaining({ message: 'Required' }));
+      expect(fc2.errors).toEqual(jasmine.objectContaining({ message: 'Required' }));
+    });
+
+    it('should not set Required error on indicator month range sub-fields with values', () => {
+      const fc1 = new FormControl('01/2024');
+      const fc2 = new FormControl('06/2024');
+      const fields: any[] = [{
+        data: {
+          rangeConfig: {
+            fieldGroup: [
+              { type: 'cm-formly-date', key: '500_start', formControl: fc1 },
+              { type: 'cm-formly-date', key: '500_end', formControl: fc2 },
+            ],
+          },
+        },
+      }];
+      const model = { '500_start': '01/2024', '500_end': '06/2024' };
+      component['markRangeFieldsRequiredErrors'](fields, model);
+      expect(fc1.errors).toBeNull();
+      expect(fc2.errors).toBeNull();
+    });
+  });
+
+  // ── parseMonthDate ─────────────────────────────────────────────────────────
+  describe('parseMonthDate', () => {
+    it('should return null for empty string', () => {
+      expect(component['parseMonthDate']('')).toBeNull();
+    });
+
+    it('should return null for null/undefined-like values', () => {
+      expect(component['parseMonthDate'](null as any)).toBeNull();
+    });
+
+    it('should parse MM/YYYY format correctly', () => {
+      const result = component['parseMonthDate']('03/2024');
+      expect(result).toEqual(new Date(2024, 2, 1));
+    });
+
+    it('should parse 01/2000 as January 2000', () => {
+      const result = component['parseMonthDate']('01/2000');
+      expect(result).toEqual(new Date(2000, 0, 1));
+    });
+
+    it('should parse 12/1999 as December 1999', () => {
+      const result = component['parseMonthDate']('12/1999');
+      expect(result).toEqual(new Date(1999, 11, 1));
+    });
+
+    it('should fallback to Date constructor for non-MM/YYYY format', () => {
+      const result = component['parseMonthDate']('2024-06-15');
+      expect(result).toEqual(new Date('2024-06-15'));
+    });
+
+    it('should return null for invalid date string', () => {
+      const result = component['parseMonthDate']('not-a-date');
+      expect(result).toBeNull();
+    });
+
+    it('should handle single-digit month in MM/YYYY format', () => {
+      const result = component['parseMonthDate']('3/2024');
+      expect(result).toEqual(new Date(2024, 2, 1));
+    });
+  });
+
+  // ── isDateRangeEndBeforeStart ──────────────────────────────────────────────
+  describe('isDateRangeEndBeforeStart', () => {
+    it('should return false when field is not a date range field', () => {
+      const field: any = { type: 'cm-formly-text', key: 'f1' };
+      expect(component.isDateRangeEndBeforeStart(field)).toBeFalse();
+    });
+
+    it('should return false when start or end key is not found', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_other' },
+        ],
+      };
+      expect(component.isDateRangeEndBeforeStart(field)).toBeFalse();
+    });
+
+    it('should return false when start or end value is empty', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start' },
+          { type: 'cm-formly-date', key: 'f1_end' },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2024-01-01', f1_end: '' };
+      expect(component.isDateRangeEndBeforeStart(field)).toBeFalse();
+    });
+
+    it('should return true when end date is before start date', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start' },
+          { type: 'cm-formly-date', key: 'f1_end' },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2024-06-01', f1_end: '2024-01-01' };
+      expect(component.isDateRangeEndBeforeStart(field)).toBeTrue();
+    });
+
+    it('should return false when end date equals start date', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start' },
+          { type: 'cm-formly-date', key: 'f1_end' },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2024-06-01', f1_end: '2024-06-01' };
+      expect(component.isDateRangeEndBeforeStart(field)).toBeFalse();
+    });
+
+    it('should return false when end date is after start date', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start' },
+          { type: 'cm-formly-date', key: 'f1_end' },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2024-01-01', f1_end: '2024-06-01' };
+      expect(component.isDateRangeEndBeforeStart(field)).toBeFalse();
+    });
+
+    it('should use provided model instead of component model', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start' },
+          { type: 'cm-formly-date', key: 'f1_end' },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2024-01-01', f1_end: '2024-06-01' };
+      const customModel = { f1_start: '2024-06-01', f1_end: '2024-01-01' };
+      expect(component.isDateRangeEndBeforeStart(field, customModel)).toBeTrue();
+    });
+  });
+
+  // ── getDateRangeStartFormatted ─────────────────────────────────────────────
+  describe('getDateRangeStartFormatted', () => {
+    it('should return empty string when no fieldGroup has _start key', () => {
+      const field: any = { fieldGroup: [{ key: 'f1_end' }] };
+      expect(component.getDateRangeStartFormatted(field)).toBe('');
+    });
+
+    it('should return empty string when start value is empty', () => {
+      const field: any = { fieldGroup: [{ key: 'f1_start' }, { key: 'f1_end' }] };
+      component.selectionCriteriaModel = { f1_start: '', f1_end: '2024-01-01' };
+      expect(component.getDateRangeStartFormatted(field)).toBe('');
+    });
+
+    it('should return formatted date string for valid date', () => {
+      const field: any = { fieldGroup: [{ key: 'f1_start' }, { key: 'f1_end' }] };
+      component.selectionCriteriaModel = { f1_start: '2024-06-15', f1_end: '2024-07-01' };
+      const result = component.getDateRangeStartFormatted(field);
+      expect(result).toBe('06/15/2024');
+    });
+
+    it('should return raw value for invalid date string', () => {
+      const field: any = { fieldGroup: [{ key: 'f1_start' }, { key: 'f1_end' }] };
+      component.selectionCriteriaModel = { f1_start: 'not-a-date', f1_end: '2024-01-01' };
+      expect(component.getDateRangeStartFormatted(field)).toBe('not-a-date');
+    });
+
+    it('should use provided model instead of component model', () => {
+      const field: any = { fieldGroup: [{ key: 'f1_start' }, { key: 'f1_end' }] };
+      component.selectionCriteriaModel = { f1_start: '2024-01-01', f1_end: '' };
+      const customModel = { f1_start: '2024-12-25', f1_end: '' };
+      const result = component.getDateRangeStartFormatted(field, customModel);
+      expect(result).toBe('12/25/2024');
+    });
+
+    it('should return empty string when fieldGroup is undefined', () => {
+      const field: any = {};
+      expect(component.getDateRangeStartFormatted(field)).toBe('');
+    });
+  });
+
+  // ── applyMinDateValidatorsToRangeFields ────────────────────────────────────
+  describe('applyMinDateValidatorsToRangeFields', () => {
+    it('should skip fields without fieldGroup', () => {
+      const fields: any[] = [{ type: 'cm-formly-text', key: 'f1' }];
+      expect(() => component['applyMinDateValidatorsToRangeFields'](fields)).not.toThrow();
+    });
+
+    it('should set hooks on start and end date sub-fields', () => {
+      const startSub: any = { type: 'cm-formly-date', key: 'f1_start', data: {} };
+      const endSub: any = { type: 'cm-formly-date', key: 'f1_end', data: {} };
+      const fields: any[] = [{ fieldGroup: [startSub, endSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      expect(startSub.hooks).toBeDefined();
+      expect(startSub.hooks.onInit).toBeDefined();
+      expect(endSub.hooks).toBeDefined();
+      expect(endSub.hooks.onInit).toBeDefined();
+    });
+
+    it('should not set hooks when start sub-field is missing', () => {
+      const endSub: any = { type: 'cm-formly-date', key: 'f1_end', data: {} };
+      const fields: any[] = [{ fieldGroup: [endSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      expect(endSub.hooks).toBeUndefined();
+    });
+
+    it('should not set hooks when end sub-field is missing', () => {
+      const startSub: any = { type: 'cm-formly-date', key: 'f1_start', data: {} };
+      const fields: any[] = [{ fieldGroup: [startSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      expect(startSub.hooks).toBeUndefined();
+    });
+
+    it('should skip Moment sub-fields when finding start/end', () => {
+      const startSub: any = { type: 'cm-formly-date', key: 'f1_start', data: { isMoment: true } };
+      const endSub: any = { type: 'cm-formly-date', key: 'f1_end', data: { isMoment: true } };
+      const fields: any[] = [{ fieldGroup: [startSub, endSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      expect(startSub.hooks).toBeUndefined();
+      expect(endSub.hooks).toBeUndefined();
+    });
+
+    it('should set hooks on indicator month range sub-fields', () => {
+      const startSub: any = { type: 'cm-formly-date', key: '500_start' };
+      const endSub: any = { type: 'cm-formly-date', key: '500_end' };
+      const fields: any[] = [{
+        data: {
+          rangeConfig: {
+            fieldGroup: [startSub, endSub],
+          },
+        },
+      }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      expect(startSub.hooks).toBeDefined();
+      expect(startSub.hooks.onInit).toBeDefined();
+      expect(endSub.hooks).toBeDefined();
+      expect(endSub.hooks.onInit).toBeDefined();
+    });
+
+    it('should preserve existing hooks on sub-fields', () => {
+      const existingHook = jasmine.createSpy('existingHook');
+      const startSub: any = { type: 'cm-formly-date', key: 'f1_start', data: {}, hooks: { onInit: existingHook } };
+      const endSub: any = { type: 'cm-formly-date', key: 'f1_end', data: {} };
+      const fields: any[] = [{ fieldGroup: [startSub, endSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      expect(startSub.hooks.onInit).toBeDefined();
+      expect(startSub.hooks.onInit).not.toBe(existingHook);
+    });
+
+    it('should invoke onInit hook and subscribe to valueChanges for start field', () => {
+      const fc = new FormControl('');
+      const startSub: any = { type: 'cm-formly-date', key: 'f1_start', data: {}, formControl: fc };
+      const endSub: any = { type: 'cm-formly-date', key: 'f1_end', data: {}, formControl: new FormControl('') };
+      const fields: any[] = [{ fieldGroup: [startSub, endSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      startSub.hooks.onInit(startSub);
+      fc.setValue('1700-01-01');
+      expect(fc.errors).toEqual(jasmine.objectContaining({ message: 'Invalid date' }));
+    });
+
+    it('should set "Start cannot be after End" error when start > end', () => {
+      const fcStart = new FormControl('');
+      const fcEnd = new FormControl('2024-01-01');
+      const startSub: any = { type: 'cm-formly-date', key: 'f1_start', data: {}, formControl: fcStart };
+      const endSub: any = { type: 'cm-formly-date', key: 'f1_end', data: {}, formControl: fcEnd };
+      const fields: any[] = [{ fieldGroup: [startSub, endSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      startSub.hooks.onInit(startSub);
+      fcStart.setValue('2024-06-01');
+      expect(fcStart.errors).toEqual(jasmine.objectContaining({ message: 'Start cannot be after End' }));
+    });
+
+    it('should set "End cannot be before Start" error when end < start', () => {
+      const fcStart = new FormControl('2024-06-01');
+      const fcEnd = new FormControl('');
+      const startSub: any = { type: 'cm-formly-date', key: 'f1_start', data: {}, formControl: fcStart };
+      const endSub: any = { type: 'cm-formly-date', key: 'f1_end', data: {}, formControl: fcEnd };
+      const fields: any[] = [{ fieldGroup: [startSub, endSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      endSub.hooks.onInit(endSub);
+      fcEnd.setValue('2024-01-01');
+      expect(fcEnd.errors).toEqual(jasmine.objectContaining({ message: 'End cannot be before Start' }));
+    });
+
+    it('should clear errors when valid dates are entered', () => {
+      const fcStart = new FormControl('');
+      const fcEnd = new FormControl('2024-12-31');
+      const startSub: any = { type: 'cm-formly-date', key: 'f1_start', data: {}, formControl: fcStart };
+      const endSub: any = { type: 'cm-formly-date', key: 'f1_end', data: {}, formControl: fcEnd };
+      const fields: any[] = [{ fieldGroup: [startSub, endSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      startSub.hooks.onInit(startSub);
+      fcStart.setValue('2024-01-01');
+      expect(fcStart.errors).toBeNull();
     });
   });
 });
