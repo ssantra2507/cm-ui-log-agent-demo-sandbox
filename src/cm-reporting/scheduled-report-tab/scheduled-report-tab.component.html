@@ -12,10 +12,11 @@
       </sympl-dropdown>
     </div>
     @if (isCustomRange()) {
-    <div class="col-lg-2 col-md-3 custom-date-field">
+    <div class="col-lg-2 col-md-3 custom-date-field form-icon-wrapper">
       <label class="form-label requiredAfter">From</label>
       <cm-date
         formControlName="fromDate"
+        [dpConfig]="fromDateDpConfig"
         (changed)="validationOfDate()"
         [cmclass]="
           scheduledForm.get('fromDate')?.invalid && scheduledForm.get('fromDate')?.touched
@@ -29,7 +30,7 @@
       }}</span>
       }
     </div>
-    <div class="col-lg-2 col-md-3 custom-date-field">
+    <div class="col-lg-2 col-md-3 custom-date-field form-icon-wrapper">
       <label class="form-label requiredAfter">To</label>
       <cm-date
         formControlName="toDate"
@@ -130,6 +131,7 @@
   [pageCount]="tablePageCount()"
   [currentPage]="tableCurrentPage()"
   [pageSize]="tablePageSize"
+  [includeAllReports]="includeAllReports()"
   (pageChange)="onTablePageChange($event)"
   (stateChanged)="onTableStateChanged($event)"
 ></cm-report-table>
@@ -142,7 +144,7 @@
     (reportDeleted)="onReportDeleted($event)"
     (stateChanged)="onCalendarStateChanged($event)"
   ></app-report-calendar>
-} @if (viewMode === 'timeline') {
+} @if (viewMode === 'timeline'&& reportCount() > 0 ) {
 <cm-report-timeline
   #reportTimeline
   [reportsData]="reports()"

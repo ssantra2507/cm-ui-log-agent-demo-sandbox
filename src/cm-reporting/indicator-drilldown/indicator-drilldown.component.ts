@@ -485,8 +485,18 @@ export class IndicatorDrilldownComponent
    * @returns True if user has at least one type of access
    */
   private checkEntryOrInquiryAccess(allowFunction: string): boolean {
+    const { hasEntryAccess, hasInquiryAccess } = this.getEntryAndInquiryAccess(allowFunction);
+    return hasEntryAccess || hasInquiryAccess;
+  }
+
+  private getEntryAndInquiryAccess(allowFunction: string): {
+    hasEntryAccess: boolean;
+    hasInquiryAccess: boolean;
+    entryCode: MidasFunctions | null;
+    inquiryCode: MidasFunctions | null;
+  } {
     if (!allowFunction?.trim()) {
-      return false;
+      return { hasEntryAccess: false, hasInquiryAccess: false, entryCode: null, inquiryCode: null };
     }
     const funcCode = allowFunction.split(',')[0].trim() as MidasFunctions;
     const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
@@ -501,12 +511,12 @@ export class IndicatorDrilldownComponent
       : false;
 
     const inquiryCode = entryCode
-      ? this.authenticationService.cmFunctions.getViewFromEdit(entryCode)
+      ? this.authenticationService.cmFunctions.getViewFromEdit(entryCode) as MidasFunctions
       : funcCode;
     const hasInquiryAccess = inquiryCode
       ? midasUser?.AuthFunctions?.some(f => f?.FuncCode === inquiryCode) ?? false
       : false;
-    return hasEntryAccess || hasInquiryAccess;
+    return { hasEntryAccess, hasInquiryAccess, entryCode, inquiryCode };
   }
 
   private userHasAnyAccessToFunction(funcCode: MidasFunctions): boolean {
@@ -858,6 +868,10 @@ export class IndicatorDrilldownComponent
     // Determine if this is a Focus module - affects payer restriction handling
     const isFocusModule = this.authenticationService.isAFocusRule(codeForSecurity) !== null;
 
+    // For Focus modules with only entry access (no inquiry), we cannot fall back to inquiry
+    const { hasEntryAccess, hasInquiryAccess } = this.getEntryAndInquiryAccess(codeForSecurity);
+    const hasOnlyEntryAccess = hasEntryAccess && !hasInquiryAccess;
+
     // Check patient security: try entry first, then inquiry fallback
     const patientCheck$ = entryCode
       ? this.coreService.userHasSecurityForPatient(entryCode, patientOID).pipe(
@@ -865,6 +879,9 @@ export class IndicatorDrilldownComponent
             if (!entryMessage) {
               // Entry patient check passed
               return of({ passed: true, useCode: entryCode });
+            }else if(entryMessage && isFocusModule && hasOnlyEntryAccess){
+              this.showSecurityWarning(entryMessage);
+              return of({ passed: false, useCode: null });
             }
             // Entry failed - try inquiry
             if (inquiryCode && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(inquiryCode as MidasFunctions, true, true)) {
@@ -932,7 +949,7 @@ export class IndicatorDrilldownComponent
           if (inquiryResponse.Message) {
             this.showSecurityWarning(inquiryResponse.Message);
           } else if (inquiryResponse.isInquiry) {
-            const inquiryCode = this.authenticationService.cmFunctions.getViewFromEdit(codeForSecurity) as MidasFunctions;
+            const inquiryCode = codeForSecurity.endsWith('I') ? codeForSecurity : this.authenticationService.cmFunctions.getViewFromEdit(codeForSecurity) as MidasFunctions;
             const inquiryFunc = this.authenticationService.cmFunctions.getFavoriteListDataForItem(inquiryCode)
               || { FunctionCode: inquiryCode } as CMFunction;
             this.checkAndNavigate(inquiryFunc, moduleConfig, patientOID, encounterOID, inquiryCode);
@@ -953,8 +970,45 @@ export class IndicatorDrilldownComponent
     // Determine if user has entry, inquiry, or both access for Discharge (DC/DI)
     const isDischargeEntry = codeForSecurity === MidasFunctions.DC;
     const isDischargeInquiry = codeForSecurity === MidasFunctions.DI;
+    const isEncounterEntry = codeForSecurity === MidasFunctions.EE;
+    const isEncounterInquiry = codeForSecurity === MidasFunctions.EI;
 
     if (isDischargeEntry || isDischargeInquiry) {
+      // For discharge: reuse checkEntryOrInquiryAccess logic to determine access mix.
+      // If the user has BOTH entry and inquiry access, fall back to inquiry when entry fails.
+      // Otherwise, check only the specific code with no fallback.
+      const { hasEntryAccess, hasInquiryAccess, entryCode, inquiryCode } =
+        this.getEntryAndInquiryAccess(codeForSecurity);
+
+      if (hasEntryAccess && hasInquiryAccess && entryCode && inquiryCode) {
+        return this.coreService.userHasSecurityForEncounter(entryCode, encounterOID, '0').pipe(
+          switchMap((entryResponse) => {
+            if (!entryResponse?.Message) {
+              return of({ isInquiry: false });
+            }
+            return this.coreService.userHasSecurityForEncounter(inquiryCode, encounterOID, '0').pipe(
+              switchMap((inquiryResponse) => {
+                if (!inquiryResponse?.Message) {
+                  return of({ isInquiry: true });
+                }
+                return of({ Message: inquiryResponse.Message });
+              })
+            );
+          })
+        );
+      }
+
+      return this.coreService.userHasSecurityForEncounter(codeForSecurity, encounterOID, '1').pipe(
+        switchMap((securityResponse) => {
+          if (!securityResponse?.Message) {
+            return of({ isInquiry: false });
+          }
+          return of({ Message: securityResponse.Message });
+        })
+      );
+    }
+
+  if (isEncounterEntry || isEncounterInquiry) {
       // Only entry or only inquiry: check only that specific function code, no fallback
       return this.coreService.userHasSecurityForEncounter(codeForSecurity, encounterOID, '1').pipe(
         switchMap((securityResponse) => {

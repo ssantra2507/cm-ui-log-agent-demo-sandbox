@@ -32,7 +32,7 @@ import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { Observable, forkJoin, Subscription, of, Subject, EMPTY } from 'rxjs';
-import { catchError, map, switchMap, takeUntil } from 'rxjs/operators';
+import { catchError, map, switchMap, takeUntil, finalize } from 'rxjs/operators';
 import { saveAs } from 'file-saver';
 import {
   MessageAction,
@@ -111,7 +111,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   private lastProgress = new Map<string, number>();
   private progressAnimationHandle: number | null = null;
   public isDocTypeWordDocument: boolean = false;
-  type: string;
+  type: string = 'not-scheduled';
   buttonsDisabled: boolean;
   @ViewChild('devExpressIframe') iFrame!: ElementRef<HTMLIFrameElement>;
   functionCode: string | null;
@@ -119,7 +119,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   outputOption: string | null;
   private compileDataStorageKey: string | null;
   selectionCriteria?: Array<ReporTrackReportParameter>;
-  schedOid: string;
+  public schedOid: string;
+  public schedItemIndex: number | null = null;
   constructor(
     private cd: ChangeDetectorRef,
     public sanitizer: DomSanitizer,
@@ -181,6 +182,12 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       this.sessionID = params.get('sessionID');
       this.downloadId = params.get('downloadId');
       this.schedOid = params.get('schedOid');
+      this.documentName = params.get('name');
+      const rawIndex = params.get('index');
+      this.schedItemIndex = rawIndex != null && rawIndex !== '' ? Number(rawIndex) : null;
+      if (this.schedItemIndex != null && Number.isNaN(this.schedItemIndex)) {
+        this.schedItemIndex = null;
+      }
     });
 
     const userId = parseInt(this.userId);
@@ -196,6 +203,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     if (this.type === 'scheduled' && this.schedOid) {
       // ── Scheduled report: call API, show spinner, display files when ready ──
       this.isDocTypeWordDocument = true;
+      const capturedItemIndex = this.schedItemIndex;
       this.scheduleReportingService
         .schedReportPreview(this.schedOid)
         .pipe(
@@ -224,6 +232,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                   return this.scheduleReportingService.schedReportPreviewAsyncDocuments({
                     SchedReportResults: schedReportResults,
                     userPrompts: userPrompts ?? {},
+                    ...(capturedItemIndex != null && { ItemIndex: capturedItemIndex }),
                   });
                 })
               );
@@ -232,16 +241,27 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             // eslint-disable-next-line @typescript-eslint/no-unsafe-return
             return this.scheduleReportingService.schedReportPreviewAsyncDocuments({
               SchedReportResults: schedReportResults,
+              ...(capturedItemIndex != null && { ItemIndex: capturedItemIndex }),
             });
+          }),
+          finalize(() => {
+            // Ensure loading state and spinner are always cleaned up
+            this.loading = false;
+            this.spinner.hide();
           })
         )
         .subscribe({
           next: (response) => {
+            if (response.JobId != null) {
+              this.jobID = response.JobId;
+            }
             const files = response.DocumentFiles ?? [];
             if (files.length) {
               this.displayScheduledFiles(files);
             } else {
-              this.showScheduledError('No documents available for this scheduled report');
+              this.showScheduledError(
+                'There are no records to match the requested document. You may wish to review Selection Criteria for this document.'
+              );
             }
           },
           error: (err: unknown) => {
@@ -617,9 +637,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   }
 
   private showScheduledError(message: string): void {
-    this.loading = false;
     this.error = true;
-    this.spinner.hide();
     this.openMessage(
       '',
       message,

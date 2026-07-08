@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import { delay, map } from 'rxjs/operators';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { SchedReportsRequest } from 'projects/cm-midas-api/model/schedReportsRequest';
@@ -9,8 +9,20 @@ import { SchedReport } from 'projects/cm-midas-api/model/schedReport';
 import { ReportRecurrenceSet } from 'projects/cm-midas-api/model/reportRecurrenceSet';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
 import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
+import { SchedReportPreviewResponse } from 'projects/cm-midas-api/model/schedReportPreviewResponse';
 import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrackCompileGINDInput';
 import { SmarTrackCompileInput } from 'projects/cm-midas-api/model/smarTrackCompileInput';
+
+export interface SchedReportGroupInfoResponse {
+  Items: SchedReportGroupItem[];
+  TotalItems: number;
+}
+
+export interface SchedReportGroupItem {
+  Index: number;
+  Name: string;
+  Type: string; // "tabular" or "document"
+}
 
 export interface ScheduledReport {
   oid: string;
@@ -26,6 +38,7 @@ export interface ScheduledReport {
   compress: boolean;
   lockID: number;
   reportGroupComplete: boolean;
+  reportGroupIdentifier: string;
   isSchedReportInFuture: boolean;
   resultDataFile: string;
 }
@@ -50,26 +63,6 @@ export interface ScheduleReportRequest {
   params?: SchedReportParams[];
 }
 
-const MOCK_SCHEDULED_REPORTS: ScheduledReport[] = [
-  { oid: 'm-1', recipientOID: 'r-1', recipientName: 'Rodriguez, Emily', reportName: 'ptr-ar-2026-0302', userReportName: 'Avoidable Days - HD', scheduledStart: new Date('2026-01-02T02:15:00'), processingStarted: new Date('2026-01-02T10:15:00'), reportType: 'ReportTrack Report', recurrencePatternOID: 'rp-1', reportStyle: 1, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: false, resultDataFile: '' },
-  { oid: 'm-2', recipientOID: 'r-1', recipientName: 'Rodriguez, Emily', reportName: 'AD_32_2026', userReportName: 'HCM_Avoidable_Day', scheduledStart: new Date('2026-02-19T04:36:00'), processingStarted: new Date('2026-02-19T12:22:00'), reportType: 'Standard Report', recurrencePatternOID: 'rp-2', reportStyle: 1, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: false, resultDataFile: '' },
-  { oid: 'm-3', recipientOID: 'r-2', recipientName: 'Smith, John', reportName: 'dia-ar-2026-0302', userReportName: 'Length of Stay - LS', scheduledStart: new Date('2026-02-22T18:33:00'), processingStarted: new Date('2026-02-22T12:22:00'), reportType: 'ReportTrack Report', recurrencePatternOID: 'rp-3', reportStyle: 1, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: false, resultDataFile: '' },
-  { oid: 'm-4', recipientOID: 'r-3', recipientName: 'Johnson, Maria  Williams, Tom  Davis, Karen', reportName: 'buu-ar-2026-0302', userReportName: 'Care Coordination - CC', scheduledStart: new Date('2026-01-07T09:42:00'), processingStarted: new Date('2026-03-15T12:22:00'), reportType: 'Crystal Report', recurrencePatternOID: 'rp-4', reportStyle: 2, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: false, resultDataFile: '' },
-  { oid: 'm-5', recipientOID: 'r-1', recipientName: 'Rodriguez, Emily', reportName: 'cco-ar-2026-0302', userReportName: 'Bed Utilization - BU', scheduledStart: new Date('2026-02-01T15:51:00'), processingStarted: new Date('2026-03-15T12:22:00'), reportType: 'ReportTrack Document', recurrencePatternOID: 'rp-5', reportStyle: 1, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: false, resultDataFile: '' },
-  { oid: 'm-6', recipientOID: 'r-2', recipientName: 'Smith, John', reportName: 'fac-ar-2026-0302', userReportName: 'Discharge Analysis - DA', scheduledStart: new Date('2026-03-01T11:00:00'), processingStarted: new Date('2026-03-15T12:22:00'), reportType: 'Crystal Report', recurrencePatternOID: 'rp-6', reportStyle: 2, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: false, resultDataFile: '' },
-  { oid: 'm-7', recipientOID: 'r-1', recipientName: 'Rodriguez, Emily', reportName: 'hr-ar-2026-0302', userReportName: 'Patient Transfers - PT', scheduledStart: new Date('2026-01-29T01:18:00'), processingStarted: new Date('2026-03-15T12:22:00'), reportType: 'ReportTrack Report', recurrencePatternOID: 'rp-7', reportStyle: 1, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: false, resultDataFile: '' },
-  { oid: 'm-8', recipientOID: 'r-4', recipientName: 'Wilson, Sarah', reportName: 'fa-sh-2026-0302', userReportName: 'Facility Acquired - SH', scheduledStart: new Date('2026-03-08T20:27:00'), processingStarted: new Date('2026-03-15T12:22:00'), reportType: 'Standard Report', recurrencePatternOID: 'rp-8', reportStyle: 1, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: false, resultDataFile: '' },
-  { oid: 'm-9', recipientOID: 'r-2', recipientName: 'Smith, John', reportName: 'dc-ar-2026-0302', userReportName: 'Daily Census - DC', scheduledStart: new Date('2026-02-14T19:09:00'), processingStarted: new Date('2026-03-15T12:22:00'), reportType: 'Standard Report', recurrencePatternOID: 'rp-9', reportStyle: 1, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: false, resultDataFile: '' },
-  { oid: 'm-10', recipientOID: 'r-5', recipientName: 'Brown, Alex', reportName: 'los-ar-2026-0302', userReportName: 'Length of Stay Summary', scheduledStart: new Date('2026-03-10T08:00:00'), processingStarted: new Date('2026-03-15T12:22:00'), reportType: 'Indicator Graph', recurrencePatternOID: 'rp-10', reportStyle: 1, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: false, resultDataFile: '' },
-  { oid: 'm-11', recipientOID: 'r-3', recipientName: 'Johnson, Maria', reportName: 'ip-ar-2026-0302', userReportName: 'Indicator Profile - IP', scheduledStart: new Date('2026-03-12T14:30:00'), processingStarted: null, reportType: 'Indicator Profile', recurrencePatternOID: 'rp-11', reportStyle: 1, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: true, resultDataFile: '' },
-  { oid: 'm-12', recipientOID: 'r-1', recipientName: 'Rodriguez, Emily', reportName: 'rpt-ar-2026-0312', userReportName: 'Monthly Summary Report', scheduledStart: new Date('2026-03-12T06:00:00'), processingStarted: new Date('2026-03-12T06:05:00'), reportType: 'ReportTrack Report', recurrencePatternOID: 'rp-12', reportStyle: 1, compress: false, lockID: 0, reportGroupComplete: true, isSchedReportInFuture: false, resultDataFile: '' },
-  { oid: 'm-13', recipientOID: 'r-4', recipientName: 'Wilson, Sarah', reportName: 'rpt-ar-2026-0313', userReportName: 'Quarterly Review - QR', scheduledStart: new Date('2026-03-13T09:15:00'), processingStarted: new Date('2026-03-13T09:20:00'), reportType: 'Crystal Report', recurrencePatternOID: 'rp-13', reportStyle: 2, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: false, resultDataFile: '' },
-  { oid: 'm-14', recipientOID: 'r-5', recipientName: 'Brown, Alex', reportName: 'rpt-ar-2026-0314', userReportName: 'Weekly Ops Report', scheduledStart: new Date('2026-03-14T07:00:00'), processingStarted: new Date('2026-03-14T07:03:00'), reportType: 'Standard Report', recurrencePatternOID: 'rp-14', reportStyle: 1, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: false, resultDataFile: '' },
-  { oid: 'm-15', recipientOID: 'r-2', recipientName: 'Smith, John', reportName: 'rpt-ar-2026-0315', userReportName: 'Compliance Dashboard', scheduledStart: new Date('2026-03-15T10:30:00'), processingStarted: null, reportType: 'ReportTrack Document', recurrencePatternOID: 'rp-15', reportStyle: 1, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: true, resultDataFile: '' },
-  { oid: 'm-16', recipientOID: 'r-1', recipientName: 'Rodriguez, Emily', reportName: 'rpt-ar-2026-0316', userReportName: 'ER Throughput - ET', scheduledStart: new Date('2026-03-16T05:45:00'), processingStarted: new Date('2026-03-16T05:50:00'), reportType: 'ReportTrack Report', recurrencePatternOID: 'rp-16', reportStyle: 1, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: false, resultDataFile: '' },
-  { oid: 'm-17', recipientOID: 'r-3', recipientName: 'Johnson, Maria', reportName: 'rpt-ar-2026-0317', userReportName: 'Readmission Rate - RR', scheduledStart: new Date('2026-03-17T08:00:00'), processingStarted: null, reportType: 'Indicator Graph', recurrencePatternOID: 'rp-17', reportStyle: 1, compress: false, lockID: 0, reportGroupComplete: false, isSchedReportInFuture: true, resultDataFile: '' },
-];
-
 @Injectable({
   providedIn: 'root',
 })
@@ -86,22 +79,15 @@ export class ScheduledReportService {
     startDate?: Date,
     endDate?: Date,
     page = 1,
-    pageSize = 25
+    pageSize = 25,
+    comp: 'Yes' | 'No' = 'Yes'
   ): Observable<{ reports: ScheduledReport[]; totalCount: number; pageCount: number }> {
-    if (this.useMockData) {
-      const start = (page - 1) * pageSize;
-      const paged = MOCK_SCHEDULED_REPORTS.slice(start, start + pageSize);
-      const totalCount = MOCK_SCHEDULED_REPORTS.length;
-      const pageCount = Math.ceil(totalCount / pageSize);
-      return of({ reports: paged, totalCount, pageCount }).pipe(delay(300));
-    }
-
     const formatDate = (d: Date): string =>
       `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`;
 
     const payload: SchedReportsRequest = {
       UserOID: includeAllReports ? 0 : this.commonPropertiesService.getMidasUser()?.OID ?? 0,
-      Comp: 'Yes',
+      Comp: comp,
       StartDate: startDate ? formatDate(startDate) : '01/01/0001',
       EndDate: endDate ? formatDate(endDate) : '12/31/9999',
       CurPage: page,
@@ -120,28 +106,51 @@ export class ScheduledReportService {
     );
   }
 
-  getScheduledReports(includeAllReports = false, startDate?: Date, endDate?: Date): Observable<ScheduledReport[]> {
-    if (this.useMockData) {
-      return of(MOCK_SCHEDULED_REPORTS).pipe(delay(300));
-    }
-
+  getScheduledReports(
+    includeAllReports = false,
+    startDate?: Date,
+    endDate?: Date,
+    comp: 'Yes' | 'No' = 'Yes'
+  ): Observable<ScheduledReport[]> {
     const formatDate = (d: Date): string =>
       `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`;
 
     const payload: SchedReportsRequest = {
       UserOID: includeAllReports ? 0 : this.commonPropertiesService.getMidasUser()?.OID ?? 0,
-      Comp: 'Yes',
+      Comp: comp,
       StartDate: startDate ? formatDate(startDate) : '01/01/0001',
       EndDate: endDate ? formatDate(endDate) : '12/31/9999',
     };
 
-    return this.scheduleReportingService.schedReportsPost(payload).pipe(
-      map((response) => this.mapResponse(response as SchedReports))
-    );
+    return this.scheduleReportingService
+      .schedReportsPost(payload)
+      .pipe(map((response) => this.mapResponse(response as SchedReports)));
   }
 
   openSchedReport(schedReportOID: string): Observable<Blob> {
     return this.scheduleReportingService.schedReportOpen(schedReportOID) as Observable<Blob>;
+  }
+
+  exportSchedReportToExcel(schedReportOID: string): Observable<Blob> {
+    return this.scheduleReportingService.schedReportExportExcel(schedReportOID) as Observable<Blob>;
+  }
+
+  exportSchedReportToText(schedReportOID: string, delimiter = '\t'): Observable<Blob> {
+    return this.scheduleReportingService.schedReportExportText(schedReportOID, delimiter) as Observable<Blob>;
+  }
+
+  openSchedReportGroup(schedReportOID: string): Observable<SchedReportPreviewResponse> {
+    return this.scheduleReportingService.schedReportOpenGroup(schedReportOID) as Observable<SchedReportPreviewResponse>;
+  }
+
+  getSchedReportGroupInfo(schedReportOID: string): Observable<SchedReportGroupInfoResponse> {
+    return this.scheduleReportingService.schedReportGroupInfo(
+      schedReportOID
+    ) as Observable<SchedReportGroupInfoResponse>;
+  }
+
+  openSchedReportGroupItem(schedReportOID: string, index: number): Observable<Blob> {
+    return this.scheduleReportingService.schedReportOpenGroupItem(schedReportOID, index) as Observable<Blob>;
   }
 
   /**
@@ -213,7 +222,7 @@ export class ScheduledReportService {
       IndicatorDatesRelative: indicatorDatesRelative,
       IndicatorReportName: indicatorReportName,
       IndicatorReportType: indicatorReportType,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any;
     return this.scheduleReportingService.insertIndicatorGraphData(body);
   }
@@ -238,7 +247,7 @@ export class ScheduledReportService {
       IndicatorDatesRelative: indicatorDatesRelative,
       IndicatorReportName: indicatorReportName,
       IndicatorReportType: indicatorReportType,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any;
     return this.scheduleReportingService.insertIndicatorProfileData(body);
   }
@@ -259,6 +268,7 @@ export class ScheduledReportService {
       compress: r.Compress ?? false,
       lockID: r.LockID ?? 0,
       reportGroupComplete: r.ReportGroupComplete ?? false,
+      reportGroupIdentifier: r.ReportGroupIdentifier || '',
       isSchedReportInFuture: r.IsSchedReportInFuture ?? false,
       resultDataFile: r.ResultDataFile || '',
     }));

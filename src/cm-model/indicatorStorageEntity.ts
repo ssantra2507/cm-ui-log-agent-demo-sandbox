@@ -33,10 +33,16 @@ export interface ScheduleReportState {
   reportName?: string;
   startDate?: string;
   startTime?: string;
-  dateSettings?: 'keep' | 'auto';
+  dateSettings?: 'keep' | 'auto' | 'monthly';
+  dateSettingsMap?: Record<string, 'keep' | 'auto' | 'monthly'>;
+  capturedDateRangesMap?: Record<string, { start: string; end: string }>;
   recipients?: Array<{ id: number; name: string; sendEmail: boolean; hasEmail: boolean }>;
+  recipientsInitialized?: boolean;
   setupRecurrence?: boolean;
   currentView?: 'general' | 'criteria' | 'settings';
+  generalSubmitted?: boolean;
+  settingsSubmitted?: boolean;
+  criteriaSubmitted?: boolean;
 }
 
 export interface IndicatorStorageEntity extends PillEntity {

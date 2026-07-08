@@ -1479,6 +1479,134 @@ describe('IndicatorLandingComponent', () => {
       expect(profileCloseSpy).not.toHaveBeenCalled();
       expect(graphCloseSpy).not.toHaveBeenCalled();
     });
+
+    it('should close graph sidebar when numberOfComparisonYears changes to an invalid value', fakeAsync(() => {
+      component.graphScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      graphSidebarSubject.next(true);
+
+      component.theForm.get('GraphTab.numberOfComparisonYears')?.setValue('0');
+      tick(200);
+
+      expect(component.graphScheduleReportComponent.resetState).toHaveBeenCalled();
+      expect(component.showGraphScheduleSidebar()).toBeFalse();
+    }));
+
+    it('should close profile sidebar when numberOfComparisonYears changes to an invalid value', fakeAsync(() => {
+      component.profileScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      profileSidebarSubject.next(true);
+
+      component.theForm.get('ProfileTab.numberOfComparisonYears')?.setValue('0');
+      tick(200);
+
+      expect(component.profileScheduleReportComponent.resetState).toHaveBeenCalled();
+      expect(component.showProfileScheduleSidebar()).toBeFalse();
+    }));
+
+    it('should close graph sidebar when a facility FormArray value changes', fakeAsync(() => {
+      // Verifies the tab-group watcher catches FormArray changes that the old per-control
+      // watcher missed because dictionarymultr replaces the array instance on rebuild.
+      component.graphScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      graphSidebarSubject.next(true);
+
+      const facilities = component.theForm.get('GraphTab.facilities') as FormArray;
+      facilities.at(0).patchValue({ facility: { OID: 5, Name: 'Changed Fac', Code: 'CF' } });
+      tick(200);
+
+      expect(component.graphScheduleReportComponent.resetState).toHaveBeenCalled();
+      expect(component.showGraphScheduleSidebar()).toBeFalse();
+    }));
+
+    it('should close profile sidebar when a facility FormArray value changes', fakeAsync(() => {
+      component.profileScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      profileSidebarSubject.next(true);
+
+      const facilities = component.theForm.get('ProfileTab.facilities') as FormArray;
+      facilities.at(0).patchValue({ facility: { OID: 5, Name: 'Changed Fac', Code: 'CF' } });
+      tick(200);
+
+      expect(component.profileScheduleReportComponent.resetState).toHaveBeenCalled();
+      expect(component.showProfileScheduleSidebar()).toBeFalse();
+    }));
+  });
+
+  // ─── Schedule sidebar – no spurious close on multiselect lookup interaction ─
+
+  describe('schedule sidebar spurious-close prevention', () => {
+    const fillGraphValid = () => {
+      const graphTab = component.theForm.get('GraphTab');
+      graphTab?.patchValue({ startMonth: '01/2024', endMonth: '12/2024' });
+      (graphTab?.get('indicators') as FormArray).at(0).patchValue({ SmarTrackRules: { OID: 1, Name: 'I', Code: 'I' } });
+      (graphTab?.get('facilities') as FormArray).at(0).patchValue({ facility: { OID: 10, Name: 'F', Code: 'F' } });
+    };
+
+    it('snapshotScheduleRelevant should drop empty dictionary rows so a new empty row is not a change', () => {
+      fillGraphValid();
+      const before = component['snapshotScheduleRelevant']('GraphTab');
+      (component.theForm.get('GraphTab.facilities') as FormArray).push(new FormControl({ OID: 0, Code: '', Name: '' }));
+      const after = component['snapshotScheduleRelevant']('GraphTab');
+      expect(after).toEqual(before);
+    });
+
+    it('snapshotScheduleRelevant should reflect a real selection change', () => {
+      fillGraphValid();
+      const before = component['snapshotScheduleRelevant']('GraphTab');
+      (component.theForm.get('GraphTab.facilities') as FormArray)
+        .at(0)
+        .patchValue({ facility: { OID: 99, Name: 'X', Code: 'X' } });
+      const after = component['snapshotScheduleRelevant']('GraphTab');
+      expect(after).not.toEqual(before);
+    });
+
+    it('should NOT close the graph sidebar when an empty multiselect row is added (focusing a new row)', fakeAsync(() => {
+      fillGraphValid();
+      component.graphScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      graphSidebarSubject.next(true);
+      component['graphScheduleBaseline'] = component['snapshotScheduleRelevant']('GraphTab');
+
+      (component.theForm.get('GraphTab.facilities') as FormArray).push(new FormControl({ OID: 0, Code: '', Name: '' }));
+      tick(200);
+
+      expect(component.showGraphScheduleSidebar()).toBeTrue();
+    }));
+
+    it('should close the graph sidebar when a real selection differs from the captured baseline', fakeAsync(() => {
+      fillGraphValid();
+      component.graphScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      graphSidebarSubject.next(true);
+      component['graphScheduleBaseline'] = component['snapshotScheduleRelevant']('GraphTab');
+
+      (component.theForm.get('GraphTab.facilities') as FormArray)
+        .at(0)
+        .patchValue({ facility: { OID: 99, Name: 'X', Code: 'X' } });
+      tick(200);
+
+      expect(component.showGraphScheduleSidebar()).toBeFalse();
+    }));
+
+    it('should NOT close the profile sidebar when an empty multiselect row is added', fakeAsync(() => {
+      const profileTab = component.theForm.get('ProfileTab');
+      profileTab?.patchValue({ startMonth: '01/2024', endMonth: '12/2024', profile: { OID: 5, Name: 'P', Code: 'P' } });
+      (profileTab?.get('facilities') as FormArray).at(0).patchValue({ facility: { OID: 10, Name: 'F', Code: 'F' } });
+      component.profileScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      profileSidebarSubject.next(true);
+      component['profileScheduleBaseline'] = component['snapshotScheduleRelevant']('ProfileTab');
+
+      (profileTab?.get('provider') as FormArray).push(new FormControl({ OID: 0, Code: '', Name: '' }));
+      tick(200);
+
+      expect(component.showProfileScheduleSidebar()).toBeTrue();
+    }));
+
+    it('should capture the graph baseline when opening the sidebar', () => {
+      component.activeTab = 'GraphTab';
+      graphSidebarSubject.next(false);
+      component.graphScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      fillGraphValid();
+
+      component.openScheduleSidebar();
+
+      expect(component['graphScheduleBaseline']).toBe(component['snapshotScheduleRelevant']('GraphTab'));
+    });
   });
 
   // ─── showWithSidebar ──────────────────────────────────────────────────────
@@ -1650,6 +1778,10 @@ describe('IndicatorLandingComponent', () => {
       component.activeTab = 'GraphTab';
       graphSidebarSubject.next(false);
       component.graphScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      const graphTab = component.theForm.get('GraphTab');
+      graphTab?.patchValue({ startMonth: '01/2024', endMonth: '12/2024' });
+      (graphTab?.get('indicators') as FormArray).at(0).patchValue({ SmarTrackRules: { OID: 1, Name: 'I', Code: 'I' } });
+      (graphTab?.get('facilities') as FormArray).at(0).patchValue({ facility: { OID: 10, Name: 'F', Code: 'F' } });
 
       component.openScheduleSidebar();
 
@@ -1670,6 +1802,13 @@ describe('IndicatorLandingComponent', () => {
       component.activeTab = 'ProfileTab';
       profileSidebarSubject.next(false);
       component.profileScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      const profileTab = component.theForm.get('ProfileTab');
+      profileTab?.patchValue({
+        startMonth: '01/2024',
+        endMonth: '12/2024',
+        profile: { OID: 5, Name: 'Test Profile', Code: 'TP' },
+      });
+      (profileTab?.get('facilities') as FormArray).at(0).patchValue({ facility: { OID: 10, Name: 'F', Code: 'F' } });
 
       component.openScheduleSidebar();
 
@@ -1690,6 +1829,10 @@ describe('IndicatorLandingComponent', () => {
       component.activeTab = 'GraphTab';
       graphSidebarSubject.next(false);
       component.graphScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      const graphTab = component.theForm.get('GraphTab');
+      graphTab?.patchValue({ startMonth: '01/2024', endMonth: '12/2024' });
+      (graphTab?.get('indicators') as FormArray).at(0).patchValue({ SmarTrackRules: { OID: 1, Name: 'I', Code: 'I' } });
+      (graphTab?.get('facilities') as FormArray).at(0).patchValue({ facility: { OID: 10, Name: 'F', Code: 'F' } });
 
       component.openScheduleSidebar();
 
@@ -1704,6 +1847,170 @@ describe('IndicatorLandingComponent', () => {
       component.openScheduleSidebar();
 
       expect(sidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should not open graph sidebar when numberOfComparisonYears is invalid (value 0)', () => {
+      component.activeTab = 'GraphTab';
+      graphSidebarSubject.next(false);
+      component.graphScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      const graphTab = component.theForm.get('GraphTab');
+      graphTab?.patchValue({ startMonth: '01/2024', endMonth: '12/2024', numberOfComparisonYears: '0' });
+      (graphTab?.get('indicators') as FormArray).at(0).patchValue({ SmarTrackRules: { OID: 1, Name: 'I', Code: 'I' } });
+      (graphTab?.get('facilities') as FormArray).at(0).patchValue({ facility: { OID: 10, Name: 'F', Code: 'F' } });
+
+      component.openScheduleSidebar();
+
+      expect(sidebarService.setGraphScheduleSidebarStatus).not.toHaveBeenCalledWith(true);
+    });
+
+    it('should not open profile sidebar when numberOfComparisonYears is invalid (value 0)', () => {
+      component.activeTab = 'ProfileTab';
+      profileSidebarSubject.next(false);
+      component.profileScheduleReportComponent = { resetState: jasmine.createSpy('resetState') } as any;
+      const profileTab = component.theForm.get('ProfileTab');
+      profileTab?.patchValue({
+        startMonth: '01/2024',
+        endMonth: '12/2024',
+        profile: { OID: 5, Name: 'Test', Code: 'T' },
+        numberOfComparisonYears: '0',
+      });
+      (profileTab?.get('facilities') as FormArray).at(0).patchValue({ facility: { OID: 10, Name: 'F', Code: 'F' } });
+
+      component.openScheduleSidebar();
+
+      expect(sidebarService.setProfileScheduleSidebarStatus).not.toHaveBeenCalledWith(true);
+    });
+
+    it('should set submittedIGForm true even when blocked by invalid numberOfComparisonYears', () => {
+      component.activeTab = 'GraphTab';
+      graphSidebarSubject.next(false);
+      component.submittedIGForm = false;
+      component.theForm.get('GraphTab')?.patchValue({ numberOfComparisonYears: '0' });
+
+      component.openScheduleSidebar();
+
+      expect(component.submittedIGForm).toBeTrue();
+    });
+  });
+
+  // ─── isGraphFormValid / isProfileFormValid ────────────────────────────────
+
+  describe('isGraphFormValid', () => {
+    beforeEach(() => {
+      const graphTab = component.theForm.get('GraphTab');
+      graphTab?.patchValue({ startMonth: '01/2024', endMonth: '12/2024' });
+      (graphTab?.get('indicators') as FormArray).at(0).patchValue({ SmarTrackRules: { OID: 1, Name: 'I', Code: 'I' } });
+      (graphTab?.get('facilities') as FormArray).at(0).patchValue({ facility: { OID: 10, Name: 'F', Code: 'F' } });
+    });
+
+    it('should return true when numberOfComparisonYears is empty (field is optional)', () => {
+      component.theForm.get('GraphTab')?.patchValue({ numberOfComparisonYears: '' });
+      expect(component.isGraphFormValid()).toBeTrue();
+    });
+
+    it('should return true when numberOfComparisonYears is a valid value (e.g. 5)', () => {
+      component.theForm.get('GraphTab')?.patchValue({ numberOfComparisonYears: '5' });
+      expect(component.isGraphFormValid()).toBeTrue();
+    });
+
+    it('should return false when numberOfComparisonYears is 0 (fails pattern validator)', () => {
+      component.theForm.get('GraphTab')?.patchValue({ numberOfComparisonYears: '0' });
+      expect(component.isGraphFormValid()).toBeFalse();
+    });
+
+    it('should return false when indicators has a duplicate error', () => {
+      component.theForm.get('GraphTab.indicators')?.setErrors({ duplicates: true });
+      expect(component.isGraphFormValid()).toBeFalse();
+    });
+
+    it('should return false when facilities has a duplicate error', () => {
+      component.theForm.get('GraphTab.facilities')?.setErrors({ duplicates: true });
+      expect(component.isGraphFormValid()).toBeFalse();
+    });
+
+    it('should return false when startMonth is invalid (non-empty but bad syntax)', () => {
+      component.theForm.get('GraphTab.startMonth')?.setErrors({ invalidDate: true });
+      expect(component.isGraphFormValid()).toBeFalse();
+    });
+
+    it('should return false when endMonth is invalid (non-empty but bad syntax)', () => {
+      component.theForm.get('GraphTab.endMonth')?.setErrors({ invalidDate: true });
+      expect(component.isGraphFormValid()).toBeFalse();
+    });
+  });
+
+  describe('isProfileFormValid', () => {
+    beforeEach(() => {
+      const profileTab = component.theForm.get('ProfileTab');
+      profileTab?.patchValue({
+        startMonth: '01/2024',
+        endMonth: '12/2024',
+        profile: { OID: 5, Name: 'Test Profile', Code: 'TP' },
+      });
+      (profileTab?.get('facilities') as FormArray).at(0).patchValue({ facility: { OID: 10, Name: 'F', Code: 'F' } });
+    });
+
+    it('should return false when Profile is cleared to an empty DictItem (OID 0)', () => {
+      component.theForm.get('ProfileTab')?.patchValue({ profile: { OID: 0, Name: '', Code: '' } });
+      expect(component.isProfileFormValid()).toBeFalse();
+    });
+
+    it('should return true when numberOfComparisonYears is empty (field is optional)', () => {
+      component.theForm.get('ProfileTab')?.patchValue({ numberOfComparisonYears: '' });
+      expect(component.isProfileFormValid()).toBeTrue();
+    });
+
+    it('should return true when numberOfComparisonYears is a valid value (e.g. 3)', () => {
+      component.theForm.get('ProfileTab')?.patchValue({ numberOfComparisonYears: '3' });
+      expect(component.isProfileFormValid()).toBeTrue();
+    });
+
+    it('should return false when numberOfComparisonYears is 0 (fails pattern validator)', () => {
+      component.theForm.get('ProfileTab')?.patchValue({ numberOfComparisonYears: '0' });
+      expect(component.isProfileFormValid()).toBeFalse();
+    });
+
+    it('should return false when facilities has a duplicate error (facilities always visible)', () => {
+      component.theForm.get('ProfileTab.facilities')?.setErrors({ duplicates: true });
+      expect(component.isProfileFormValid()).toBeFalse();
+    });
+
+    it('should return false when the array for the current profile type has a duplicate error', () => {
+      component.theForm.get('ProfileTab')?.patchValue({ profileType: 'Service' });
+      component.theForm.get('ProfileTab.services')?.setErrors({ duplicates: true });
+      expect(component.isProfileFormValid()).toBeFalse();
+    });
+
+    it('should NOT be blocked by a stale duplicate on a hidden array after switching to Total', () => {
+      // Duplicate happened under the Service profile type; user then switched to Total, which
+      // only shows facilities — the leftover services error must not block the schedule sidebar.
+      component.theForm.get('ProfileTab')?.patchValue({ profileType: 'Service' });
+      component.theForm.get('ProfileTab.services')?.setErrors({ duplicates: true });
+      component.theForm.get('ProfileTab')?.patchValue({ profileType: 'Total' });
+      expect(component.isProfileFormValid()).toBeTrue();
+    });
+
+    it('should return false for Provider type when the specialty array has a duplicate error', () => {
+      // Provider also shows the default specialty/services selectors, so their duplicates must block.
+      component.theForm.get('ProfileTab')?.patchValue({ profileType: 'Provider' });
+      component.theForm.get('ProfileTab.specialty')?.setErrors({ duplicates: true });
+      expect(component.isProfileFormValid()).toBeFalse();
+    });
+
+    it('should return false for Provider type when the services array has a duplicate error', () => {
+      component.theForm.get('ProfileTab')?.patchValue({ profileType: 'Provider' });
+      component.theForm.get('ProfileTab.services')?.setErrors({ duplicates: true });
+      expect(component.isProfileFormValid()).toBeFalse();
+    });
+
+    it('should return false when startMonth is invalid (non-empty but bad syntax)', () => {
+      component.theForm.get('ProfileTab.startMonth')?.setErrors({ invalidDate: true });
+      expect(component.isProfileFormValid()).toBeFalse();
+    });
+
+    it('should return false when endMonth is invalid (non-empty but bad syntax)', () => {
+      component.theForm.get('ProfileTab.endMonth')?.setErrors({ invalidDate: true });
+      expect(component.isProfileFormValid()).toBeFalse();
     });
   });
 
@@ -1797,6 +2104,75 @@ describe('IndicatorLandingComponent', () => {
         profileScheduleComponentState: fakeState,
       } as any);
       expect(component.profileScheduleRestoredState).toEqual(fakeState);
+    });
+  });
+
+  // ─── profilePayloadLoading signal ─────────────────────────────────────────
+
+  describe('profilePayloadLoading', () => {
+    it('should be false by default', () => {
+      expect(component.profilePayloadLoading()).toBeFalse();
+    });
+
+    it('should be true while the async indicator fetch is in-flight', () => {
+      const indicatorSubject = new Subject<any>();
+      component['indicatorService'] = {
+        smarTrackCompileIndicatorsGet: () => indicatorSubject.asObservable(),
+      } as any;
+      spyOn(component, 'isProfileFormValid').and.returnValue(true);
+      component['profileTabComponent'] = { selectedProfileOID: 99 } as any;
+      component.theForm.get('ProfileTab')?.patchValue({ profileType: 'Total' });
+
+      component['buildProfilePayloadForSchedule']();
+
+      expect(component.profilePayloadLoading()).toBeTrue();
+
+      indicatorSubject.complete();
+    });
+
+    it('should return to false after a successful API response', fakeAsync(() => {
+      component['indicatorService'] = {
+        smarTrackCompileIndicatorsGet: () => of({ Indicators: [], TargetValue: false }),
+      } as any;
+      spyOn(component, 'isProfileFormValid').and.returnValue(true);
+      component['profileTabComponent'] = { selectedProfileOID: 99 } as any;
+      component.theForm.get('ProfileTab')?.patchValue({ profileType: 'Total' });
+
+      component['buildProfilePayloadForSchedule']();
+      tick();
+
+      expect(component.profilePayloadLoading()).toBeFalse();
+    }));
+
+    it('should return to false after an API error', fakeAsync(() => {
+      component['indicatorService'] = {
+        smarTrackCompileIndicatorsGet: () => throwError(() => new Error('API fail')),
+      } as any;
+      spyOn(component, 'isProfileFormValid').and.returnValue(true);
+      component['profileTabComponent'] = { selectedProfileOID: 99 } as any;
+      component.theForm.get('ProfileTab')?.patchValue({ profileType: 'Total' });
+
+      component['buildProfilePayloadForSchedule']();
+      tick();
+
+      expect(component.profilePayloadLoading()).toBeFalse();
+    }));
+
+    it('should not set profilePayloadLoading when profile form is invalid', () => {
+      spyOn(component, 'isProfileFormValid').and.returnValue(false);
+
+      component['buildProfilePayloadForSchedule']();
+
+      expect(component.profilePayloadLoading()).toBeFalse();
+    });
+
+    it('should not set profilePayloadLoading when profileOID is missing', () => {
+      spyOn(component, 'isProfileFormValid').and.returnValue(true);
+      component['profileTabComponent'] = { selectedProfileOID: null } as any;
+
+      component['buildProfilePayloadForSchedule']();
+
+      expect(component.profilePayloadLoading()).toBeFalse();
     });
   });
 });

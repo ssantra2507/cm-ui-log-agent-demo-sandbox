@@ -13,5 +13,5 @@ import { SchedReports } from './schedReports';
 
 export interface SchedReportMaintRequest { 
     MOption?: number;
-    Schobj?: SchedReports;
+    SchobjList?: Array<SchedReports>;
 }

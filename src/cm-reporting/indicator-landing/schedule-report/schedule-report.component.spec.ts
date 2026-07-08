@@ -1,16 +1,29 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ReactiveFormsModule } from '@angular/forms';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { By } from '@angular/platform-browser';
 import { of, throwError } from 'rxjs';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 
 import { ScheduleReportComponent } from './schedule-report.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { CoreService } from 'src/cm-services/core/core.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 
 const mockScheduledReportService = {
   scheduleReport: jasmine.createSpy('scheduleReport').and.returnValue(of(123)),
+  insertIndicatorGraphData: jasmine.createSpy('insertIndicatorGraphData').and.returnValue(of(123)),
+  insertIndicatorProfileData: jasmine.createSpy('insertIndicatorProfileData').and.returnValue(of(123)),
+};
+
+const mockScheduleReportingService = {
+  // Return null to simulate no server time offset, so tests use client date/time directly
+  serverTimeGet: jasmine.createSpy('serverTimeGet').and.returnValue(of(null)),
+  reporTrackReportIsNameUnique: jasmine.createSpy('reporTrackReportIsNameUnique').and.returnValue(of(true)),
+  userDefnCheckMailID: jasmine.createSpy('userDefnCheckMailID').and.returnValue(of(true)),
 };
 
 const mockToastService = {
@@ -22,6 +35,14 @@ const mockAuthService = {
   getSessionId: jasmine.createSpy('getSessionId').and.returnValue(99),
 };
 
+const mockCoreService = {
+  dictItemGet: jasmine.createSpy('dictItemGet').and.returnValue(of([])),
+};
+
+const mockDictionaryService = {
+  // Add any methods that might be called from CmCoreModule components
+};
+
 describe('ScheduleReportComponent', () => {
   let component: ScheduleReportComponent;
   let fixture: ComponentFixture<ScheduleReportComponent>;
@@ -29,21 +50,30 @@ describe('ScheduleReportComponent', () => {
   beforeEach(async () => {
     mockScheduledReportService.scheduleReport.calls.reset();
     mockScheduledReportService.scheduleReport.and.returnValue(of(123));
+    mockScheduledReportService.insertIndicatorGraphData.calls.reset();
+    mockScheduledReportService.insertIndicatorGraphData.and.returnValue(of(123));
+    mockScheduledReportService.insertIndicatorProfileData.calls.reset();
+    mockScheduledReportService.insertIndicatorProfileData.and.returnValue(of(123));
+    mockScheduleReportingService.serverTimeGet.calls.reset();
+    mockScheduleReportingService.serverTimeGet.and.returnValue(of(null));
+    mockScheduleReportingService.reporTrackReportIsNameUnique.calls.reset();
+    mockScheduleReportingService.reporTrackReportIsNameUnique.and.returnValue(of(true));
+    mockScheduleReportingService.userDefnCheckMailID.calls.reset();
+    mockScheduleReportingService.userDefnCheckMailID.and.returnValue(of(true));
     mockToastService.genericToast.calls.reset();
 
     await TestBed.configureTestingModule({
-      imports: [ScheduleReportComponent, HttpClientTestingModule],
+      imports: [ScheduleReportComponent, HttpClientTestingModule, CmCoreModule],
       providers: [
         { provide: ScheduledReportService, useValue: mockScheduledReportService },
+        { provide: ScheduleReportingService, useValue: mockScheduleReportingService },
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: AuthenticationService, useValue: mockAuthService },
+        { provide: CoreService, useValue: mockCoreService },
+        { provide: DictionaryService, useValue: mockDictionaryService },
       ],
-    })
-      .overrideComponent(ScheduleReportComponent, {
-        remove: { imports: [CmCoreModule] },
-        add: { imports: [ReactiveFormsModule] },
-      })
-      .compileComponents();
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(ScheduleReportComponent);
     component = fixture.componentInstance;
@@ -183,7 +213,7 @@ describe('ScheduleReportComponent', () => {
       component.recipients.set([]);
       component.onScheduleGraph();
       expect(mockScheduledReportService.scheduleReport).not.toHaveBeenCalled();
-      expect(mockToastService.genericToast).toHaveBeenCalledWith(jasmine.any(String), jasmine.any(String), 'warning');
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(jasmine.any(String), jasmine.any(String), 'error');
     });
 
     it('should send IndGraph report type and a descriptor param row for graph mode', () => {
@@ -299,6 +329,24 @@ describe('ScheduleReportComponent', () => {
       const state = component.getStateForStorage();
       expect(state.currentView).toBe('general');
     });
+
+    it('should include the submitted flags so validation errors persist across pill switches', () => {
+      component.generalSubmitted.set(true);
+      component.settingsSubmitted.set(true);
+
+      const state = component.getStateForStorage();
+
+      expect(state.generalSubmitted).toBeTrue();
+      expect(state.settingsSubmitted).toBeTrue();
+    });
+
+    it('should include capturedDateRangesMap as a plain object so "Last N days" survives a pill switch', () => {
+      (component as any).capturedDateRangesMap.set(new Map([['1', { start: '6/15/2025', end: '6/18/2025' }]]));
+
+      const state = component.getStateForStorage();
+
+      expect(state.capturedDateRangesMap).toEqual({ '1': { start: '6/15/2025', end: '6/18/2025' } });
+    });
   });
 
   // ─── restoreState ─────────────────────────────────────────────────────────
@@ -315,14 +363,8 @@ describe('ScheduleReportComponent', () => {
       expect(component.startTimeCtrl.value).toBe('10:30 AM');
     });
 
-    it('should restore dateSettings signal', () => {
+    it('should always default dateSettings to "keep" regardless of state', () => {
       component.restoreState({ dateSettings: 'auto' });
-      expect(component.dateSettings()).toBe('auto');
-    });
-
-    it('should default dateSettings to "keep" when not provided', () => {
-      component.dateSettings.set('auto');
-      component.restoreState({});
       expect(component.dateSettings()).toBe('keep');
     });
 
@@ -358,10 +400,103 @@ describe('ScheduleReportComponent', () => {
       expect(() => component.restoreState(null as any)).not.toThrow();
     });
 
+    it('should restore capturedDateRangesMap as a Map after a pill switch', () => {
+      component.restoreState({ capturedDateRangesMap: { '1': { start: '6/15/2025', end: '6/18/2025' } } });
+
+      const restored = (component as any).capturedDateRangesMap() as Map<string, { start: string; end: string }>;
+      expect(restored.get('1')).toEqual({ start: '6/15/2025', end: '6/18/2025' });
+    });
+
     it('should skip setting reportName when not provided in state', () => {
       component.reportNameCtrl.setValue('Existing');
       component.restoreState({ startDate: '01/2026' });
       expect(component.reportNameCtrl.value).toBe('Existing');
+    });
+
+    it('should restore the submitted flags so validation errors reappear', () => {
+      component.restoreState({ generalSubmitted: true, settingsSubmitted: true });
+      expect(component.generalSubmitted()).toBeTrue();
+      expect(component.settingsSubmitted()).toBeTrue();
+    });
+
+    it('should default the submitted flags to false when not provided', () => {
+      component.generalSubmitted.set(true);
+      component.settingsSubmitted.set(true);
+      component.restoreState({});
+      expect(component.generalSubmitted()).toBeFalse();
+      expect(component.settingsSubmitted()).toBeFalse();
+    });
+  });
+
+  describe('radio button isolation', () => {
+    const getRadios = (f: ComponentFixture<ScheduleReportComponent>) =>
+      f.debugElement.queryAll(By.css('input[type="radio"]')).map((de) => de.nativeElement as HTMLInputElement);
+
+    const getLabels = (f: ComponentFixture<ScheduleReportComponent>) =>
+      f.debugElement.queryAll(By.css('label.radio-text')).map((de) => de.nativeElement as HTMLLabelElement);
+
+    it('should scope radio name to "dateSettings-graph" in graph mode', () => {
+      // default scheduleType is graph
+      fixture.detectChanges();
+      const radios = getRadios(fixture);
+      expect(radios.length).toBe(2);
+      radios.forEach((r) => expect(r.name).toBe('dateSettings-graph'));
+    });
+
+    it('should scope radio name to "dateSettings-profile" in profile mode', () => {
+      fixture.componentRef.setInput('scheduleType', 'profile');
+      fixture.detectChanges();
+      const radios = getRadios(fixture);
+      radios.forEach((r) => expect(r.name).toBe('dateSettings-profile'));
+    });
+
+    it('should scope radio ids to include scheduleType so graph and profile do not collide', () => {
+      fixture.detectChanges();
+      const radios = getRadios(fixture);
+      const ids = radios.map((r) => r.id);
+      expect(ids).toContain('keep-months-graph');
+      expect(ids).toContain('auto-update-graph');
+      expect(ids).not.toContain('keep-months-profile');
+      expect(ids).not.toContain('auto-update-profile');
+    });
+
+    it('should have label[for] matching scoped radio ids', () => {
+      fixture.detectChanges();
+      const labels = getLabels(fixture);
+      const fors = labels.map((l) => l.htmlFor);
+      expect(fors).toContain('keep-months-graph');
+      expect(fors).toContain('auto-update-graph');
+    });
+
+    it('should check the "keep" radio by default', () => {
+      fixture.detectChanges();
+      const radios = getRadios(fixture);
+      const keep = radios.find((r) => r.value === 'keep')!;
+      const auto = radios.find((r) => r.value === 'auto')!;
+      expect(keep.checked).toBeTrue();
+      expect(auto.checked).toBeFalse();
+    });
+
+    it('should check the "auto" radio after onDateSettingsChange("auto")', () => {
+      fixture.detectChanges();
+      component.onDateSettingsChange('auto');
+      fixture.detectChanges();
+      const radios = getRadios(fixture);
+      const keep = radios.find((r) => r.value === 'keep')!;
+      const auto = radios.find((r) => r.value === 'auto')!;
+      expect(auto.checked).toBeTrue();
+      expect(keep.checked).toBeFalse();
+    });
+
+    it('should restore "keep" as checked after resetState', () => {
+      fixture.detectChanges();
+      component.onDateSettingsChange('auto');
+      fixture.detectChanges();
+      component.resetState();
+      fixture.detectChanges();
+      const radios = getRadios(fixture);
+      const keep = radios.find((r) => r.value === 'keep')!;
+      expect(keep.checked).toBeTrue();
     });
   });
 
@@ -382,4 +517,674 @@ describe('ScheduleReportComponent', () => {
       expect(restoreSpy).not.toHaveBeenCalled();
     });
   });
+
+  // ─── buildScheduleRequest ─────────────────────────────────────────────────
+
+  describe('buildScheduleRequest', () => {
+    const recipients = [
+      { id: 1, name: 'Alice', sendEmail: true, hasEmail: true },
+      { id: 2, name: 'Bob', sendEmail: false, hasEmail: false },
+    ];
+
+    beforeEach(() => {
+      component.reportNameCtrl.setValue('TEST_REPORT');
+      component.startDateCtrl.setValue('06/15/2026');
+      component.startTimeCtrl.setValue('09:30 AM');
+    });
+
+    describe('graph mode', () => {
+      beforeEach(() => {
+        fixture.componentRef.setInput('scheduleType', 'graph');
+        fixture.detectChanges();
+        component.recipients.set(recipients);
+      });
+
+      it('should build request with IndGraph reportType', () => {
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportType).toBe('IndGraph');
+      });
+
+      it('should set reportName and userReportName to the same value', () => {
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportName).toBe('TEST_REPORT');
+        expect(req.userReportName).toBe('TEST_REPORT');
+      });
+
+      it('should map recipients correctly with id, name, and sendEmail', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.recipients).toEqual([
+          { id: 1, name: 'Alice', sendEmail: true },
+          { id: 2, name: 'Bob', sendEmail: false },
+        ]);
+      });
+
+      it('should include a params array with one descriptor row', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.params?.length).toBe(1);
+        expect(req.params![0]).toEqual({
+          OID: 0,
+          ProductAccess: 'Credentialling',
+          ReportName: 'TEST_REPORT',
+          ReportType: 'IndGraph',
+          SubOID: 1,
+          SessionID: 99,
+          UserOID: 1,
+          PatientOID: 0,
+        });
+      });
+
+      it('should use startDate and startTime from form controls when server date/time are empty', () => {
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.startDate).toBe('06/15/2026');
+        expect(req.startTime).toBe('09:30 AM');
+      });
+
+      it('should prefer form values when server date/time are empty', () => {
+        // serverDate() and serverTime() return empty strings by default
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        // Should use form control values
+        expect(req.startDate).toBe('06/15/2026');
+        expect(req.startTime).toBe('09:30 AM');
+      });
+
+      it('should not include reportGroup or groupReportNames', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportGroup).toBeUndefined();
+        expect(req.groupReportNames).toBeUndefined();
+      });
+    });
+
+    describe('profile mode', () => {
+      beforeEach(() => {
+        fixture.componentRef.setInput('scheduleType', 'profile');
+        fixture.detectChanges();
+      });
+
+      it('should build request with IndProfile reportType', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportType).toBe('IndProfile');
+      });
+
+      it('should include params with IndProfile ReportType', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.params![0].ReportType).toBe('IndProfile');
+      });
+
+      it('should use ProductAccess "Credentialling" in params', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.params![0].ProductAccess).toBe('Credentialling');
+      });
+
+      it('should include SessionID and UserOID from auth service', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.params![0].SessionID).toBe(99);
+        expect(req.params![0].UserOID).toBe(1);
+      });
+    });
+
+    describe('user-report mode - single report', () => {
+      beforeEach(() => {
+        fixture.componentRef.setInput('scheduleType', 'user-report');
+        fixture.componentRef.setInput('reportType', 'ReporTrack Document');
+        fixture.componentRef.setInput('initialReportName', 'USER_RPT_NAME');
+        fixture.componentRef.setInput('reportDefinition', { Name: 'UNDERLYING_REPORT' });
+        fixture.detectChanges();
+      });
+
+      it('should normalize reportType to "ReporTrack"', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportType).toBe('ReporTrack');
+      });
+
+      it('should set reportName to underlying report name', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportName).toBe('UNDERLYING_REPORT');
+      });
+
+      it('should set userReportName to initialReportName', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.userReportName).toBe('USER_RPT_NAME');
+      });
+
+      it('should not include params array for user reports', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.params).toBeUndefined();
+      });
+
+      it('should not set reportGroup flag for single reports', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportGroup).toBeFalsy();
+      });
+
+      it('should fallback to initialReportName when reportDefinition.Name is missing', () => {
+        fixture.componentRef.setInput('reportDefinition', {});
+        fixture.detectChanges();
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportName).toBe('USER_RPT_NAME');
+      });
+
+      it('should fallback to reportNameCtrl when both definition.Name and initialReportName are missing', () => {
+        fixture.componentRef.setInput('reportDefinition', {});
+        fixture.componentRef.setInput('initialReportName', '');
+        fixture.detectChanges();
+        component.reportNameCtrl.setValue('FALLBACK_NAME');
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportName).toBe('FALLBACK_NAME');
+      });
+    });
+
+    describe('user-report mode - group report', () => {
+      beforeEach(() => {
+        fixture.componentRef.setInput('scheduleType', 'user-report');
+        fixture.componentRef.setInput('reportType', 'ReporTrack Group');
+        fixture.componentRef.setInput('initialReportName', 'GROUP_USER_RPT');
+        fixture.componentRef.setInput('groupName', 'MY_GROUP');
+        fixture.componentRef.setInput('groupItemDefinitions', [
+          { reportOID: 1, reportName: 'SUB_REPORT_A', parameters: [] },
+          { reportOID: 2, reportName: 'SUB_REPORT_B', parameters: [] },
+          { reportOID: 3, reportName: 'SUB_REPORT_C', parameters: [] },
+        ]);
+        fixture.detectChanges();
+      });
+
+      it('should set reportType to "ReporTrack"', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportType).toBe('ReporTrack');
+      });
+
+      it('should set reportName to groupName', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportName).toBe('MY_GROUP');
+      });
+
+      it('should fallback to initialReportName when groupName is empty', () => {
+        fixture.componentRef.setInput('groupName', '');
+        fixture.detectChanges();
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportName).toBe('GROUP_USER_RPT');
+      });
+
+      it('should set userReportName to initialReportName', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.userReportName).toBe('GROUP_USER_RPT');
+      });
+
+      it('should set reportGroup to true', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportGroup).toBeTrue();
+      });
+
+      it('should map groupReportNames from groupItemDefinitions', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.groupReportNames).toEqual(['SUB_REPORT_A', 'SUB_REPORT_B', 'SUB_REPORT_C']);
+      });
+
+      it('should handle empty groupItemDefinitions', () => {
+        fixture.componentRef.setInput('groupItemDefinitions', []);
+        fixture.detectChanges();
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.groupReportNames).toEqual([]);
+      });
+
+      it('should not include params array', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.params).toBeUndefined();
+      });
+    });
+
+    describe('recipient mapping', () => {
+      beforeEach(() => {
+        fixture.componentRef.setInput('scheduleType', 'graph');
+        fixture.detectChanges();
+      });
+
+      it('should map single recipient correctly', () => {
+        component.recipients.set([{ id: 5, name: 'Charlie', sendEmail: true, hasEmail: true }]);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.recipients).toEqual([{ id: 5, name: 'Charlie', sendEmail: true }]);
+      });
+
+      it('should map multiple recipients preserving order', () => {
+        component.recipients.set([
+          { id: 10, name: 'David', sendEmail: false, hasEmail: false },
+          { id: 20, name: 'Eve', sendEmail: true, hasEmail: true },
+          { id: 30, name: 'Frank', sendEmail: false, hasEmail: true },
+        ]);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.recipients).toEqual([
+          { id: 10, name: 'David', sendEmail: false },
+          { id: 20, name: 'Eve', sendEmail: true },
+          { id: 30, name: 'Frank', sendEmail: false },
+        ]);
+      });
+
+      it('should exclude hasEmail property from mapped recipients', () => {
+        component.recipients.set([{ id: 7, name: 'Grace', sendEmail: true, hasEmail: true }]);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect('hasEmail' in req.recipients[0]).toBeFalse();
+        expect(Object.keys(req.recipients[0])).toEqual(['id', 'name', 'sendEmail']);
+      });
+    });
+
+    describe('date/time handling', () => {
+      beforeEach(() => {
+        fixture.componentRef.setInput('scheduleType', 'graph');
+        fixture.detectChanges();
+      });
+
+      it('should use client startDate when server date is empty', () => {
+        component.recipients.set(recipients);
+        component.startDateCtrl.setValue('07/01/2026');
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.startDate).toBe('07/01/2026');
+      });
+
+      it('should use client startTime when server time is empty', () => {
+        component.recipients.set(recipients);
+        component.startTimeCtrl.setValue('02:45 PM');
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.startTime).toBe('02:45 PM');
+      });
+
+      it('should contain date and time in the request', () => {
+        component.recipients.set(recipients);
+        component.startDateCtrl.setValue('08/20/2026');
+        component.startTimeCtrl.setValue('11:15 AM');
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.startDate).toBeTruthy();
+        expect(req.startTime).toBeTruthy();
+        // Verify format is preserved (updated regex to match lowercase am/pm from server)
+        expect(req.startDate).toMatch(/\d{2}\/\d{2}\/\d{4}/);
+        expect(req.startTime).toMatch(/\d{1,2}:\d{2}\s*(AM|PM|a\.m\.|p\.m\.)/i);
+      });
+
+      it('should build valid request with all required date/time fields', () => {
+        component.recipients.set(recipients);
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.startDate).toBe('06/15/2026');
+        expect(req.startTime).toBe('09:30 AM');
+      });
+    });
+  });
+
+  // ── payloadLoading guard on onScheduleSettings ─────────────────────────────
+
+  describe('payloadLoading guard', () => {
+    it('should not advance to settings view when payloadLoading is true', () => {
+      fixture.componentRef.setInput('payloadLoading', true);
+      fixture.detectChanges();
+
+      component.onScheduleSettings();
+
+      expect(component.currentView()).toBe('general');
+    });
+
+    it('should not set generalSubmitted when payloadLoading is true', () => {
+      fixture.componentRef.setInput('payloadLoading', true);
+      fixture.detectChanges();
+
+      component.onScheduleSettings();
+
+      expect(component.generalSubmitted()).toBeFalse();
+    });
+
+    it('should advance to settings view when payloadLoading is false and form is valid', (done) => {
+      fixture.componentRef.setInput('scheduleType', 'graph');
+      fixture.componentRef.setInput('payloadLoading', false);
+      fixture.detectChanges();
+
+      component.reportNameCtrl.setValue('Valid Report Name');
+
+      // Wait for async validator (reporTrackReportIsNameUnique mock returns of(true))
+      component.reportNameCtrl.statusChanges.subscribe((status) => {
+        if (status === 'VALID') {
+          component.onScheduleSettings();
+          expect(component.currentView()).toBe('settings');
+          done();
+        }
+      });
+    });
+
+    it('should set generalSubmitted to true when payloadLoading is false', (done) => {
+      fixture.componentRef.setInput('payloadLoading', false);
+      fixture.detectChanges();
+
+      component.reportNameCtrl.setValue('Another Report');
+
+      component.reportNameCtrl.statusChanges.subscribe((status) => {
+        if (status !== 'PENDING') {
+          component.onScheduleSettings();
+          expect(component.generalSubmitted()).toBeTrue();
+          done();
+        }
+      });
+    });
+  });
+
+  // Helpers below: a Date/Between parameter and a report definition wrapping it,
+  // reused by the date-parameter and non-mutation tests.
+  const makeDateParam = (overrides: Record<string, unknown> = {}): any => ({
+    OID: 1,
+    DisplayName: 'Admit Date',
+    DataType: 'Date',
+    Operator: 'Between',
+    DatesRelative: false,
+    Monthly: false,
+    PredicateValues: [
+      { OID: 0, Name: '1/2025' },
+      { OID: 0, Name: '6/2025' },
+    ],
+    ...overrides,
+  });
+
+  const makeReportDef = (params: any[]): any => ({
+    Name: 'Test Report',
+    OID: 100,
+    DataSources: [],
+    LinkInfo: [],
+    ReportItems: [],
+    Parameters: params,
+  });
+
+  // ─── parseMonthYear (exercised via monthRangeLabel in user-report mode) ────
+
+  describe('parseMonthYear (via monthRangeLabel)', () => {
+    it("parses '1/2025' and '12/2025' to January and December", () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput(
+        'reportDefinition',
+        makeReportDef([
+          makeDateParam({
+            PredicateValues: [
+              { OID: 0, Name: '1/2025' },
+              { OID: 0, Name: '12/2025' },
+            ],
+          }),
+        ])
+      );
+      fixture.detectChanges();
+      expect(component.monthRangeLabel()).toBe('January 2025 - December 2025');
+    });
+
+    it("parses '12/2024' correctly", () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput(
+        'reportDefinition',
+        makeReportDef([
+          makeDateParam({
+            PredicateValues: [
+              { OID: 0, Name: '12/2024' },
+              { OID: 0, Name: '1/2025' },
+            ],
+          }),
+        ])
+      );
+      fixture.detectChanges();
+      expect(component.monthRangeLabel()).toBe('December 2024 - January 2025');
+    });
+
+    it('yields an empty label for an invalid month/year string (parse returns null)', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput(
+        'reportDefinition',
+        makeReportDef([
+          makeDateParam({
+            PredicateValues: [
+              { OID: 0, Name: 'not-a-date' },
+              { OID: 0, Name: 'also-bad' },
+            ],
+          }),
+        ])
+      );
+      fixture.detectChanges();
+      expect(component.monthRangeLabel()).toBe('');
+    });
+  });
+
+  // ─── Last N days (getLastDaysValue / setLastDaysValue / isLastDaysMissing) ─
+
+  describe('getLastDaysValue / setLastDaysValue', () => {
+    it('returns null for a key with no entered value', () => {
+      expect(component.getLastDaysValue('1')).toBeNull();
+    });
+
+    it('returns the value set via setLastDaysValue', () => {
+      component.setLastDaysValue('1', 30);
+      expect(component.getLastDaysValue('1')).toBe(30);
+    });
+  });
+
+  describe('isLastDaysMissing', () => {
+    it('is false when the radio is not active, regardless of value', () => {
+      expect(component.isLastDaysMissing('1', false)).toBeFalse();
+    });
+
+    it('is true when active and no value has been entered', () => {
+      expect(component.isLastDaysMissing('1', true)).toBeTrue();
+    });
+
+    it('is false when active and a value has been entered', () => {
+      component.setLastDaysValue('1', 15);
+      expect(component.isLastDaysMissing('1', true)).toBeFalse();
+    });
+  });
+
+  // ─── getMaxLastDays ────────────────────────────────────────────────────────
+
+  describe('getMaxLastDays', () => {
+    afterEach(() => {
+      jasmine.clock().uninstall();
+    });
+
+    it('returns the day count between 1/2/1800 and today', () => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date(2026, 6, 2)); // July 2, 2026
+
+      expect(component.getMaxLastDays()).toBe(82726);
+    });
+
+    it('tracks a different "today" consistently (one year later = +365)', () => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date(2027, 6, 2)); // July 2, 2027
+
+      expect(component.getMaxLastDays()).toBe(82726 + 365);
+    });
+  });
+
+  // ─── formatDateForCache (private) ─────────────────────────────────────────
+
+  describe('formatDateForCache', () => {
+    const format = (str: string | undefined): string | undefined =>
+      (component as any).formatDateForCache(str);
+
+    it("converts '6/18/2026,7:08 AM' -> '6/18/2026 0708'", () => {
+      expect(format('6/18/2026,7:08 AM')).toBe('6/18/2026 0708');
+    });
+
+    it("converts '6/18/2026,12:00 PM' -> '6/18/2026 1200'", () => {
+      expect(format('6/18/2026,12:00 PM')).toBe('6/18/2026 1200');
+    });
+
+    it("converts '6/18/2026,12:00 AM' -> '6/18/2026 0000'", () => {
+      expect(format('6/18/2026,12:00 AM')).toBe('6/18/2026 0000');
+    });
+
+    it('returns an already-formatted string as-is', () => {
+      expect(format('6/18/2026 0708')).toBe('6/18/2026 0708');
+    });
+
+    it('returns undefined for undefined input', () => {
+      expect(format(undefined)).toBeUndefined();
+    });
+
+    it('returns undefined for an empty string', () => {
+      expect(format('')).toBeUndefined();
+    });
+  });
+
+  // ─── isSettingsFormValid computed ─────────────────────────────────────────
+
+  describe('isSettingsFormValid', () => {
+    it('is true with valid start date and time', () => {
+      component.startDateCtrl.setValue('6/15/2025');
+      component.startTimeCtrl.setValue('7:08 AM');
+      expect(component.isSettingsFormValid()).toBeTrue();
+    });
+
+    it('is false with a blank start date', () => {
+      component.startDateCtrl.setValue('');
+      component.startTimeCtrl.setValue('7:08 AM');
+      expect(component.isSettingsFormValid()).toBeFalse();
+    });
+  });
+
+  // ─── validRecipients computed ─────────────────────────────────────────────
+
+  describe('validRecipients', () => {
+    it('filters out recipients with id <= 0', () => {
+      component.recipients.set([
+        { id: 1, name: 'A', sendEmail: false, hasEmail: true },
+        { id: 0, name: 'B', sendEmail: false, hasEmail: true },
+      ]);
+      expect(component.validRecipients().length).toBe(1);
+      expect(component.validRecipients()[0].name).toBe('A');
+    });
+
+    it('returns an empty array for an empty recipient list', () => {
+      component.recipients.set([]);
+      expect(component.validRecipients().length).toBe(0);
+    });
+  });
+
+  // ─── validateScheduleFields (private) ─────────────────────────────────────
+
+  describe('validateScheduleFields', () => {
+    const validate = (): { valid: boolean; message?: string } =>
+      (component as any).validateScheduleFields();
+
+    it('is invalid with no start date', () => {
+      component.startDateCtrl.setValue('');
+      component.startTimeCtrl.setValue('7:08 AM');
+      component.recipients.set([{ id: 5, name: 'A', sendEmail: false, hasEmail: true }]);
+      const result = validate();
+      expect(result.valid).toBeFalse();
+      expect(result.message).toBeTruthy();
+    });
+
+    it('is invalid with a valid date/time but no recipients', () => {
+      component.startDateCtrl.setValue('6/15/2025');
+      component.startTimeCtrl.setValue('7:08 AM');
+      component.recipients.set([]);
+      const result = validate();
+      expect(result.valid).toBeFalse();
+      expect(result.message).toBeTruthy();
+    });
+
+    it('is valid with a valid date/time and a valid recipient', () => {
+      component.startDateCtrl.setValue('6/15/2025');
+      component.startTimeCtrl.setValue('7:08 AM');
+      component.recipients.set([{ id: 5, name: 'A', sendEmail: false, hasEmail: true }]);
+      const result = validate();
+      expect(result.valid).toBeTrue();
+    });
+  });
+
+  // ─── hasDateParameters computed ───────────────────────────────────────────
+
+  describe('hasDateParameters', () => {
+    it('is true for a Date/Between parameter', () => {
+      fixture.componentRef.setInput('reportDefinition', makeReportDef([makeDateParam()]));
+      fixture.detectChanges();
+      expect(component.hasDateParameters()).toBeTrue();
+    });
+
+    it('is false for a report with no parameters', () => {
+      fixture.componentRef.setInput('reportDefinition', makeReportDef([]));
+      fixture.detectChanges();
+      expect(component.hasDateParameters()).toBeFalse();
+    });
+  });
+
+  // ─── onGeneralBack ────────────────────────────────────────────────────────
+
+  describe('onGeneralBack', () => {
+    it('sets currentView to criteria', () => {
+      component.currentView.set('general');
+      component.onGeneralBack();
+      expect(component.currentView()).toBe('criteria');
+    });
+  });
+
+  // ─── applyDateSettingsToParameters non-mutation ──────────────────────────
+
+  describe('applyDateSettingsToParameters', () => {
+    it('does not mutate the input parameter DatesRelative field', () => {
+      const param = makeDateParam({ DatesRelative: false });
+      const reportDef = makeReportDef([param]);
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', reportDef);
+      fixture.detectChanges();
+
+      component.dateSettings.set('auto');
+      (component as any).applyDateSettingsToParameters();
+
+      expect(reportDef.Parameters[0].DatesRelative).toBeFalse();
+    });
+  });
+
 });

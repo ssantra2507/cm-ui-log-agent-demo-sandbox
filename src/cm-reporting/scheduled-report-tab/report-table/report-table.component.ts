@@ -30,6 +30,8 @@ export class ReportTableComponent {
   readonly currentPage = input<number>(1);
   /** Page size — controlled by parent. */
   readonly pageSize = input<number>(10);
+  /** Show the Recipient column only when "Include all reports" is checked. */
+  readonly includeAllReports = input<boolean>(false);
 
   @Output() pageChange = new EventEmitter<number>();
   @Output() stateChanged = new EventEmitter<TableStateSnapshot>();
