@@ -7973,6 +7973,91 @@ describe('UserReportProcessComponent', () => {
     });
   });
 
+  // ── isDateAfterMaximum ────────────────────────────────────────────────────
+  describe('isDateAfterMaximum', () => {
+    it('should return false when field type is not cm-formly-date and has no fieldGroup', () => {
+      const field: any = { type: 'cm-formly-text', key: 'f1' };
+      component.selectionCriteriaModel = { f1: '2700-01-01' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should return false for a cm-formly-date field with isMoment=true', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: { isMoment: true } };
+      component.selectionCriteriaModel = { f1: '2700-01-01' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should return true for a cm-formly-date field with date on 2700-01-01', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2700-01-01' };
+      expect(component.isDateAfterMaximum(field)).toBeTrue();
+    });
+
+    it('should return true for a cm-formly-date field with date after 2700-01-01', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2800-06-15' };
+      expect(component.isDateAfterMaximum(field)).toBeTrue();
+    });
+
+    it('should return false for a cm-formly-date field with date before 2700-01-01', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2699-12-31' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should return false for a normal date well within range', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2024-06-15' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should return false when the model value is null/empty', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should return true when any date sub-field in fieldGroup is on or after 2700', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start', data: {} },
+          { type: 'cm-formly-date', key: 'f1_end', data: {} },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2024-01-01', f1_end: '2700-01-01' };
+      expect(component.isDateAfterMaximum(field)).toBeTrue();
+    });
+
+    it('should return false when all date sub-fields in fieldGroup are before 2700', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start', data: {} },
+          { type: 'cm-formly-date', key: 'f1_end', data: {} },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2024-01-01', f1_end: '2699-12-31' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should skip Moment sub-fields in fieldGroup', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start', data: { isMoment: true } },
+          { type: 'cm-formly-date', key: 'f1_end', data: {} },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2700-01-01', f1_end: '2024-01-01' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should use the provided model parameter instead of component model', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2024-01-01' };
+      const customModel = { f1: '2700-01-01' };
+      expect(component.isDateAfterMaximum(field, customModel)).toBeTrue();
+    });
+  });
+
   // ── markRangeFieldsRequiredErrors ──────────────────────────────────────────
   describe('markRangeFieldsRequiredErrors', () => {
     it('should set Required error on date sub-fields with empty model values', () => {

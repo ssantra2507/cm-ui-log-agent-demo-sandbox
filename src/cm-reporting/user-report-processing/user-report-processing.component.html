@@ -232,7 +232,7 @@
                               }
                             </div>
                           } @else {
-                            <div [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && (isDateFieldEmpty(field) || isDateRangeEndBeforeStart(field) || isDateBeforeMinimum(field))"
+                            <div [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && (isDateFieldEmpty(field) || isDateRangeEndBeforeStart(field) || isDateBeforeMinimum(field) || isDateAfterMaximum(field))"
                                  [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)"
                                  [class.text-error]="isTextField(field) && compileAttempted() && isTextFieldEmpty(field)">
                               <formly-form
@@ -249,6 +249,9 @@
                             }
                             @if (isDateField(field) && compileAttempted() && isDateBeforeMinimum(field)) {
                               <div class="text-invalid">Invalid date</div>
+                            }
+                            @if (isDateField(field) && compileAttempted() && isDateAfterMaximum(field)) {
+                              <div class="text-invalid">Must be before 2700</div>
                             }
                             @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
                               <div class="text-invalid">Required</div>
@@ -467,7 +470,7 @@
                                   }
                                 </div>
                               } @else {
-                                <div [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && (isDateFieldEmpty(field, gItem.selectionCriteriaModel) || isDateRangeEndBeforeStart(field, gItem.selectionCriteriaModel) || isDateBeforeMinimum(field, gItem.selectionCriteriaModel))"
+                                <div [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && (isDateFieldEmpty(field, gItem.selectionCriteriaModel) || isDateRangeEndBeforeStart(field, gItem.selectionCriteriaModel) || isDateBeforeMinimum(field, gItem.selectionCriteriaModel) || isDateAfterMaximum(field, gItem.selectionCriteriaModel))"
                                      [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field, gItem.multiDictEntries, gItem.selectionCriteriaModel)"
                                      [class.text-error]="isTextField(field) && compileAttempted() && isTextFieldEmpty(field, gItem.selectionCriteriaModel)">
                                   <formly-form
@@ -484,6 +487,9 @@
                                 }
                                 @if (isDateField(field) && compileAttempted() && isDateBeforeMinimum(field, gItem.selectionCriteriaModel)) {
                                   <div class="text-invalid">Invalid date</div>
+                                }
+                                @if (isDateField(field) && compileAttempted() && isDateAfterMaximum(field, gItem.selectionCriteriaModel)) {
+                                  <div class="text-invalid">Must be before 2700</div>
                                 }
                                 @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field, gItem.multiDictEntries, gItem.selectionCriteriaModel)) {
                                   <div class="text-invalid">Required</div>
@@ -645,7 +651,7 @@
                             }
                           </div>
                         } @else {
-                          <div [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && (isDateFieldEmpty(field) || isDateRangeEndBeforeStart(field) || isDateBeforeMinimum(field))"
+                          <div [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && (isDateFieldEmpty(field) || isDateRangeEndBeforeStart(field) || isDateBeforeMinimum(field) || isDateAfterMaximum(field))"
                                [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)"
                                [class.text-error]="isTextField(field) && compileAttempted() && isTextFieldEmpty(field)">
                             <formly-form
@@ -662,6 +668,9 @@
                           }
                           @if (isDateField(field) && compileAttempted() && isDateBeforeMinimum(field)) {
                             <div class="text-invalid">Invalid date</div>
+                          }
+                          @if (isDateField(field) && compileAttempted() && isDateAfterMaximum(field)) {
+                            <div class="text-invalid">Must be before 2700</div>
                           }
                           @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
                             <div class="text-invalid">Required</div>

@@ -1275,9 +1275,9 @@ export class UserReportProcessComponent
       if (this.isDateRangeField(field) && this.isDateRangeEndBeforeStart(field)) return true;
     }
 
-    // Check minimum date
+    // Check minimum/maximum date
     for (const field of this.selectionCriteriaFields()) {
-      if ((this.isDateField(field) || this.isDateRangeField(field)) && this.isDateBeforeMinimum(field)) return true;
+      if ((this.isDateField(field) || this.isDateRangeField(field)) && (this.isDateBeforeMinimum(field) || this.isDateAfterMaximum(field))) return true;
     }
 
     return false;
@@ -1310,7 +1310,7 @@ export class UserReportProcessComponent
           }
         }
         if (this.isDateRangeField(field) && this.isDateRangeEndBeforeStart(field, gItem.selectionCriteriaModel)) return true;
-        if ((this.isDateField(field) || this.isDateRangeField(field)) && this.isDateBeforeMinimum(field, gItem.selectionCriteriaModel)) return true;
+        if ((this.isDateField(field) || this.isDateRangeField(field)) && (this.isDateBeforeMinimum(field, gItem.selectionCriteriaModel) || this.isDateAfterMaximum(field, gItem.selectionCriteriaModel))) return true;
       }
     }
     return false;
@@ -1866,20 +1866,47 @@ export class UserReportProcessComponent
   }
 
   private readonly MIN_DATE = new Date(1800, 0, 1);
+  private readonly MAX_DATE = new Date(2700, 0, 1);
 
   isDateBeforeMinimum(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
     const m = model || this.selectionCriteriaModel;
     if (field.type === 'cm-formly-date') {
       if ((field as ExtendedFormlyFieldConfig).data?.isMoment) return false;
       const val = m[field.key?.toString()] as string;
-      return !!val && new Date(val) < this.MIN_DATE;
+      if (!val) return false;
+      const d = new Date(val);
+      return d < this.MIN_DATE;
     }
     if (field.fieldGroup) {
       return field.fieldGroup
         .filter(f => f.type === 'cm-formly-date' && !(f as ExtendedFormlyFieldConfig).data?.isMoment)
         .some(f => {
           const val = m[f.key?.toString()] as string;
-          return !!val && new Date(val) < this.MIN_DATE;
+          if (!val) return false;
+          const d = new Date(val);
+          return d < this.MIN_DATE;
+        });
+    }
+    return false;
+  }
+
+  isDateAfterMaximum(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
+    const m = model || this.selectionCriteriaModel;
+    if (field.type === 'cm-formly-date') {
+      if ((field as ExtendedFormlyFieldConfig).data?.isMoment) return false;
+      const val = m[field.key?.toString()] as string;
+      if (!val) return false;
+      const d = new Date(val);
+      return d >= this.MAX_DATE;
+    }
+    if (field.fieldGroup) {
+      return field.fieldGroup
+        .filter(f => f.type === 'cm-formly-date' && !(f as ExtendedFormlyFieldConfig).data?.isMoment)
+        .some(f => {
+          const val = m[f.key?.toString()] as string;
+          if (!val) return false;
+          const d = new Date(val);
+          return d >= this.MAX_DATE;
         });
     }
     return false;
@@ -1925,6 +1952,7 @@ export class UserReportProcessComponent
 
   private applyMinDateValidatorsToRangeFields(fields: FormlyFieldConfig[]): void {
     const minDate = this.MIN_DATE;
+    const maxDate = this.MAX_DATE;
     for (const field of fields) {
       if (!field.fieldGroup) continue;
       const startSub = field.fieldGroup.find(
@@ -1933,6 +1961,12 @@ export class UserReportProcessComponent
       const endSub = field.fieldGroup.find(
         f => f.type === 'cm-formly-date' && f.key?.toString().endsWith('_end') && !(f as ExtendedFormlyFieldConfig).data?.isMoment
       );
+
+      const getDateError = (d: Date): string | null => {
+        if (d < minDate) return 'Invalid date';
+        if (d >= maxDate) return 'Must be before 2700';
+        return null;
+      };
 
       const hookSub = (sub: FormlyFieldConfig, isStart: boolean, sibling: FormlyFieldConfig) => {
         const existing = sub.hooks?.onInit;
@@ -1947,13 +1981,16 @@ export class UserReportProcessComponent
               delete errs.message;
               if (!val) {
                 // keep required error if already set, will be re-evaluated on compile
-              } else if (new Date(val) < minDate) {
-                errs.message = 'Invalid date';
-              } else if (sibVal) {
+              } else {
                 const cur = new Date(val);
-                const sib = new Date(sibVal);
-                if (isStart && cur > sib) errs.message = 'Start cannot be after End';
-                if (!isStart && cur < sib) errs.message = 'End cannot be before Start';
+                const dateErr = getDateError(cur);
+                if (dateErr) {
+                  errs.message = dateErr;
+                } else if (sibVal) {
+                  const sib = new Date(sibVal);
+                  if (isStart && cur > sib) errs.message = 'Start cannot be after End';
+                  if (!isStart && cur < sib) errs.message = 'End cannot be before Start';
+                }
               }
               f.formControl.setErrors(Object.keys(errs).length ? errs : null);
 
@@ -1962,10 +1999,10 @@ export class UserReportProcessComponent
                 const sibErrs: Record<string, unknown> = { ...sibling.formControl.errors };
                 delete sibErrs.message;
                 const sibDate = new Date(sibVal);
-                if (sibDate < minDate) {
-                  // Sibling itself is still invalid — preserve its own error
-                  sibErrs.message = 'Invalid date';
-                } else if (val && !(new Date(val) < minDate)) {
+                const sibDateErr = getDateError(sibDate);
+                if (sibDateErr) {
+                  sibErrs.message = sibDateErr;
+                } else if (val && !getDateError(new Date(val))) {
                   const cur = new Date(val);
                   if (!isStart && sibDate > cur) sibErrs.message = 'Start cannot be after End';
                   if (isStart && sibDate < cur) sibErrs.message = 'End cannot be before Start';
@@ -1983,12 +2020,18 @@ export class UserReportProcessComponent
       }
     }
 
-    // Indicator month range fields — month-aware parsing, minDate + cross-field validation
+    // Indicator month range fields — month-aware parsing, minDate + maxDate + cross-field validation
     for (const field of fields) {
       const rangeConfig = (field as ExtendedFormlyFieldConfig).data?.rangeConfig as FormlyFieldConfig;
       if (!rangeConfig?.fieldGroup) continue;
       const startSub = rangeConfig.fieldGroup.find(f => f.type === 'cm-formly-date' && f.key?.toString().endsWith('_start'));
       const endSub = rangeConfig.fieldGroup.find(f => f.type === 'cm-formly-date' && f.key?.toString().endsWith('_end'));
+
+      const getMonthDateError = (d: Date): string | null => {
+        if (d < minDate) return 'Invalid date';
+        if (d >= maxDate) return 'Must be before 2700';
+        return null;
+      };
 
       const hookMonthSub = (sub: FormlyFieldConfig, isStart: boolean, sibling: FormlyFieldConfig) => {
         const existing = sub.hooks?.onInit;
@@ -2002,11 +2045,12 @@ export class UserReportProcessComponent
               delete errs.message;
               if (val) {
                 const cur = this.parseMonthDate(val);
-                if (!cur || cur < minDate) {
-                  errs.message = 'Invalid date';
+                const dateErr = cur ? getMonthDateError(cur) : 'Invalid date';
+                if (dateErr) {
+                  errs.message = dateErr;
                 } else if (sibVal) {
                   const sib = this.parseMonthDate(sibVal);
-                  if (sib && sib >= minDate) {
+                  if (sib && !getMonthDateError(sib)) {
                     if (isStart && cur > sib) errs.message = 'Start cannot be after End';
                     if (!isStart && cur < sib) errs.message = 'End cannot be before Start';
                   }
@@ -2019,11 +2063,12 @@ export class UserReportProcessComponent
                 const sibErrs: Record<string, unknown> = { ...sibling.formControl.errors };
                 delete sibErrs.message;
                 const sib = this.parseMonthDate(sibVal);
-                if (!sib || sib < minDate) {
-                  sibErrs.message = 'Invalid date';
+                const sibDateErr = sib ? getMonthDateError(sib) : 'Invalid date';
+                if (sibDateErr) {
+                  sibErrs.message = sibDateErr;
                 } else if (val) {
                   const cur = this.parseMonthDate(val);
-                  if (cur && cur >= minDate) {
+                  if (cur && !getMonthDateError(cur)) {
                     if (!isStart && sib > cur) sibErrs.message = 'Start cannot be after End';
                     if (isStart && sib < cur) sibErrs.message = 'End cannot be before Start';
                   }
