@@ -480,7 +480,8 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
             return;
           }
 
-          const viewContext = this.buildProfileViewContext(payload);
+          const { viewContext, currentTypeOID } = this.buildProfileViewContext(payload);
+          const navPayload: SmarTrackCompileInput = { ...payload, CurrentTypeOID: currentTypeOID };
           const profileOID = payload.Profile?.OID || 0;
           const ts = report.oid; // stable per scheduled report — avoids Date.now for consistent pill keys
 
@@ -498,7 +499,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
               pillParams.componentKey
             );
           }
-          this.router.navigate([pillParams.Route], { state: { navParams: { payload, viewContext } } });
+          this.router.navigate([pillParams.Route], { state: { navParams: { payload: navPayload, viewContext } } });
         },
         error: () => {
           this.toastService.genericToast('Open Failed', 'Failed to load scheduled indicator profile.', 'error');
@@ -510,9 +511,12 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
    * Build the ProfileViewContext consumed by ProfileDetailsComponent. Mirrors the
    * viewContext assembly in IndicatorLandingComponent.viewProfile — chooses dropdown
    * items and label based on the profile type, and captures provider default
-   * service/specialty when applicable.
+   * service/specialty when applicable. Returns the CurrentTypeOID separately so the
+   * caller can apply it to a fresh payload without mutating the API response.
    */
-  private buildProfileViewContext(payload: SmarTrackCompileInput): ProfileViewContext {
+  private buildProfileViewContext(
+    payload: SmarTrackCompileInput
+  ): { viewContext: ProfileViewContext; currentTypeOID: number } {
     const dropdownLabelMap: Record<string, string> = {
       [SmarTrackCompileProfileType.Service]: 'Service',
       [SmarTrackCompileProfileType.Specialty]: 'Specialty',
@@ -570,17 +574,18 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
         dropdownItems = [];
     }
 
-    if (dropdownItems.length > 0) {
-      payload.CurrentTypeOID = dropdownItems[0].OID;
-    }
+    const currentTypeOID = dropdownItems.length > 0 ? dropdownItems[0].OID : payload.CurrentTypeOID ?? 0;
 
     return {
-      profileType: payload.ProfileType || SmarTrackCompileProfileType.Total,
-      dropdownItems,
-      dropdownLabel: dropdownLabelMap[payload.ProfileType as string] || '',
-      providerDefaults,
-      defaultService,
-      defaultSpecialty,
+      viewContext: {
+        profileType: payload.ProfileType || SmarTrackCompileProfileType.Total,
+        dropdownItems,
+        dropdownLabel: dropdownLabelMap[payload.ProfileType as string] || '',
+        providerDefaults,
+        defaultService,
+        defaultSpecialty,
+      },
+      currentTypeOID,
     };
   }
 

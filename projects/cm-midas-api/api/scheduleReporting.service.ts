@@ -867,6 +867,7 @@ export class ScheduleReportingService {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
+                responseType: 'blob' as 'json',
                 reportProgress: reportProgress
             }
         );
@@ -920,6 +921,7 @@ export class ScheduleReportingService {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
+                responseType: 'blob' as 'json',
                 reportProgress: reportProgress
             }
         );
@@ -1073,6 +1075,7 @@ export class ScheduleReportingService {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
+                responseType: 'blob' as 'json',
                 reportProgress: reportProgress
             }
         );
@@ -1177,6 +1180,7 @@ export class ScheduleReportingService {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
+                responseType: 'blob' as 'json',
                 reportProgress: reportProgress
             }
         );
