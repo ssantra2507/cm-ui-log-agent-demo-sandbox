@@ -1,0 +1,259 @@
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Router, ActivatedRoute } from '@angular/router';
+import { signal, computed } from '@angular/core';
+import { SubSink } from 'subsink';
+import { NgxSpinnerModule } from 'ngx-spinner';
+
+import { OpenComponent } from 'src/cm-core/classes/opencomponent';
+import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { DatavisionNavigatorService } from 'src/cm-services/reporting/datavision-navigator.service';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { DatavisionNode, DatavisionNavigatorState } from 'src/cm-model/datavision-navigator';
+import { DatavisionSection } from 'src/cm-model/datavision-mock-data';
+import { DatavisionTreeComponent } from './datavision-tree/datavision-tree.component';
+import { DatavisionActionsComponent } from './datavision-actions/datavision-actions.component';
+
+
+@Component({
+  selector: 'cm-app-datavision-navigator',
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, NgxSpinnerModule, DatavisionTreeComponent, DatavisionActionsComponent],
+  templateUrl: './datavision-navigator.component.html',
+  styleUrl: './datavision-navigator.component.scss'
+})
+export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNavigatorState> implements OnInit, OnDestroy {
+  private route = inject(ActivatedRoute);
+  private navRouter = inject(Router);
+  private datavisionService = inject(DatavisionNavigatorService);
+  private toastService = inject(ToastNotificationService);
+
+  protected subSink = new SubSink();
+
+  functionCode: string = 'RSPRE';
+  isLoading = signal(false);
+  sections = signal<DatavisionSection[]>([]);
+  selectedNode = signal<DatavisionNode | null>(null);
+  expandedNodeKeys = signal<Set<string>>(new Set());
+  nodeChildrenMap = signal<Map<string, DatavisionNode[]>>(new Map());
+  searchTerm = signal<string>('');
+
+  hasError = computed(() => !this.isLoading() && this.sections().length === 0);
+
+  onSearchChange(value: string): void {
+    this.searchTerm.set(value);
+  }
+
+  onFindNext(): void {
+    const searchValue = this.searchTerm().trim();
+    if (!searchValue) {
+      this.toastService.genericToast('Info', 'Please enter a search term', 'warning');
+      return;
+    }
+    this.toastService.genericToast('Info', `Finding next occurrence of "${searchValue}"`, 'success');
+  }
+
+  constructor(
+    openItemsService: OpenitemsService,
+    modalService: BsModalService,
+    router: Router,
+    fieldRulesService: FieldRulesService = null,
+    sessionStorage: SessionStorageService = new SessionStorageService(),
+    protected helpService: HelpService,
+  ) {
+    super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
+  }
+
+  ngOnInit(): void {
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as string || 'RSPRE';
+
+    const pillParams = {
+      Name: 'DataVision',
+      Description: 'Navigator',
+      Route: `/reporting/datavision-navigator/${this.functionCode}`,
+      componentKey: `DVN|${this.functionCode}|0|0`
+    };
+
+    const foundPill = this.getOrInitializePill(pillParams);
+
+    if (foundPill) {
+      const storedState = this.getStoredData();
+      if (storedState) {
+        this.restoreState(storedState);
+        return;
+      }
+    }
+
+    this.loadTopLevelNodes();
+  }
+
+  private loadTopLevelNodes(): void {
+    this.isLoading.set(true);
+    this.subSink.sink = this.datavisionService.getSections().subscribe({
+      next: (sections) => {
+        this.sections.set(sections);
+        this.isLoading.set(false);
+      },
+      error: (error) => {
+        this.isLoading.set(false);
+        this.toastService.genericToast(
+          'Error',
+          'Failed to load navigation data: ' + error.message,
+          'error'
+        );
+      }
+    });
+  }
+
+  onNodeExpand(node: DatavisionNode): void {
+    if (!node.HasChildren) return;
+
+    const expanded = new Set(this.expandedNodeKeys());
+    if (expanded.has(node.NodeKey)) {
+      expanded.delete(node.NodeKey);
+    } else {
+      expanded.add(node.NodeKey);
+      this.loadChildNodes(node);
+    }
+    this.expandedNodeKeys.set(expanded);
+  }
+
+  private loadChildNodes(node: DatavisionNode): void {
+    const childrenMap = new Map(this.nodeChildrenMap());
+
+    if (childrenMap.has(node.NodeKey)) {
+      return;
+    }
+
+    node.isLoading = true;
+
+    this.subSink.sink = this.datavisionService.getChildNodes(node.NodeKey).subscribe({
+      next: (children) => {
+        node.isLoading = false;
+        childrenMap.set(node.NodeKey, children);
+        this.nodeChildrenMap.set(childrenMap);
+        this.triggerTreeUpdate();
+      },
+      error: (error) => {
+        node.isLoading = false;
+        this.toastService.genericToast(
+          'Error',
+          'Failed to load child nodes: ' + error.message,
+          'error'
+        );
+      }
+    });
+  }
+
+  onNodeSelect(node: DatavisionNode): void {
+    this.selectedNode.set(node);
+  }
+
+  onActionClick(action: string): void {
+    const node = this.selectedNode();
+    if (!node) return;
+
+    switch (action) {
+      case 'indicator-graph':
+        this.navRouter.navigate(['/reporting/indicators', this.functionCode], {
+          state: { selectedNode: node }
+        });
+        break;
+      case 'indicator-profile':
+        this.navRouter.navigate(['/reporting/indicators', this.functionCode], {
+          state: { selectedNode: node }
+        });
+        break;
+      case 'detail-profile':
+        this.toastService.genericToast('Notice', 'Detail Profile navigation not yet implemented', 'warning');
+        break;
+      case 'report-toolpack':
+        this.toastService.genericToast('Notice', 'Report Toolpack navigation not yet implemented', 'warning');
+        break;
+      case 'data-transfer':
+        this.toastService.genericToast('Notice', 'Data Transfer navigation not yet implemented', 'warning');
+        break;
+      case 'comparative-reports':
+        this.toastService.genericToast('Notice', 'Comparative Reports navigation not yet implemented', 'warning');
+        break;
+      case 'radar-graph':
+        this.toastService.genericToast('Notice', 'Radar Graph navigation not yet implemented', 'warning');
+        break;
+      case 'zynx-database':
+        this.toastService.genericToast('Notice', 'Zynx Database navigation not yet implemented', 'warning');
+        break;
+      case 'measure-definition':
+        if (node.DocumentName) {
+          this.toastService.genericToast('Notice', `Opening document: ${node.DocumentName}`, 'warning');
+        }
+        break;
+    }
+  }
+
+  openDataVisionPage(): void {
+    const dataVisionPillIndex = this.openItemsService.registerItem(
+      'Data Vision',
+      'Dashboard View',
+      '/reporting/datavision-dashboard',
+      'DVDashboard|0|0|0'
+    );
+    this.openItemsService.selectItem(dataVisionPillIndex);
+    this.navRouter.navigate(['/reporting/datavision-dashboard']);
+  }
+
+  protected getDataToStore(): DatavisionNavigatorState {
+    return {
+      selectedNodeKey: this.selectedNode()?.NodeKey,
+      expandedNodeKeys: Array.from(this.expandedNodeKeys()),
+      sections: this.sections()
+    };
+  }
+
+  private restoreState(state: DatavisionNavigatorState): void {
+    if (state.sections) {
+      this.sections.set(state.sections);
+    }
+    if (state.expandedNodeKeys) {
+      this.expandedNodeKeys.set(new Set(state.expandedNodeKeys));
+    }
+    if (state.selectedNodeKey) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return
+      const allNodes: DatavisionNode[] = this.sections().flatMap(s => s.Nodes);
+      const selected = this.findNodeByKey(state.selectedNodeKey, allNodes);
+      if (selected) {
+        this.selectedNode.set(selected);
+      }
+    }
+  }
+
+  private findNodeByKey(key: string, nodes: DatavisionNode[]): DatavisionNode | null {
+    for (const node of nodes) {
+      if (node.NodeKey === key) return node;
+      const children = this.nodeChildrenMap().get(node.NodeKey) || [];
+      const found = this.findNodeByKey(key, children);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  private triggerTreeUpdate(): void {
+    this.sections.set([...this.sections()]);
+  }
+
+  override ngOnDestroy(): void {
+    this.saveDataToSessionStorage();
+    super.ngOnDestroy();
+  }
+    /**
+   * Loads Help Documentation
+   */
+  loadHelpDocument() {
+    this.helpService.loadHelpDocument('Lookup_FocusLookup');
+  }
+}

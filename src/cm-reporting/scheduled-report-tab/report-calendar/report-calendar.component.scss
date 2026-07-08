@@ -15,12 +15,11 @@ cm-scheduled-reports-sidebar {
   right: 0;
   bottom: 38px;
   width: 0;
-  display: none;
+  overflow: hidden;
   z-index: 980;
   transition: width 0.3s ease;
 
   &.sidebar-visible {
-    display: block;
     width: 30%;
   }
 }
@@ -35,11 +34,18 @@ cm-scheduled-reports-sidebar {
   flex: 1;
   min-height: 0;
   min-width: 0;
+  overflow: hidden;
 
   &.overflow-auto {
     overflow-x: auto;
-    overflow-y: hidden;
+    // Reserve horizontal scrollbar gutter so its appearance never shifts row heights.
+    scrollbar-gutter: stable;
   }
+}
+
+.calendar-width-lock {
+  height: 100%;
+  width: 100%;
 }
 
 // Toolbar
@@ -101,6 +107,8 @@ sympl-overlay-panel {
     min-width: 20rem;
     right: 0 !important;
     left: auto !important;
+    padding-top: 0.5rem;
+    margin-top: 0.1rem;
   }
 
   .sympl-overlay-panel-header {

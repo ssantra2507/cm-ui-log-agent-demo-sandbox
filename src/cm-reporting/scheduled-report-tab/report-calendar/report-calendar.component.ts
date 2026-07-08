@@ -1,9 +1,10 @@
 import { ChangeDetectorRef, Component, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA, signal, computed, OnDestroy, ElementRef, ViewChild, inject, input, output, effect, Output, EventEmitter } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { DxSchedulerModule, DxSchedulerComponent, DxTemplateModule } from 'devextreme-angular';
-import { AppointmentClickEvent, CellClickEvent, ContentReadyEvent } from 'devextreme/ui/scheduler';
+import { AppointmentClickEvent, AppointmentDblClickEvent, CellClickEvent, ContentReadyEvent } from 'devextreme/ui/scheduler';
 import { animationFrameScheduler } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReportItem, SidebarReportDetail, DateRange, CalendarStateSnapshot } from 'src/cm-model/scheduled-reports';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 
 export interface CalendarAppointment {
@@ -24,7 +25,7 @@ export interface FilterOption {
 
 @Component({
   selector: 'app-report-calendar',
-  imports: [CommonModule, DxSchedulerModule, DxTemplateModule, ScheduledReportsSidebarComponent],
+  imports: [DxSchedulerModule, DxTemplateModule, ScheduledReportsSidebarComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './report-calendar.component.html',
   styleUrls: ['./report-calendar.component.scss'],
@@ -41,6 +42,7 @@ export class ReportCalendarComponent implements OnDestroy {
 
   private el = inject(ElementRef);
   private cdRef = inject(ChangeDetectorRef);
+  private authService = inject(AuthenticationService);
 
   currentDate = signal(new Date());
   today = new Date();
@@ -50,9 +52,15 @@ export class ReportCalendarComponent implements OnDestroy {
   private firstContentReadyHandled = false;
   private layoutResizeObserver: ResizeObserver | null = null;
   private layoutSettledTimer: number | null = null;
+  private containerResizeObserver: ResizeObserver | null = null;
+  private lastContainerWidth: number | null = null;
+  private appSidebarOpen = false;
+  private appSidebarCloseTimer: number | null = null;
+  private sidebarChangeGen = 0;
   private collectorObserver: MutationObserver | null = null;
   private collectorRepositionScheduled = false;
   calendarMinWidth: string | null = null;
+  private readonly MS_PER_MINUTE = 60000;
 
   reports = signal<ReportItem[]>([]);
   appointments = signal<CalendarAppointment[]>([]);
@@ -69,6 +77,12 @@ export class ReportCalendarComponent implements OnDestroy {
     this.reports.set(data);
     this.appointments.set(this.transformReports(data));
   });
+
+  constructor() {
+    this.authService.sideBarVisibilityChanged
+      .pipe(takeUntilDestroyed())
+      .subscribe(isOpen => this.onAppSidebarVisibilityChanged(isOpen));
+  }
 
   /** Reset the visible month when the date range changes — land on the end month if today is outside the range. */
   private dateRangeEffect = effect(() => {
@@ -114,6 +128,11 @@ export class ReportCalendarComponent implements OnDestroy {
     return !this.isTodayWithin(range);
   });
 
+  isFilterDisabled = computed(() => {
+    const { visibleStart, visibleEnd } = this.getVisibleDateRange(this.currentDate());
+    return !this.reportData().some(r => r.scheduledStart >= visibleStart && r.scheduledStart < visibleEnd);
+  });
+
   getStateForStorage(): CalendarStateSnapshot {
     return {
       currentDate: this.currentDate(),
@@ -156,16 +175,15 @@ export class ReportCalendarComponent implements OnDestroy {
     }
 
     setTimeout(() => {
-      if (this.selectedDate) setTimeout(() => this.applyCellStyling());
       if (state.sidebar?.showSidebar) {
-        const containerEl = this.el.nativeElement.querySelector('.report-calendar-container');
-        if (containerEl) {
-          this.calendarMinWidth = `${containerEl.offsetWidth}px`;
+        if (!this.calendarMinWidth) {
+          this.appSidebarOpen = document.body.classList.contains('sidebar-is-open') && window.innerWidth > 1024;
+          this.calendarMinWidth = `${this.resolveFullContainerWidth()}px`;
         }
         this.sidebar?.restoreState(state.sidebar, this.reports());
         this.sidebarVisible.set(this.sidebar?.showSidebar ?? false);
+        this.pendingRepaintAfterRestore = true;
         this.cdRef.detectChanges();
-        setTimeout(() => this.scheduler?.instance?.repaint());
       }
     }, 0);
   }
@@ -177,9 +195,14 @@ export class ReportCalendarComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.isDestroying = true;
-    document.body.classList.remove('timeline-sidebar-open');
+    if (this.appSidebarCloseTimer !== null) {
+      window.clearTimeout(this.appSidebarCloseTimer);
+      this.appSidebarCloseTimer = null;
+    }
     this.layoutResizeObserver?.disconnect();
     this.layoutResizeObserver = null;
+    this.containerResizeObserver?.disconnect();
+    this.containerResizeObserver = null;
     if (this.layoutSettledTimer !== null) {
       window.clearTimeout(this.layoutSettledTimer);
       this.layoutSettledTimer = null;
@@ -188,13 +211,106 @@ export class ReportCalendarComponent implements OnDestroy {
     this.collectorObserver = null;
   }
 
+  private onAppSidebarVisibilityChanged(isOpen: boolean): void {
+    this.appSidebarOpen = isOpen;
+    const gen = ++this.sidebarChangeGen;
+    if (isOpen) {
+      if (this.appSidebarCloseTimer !== null) {
+        window.clearTimeout(this.appSidebarCloseTimer);
+        this.appSidebarCloseTimer = null;
+      }
+      // If the report sidebar already holds the width lock, preserve it — reading
+      // offsetWidth now would give a reduced value (30% report sidebar is open) and
+      // would override calendarMinWidth with a smaller number, causing cell reflow.
+      if (this.calendarMinWidth) {
+        // Width lock already held — no DOM change needed, just repaint DX.
+        this.scheduler?.instance?.repaint();
+        requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
+        return;
+      }
+      // Use lastContainerWidth (tracked by containerResizeObserver while nav was closed)
+      // as the authoritative pre-nav width. resolveFullContainerWidth() reads offsetWidth
+      // mid-transition and back-computes via /0.75, which is slightly inaccurate.
+      const lockWidth = this.lastContainerWidth ?? this.resolveFullContainerWidth();
+      if (lockWidth > 0) {
+        this.calendarMinWidth = `${lockWidth}px`;
+        this.cdRef.detectChanges();
+        requestAnimationFrame(() => {
+          if (gen !== this.sidebarChangeGen) return;
+          this.scheduler?.instance?.repaint();
+          requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
+        });
+      }
+    } else {
+      this.appSidebarCloseTimer = window.setTimeout(() => {
+        this.appSidebarCloseTimer = null;
+        if (gen !== this.sidebarChangeGen) return;
+        if (!this.sidebarVisible()) {
+          this.calendarMinWidth = null;
+          this.cdRef.detectChanges();
+          requestAnimationFrame(() => {
+            if (gen !== this.sidebarChangeGen) return;
+            this.scheduler?.instance?.repaint();
+            requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
+          });
+        }
+      });
+    }
+  }
+
+
+  private resolveFullContainerWidth(): number {
+    const containerEl = this.el.nativeElement.querySelector('.report-calendar-container');
+    const currentWidth: number = containerEl?.offsetWidth ?? 0;
+    // If the app sidebar is open on desktop, the container is already at 75% — back-compute the full width.
+    const appOpen = document.body.classList.contains('sidebar-is-open') && window.innerWidth > 1024;
+    return appOpen ? Math.round(currentWidth / 0.75) : currentWidth;
+  }
+
+  private observeContainerWidth(): void {
+    if (this.containerResizeObserver) return;
+    const containerEl = this.el.nativeElement.querySelector('.report-calendar-container');
+    if (!containerEl || typeof ResizeObserver === 'undefined') return;
+
+    this.appSidebarOpen = document.body.classList.contains('sidebar-is-open') && window.innerWidth > 1024;
+    this.lastContainerWidth = this.resolveFullContainerWidth();
+
+    if (this.appSidebarOpen) {
+      this.calendarMinWidth = `${this.lastContainerWidth}px`;
+      this.cdRef.detectChanges();
+    }
+
+    this.containerResizeObserver = new ResizeObserver(entries => {
+      const width = entries[0]?.contentRect.width;
+      // Only record as the reference full width when nothing has locked it yet
+      // AND the app sidebar is not open (otherwise this is the shrunken 75% value).
+      if (width && width > 0 && !this.calendarMinWidth && !this.appSidebarOpen) {
+        this.lastContainerWidth = width;
+      }
+    });
+    this.containerResizeObserver.observe(containerEl);
+  }
+
   goToToday(): void {
     if (this.isTodayDisabled()) return;
     this.closeSidebar();
     this.currentDate.set(new Date());
     this.selectedDate = new Date(this.today.getFullYear(), this.today.getMonth(), this.today.getDate());
-    setTimeout(() => this.applyCellStyling());
+    this.clearFilterState();
     this.emitStateChanged();
+  }
+
+  private getVisibleDateRange(monthDate: Date): { visibleStart: Date; visibleEnd: Date } {
+    const firstOfMonth = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
+    const lastOfMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0);
+    // Grid starts on the Sunday on or before the 1st
+    const visibleStart = new Date(firstOfMonth);
+    visibleStart.setDate(firstOfMonth.getDate() - firstOfMonth.getDay());
+    // Grid ends on the Saturday on or after the last day (exclusive: day after)
+    const daysUntilSaturday = (6 - lastOfMonth.getDay() + 7) % 7;
+    const visibleEnd = new Date(lastOfMonth);
+    visibleEnd.setDate(lastOfMonth.getDate() + daysUntilSaturday + 1);
+    return { visibleStart, visibleEnd };
   }
 
   private isTodayWithin(range: DateRange): boolean {
@@ -210,6 +326,7 @@ export class ReportCalendarComponent implements OnDestroy {
     this.closeSidebar();
     const current = this.currentDate();
     this.currentDate.set(new Date(current.getFullYear(), current.getMonth() - 1, 1));
+    this.clearFilterState();
     this.emitStateChanged();
   }
 
@@ -218,7 +335,19 @@ export class ReportCalendarComponent implements OnDestroy {
     this.closeSidebar();
     const current = this.currentDate();
     this.currentDate.set(new Date(current.getFullYear(), current.getMonth() + 1, 1));
+    this.clearFilterState();
     this.emitStateChanged();
+  }
+
+  private clearFilterState(): void {
+    this.recipientFilters.set([]);
+    this.reportTypeFilters.set([]);
+    this.draftRecipientFilters.set([]);
+    this.draftReportTypeFilters.set([]);
+    const allReports = this.reportData();
+    this.reports.set(allReports);
+    this.appointments.set(this.transformReports(allReports));
+    animationFrameScheduler.schedule(() => this.scheduler?.instance?.repaint());
   }
 
   onAppointmentClick(e: AppointmentClickEvent): void {
@@ -226,10 +355,13 @@ export class ReportCalendarComponent implements OnDestroy {
     const appointmentDate = e.appointmentData?.startDate as Date;
     if (appointmentDate) {
       this.selectedDate = new Date(appointmentDate.getFullYear(), appointmentDate.getMonth(), appointmentDate.getDate());
-      setTimeout(() => this.applyCellStyling());
       this.openSidebarForDate(this.selectedDate);
       this.emitStateChanged();
     }
+  }
+
+  onAppointmentDblClick(e: AppointmentDblClickEvent): void {
+    e.cancel = true;
   }
 
   onCellClick(e: CellClickEvent): void {
@@ -239,24 +371,24 @@ export class ReportCalendarComponent implements OnDestroy {
       return;
     }
     this.selectedDate = cellDate as Date;
-    setTimeout(() => this.applyCellStyling());
     this.openSidebarForDate(cellDate as Date);
     this.emitStateChanged();
   }
 
+  private pendingRepaintAfterRestore = false;
+
   onContentReady(e: ContentReadyEvent): void {
     this.schedulerElement = e.element;
-    setTimeout(() => this.applyCellStyling());
-    this.scheduleCollectorReposition();
+    this.applyCellStyling();
+    this.repositionCollectors();
     this.ensureCollectorObserver();
     if (!this.firstContentReadyHandled) {
       this.firstContentReadyHandled = true;
       this.observeLayoutAndRepaintOnce();
-    } else if (this.sidebarVisible()) {
-      // Tab became visible again while sidebar is open — DX remeasured the full container
-      // width and reflowed appointments outside their cells. Repaint after the layout settles
-      // so DX respects calendarMinWidth on the scheduler element.
-      setTimeout(() => this.scheduler?.instance?.repaint());
+      this.observeContainerWidth();
+    } else if (this.pendingRepaintAfterRestore) {
+      this.pendingRepaintAfterRestore = false;
+      this.scheduler?.instance?.repaint();
     }
   }
 
@@ -337,7 +469,12 @@ export class ReportCalendarComponent implements OnDestroy {
   closeSidebar(): void {
     this.sidebar?.closeSidebar();
     this.sidebarVisible.set(false);
-    this.calendarMinWidth = null;
+    // Only release the locked width if the app sidebar is also closed.
+    if (!this.appSidebarOpen) {
+      this.calendarMinWidth = null;
+    }
+    this.cdRef.detectChanges();
+    requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
     this.emitStateChanged();
   }
 
@@ -346,6 +483,16 @@ export class ReportCalendarComponent implements OnDestroy {
     this.appointments.set(this.transformReports(this.reports()));
     animationFrameScheduler.schedule(() => this.scheduler?.instance?.repaint());
     this.reportDeleted.emit(report);
+    this.emitStateChanged();
+  }
+
+  onReportsDeleted(deletedOids: string[]): void {
+    // Remove deleted report instances from the reports array
+    this.reports.update(current => current.filter(r => !deletedOids.includes(r.oid)));
+    // Recalculate appointments to update recipient counts
+    this.appointments.set(this.transformReports(this.reports()));
+    // Repaint the scheduler to reflect changes
+    animationFrameScheduler.schedule(() => this.scheduler?.instance?.repaint());
     this.emitStateChanged();
   }
 
@@ -364,6 +511,7 @@ export class ReportCalendarComponent implements OnDestroy {
         // Initialise draft from committed state
         this.draftRecipientFilters.set([...this.recipientFilters()]);
         this.draftReportTypeFilters.set([...this.reportTypeFilters()]);
+        this.updateDraftFilterCounts();
         panel.show();
       }
     }
@@ -379,6 +527,7 @@ export class ReportCalendarComponent implements OnDestroy {
     this.draftReportTypeFilters.update(filters =>
       filters.map(f => f.name === name ? { ...f, checked: !f.checked } : f)
     );
+    this.updateDraftFilterCounts();
   }
 
   allFiltersSelected = computed(() =>
@@ -427,22 +576,38 @@ export class ReportCalendarComponent implements OnDestroy {
     this.draftReportTypeFilters.update(filters => filters.map(f => ({ ...f, checked: true })));
   }
 
+  private getTileKey(report: ReportItem): string {
+    const compiledKey = Math.floor(report.scheduledStart.getTime() / this.MS_PER_MINUTE);
+    const serverKey = report.processingStarted ? Math.floor(report.processingStarted.getTime() / this.MS_PER_MINUTE) : 0;
+    return `${report.reportName}|${report.reportType}|${compiledKey}|${serverKey}`;
+  }
+
   private buildFilterOptions(): void {
-    const currentMonth = this.currentDate();
-    const monthStart = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
-    const monthEnd = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1);
+    const { visibleStart, visibleEnd } = this.getVisibleDateRange(this.currentDate());
 
     const reports = this.reportData().filter(r =>
-      r.scheduledStart >= monthStart && r.scheduledStart < monthEnd
+      r.scheduledStart >= visibleStart && r.scheduledStart < visibleEnd
     );
 
-    const recipientMap = new Map<string, number>();
-    const typeMap = new Map<string, number>();
+    const recipientTileKeys = new Map<string, Set<string>>();
+    const typeTileKeys = new Map<string, Set<string>>();
 
     for (const r of reports) {
-      recipientMap.set(r.recipientName, (recipientMap.get(r.recipientName) || 0) + 1);
-      typeMap.set(r.reportType, (typeMap.get(r.reportType) || 0) + 1);
+      const tileKey = this.getTileKey(r);
+
+      if (!recipientTileKeys.has(r.recipientName)) recipientTileKeys.set(r.recipientName, new Set());
+      (recipientTileKeys.get(r.recipientName) as Set<string>).add(tileKey);
+
+      if (!typeTileKeys.has(r.reportType)) typeTileKeys.set(r.reportType, new Set());
+      (typeTileKeys.get(r.reportType) as Set<string>).add(tileKey);
     }
+
+    const recipientMap = new Map<string, number>(
+      Array.from(recipientTileKeys.entries()).map(([name, keys]) => [name, keys.size])
+    );
+    const typeMap = new Map<string, number>(
+      Array.from(typeTileKeys.entries()).map(([type, keys]) => [type, keys.size])
+    );
 
     const currentRecipients = this.recipientFilters();
     const currentTypes = this.reportTypeFilters();
@@ -464,18 +629,51 @@ export class ReportCalendarComponent implements OnDestroy {
     );
   }
 
+  private updateDraftFilterCounts(): void {
+    const { visibleStart, visibleEnd } = this.getVisibleDateRange(this.currentDate());
+    const allVisibleReports = this.reportData().filter(r =>
+      r.scheduledStart >= visibleStart && r.scheduledStart < visibleEnd
+    );
+
+    // Filter only by checked types — recipients cascade from type selection.
+    const checkedTypes = new Set(this.draftReportTypeFilters().filter(f => f.checked).map(f => f.name));
+    const reportsForCheckedTypes = allVisibleReports.filter(r => checkedTypes.has(r.reportType));
+
+    // Count unique tiles per recipient for the checked types.
+    const recipientTileKeys = new Map<string, Set<string>>();
+    for (const r of reportsForCheckedTypes) {
+      const tileKey = this.getTileKey(r);
+      if (!recipientTileKeys.has(r.recipientName)) recipientTileKeys.set(r.recipientName, new Set());
+      (recipientTileKeys.get(r.recipientName) as Set<string>).add(tileKey);
+    }
+
+    // Check = has reports under the selected types; uncheck = no reports.
+    this.draftRecipientFilters.update(filters =>
+      filters.map(f => {
+        const count = recipientTileKeys.get(f.name)?.size ?? 0;
+        return { name: f.name, checked: count > 0, count };
+      })
+    );
+  }
+
   private transformReports(reports: ReportItem[]): CalendarAppointment[] {
     const grouped = new Map<string, CalendarAppointment>();
+    const uniqueRecipients = new Map<string, Set<string>>();
 
     for (const report of reports) {
       const startDate = new Date(report.scheduledStart.getFullYear(), report.scheduledStart.getMonth(), report.scheduledStart.getDate());
       const time = report.scheduledStart.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-      const key = `${report.reportName}|${report.scheduledStart.getTime()}|${report.reportType}`;
+      const key = this.getTileKey(report);
 
-      const existing = grouped.get(key);
-      if (existing) {
-        existing.recipients++;
+      const existingAppointment = grouped.get(key);
+      if (existingAppointment) {
+        const recipientSet = uniqueRecipients.get(key);
+        if (recipientSet) {
+          recipientSet.add(report.recipientOID);
+          existingAppointment.recipients = recipientSet.size;
+        }
       } else {
+        uniqueRecipients.set(key, new Set([report.recipientOID]));
         grouped.set(key, {
           text: report.reportName,
           startDate,
@@ -492,14 +690,13 @@ export class ReportCalendarComponent implements OnDestroy {
   }
 
   private openSidebarForDate(date: Date): void {
-    if (!this.sidebarVisible()) {
-      const containerEl = this.el.nativeElement.querySelector('.report-calendar-container');
-      if (containerEl) {
-        this.calendarMinWidth = `${containerEl.offsetWidth}px`;
-      }
+    if (!this.calendarMinWidth && this.lastContainerWidth) {
+      this.calendarMinWidth = `${this.lastContainerWidth}px`;
     }
     this.sidebar.openSidebar(date, this.reports());
     this.sidebarVisible.set(this.sidebar?.showSidebar ?? false);
+    this.cdRef.detectChanges();
+    requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
   }
 
   private applyCellStyling(): void {

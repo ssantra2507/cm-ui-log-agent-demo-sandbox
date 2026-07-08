@@ -32,23 +32,52 @@ Before doing anything else, load **both** required skill resources:
 
 ---
 
+## CODEBASE PATTERN RULES (apply throughout all phases)
+
+These rules govern every component and widget choice. **Figma is a design
+reference, not the implementation authority.** The existing codebase is.
+
+1. **Selector naming**: always `cm-app-{component-name}` (e.g.
+   `cm-app-report-table`, `cm-app-patient-search`).
+
+2. **Widget choice — codebase wins**: before adopting any component shown in
+   Figma, grep the codebase for how that widget type is already used. Use the
+   dominant existing pattern. Only introduce a new component if nothing similar
+   exists. Auto-resolve Figma-vs-code widget differences without asking the user.
+
+3. **Established patterns to always follow**:
+   - Tables → `<p-table class="color-table">` inside `<div class="common-grid">` — never native `<table>`
+   - Checkboxes → `<input type="checkbox" class="form-check-input">` in `<label class="form-check">` — not `<sympl-check-box>`
+   - Date inputs → `<cm-date>` (CmCoreModule) — not Alloy date picker
+   - Forms → Reactive Forms with CmCoreModule controls; ngx-formly for dynamic forms only
+   - Tabs → `<tabset type="pills">` (ngx-bootstrap) for in-module section navigation; never generate footer pill code
+   - Modals → `BsModalService` with components from `cm-core/modal/`
+   - Pagination → `<sympl-paginator>` left-aligned below the table in `<div class="pt-2">`
+   - Buttons → `<sympl-primary-button>`, `<sympl-secondary-button>`, `<sympl-tertiary-button>`
+   - Icons → `<sympl-icon name="si-*">`
+
+4. **Styling**: use `--sympl-*` CSS custom properties (e.g.
+   `--sympl-color-primary`, `--sympl-spacing-*`). No hardcoded colours. BEM
+   naming for local classes. Avoid `::ng-deep` unless unavoidable (comment why).
+
+---
+
 ## PHASE 1 — Fetch Figma design context
 
 Call `mcp__plugin_figma_figma__get_design_context` with the provided Figma URL.
 Also call `mcp__plugin_figma_figma__get_metadata` to retrieve the file/frame name.
 
 Extract and record:
+
 - **Screen name** and frame hierarchy
 - **UI regions**: header, sidebar, main content, footer, modals/drawers
-- **UI elements** per region: tables, forms, cards, chips, buttons, icons,
-  navigation, filters, pagination, badges, alerts, modals
+- **UI elements** per region: tables, forms, cards, buttons, icons, filters,
+  pagination, alerts, modals
 - **Data patterns**: tabular data, master-detail, wizard steps, read-only vs
   editable forms
 - **Interaction patterns**: sorting, filtering, row selection, inline editing,
   expand/collapse
-- **Color tokens**: primary, secondary, neutral, semantic (success/warning/error)
-- **Typography scale** in use
-- **Spacing rhythm** (4 px / 8 px grid?)
+- **Color tokens** and **spacing rhythm** in use
 
 ---
 
@@ -57,20 +86,15 @@ Extract and record:
 Search the codebase for any Angular component that renders the same screen.
 
 ```bash
-# Find by screen/feature name extracted from Figma metadata
 grep -ri "<feature-name>" src --include="*.ts" -l
 grep -ri "<feature-name>" src --include="*.html" -l
 ```
 
-Heuristics for **existing**:
-- A `.component.ts` file whose selector or class name closely matches the Figma
-  frame name
-- A route in `app-routing.module.ts` pointing to that component
-- A module in `cm-{feature}/` whose domain aligns with the screen purpose
+Heuristics for **existing**: matching selector/class name, route in
+`app-routing.module.ts`, or feature module aligned to the screen purpose.
 
-Heuristics for **new**:
-- No matching selector, route, or module found
-- Screen appears in a Figma section labelled "New", "v2", or "Proposed"
+Heuristics for **new**: no matching selector/route/module, or Figma section
+labelled "New", "v2", or "Proposed".
 
 State clearly: **EXISTING** or **NEW**, with the file path if existing.
 
@@ -78,102 +102,70 @@ State clearly: **EXISTING** or **NEW**, with the file path if existing.
 
 ## PHASE 2b — Figma vs Code diff review (EXISTING components only)
 
-**This phase is MANDATORY when the component is EXISTING. Do NOT skip it.**
+**Mandatory for EXISTING. Do NOT skip.**
 
-Read the existing component's `.html` template and `.ts` file, then compare
-them side-by-side with the Figma design context extracted in Phase 1.
-
-Build a **differences table** covering every UI element:
+Read the existing `.html` and `.ts`, compare with Phase 1 context. Build a
+differences table:
 
 | Element | In Figma | In Code | Verdict |
 |---------|----------|---------|---------|
-| e.g. Load button | absent | present (`<sympl-primary-button>`) | ⚠️ Differs |
-| e.g. Tab strip | `<sympl-tab>` | ngx-bootstrap `<tabset>` | ⚠️ Differs |
 | e.g. Filter dropdown | `<sympl-dropdown>` | `<sympl-dropdown>` | ✅ Match |
+| e.g. Load button | absent | present | ⚠️ Differs |
 
-Verdicts:
-- ✅ **Match** — Figma and code agree; no change needed
-- ⚠️ **Differs** — Figma and code disagree; needs clarification
-- ➕ **In code only** — exists in code but absent from Figma
-- ➖ **In Figma only** — exists in Figma but absent from code
+Verdicts: ✅ Match · ⚠️ Differs · ➕ In code only · ➖ In Figma only
 
-**After building the table, STOP and present ALL differences to the user.**
+**Apply codebase pattern rules** to auto-resolve widget-level differences
+(see rules above) — mark those ✅ **Kept existing pattern**. Only ask the user
+about differences that affect **functionality or layout** (missing fields, wrong
+data, structural changes).
 
-For every ⚠️ / ➕ / ➖ row, ask the user explicitly:
-
-> **Figma vs Code differences found — please clarify before proceeding:**
->
-> For each discrepancy, present it as a question, e.g.:
-> - The Figma does not show a **"Load reports" button**, but the code has one.
->   Should we **keep it** (requirement change not yet reflected in Figma) or
->   **remove it** to match Figma?
-> - The Figma uses `<sympl-tab>` for tab navigation, but the code uses
->   ngx-bootstrap `<tabset>`. Should we **update to `<sympl-tab>`** or **keep
->   ngx-bootstrap**?
->
-> Please answer each question before I build the implementation plan.
-
-**Do NOT proceed to Phase 3 until the user has answered all clarification
-questions.** Record the user's decisions and carry them forward into the plan.
+**Do NOT proceed to Phase 3 until all unresolved differences have user answers.**
 
 ---
 
-## PHASE 3 — Map Alloy design-system components
+## PHASE 3 — Map components
 
-Call `mcp__symplr-alloy__analyze_layout_requirements` with the list of UI
-elements extracted in Phase 1.
+Call `mcp__symplr-alloy__analyze_layout_requirements` with the UI element list.
 
-Then for each major element, call `mcp__symplr-alloy__find_components_for_pattern`
-to retrieve the canonical Alloy component name, selector, and key inputs.
+Build a **component mapping table** applying the codebase pattern rules:
 
-Build a **component mapping table**:
-
-| UI Element (Figma) | Alloy Component | Selector | Notes |
-|--------------------|-----------------|----------|-------|
-| Data table         | `AlDataTable` / PrimeNG `p-table` | `<p-table>` | Use inside `<div class="grid-container">` |
-| Action button      | `AlButton`      | `<al-button>` | variant, size props |
-| Filter chip        | `AlChip`        | `<al-chip>` | |
-| Status badge       | `AlBadge`       | `<al-badge>` | |
+| UI Element (Figma) | Component | Selector | Notes |
+|--------------------|-----------|----------|-------|
+| Data table | PrimeNG | `<p-table class="color-table">` | Inside `<div class="common-grid">` |
+| Primary button | Alloy | `<sympl-primary-button>` | `text`, `disabled`, `icon` |
+| Secondary button | Alloy | `<sympl-secondary-button>` | `text`, `size`, `icon` |
+| Tertiary button | Alloy | `<sympl-tertiary-button>` | `text`, `size`, `icon` |
+| Dropdown | Alloy | `<sympl-dropdown>` | `label`, `options`, `(symplvalue)` |
+| Search box | Alloy | `<sympl-search-box>` | |
+| Checkbox | Bootstrap | `<input type="checkbox" class="form-check-input">` | In `<label class="form-check">` |
+| Icon | Alloy | `<sympl-icon name="si-*">` | `si-*` names |
+| Paginator | Alloy | `<sympl-paginator>` | See pattern in Phase 7 |
 | … | … | … | … |
-
-Cross-check against existing app patterns:
-- Tables → `<p-table>` wrapped in a `<div class="grid-wrapper">`, using
-  `[scrollable]="true"` and `scrollHeight` for sticky headers
-- Forms → Reactive Forms with ngx-formly or typed `FormControl<T>`
-- Modals → `BsModalService` with components from `cm-core/modal/`
-- Pills/tabs → `<tabset type="pills">` from ngx-bootstrap
-- Pagination → `<al-pagination>` or PrimeNG `<p-paginator>`
 
 ---
 
 ## PHASE 4 — ANSI layout diagram
 
-Render an ASCII/ANSI box-art representation of the screen layout.
-Show each UI region and label the Alloy component that fills it.
-Use box-drawing characters and column alignment to communicate hierarchy and
-relative proportion.
-
-Example style (adapt to actual Figma layout):
+Render an ASCII box-art diagram of the screen. Label each region with the
+component selector and its source module (`CmCoreModule`, `PrimeNG`,
+`ngx-bootstrap`, etc.).
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  [al-page-header]  Screen Title            [al-button] + Add    │
-├──────────┬──────────────────────────────────────────────────────┤
-│ [al-side │  [al-toolbar]  Filter: [al-input] [al-chip×3]        │
-│  -nav]   ├──────────────────────────────────────────────────────┤
-│          │  [p-table scrollable]                                 │
-│  Nav     │  ┌──────┬────────────┬──────────┬─────────┐         │
-│  Item 1  │  │ Col1 │ Col2       │ Status   │ Actions │         │
-│  Item 2  │  ├──────┼────────────┼──────────┼─────────┤         │
-│  Item 3  │  │  …   │  …         │[al-badge]│[al-btn] │         │
-│          │  └──────┴────────────┴──────────┴─────────┘         │
-│          │  [al-paginator]                           1-20/240   │
-└──────────┴──────────────────────────────────────────────────────┘
+│  Page Title                 [sympl-secondary-button] + Add      │
+├─────────────────────────────────────────────────────────────────┤
+│  Filter: [sympl-search-box]  [sympl-dropdown]                   │
+├─────────────────────────────────────────────────────────────────┤
+│  [p-table class="color-table"] inside <div class="common-grid"> │
+│  ┌────────────┬────────────┬──────────┬────────────┐            │
+│  │ Col1 ↕     │ Col2 ↕     │ Type ↕   │ Actions    │            │
+│  ├────────────┼────────────┼──────────┼────────────┤            │
+│  │  …         │  …         │ <span>   │[sympl-     │            │
+│  │            │            │ badge    │ tertiary]  │            │
+│  └────────────┴────────────┴──────────┴────────────┘            │
+│  [sympl-paginator]                              1–5 / 50        │
+└─────────────────────────────────────────────────────────────────┘
 ```
-
-Annotate each box with:
-- Alloy component name in `[brackets]`
-- Angular module where it lives (`CmCoreModule`, `PrimeNG`, `ngx-bootstrap`, etc.)
 
 ---
 
@@ -181,55 +173,37 @@ Annotate each box with:
 
 ### 5a — New component plan
 
-If **NEW**, produce a numbered plan:
-
-1. **Module placement** — which `cm-{feature}` module to add to, or create new
-2. **File list** to create:
+1. **Module placement** — which `cm-{feature}` module, or create new
+2. **File list**:
    - `cm-{feature}/{name}/{name}.component.ts`
    - `cm-{feature}/{name}/{name}.component.html`
    - `cm-{feature}/{name}/{name}.component.scss`
    - `cm-{feature}/{name}/{name}.component.spec.ts`
-   - Route addition in `cm-{feature}-routing.module.ts`
-   - Service addition in `cm-services/{domain}/{name}.service.ts` (if needed)
-   - Model addition in `cm-model/{name}.ts` (if needed)
-3. **Angular 21 patterns** to apply:
-   - Standalone component (`standalone: true`)
-   - `OnPush` change detection
-   - Signal-based state (`signal()`, `computed()`)
-   - `inject()` for DI, `DestroyRef` for cleanup
-   - `@if`, `@for` control flow
-   - `@defer (on viewport)` for below-fold sections
-4. **Alloy tokens to use** — list specific CSS custom properties from
-   `mcp__symplr-alloy__get_design_tokens`
-5. **Mock data shape** — TypeScript interface + inline `const MOCK_DATA` if the
-   real API is not yet wired
-6. **Unit test outline** — key interactions to cover
+   - Route in `cm-{feature}-routing.module.ts`
+   - Service in `cm-services/{domain}/{name}.service.ts` (if needed)
+   - Model in `cm-model/{name}.ts` (if needed)
+3. **Mock data** — typed `const MOCK_DATA` + `useMockData` flag if API not yet wired
+4. **Unit test outline** — key interactions to cover
 
 ### 5b — Existing component update plan
 
-If **EXISTING**, produce a diff-style plan:
-
 1. **File(s) to change** with line ranges
-2. **Template changes** — which sections to add/remove/restructure
+2. **Template changes** — sections to add/remove/restructure
 3. **Style changes** — class names, token overrides
 4. **Logic changes** — new inputs, computed signals, service calls
-5. **Test updates** — new cases to add / existing assertions to change
+5. **Test updates** — new cases / changed assertions
 
 ---
 
 ## PHASE 6 — User approval gate
 
-Present to the user:
-- The component mapping table (Phase 3)
-- The ANSI diagram (Phase 4)
-- The full plan (Phase 5)
-
-Then ask:
+Present the component mapping table (Phase 3), ANSI diagram (Phase 4), and
+plan (Phase 5), then ask:
 
 > **Ready to generate code?**
-> - Type **yes** (or **y**) to proceed with full implementation.
-> - Type **plan only** to stop here and save the plan as a markdown file.
-> - Type **no** or provide feedback to revise the plan.
+> - **yes** — proceed with full implementation
+> - **plan only** — stop and save plan as markdown
+> - **no / feedback** — revise the plan
 
 **Do NOT write any Angular files until the user approves.**
 
@@ -243,100 +217,132 @@ Follow all CLAUDE.md conventions strictly.
 
 ```typescript
 // cm-{feature}/{name}/{name}.component.ts
-import { Component, OnInit, inject, signal, computed, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, signal, DestroyRef,
+         CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-// Alloy + PrimeNG imports...
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 @Component({
   standalone: true,
-  selector: 'app-{name}',
+  selector: 'cm-app-{name}',
   templateUrl: './{name}.component.html',
-  styleUrls: ['./{name}.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, /* Alloy modules, PrimeNG modules */],
+  styleUrl: './{name}.component.scss',
+  imports: [CommonModule, CmCoreModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class {Name}Component implements OnInit {
   private destroyRef = inject(DestroyRef);
 
-  // signals
   data = signal<{Model}[]>([]);
   loading = signal(false);
-  selectedRow = signal<{Model} | null>(null);
 
-  ngOnInit() { this.loadData(); }
-
-  private loadData() { /* service call */ }
+  ngOnInit(): void { this.loadData(); }
+  private loadData(): void { /* service call */ }
 }
 ```
 
 ### Template rules
 
-- Use `@if` / `@for` / `@switch` — never `*ngIf` / `*ngFor`
-- Tables: `<p-table [value]="data()" [scrollable]="true" scrollHeight="flex">`
-  wrapped in `<div class="table-container">`
-- Paginator: `<p-paginator>` or `<al-paginator>` below the table
-- Action buttons: `<al-button variant="primary">` / `<al-button variant="ghost">`
-- Status columns: `<al-badge [status]="row.status">`
-- Filter bar: `<al-input>` + `<al-chip>` components in a flex toolbar row
-- Modals: open via `BsModalService.show(ModalComponent, { initialState })`
+- Control flow: `@if` / `@for` / `@switch` — never `*ngIf` / `*ngFor`
+- Tables — always `p-table`, never native `<table>`:
+  ```html
+  <div class="common-grid">
+    <p-table class="color-table" [value]="data()"
+             [customSort]="true" (sortFunction)="customSort($event)">
+      <ng-template pTemplate="header">
+        <tr>
+          <th pSortableColumn="fieldName"
+              class="border-gap position-relative col-field-name">
+            Column Label
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField !== 'fieldName',
+              'si-arrow-up':      sortField === 'fieldName' && sortOrder === 1,
+              'si-arrow-down':    sortField === 'fieldName' && sortOrder === -1
+            }"></i>
+            <span class="border-space-between"></span>
+          </th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-row>
+        <tr>
+          <td class="col-field-name">{{ row.fieldName }}</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+  ```
+  Sort TS pattern:
+  ```typescript
+  sortField = '';
+  sortOrder = 1;
+  customSort(event?: { field: string; order: number }): void {
+    if (event) { this.sortField = event.field; this.sortOrder = event.order; }
+    // client-side: re-sort array / server-side: re-fetch with sort params
+  }
+  ```
+- Pagination — left-aligned below table, only render after data loads:
+  ```html
+  @if (pageCount() > 0) {
+    <div class="pt-2">
+      <sympl-paginator
+        compact=""
+        [current]="currentPage()"
+        [pageSize]="pageSize()"
+        [total]="totalCount()"
+        (paginate)="onPageChange($event)"
+      ></sympl-paginator>
+    </div>
+  }
+  ```
+  Handler TS:
+  ```typescript
+  onPageChange(event: CustomEvent<SymplPaginationEvent>): void {
+    const page = event.detail.page;
+    if (page !== this.currentPage()) this.loadPage(page);
+  }
+  ```
+- Tabs: `<tabset type="pills">` (ngx-bootstrap) for in-module navigation
+- Checkboxes: `<input type="checkbox" class="form-check-input">` in
+  `<label class="form-check">`
+- Date fields: `<cm-date formControlName="...">` (CmCoreModule)
+- Modals: `BsModalService.show(ModalComponent, { initialState })`
 
 ### Styling rules
 
-- Use Alloy CSS custom properties (`--al-color-primary`, `--al-spacing-*`)
-- No hardcoded px colors — use tokens
-- Use BEM naming for local classes
+- Use `--sympl-*` CSS custom properties (e.g. `--sympl-color-primary`,
+  `--sympl-spacing-100`). No hardcoded colours.
+- BEM naming for local classes
 - Avoid `::ng-deep` unless unavoidable (comment why)
+- **No inline `style="width:..."` on `<th>` or `<td>`** — define column widths
+  as CSS classes in the component SCSS and apply the same class to both the
+  `<th>` and its corresponding `<td>`:
+  ```scss
+  .col-report-name   { width: 22%; }
+  .col-source-report { width: 18%; }
+  .col-actions       { width: 10%; }
+  ```
 
 ### After code generation
 
 1. Run `npm run lint`
-2. If lint errors: fix automatically (`npm run lint -- --fix`) then re-run
+2. Fix any errors (`npm run lint -- --fix`) and re-run
 3. Report lint result to user
-4. If approved by user: offer to raise a PR via `pr-raise` skill
-
----
-
-## OUTPUT FORMAT SUMMARY
-
-### Phase 1 output — Design context summary
-List of extracted UI elements per region.
-
-### Phase 2 output — Component identification
-`EXISTING: src/cm-{feature}/...` or `NEW: suggested path`
-
-### Phase 3 output — Alloy component mapping table
-Markdown table as described.
-
-### Phase 4 output — ANSI layout diagram
-Box-art diagram with labelled Alloy components.
-
-### Phase 5 output — Implementation plan
-Numbered steps, file list, Angular 21 patterns to apply.
-
-### Phase 6 output — Approval prompt
-(Wait for user response before continuing.)
-
-### Phase 7 output — Generated files
-Full file contents, then lint result, then PR offer.
+4. If approved: offer to raise a PR via `pr-raise` skill
 
 ---
 
 ## GUARDRAILS
 
-- **Never assume Figma is the source of truth for existing components.** Figma
-  may be out of date. Always surface every Figma-vs-code difference to the user
-  as an explicit question (Phase 2b) and wait for answers before planning.
-- **Never proceed past Phase 2b with unresolved differences.** Every ⚠️ / ➕ / ➖
-  row must have a user decision before Phase 3 begins.
-- **Never skip the approval gate** (Phase 6) before writing files.
+- **Never assume Figma is the source of truth.** Apply codebase pattern rules.
+- **Never skip Phase 2b** for existing components.
+- **Never proceed past Phase 2b** with unresolved functional/layout differences.
+- **Never skip the Phase 6 approval gate** before writing files.
 - **Never use `*ngIf` / `*ngFor`** — always Angular 21 control flow.
 - **Never use NgRx/Redux** — use signal-based service pattern.
-- **Always use `OnPush`** change detection on new components.
-- **Always wrap `p-table`** in a scrollable container div per existing patterns.
-- **Always prefer Alloy components** over raw HTML equivalents.
+- **Never use native `<table>`** — always `p-table`.
+- **Selector must be `cm-app-{name}`** — never `app-{name}`.
 - **Always add `AuthenticationGuard`** to new routes.
-- **If mock data is needed**, define a typed `const MOCK_DATA` array; do not
-  reach out to real APIs unless the service already exists.
-- **Keep bundle impact in mind** — use `@defer` for heavy sections and lazy-load
-  the new module via `loadComponent` or `loadChildren`.
+- **If mock data is needed**: add `useMockData = true` flag to the service with
+  a typed `const MOCK_DATA` array; set to `false` when real API is wired.
+- **Keep bundle impact in mind** — `@defer` for heavy sections, lazy-load new
+  modules via `loadComponent` / `loadChildren`.

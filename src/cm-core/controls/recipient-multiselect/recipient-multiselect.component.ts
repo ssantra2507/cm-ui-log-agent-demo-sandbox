@@ -1,4 +1,15 @@
-import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DictTerm } from 'projects/cm-midas-api';
@@ -32,6 +43,9 @@ export class RecipientMultiselectComponent {
 
   public label = input<string>('Recipients');
   public required = input<boolean>(true);
+  public invalid = input<boolean>(false);
+  // null = not provided (load default user); Recipient[] = use as-is (even if empty)
+  public initialRecipients = input<Recipient[] | null>(null);
 
   public recipientsChanged = output<Recipient[]>();
 
@@ -39,10 +53,37 @@ export class RecipientMultiselectComponent {
   public selectedIds = computed(() => this.selectedRecipients().map((r) => r.id));
   public selectedTerm = new FormControl<DictTerm>(null);
 
+  private recipientsInitialized = false;
+  // undefined = first run (never seen a value yet)
+  private prevInitial: Recipient[] | null | undefined = undefined;
+
   constructor() {
     effect(() => {
       const oid = this.authService.getUser()?.OID;
-      if (!oid) return;
+      const initial = this.initialRecipients();
+
+      if (initial !== null) {
+        // Apply when: null→non-null transition (restore after reset) OR new reference
+        // (guards against re-emitting on routine user add/remove which would loop).
+        const current = untracked(() => this.selectedRecipients());
+        if (this.prevInitial === null || current !== initial) {
+          this.selectedRecipients.set(initial);
+          this.recipientsChanged.emit(initial);
+        }
+        this.prevInitial = initial;
+        return;
+      }
+
+      // initial === null
+      // non-null → null transition means parent called resetState(); reset the gate
+      // so the default-user load runs again when the sidebar next opens.
+      if (this.prevInitial !== null && this.prevInitial !== undefined) {
+        this.recipientsInitialized = false;
+      }
+      this.prevInitial = null;
+
+      if (!oid || this.recipientsInitialized) return;
+      this.recipientsInitialized = true;
 
       forkJoin({
         userDefn: this.coreService.dictItemGet(DictionaryEnum.UserDefn, oid, 0),
@@ -62,7 +103,8 @@ export class RecipientMultiselectComponent {
 
   public onRecipientSelected(term: DictTerm): void {
     if (!term?.OID) return;
-    if (this.selectedIds().includes(term.OID)) {
+
+    if (this.selectedIds().includes(Number(term.OID)) || this.selectedIds().includes(term.OID)) {
       this.selectedTerm.setValue(null, { emitEvent: false });
       return;
     }

@@ -21,12 +21,13 @@ import {
   Validators,
 } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { catchError, map, Observable, of, switchMap, timer } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, switchMap, timer } from 'rxjs';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
+import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
 import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
 import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrackCompileGINDInput';
@@ -41,9 +42,14 @@ import { AuthenticationService } from 'src/cm-services/core/authentication.servi
 import {
   GroupItemDefinition,
   ReportSelectionCriteriaComponent,
+  SelectionCriteriaEpisode,
   SelectionCriteriaSnapshot,
+  SelectionCriteriaPayload,
 } from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
+import { DictTerm } from 'projects/cm-midas-api/model/dictTerm';
+import { ReportChosenPatient } from 'projects/cm-midas-api/model/reportChosenPatient';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
+import { ReportType } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
 
 const MONTH_NAMES = [
   'January',
@@ -107,12 +113,14 @@ export class ScheduleReportComponent {
   private customValidators = new CMValidators();
 
   public scheduleType = input<'graph' | 'profile' | 'user-report'>('graph');
+  public payloadLoading = input<boolean>(false);
   public restoredState = input<ScheduleReportState | null>(null);
   public startMonth = input<string>('');
   public endMonth = input<string>('');
   public graphPayload = input<SmarTrackCompileGINDInput | null>(null);
   public profilePayload = input<SmarTrackCompileInput | null>(null);
   public reportDefinition = input<ReporTrackReport | null>(null);
+  public documentResponses = input<ReporTrackDocument[]>([]);
   public initialReportName = input<string>('');
   public reportType = input<string>('');
   public groupName = input<string>('');
@@ -146,11 +154,29 @@ export class ScheduleReportComponent {
   // them on the top-level definition; groups have a null definition, so the params live on
   // each group item. Gather from both so date logic works for every report type.
   private dateRangeParameters = computed<ReporTrackReportParameter[]>(() => {
-    const isDateRange = (p: ReporTrackReportParameter) =>
-      p.DataType === 'Date' && (p.Operator === 'Between' || p.Operator === 'NotBetween');
-    const topLevel = this.reportParameters().filter(isDateRange);
+    const excludedOperators = new Set(['IsEntered', 'IsNotEntered', 'IsLike', 'IsNotLike']);
+    const isDateParam = (p: ReporTrackReportParameter) =>
+      p.DataType === 'Date' && !!p.Operator && !excludedOperators.has(p.Operator);
+    const topLevel = this.reportParameters().filter(isDateParam);
     if (topLevel.length) return topLevel;
-    return this.groupItemDefinitions().flatMap((d) => (d.parameters ?? []).filter(isDateRange));
+    return this.groupItemDefinitions().flatMap((d) => (d.parameters ?? []).filter(isDateParam));
+  });
+  // For document groups: date params per report item so the UI can render per-report sections
+  // with independent settings, keyed by composite "reportOID:paramKey".
+  public groupDateParams = computed<
+    Array<{ reportName: string; reportOID: number; params: ReporTrackReportParameter[] }>
+  >(() => {
+    if (this.reportType() !== 'ReporTrack Group') return [];
+    const excludedOperators = new Set(['IsEntered', 'IsNotEntered', 'IsLike', 'IsNotLike']);
+    return this.groupItemDefinitions()
+      .map((d) => ({
+        reportName: d.reportName,
+        reportOID: d.reportOID,
+        params: (d.parameters ?? []).filter(
+          (p) => p.DataType === 'Date' && !!p.Operator && !excludedOperators.has(p.Operator)
+        ),
+      }))
+      .filter((g) => g.params.length > 0);
   });
   // Legacy CheckFieldsForDates: the Date settings/relative screen only appears when the
   // report actually has date range parameters (datefieldcount > 0).
@@ -159,26 +185,35 @@ export class ScheduleReportComponent {
   public canGoBackFromSettings = computed(
     () => !this.isUserReport() || this.hasSelectionCriteria() || this.hasDateParameters()
   );
-  public scheduleButtonText = computed(() => {
-    switch (this.scheduleType()) {
-      case 'profile':
-        return 'Schedule profile';
-      case 'user-report':
-        return 'Schedule report';
-      default:
-        return 'Schedule graph';
-    }
-  });
+  private readonly scheduleMessages = {
+    graph: {
+      button: 'Schedule graph',
+      success: 'Indicator graph has been successfully scheduled.',
+    },
+    profile: {
+      button: 'Schedule profile',
+      success: 'Indicator profile has been successfully scheduled.',
+    },
+    'user-report': {
+      button: 'Schedule report',
+      success: 'User report has been successfully scheduled.',
+    },
+  } as const;
+
+  public scheduleButtonText = computed(() => this.scheduleMessages[this.scheduleType()].button);
 
   public currentView = signal<'general' | 'criteria' | 'settings'>('general');
   // Guards the one-shot entry redirect so returning to 'general' via Back doesn't bounce.
   private entryRedirectDone = false;
+  private cachedCriteriaSnapshot = signal<SelectionCriteriaSnapshot | null>(null);
 
   constructor() {
     effect(() => {
       const state = this.restoredState();
       if (state) {
-        untracked(() => { this.restoreState(state); });
+        untracked(() => {
+          this.restoreState(state);
+        });
       }
     });
     effect(() => {
@@ -204,6 +239,8 @@ export class ScheduleReportComponent {
     });
   }
 
+  private isRestoringState = false;
+
   public reportNameCtrl = new FormControl<string>('', {
     nonNullable: true,
     validators: [Validators.required, this.customValidators.noInvalidCacheCharacters()],
@@ -211,7 +248,81 @@ export class ScheduleReportComponent {
   });
   public reportName = toSignal(this.reportNameCtrl.valueChanges, { initialValue: '' });
   private reportNameStatus = toSignal(this.reportNameCtrl.statusChanges, { initialValue: this.reportNameCtrl.status });
-  public dateSettings = signal<'keep' | 'auto'>('keep');
+  public dateSettings = signal<'keep' | 'auto' | 'monthly'>('keep');
+  public dateSettingsMap = signal<Record<string, 'keep' | 'auto' | 'monthly'>>({});
+  public expandedParamKeys = signal<Set<string>>(new Set());
+  // User-entered "Last N days" value per param, keyed by paramKey/groupParamKey. Blank until
+  // typed — no longer auto-calculated from the selection-criteria date range.
+  public lastDaysMap = signal<Record<string, number | null>>({});
+
+  public paramKey(p: ReporTrackReportParameter): string {
+    return String(p.OID ?? p.DisplayName ?? '');
+  }
+
+  public getDateSetting(p: ReporTrackReportParameter): 'keep' | 'auto' | 'monthly' {
+    return this.dateSettingsMap()[this.paramKey(p)] ?? 'keep';
+  }
+
+  public setDateSetting(p: ReporTrackReportParameter, value: 'keep' | 'auto' | 'monthly'): void {
+    this.dateSettingsMap.update((m) => ({ ...m, [this.paramKey(p)]: value }));
+  }
+
+  public groupParamKey(reportOID: number, p: ReporTrackReportParameter): string {
+    return `${reportOID}:${this.paramKey(p)}`;
+  }
+
+  public getGroupDateSetting(reportOID: number, p: ReporTrackReportParameter): 'keep' | 'auto' | 'monthly' {
+    return this.dateSettingsMap()[this.groupParamKey(reportOID, p)] ?? 'keep';
+  }
+
+  public setGroupDateSetting(
+    reportOID: number,
+    p: ReporTrackReportParameter,
+    value: 'keep' | 'auto' | 'monthly'
+  ): void {
+    this.dateSettingsMap.update((m) => ({ ...m, [this.groupParamKey(reportOID, p)]: value }));
+  }
+
+  public toggleParamAccordion(key: string): void {
+    this.expandedParamKeys.update((s) => {
+      const next = new Set(s);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  public isParamExpanded(key: string): boolean {
+    return this.expandedParamKeys().has(key);
+  }
+
+  // Mirrors DateComponent.minDate (1/2/1800) — caps "Last N days" so the calculated start date can't go earlier.
+  public getMaxLastDays(): number {
+    const minDate = new Date(1800, 0, 2);
+    return Math.floor((Date.now() - minDate.getTime()) / 86400000);
+  }
+
+  public getLastDaysValue(key: string): number | null {
+    return this.lastDaysMap()[key] ?? null;
+  }
+
+  public setLastDaysValue(key: string, value: number | null): void {
+    this.lastDaysMap.update((m) => ({ ...m, [key]: value }));
+  }
+
+  public isLastDaysMissing(key: string, active: boolean): boolean {
+    return active && this.getLastDaysValue(key) == null;
+  }
+  // Calculated from the report's date range (first day of startMonth to last day of endMonth).
+  // Mirrors the legacy "Relative" checkbox behavior — the run engine offsets by this many days.
+  public calculatedLastDays = computed(() => {
+    const start = this.parsedStartMonth();
+    const end = this.parsedEndMonth();
+    if (!start || !end) return 0;
+    const startDate = new Date(start.year, start.month - 1, 1);
+    const endDate = new Date(end.year, end.month, 0); // day 0 of next month = last day of end month
+    return Math.round((endDate.getTime() - startDate.getTime()) / 86400000) + 1;
+  });
   public startDateCtrl = new FormControl<string>('', {
     nonNullable: true,
     validators: [Validators.required, this.customValidators.dateSyntaxValidator()],
@@ -223,9 +334,17 @@ export class ScheduleReportComponent {
   public startDate = toSignal(this.startDateCtrl.valueChanges, { initialValue: '' });
   public startTime = toSignal(this.startTimeCtrl.valueChanges, { initialValue: '' });
 
+  public generalSubmitted = signal(false);
   public settingsSubmitted = signal(false);
+  public criteriaSubmitted = signal(false);
   public setupRecurrence = signal(false);
   public recipients = signal<Recipient[]>([]);
+  public validRecipients = computed(() => this.recipients().filter((r) => r.id > 0));
+  // false = sidebar never opened (child loads default user); true = use stored recipients as-is
+  protected recipientsHaveBeenSet = signal(false);
+
+  // Cache the built selection criteria payload so it's available during async scheduling
+  private cachedSelectionCriteriaPayload = signal<SelectionCriteriaPayload | null>(null);
 
   // User reports carry their date range inside the first "Between" date parameter's
   // PredicateValues (Value 1 / Value 2) as full M/D/YYYY dates, mirroring the legacy
@@ -234,6 +353,8 @@ export class ScheduleReportComponent {
   // Prompt-for-values date ranges have empty PredicateValues on the definition — the user
   // enters them in the criteria step. Captured on leaving criteria (see onCriteriaContinue).
   private enteredDateRange = signal<{ start: string; end: string } | null>(null);
+  // All date params' entered ranges, keyed by paramKey — populated alongside enteredDateRange.
+  private capturedDateRangesMap = signal<Map<string, { start: string; end: string }>>(new Map());
 
   private reportDateRange = computed(() => {
     const dateParam = this.reportDateParam();
@@ -312,7 +433,7 @@ export class ScheduleReportComponent {
     if (!dt) return '';
     let hours = dt.getUTCHours();
     const minutes = String(dt.getUTCMinutes()).padStart(2, '0');
-    const ampm = hours >= 12 ? 'p.m.' : 'a.m.';
+    const ampm = hours >= 12 ? 'P.M.' : 'A.M.';
     hours = hours % 12 || 12;
     return `${hours}:${minutes} ${ampm}`;
   });
@@ -337,12 +458,20 @@ export class ScheduleReportComponent {
     this.startDateCtrl.reset('');
     this.startTimeCtrl.reset('');
     this.dateSettings.set('keep');
+    this.dateSettingsMap.set({});
+    this.expandedParamKeys.set(new Set());
+    this.generalSubmitted.set(false);
     this.settingsSubmitted.set(false);
+    this.criteriaSubmitted.set(false);
     this.setupRecurrence.set(false);
     this.recipients.set([]);
+    this.recipientsHaveBeenSet.set(false);
     this.enteredDateRange.set(null);
+    this.capturedDateRangesMap.set(new Map());
     this.currentView.set('general');
     this.entryRedirectDone = false;
+    this.cachedSelectionCriteriaPayload.set(null);
+    this.cachedCriteriaSnapshot.set(null);
   }
 
   public getStateForStorage(): ScheduleReportState {
@@ -351,26 +480,76 @@ export class ScheduleReportComponent {
       startDate: this.startDateCtrl.value,
       startTime: this.startTimeCtrl.value,
       dateSettings: this.dateSettings(),
+      dateSettingsMap: this.dateSettingsMap(),
+      capturedDateRangesMap: Object.fromEntries(this.capturedDateRangesMap()),
       recipients: this.recipients(),
+      recipientsInitialized: this.recipientsHaveBeenSet(),
       setupRecurrence: this.setupRecurrence(),
       currentView: this.currentView(),
+      generalSubmitted: this.generalSubmitted(),
+      settingsSubmitted: this.settingsSubmitted(),
+      criteriaSubmitted: this.criteriaSubmitted(),
     };
   }
 
   public restoreState(state: ScheduleReportState): void {
     if (!state) return;
-    if (state.reportName) this.reportNameCtrl.setValue(state.reportName);
-    if (state.startDate) this.startDateCtrl.setValue(state.startDate, { emitEvent: false });
-    if (state.startTime) this.startTimeCtrl.setValue(state.startTime, { emitEvent: false });
+    if (state.reportName) {
+      this.isRestoringState = true;
+      this.reportNameCtrl.setValue(state.reportName);
+      this.isRestoringState = false;
+    }
+    if (state.startDate) this.startDateCtrl.setValue(state.startDate);
+    if (state.startTime) this.startTimeCtrl.setValue(state.startTime);
     this.dateSettings.set(state.dateSettings ?? 'keep');
+    if (state.dateSettingsMap) this.dateSettingsMap.set(state.dateSettingsMap);
+    if (state.capturedDateRangesMap) this.capturedDateRangesMap.set(new Map(Object.entries(state.capturedDateRangesMap)));
     this.recipients.set(state.recipients ?? []);
+    this.recipientsHaveBeenSet.set(state.recipientsInitialized ?? false);
     this.setupRecurrence.set(state.setupRecurrence ?? false);
     this.currentView.set(state.currentView ?? 'general');
+    this.entryRedirectDone = true;
+    this.generalSubmitted.set(state.generalSubmitted ?? false);
+    this.settingsSubmitted.set(state.settingsSubmitted ?? false);
+    this.criteriaSubmitted.set(state.criteriaSubmitted ?? false);
+  }
+
+  private hasMissingLastDays(): boolean {
+    if (this.reportType() === 'ReporTrack Group' && this.groupDateParams().length > 0) {
+      return this.groupDateParams().some((group) =>
+        group.params.some((param) =>
+          this.isLastDaysMissing(this.groupParamKey(group.reportOID, param), this.getGroupDateSetting(group.reportOID, param) === 'auto')
+        )
+      );
+    }
+    return this.dateRangeParameters().some((param) =>
+      this.isLastDaysMissing(this.paramKey(param), this.getDateSetting(param) === 'auto')
+    );
   }
 
   public onScheduleSettings(): void {
-    if (!this.isScheduleFormValid()) return;
-    this.applyDateSettingsToParameters();
+    if (this.payloadLoading()) return;
+    this.generalSubmitted.set(true);
+    this.reportNameCtrl.markAsTouched();
+    if (!this.isScheduleFormValid() || this.hasMissingLastDays()) return;
+
+    if (!this.cachedSelectionCriteriaPayload()) {
+      const criteriaRef = this.selectionCriteriaRef();
+      if (criteriaRef) {
+        const payload = criteriaRef.buildPayload();
+        this.cachedSelectionCriteriaPayload.set(payload);
+      }
+    }
+
+    // Legacy CheckParamsForDates workflow - validate and prepare date parameters
+    if (this.isUserReport() && this.hasDateParameters()) {
+      const dateParams = this.checkParamsForDates();
+      if (dateParams.length > 0) {
+        // Date parameters exist - apply the user's relative date choice
+        this.applyDateSettingsToParameters();
+      }
+    }
+
     this.currentView.set('settings');
   }
 
@@ -379,7 +558,7 @@ export class ScheduleReportComponent {
   private reportNameUniqueValidator(): AsyncValidatorFn {
     return (control: AbstractControl): Observable<ValidationErrors | null> => {
       const name: string = control.value;
-      if (!name || this.isUserReport()) {
+      if (!name || this.isUserReport() || this.isRestoringState) {
         return of(null);
       }
       const reportType = this.scheduleType() === 'profile' ? 'IndProfile' : 'IndGraph';
@@ -392,23 +571,42 @@ export class ScheduleReportComponent {
   }
 
   public onCriteriaContinue(): void {
-    // Capture any date range the user entered in the criteria step (prompt-for-values),
-    // so the date settings screen reflects it even though it isn't on the definition.
+    const criteriaRef = this.selectionCriteriaRef();
+    if (criteriaRef) {
+      const payload = criteriaRef.buildPayload();
+      this.cachedSelectionCriteriaPayload.set(payload);
+      this.cachedCriteriaSnapshot.set(criteriaRef.buildSnapshot());
+    }
+
+    this.criteriaSubmitted.set(true);
+    if (!this.selectionCriteriaRef()?.isValid()) return;
     this.captureEnteredDateRange();
-    // Legacy: only show the date settings/relative screen when the report has date params.
     this.currentView.set(this.hasDateParameters() ? 'general' : 'settings');
   }
 
-  /** Pull the entered Between date range from the criteria component's built payload. */
+  public buildCriteriaSnapshot(): SelectionCriteriaSnapshot | null {
+    return this.selectionCriteriaRef()?.buildSnapshot() ?? this.cachedCriteriaSnapshot();
+  }
+
+  /** Pull entered date ranges from the criteria payload for ALL date params. */
   private captureEnteredDateRange(): void {
-    const param = this.reportDateParam();
-    if (!param) return;
     const payload = this.selectionCriteriaRef()?.buildPayload();
-    const built = payload?.groupItems?.[0]?.parameters?.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName))
-      ?? payload?.parameters?.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName));
-    const start = built?.PredicateValues?.[0]?.Name ?? '';
-    const end = built?.PredicateValues?.[1]?.Name ?? '';
-    if (start || end) this.enteredDateRange.set({ start, end });
+    const topParams = payload?.parameters?.length ? payload.parameters : null;
+    const allBuilt = topParams ?? payload?.groupItems?.flatMap((g) => g.parameters ?? []) ?? [];
+    const rangesMap = new Map<string, { start: string; end: string }>();
+    this.dateRangeParameters().forEach((param) => {
+      const built = allBuilt.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName));
+      const start = built?.PredicateValues?.[0]?.Name ?? '';
+      const end = built?.PredicateValues?.[1]?.Name ?? '';
+      if (start || end) rangesMap.set(this.paramKey(param), { start, end });
+    });
+    this.capturedDateRangesMap.set(rangesMap);
+    // Keep enteredDateRange in sync for the first param (feeds monthRangeLabel/Count).
+    const first = this.reportDateParam();
+    if (first) {
+      const firstCaptured = rangesMap.get(this.paramKey(first));
+      if (firstCaptured) this.enteredDateRange.set(firstCaptured);
+    }
   }
 
   public onBack(): void {
@@ -428,19 +626,309 @@ export class ScheduleReportComponent {
     this.currentView.set('criteria');
   }
 
-  public onDateSettingsChange(value: 'keep' | 'auto'): void {
+  public onDateSettingsChange(value: 'keep' | 'auto' | 'monthly'): void {
     this.dateSettings.set(value);
   }
 
-  /** Write the relative choice back onto the report's date parameters so the flag
-   * flows through to scheduling (legacy DatesRelative). */
+  public onRecipientsChanged(recipients: Recipient[]): void {
+    this.recipients.set(recipients);
+    this.recipientsHaveBeenSet.set(true);
+  }
+
   private applyDateSettingsToParameters(): void {
     if (!this.isUserReport()) return;
     const relative = this.dateSettings() === 'auto';
+
+    // Update top-level report parameters
     this.dateRangeParameters().forEach((p) => {
       p.DatesRelative = relative;
       p.Monthly = false;
     });
+
+    // For group reports, also update each group item's date parameters
+    // Legacy: loops through Me.ReporTrackReport.Parameters.Item(i) and updates each
+    if (this.reportType() === 'ReporTrack Group') {
+      this.groupItemDefinitions().forEach((item) => {
+        if (item.parameters) {
+          item.parameters.forEach((p) => {
+            const isDateRange = p.DataType === 'Date' && (p.Operator === 'Between' || p.Operator === 'NotBetween');
+            if (isDateRange) {
+              p.DatesRelative = relative;
+              p.Monthly = false;
+            }
+          });
+        }
+      });
+    }
+  }
+
+  private cloneReportDefinition(reportDef: ReporTrackReport): ReporTrackReport {
+    // Build OID remap for ReportItems (old DB OID → new sequential OID)
+    const itemOidMap = new Map<number, number>();
+    (reportDef.ReportItems || []).forEach((item, i) => {
+      if (item.OID) itemOidMap.set(item.OID, i + 1);
+    });
+
+    return {
+      AssociatedViewName: reportDef.AssociatedViewName || '',
+      Comments: reportDef.Comments || '',
+      CreatedBy: reportDef.CreatedBy ? { OID: reportDef.CreatedBy.OID, Name: reportDef.CreatedBy.Name } : undefined,
+      DataFont: reportDef.DataFont,
+      DataFontSize: reportDef.DataFontSize,
+      DataFontStyle: reportDef.DataFontStyle,
+      DataFontColor: reportDef.DataFontColor,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      DataSources: (reportDef.DataSources || []).map(
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        ({ Fields, ChildDataSources, SQLMultiTable, ReferencesFacility, ...ds }) => ({
+          ...ds,
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          ChildDataSources: ChildDataSources?.map(
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            ({ Fields: _f, SQLMultiTable: _s, ReferencesFacility: _r, ...child }) => child
+          ),
+        })
+      ),
+      DateCreated: this.formatDateForCache(reportDef.DateCreated),
+      FriendlyName: reportDef.FriendlyName || '',
+      HorizontalFieldPadding: reportDef.HorizontalFieldPadding,
+      HTMLTabularCellBorders: reportDef.HTMLTabularCellBorders,
+      HTMLTabularHeaderColor: reportDef.HTMLTabularHeaderColor,
+      HTMLTabularFooterColor: reportDef.HTMLTabularFooterColor,
+      HTMLWSRecordDivider: reportDef.HTMLWSRecordDivider,
+      LabelFont: reportDef.LabelFont,
+      LabelFontSize: reportDef.LabelFontSize,
+      LabelFontStyle: reportDef.LabelFontStyle,
+      LabelFontColor: reportDef.LabelFontColor,
+      Landscape: reportDef.Landscape,
+      LastUpdate: this.formatDateForCache(reportDef.LastUpdate),
+      LineSpacing: reportDef.LineSpacing,
+      LinkInfo: reportDef.LinkInfo || [],
+      MarginTop: reportDef.MarginTop,
+      MarginBottom: reportDef.MarginBottom,
+      MarginLeft: reportDef.MarginLeft,
+      MarginRight: reportDef.MarginRight,
+      Name: reportDef.Name,
+      OID: reportDef.OID,
+      LockID: 0,
+      PageLength: reportDef.PageLength,
+      PageWidth: reportDef.PageWidth,
+      // Renumber Parameters with sequential 1-based OIDs (VB reverse ConvertReport behavior)
+      Parameters: (reportDef.Parameters || []).map((param, i) => ({
+        OID: i + 1,
+        ParameterType: param.ParameterType,
+        DisplayName: param.DisplayName,
+        DataSourceFields: param.DataSourceFields,
+        DatesRelative: param.DatesRelative,
+        Monthly: param.Monthly,
+        IndAllFacilities: param.IndAllFacilities,
+        Operator: param.Operator,
+        PredicateValues: param.PredicateValues,
+        ChosenPatients: param.ChosenPatients,
+        LogicalJoin: param.LogicalJoin,
+        ContainerParameterOID: param.ContainerParameterOID,
+        PromptForValues: param.PromptForValues,
+        PredicateValuesIsCode: param.PredicateValuesIsCode,
+        Mandatory: param.Mandatory,
+        DisplayInSelCritSpFld: param.DisplayInSelCritSpFld,
+        RightClickCode: param.RightClickCode || '',
+        RightClickSourceSchemaTable: param.RightClickSourceSchemaTable || '',
+        FormulaOID: param.FormulaOID,
+        TimeAsText: param.TimeAsText,
+        IndexedString: param.IndexedString,
+        HasMethod: param.HasMethod,
+        HasCollection: param.HasCollection,
+      })),
+      PreserveManualLinking: reportDef.PreserveManualLinking,
+      PreviewSampleSize: reportDef.PreviewSampleSize,
+      // Renumber ReportItems with sequential 1-based OIDs and remap cross-references
+      ReportItems: (reportDef.ReportItems || []).map((item, i) => ({
+        OID: i + 1,
+        CustomFormats: item.CustomFormats,
+        DisplayName: item.DisplayName,
+        Visible: item.Visible,
+        X: item.X,
+        Y: item.Y,
+        Width: item.Width,
+        HasCollection: item.HasCollection,
+        HasMethod: item.HasMethod,
+        Height: item.Height,
+        WordWrap: item.WordWrap,
+        SuppressDuplicates: item.SuppressDuplicates,
+        OrderBy: item.OrderBy,
+        DisplayOnFirstPageOnly: item.DisplayOnFirstPageOnly,
+        DisplayOnLastPageOnly: item.DisplayOnLastPageOnly,
+        AssociatedReportItemOID: item.AssociatedReportItemOID ? itemOidMap.get(item.AssociatedReportItemOID) || 0 : 0,
+        Justification: item.Justification,
+        ExcelDataType: item.ExcelDataType,
+        SpecialFormatCode: item.SpecialFormatCode || '',
+        Font: item.Font,
+        FontSize: item.FontSize,
+        FontStyle: item.FontStyle,
+        FontColor: item.FontColor,
+        Type: item.Type,
+        SourceData: item.SourceData,
+        RightClickCode: item.RightClickCode || '',
+        RightClickSourceSchemaTable: item.RightClickSourceSchemaTable || '',
+        ContainerReportItemOID: item.ContainerReportItemOID ? itemOidMap.get(item.ContainerReportItemOID) || 0 : 0,
+        SectionName: item.SectionName,
+        OrderPrecedence: item.OrderPrecedence,
+        GroupTotalType: item.GroupTotalType,
+        ItemID: item.ItemID,
+        DataType: item.DataType,
+        FormulaOID: item.FormulaOID,
+        TimeAsText: item.TimeAsText,
+        SortAsYYNbr: item.SortAsYYNbr,
+        YYNbrFormat: item.YYNbrFormat,
+      })),
+      ReportStyle: reportDef.ReportStyle,
+      SuppressDetails: reportDef.SuppressDetails,
+      Tracer: reportDef.Tracer || '',
+      UpdateBy: reportDef.UpdateBy ? { OID: reportDef.UpdateBy.OID, Name: reportDef.UpdateBy.Name } : undefined,
+      IsProtected: reportDef.IsProtected,
+      ProtectPassword: reportDef.ProtectPassword || '',
+      SeekerSaveDocWithChecklist: reportDef.SeekerSaveDocWithChecklist,
+    };
+  }
+
+  /** Converts date string from API GET format to the format VB's ConvertReport sends.
+   * API returns: "6/18/2026,7:08 AM" — VB sends: "6/18/2026 0708" (M/d/yyyy HHmm).
+   */
+  private formatDateForCache(dateStr: string | undefined): string | undefined {
+    if (!dateStr) return undefined;
+    if (/^\d{1,2}\/\d{1,2}\/\d{4} \d{4}$/.test(dateStr)) return dateStr;
+    try {
+      const cleaned = dateStr.replace(',', ' ').trim();
+      const parts = cleaned.split(/\s+/);
+      if (parts.length < 2) return dateStr;
+      const datePart = parts[0];
+      const timePart = parts[1];
+      const ampm = parts[2]?.toUpperCase();
+      if (!timePart || !timePart.includes(':')) return dateStr;
+      const [hourStr, minuteStr] = timePart.split(':');
+      let hour = parseInt(hourStr, 10);
+      const minute = minuteStr || '00';
+      if (ampm === 'PM' && hour !== 12) hour += 12;
+      else if (ampm === 'AM' && hour === 12) hour = 0;
+      return `${datePart} ${hour.toString().padStart(2, '0')}${minute.padStart(2, '0')}`;
+    } catch {
+      return dateStr;
+    }
+  }
+
+  private convertParameters(params: ReporTrackReportParameter[]): ReporTrackReportParameter[] {
+    const applyRelative = this.isUserReport() && this.dateSettings() === 'auto';
+    return params.map((param, i) => {
+      const cleaned = this.cleanParameterPredicateValues(param);
+      const isDateRange =
+        cleaned.DataType === 'Date' && (cleaned.Operator === 'Between' || cleaned.Operator === 'NotBetween');
+      return {
+        OID: i + 1,
+        ParameterType: cleaned.ParameterType,
+        DisplayName: cleaned.DisplayName,
+        DataSourceFields: cleaned.DataSourceFields,
+        DatesRelative: isDateRange && applyRelative ? true : cleaned.DatesRelative,
+        Monthly: isDateRange && applyRelative ? false : cleaned.Monthly,
+        IndAllFacilities: cleaned.IndAllFacilities,
+        Operator: cleaned.Operator,
+        PredicateValues: cleaned.PredicateValues,
+        ChosenPatients: cleaned.ChosenPatients,
+        LogicalJoin: cleaned.LogicalJoin,
+        ContainerParameterOID: cleaned.ContainerParameterOID,
+        PromptForValues: false,
+        PredicateValuesIsCode: cleaned.PredicateValuesIsCode,
+        Mandatory: cleaned.Mandatory,
+        DisplayInSelCritSpFld: cleaned.DisplayInSelCritSpFld,
+        RightClickCode: cleaned.RightClickCode || '',
+        RightClickSourceSchemaTable: cleaned.RightClickSourceSchemaTable || '',
+        FormulaOID: cleaned.FormulaOID,
+        TimeAsText: cleaned.TimeAsText,
+        IndexedString: cleaned.IndexedString,
+        HasMethod: cleaned.HasMethod,
+        HasCollection: cleaned.HasCollection,
+      };
+    });
+  }
+
+  private cleanParameterPredicateValues(param: ReporTrackReportParameter): ReporTrackReportParameter {
+    if (!param.PredicateValues || param.PredicateValues.length === 0) {
+      return param;
+    }
+
+    const filteredValues = param.PredicateValues.filter((pv) => {
+      const name = pv.Name?.trim();
+      return name && name.length > 0;
+    });
+
+    if (filteredValues.length === 0) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { PredicateValues: _removed, ...paramWithoutPredicateValues } = param;
+      return paramWithoutPredicateValues as ReporTrackReportParameter;
+    }
+
+    return {
+      ...param,
+      PredicateValues: filteredValues,
+    };
+  }
+
+  public checkParamsForDates(): ReporTrackReportParameter[] {
+    const dateParams: ReporTrackReportParameter[] = [];
+
+    if (!this.reportDefinition()) {
+      return dateParams;
+    }
+
+    // Filter date parameters that need relative date checking
+    this.reportParameters().forEach((param) => {
+      // Only process Date type parameters
+      if (param.DataType !== 'Date') {
+        return;
+      }
+
+      // Exclude certain operators that don't use date ranges
+      // Legacy: Not param.Operator = IsEntered/IsNotEntered/IsLike/IsNotLike
+      const excludedOperators = ['IsEntered', 'IsNotEntered', 'IsLike', 'IsNotLike'];
+      if (!param.Operator || excludedOperators.includes(param.Operator)) {
+        return;
+      }
+
+      // Add to collection of date parameters
+      dateParams.push(param);
+    });
+
+    return dateParams;
+  }
+
+  private validateScheduleFields(): { valid: boolean; message?: string } {
+    // Check date and time fields
+    if (!this.startDateCtrl.value || !this.startTimeCtrl.value) {
+      return {
+        valid: false,
+        message: 'You must make an entry in all the Mandatory fields',
+      };
+    }
+
+    // Check recipients
+    if (this.validRecipients().length === 0) {
+      return {
+        valid: false,
+        message: 'You must make an entry in recipient field',
+      };
+    }
+
+    // For user reports, validate date parameters if present
+    if (this.isUserReport() && this.hasDateParameters()) {
+      const dateParams = this.checkParamsForDates();
+      if (dateParams.length === 0) {
+        return {
+          valid: false,
+          message: 'No valid date parameters found for scheduling',
+        };
+      }
+    }
+
+    return { valid: true };
   }
 
   public onScheduleGraph(): void {
@@ -449,11 +937,16 @@ export class ScheduleReportComponent {
     this.startTimeCtrl.markAsTouched();
     if (!this.isSettingsFormValid() || this.isSaving()) return;
 
-    const recipients = this.recipients().filter((r) => r.id > 0);
-    if (!recipients.length) {
-      this.toastService.genericToast('Recipient required', 'You must select at least one recipient.', 'warning');
+    // Legacy validation from DataSaveNew / btnSchedule_Click
+    const validation = this.validateScheduleFields();
+    if (!validation.valid) {
+      if (validation.message) {
+        this.toastService.genericToast('Validation Error', validation.message, 'error');
+      }
       return;
     }
+
+    const recipients = this.validRecipients();
 
     this.isSaving.set(true);
     this.scheduledReportService
@@ -461,36 +954,41 @@ export class ScheduleReportComponent {
       .pipe(
         switchMap((recurrenceOID) => {
           // Step 1 complete (recurrence saved). For graph/profile, chain step 2 (insert indicator data).
-          // User-report is one-step only — criteria are applied at compile time.
           const graphPayload = this.graphPayload();
           if (this.scheduleType() === 'graph' && graphPayload) {
-            return (
-              this.scheduledReportService
-                .insertIndicatorGraphData(
-                  graphPayload,
-                  recurrenceOID,
-                  this.reportNameCtrl.value,
-                  'IndGraph',
-                  this.dateSettings() === 'auto'
-                )
-                .pipe(map(() => recurrenceOID)) as Observable<number>
-            );
+            return this.scheduledReportService
+              .insertIndicatorGraphData(
+                graphPayload,
+                recurrenceOID,
+                this.reportNameCtrl.value,
+                'IndGraph',
+                this.dateSettings() === 'auto'
+              )
+              .pipe(map(() => recurrenceOID)) as Observable<number>;
           }
           const profilePayload = this.profilePayload();
           if (this.scheduleType() === 'profile' && profilePayload) {
-            return (
-              this.scheduledReportService
-                .insertIndicatorProfileData(
-                  profilePayload,
-                  recurrenceOID,
-                  this.reportNameCtrl.value,
-                  'IndProfile',
-                  this.dateSettings() === 'auto'
-                )
-                .pipe(map(() => recurrenceOID)) as Observable<number>
+            return this.scheduledReportService
+              .insertIndicatorProfileData(
+                profilePayload,
+                recurrenceOID,
+                this.reportNameCtrl.value,
+                'IndProfile',
+                this.dateSettings() === 'auto'
+              )
+              .pipe(map(() => recurrenceOID)) as Observable<number>;
+          }
+          // User-report: return OID directly, will chain reporTrackReportStart next
+          return of(recurrenceOID);
+        }),
+        switchMap((recurrenceOID) => {
+          // Step 2 for user-reports: Call reporTrackReportStart and WAIT for completion
+          // before closing sidebar. This prevents cancellation due to component destruction.
+          if (this.isUserReport()) {
+            return this.reporTrackReportStartAndWait(recurrenceOID).pipe(
+              map(() => recurrenceOID) // Return recurrenceOID after completion
             );
           }
-          // User-report: no step 2, return OID directly
           return of(recurrenceOID);
         }),
         takeUntilDestroyed(this.destroyRef)
@@ -498,7 +996,30 @@ export class ScheduleReportComponent {
       .subscribe({
         next: (recurrenceOID) => {
           this.isSaving.set(false);
-          this.toastService.genericToast('Report scheduled', 'Report has been successfully scheduled.', 'success');
+
+          const type = this.reportType();
+          const documents = this.documentResponses();
+          let message = 'Report has has been successfully scheduled.';
+          if (type === 'ReporTrack Report') {
+            switch (documents?.[0]?.Report.ReportStyle) {
+              case ReportType.WordDocument:
+                message = 'Document has  been successfully scheduled.';
+                break;
+              case ReportType.WordEnvelope:
+                message = 'Envelopes  has been successfully scheduled.';
+                break;
+              case ReportType.WordLabels:
+                message = 'Labels has been successfully scheduled.';
+                break;
+              case ReportType.WordListing:
+                message = 'Listing has been successfully scheduled.';
+                break;
+            }
+          } else {
+            message = this.scheduleMessages[this.scheduleType()].success;
+          }
+
+          this.toastService.genericToast(message, '', 'success');
           this.scheduled.emit(recurrenceOID);
           this.closeSidebar();
         },
@@ -520,8 +1041,8 @@ export class ScheduleReportComponent {
       reportName,
       userReportName: reportName,
       reportType: this.reportType(),
-      startDate: this.startDateCtrl.value,
-      startTime: this.startTimeCtrl.value,
+      startDate: this.serverDate() ? this.serverDate() : this.startDateCtrl.value,
+      startTime: this.serverTime() ? this.serverTime() : this.startTimeCtrl.value,
       recipients: recipients.map((r) => ({ id: r.id, name: r.name, sendEmail: r.sendEmail })),
     };
 
@@ -559,5 +1080,212 @@ export class ScheduleReportComponent {
     };
     base.params = [params];
     return base;
+  }
+
+  private reporTrackReportStartAndWait(recurrenceOID: number): Observable<void> {
+    const type = this.reportType();
+    const documents = this.documentResponses();
+    const groupItems = this.groupItemDefinitions();
+
+    // DOCUMENT REPORTS: Call API for each document
+    if (type === 'ReporTrack Document' && documents && documents.length > 0) {
+      const calls = documents
+        .map((doc, index) => {
+          const docPayload = this.buildReporTrackPayloadForDocument(doc);
+          if (!docPayload) return null;
+          return this.scheduleReportingService.reporTrackReportStart(docPayload, recurrenceOID).pipe(
+            catchError((err: unknown) => {
+              console.error(`[Document ${index + 1}/${documents.length}] ReporTrackReportStart failed:`, err);
+              return of(null); // Continue even if one fails
+            })
+          );
+        })
+        .filter((obs): obs is Observable<unknown> => obs !== null);
+
+      if (calls.length === 0) return of(void 0);
+      return forkJoin(calls).pipe(map(() => void 0)) as Observable<void>;
+    }
+
+    // GROUP REPORTS: Call API for each group member
+    if (type === 'ReporTrack Group' && groupItems && groupItems.length > 0) {
+      const calls = groupItems
+        .map((item, index) => {
+          const memberPayload = this.buildReporTrackPayloadForGroupMember(item, index);
+          if (!memberPayload) return null;
+          return this.scheduleReportingService.reporTrackReportStart(memberPayload, recurrenceOID).pipe(
+            catchError((err: unknown) => {
+              console.error(`[Group Member ${index + 1}/${groupItems.length}] ReporTrackReportStart failed:`, err);
+              return of(null); // Continue even if one fails
+            })
+          );
+        })
+        .filter((obs): obs is Observable<unknown> => obs !== null);
+
+      if (calls.length === 0) return of(void 0);
+      return forkJoin(calls).pipe(map(() => void 0)) as Observable<void>;
+    }
+
+    // STANDARD REPORTRACK: Single API call
+    const reportPayload = this.buildReporTrackPayload();
+    if (!reportPayload) return of(void 0);
+    return this.scheduleReportingService.reporTrackReportStart(reportPayload, recurrenceOID).pipe(
+      map((response) => {
+        if (response?.MessageError && response.MessageError.trim() !== '') {
+          if (!this.setupRecurrence()) {
+            // Error occurred in SQL
+            this.toastService.ErrorToast(`Error in SQL code: ${response.MessageError}\n\nReport processing canceled.`);
+          } else {
+            this.toastService.ErrorToast(`${response.MessageError}\n\nScheduling of this report has been canceled.`);
+          }
+        }
+        return of(void 0); // Continue even if fails
+      }),
+      catchError((err: unknown) => {
+        console.error('[Standard Report] ReporTrackReportStart failed:', err);
+        return of(void 0); // Continue even if fails
+      })
+    ) as Observable<void>;
+  }
+
+  private buildReporTrackPayloadForDocument(doc: ReporTrackDocument): ReporTrackReport | null {
+    if (!doc?.Report) return null;
+
+    const payload: ReporTrackReport = this.cloneReportDefinition(doc.Report);
+    payload.Parameters = this.convertParameters(this.buildParametersForDocument(doc));
+
+    return payload;
+  }
+
+  private buildParametersForDocument(doc: ReporTrackDocument): ReporTrackReportParameter[] {
+    const builtPayload = this.cachedSelectionCriteriaPayload();
+
+    // If no cached payload, fall back to document's original parameters
+    if (!builtPayload || (builtPayload.parameters?.length === 0 && builtPayload.predefined?.length === 0)) {
+      const originalParams = doc.Report?.Parameters || [];
+
+      // Even without user criteria, if episodes were selected (not Record Selection),
+      // build the InList param from episodes
+      if (builtPayload && !builtPayload.recordSelection && builtPayload.selectedEpisodes?.length) {
+        return this.buildEpisodeInListParams(doc, builtPayload.selectedEpisodes, builtPayload.documentFunction);
+      }
+
+      return originalParams.map((param) => {
+        const cleaned = this.cleanParameterPredicateValues(param);
+        return { ...cleaned, PromptForValues: false };
+      });
+    }
+
+    // When NOT using Record Selection and episodes are selected, build InList from episodes
+    // This is the equivalent of VB's SetDataSource + StripAskParams
+    if (!builtPayload.recordSelection && builtPayload.selectedEpisodes?.length) {
+      return this.buildEpisodeInListParams(doc, builtPayload.selectedEpisodes, builtPayload.documentFunction);
+    }
+
+    // Record Selection path: merge user-entered criteria with predefined parameters
+    const mergedParams = [...(builtPayload.parameters || []), ...(builtPayload.predefined || [])];
+    return mergedParams;
+  }
+
+  private buildEpisodeInListParams(
+    doc: ReporTrackDocument,
+    episodes: SelectionCriteriaEpisode[],
+    functionCode?: string
+  ): ReporTrackReportParameter[] {
+    if (!episodes || episodes.length === 0) return doc.Report?.Parameters || [];
+
+    const isPCEorPVR = functionCode === 'PCE' || functionCode === 'PVR';
+
+    // Build PredicateValues from selected episodes
+    const predicateValues: DictTerm[] = episodes.map((ep) => {
+      const episodeOID = ep.episodeOID || ep.encounterOID || 0;
+      if (isPCEorPVR) {
+        return { OID: episodeOID, Name: '' };
+      }
+      return { OID: 0, Name: episodeOID.toString() };
+    });
+
+    // Build ChosenPatients array for the parameter
+    const chosenPatients: ReportChosenPatient[] = episodes.map((ep) => ({
+      PatientOID: ep.patientOID || 0,
+      EncounterOID: ep.encounterOID || 0,
+      EpisodeOID: ep.episodeOID || 0,
+    }));
+
+    // Find primary key field name from document function's data source
+    const functions = doc.Functions || [];
+    const docFunc = functions.find((f) => f.FunctionCode === functionCode) || functions[0];
+    const primaryDataSource = docFunc?.PrimaryDataSource || '';
+
+    // Create the InList parameter (equivalent of VB SetDataSource)
+    const episodeParam: ReporTrackReportParameter = {
+      DisplayName: primaryDataSource || 'Episode Selection',
+      Operator: 'InList',
+      ParameterType: 'Data',
+      PromptForValues: false,
+      PredicateValues: predicateValues,
+      ChosenPatients: chosenPatients,
+      DataSourceFields: primaryDataSource ? [primaryDataSource] : [],
+    };
+
+    return [episodeParam];
+  }
+
+  /** Constructs ReporTrackReport payload for a specific group member.
+   * Legacy VB sends the full report object per group item with only Parameters updated.
+   */
+  private buildReporTrackPayloadForGroupMember(item: GroupItemDefinition, index: number): ReporTrackReport | null {
+    if (!item) return null;
+
+    const reportDef = item.reportDefinition;
+    const payload: ReporTrackReport = reportDef
+      ? this.cloneReportDefinition(reportDef)
+      : { Name: item.reportName, OID: item.reportOID, DataSources: [], LinkInfo: [], ReportItems: [], Parameters: [] };
+
+    const builtPayload = this.cachedSelectionCriteriaPayload();
+    let parameters: ReporTrackReportParameter[] = item.parameters || [];
+
+    if (builtPayload?.groupItems?.[index]) {
+      const groupItem = builtPayload.groupItems[index];
+      parameters = [...(groupItem.parameters || []), ...(groupItem.predefined || [])];
+    }
+
+    payload.Parameters = this.convertParameters(parameters);
+
+    return payload;
+  }
+
+  private buildReporTrackPayload(): ReporTrackReport | null {
+    const reportDef = this.reportDefinition();
+    if (!reportDef) return null;
+
+    const payload: ReporTrackReport = this.cloneReportDefinition(reportDef);
+    payload.Parameters = this.convertParameters(this.buildParametersWithCriteria());
+
+    return payload;
+  }
+
+  /** Builds parameters array with user-entered selection criteria applied. */
+  private buildParametersWithCriteria(): ReporTrackReportParameter[] {
+    // Use cached payload instead of querying component
+    const builtPayload = this.cachedSelectionCriteriaPayload();
+
+    if (!builtPayload || (builtPayload.parameters?.length === 0 && builtPayload.predefined?.length === 0)) {
+      const params = this.reportParameters() || [];
+      return params.map((param) => {
+        const cleaned = this.cleanParameterPredicateValues(param);
+        return { ...cleaned, PromptForValues: false };
+      });
+    }
+
+    if (builtPayload.groupItems && builtPayload.groupItems.length > 0) {
+      const allParams: ReporTrackReportParameter[] = [];
+      builtPayload.groupItems.forEach((item) => {
+        if (item.parameters) allParams.push(...item.parameters);
+        if (item.predefined) allParams.push(...item.predefined);
+      });
+      return allParams;
+    } else {
+      return [...(builtPayload.parameters || []), ...(builtPayload.predefined || [])];
+    }
   }
 }

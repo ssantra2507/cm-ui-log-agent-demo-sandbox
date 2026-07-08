@@ -1,6 +1,19 @@
-import { ChangeDetectorRef, Component, computed, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, inject, OnInit, Output, signal, ViewChild } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  inject,
+  Input,
+  OnInit,
+  Output,
+  signal,
+  ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -8,7 +21,14 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
-import { ReportItem, DateRange, ScheduledReportsState, TimelineStateSnapshot, CalendarStateSnapshot, TableStateSnapshot } from 'src/cm-model/scheduled-reports';
+import {
+  ReportItem,
+  DateRange,
+  ScheduledReportsState,
+  TimelineStateSnapshot,
+  CalendarStateSnapshot,
+  TableStateSnapshot,
+} from 'src/cm-model/scheduled-reports';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
 import { ReportCalendarComponent } from './report-calendar/report-calendar.component';
 import { ReportTableComponent } from './report-table/report-table.component';
@@ -16,7 +36,14 @@ import { ReportTableComponent } from './report-table/report-table.component';
 @Component({
   selector: 'cm-scheduled-report-tab',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, ReportTimelineComponent, ReportCalendarComponent, ReportTableComponent],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    CmCoreModule,
+    ReportTimelineComponent,
+    ReportCalendarComponent,
+    ReportTableComponent,
+  ],
   providers: [CMValidators],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './scheduled-report-tab.component.html',
@@ -27,11 +54,14 @@ export class ScheduledReportTabComponent implements OnInit {
   @ViewChild('reportCalendar') reportCalendar!: ReportCalendarComponent;
   @ViewChild('reportTable') reportTable!: ReportTableComponent;
 
+  @Input() mode: 'user' | 'maintenance' = 'user';
+
   @Output() stateChanged = new EventEmitter<ScheduledReportsState>();
 
   private cachedTimelineState: TimelineStateSnapshot | null = null;
   private cachedCalendarState: CalendarStateSnapshot | null = null;
   private cachedTableState: TableStateSnapshot | null = null;
+  private fromStorage = false;
 
   private fb = inject(FormBuilder);
   private scheduledReportService = inject(ScheduledReportService);
@@ -93,37 +123,34 @@ export class ScheduledReportTabComponent implements OnInit {
     const range = this.scheduledDateRange();
     if (!range) return null;
     if (range === 'Custom range') return this.customRange();
-    const today = new Date();
-    const end = new Date(today);
-    const start = new Date(today);
-    switch (range) {
-      case 'Last 7 days':   start.setDate(today.getDate() - 7); break;
-      case 'Last 15 days':  start.setDate(today.getDate() - 15); break;
-      case 'Last 30 days':  start.setDate(today.getDate() - 30); break;
-      case 'Last 90 days':  start.setDate(today.getDate() - 90); break;
-      case 'Last 6 months': start.setMonth(today.getMonth() - 6); break;
-      case 'Last year':     start.setFullYear(today.getFullYear() - 1); break;
-      default: return null;
-    }
-    return { start, end };
+    return this.computeDateRangeFromKey(range);
   });
 
   dateRangeLabel = signal<string>('');
 
-  dateRangeOptions: ISymplDropdownOption[] = [
+  private defaultDateRangeOptions: ISymplDropdownOption[] = [
     { key: 'Last 7 days', text: 'Last 7 days' },
     { key: 'Last 15 days', text: 'Last 15 days' },
     { key: 'Last 30 days', text: 'Last 30 days' },
-    { key: 'Last 90 days', text: 'Last 90 days' },
-    { key: 'Last 6 months', text: 'Last 6 months' },
-    { key: 'Last year', text: 'Last year' },
     { key: 'Custom range', text: 'Custom range' },
   ];
+
+  @Input() dateRangeOptions: ISymplDropdownOption[] = this.defaultDateRangeOptions;
+
+  fromDateDpConfig: Partial<BsDatepickerConfig> = {};
 
   viewMode: 'table' | 'calendar' | 'timeline' | '' = '';
 
   ngOnInit(): void {
-    this.checkIncludeAllReportsAccess();
+    if (this.mode === 'maintenance') {
+      this.canIncludeAllReports.set(true);
+      this.fromDateDpConfig = { minDate: new Date() };
+    } else {
+      this.checkIncludeAllReportsAccess();
+      const min = new Date();
+      min.setDate(min.getDate() - 30);
+      this.fromDateDpConfig = { minDate: min };
+    }
   }
 
   /**
@@ -132,18 +159,15 @@ export class ScheduledReportTabComponent implements OnInit {
    * Users with RSMGR in AuthFunctionsObj have elevated access to view all users' reports.
    */
   private checkIncludeAllReportsAccess(): void {
-    // Only check AuthFunctions
-    // RSMGR in AuthFunctionsObj = has access to include all reports
     const hasAccess = this.authService.hasFunctionOrWorklistFunctionSecurity(
       MidasFunctions.RSMGR,
-      true,   // checkAuth - check AuthFunctionsObj
-      false,  // checkWorklist
-      false,  // checkEditFromView
-      false   // moduleFunction
+      true, // checkAuth - check AuthFunctionsObj
+      false, // checkWorklist
+      false, // checkEditFromView
+      false // moduleFunction
     );
 
     this.canIncludeAllReports.set(hasAccess);
-    // If user doesn't have access, ensure checkbox is unchecked and disabled
     if (!hasAccess) {
       this.includeAllReports.set(false);
       this.scheduledForm.get('includeAllReports')?.disable();
@@ -151,8 +175,12 @@ export class ScheduledReportTabComponent implements OnInit {
   }
 
   onViewModeChange(mode: 'table' | 'calendar' | 'timeline'): void {
-    this.reportTimeline?.closeSidebar();
+    const liveCalendar = this.reportCalendar?.getStateForStorage() ?? null;
+    if (liveCalendar) this.cachedCalendarState = liveCalendar;
+    const liveTimeline = this.reportTimeline?.getStateForStorage() ?? null;
+    if (liveTimeline) this.cachedTimelineState = liveTimeline;
     this.viewMode = mode;
+    this.tryRestoreChildState();
   }
 
   onScheduledDateRangeChange(value: string): void {
@@ -160,19 +188,25 @@ export class ScheduledReportTabComponent implements OnInit {
     this.scheduledForm.patchValue({ dateRange: value });
 
     if (value === 'Custom range') {
-      this.scheduledForm.get('fromDate')?.setValidators([
-        Validators.required,
-        this.customValidators.dateSyntaxValidator(),
-        this.customValidators.notAfterOtherDateValidator('toDate', 'to date'),
-      ]);
-      this.scheduledForm.get('toDate')?.setValidators([
-        Validators.required,
-        this.customValidators.dateSyntaxValidator(),
-        this.customValidators.notBeforeOtherDateValidator('fromDate', 'from date'),
-      ]);
-      this.scheduledForm.get('fromDate')?.markAsUntouched();
-      this.scheduledForm.get('toDate')?.markAsUntouched();
-    } else {
+      this.scheduledForm
+        .get('fromDate')
+        ?.setValidators([
+          Validators.required,
+          this.customValidators.dateSyntaxValidator(),
+          this.customValidators.notAfterOtherDateValidator('toDate', 'to date'),
+        ]);
+      this.scheduledForm
+        .get('toDate')
+        ?.setValidators([
+          Validators.required,
+          this.customValidators.dateSyntaxValidator(),
+          this.customValidators.notBeforeOtherDateValidator('fromDate', 'from date'),
+        ]);
+      if (!this.fromStorage) {
+        this.scheduledForm.get('fromDate')?.markAsUntouched();
+        this.scheduledForm.get('toDate')?.markAsUntouched();
+      }
+    } else if (!this.fromStorage) {
       this.scheduledForm.get('fromDate')?.clearValidators();
       this.scheduledForm.get('toDate')?.clearValidators();
       this.scheduledForm.patchValue({ fromDate: '', toDate: '' });
@@ -249,7 +283,7 @@ export class ScheduledReportTabComponent implements OnInit {
   private computeDateRangeLabel(): string {
     const range = this.scheduledDateRange();
     if (!range) return '';
-    const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' });
+    const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
 
     if (range === 'Custom range') {
       const from = this.scheduledForm.get('fromDate')?.value;
@@ -260,19 +294,9 @@ export class ScheduledReportTabComponent implements OnInit {
       return '';
     }
 
-    const today = new Date();
-    const end = fmt(today);
-    const start = new Date(today);
-    switch (range) {
-      case 'Last 7 days':   start.setDate(today.getDate() - 7); break;
-      case 'Last 15 days':  start.setDate(today.getDate() - 15); break;
-      case 'Last 30 days':  start.setDate(today.getDate() - 30); break;
-      case 'Last 90 days':  start.setDate(today.getDate() - 90); break;
-      case 'Last 6 months': start.setMonth(today.getMonth() - 6); break;
-      case 'Last year':     start.setFullYear(today.getFullYear() - 1); break;
-      default: return '';
-    }
-    return `${fmt(start)} – ${end}`;
+    const dates = this.computeDateRangeFromKey(range);
+    if (!dates) return '';
+    return `${fmt(dates.start)} – ${fmt(dates.end)}`;
   }
 
   private getDateRange(): { start: Date; end: Date } | null {
@@ -285,18 +309,45 @@ export class ScheduledReportTabComponent implements OnInit {
       }
       return null;
     }
+    return this.computeDateRangeFromKey(range);
+  }
+
+  private computeDateRangeFromKey(range: string): DateRange | null {
     const today = new Date();
     const start = new Date(today);
+    const end = new Date(today);
     switch (range) {
-      case 'Last 7 days':   start.setDate(today.getDate() - 7); break;
-      case 'Last 15 days':  start.setDate(today.getDate() - 15); break;
-      case 'Last 30 days':  start.setDate(today.getDate() - 30); break;
-      case 'Last 90 days':  start.setDate(today.getDate() - 90); break;
-      case 'Last 6 months': start.setMonth(today.getMonth() - 6); break;
-      case 'Last year':     start.setFullYear(today.getFullYear() - 1); break;
-      default: return null;
+      case 'Last 7 days':
+        start.setDate(today.getDate() - 7);
+        break;
+      case 'Last 15 days':
+        start.setDate(today.getDate() - 15);
+        break;
+      case 'Last 30 days':
+        start.setDate(today.getDate() - 30);
+        break;
+      case 'Next 7 days':
+        end.setDate(today.getDate() + 7);
+        break;
+      case 'Next 15 days':
+        end.setDate(today.getDate() + 15);
+        break;
+      case 'Next 30 days':
+        end.setDate(today.getDate() + 30);
+        break;
+      case 'Next 90 days':
+        end.setDate(today.getDate() + 90);
+        break;
+      case 'Next 6 months':
+        end.setMonth(today.getMonth() + 6);
+        break;
+      case 'Next year':
+        end.setFullYear(today.getFullYear() + 1);
+        break;
+      default:
+        return null;
     }
-    return { start, end: today };
+    return { start, end };
   }
 
   getStateForStorage(): ScheduledReportsState {
@@ -315,6 +366,10 @@ export class ScheduledReportTabComponent implements OnInit {
         includeAllReports: this.scheduledForm.get('includeAllReports')?.value || false,
         fromDate: this.scheduledForm.get('fromDate')?.value || '',
         toDate: this.scheduledForm.get('toDate')?.value || '',
+        fromDateTouched: this.scheduledForm.get('fromDate')?.touched || false,
+        fromDateDirty: this.scheduledForm.get('fromDate')?.dirty || false,
+        toDateTouched: this.scheduledForm.get('toDate')?.touched || false,
+        toDateDirty: this.scheduledForm.get('toDate')?.dirty || false,
       },
       scheduledDateRange: this.scheduledDateRange(),
       includeAllReports: this.includeAllReports(),
@@ -333,6 +388,8 @@ export class ScheduledReportTabComponent implements OnInit {
   restoreState(state: ScheduledReportsState | null): void {
     if (!state) return;
 
+    this.fromStorage = true;
+
     // Re-check access on restore to prevent security bypass
     // Only restore includeAllReports=true if user has RSMGR access
     const canIncludeAll = this.canIncludeAllReports();
@@ -348,12 +405,21 @@ export class ScheduledReportTabComponent implements OnInit {
       { emitEvent: false }
     );
 
+    if (state.formValues.dateRange === 'Custom range') {
+      if (state.formValues.fromDateTouched && state.formValues.fromDateDirty) {
+        this.scheduledForm.get('fromDate')?.markAsTouched();
+        this.scheduledForm.get('fromDate')?.markAsDirty();
+      }
+      if (state.formValues.toDateTouched && state.formValues.toDateDirty) {
+        this.scheduledForm.get('toDate')?.markAsTouched();
+        this.scheduledForm.get('toDate')?.markAsDirty();
+      }
+    }
+
     this.scheduledDateRange.set(state.scheduledDateRange);
     this.includeAllReports.set(includeAllReportsValue);
     this.customRange.set(
-      state.customRange
-        ? { start: new Date(state.customRange.start), end: new Date(state.customRange.end) }
-        : null
+      state.customRange ? { start: new Date(state.customRange.start), end: new Date(state.customRange.end) } : null
     );
     this.reportsLoaded.set(state.reportsLoaded);
     this.dateRangeLabel.set(state.dateRangeLabel);
@@ -376,6 +442,8 @@ export class ScheduledReportTabComponent implements OnInit {
     // Force CD so the @if (reportsLoaded()) gated view-controls-header row
     // (with the Table/Calendar/Timeline buttons) re-renders after restore.
     this.cdRef.detectChanges();
+
+    this.fromStorage = false;
 
     this.tryRestoreChildState();
   }
@@ -403,8 +471,9 @@ export class ScheduledReportTabComponent implements OnInit {
 
   private loadScheduledReports(page = 1): void {
     const range = this.getDateRange();
+    const comp = this.mode === 'maintenance' ? 'No' : 'Yes';
     this.scheduledReportService
-      .getScheduledReportsPaged(this.includeAllReports(), range?.start, range?.end, page, this.tablePageSize)
+      .getScheduledReportsPaged(this.includeAllReports(), range?.start, range?.end, page, this.tablePageSize, comp)
       .subscribe({
         next: ({ reports, totalCount, pageCount }) => {
           const recipientIdMap = new Map<string, number>();
@@ -427,6 +496,7 @@ export class ScheduledReportTabComponent implements OnInit {
               compress: r.compress,
               lockID: r.lockID,
               reportGroupComplete: r.reportGroupComplete,
+              reportGroupIdentifier: r.reportGroupIdentifier,
               isSchedReportInFuture: r.isSchedReportInFuture,
               resultDataFile: r.resultDataFile,
             };

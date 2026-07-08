@@ -11,14 +11,13 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { skip, take, takeUntil } from 'rxjs';
+import { filter, skip, take, takeUntil } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
 import { FormlyBootstrapModule } from '@ngx-formly/bootstrap';
-import { DictTerm, MidasFunctions, ReporTrackReportParameter } from 'projects/cm-midas-api';
+import { DictTerm, MidasFunctions, ReporTrackReport, ReporTrackReportParameter } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
@@ -40,6 +39,7 @@ export interface GroupItemDefinition {
   reportName: string;
   functionCode?: string;
   parameters: ReporTrackReportParameter[];
+  reportDefinition?: ReporTrackReport;
 }
 interface EpisodeEntry {
   patientName: string;
@@ -66,6 +66,9 @@ export interface SelectionCriteriaPayload {
   parameters: ReporTrackReportParameter[];
   predefined: ReporTrackReportParameter[];
   groupItems?: GroupItemPayload[];
+  selectedEpisodes?: SelectionCriteriaEpisode[];
+  documentFunction?: string;
+  recordSelection?: boolean;
 }
 
 export interface SelectionCriteriaSnapshot {
@@ -115,7 +118,7 @@ interface GroupItemRuntime {
 @Component({
   selector: 'cm-report-selection-criteria',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, CmCoreModule],
+  imports: [ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './report-selection-criteria.component.html',
   styleUrl: './report-selection-criteria.component.scss',
@@ -215,16 +218,56 @@ export class ReportSelectionCriteriaComponent {
         parameters: this.buildGroupItemPayload(g).Parameters,
         predefined: [...g.predefinedSelectionCriteria],
       }));
-      return { parameters: [], predefined: [], groupItems: items };
+      return {
+        parameters: [],
+        predefined: [],
+        groupItems: items,
+        selectedEpisodes: this.groupSelectedEpisodes(),
+        documentFunction: this.groupFunctionCode(),
+        recordSelection: this.groupRecordSelection(),
+      };
     }
     return {
       parameters: this.buildSelectionCriteriaPayload().Parameters,
       predefined: [...this.predefinedSelectionCriteria],
+      selectedEpisodes: this.selectedEpisodes(),
+      documentFunction: this.documentFunction(),
+      recordSelection: this.recordSelection(),
+    };
+  }
+
+  public buildSnapshot(): SelectionCriteriaSnapshot {
+    return {
+      documentFunction: this.documentFunction(),
+      recordSelection: this.recordSelection(),
+      selectedEpisodes: this.selectedEpisodes().map((e) => ({ ...e })),
+      selectionCriteriaModel: { ...this.selectionCriteriaModel },
+      multiTextEntries: Object.fromEntries(Object.entries(this.multiTextEntries).map(([k, v]) => [k, [...v]])),
+      multiDictEntries: Object.fromEntries(
+        Object.entries(this.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))])
+      ),
+      groupRecordSelection: this.groupRecordSelection(),
+      groupSelectedEpisodes: this.groupSelectedEpisodes().map((e) => ({ ...e })),
+      groupFunctionCode: this.groupFunctionCode(),
+      groupItems: this.groupItems().map((g) => ({
+        reportOID: g.reportOID,
+        selectionCriteriaModel: { ...g.selectionCriteriaModel },
+        multiTextEntries: Object.fromEntries(Object.entries(g.multiTextEntries).map(([k, v]) => [k, [...v]])),
+        multiDictEntries: Object.fromEntries(
+          Object.entries(g.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))])
+        ),
+      })),
     };
   }
 
   public isValid(): boolean {
-    if (this.isGroupReport()) return !this.hasEmptyGroupItemSelectionCriteria();
+    if (this.isGroupReport()) {
+      if (this.groupHasFunction() && !this.groupRecordSelection() && !this.groupSelectedEpisodes().length) return false;
+      return !this.hasEmptyGroupItemSelectionCriteria();
+    }
+    if (this.isDocumentReport() && this.functionList().length > 0 && !this.recordSelection()) {
+      if (!this.selectedEpisodes().length) return false;
+    }
     return !this.hasEmptyRequiredSelectionCriteria();
   }
 
@@ -244,6 +287,10 @@ export class ReportSelectionCriteriaComponent {
   }
 
   public onDocumentFunctionChange(value: string): void {
+    // Ignore no-op emits — the sympl-dropdown fires (symplvalue) when its [value] is set
+    // programmatically (e.g. while restoring the snapshot from the main screen). Without
+    // this guard that restore would wipe the episodes we just applied from the snapshot.
+    if (value === this.documentFunction()) return;
     this.documentFunction.set(value);
     this.selectedEpisodes.set([]);
     this.emitValidity();
@@ -260,7 +307,7 @@ export class ReportSelectionCriteriaComponent {
   }
 
   public openEpisodeLookup(): void {
-    const selectedFunction = this.initialSnapshot().documentFunction || this.documentFunction();
+    const selectedFunction = this.documentFunction() || this.initialSnapshot()?.documentFunction || '';
     this.runPatientLookup(selectedFunction, (entry) => {
       const isDuplicate = this.selectedEpisodes().some(
         (e) =>
@@ -275,6 +322,7 @@ export class ReportSelectionCriteriaComponent {
   }
 
   openGroupEpisodeLookup(): void {
+    if (this.lookupFieldActive) return;
     const functionCode = (this.groupFunctionCode() || 'CMDL') as MidasFunctions;
     const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
     const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
@@ -291,7 +339,16 @@ export class ReportSelectionCriteriaComponent {
     };
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
 
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    this.lookupFieldActive = '__group__';
+    const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
+
+    // Resets the guard once the modal we opened (not any other lookup's modal) closes.
+    // modalRef.onHidden is this modal's own event emitter, distinct from the service-wide
+    // modalService.onHidden that every open lookup shares.
+    const hideSub = modalRef.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      hideSub.unsubscribe();
+      this.lookupFieldActive = null;
+    });
 
     let sub: { unsubscribe(): void } | null = null;
     sub = this.patientService.patientLookupDetails
@@ -315,6 +372,7 @@ export class ReportSelectionCriteriaComponent {
         if (!isDuplicate) {
           this.groupSelectedEpisodes.update((episodes) => [...episodes, entry]);
         }
+        this.emitValidity();
       });
   }
 
@@ -347,31 +405,31 @@ export class ReportSelectionCriteriaComponent {
     };
     this.lookupFieldActive = '__episode__';
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
 
-    const hideSub = this.modalService.onHide.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+    // Resets the guard once the modal we opened (not any other lookup's modal) closes.
+    // modalRef.onHidden is this modal's own event emitter, distinct from the service-wide
+    // modalService.onHidden that every open lookup shares.
+    const hideSub = modalRef.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       hideSub.unsubscribe();
       this.lookupFieldActive = null;
     });
 
-    // takeUntil(onHide) prevents the subscription from outliving the modal — without
-    // it, a Cancel-without-pick leaves take(1) waiting and consumes the *next* unrelated
-    // patientLookupDetails emission anywhere in the app.
-    this.patientService.patientLookupDetails.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((details) => {
-      if (!details?.OID && !details?.Name) return;
-
-      if (this.lookupFieldActive) {
-        return;
-      }
-      const entry: SelectionCriteriaEpisode = {
-        patientName: details.Name,
-        patientOID: details.OID,
-        encounterOID: details.SelectedEncounter?.OID,
-        encounterStartDate: details.SelectedEncounter?.StartDate,
-        episodeOID: details.SelectedEpisodeOID ?? 0,
-      };
-      onResult(entry);
-    });
+    let sub: { unsubscribe(): void } | null = null;
+    sub = this.patientService.patientLookupDetails
+      .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((details) => {
+        if (!details?.OID && !details?.Name) return;
+        sub?.unsubscribe();
+        const entry: SelectionCriteriaEpisode = {
+          patientName: details.Name,
+          patientOID: details.OID,
+          encounterOID: details.SelectedEncounter?.OID,
+          encounterStartDate: details.SelectedEncounter?.StartDate,
+          episodeOID: details.SelectedEpisodeOID ?? 0,
+        };
+        onResult(entry);
+      });
   }
 
   private applySnapshot(snap: SelectionCriteriaSnapshot): void {
@@ -400,8 +458,7 @@ export class ReportSelectionCriteriaComponent {
     }
 
     if (snap.documentFunction !== undefined) {
-      const fn = snap.documentFunction;
-      setTimeout(() => this.documentFunction.set(fn));
+      this.documentFunction.set(snap.documentFunction);
     }
     this.emitValidity();
   }
@@ -634,6 +691,18 @@ export class ReportSelectionCriteriaComponent {
     return (field as FormlyFieldConfig & { data?: { fieldType?: string } }).data?.fieldType === 'MultiText';
   }
 
+  public isMultiDateField(field: FormlyFieldConfig): boolean {
+    return (field as FormlyFieldConfig & { data?: { fieldType?: string } }).data?.fieldType === 'MultiDate';
+  }
+
+  public isMultiNumericField(field: FormlyFieldConfig): boolean {
+    return (field as FormlyFieldConfig & { data?: { fieldType?: string } }).data?.fieldType === 'MultiNumeric';
+  }
+
+  public isNoInputField(field: FormlyFieldConfig): boolean {
+    return (field as FormlyFieldConfig & { data?: { fieldType?: string } }).data?.fieldType === 'NoInput';
+  }
+
   public addMultiTextEntry(fieldKey: string): void {
     const control = this.criteriaForm.get(fieldKey);
     const value = control?.value?.trim();
@@ -647,6 +716,44 @@ export class ReportSelectionCriteriaComponent {
   }
 
   public removeMultiTextEntry(fieldKey: string, index: number): void {
+    this.multiTextEntries[fieldKey] = this.multiTextEntries[fieldKey].filter((_, i) => i !== index);
+    this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
+    this.emitValidity();
+  }
+
+  public addMultiDateEntry(fieldKey: string): void {
+    const control = this.criteriaForm.get(fieldKey);
+    const value = control?.value;
+    if (!value) return;
+    if (!this.multiTextEntries[fieldKey]) this.multiTextEntries[fieldKey] = [];
+    const dateStr = typeof value === 'string' ? value : value.toISOString?.() || value.toString();
+    if (this.multiTextEntries[fieldKey].includes(dateStr)) return;
+    this.multiTextEntries[fieldKey] = [...this.multiTextEntries[fieldKey], dateStr];
+    control.setValue(null);
+    this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
+    this.emitValidity();
+  }
+
+  public removeMultiDateEntry(fieldKey: string, index: number): void {
+    this.multiTextEntries[fieldKey] = this.multiTextEntries[fieldKey].filter((_, i) => i !== index);
+    this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
+    this.emitValidity();
+  }
+
+  public addMultiNumericEntry(fieldKey: string): void {
+    const control = this.criteriaForm.get(fieldKey);
+    const value = control?.value;
+    if (value === null || value === undefined || value === '') return;
+    if (!this.multiTextEntries[fieldKey]) this.multiTextEntries[fieldKey] = [];
+    const numStr = value.toString();
+    if (this.multiTextEntries[fieldKey].includes(numStr)) return;
+    this.multiTextEntries[fieldKey] = [...this.multiTextEntries[fieldKey], numStr];
+    control.setValue(null);
+    this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
+    this.emitValidity();
+  }
+
+  public removeMultiNumericEntry(fieldKey: string, index: number): void {
     this.multiTextEntries[fieldKey] = this.multiTextEntries[fieldKey].filter((_, i) => i !== index);
     this.selectionCriteriaModel[fieldKey] = this.multiTextEntries[fieldKey];
     this.emitValidity();
@@ -677,6 +784,90 @@ export class ReportSelectionCriteriaComponent {
   }
 
   public removeGroupItemMultiTextEntry(g: GroupItemRuntime, fieldKey: string, index: number): void {
+    const updated = (g.multiTextEntries[fieldKey] || []).filter((_, i) => i !== index);
+    this.groupItems.update((items) =>
+      items.map((item) =>
+        item.reportOID === g.reportOID
+          ? {
+              ...item,
+              multiTextEntries: { ...item.multiTextEntries, [fieldKey]: updated },
+              selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updated },
+            }
+          : item
+      )
+    );
+    this.refreshVisibleGroupItems();
+    this.emitValidity();
+  }
+
+  public addGroupItemMultiDateEntry(g: GroupItemRuntime, fieldKey: string): void {
+    const prefix = `group_${g.reportOID}_`;
+    const control = this.criteriaForm.get(prefix + fieldKey);
+    const value = control?.value;
+    if (!value) return;
+    const existing = g.multiTextEntries[fieldKey] || [];
+    const dateStr = typeof value === 'string' ? value : value.toISOString?.() || value.toString();
+    if (existing.includes(dateStr)) return;
+    const updated = [...existing, dateStr];
+    control.setValue(null);
+    this.groupItems.update((items) =>
+      items.map((item) =>
+        item.reportOID === g.reportOID
+          ? {
+              ...item,
+              multiTextEntries: { ...item.multiTextEntries, [fieldKey]: updated },
+              selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updated },
+            }
+          : item
+      )
+    );
+    this.refreshVisibleGroupItems();
+    this.emitValidity();
+  }
+
+  public removeGroupItemMultiDateEntry(g: GroupItemRuntime, fieldKey: string, index: number): void {
+    const updated = (g.multiTextEntries[fieldKey] || []).filter((_, i) => i !== index);
+    this.groupItems.update((items) =>
+      items.map((item) =>
+        item.reportOID === g.reportOID
+          ? {
+              ...item,
+              multiTextEntries: { ...item.multiTextEntries, [fieldKey]: updated },
+              selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updated },
+            }
+          : item
+      )
+    );
+    this.refreshVisibleGroupItems();
+    this.emitValidity();
+  }
+
+  public addGroupItemMultiNumericEntry(g: GroupItemRuntime, fieldKey: string): void {
+    const prefix = `group_${g.reportOID}_`;
+    const control = this.criteriaForm.get(prefix + fieldKey);
+    const value = control?.value;
+    if (value === null || value === undefined || value === '') return;
+    const existing = g.multiTextEntries[fieldKey] || [];
+    const numStr = value.toString();
+    if (existing.includes(numStr)) return;
+    const updated = [...existing, numStr];
+    control.setValue(null);
+    this.groupItems.update((items) =>
+      items.map((item) =>
+        item.reportOID === g.reportOID
+          ? {
+              ...item,
+              multiTextEntries: { ...item.multiTextEntries, [fieldKey]: updated },
+              selectionCriteriaModel: { ...item.selectionCriteriaModel, [fieldKey]: updated },
+            }
+          : item
+      )
+    );
+    this.refreshVisibleGroupItems();
+    this.emitValidity();
+  }
+
+  public removeGroupItemMultiNumericEntry(g: GroupItemRuntime, fieldKey: string, index: number): void {
     const updated = (g.multiTextEntries[fieldKey] || []).filter((_, i) => i !== index);
     this.groupItems.update((items) =>
       items.map((item) =>
@@ -772,7 +963,13 @@ export class ReportSelectionCriteriaComponent {
     });
 
     this.patientService.patientLookupDetails
-      .pipe(skip(1), takeUntil(this.modalService.onHide), take(1), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        skip(1),
+        filter((d) => !!(d?.OID || d?.Name)),
+        takeUntil(this.modalService.onHidden),
+        take(1),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe((details) => {
         if (!details?.OID && !details?.Name) return;
         const newVal = {
@@ -839,7 +1036,13 @@ export class ReportSelectionCriteriaComponent {
     });
 
     this.patientService.patientLookupDetails
-      .pipe(skip(1), takeUntil(this.modalService.onHide), take(1), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        skip(1),
+        filter((d) => !!(d?.OID || d?.Name)),
+        takeUntil(this.modalService.onHidden),
+        take(1),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe((details) => {
         if (!details?.OID && !details?.Name) return;
         this.selectionCriteriaModel = {
@@ -897,10 +1100,17 @@ export class ReportSelectionCriteriaComponent {
     const m = model || this.selectionCriteriaModel;
     if (field.type === 'cm-formly-date') {
       const key = field.key?.toString();
-      return !m[key];
+      const val = model ? m[key] : this.criteriaForm.get(key)?.value ?? m[key];
+      return !val;
     }
     if (field.fieldGroup) {
-      return field.fieldGroup.filter((f) => f.type === 'cm-formly-date').some((f) => !m[f.key?.toString()]);
+      return field.fieldGroup
+        .filter((f) => f.type === 'cm-formly-date')
+        .some((f) => {
+          const key = f.key?.toString();
+          const val = model ? m[key] : this.criteriaForm.get(key)?.value ?? m[key];
+          return !val;
+        });
     }
     return false;
   }
@@ -929,11 +1139,13 @@ export class ReportSelectionCriteriaComponent {
     for (const param of dateParams) {
       const paramKey = param.OID?.toString() || param.DisplayName;
       if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
-        const startVal = this.selectionCriteriaModel[`${paramKey}_start`];
-        const endVal = this.selectionCriteriaModel[`${paramKey}_end`];
+        const startVal =
+          this.criteriaForm.get(`${paramKey}_start`)?.value ?? this.selectionCriteriaModel[`${paramKey}_start`];
+        const endVal =
+          this.criteriaForm.get(`${paramKey}_end`)?.value ?? this.selectionCriteriaModel[`${paramKey}_end`];
         if (!startVal || !endVal) return true;
       } else {
-        const val = this.selectionCriteriaModel[paramKey];
+        const val = this.criteriaForm.get(paramKey)?.value ?? this.selectionCriteriaModel[paramKey];
         if (!val) return true;
       }
     }

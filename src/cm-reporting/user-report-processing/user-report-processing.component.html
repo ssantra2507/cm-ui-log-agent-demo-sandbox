@@ -656,6 +656,11 @@
           <cm-scheduled-report-tab #scheduledReportTab (stateChanged)="onScheduledReportsStateChanged($event)"></cm-scheduled-report-tab>
             </sympl-tab>
             }
+            @if (hasStandardReportsAccess()) {
+            <sympl-tab name="Standard reports" icon="si-file-bar-chart-2" [selected]="activeTab() === 'Standard reports'">
+              <cm-standard-report-tab></cm-standard-report-tab>
+            </sympl-tab>
+            }
           </sympl-tabs>
         </form>
       </div>
@@ -686,7 +691,6 @@
               type="button"
               text="Schedule"
               class="text-nowrap button-pad float-end"
-              [disabled]="!userReportForm.controls.ReportCreteria.controls.report.value"
               (click)="openScheduleSidebar()"
             ></sympl-secondary-button>
             <sympl-tertiary-button
@@ -712,8 +716,10 @@
 >
   @if (showScheduleSidebar()) {
     <schedule-report
+      #userScheduleReport
       scheduleType="user-report"
       [reportDefinition]="currentReportDefinition"
+      [documentResponses]="currentDocumentResponses()"
       [initialReportName]="currentReportTypeInfo?.Name || ''"
       [reportType]="currentReportTypeInfo?.ReportType || ''"
       [groupName]="currentReportTypeInfo?.ReporTrackName || ''"
@@ -721,6 +727,7 @@
       [hasDocumentSelectionCriteria]="hasDocumentSelectionCriteria()"
       [groupItemDefinitions]="scheduleGroupDefinitions()"
       [selectionSnapshot]="scheduleSnapshot()"
+      [restoredState]="scheduleRestoredState"
       (closeSidebarEvent)="closeScheduleSidebar()"
       (scheduled)="closeScheduleSidebar()"
     ></schedule-report>

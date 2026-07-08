@@ -16,7 +16,8 @@ export interface TimelineRow {
   reportCount?: number;
   parentId?: number;
   isRecipient: boolean;
-  [key: string]: number | string | boolean | null | undefined;
+  reportOidsByColumn?: { [columnKey: string]: string[] };
+  [key: string]: number | string | boolean | null | undefined | { [key: string]: string[] };
 }
 
 export interface ReportItem {
@@ -35,6 +36,7 @@ export interface ReportItem {
   compress: boolean;
   lockID: number;
   reportGroupComplete: boolean;
+  reportGroupIdentifier: string;
   isSchedReportInFuture: boolean;
   resultDataFile: string;
 }
@@ -59,6 +61,7 @@ export interface SidebarReportDetail {
   compress: boolean;
   lockID: number;
   reportGroupComplete: boolean;
+  reportGroupIdentifier: string;
   isSchedReportInFuture: boolean;
   resultDataFile: string;
 }
@@ -113,8 +116,10 @@ export interface TimelineStateSnapshot {
   viewMode: 'week' | 'month' | 'quarter';
   currentDate: Date;
   expandedRowIds: number[];
+  expandedRowContent?: Array<{ recipientName: string; reportName?: string }>;
   lastClickedCellKey: string | null;
   sidebar: SidebarStateSnapshot | null;
+  columnSortOrder?: Array<{ selector: string; desc: boolean }>;
   groupBy: TimelineGroupBySnapshot | null;
 }
 
@@ -150,6 +155,10 @@ export interface ScheduledReportsState {
     includeAllReports: boolean;
     fromDate: string;
     toDate: string;
+    fromDateTouched: boolean;
+    fromDateDirty: boolean;
+    toDateTouched: boolean;
+    toDateDirty: boolean;
   };
   scheduledDateRange: string;
   includeAllReports: boolean;

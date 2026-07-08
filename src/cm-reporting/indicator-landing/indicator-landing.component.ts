@@ -62,7 +62,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { BehaviorSubject, Observable, catchError, debounceTime, map, merge, of, switchMap } from 'rxjs';
+import { BehaviorSubject, Observable, Subscription, catchError, debounceTime, map, of, switchMap } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
@@ -235,6 +235,7 @@ export class IndicatorLandingComponent
   buildPayload: SmarTrackCompile;
   scheduleGraphPayload: SmarTrackCompileGINDInput | null = null;
   scheduleProfilePayload: SmarTrackCompileInput | null = null;
+  private profilePayloadSub?: Subscription;
 
   private readonly profileTypeMap: Record<string, SmarTrackCompileProfileType> = {
     Total: SmarTrackCompileProfileType.Total,
@@ -303,9 +304,18 @@ export class IndicatorLandingComponent
   private pendingGraphScheduleOpen = false;
   private pendingProfileScheduleOpen = false;
 
+  // Snapshot of a tab's schedule-relevant values captured when its sidebar opens. The
+  // valueChanges auto-close compares against this so opening/closing a multiselect lookup
+  // (or focusing a new empty row) without a real selection change does NOT close the sidebar.
+  private graphScheduleBaseline = '';
+  private profileScheduleBaseline = '';
+
   // Restored schedule-report state for sidebar child components
   public graphScheduleRestoredState: ScheduleReportState | null = null;
   public profileScheduleRestoredState: ScheduleReportState | null = null;
+
+  // True while buildProfilePayloadForSchedule is waiting on async API response
+  public profilePayloadLoading = signal(false);
 
   public showWithSidebar(): boolean {
     return (
@@ -405,14 +415,6 @@ export class IndicatorLandingComponent
       }
     });
 
-    // Close only the active tab's schedule sidebar if its form becomes invalid
-    this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
-      if (this.activeTab === 'ProfileTab' && this.showProfileScheduleSidebar() && !this.isProfileFormValid()) {
-        this.closeProfileScheduleSidebar();
-      } else if (this.activeTab === 'GraphTab' && this.showGraphScheduleSidebar() && !this.isGraphFormValid()) {
-        this.closeGraphScheduleSidebar();
-      }
-    });
     this.sidebarService.setGraphScheduleSidebarStatus(false);
     this.sidebarService.setProfileScheduleSidebarStatus(false);
     this.restoreFromStorageIfExists();
@@ -567,51 +569,69 @@ export class IndicatorLandingComponent
       // Open schedule sidebars after form has settled (any emitEvent:true calls above fire first)
       if (this.pendingGraphScheduleOpen) {
         this.pendingGraphScheduleOpen = false;
+        this.graphScheduleBaseline = this.snapshotScheduleRelevant('GraphTab');
         this.sidebarService.setGraphScheduleSidebarStatus(true);
       }
       if (this.pendingProfileScheduleOpen) {
         this.pendingProfileScheduleOpen = false;
+        this.profileScheduleBaseline = this.snapshotScheduleRelevant('ProfileTab');
         this.sidebarService.setProfileScheduleSidebarStatus(true);
       }
 
       // Ensure the UI paints the updated value
       this.cd.detectChanges();
     }, 0);
-    // Watch mandatory fields on both tabs; when any change occurs while the schedule
-    // sidebar is open, reset and close the schedule sidebar.
-    const graphControls: Observable<unknown>[] = [
-      this.theForm.get('GraphTab.startMonth')?.valueChanges,
-      this.theForm.get('GraphTab.endMonth')?.valueChanges,
-      this.theForm.get('GraphTab.indicators')?.valueChanges,
-      this.theForm.get('GraphTab.facilities')?.valueChanges,
-      this.theForm.get('GraphTab.selectAllFacilitiesCheckBox')?.valueChanges,
-    ].filter(Boolean) as Observable<unknown>[];
+    // When any field on a tab changes while that tab's schedule sidebar is open, close the
+    // sidebar (its payload was built from the prior values). Watch the tab group itself,
+    // not individual controls: the dictionary lookups (facilities, providers, etc.) replace
+    // their bound FormArray instance on rebuild, so a captured array.valueChanges goes stale
+    // and misses clears/removals. The group instance is stable and bubbles every descendant
+    // change, including the comparison-years field.
+    const graphTab$ = this.theForm.get('GraphTab')?.valueChanges;
+    const profileTab$ = this.theForm.get('ProfileTab')?.valueChanges;
 
-    const profileControls: Observable<unknown>[] = [
-      this.theForm.get('ProfileTab.startMonth')?.valueChanges,
-      this.theForm.get('ProfileTab.endMonth')?.valueChanges,
-      this.theForm.get('ProfileTab.profileType')?.valueChanges,
-      this.theForm.get('ProfileTab.profile')?.valueChanges,
-      this.theForm.get('ProfileTab.facilities')?.valueChanges,
-      this.theForm.get('ProfileTab.selectAllFacilitiesCheckBox')?.valueChanges,
-    ].filter(Boolean) as Observable<unknown>[];
-
-    if (graphControls.length) {
-      const graphChanges$ = merge(...graphControls).pipe(debounceTime(150));
-      this.subSink.sink = graphChanges$.subscribe(() => {
-        if (this.showGraphScheduleSidebar()) {
+    if (graphTab$) {
+      this.subSink.sink = graphTab$.pipe(debounceTime(150)).subscribe(() => {
+        if (
+          this.showGraphScheduleSidebar() &&
+          this.snapshotScheduleRelevant('GraphTab') !== this.graphScheduleBaseline
+        ) {
           this.closeGraphScheduleSidebar();
         }
       });
     }
-    if (profileControls.length) {
-      const profileChanges$ = merge(...profileControls).pipe(debounceTime(150));
-      this.subSink.sink = profileChanges$.subscribe(() => {
-        if (this.showProfileScheduleSidebar()) {
+    if (profileTab$) {
+      this.subSink.sink = profileTab$.pipe(debounceTime(150)).subscribe(() => {
+        if (
+          this.showProfileScheduleSidebar() &&
+          this.snapshotScheduleRelevant('ProfileTab') !== this.profileScheduleBaseline
+        ) {
           this.closeProfileScheduleSidebar();
         }
       });
     }
+  }
+
+  // Serializes a tab's schedule-relevant values, dropping empty dictionary rows so that merely
+  // opening a multiselect lookup or focusing a new (still-empty) row is not seen as a change.
+  private snapshotScheduleRelevant(tabName: 'GraphTab' | 'ProfileTab'): string {
+    const raw = (this.theForm.get(tabName)?.getRawValue() ?? {}) as Record<string, unknown>;
+    const normalized: Record<string, unknown> = {};
+    Object.entries(raw).forEach(([key, val]) => {
+      if (Array.isArray(val)) {
+        normalized[key] = val.filter(
+          (row) =>
+            !!row &&
+            typeof row === 'object' &&
+            Object.values(row as Record<string, unknown>).some(
+              (d) => !!d && typeof d === 'object' && !!(d as { OID?: unknown }).OID
+            )
+        );
+      } else {
+        normalized[key] = val;
+      }
+    });
+    return JSON.stringify(normalized);
   }
   getDefaultForm(): UntypedFormGroup {
     const graphTab = this.fb.group(
@@ -825,7 +845,7 @@ export class IndicatorLandingComponent
   /** Build the graph payload for step-2 scheduling (same structure as onViewGraph builds). */
   private buildGraphPayloadForSchedule(): SmarTrackCompileGINDInput | null {
     const graphTab = this.theForm.get('GraphTab');
-    if (!graphTab || graphTab.invalid) return null;
+    if (!graphTab || !this.isGraphFormValid()) return null;
 
     const graph = graphTab.getRawValue();
     const indicators: DictItem[] = (graph.indicators ?? [])
@@ -852,37 +872,93 @@ export class IndicatorLandingComponent
     };
   }
 
-  /** Build the profile payload for step-2 scheduling (same structure as viewProfile builds). */
-  private buildProfilePayloadForSchedule(): SmarTrackCompileInput | null {
+  /**
+   * Build the profile payload for step-2 scheduling (same structure as viewProfile builds).
+   * This method fetches indicators, crossTabs, and typeItems to construct a complete payload
+   * matching the viewProfile method structure.
+   */
+  private buildProfilePayloadForSchedule(): void {
     const profileTab = this.theForm.get('ProfileTab');
-    if (!profileTab || profileTab.invalid) return null;
+    if (!profileTab || !this.isProfileFormValid()) {
+      this.scheduleProfilePayload = null;
+      return;
+    }
 
     const profile = profileTab.getRawValue();
     const profileType: string = profile.profileType;
     const selectAllFacilitiesChecked = profile.selectAllFacilitiesCheckBox === true;
     const profileOID = this.profileTabComponent?.selectedProfileOID;
 
-    if (!profileOID) return null;
+    if (!profileOID) {
+      this.scheduleProfilePayload = null;
+      return;
+    }
 
     const facilitiesPayload = {
       AllFacilities: selectAllFacilitiesChecked,
       Facilities: this.extractFacilities(profile.facilities),
     };
 
-    // For scheduling, we build a minimal payload with the essential fields.
-    // The full indicators/crossTab/typeItems are fetched in viewProfile but not
-    // needed for the recurrence record. The server's InsertIndicatorProfileData
-    // will use the profile OID to resolve them.
-    return {
-      StartDate: profile.startMonth,
-      EndDate: profile.endMonth,
-      Trend: profile.trend,
-      ByFiscalYear: profile.referenceByFiscalYear,
-      NoofComparisonPeriods: profile.numberOfComparisonYears || 0,
-      ProfileType: this.profileTypeMap[profileType] || SmarTrackCompileProfileType.Total,
-      Profile: { OID: profileOID, Name: profile.profile?.Name, Code: profile.profile?.Code },
-      Facilities: facilitiesPayload,
-    };
+    // Get indicators from profile OID (same as viewProfile)
+    const indicators$ = profileOID
+      ? this.indicatorService.smarTrackCompileIndicatorsGet(profileOID)
+      : of({ Indicators: [], TargetValue: false } as SmarTrackCompileIndicators);
+
+    // Get crossTabs from sidebar (same as viewProfile)
+    const editedCrossTabs = this.crosstabSidebarComponent?.isDataReady
+      ? this.crosstabSidebarComponent.getSelectedCrossTabsForAPI()
+      : this.sidebarService.crossTabDetails.getValue()?.crossTabs;
+    const crossTabs: SmarTrackCompileCrossTabs = editedCrossTabs?.length ? { CrossTabs: editedCrossTabs } : undefined;
+
+    // Fetch indicators and typeItems asynchronously, then build the complete payload
+    this.profilePayloadLoading.set(true);
+    this.subSink.sink = indicators$
+      .pipe(
+        switchMap((indicators) =>
+          this.fetchProfileTypeData(profileType, profile, indicators, facilitiesPayload).pipe(
+            map((typeResult) => ({ indicators, ...typeResult }))
+          )
+        )
+      )
+      .subscribe({
+        next: (result) => {
+          const { indicators, typeItems } = result;
+
+          // Build the complete payload matching viewProfile structure
+          const payload: SmarTrackCompileInput = {
+            StartDate: profile.startMonth,
+            EndDate: profile.endMonth,
+            Trend: profile.trend,
+            ByFiscalYear: profile.referenceByFiscalYear,
+            NoofComparisonPeriods: profile.numberOfComparisonYears || 0,
+            ProfileType: this.profileTypeMap[profileType] || SmarTrackCompileProfileType.Total,
+            Profile: { OID: profileOID, Name: profile.profile?.Name, Code: profile.profile?.Code },
+            Facilities: facilitiesPayload,
+            Indicators: indicators,
+            CrossTabs: crossTabs,
+            CurrentTypeOID: 0,
+            PrintServiceComparison: false,
+            PrintSpecialtyComparison: false,
+          };
+
+          // Get dropdown items (same logic as viewProfile)
+          const dropdownItems = typeItems?.length ? typeItems : this.extractDropdownItemsFromForm(profileType, profile);
+
+          // Set CurrentTypeOID from first dropdown item (matches viewProfile behavior)
+          if (dropdownItems.length > 0) {
+            payload.CurrentTypeOID = dropdownItems[0].OID;
+          }
+
+          // Assign to component property for schedule sidebar to consume
+          this.scheduleProfilePayload = payload;
+          this.profilePayloadLoading.set(false);
+        },
+        error: () => {
+          this.toastService.genericToast('Error', 'Failed to build profile payload for scheduling.', 'error');
+          this.scheduleProfilePayload = null;
+          this.profilePayloadLoading.set(false);
+        },
+      });
   }
 
   openScheduleSidebar(): void {
@@ -893,7 +969,16 @@ export class IndicatorLandingComponent
     if (this.activeTab === 'GraphTab') {
       const willOpen = !this.showGraphScheduleSidebar();
       if (willOpen) {
+        this.submittedIGForm = true;
+        const graphTab = this.theForm.get('GraphTab');
+        // Re-run validators that depend on sibling controls (e.g. the select-all
+        // checkboxes) so unchecking "Select all" surfaces the Required inline errors.
+        ['indicators', 'facilities', 'numberOfComparisonYears'].forEach((name) =>
+          graphTab?.get(name)?.updateValueAndValidity({ emitEvent: false })
+        );
+        if (!this.isGraphFormValid()) return;
         this.scheduleGraphPayload = this.buildGraphPayloadForSchedule();
+        this.graphScheduleBaseline = this.snapshotScheduleRelevant('GraphTab');
         this.graphScheduleReportComponent?.resetState();
       }
       this.graphScheduleIntendedOpen.set(willOpen);
@@ -901,7 +986,16 @@ export class IndicatorLandingComponent
     } else if (this.activeTab === 'ProfileTab') {
       const willOpen = !this.showProfileScheduleSidebar();
       if (willOpen) {
-        this.scheduleProfilePayload = this.buildProfilePayloadForSchedule();
+        this.submittedIPForm = true;
+        const profileTab = this.theForm.get('ProfileTab');
+        // Re-run validators that depend on sibling controls (e.g. the select-all
+        // checkboxes) so unchecking "Select all" surfaces the Required inline errors.
+        ['facilities', 'provider', 'specialty', 'services', 'providerGroups', 'numberOfComparisonYears'].forEach(
+          (name) => profileTab?.get(name)?.updateValueAndValidity({ emitEvent: false })
+        );
+        if (!this.isProfileFormValid()) return;
+        this.buildProfilePayloadForSchedule();
+        this.profileScheduleBaseline = this.snapshotScheduleRelevant('ProfileTab');
         this.profileScheduleReportComponent?.resetState();
       }
       this.profileScheduleIntendedOpen.set(willOpen);
@@ -940,11 +1034,33 @@ export class IndicatorLandingComponent
     if (!profileTab || (profileTab?.errors && Object.keys(profileTab.errors).length > 0)) {
       return false;
     }
+    // Number of comparison years is optional but, when entered, must be 1-9. An invalid
+    // value (e.g. 0) shows an inline error, so it must also block the schedule sidebar.
+    if (profileTab.get('numberOfComparisonYears')?.invalid) {
+      return false;
+    }
+    // Start/end month with an invalid value (e.g. bad syntax) shows an inline error,
+    // so it must also block the schedule sidebar even though the field is non-empty.
+    if (['startMonth', 'endMonth'].some((name) => profileTab.get(name)?.invalid)) {
+      return false;
+    }
     const startMonth = profileTab.get('startMonth')?.value as string | null | undefined;
     const endMonth = profileTab.get('endMonth')?.value as string | null | undefined;
     const trend = profileTab.get('trend')?.value as string | null | undefined;
     const profileType = profileTab.get('profileType')?.value as string | null | undefined;
-    const profile = profileTab.get('profile')?.value as string | null | undefined;
+    const profile = profileTab.get('profile')?.value as { OID?: number } | string | null | undefined;
+    // Duplicate entries block the sidebar, but only for arrays shown for the current profile
+    // type — a stale duplicate on a hidden array (e.g. services after switching to Total) must not.
+    // Provider also shows the default specialty/services selectors, so include those too.
+    const typeArrays = {
+      Service: ['services'],
+      Specialty: ['specialty'],
+      Provider: ['provider', 'specialty', 'services'],
+      'Provider Group': ['providerGroups'],
+    }[profileType ?? ''] ?? [];
+    if (['facilities', ...typeArrays].some((name) => profileTab.get(name)?.hasError('duplicates'))) {
+      return false;
+    }
     const facilities = profileTab.get('facilities')?.value as unknown[];
     const selectAllFacilities = profileTab.get('selectAllFacilitiesCheckBox')?.value as boolean;
 
@@ -952,7 +1068,7 @@ export class IndicatorLandingComponent
     const hasEndMonth = !!endMonth;
     const hasTrend = !!trend;
     const hasProfileType = !!profileType;
-    const hasProfile = !!profile;
+    const hasProfile = +((profile as { OID?: number })?.OID ?? 0) > 0;
     const hasFacilities =
       Boolean(selectAllFacilities) ||
       (Array.isArray(facilities) && facilities.some((f: Record<string, { OID?: number }>) => f?.facility?.OID > 0));
@@ -996,6 +1112,21 @@ export class IndicatorLandingComponent
   isGraphFormValid(): boolean {
     const graphTab = this.theForm.get('GraphTab');
     if (!graphTab || (graphTab?.errors && Object.keys(graphTab.errors).length > 0)) {
+      return false;
+    }
+    // Number of comparison years is optional but, when entered, must be 1-9. An invalid
+    // value (e.g. 0) shows an inline error, so it must also block the schedule sidebar.
+    if (graphTab.get('numberOfComparisonYears')?.invalid) {
+      return false;
+    }
+    // Duplicate entries in any multiselect dictionary show an inline error and must also
+    // block the schedule sidebar.
+    if (['indicators', 'facilities'].some((name) => graphTab.get(name)?.hasError('duplicates'))) {
+      return false;
+    }
+    // Start/end month with an invalid value (e.g. bad syntax) shows an inline error,
+    // so it must also block the schedule sidebar even though the field is non-empty.
+    if (['startMonth', 'endMonth'].some((name) => graphTab.get(name)?.invalid)) {
       return false;
     }
 
