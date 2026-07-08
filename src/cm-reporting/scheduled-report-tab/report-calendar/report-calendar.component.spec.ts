@@ -1796,6 +1796,7 @@ describe('ReportCalendarComponent', () => {
 
     it('should initialise draft signals from committed state on open', () => {
       spyOn<any>(component, 'buildFilterOptions');
+      spyOn<any>(component, 'updateDraftFilterCounts');
       component.recipientFilters.set([{ name: 'John Doe', checked: false, count: 2 }]);
       component.reportTypeFilters.set([{ name: 'Compliance', checked: true, count: 1 }]);
       const panel = { visible: false, show: jasmine.createSpy('show'), hide: jasmine.createSpy('hide') };
@@ -1805,6 +1806,7 @@ describe('ReportCalendarComponent', () => {
 
       expect(component.draftRecipientFilters()).toEqual([{ name: 'John Doe', checked: false, count: 2 }]);
       expect(component.draftReportTypeFilters()).toEqual([{ name: 'Compliance', checked: true, count: 1 }]);
+      expect(component['updateDraftFilterCounts']).toHaveBeenCalled();
       expect(panel.show).toHaveBeenCalled();
     });
 
@@ -2709,6 +2711,124 @@ describe('ReportCalendarComponent', () => {
 
       expect(component.reports()).toEqual([]);
       expect(component.appointments()).toEqual([]);
+    }));
+  });
+
+  describe('updateDraftFilterCounts', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('reportData', mockReports);
+      // Set currentDate to the month where mock reports are scheduled
+      component.currentDate.set(pastMonth);
+      fixture.detectChanges();
+    });
+
+    it('should update recipient counts based on checked report types', fakeAsync(() => {
+      component.draftReportTypeFilters.set([
+        { name: 'Compliance', checked: true, count: 1 },
+        { name: 'Summary', checked: true, count: 1 },
+        { name: 'Daily', checked: true, count: 1 },
+      ]);
+      component.draftRecipientFilters.set([
+        { name: 'John Doe', checked: true, count: 2 },
+        { name: 'Jane Smith', checked: true, count: 1 },
+      ]);
+
+      component['updateDraftFilterCounts']();
+      tick();
+
+      const recipientFilters = component.draftRecipientFilters();
+      expect(recipientFilters.find(f => f.name === 'John Doe')?.count).toBe(2);
+      expect(recipientFilters.find(f => f.name === 'Jane Smith')?.count).toBe(1);
+    }));
+
+    it('should uncheck recipients when their report types are unchecked', fakeAsync(() => {
+      component.draftReportTypeFilters.set([
+        { name: 'Compliance', checked: false, count: 1 },
+        { name: 'Summary', checked: false, count: 1 },
+        { name: 'Daily', checked: true, count: 1 },
+      ]);
+      component.draftRecipientFilters.set([
+        { name: 'John Doe', checked: true, count: 2 },
+        { name: 'Jane Smith', checked: true, count: 1 },
+      ]);
+
+      component['updateDraftFilterCounts']();
+      tick();
+
+      const recipientFilters = component.draftRecipientFilters();
+      // John Doe has Daily report, so should remain checked with count 1
+      expect(recipientFilters.find(f => f.name === 'John Doe')?.checked).toBe(true);
+      expect(recipientFilters.find(f => f.name === 'John Doe')?.count).toBe(1);
+      // Jane Smith has no Daily reports, so should be unchecked with count 0
+      expect(recipientFilters.find(f => f.name === 'Jane Smith')?.checked).toBe(false);
+      expect(recipientFilters.find(f => f.name === 'Jane Smith')?.count).toBe(0);
+    }));
+
+    it('should check recipients when their report types are re-checked', fakeAsync(() => {
+      component.draftReportTypeFilters.set([
+        { name: 'Compliance', checked: true, count: 1 },
+        { name: 'Summary', checked: false, count: 1 },
+        { name: 'Daily', checked: false, count: 1 },
+      ]);
+      component.draftRecipientFilters.set([
+        { name: 'John Doe', checked: false, count: 0 },
+        { name: 'Jane Smith', checked: false, count: 0 },
+      ]);
+
+      component['updateDraftFilterCounts']();
+      tick();
+
+      const recipientFilters = component.draftRecipientFilters();
+      // John Doe has Compliance report, should be checked with count 1
+      expect(recipientFilters.find(f => f.name === 'John Doe')?.checked).toBe(true);
+      expect(recipientFilters.find(f => f.name === 'John Doe')?.count).toBe(1);
+      // Jane Smith has no Compliance reports, should remain unchecked with count 0
+      expect(recipientFilters.find(f => f.name === 'Jane Smith')?.checked).toBe(false);
+      expect(recipientFilters.find(f => f.name === 'Jane Smith')?.count).toBe(0);
+    }));
+
+    it('should handle all types unchecked scenario', fakeAsync(() => {
+      component.draftReportTypeFilters.set([
+        { name: 'Compliance', checked: false, count: 1 },
+        { name: 'Summary', checked: false, count: 1 },
+        { name: 'Daily', checked: false, count: 1 },
+      ]);
+      component.draftRecipientFilters.set([
+        { name: 'John Doe', checked: true, count: 2 },
+        { name: 'Jane Smith', checked: true, count: 1 },
+      ]);
+
+      component['updateDraftFilterCounts']();
+      tick();
+
+      const recipientFilters = component.draftRecipientFilters();
+      // All recipients should be unchecked when no types are selected
+      expect(recipientFilters.every(f => !f.checked)).toBe(true);
+      expect(recipientFilters.every(f => f.count === 0)).toBe(true);
+    }));
+
+    it('should maintain correct counts with mixed type selections', fakeAsync(() => {
+      // Select only Compliance and Daily, exclude Summary
+      component.draftReportTypeFilters.set([
+        { name: 'Compliance', checked: true, count: 1 },
+        { name: 'Summary', checked: false, count: 1 },
+        { name: 'Daily', checked: true, count: 1 },
+      ]);
+      component.draftRecipientFilters.set([
+        { name: 'John Doe', checked: true, count: 2 },
+        { name: 'Jane Smith', checked: true, count: 1 },
+      ]);
+
+      component['updateDraftFilterCounts']();
+      tick();
+
+      const recipientFilters = component.draftRecipientFilters();
+      // John Doe has Compliance + Daily (2 reports), should be checked
+      expect(recipientFilters.find(f => f.name === 'John Doe')?.checked).toBe(true);
+      expect(recipientFilters.find(f => f.name === 'John Doe')?.count).toBe(2);
+      // Jane Smith only has Summary (excluded), should be unchecked with count 0
+      expect(recipientFilters.find(f => f.name === 'Jane Smith')?.checked).toBe(false);
+      expect(recipientFilters.find(f => f.name === 'Jane Smith')?.count).toBe(0);
     }));
   });
 });

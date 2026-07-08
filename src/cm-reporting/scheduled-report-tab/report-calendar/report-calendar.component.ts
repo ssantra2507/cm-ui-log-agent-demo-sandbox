@@ -511,6 +511,7 @@ export class ReportCalendarComponent implements OnDestroy {
         // Initialise draft from committed state
         this.draftRecipientFilters.set([...this.recipientFilters()]);
         this.draftReportTypeFilters.set([...this.reportTypeFilters()]);
+        this.updateDraftFilterCounts();
         panel.show();
       }
     }
@@ -526,6 +527,7 @@ export class ReportCalendarComponent implements OnDestroy {
     this.draftReportTypeFilters.update(filters =>
       filters.map(f => f.name === name ? { ...f, checked: !f.checked } : f)
     );
+    this.updateDraftFilterCounts();
   }
 
   allFiltersSelected = computed(() =>
@@ -624,6 +626,33 @@ export class ReportCalendarComponent implements OnDestroy {
         count,
         checked: currentTypes.find(f => f.name === name)?.checked ?? true,
       }))
+    );
+  }
+
+  private updateDraftFilterCounts(): void {
+    const { visibleStart, visibleEnd } = this.getVisibleDateRange(this.currentDate());
+    const allVisibleReports = this.reportData().filter(r =>
+      r.scheduledStart >= visibleStart && r.scheduledStart < visibleEnd
+    );
+
+    // Filter only by checked types — recipients cascade from type selection.
+    const checkedTypes = new Set(this.draftReportTypeFilters().filter(f => f.checked).map(f => f.name));
+    const reportsForCheckedTypes = allVisibleReports.filter(r => checkedTypes.has(r.reportType));
+
+    // Count unique tiles per recipient for the checked types.
+    const recipientTileKeys = new Map<string, Set<string>>();
+    for (const r of reportsForCheckedTypes) {
+      const tileKey = this.getTileKey(r);
+      if (!recipientTileKeys.has(r.recipientName)) recipientTileKeys.set(r.recipientName, new Set());
+      (recipientTileKeys.get(r.recipientName) as Set<string>).add(tileKey);
+    }
+
+    // Check = has reports under the selected types; uncheck = no reports.
+    this.draftRecipientFilters.update(filters =>
+      filters.map(f => {
+        const count = recipientTileKeys.get(f.name)?.size ?? 0;
+        return { name: f.name, checked: count > 0, count };
+      })
     );
   }
 
