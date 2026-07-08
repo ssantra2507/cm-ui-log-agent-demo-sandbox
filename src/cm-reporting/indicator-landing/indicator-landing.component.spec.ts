@@ -632,6 +632,26 @@ describe('IndicatorLandingComponent', () => {
     expect(routerMock.navigate).not.toHaveBeenCalled();
   });
 
+  it('should block onViewGraph with required error when select all facilities is checked then unchecked leaving facilities empty', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    const selectAllCtrl = graphTab?.get('selectAllFacilitiesCheckBox');
+    const facilitiesCtrl = graphTab?.get('facilities');
+
+    // Simulate checking "select all" (facilities validation passes while checked)
+    selectAllCtrl?.setValue(true);
+    facilitiesCtrl?.updateValueAndValidity();
+    expect(facilitiesCtrl?.valid).toBeTrue();
+
+    // Simulate unchecking "select all" while facilities array remains empty
+    selectAllCtrl?.setValue(false);
+
+    component.onViewGraph();
+
+    // facilitiesCtrl should be revalidated and show required error, blocking navigation
+    expect(facilitiesCtrl?.hasError('required')).toBeTrue();
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+  });
+
   // ---------------------------
   // viewProfile VALIDATION
   // ---------------------------
@@ -772,6 +792,40 @@ describe('IndicatorLandingComponent', () => {
 
   it('should handle null FormArray gracefully', () => {
     expect(() => component.resetFormArray(null as any, 'facility')).not.toThrow();
+  });
+
+  // ---------------------------
+  // conditionalFacilityValidator
+  // ---------------------------
+
+  it('should return required error when select all is unchecked and facilities array is empty', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    graphTab?.get('selectAllFacilitiesCheckBox')?.setValue(false);
+    const validator = component.conditionalFacilityValidator('facility');
+    const fa = graphTab?.get('facilities') as FormArray;
+    const result = validator(fa);
+    expect(result).toEqual({ required: true });
+  });
+
+  it('should return null when select all is checked even if facilities array is empty', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    graphTab?.get('selectAllFacilitiesCheckBox')?.setValue(true);
+    const validator = component.conditionalFacilityValidator('facility');
+    const fa = graphTab?.get('facilities') as FormArray;
+    const result = validator(fa);
+    expect(result).toBeNull();
+  });
+
+  it('should return required error when select all is unchecked again after being checked', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    const validator = component.conditionalFacilityValidator('facility');
+    const fa = graphTab?.get('facilities') as FormArray;
+
+    graphTab?.get('selectAllFacilitiesCheckBox')?.setValue(true);
+    expect(validator(fa)).toBeNull();
+
+    graphTab?.get('selectAllFacilitiesCheckBox')?.setValue(false);
+    expect(validator(fa)).toEqual({ required: true });
   });
 
   // ---------------------------
