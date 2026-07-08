@@ -422,11 +422,13 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
             return;
           }
 
-          // Close any open crosstab/provider graph pills — matches IndicatorLandingComponent.onViewGraph
-          const crosstabPill = this.openItemsService.getItemByProp('componentKey', 'INDICATOR_GRAPH_CROSSTAB');
-          if (crosstabPill && !crosstabPill.isHidden) this.openItemsService.removeItem(crosstabPill.id);
-          const providerPill = this.openItemsService.getItemByProp('componentKey', 'INDICATOR_GRAPH_PROVIDER');
-          if (providerPill && !providerPill.isHidden) this.openItemsService.removeItem(providerPill.id);
+          // Close any open graph pills so the new scheduled graph re-initializes with fresh data.
+          // Without this, an existing INDICATOR_GRAPH pill's session-stored payload would clobber
+          // the newly-pushed graphPayload$ during display-graph's assignDataFromStorage restore.
+          for (const key of ['INDICATOR_GRAPH', 'INDICATOR_GRAPH_CROSSTAB', 'INDICATOR_GRAPH_PROVIDER']) {
+            const pill = this.openItemsService.getItemByProp('componentKey', key);
+            if (pill && !pill.isHidden) this.openItemsService.removeItem(pill.id);
+          }
 
           const buildPayload: SmarTrackCompile = {
             ...gindInput,
@@ -442,14 +444,12 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
             Route: `/reporting/display-graph/${MidasFunctions.RSPRE}`,
             componentKey: 'INDICATOR_GRAPH',
           };
-          if (!this.openItemsService.getItemByProp('componentKey', pillParams.componentKey)) {
-            this.openItemsService.registerItem(
-              pillParams.Name,
-              pillParams.Description,
-              pillParams.Route,
-              pillParams.componentKey
-            );
-          }
+          this.openItemsService.registerItem(
+            pillParams.Name,
+            pillParams.Description,
+            pillParams.Route,
+            pillParams.componentKey
+          );
           this.dashboardService.graphPayload$.next(buildPayload);
           this.router.navigate([pillParams.Route]);
         },
