@@ -111,9 +111,19 @@ sympl-overlay-panel {
     margin-top: 0.1rem;
   }
 
+  .sympl-callout__content {
+    padding-right: 0 !important;
+  }
+
   .sympl-overlay-panel-header {
     display: none;
   }
+}
+
+.filter-panel-content {
+  max-height: 32rem;
+  overflow-y: auto;
+  padding-right: 1rem;
 }
 
 .filter-section {
