@@ -582,9 +582,9 @@ export class ReportCalendarComponent implements OnDestroy {
     this.emitStateChanged();
   }
 
-  clearFilters(): void {
-    this.draftRecipientFilters.update(filters => filters.map(f => ({ ...f, checked: true })));
-    this.draftReportTypeFilters.update(filters => filters.map(f => ({ ...f, checked: true })));
+  selectAllFilters(): void {
+    this.draftRecipientFilters.set(this.recipientFilters().map(f => ({ ...f, checked: true })));
+    this.draftReportTypeFilters.set(this.reportTypeFilters().map(f => ({ ...f, checked: true })));
   }
 
   private getTileKey(report: ReportItem): string {
@@ -658,11 +658,14 @@ export class ReportCalendarComponent implements OnDestroy {
       (recipientTileKeys.get(r.recipientName) as Set<string>).add(tileKey);
     }
 
-    // Check = has reports under the selected types; uncheck = no reports.
+    // Force uncheck when count drops to 0.
+    // Restore to checked when count recovers from 0 (cascade-forced uncheck).
+    // Preserve user's manual uncheck when count was already > 0.
     this.draftRecipientFilters.update(filters =>
       filters.map(f => {
         const count = recipientTileKeys.get(f.name)?.size ?? 0;
-        return { name: f.name, checked: count > 0, count };
+        const checked = count === 0 ? false : f.count === 0 ? true : f.checked;
+        return { name: f.name, checked, count };
       })
     );
   }

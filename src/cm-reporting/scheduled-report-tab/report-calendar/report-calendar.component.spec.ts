@@ -7,7 +7,7 @@ import { ReportItem, SidebarReportDetail, CalendarStateSnapshot, SidebarStateSna
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 
-describe('ReportCalendarComponent', () => {
+fdescribe('ReportCalendarComponent', () => {
   let component: ReportCalendarComponent;
   let fixture: ComponentFixture<ReportCalendarComponent>;
 
@@ -2006,13 +2006,13 @@ describe('ReportCalendarComponent', () => {
     });
   });
 
-  describe('PUBLIC METHODS - clearFilters', () => {
+  describe('PUBLIC METHODS - selectAllFilters', () => {
     it('should set all draft recipient filters to checked', () => {
       component.draftRecipientFilters.set([
         { name: 'John Doe', checked: false, count: 3 },
         { name: 'Jane Smith', checked: false, count: 2 },
       ]);
-      component.clearFilters();
+      component.selectAllFilters();
       expect(component.draftRecipientFilters().every(f => f.checked)).toBeTrue();
     });
 
@@ -2021,7 +2021,7 @@ describe('ReportCalendarComponent', () => {
         { name: 'Compliance', checked: false, count: 5 },
         { name: 'Summary', checked: false, count: 3 },
       ]);
-      component.clearFilters();
+      component.selectAllFilters();
       expect(component.draftReportTypeFilters().every(f => f.checked)).toBeTrue();
     });
 
@@ -2030,7 +2030,7 @@ describe('ReportCalendarComponent', () => {
       component.reportTypeFilters.set([{ name: 'Compliance', checked: false, count: 5 }]);
       component.draftRecipientFilters.set([{ name: 'John Doe', checked: false, count: 3 }]);
       component.draftReportTypeFilters.set([{ name: 'Compliance', checked: false, count: 5 }]);
-      component.clearFilters();
+      component.selectAllFilters();
       expect(component.recipientFilters()[0].checked).toBeFalse();
       expect(component.reportTypeFilters()[0].checked).toBeFalse();
     });

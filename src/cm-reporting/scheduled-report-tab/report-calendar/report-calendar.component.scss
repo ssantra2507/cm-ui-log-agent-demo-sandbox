@@ -140,6 +140,19 @@ sympl-overlay-panel {
     cursor: pointer;
     flex-shrink: 0;
   }
+
+  &.filter-option-disabled {
+
+    input[type='checkbox']:disabled {
+      opacity: 0.5;
+    }
+
+    .filter-option-name,
+    .filter-option-count {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
 }
 
 .filter-option-name {
