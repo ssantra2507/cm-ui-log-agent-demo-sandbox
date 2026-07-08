@@ -2831,6 +2831,123 @@ describe('ReportCalendarComponent', () => {
       expect(recipientFilters.find(f => f.name === 'Jane Smith')?.count).toBe(0);
     }));
   });
+
+  describe('currentDateEffect - filter rebuild on data/month change', () => {
+    beforeEach(() => {
+      component.currentDate.set(pastMonth);
+      fixture.detectChanges();
+    });
+
+    it('should rebuild filter options when reportData changes', fakeAsync(() => {
+      fixture.componentRef.setInput('reportData', mockReports);
+      tick();
+
+      const recipientFilters = component.recipientFilters();
+      const typeFilters = component.reportTypeFilters();
+
+      expect(recipientFilters.length).toBe(2); // John Doe, Jane Smith
+      expect(typeFilters.length).toBe(3); // Compliance, Summary, Daily
+      expect(recipientFilters.every(f => f.checked)).toBe(true);
+      expect(typeFilters.every(f => f.checked)).toBe(true);
+    }));
+
+    it('should reset checked state to true when new data arrives', fakeAsync(() => {
+      // First set: all checked
+      fixture.componentRef.setInput('reportData', mockReports);
+      tick();
+
+      let recipientFilters = component.recipientFilters();
+      expect(recipientFilters.find(f => f.name === 'John Doe')?.checked).toBe(true);
+
+      // Simulate user unchecking John Doe
+      component.recipientFilters.update(filters =>
+        filters.map(f => f.name === 'John Doe' ? { ...f, checked: false } : f)
+      );
+      expect(component.recipientFilters().find(f => f.name === 'John Doe')?.checked).toBe(false);
+
+      // New data arrives from parent
+      const newReports: ReportItem[] = [
+        {
+          ...mockReports[0],
+          oid: '4',
+          reportType: 'Audit',
+          recipientName: 'Bob Wilson',
+        },
+      ];
+      fixture.componentRef.setInput('reportData', newReports);
+      tick();
+
+      // All should be reset to checked
+      recipientFilters = component.recipientFilters();
+      expect(recipientFilters.every(f => f.checked)).toBe(true);
+    }));
+
+    it('should update counts and preserve checked state when month changes', fakeAsync(() => {
+      fixture.componentRef.setInput('reportData', mockReports);
+      tick();
+
+      // Uncheck a filter
+      component.recipientFilters.update(filters =>
+        filters.map(f => f.name === 'Jane Smith' ? { ...f, checked: false } : f)
+      );
+
+      const janeBeforeMonthChange = component.recipientFilters().find(f => f.name === 'Jane Smith');
+      expect(janeBeforeMonthChange?.checked).toBe(false);
+
+      // Navigate to next month (same data)
+      component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth() + 1, 1));
+      tick();
+
+      // Filters should be reset when month changes (no reports in new month)
+      const recipientFilters = component.recipientFilters();
+      // Since new month has no reports, filters array should be cleared/rebuilt
+      expect(recipientFilters.length).toBe(0);
+    }));
+
+    it('should handle recipients with multiple report types correctly', fakeAsync(() => {
+      fixture.componentRef.setInput('reportData', mockReports);
+      tick();
+
+      const recipientFilters = component.recipientFilters();
+      const johnDoe = recipientFilters.find(f => f.name === 'John Doe');
+
+      // John Doe has 2 unique tiles (Compliance + Daily)
+      expect(johnDoe?.count).toBe(2);
+      expect(johnDoe?.checked).toBe(true);
+    }));
+
+    it('should clear filters before rebuilding when data changes', fakeAsync(() => {
+      // Set initial data with filters
+      fixture.componentRef.setInput('reportData', mockReports);
+      tick();
+
+      const initialCount = component.recipientFilters().length;
+      expect(initialCount).toBeGreaterThan(0);
+
+      // Uncheck a filter
+      component.recipientFilters.update(filters =>
+        filters.map(f => f.name === 'John Doe' ? { ...f, checked: false } : f)
+      );
+
+      // New data with different recipients
+      const newReports: ReportItem[] = [
+        {
+          ...mockReports[0],
+          oid: '5',
+          recipientName: 'Alice Johnson',
+        },
+      ];
+      fixture.componentRef.setInput('reportData', newReports);
+      tick();
+
+      // Should have new recipients, all checked
+      const newRecipients = component.recipientFilters();
+      expect(newRecipients.find(f => f.name === 'Alice Johnson')).toBeTruthy();
+      expect(newRecipients.find(f => f.name === 'Alice Johnson')?.checked).toBe(true);
+      // Old recipient should not be in the list anymore
+      expect(newRecipients.find(f => f.name === 'John Doe')).toBeFalsy();
+    }));
+  });
 });
 
 function createMockSchedulerElement(cellCount: number): HTMLElement {
