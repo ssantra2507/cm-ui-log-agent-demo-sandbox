@@ -44,6 +44,7 @@
             }"></i>
             <span class="border-space-between"></span>
           </th>
+          @if (includeAllReports()) {
           <th pSortableColumn="recipient" class="border-gap position-relative" style="width:18%">
             Recipient
             <i class="si-sm float-end" [ngClass]="{
@@ -53,6 +54,7 @@
             }"></i>
             <span class="border-space-between"></span>
           </th>
+          }
           <th class="position-relative" style="width:10%">
             <span class="border-space-between"></span>
           </th>
@@ -72,6 +74,7 @@
           <td style="width:12%">
             <span class="report-type-badge">{{ report.reportType }}</span>
           </td>
+          @if (includeAllReports()) {
           <td style="width:18%">
             @let recipients = getRecipientsForRow(report);
             @if (recipients.length <= 1) {
@@ -92,6 +95,7 @@
               }
             }
           </td>
+          }
           <td style="width:10%">
             <div class="d-flex align-items-center">
               <sympl-tertiary-button icon="si-trash-2" text="Delete" size="xs"></sympl-tertiary-button>
@@ -103,7 +107,7 @@
 
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="6" class="text-center">No scheduled reports found.</td>
+          <td [attr.colspan]="includeAllReports() ? 6 : 5" class="text-center">No scheduled reports found.</td>
         </tr>
       </ng-template>
     </p-table>
