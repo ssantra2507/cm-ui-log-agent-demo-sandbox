@@ -1040,7 +1040,7 @@ get thenBy2Options(): ISymplDropdownOption[] {
   }
 
 
-  toggleGroupDropdown(event?: Event) {
+  toggleGroupDropdown() {
     this.showGroupDropdown = !this.showGroupDropdown;
 }
 
