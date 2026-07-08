@@ -30,11 +30,13 @@
             (click)="toggleFilterPopup()"
           ></sympl-secondary-button>
           <sympl-overlay-panel #filterOverlay direction="bottom">
+            <div #filterPanelContent class="filter-panel-content">
             <section class="filter-section">
               <h4 class="filter-section-title">RECIPIENTS</h4>
               @for (recipient of draftRecipientFilters(); track recipient.name) {
-                <label class="filter-option">
+                <label class="filter-option" [class.filter-option-disabled]="recipient.count === 0">
                   <input type="checkbox" class="form-check-input mt-0" [checked]="recipient.checked"
+                    [disabled]="recipient.count === 0"
                     (change)="onRecipientCheckChange(recipient.name)" />
                   <span class="filter-option-name">{{ recipient.name }}</span>
                   <span class="filter-option-count">{{ recipient.count }}</span>
@@ -53,9 +55,10 @@
               }
             </section>
             <footer class="filter-actions">
-              <sympl-secondary-button text="Clear all" [disabled]="allFiltersSelected()" (click)="clearFilters()"></sympl-secondary-button>
+              <sympl-secondary-button text="Select all" [disabled]="allFiltersSelected()" (click)="selectAllFilters()"></sympl-secondary-button>
               <sympl-primary-button text="Apply filters" (click)="applyFilters()"></sympl-primary-button>
             </footer>
+            </div>
           </sympl-overlay-panel>
         </div>
       </nav>
