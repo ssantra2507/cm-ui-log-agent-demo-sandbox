@@ -952,7 +952,13 @@ export class UserReportProcessComponent
     }
 
     const criteria = this.userReportForm.controls.ReportCreteria.controls;
-    if (!criteria.report.value || !criteria.output.value || !this.userReportForm.valid) {
+    const baseControlsInvalid =
+      !criteria.report.value ||
+      !criteria.output.value ||
+      criteria.episodeEntry.invalid ||
+      criteria.delimiter.invalid ||
+      criteria.customDelimiter.invalid;
+    if (baseControlsInvalid) {
       this.toastService.ErrorToast('Please fill all required fields');
       this.userReportForm.markAllAsTouched();
       return;
@@ -1837,6 +1843,7 @@ export class UserReportProcessComponent
   }
 
   isTextFieldEmpty(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
+    if (!this.isTextField(field)) return false;
     if (!field.props?.mandatory) return false;
     const m = model || this.selectionCriteriaModel;
     const val = m[field.key?.toString()] as string;
