@@ -1,0 +1,110 @@
+<div class="timeline-sidebar-area" [class.visible]="showSidebar">
+  @if (showSidebar) {
+  <div class="timeline-sidebar-container">
+    <div class="sidebar-header">
+      <div class="d-flex align-items-center justify-content-between">
+        <h3 class="sidebar-title mb-0">Reports on this day</h3>
+        <sympl-icon name="si-x" size="sm" (click)="closeSidebar()"></sympl-icon>
+      </div>
+    </div>
+
+    <div class="sidebar-date-section">
+      <span class="sidebar-date-label">{{ getSidebarDateLabel() }}</span>
+      <span class="sidebar-report-count">
+        {{ sidebarReports.length }} {{ sidebarReports.length === 1 ? 'report' : 'reports' }},
+        {{ totalRecipientsCount }} {{ totalRecipientsCount === 1 ? 'recipient' : 'recipients' }}
+      </span>
+    </div>
+
+    <div class="sidebar-body" #sidebarBody>
+      <div class="sidebar-report-list">
+        @for (report of sidebarReports; track trackByReportOid($index, report)) {
+        <div class="sidebar-report-card">
+          <div class="report-card-top">
+            <span class="report-card-name">{{ report?.userReportName || report?.reportName }}</span>
+            <span class="report-type-badge">{{ report?.reportType }}</span>
+          </div>
+          <div class="report-card-meta">
+            <span class="report-card-id">{{ report?.reportName }}</span>
+            <div class="report-card-timestamps">
+              <div class="timestamp-row">
+                <span class="timestamp-label">Compiled</span>
+                <span class="timestamp-value">{{ report?.scheduledStart | date : 'MM/dd/yyyy hh:mm a' }}</span>
+              </div>
+              <div class="timestamp-row">
+                <span class="timestamp-label">Server</span>
+                <span class="timestamp-value">{{ report?.processingStarted | date : 'MM/dd/yyyy hh:mm a' }}</span>
+              </div>
+              @if (report?.Message) {
+              <div class="timestamp-row">
+                <span class="timestamp-label">Note</span>
+                <span class="timestamp-value">{{ report?.Message }}</span>
+              </div>
+              }
+            </div>
+          </div>
+          <div class="report-card-recipients">
+            <span class="recipients-label">Recipients</span>
+            <span class="recipients-names">{{ formatRecipientNames(report?.recipientName) }}</span>
+          </div>
+          <div class="report-card-actions">
+            <sympl-quick-menu
+              [items]="reportMenuItemsCache.get(report.oid)"
+              directional-hint="bottom-end"
+              (selected)="onReportMenu($event, report)"
+              (menuOpen)="portalMenu($event)"
+              (menuClose)="unportalMenu($event)"
+            ></sympl-quick-menu>
+          </div>
+
+          @if (activeDelimiterReport === report) {
+          <div class="delimiter-section">
+            <sympl-radio-group
+              [label]="'Delimiter'"
+              required
+              [options]="delimiterOptions"
+              [value]="selectedDelimiter"
+              inline="false"
+              class="vertical-radio-group"
+              (symplvalue)="onDelimiterChange($event)"
+            ></sympl-radio-group>
+            @if (isOtherDelimiter) {
+            <div class="custom-delimiter-section">
+              <input
+                type="text"
+                class="form-control"
+                maxlength="5"
+                placeholder="Enter custom delimiter"
+                [value]="customDelimiter"
+                (input)="customDelimiter = $any($event.target).value"
+              />
+            </div>
+            }
+            <div class="delimiter-actions">
+              <sympl-secondary-button
+                type="button"
+                text="Cancel"
+                size="sm"
+                (click)="cancelDelimiter()"
+              ></sympl-secondary-button>
+              <sympl-primary-button
+                type="button"
+                text="Save as text file"
+                size="sm"
+                [disabled]="!isDelimiterValid"
+                (click)="downloadText()"
+              ></sympl-primary-button>
+            </div>
+          </div>
+          }
+        </div>
+        }
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <sympl-tertiary-button text="Close" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
+    </div>
+  </div>
+  }
+</div>

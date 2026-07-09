@@ -1,0 +1,42 @@
+<div class="recipient-multiselect">
+  <label class="field-label" [class.required]="required()">{{ label() }}</label>
+
+  <cm-dictionary
+    dictionary="UserDefn"
+    filterParameter="UserDefnUsers"
+    [fieldLabelText]="label()"
+    [oidIgnoreList]="selectedIds()"
+    [formControl]="selectedTerm"
+    (changed)="onRecipientSelected($event)"
+    maxToReturn="10000"
+    [cmclass]="invalid() && selectedRecipients().length === 0 ? 'form-icon-field-invalid' : ''"
+  ></cm-dictionary>
+
+  @if (selectedRecipients().length > 0) {
+  <div class="count-text">{{ selectedRecipients().length }} selected</div>
+  } @if (selectedRecipients().length > 0) {
+  <div class="recipients-list">
+    @for (recipient of selectedRecipients(); track recipient.id) {
+    <div class="recipient-card">
+      <span class="recipient-name">{{ recipient.name }}</span>
+      <div class="recipient-actions">
+        @if (recipient.hasEmail) {
+        <label class="send-email-badge">
+          <input
+            type="checkbox"
+            [checked]="recipient.sendEmail"
+            (change)="onSendEmailToggle(recipient.id)"
+            class="email-checkbox"
+          />
+          <span class="badge-text">Send email</span>
+        </label>
+        } @else {
+        <span class="no-email-badge">NO EMAIL ON FILE</span>
+        }
+        <i class="si si-x remove-icon" (click)="onRemoveRecipient(recipient.id)"></i>
+      </div>
+    </div>
+    }
+  </div>
+  }
+</div>

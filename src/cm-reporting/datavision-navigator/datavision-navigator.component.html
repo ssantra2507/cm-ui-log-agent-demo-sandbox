@@ -1,0 +1,80 @@
+<div class="datavision-container">
+  <div class="datavision-header">
+    <div class="header-title">
+      <h1>Datavision Navigator</h1>
+    </div>
+    <div class="header-actions">
+          <sympl-tertiary-button
+            icon="si-help-circle"
+            text="Help"
+            class="mirror-sympl-tools-menu help-action"
+            aria-label="Open Help Document"
+            (click)="loadHelpDocument()"
+          ></sympl-tertiary-button>
+    </div>
+  </div>
+
+  <div class="datavision-content">
+    <div class="left-panel">
+      <div class="tree-container">
+        @if (isLoading()) {
+          <ngx-spinner [fullScreen]="false"></ngx-spinner>
+        }
+        @if (!isLoading() && sections().length > 0) {
+          <!-- Single search box at the top -->
+          <div class="global-search-container">
+            <div class="search-box-wrapper">
+              <sympl-search-box
+                placeholder="Search hint text"
+                [value]="searchTerm()"
+                (symplvalue)="onSearchChange($event.detail?.value || '')"
+                class="global-search-box">
+              </sympl-search-box>
+              <button type="button" class="fa fa-search form-icon"></button>
+            </div>
+            <sympl-secondary-button
+              icon="si-arrow-down"
+              text="Find Next"
+              class="find-next-button"
+              aria-label="Find Next"
+              (click)="onFindNext()">
+            </sympl-secondary-button>
+          </div>
+           
+
+          <!-- Scrollable sections -->
+          <div class="sections-scrollable-container">
+            <!-- Clinical Product Lines Section -->
+            <div class="section-group">
+              @for (section of sections(); track section.SectionKey) {
+                <cm-app-datavision-tree
+                  [nodes]="section.Nodes"
+                  [searchTerm]="searchTerm()"
+                  [expandedKeys]="expandedNodeKeys()"
+                  [nodeChildrenMap]="nodeChildrenMap()"
+                  [selectedNode]="selectedNode()"
+                  [level]="1"
+                  (nodeExpanded)="onNodeExpand($event)"
+                  (nodeSelected)="onNodeSelect($event)">
+                </cm-app-datavision-tree>
+              }
+            </div>
+
+          </div>
+        }
+        @if (hasError()) {
+          <div class="error-message">
+            <p>Unable to load navigation data. Please refresh the page.</p>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="right-panel">
+      <cm-app-datavision-actions
+        [selectedNode]="selectedNode()"
+        (actionClick)="onActionClick($event)">
+      </cm-app-datavision-actions>
+    </div>
+  </div>
+</div>

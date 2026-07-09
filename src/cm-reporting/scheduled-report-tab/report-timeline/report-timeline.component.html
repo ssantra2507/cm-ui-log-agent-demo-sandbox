@@ -1,0 +1,290 @@
+<div class="timeline-layout-container">
+  <!-- Loader Overlay -->
+  @if (isGroupingLoading()) {
+    <app-loader
+      [open]="isGroupingLoading()"
+      title="Updating timeline"
+      subtitle="Please wait while timeline is updating."
+      [progress]="progress"
+    ></app-loader>
+  }
+
+  <!-- Main Content Area -->
+  <div class="timeline-content-area">
+    <div class="reports-container">
+      <!-- Navigation and View Mode Controls -->
+      @if (dataSource.length>0) {
+      <!-- Timeline View Container -->
+      <div class="timeline-view">
+        <div class="timeline-controls">
+          <div class="left-controls">
+            <sympl-secondary-button text="Today" size="sm" (click)="navigateToday()"></sympl-secondary-button>
+            <sympl-secondary-button
+              icon="si-chevron-left"
+              size="sm"
+              [disabled]="isPreviousDisabled()"
+              (click)="navigatePrevious()"
+            ></sympl-secondary-button>
+            <sympl-secondary-button
+              icon="si-chevron-right"
+              size="sm"
+              [disabled]="isNextDisabled()"
+              (click)="navigateNext()"
+            ></sympl-secondary-button>
+            <span class="current-period">{{ headerLabel }}</span>
+          </div>
+          <div class="right-controls">
+            <div class="view-mode-controls">
+              <sympl-secondary-button
+                text="Week"
+                size="sm"
+                [attr.data-active]="viewMode() === 'week' ? 'true' : null"
+                (click)="onViewModeChange('week')"
+              >
+              </sympl-secondary-button>
+              <sympl-secondary-button
+                text="Month"
+                size="sm"
+                [attr.data-active]="viewMode() === 'month' ? 'true' : null"
+                (click)="onViewModeChange('month')"
+              >
+              </sympl-secondary-button>
+              <sympl-secondary-button
+                text="Quarter"
+                size="sm"
+                [attr.data-active]="viewMode() === 'quarter' ? 'true' : null"
+                (click)="onViewModeChange('quarter')"
+              >
+              </sympl-secondary-button>
+            </div>
+            <div class="group-by-wrapper" clickOutside (clickOutside)="closeGroupDropdown()">
+              <sympl-secondary-button
+                icon="si-layers"
+                text="Group by"
+                size="sm"
+                (click)="toggleGroupDropdown()"              >
+              </sympl-secondary-button>
+
+              <!-- Dropdown Panel -->
+              @if (showGroupDropdown) {
+              <div class="group-dropdown">
+                <div class="dropdown-content">
+
+                  <!-- GROUP BY -->
+                  <div class="section">
+                    <label class="section-label">GROUP BY</label>
+                    <div class="dropdown-row">
+                      <sympl-dropdown
+                        lang="en"
+                        [value]="groupBy"
+                        [options]="groupByOptions"
+                        (symplvalue)="onGroupByChange($event.detail)"
+                      >
+                      </sympl-dropdown>
+                      <button class="sort-toggle-btn" (click)="toggleGroupBySort()" [attr.aria-label]="groupBySortAsc ? 'Ascending' : 'Descending'" [disabled]="!groupBy || groupBy === 'none'">
+                        @if (groupBySortAsc) {
+                          <span class="sort-text">A</span>
+                          <sympl-icon name="si-arrow-up" size="sm"></sympl-icon>
+                        } @else {
+                          <span class="sort-text">A</span>
+                          <sympl-icon name="si-arrow-down" size="sm"></sympl-icon>
+                        }
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- THEN BY 1 -->
+                  <div class="section">
+                    <label class="section-label">THEN BY</label>
+                    <div class="dropdown-row">
+                      <sympl-dropdown
+                        lang="en"
+                        [value]="thenBy1"
+                        [options]="thenBy1Options"
+                        [disabled]="!groupBy || groupBy === 'none'"
+                        (symplvalue)="onThenBy1Change($event.detail)"
+                      >
+                      </sympl-dropdown>
+                      <button class="sort-toggle-btn" (click)="toggleThenBy1Sort()" [attr.aria-label]="thenBy1SortAsc ? 'Ascending' : 'Descending'" [disabled]="!groupBy || groupBy === 'none' || !thenBy1 || thenBy1 === 'none'">
+                        @if (thenBy1SortAsc) {
+                          <span class="sort-text">A</span>
+                          <sympl-icon name="si-arrow-up" size="sm"></sympl-icon>
+                        } @else {
+                          <span class="sort-text">A</span>
+                          <sympl-icon name="si-arrow-down" size="sm"></sympl-icon>
+                        }
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- THEN BY 2 -->
+                  <div class="section">
+                    <label class="section-label">THEN BY</label>
+                    <div class="dropdown-row">
+                      <sympl-dropdown
+                        lang="en"
+                        [value]="thenBy2"
+                        [options]="thenBy2Options"
+                        [disabled]="!thenBy1 || thenBy1 === 'none'"
+                        (symplvalue)="onThenBy2Change($event.detail)"
+                      >
+                      </sympl-dropdown>
+                      <button class="sort-toggle-btn" (click)="toggleThenBy2Sort()" [attr.aria-label]="thenBy2SortAsc ? 'Ascending' : 'Descending'" [disabled]="!thenBy1 || thenBy1 === 'none' || !thenBy2 || thenBy2 === 'none'">
+                        @if (thenBy2SortAsc) {
+                          <span class="sort-text">A</span>
+                          <sympl-icon name="si-arrow-up" size="sm"></sympl-icon>
+                        } @else {
+                          <span class="sort-text">A</span>
+                          <sympl-icon name="si-arrow-down" size="sm"></sympl-icon>
+                        }
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Footer -->
+                  <div class="dropdown-footer">
+                    <sympl-tertiary-button text="Clear" size="sm" (click)="clearGrouping()"></sympl-tertiary-button>
+                    <sympl-primary-button text="Apply" size="sm" (click)="applyGrouping()"></sympl-primary-button>
+                  </div>
+
+                </div>
+              </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- DevExtreme TreeList -->
+        <dx-tree-list
+          [dataSource]="dataSource"
+          [showBorders]="true"
+          [showRowLines]="true"
+          [showColumnLines]="true"
+          [columnAutoWidth]="false"
+          [allowColumnResizing]="true"
+          keyExpr="id"
+          parentIdExpr="parentId"
+          [autoExpandAll]="false"
+          [expandedRowKeys]="expandedRowKeys"
+          [rootValue]="undefined"
+          (onRowPrepared)="onRowPrepared($event)"
+          (onCellPrepared)="onCellPrepared($event)"
+          (onContentReady)="onContentReady($event)"
+          (onCellClick)="onCellClick($event)"
+          [height]="'100%'"
+          (onRowExpanded)="onRowExpanded($event)"
+          (onRowCollapsed)="onRowCollapsed($event)"
+          (onOptionChanged)="onTreeListOptionChanged($event)"
+
+          width="100%"
+          noDataText=""
+        >
+          <dxo-scrolling mode="standard" [useNative]="true" showScrollbar="always" columnRenderingMode="standard">
+          </dxo-scrolling>
+          <dxo-selection mode="none"></dxo-selection>
+          <dxo-editing [allowUpdating]="false" [allowAdding]="false" [allowDeleting]="false"></dxo-editing>
+          <dxo-paging [enabled]="false"></dxo-paging>
+          <dxo-column-fixing [enabled]="true"></dxo-column-fixing>
+          <dxo-keyboard-navigation [enabled]="false"></dxo-keyboard-navigation>
+
+          <!-- Recipient Column -->
+          <dxi-column
+            dataField="recipientName"
+            caption="Recipient"
+            [width]="200"
+            [fixed]="true"
+            [calculateCellValue]="getRecipientCellValue"
+            cellTemplate="recipientCell"
+          >
+          </dxi-column>
+
+          <!-- Recipient Cell Template -->
+          <div *dxTemplate="let data of 'recipientCell'" class="recipient-cell-content">
+            <span class="recipient-name-text">{{ data.value }}</span>
+            @if (data.data.isRecipient && data.data.reportCount) {
+              <span class="day-indicator recipient-count-pill">
+                {{ data.data.reportCount }}
+              </span>
+            }
+          </div>
+
+          <!-- Month Header for Month View -->
+          @if (viewMode() === 'month') {
+            <dxi-column [caption]="headerLabel" [alignment]="'center'">
+              <dxi-column
+                *ngFor="let col of columns"
+                [dataField]="col.dataField"
+                [caption]="col.caption"
+                [width]="col.width"
+                [alignment]="col.alignment"
+                [cssClass]="col.cssClass"
+                cellTemplate="dayCell"
+              >
+              </dxi-column>
+            </dxi-column>
+          }
+
+          <!-- Quarter View: Month-grouped columns -->
+          @if (viewMode() === 'quarter') {
+            <dxi-column [caption]="headerLabel" [alignment]="'center'">
+              <dxi-column *ngFor="let monthGroup of monthColumns" [caption]="monthGroup.month" [alignment]="'center'">
+                <dxi-column
+                  *ngFor="let col of monthGroup.columns"
+                  [dataField]="col.dataField"
+                  [caption]="col.caption"
+                  [width]="col.width"
+                  [minWidth]="35"
+                  [alignment]="col.alignment"
+                  [cssClass]="col.cssClass"
+                  cellTemplate="dayCell"
+                >
+                </dxi-column>
+              </dxi-column>
+            </dxi-column>
+          }
+
+          <!-- Week View: With header -->
+          @if (viewMode() === 'week') {
+            <dxi-column [caption]="headerLabel" [alignment]="'center'">
+              <dxi-column
+                *ngFor="let col of columns"
+                [dataField]="col.dataField"
+                [caption]="col.caption"
+                [width]="col.width"
+                [alignment]="col.alignment"
+                [cssClass]="col.cssClass"
+                cellTemplate="dayCell"
+              >
+              </dxi-column>
+            </dxi-column>
+          }
+
+          <!-- Day Cell Template -->
+          <div *dxTemplate="let data of 'dayCell'">
+            @if (data.value) {
+              <div
+                class="day-indicator"
+                [class.recipient-indicator]="data.data.isRecipient"
+                [class.report-indicator]="!data.data.isRecipient"
+              >
+                {{ data.value }}
+              </div>
+            }
+          </div>
+        </dx-tree-list>
+      </div>
+    }
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <cm-scheduled-reports-sidebar
+    #sidebarRef
+    [class.sidebar-visible]="isSidebarVisible"
+    [viewMode]="viewMode()"
+    (closed)="closeSidebar()"
+    (reportsDeleted)="onReportsDeletedByOids($event)"
+    (selectionCleared)="closeSidebar()"
+  >
+  </cm-scheduled-reports-sidebar>
+</div>

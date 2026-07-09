@@ -14,6 +14,10 @@ import { SmarTrackCompileCrossTabs } from './smarTrackCompileCrossTabs';
 import { SmarTrackCompileFacilities } from './smarTrackCompileFacilities';
 import { SmarTrackCompileIndicators } from './smarTrackCompileIndicators';
 import { SmarTrackCompileProfileType } from './smarTrackCompileProfileType';
+import { SmarTrackCompileProviderGroups } from './smarTrackCompileProviderGroups';
+import { SmarTrackCompileProviders } from './smarTrackCompileProviders';
+import { SmarTrackCompileServices } from './smarTrackCompileServices';
+import { SmarTrackCompileSpecialties } from './smarTrackCompileSpecialties';
 import { SmarTrackCompileTrend } from './smarTrackCompileTrend';
 
 export interface SmarTrackCompileInput { 
@@ -30,4 +34,12 @@ export interface SmarTrackCompileInput {
     ProfileType?: SmarTrackCompileProfileType;
     StartDate?: string;
     Trend?: SmarTrackCompileTrend;
+    IndicatorReportName?: string;
+    IndicatorReportType?: string;
+    SchedRecurrenceOID?: number;
+    ServiceParam?: SmarTrackCompileServices;
+    SpecialityParam?: SmarTrackCompileSpecialties;
+    ProviderParam?: SmarTrackCompileProviders;
+    ProviderGrpParam?: SmarTrackCompileProviderGroups;
+    IndicatorDatesRelative?: boolean;
 }

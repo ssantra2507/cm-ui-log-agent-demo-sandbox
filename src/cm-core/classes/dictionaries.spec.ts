@@ -41,9 +41,9 @@ describe('Dictionaries', () => {
           Dict: [
             { OID: 1, Name: 'Entry 1', Code: 'E1' },
             { OID: 2, Name: 'Entry 2', Code: 'E2' },
-          ]
+          ],
         },
-        ColumnHeaders: ['Name', 'Code']
+        ColumnHeaders: ['Name', 'Code'],
       };
       const result = Dictionaries.parseDictionary(response as any);
       expect(result.length).toBe(2);
@@ -56,10 +56,8 @@ describe('Dictionaries', () => {
 
     it('should parse entries directly from Results when Dict is null/undefined', () => {
       const response = {
-        Results: [
-          { OID: 1, Name: 'Direct Entry', Code: 'DE' },
-        ],
-        ColumnHeaders: ['Name']
+        Results: [{ OID: 1, Name: 'Direct Entry', Code: 'DE' }],
+        ColumnHeaders: ['Name'],
       };
       const result = Dictionaries.parseDictionary(response as any);
       expect(result.length).toBe(1);
@@ -69,11 +67,9 @@ describe('Dictionaries', () => {
     it('should use Description when Name is not available', () => {
       const response = {
         Results: {
-          Dict: [
-            { OID: 1, Description: 'Desc Entry', Code: 'DC' },
-          ]
+          Dict: [{ OID: 1, Description: 'Desc Entry', Code: 'DC' }],
         },
-        ColumnHeaders: ['Description']
+        ColumnHeaders: ['Description'],
       };
       const result = Dictionaries.parseDictionary(response as any);
       expect(result[0].Name).toBe('Desc Entry');
@@ -82,11 +78,9 @@ describe('Dictionaries', () => {
     it('should use DisplayValue when both Name and Description are not available', () => {
       const response = {
         Results: {
-          Dict: [
-            { OID: 1, DisplayValue: 'Display Entry', Code: 'DV' },
-          ]
+          Dict: [{ OID: 1, DisplayValue: 'Display Entry', Code: 'DV' }],
         },
-        ColumnHeaders: ['DisplayValue']
+        ColumnHeaders: ['DisplayValue'],
       };
       const result = Dictionaries.parseDictionary(response as any);
       expect(result[0].Name).toBe('Display Entry');
@@ -95,11 +89,9 @@ describe('Dictionaries', () => {
     it('should set Code to null when Code is not available', () => {
       const response = {
         Results: {
-          Dict: [
-            { OID: 1, Name: 'No Code' },
-          ]
+          Dict: [{ OID: 1, Name: 'No Code' }],
         },
-        ColumnHeaders: ['Name']
+        ColumnHeaders: ['Name'],
       };
       const result = Dictionaries.parseDictionary(response as any);
       expect(result[0].Code).toBeNull();
@@ -108,11 +100,9 @@ describe('Dictionaries', () => {
     it('should add extra columns from ColumnHeaders (excluding Name and Description)', () => {
       const response = {
         Results: {
-          Dict: [
-            { OID: 1, Name: 'Entry', Code: 'E1', Status: 'Active', Priority: 'High' },
-          ]
+          Dict: [{ OID: 1, Name: 'Entry', Code: 'E1', Status: 'Active', Priority: 'High' }],
         },
-        ColumnHeaders: ['Name', 'Description', 'Code', 'Status', 'Priority']
+        ColumnHeaders: ['Name', 'Description', 'Code', 'Status', 'Priority'],
       };
       const result = Dictionaries.parseDictionary(response as any);
       expect(result[0]['Status']).toBe('Active');
@@ -123,11 +113,9 @@ describe('Dictionaries', () => {
     it('should handle column names with special characters by stripping them', () => {
       const response = {
         Results: {
-          Dict: [
-            { OID: 1, Name: 'Entry', 'Column With Spaces': 'value1' },
-          ]
+          Dict: [{ OID: 1, Name: 'Entry', 'Column With Spaces': 'value1' }],
         },
-        ColumnHeaders: ['Name', 'Column With Spaces']
+        ColumnHeaders: ['Name', 'Column With Spaces'],
       };
       const result = Dictionaries.parseDictionary(response as any);
       expect(result[0]['ColumnWithSpaces']).toBe('value1');
@@ -140,23 +128,21 @@ describe('Dictionaries', () => {
             { OID: 1, Name: 'Keep This', Code: 'K' },
             { OID: 2, Name: 'FilterMe', Code: 'F' },
             { OID: 3, Name: 'Also Keep', Code: 'A' },
-          ]
+          ],
         },
-        ColumnHeaders: ['Name']
+        ColumnHeaders: ['Name'],
       };
       const result = Dictionaries.parseDictionary(response as any, 'FilterMe');
       expect(result.length).toBe(2);
-      expect(result.find(e => e.Name === 'FilterMe')).toBeUndefined();
+      expect(result.find((e) => e.Name === 'FilterMe')).toBeUndefined();
     });
 
     it('should keep all entries when filterValue does not match', () => {
       const response = {
         Results: {
-          Dict: [
-            { OID: 1, Name: 'Entry 1', Code: 'E1' },
-          ]
+          Dict: [{ OID: 1, Name: 'Entry 1', Code: 'E1' }],
         },
-        ColumnHeaders: ['Name']
+        ColumnHeaders: ['Name'],
       };
       const result = Dictionaries.parseDictionary(response as any, 'NonExistent');
       expect(result.length).toBe(1);
@@ -165,7 +151,7 @@ describe('Dictionaries', () => {
     it('should handle empty Results.Dict', () => {
       const response = {
         Results: { Dict: [] },
-        ColumnHeaders: ['Name']
+        ColumnHeaders: ['Name'],
       };
       const result = Dictionaries.parseDictionary(response as any);
       expect(result.length).toBe(0);
@@ -174,11 +160,9 @@ describe('Dictionaries', () => {
     it('should fallback to getColumnName when direct entry[column] is undefined', () => {
       const response = {
         Results: {
-          Dict: [
-            { OID: 1, Name: 'Entry', 'Some-Column': 'mapped-value' },
-          ]
+          Dict: [{ OID: 1, Name: 'Entry', 'Some-Column': 'mapped-value' }],
         },
-        ColumnHeaders: ['Name', 'Some-Column']
+        ColumnHeaders: ['Name', 'Some-Column'],
       };
       const result = Dictionaries.parseDictionary(response as any);
       expect(result[0]['SomeColumn']).toBe('mapped-value');
@@ -200,7 +184,7 @@ describe('Dictionaries', () => {
     });
 
     it('should return undefined when no match is found', () => {
-      const entry = { 'FieldA': 'val' };
+      const entry = { FieldA: 'val' };
       expect(Dictionaries.getColumnName(entry, 'FieldB')).toBeUndefined();
     });
 
@@ -219,11 +203,9 @@ describe('Dictionaries', () => {
     it('should use getColumnName fallback when entry key does not match column header directly', () => {
       const response = {
         Results: {
-          Dict: [
-            { OID: 1, Name: 'Entry', 'Some-Column': 'fallback-value' },
-          ]
+          Dict: [{ OID: 1, Name: 'Entry', 'Some-Column': 'fallback-value' }],
         },
-        ColumnHeaders: ['Name', 'SomeColumn']
+        ColumnHeaders: ['Name', 'SomeColumn'],
       };
       // entry['SomeColumn'] is undefined, so it falls back to getColumnName
       // which finds 'Some-Column' by stripping non-alphanumeric chars
@@ -234,11 +216,9 @@ describe('Dictionaries', () => {
     it('should set column value to undefined when neither direct key nor getColumnName match', () => {
       const response = {
         Results: {
-          Dict: [
-            { OID: 1, Name: 'Entry' },
-          ]
+          Dict: [{ OID: 1, Name: 'Entry' }],
         },
-        ColumnHeaders: ['Name', 'NonExistentColumn']
+        ColumnHeaders: ['Name', 'NonExistentColumn'],
       };
       const result = Dictionaries.parseDictionary(response as any);
       expect(result[0]['NonExistentColumn']).toBeUndefined();
@@ -347,8 +327,8 @@ describe('Dictionaries', () => {
   // DictionaryConfigs
   // -------------------------------------------------------
   describe('DictionaryConfigs', () => {
-    it('should have MaxToReturn set to 21', () => {
-      expect(DictionaryConfigs.MaxToReturn).toBe(21);
+    it('should have MaxToReturn set to 10000', () => {
+      expect(DictionaryConfigs.MaxToReturn).toBe(10000);
     });
   });
 });

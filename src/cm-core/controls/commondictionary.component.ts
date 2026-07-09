@@ -4,6 +4,7 @@ import {
   EventEmitter,
   HostBinding,
   Input,
+  input,
   OnDestroy,
   OnInit,
   Output,
@@ -104,6 +105,12 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   /** payer getter */
   public get payer(): number {
     return this._payer;
+  }
+  /** maxToReturn attribute declaration */
+  readonly maxToReturn = input<number>(null);
+  @HostBinding('attr.maxToReturn')
+  protected get _maxToReturn() {
+    return this.maxToReturn();
   }
 
   /** dictionary attribute declaration */
@@ -453,6 +460,12 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     if (this.dictInput) {
       addlParams.Input = this.dictInput;
     }
+
+    const maxToReturn = this.maxToReturn();
+    if (maxToReturn != null) {
+      addlParams.MaxToReturn = maxToReturn;
+    }
+
     return addlParams;
   }
 
@@ -460,12 +473,12 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
    * @param term - The search term to be included with the input. Optional.
    */
   private getDictionaryParameters(term: string, searchBy: string = 'Description'): DictLookupParameters {
-    const input = term ? { Input: '[' + term.trim() } : {};
+    const inputs = term ? { Input: '[' + term.trim() } : {};
     const filter = this.filter ? { Filter: this.filter, FilterParameter: this.filterParameter } : {};
     const functionCode = this.functionCode ? { FunctionCode: this.functionCode } : {};
     let searchColumn = { SearchColumn: searchBy };
     return {
-      ...input,
+      ...inputs,
       ...filter,
       ...functionCode,
       ...searchColumn,

@@ -26,6 +26,7 @@ export class CMFunction {
     | 'openUserFieldDefinitionLookup'
     | 'openRemoteDataEntryParameterLookup'
     | 'openDefaultRouteFunction'
+    | 'openDataVisionNavigator'
     | 'routerLink'
     | 'reportEpisodeLookup'
     | 'reportEncounterLookup';
@@ -36,6 +37,7 @@ export class CMFunction {
   icon?: string;
   inDevelopmentStatus?: EnvironmentType;
   columnSection?: number;
+  AlternateFunctionCodes?: MidasFunctions[];
 }
 
 export enum FeatureLevel {
@@ -705,6 +707,62 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+
+  public static ScheduledReports: CMModuleFunction = {
+    IDEdit: MidasFunctions.RSPRE,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/userreportprocessing/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.RSPRE],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static ScheduledReportMaintenance: CMModuleFunction = {
+    IDEdit: MidasFunctions.RSMGR,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/scheduled-report-maintenance/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.RSMGR],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static DataVisionNavigator: CMModuleFunction = {
+    IDEdit: MidasFunctions.DVN,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/reporting/datavision-navigator/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.DVN],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static DataVisionSmartReport: CMModuleFunction = {
+    IDEdit: MidasFunctions.DVR,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/datavision-smartreport/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.DVR],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
 }
 
 /** Reference Class for all Care Management Functions */
@@ -1046,6 +1104,12 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
+      FunctionCode: MidasFunctions.RSPRE,
+      DisplayName: 'Reports',
+      ClickAction: 'openDefaultRouteFunction',
+      inDevelopmentStatus: EnvironmentType.QA,
+    },
+    {
       FunctionCode: MidasFunctions.GIND,
       DisplayName: 'Indicators',
       ClickAction: 'openDefaultRouteFunction',
@@ -1146,6 +1210,21 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Dashboard Management',
       FunctionCode: MidasFunctions.DBM,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'Scheduled Report Maintenance',
+      FunctionCode: MidasFunctions.RSMGR,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'Navigator',
+      FunctionCode: MidasFunctions.DVN,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'Smart Report',
+      FunctionCode: MidasFunctions.DVR,
       ClickAction: 'openDefaultRouteFunction',
     },
   ];
@@ -1396,9 +1475,24 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.GRPT,
+            AlternateFunctionCodes: [MidasFunctions.RSPRE],
           },
           {
             FunctionCode: MidasFunctions.GIND,
+          },
+        ],
+        columnSection: 4,
+      },
+       {
+        FunctionCode: MidasFunctions.DVN,
+        DisplayName: 'Datavision',
+        icon: 'si-file-bar-chart-2',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.DVN,
+          },
+          {
+            FunctionCode: MidasFunctions.DVR,
           },
         ],
         columnSection: 4,
@@ -1477,6 +1571,9 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.DBM,
+          },
+          {
+            FunctionCode: MidasFunctions.RSMGR,
           },
         ],
       },
