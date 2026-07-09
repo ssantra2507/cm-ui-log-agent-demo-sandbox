@@ -17,6 +17,8 @@ export class DatavisionTreeComponent {
   @Input() searchTerm: string = '';
   @Input() expandedKeys: Set<string> = new Set();
   @Input() nodeChildrenMap: Map<string, DatavisionNode[]> = new Map();
+  @Input() nodeLoadingKeys: Set<string> = new Set();
+  @Input() nodeLoadErrors: Map<string, string> = new Map();
   @Input() selectedNode: DatavisionNode | null = null;
   @Input() level: number = 0;
 
@@ -42,6 +44,14 @@ export class DatavisionTreeComponent {
 
   getChildNodes(node: DatavisionNode): DatavisionNode[] {
     return this.nodeChildrenMap.get(node.NodeKey) || [];
+  }
+
+  isNodeLoading(node: DatavisionNode): boolean {
+    return this.nodeLoadingKeys.has(node.NodeKey);
+  }
+
+  getNodeError(node: DatavisionNode): string | undefined {
+    return this.nodeLoadErrors.get(node.NodeKey);
   }
 
   hasVisibleChildren(node: DatavisionNode): boolean {

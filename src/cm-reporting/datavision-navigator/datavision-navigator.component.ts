@@ -48,11 +48,15 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   selectedNode = signal<DatavisionNode | null>(null);
   expandedNodeKeys = signal<Set<string>>(new Set());
   nodeChildrenMap = signal<Map<string, DatavisionNode[]>>(new Map());
+  nodeLoadingKeys = signal<Set<string>>(new Set());
+  nodeLoadErrors = signal<Map<string, string>>(new Map());
   searchTerm = signal<string>('');
   searchResults: Array<{ sKey: string; displayText: string }> = [];
   private lastFoundNode: DatavisionNode | null = null;
+  hasLoadingError = signal(false);
 
-  hasError = computed(() => !this.isLoading() && this.sections().length === 0);
+  hasError = computed(() => !this.isLoading() && this.sections().length === 0 && this.hasLoadingError());
+  showNoData = computed(() => !this.isLoading() && this.sections().length === 0 && !this.hasLoadingError());
 
   onSearchChange(event: string | CustomEvent | Event): void {
     let value = '';
@@ -369,18 +373,34 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     this.loadTopLevelNodes();
   }
 
-  private loadTopLevelNodes(): void {
+  loadTopLevelNodes(): void {
     this.isLoading.set(true);
+    this.hasLoadingError.set(false);
     this.subSink.sink = this.datavisionService.getSections().subscribe({
       next: (sections) => {
-        this.sections.set(sections);
         this.isLoading.set(false);
+        if (sections && sections.length > 0) {
+          this.sections.set(sections);
+          this.toastService.genericToast(
+            'Success',
+            `Loaded ${sections.length} navigation section(s)`,
+            'success'
+          );
+        } else {
+          this.hasLoadingError.set(true);
+          this.toastService.genericToast(
+            'No Data',
+            'No navigation data available. Please contact support if this persists.',
+            'warning'
+          );
+        }
       },
       error: (error) => {
         this.isLoading.set(false);
+        this.hasLoadingError.set(true);
         this.toastService.genericToast(
           'Error',
-          'Failed to load navigation data: ' + error.message,
+          'Failed to load navigation data: ' + (error?.message || 'Unknown error'),
           'error'
         );
       }
@@ -407,24 +427,45 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
       return;
     }
 
-    node.isLoading = true;
+    this.setNodeLoading(node.NodeKey, true);
+    this.setNodeError(node.NodeKey, undefined);
 
     this.subSink.sink = this.datavisionService.getChildNodes(node.NodeKey).subscribe({
       next: (children) => {
-        node.isLoading = false;
-        childrenMap.set(node.NodeKey, children);
-        this.nodeChildrenMap.set(childrenMap);
-        this.triggerTreeUpdate();
+        this.setNodeLoading(node.NodeKey, false);
+        if (children && children.length > 0) {
+          this.setNodeError(node.NodeKey, undefined);
+          childrenMap.set(node.NodeKey, children);
+          this.nodeChildrenMap.set(childrenMap);
+        } else {
+          this.setNodeError(node.NodeKey, 'Unable to load children');
+        }
       },
-      error: (error) => {
-        node.isLoading = false;
-        this.toastService.genericToast(
-          'Error',
-          'Failed to load child nodes: ' + error.message,
-          'error'
-        );
+      error: () => {
+        this.setNodeLoading(node.NodeKey, false);
+        this.setNodeError(node.NodeKey, 'Unable to load children');
       }
     });
+  }
+
+  private setNodeLoading(nodeKey: string, isLoading: boolean): void {
+    const loadingKeys = new Set(this.nodeLoadingKeys());
+    if (isLoading) {
+      loadingKeys.add(nodeKey);
+    } else {
+      loadingKeys.delete(nodeKey);
+    }
+    this.nodeLoadingKeys.set(loadingKeys);
+  }
+
+  private setNodeError(nodeKey: string, error: string | undefined): void {
+    const errors = new Map(this.nodeLoadErrors());
+    if (error) {
+      errors.set(nodeKey, error);
+    } else {
+      errors.delete(nodeKey);
+    }
+    this.nodeLoadErrors.set(errors);
   }
 
   onNodeSelect(node: DatavisionNode): void {
@@ -487,7 +528,8 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     return {
       selectedNodeKey: this.selectedNode()?.NodeKey,
       expandedNodeKeys: Array.from(this.expandedNodeKeys()),
-      sections: this.sections()
+      sections: this.sections(),
+      nodeChildrenMap: Array.from(this.nodeChildrenMap().entries()).map(([key, children]) => ({ key, children }))
     };
   }
 
@@ -495,11 +537,28 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     if (state.sections) {
       this.sections.set(state.sections);
     }
+
+    const childrenMap = new Map<string, DatavisionNode[]>();
+    if (state.nodeChildrenMap) {
+      state.nodeChildrenMap.forEach((entry) => {
+        childrenMap.set(entry.key, entry.children);
+      });
+    }
+    this.nodeChildrenMap.set(childrenMap);
+
     if (state.expandedNodeKeys) {
       this.expandedNodeKeys.set(new Set(state.expandedNodeKeys));
+
+      const allNodes: DatavisionNode[] = this.sections().flatMap(s => s.Nodes);
+      state.expandedNodeKeys.forEach(nodeKey => {
+        const node = this.findNodeByKey(nodeKey, allNodes);
+        if (node && node.HasChildren && !childrenMap.has(nodeKey)) {
+          this.loadChildNodes(node);
+        }
+      });
     }
+
     if (state.selectedNodeKey) {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return
       const allNodes: DatavisionNode[] = this.sections().flatMap(s => s.Nodes);
       const selected = this.findNodeByKey(state.selectedNodeKey, allNodes);
       if (selected) {
@@ -517,10 +576,10 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     }
     return null;
   }
-
-  private triggerTreeUpdate(): void {
+    private triggerTreeUpdate(): void {
     this.sections.set([...this.sections()]);
   }
+
 
   override ngOnDestroy(): void {
     this.saveDataToSessionStorage();

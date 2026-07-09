@@ -27,7 +27,8 @@
   min-width: 0;
 
   .no-selection-message,
-  .no-actions-message {
+  .no-actions-message,
+  .no-data-message {
     display: flex;
     height: 100%;
     color: var(--Alias-Text-strong, var(--Text-strong, #2D4460));
