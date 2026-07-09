@@ -723,11 +723,11 @@ export class CMFunctionsTree {
   };
 
   public static ScheduledReportMaintenance: CMModuleFunction = {
-    IDEdit: MidasFunctions.RSMGR,
+    IDEdit: MidasFunctions.RSMAI,
     FeatureLevel: FeatureLevel.System,
     DefaultRoute: 'reporting/scheduled-report-maintenance/',
     MidFMNumber: 1,
-    GlobalReference: [MidasFunctions.RSMGR],
+    GlobalReference: [MidasFunctions.RSMAI],
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
@@ -1214,7 +1214,7 @@ export class CareManagementFunctions {
     },
     {
       DisplayName: 'Scheduled Report Maintenance',
-      FunctionCode: MidasFunctions.RSMGR,
+      FunctionCode: MidasFunctions.RSMAI,
       ClickAction: 'openDefaultRouteFunction',
     },
     {
@@ -1573,7 +1573,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.DBM,
           },
           {
-            FunctionCode: MidasFunctions.RSMGR,
+            FunctionCode: MidasFunctions.RSMAI,
           },
         ],
       },
