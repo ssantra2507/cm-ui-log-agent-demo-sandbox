@@ -325,6 +325,12 @@ sympl-overlay-panel {
     background-color: var(--alloy-alias-color-background-subtle) !important;
   }
 
+  // Hide the trailing 6th row when it contains only days from the next month
+  // (months fitting in 5 rows still trigger a 6th empty row in DX Scheduler)
+  .dx-scheduler-date-table-row:last-child:not(:has(.dx-scheduler-date-table-cell:not(.dx-scheduler-date-table-other-month))) {
+    display: none !important;
+  }
+
   .dx-scheduler .dx-scheduler-date-table-cell.selected-date {
     background-color: var(--alloy-comp-color-action-secondarycta-background-hover, var(--alloy-alias-color-background-subtle)) !important;
   }
