@@ -57,6 +57,15 @@ export class DatavisionNavigatorService {
   }
 
   /**
+   * Search for indicator by code in tree using dVNavNodeFind API
+   * Payload: <DVNavNodeFind><CurrentKey>parentKey</CurrentKey><SearchString>searchTerm</SearchString></DVNavNodeFind>
+   */
+  findNodeByIndicatorCode(parentKey: string, searchTerm: string): Observable<string> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.indicatorProfileService.dVNavNodeFind(parentKey, searchTerm) as Observable<string>;
+  }
+
+  /**
    * Map API response to DatavisionNode array
    * Handles the structure returned by dVNavNodeGet endpoint
    */

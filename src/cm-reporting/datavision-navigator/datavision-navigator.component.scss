@@ -36,7 +36,8 @@
   flex: 1;
   overflow: hidden;
   padding: var(--sympl-spacing-md, 12px);
-  padding:8px 0;
+  padding: 8px 0;
+  position: relative;
 
   .left-panel {
     border: 1px solid var(--sympl-color-border-default, #e0e0e0);
@@ -109,11 +110,12 @@
         flex: 1;
         overflow-y: auto;
         overflow-x: hidden;
+        position: relative;
+        transition: opacity 0.2s ease;
 
         .section-group {
           display: flex;
           flex-direction: column;
-
         }
       }
 

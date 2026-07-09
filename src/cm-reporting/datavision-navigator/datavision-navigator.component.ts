@@ -1,10 +1,11 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ChangeDetectionStrategy, inject, ViewChild, ElementRef, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { signal, computed } from '@angular/core';
 import { SubSink } from 'subsink';
-import { NgxSpinnerModule } from 'ngx-spinner';
+import { switchMap, of, Observable } from 'rxjs';
 
+import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
@@ -24,40 +25,315 @@ import { DatavisionActionsComponent } from './datavision-actions/datavision-acti
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, NgxSpinnerModule, DatavisionTreeComponent, DatavisionActionsComponent],
+  imports: [CommonModule, DatavisionTreeComponent, DatavisionActionsComponent, LoaderComponent],
   templateUrl: './datavision-navigator.component.html',
   styleUrl: './datavision-navigator.component.scss'
 })
 export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNavigatorState> implements OnInit, OnDestroy {
+  @ViewChild('scrollContainer', { read: ElementRef }) scrollContainer!: ElementRef<HTMLElement>;
+
   private route = inject(ActivatedRoute);
   private navRouter = inject(Router);
   private datavisionService = inject(DatavisionNavigatorService);
   private toastService = inject(ToastNotificationService);
+  private cdr = inject(ChangeDetectorRef);
 
   protected subSink = new SubSink();
 
   functionCode: string = 'RSPRE';
   isLoading = signal(false);
+  isSearching = signal(false);
+  progress = signal(0);
   sections = signal<DatavisionSection[]>([]);
   selectedNode = signal<DatavisionNode | null>(null);
   expandedNodeKeys = signal<Set<string>>(new Set());
   nodeChildrenMap = signal<Map<string, DatavisionNode[]>>(new Map());
   searchTerm = signal<string>('');
+  searchResults: Array<{ sKey: string; displayText: string }> = [];
+  private lastFoundNode: DatavisionNode | null = null;
 
   hasError = computed(() => !this.isLoading() && this.sections().length === 0);
 
-  onSearchChange(value: string): void {
+  onSearchChange(event: string | CustomEvent | Event): void {
+    let value = '';
+    if (typeof event === 'string') {
+      value = event;
+    } else if ((event as CustomEvent).detail !== undefined) {
+      value = (event as CustomEvent).detail;
+    } else if ((event as Event).target) {
+      value = ((event as Event).target as HTMLInputElement).value;
+    }
     this.searchTerm.set(value);
   }
 
-  onFindNext(): void {
+  onSearchKeyDown(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      this.executeSearch();
+    }
+  }
+
+  onSearchIconClick(): void {
+    this.executeSearch();
+  }
+
+  private executeSearch(): void {
     const searchValue = this.searchTerm().trim();
+
     if (!searchValue) {
       this.toastService.genericToast('Info', 'Please enter a search term', 'warning');
       return;
     }
-    this.toastService.genericToast('Info', `Finding next occurrence of "${searchValue}"`, 'success');
+
+    this.clearAllHighlights();
+    this.selectedNode.set(null);
+    this.resetSearchState();
+
+    this.subSink.sink = this.datavisionService.findNodeByIndicatorCode('N', searchValue).subscribe({
+      next: (result) => {
+        const matches = this.parseSearchResult(result);
+
+        if (matches.length > 0) {
+          this.searchResults = matches.map((sKey, idx) => ({
+            sKey,
+            displayText: `Match ${idx + 1} of ${matches.length}: ${sKey}`
+          }));
+          this.loadAllMatches(matches);
+        } else {
+          this.endSearch();
+          this.toastService.genericToast('Not Found', `No results for "${searchValue}"`, 'warning');
+        }
+      },
+      error: (err) => {
+        this.endSearch();
+        this.toastService.genericToast('Error', `Search failed: ${err.message}`, 'error');
+      }
+    });
   }
+
+  private parseSearchResult(result: unknown): string[] {
+    const resultStr = typeof result === 'string' ? result : JSON.stringify(result);
+    return resultStr?.trim().length > 0 ? resultStr.trim().split(' ').filter(s => s.length > 0) : [];
+  }
+
+  private resetSearchState(clearResults = true): void {
+    this.isSearching.set(true);
+    this.progress.set(0);
+    if (clearResults) {
+      this.searchResults = [];
+    }
+  }
+
+  private endSearch(): void {
+    this.isSearching.set(false);
+    this.progress.set(0);
+  }
+
+  private clearAllHighlights(): void {
+    // Clear highlights from all nodes recursively
+    this.sections().forEach(section => {
+      this.clearHighlightsRecursive(section.Nodes);
+    });
+    this.cdr.detectChanges();
+  }
+
+  private clearHighlightsRecursive(nodes: DatavisionNode[]): void {
+    nodes.forEach(node => {
+      node.isHighlighted = false;
+      const children = this.nodeChildrenMap().get(node.NodeKey);
+      if (children) {
+        this.clearHighlightsRecursive(children);
+      }
+    });
+  }
+
+  onFindNext(): void {
+    const searchTerm = this.searchTerm().trim();
+    if (!searchTerm) {
+      this.toastService.genericToast('Info', 'Please enter a search term first', 'warning');
+      return;
+    }
+
+    const currentNode = this.lastFoundNode || this.selectedNode();
+    const currentKey = currentNode?.NodeKey || 'N';
+
+    this.resetSearchState(false); // Don't clear searchResults to keep Find Next enabled
+    this.subSink.sink = this.datavisionService.findNodeByIndicatorCode(currentKey, searchTerm).subscribe({
+      next: (result) => {
+        if (result?.trim().length > 0) {
+          this.loadNodeByKey(result.trim());
+        } else {
+          this.endSearch();
+          this.toastService.genericToast('Info', 'No more matches. Wrapping to first result.', 'warning');
+          this.executeSearch();
+        }
+      },
+      error: () => {
+        this.endSearch();
+        this.toastService.genericToast('Error', 'Failed to find next occurrence', 'error');
+      }
+    });
+  }
+
+  private loadAllMatches(sKeys: string[]): void {
+    const totalMatches = sKeys.length;
+    const totalApiCalls = this.calculateTotalApiCalls(sKeys);
+
+    let completedApiCalls = 0;
+    let processed = 0;
+    let lastNode: DatavisionNode | null = null;
+
+    const onComplete = () => {
+      if (lastNode) this.lastFoundNode = lastNode;
+      this.endSearch();
+      setTimeout(() => this.scrollToHighlightedNode(), 300);
+    };
+
+    sKeys.forEach(sKey => {
+      this.subSink.sink = this.parseAndLoadNode(sKey, (increment) => {
+        completedApiCalls += increment;
+        this.updateProgress(completedApiCalls, totalApiCalls);
+      }).subscribe({
+        next: (node) => {
+          if (node) {
+            node.isHighlighted = true;
+            lastNode = node;
+          }
+          if (++processed === totalMatches) onComplete();
+        },
+        error: () => {
+          if (++processed === totalMatches) onComplete();
+        }
+      });
+    });
+  }
+
+  private calculateTotalApiCalls(sKeys: string[]): number {
+    return sKeys.reduce((sum, sKey) => {
+      const pathChunks = Math.ceil(sKey.length / 2);
+      return sum + Math.max(0, pathChunks - 1);
+    }, 0);
+  }
+
+  private updateProgress(completed: number, total: number): void {
+    const progressPercent = Math.round((completed / total) * 100);
+    this.progress.set(Math.min(progressPercent, 100));
+    this.cdr.detectChanges();
+  }
+
+  private loadNodeByKey(sKey: string): void {
+    const pathChunks = Math.ceil(sKey.length / 2);
+    const totalApiCalls = Math.max(1, pathChunks - 1);
+    let completedApiCalls = 0;
+
+    this.subSink.sink = this.parseAndLoadNode(sKey, (increment) => {
+      completedApiCalls += increment;
+      this.updateProgress(completedApiCalls, totalApiCalls);
+    }).subscribe({
+      next: (node) => {
+        this.endSearch();
+        if (node) {
+          node.isHighlighted = true;
+          this.lastFoundNode = node;
+          this.cdr.detectChanges();
+          setTimeout(() => this.scrollToHighlightedNode(), 300);
+        } else {
+          this.toastService.genericToast('Not Found', 'Could not load the matching node', 'warning');
+        }
+      },
+      error: () => {
+        this.endSearch();
+        this.toastService.genericToast('Error', 'Failed to load node details', 'error');
+      }
+    });
+  }
+
+  private scrollToHighlightedNode(): void {
+    if (!this.scrollContainer?.nativeElement) return;
+
+    const highlightedElements = this.scrollContainer.nativeElement.querySelectorAll('.tree-node.highlighted .node-content');
+    if (highlightedElements.length === 0) return;
+
+    const highlightedElement = highlightedElements[highlightedElements.length - 1];
+    const container = this.scrollContainer.nativeElement;
+    const elementRect = highlightedElement.getBoundingClientRect();
+    const containerRect = container.getBoundingClientRect();
+
+    const elementTop = elementRect.top - containerRect.top + container.scrollTop;
+    container.scrollTop = elementTop - (container.clientHeight / 2) + (elementRect.height / 2);
+  }
+
+  private parseAndLoadNode(sKey: string, progressCallback?: (increment: number) => void): Observable<DatavisionNode | null> {
+    if (!sKey || sKey.length < 2) return of(null);
+
+    const pathChunks = sKey.match(/.{1,2}/g) || [];
+
+    if (this.sections().length === 0) {
+      return this.datavisionService.getSections().pipe(
+        switchMap((sections) => {
+          this.sections.set(sections);
+          return this.loadNodeRecursively('N', pathChunks, 0, progressCallback);
+        })
+      );
+    }
+
+    return this.loadNodeRecursively('N', pathChunks, 0, progressCallback);
+  }
+
+  private loadNodeRecursively(currentPath: string, pathChunks: string[], chunkIndex: number, progressCallback?: (increment: number) => void): Observable<DatavisionNode | null> {
+    if (chunkIndex >= pathChunks.length) return of(null);
+
+    const currentChunk = pathChunks[chunkIndex];
+    const nextPath = currentPath + currentChunk;
+    const isRoot = currentPath === 'N';
+
+    const nodes$ = isRoot
+      ? of(this.sections().flatMap(section => (section.Nodes || []) as DatavisionNode[]))
+      : this.datavisionService.getChildNodes(currentPath);
+
+    return nodes$.pipe(
+      switchMap((nodes) => {
+        if (progressCallback && !isRoot) progressCallback(1);
+        if (!nodes?.length) return of(null);
+
+        const nodeIndex = parseInt(currentChunk, 10) - 1;
+        const matchingNode = nodes[nodeIndex];
+
+        if (!matchingNode || nodeIndex < 0 || nodeIndex >= nodes.length) return of(null);
+
+        if (!isRoot) {
+          const childrenMap = new Map(this.nodeChildrenMap());
+          const existingNodes = childrenMap.get(currentPath);
+
+          // Preserve highlight state from existing nodes
+          if (existingNodes) {
+            nodes.forEach((newNode) => {
+              const existingNode = existingNodes.find(n => n.NodeKey === newNode.NodeKey);
+              if (existingNode?.isHighlighted) {
+                newNode.isHighlighted = existingNode.isHighlighted;
+              }
+            });
+          }
+
+          childrenMap.set(currentPath, nodes);
+          this.nodeChildrenMap.set(childrenMap);
+        }
+
+        const isLastChunk = chunkIndex === pathChunks.length - 1;
+
+        if (!isLastChunk) {
+          const expanded = new Set(this.expandedNodeKeys());
+          expanded.add(matchingNode.NodeKey);
+          this.expandedNodeKeys.set(expanded);
+          this.triggerTreeUpdate();
+        }
+
+        return isLastChunk
+          ? of(matchingNode)
+          : this.loadNodeRecursively(nextPath, pathChunks, chunkIndex + 1, progressCallback);
+      })
+    );
+  }
+
 
   constructor(
     openItemsService: OpenitemsService,
