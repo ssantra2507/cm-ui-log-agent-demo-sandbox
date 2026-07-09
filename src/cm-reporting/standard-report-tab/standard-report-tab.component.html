@@ -27,7 +27,7 @@
     </div>
     @if (reportType()) {
       <div class="col-lg-3 col-md-3 d-flex align-items-end pb-1">
-        <span><b>Type: </b>{{ reportType() }}</span>
+        <span><b>Type: </b>{{ reportType() === 'Mumps' ? 'Text' : reportType() }}</span>
       </div>
     }
   </div>

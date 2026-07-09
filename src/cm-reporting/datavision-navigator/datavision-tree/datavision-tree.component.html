@@ -3,7 +3,7 @@
 
 <!-- Reusable node list template -->
 <ng-template #nodeList let-nodes="nodes">
-  <div class="tree-nodes" [style.margin-left.px]="level * 20">
+  <div class="tree-nodes" [style.margin-left.px]="level > 1 ? 20 : 0">
     @for (node of nodes; track node.NodeKey) {
       <div class="tree-node-wrapper">
         <div

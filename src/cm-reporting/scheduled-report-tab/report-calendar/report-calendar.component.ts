@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA, signal, computed, OnDestroy, ElementRef, ViewChild, inject, input, output, effect, Output, EventEmitter } from '@angular/core';
+import { ChangeDetectorRef, Component, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA, signal, computed, OnDestroy, ElementRef, ViewChild, inject, input, output, effect, untracked, Output, EventEmitter } from '@angular/core';
 import { DxSchedulerModule, DxSchedulerComponent, DxTemplateModule } from 'devextreme-angular';
 import { AppointmentClickEvent, AppointmentDblClickEvent, CellClickEvent, ContentReadyEvent } from 'devextreme/ui/scheduler';
 import { animationFrameScheduler } from 'rxjs';
@@ -61,6 +61,7 @@ export class ReportCalendarComponent implements OnDestroy {
   private collectorRepositionScheduled = false;
   calendarMinWidth: string | null = null;
   private readonly MS_PER_MINUTE = 60000;
+  private monthFilterState = new Map<string, { recipientFilters: FilterOption[]; reportTypeFilters: FilterOption[] }>();
 
   reports = signal<ReportItem[]>([]);
   appointments = signal<CalendarAppointment[]>([]);
@@ -88,11 +89,26 @@ export class ReportCalendarComponent implements OnDestroy {
   private dateRangeEffect = effect(() => {
     const range = this.dateRange();
     if (!range) return;
+    untracked(() => {
+      this.monthFilterState.clear();
+      this.recipientFilters.set([]);
+      this.reportTypeFilters.set([]);
+      this.draftRecipientFilters.set([]);
+      this.draftReportTypeFilters.set([]);
+      this.resetFilterScroll();
+    });
     if (this.isTodayWithin(range)) {
       this.currentDate.set(new Date());
     } else {
       this.currentDate.set(new Date(range.end.getFullYear(), range.end.getMonth(), 1));
     }
+  });
+
+  /** Rebuild filter options when visible month or data changes, without creating a cycle. */
+  private currentDateEffect = effect(() => {
+    this.currentDate();
+    this.reportData();
+    untracked(() => this.buildFilterOptions());
   });
 
   get isSidebarVisible(): boolean {
@@ -340,13 +356,31 @@ export class ReportCalendarComponent implements OnDestroy {
   }
 
   private clearFilterState(): void {
-    this.recipientFilters.set([]);
-    this.reportTypeFilters.set([]);
-    this.draftRecipientFilters.set([]);
-    this.draftReportTypeFilters.set([]);
-    const allReports = this.reportData();
-    this.reports.set(allReports);
-    this.appointments.set(this.transformReports(allReports));
+    const saved = this.monthFilterState.get(this.monthKey(this.currentDate()));
+
+    if (saved) {
+      this.recipientFilters.set([...saved.recipientFilters]);
+      this.reportTypeFilters.set([...saved.reportTypeFilters]);
+      this.draftRecipientFilters.set([...saved.recipientFilters]);
+      this.draftReportTypeFilters.set([...saved.reportTypeFilters]);
+
+      const selectedRecipients = new Set(saved.recipientFilters.filter(f => f.checked).map(f => f.name));
+      const selectedTypes = new Set(saved.reportTypeFilters.filter(f => f.checked).map(f => f.name));
+      const filtered = this.reportData().filter(r =>
+        selectedTypes.has(r.reportType) && selectedRecipients.has(r.recipientName)
+      );
+      this.reports.set(filtered);
+      this.appointments.set(this.transformReports(filtered));
+    } else {
+      this.recipientFilters.set([]);
+      this.reportTypeFilters.set([]);
+      this.draftRecipientFilters.set([]);
+      this.draftReportTypeFilters.set([]);
+      const allReports = this.reportData();
+      this.reports.set(allReports);
+      this.appointments.set(this.transformReports(allReports));
+    }
+
     animationFrameScheduler.schedule(() => this.scheduler?.instance?.repaint());
   }
 
@@ -497,6 +531,7 @@ export class ReportCalendarComponent implements OnDestroy {
   }
 
   @ViewChild('filterOverlay') filterOverlay!: ElementRef<HTMLElement>;
+  @ViewChild('filterPanelContent') filterPanelContent!: ElementRef<HTMLElement>;
 
   toggleFilterPopup(): void {
     this.buildFilterOptions();
@@ -511,6 +546,8 @@ export class ReportCalendarComponent implements OnDestroy {
         // Initialise draft from committed state
         this.draftRecipientFilters.set([...this.recipientFilters()]);
         this.draftReportTypeFilters.set([...this.reportTypeFilters()]);
+        this.updateDraftFilterCounts();
+        this.resetFilterScroll();
         panel.show();
       }
     }
@@ -526,16 +563,27 @@ export class ReportCalendarComponent implements OnDestroy {
     this.draftReportTypeFilters.update(filters =>
       filters.map(f => f.name === name ? { ...f, checked: !f.checked } : f)
     );
+    this.updateDraftFilterCounts();
   }
 
   allFiltersSelected = computed(() =>
     this.draftRecipientFilters().every(f => f.checked) && this.draftReportTypeFilters().every(f => f.checked)
   );
 
+  private monthKey(date: Date): string {
+    return `${date.getFullYear()}-${date.getMonth()}`;
+  }
+
   applyFilters(): void {
     // Commit draft to the real filter state
     this.recipientFilters.set([...this.draftRecipientFilters()]);
     this.reportTypeFilters.set([...this.draftReportTypeFilters()]);
+
+    // Persist applied filter state for this month so it survives navigation
+    this.monthFilterState.set(this.monthKey(this.currentDate()), {
+      recipientFilters: [...this.draftRecipientFilters()],
+      reportTypeFilters: [...this.draftReportTypeFilters()],
+    });
 
     const selectedRecipients = new Set(this.recipientFilters().filter(f => f.checked).map(f => f.name));
     const selectedTypes = new Set(this.reportTypeFilters().filter(f => f.checked).map(f => f.name));
@@ -569,9 +617,17 @@ export class ReportCalendarComponent implements OnDestroy {
     this.emitStateChanged();
   }
 
-  clearFilters(): void {
-    this.draftRecipientFilters.update(filters => filters.map(f => ({ ...f, checked: true })));
-    this.draftReportTypeFilters.update(filters => filters.map(f => ({ ...f, checked: true })));
+  selectAllFilters(): void {
+    this.draftRecipientFilters.set(this.recipientFilters().map(f => ({ ...f, checked: true })));
+    this.draftReportTypeFilters.set(this.reportTypeFilters().map(f => ({ ...f, checked: true })));
+  }
+
+  private resetFilterScroll(): void {
+    setTimeout(() => {
+      if (this.filterPanelContent?.nativeElement) {
+        this.filterPanelContent.nativeElement.scrollTop = 0;
+      }
+    }, 0);
   }
 
   private getTileKey(report: ReportItem): string {
@@ -624,6 +680,36 @@ export class ReportCalendarComponent implements OnDestroy {
         count,
         checked: currentTypes.find(f => f.name === name)?.checked ?? true,
       }))
+    );
+  }
+
+  private updateDraftFilterCounts(): void {
+    const { visibleStart, visibleEnd } = this.getVisibleDateRange(this.currentDate());
+    const allVisibleReports = this.reportData().filter(r =>
+      r.scheduledStart >= visibleStart && r.scheduledStart < visibleEnd
+    );
+
+    // Filter only by checked types — recipients cascade from type selection.
+    const checkedTypes = new Set(this.draftReportTypeFilters().filter(f => f.checked).map(f => f.name));
+    const reportsForCheckedTypes = allVisibleReports.filter(r => checkedTypes.has(r.reportType));
+
+    // Count unique tiles per recipient for the checked types.
+    const recipientTileKeys = new Map<string, Set<string>>();
+    for (const r of reportsForCheckedTypes) {
+      const tileKey = this.getTileKey(r);
+      if (!recipientTileKeys.has(r.recipientName)) recipientTileKeys.set(r.recipientName, new Set());
+      (recipientTileKeys.get(r.recipientName) as Set<string>).add(tileKey);
+    }
+
+    // Force uncheck when count drops to 0.
+    // Restore to checked when count recovers from 0 (cascade-forced uncheck).
+    // Preserve user's manual uncheck when count was already > 0.
+    this.draftRecipientFilters.update(filters =>
+      filters.map(f => {
+        const count = recipientTileKeys.get(f.name)?.size ?? 0;
+        const checked = count === 0 ? false : f.count === 0 ? true : f.checked;
+        return { name: f.name, checked, count };
+      })
     );
   }
 

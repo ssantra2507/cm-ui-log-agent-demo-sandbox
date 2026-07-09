@@ -11,7 +11,7 @@
  */
 import { SchedReportResults } from './schedReportResults';
 
-export interface SchedReportPreviewRequest {
+export interface SchedReportPreviewRequest { 
     SchedReportResults?: SchedReportResults;
     userPrompts?: { [key: string]: string; };
     ItemIndex?: number;

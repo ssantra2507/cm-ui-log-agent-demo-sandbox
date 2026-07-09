@@ -651,6 +651,176 @@ describe('IndicatorDrilldownComponent', () => {
 
       expect((component as any).checkAndNavigate).toHaveBeenCalled();
     }));
+
+    it('should reuse the same inquiry code when securityCode already ends with I', fakeAsync(() => {
+      mockCoreService.userHasSecurityForPatient.and.returnValue(of(''));
+      mockCoreService.userHasSecurityForEncounter.and.returnValue(of({ Message: '' }));
+      mockAuthService.isAFocusRule.and.returnValue(null);
+      const cmFunc = { FunctionCode: 'URSI' } as any;
+      const config = { FeatureLevel: 'EPI' } as any;
+      const encounter = { EncounterLFN: 100, PatientLFN: 200 } as any;
+
+      spyOn(component as any, 'checkAndNavigate');
+      (component as any).openModule(cmFunc, config, encounter, 'URSI');
+      tick();
+
+      // getViewFromEdit should NOT be used to derive a new inquiry code
+      // when the security code already ends with 'I'
+      expect(mockAuthService.cmFunctions.getViewFromEdit).not.toHaveBeenCalledWith('URSI');
+    }));
+
+    it('should show security warning without inquiry fallback for Focus modules with entry-only access', fakeAsync(() => {
+      // Focus + entry-only patient failure should short-circuit
+      mockAuthService.isAFocusRule.and.returnValue('Encounter');
+      (sessionStorage.getItem as jasmine.Spy).and.callFake((key: string) => {
+        if (key === 'MidasUser')
+          return JSON.stringify({ AuthFunctions: [{ FuncCode: 'FCE' }] });
+        return null;
+      });
+      mockAuthService.cmFunctions.getEditFromView.and.returnValue(null);
+      mockAuthService.cmFunctions.getViewFromEdit.and.returnValue(null);
+      mockCoreService.userHasSecurityForPatient.and.returnValue(of('Payer restricted'));
+      spyOn(component as any, 'showSecurityWarning');
+
+      const cmFunc = { FunctionCode: 'FCE' } as any;
+      const config = { FeatureLevel: 'ENC' } as any;
+      const encounter = { EncounterLFN: 100, PatientLFN: 200 } as any;
+
+      (component as any).openModule(cmFunc, config, encounter, 'FCE' as any);
+      tick();
+
+      expect((component as any).showSecurityWarning).toHaveBeenCalledWith('Payer restricted');
+      // Should NOT fall back to inquiry check
+      expect(mockCoreService.userHasSecurityForPatient).toHaveBeenCalledTimes(1);
+    }));
+
+    it('should NOT short-circuit Focus payer failure when user also has inquiry access', fakeAsync(() => {
+      // Focus + both entry AND inquiry access: entry failure should fall back to inquiry
+      mockAuthService.isAFocusRule.and.returnValue('Encounter');
+      (sessionStorage.getItem as jasmine.Spy).and.callFake((key: string) => {
+        if (key === 'MidasUser')
+          return JSON.stringify({ AuthFunctions: [{ FuncCode: 'FCE' }, { FuncCode: 'FCI' }] });
+        return null;
+      });
+      mockAuthService.cmFunctions.getEditFromView.and.returnValue(null);
+      mockAuthService.cmFunctions.getViewFromEdit.and.returnValue('FCI');
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      mockCoreService.userHasSecurityForPatient.and.returnValues(of('Entry blocked'), of(''));
+      mockCoreService.userHasSecurityForEncounter.and.returnValue(of({ Message: '' }));
+      spyOn(component as any, 'showSecurityWarning');
+      spyOn(component as any, 'checkEncounterSecurityWithInquiryFallback');
+
+      const cmFunc = { FunctionCode: 'FCE' } as any;
+      const config = { FeatureLevel: 'ENC' } as any;
+      const encounter = { EncounterLFN: 100, PatientLFN: 200 } as any;
+
+      (component as any).openModule(cmFunc, config, encounter, 'FCE' as any);
+      tick();
+
+      // Should NOT emit warning immediately — should try the inquiry fallback
+      expect((component as any).showSecurityWarning).not.toHaveBeenCalledWith('Entry blocked');
+      expect(mockCoreService.userHasSecurityForPatient).toHaveBeenCalledTimes(2);
+      expect((component as any).checkEncounterSecurityWithInquiryFallback).toHaveBeenCalled();
+    }));
+  });
+
+  describe('private getEncounterSecurityCheck$ (Discharge/Encounter branches)', () => {
+    it('should fall back from DC entry to DI inquiry when user has both accesses', (done) => {
+      (sessionStorage.getItem as jasmine.Spy).and.callFake((key: string) => {
+        if (key === 'MidasUser')
+          return JSON.stringify({ AuthFunctions: [{ FuncCode: 'DC' }, { FuncCode: 'DI' }] });
+        return null;
+      });
+      mockAuthService.cmFunctions.getEditFromView.and.returnValue(null);
+      mockAuthService.cmFunctions.getViewFromEdit.and.returnValue('DI');
+      mockCoreService.userHasSecurityForEncounter.and.returnValues(
+        of({ Message: 'entry blocked' } as any),
+        of({ Message: '' } as any)
+      );
+
+      (component as any).getEncounterSecurityCheck$(MidasFunctions.DC, 100).subscribe((result: any) => {
+        expect(result.isInquiry).toBeTrue();
+        expect(mockCoreService.userHasSecurityForEncounter).toHaveBeenCalledWith('DC', 100, '0');
+        expect(mockCoreService.userHasSecurityForEncounter).toHaveBeenCalledWith('DI', 100, '0');
+        done();
+      });
+    });
+
+    it('should propagate inquiry message when DC entry fails and DI inquiry also fails', (done) => {
+      (sessionStorage.getItem as jasmine.Spy).and.callFake((key: string) => {
+        if (key === 'MidasUser')
+          return JSON.stringify({ AuthFunctions: [{ FuncCode: 'DC' }, { FuncCode: 'DI' }] });
+        return null;
+      });
+      mockAuthService.cmFunctions.getEditFromView.and.returnValue(null);
+      mockAuthService.cmFunctions.getViewFromEdit.and.returnValue('DI');
+      mockCoreService.userHasSecurityForEncounter.and.returnValues(
+        of({ Message: 'entry blocked' } as any),
+        of({ Message: 'inquiry blocked' } as any)
+      );
+
+      (component as any).getEncounterSecurityCheck$(MidasFunctions.DC, 100).subscribe((result: any) => {
+        expect(result.Message).toBe('inquiry blocked');
+        done();
+      });
+    });
+
+    it('should not fall back for Discharge when user has only one of DC/DI', (done) => {
+      (sessionStorage.getItem as jasmine.Spy).and.callFake((key: string) => {
+        if (key === 'MidasUser') return JSON.stringify({ AuthFunctions: [{ FuncCode: 'DC' }] });
+        return null;
+      });
+      mockAuthService.cmFunctions.getEditFromView.and.returnValue(null);
+      mockAuthService.cmFunctions.getViewFromEdit.and.returnValue('DI');
+      mockCoreService.userHasSecurityForEncounter.and.returnValue(of({ Message: '' } as any));
+
+      (component as any).getEncounterSecurityCheck$(MidasFunctions.DC, 100).subscribe((result: any) => {
+        expect(result.isInquiry).toBeFalse();
+        // Only the specific code checked, mode '1' (no fallback)
+        expect(mockCoreService.userHasSecurityForEncounter).toHaveBeenCalledWith(MidasFunctions.DC, 100, '1');
+        expect(mockCoreService.userHasSecurityForEncounter).toHaveBeenCalledTimes(1);
+        done();
+      });
+    });
+
+    it('should check EE/EI without inquiry fallback (mode 1)', (done) => {
+      mockCoreService.userHasSecurityForEncounter.and.returnValue(of({ Message: '' } as any));
+
+      (component as any).getEncounterSecurityCheck$(MidasFunctions.EE, 100).subscribe((result: any) => {
+        expect(result.isInquiry).toBeFalse();
+        expect(mockCoreService.userHasSecurityForEncounter).toHaveBeenCalledWith(MidasFunctions.EE, 100, '1');
+        expect(mockCoreService.userHasSecurityForEncounter).toHaveBeenCalledTimes(1);
+        done();
+      });
+    });
+
+    it('should return the failure message when EE/EI security check fails', (done) => {
+      mockCoreService.userHasSecurityForEncounter.and.returnValue(of({ Message: 'no access' } as any));
+
+      (component as any).getEncounterSecurityCheck$(MidasFunctions.EI, 100).subscribe((result: any) => {
+        expect(result.Message).toBe('no access');
+        done();
+      });
+    });
+  });
+
+  describe('private checkEncounterSecurityWithInquiryFallback', () => {
+    it('should NOT re-derive inquiry when codeForSecurity already ends with I', fakeAsync(() => {
+      mockCoreService.userHasSecurityForEncounter.and.returnValue(of({ Message: '' } as any));
+      mockAuthService.cmFunctions.getFavoriteListDataForItem.and.returnValue({ FunctionCode: 'URSI' });
+      // Return isInquiry: true by simulating an inquiry-mode security response through the underlying stream
+      spyOn(component as any, 'getEncounterSecurityCheck$').and.returnValue(of({ isInquiry: true }));
+      spyOn(component as any, 'checkAndNavigate');
+
+      const cmFunc = { FunctionCode: 'URSI' } as any;
+      const config = { FeatureLevel: 'ENC' } as any;
+      (component as any).checkEncounterSecurityWithInquiryFallback('URSI', 100, cmFunc, config, 200, 'URSI');
+      tick();
+
+      // Since codeForSecurity already ends with 'I', getViewFromEdit should not be used to look up an inquiry code
+      expect(mockAuthService.cmFunctions.getViewFromEdit).not.toHaveBeenCalledWith('URSI');
+      expect((component as any).checkAndNavigate).toHaveBeenCalled();
+    }));
   });
 
   describe('private checkAndNavigate', () => {
@@ -1078,6 +1248,59 @@ describe('IndicatorDrilldownComponent', () => {
       const result = (component as any).checkFunctionAccessAndDowngrade('FCE' as any, 'FPE' as any);
       expect(result.canOpen).toBeFalse();
       expect(result.reason).toBe('You do not have security to open this encounter.');
+    });
+  });
+
+  describe('private getEntryAndInquiryAccess', () => {
+    it('should return zeroed access with null codes when allowFunction is empty', () => {
+      const result = (component as any).getEntryAndInquiryAccess('');
+      expect(result.hasEntryAccess).toBeFalse();
+      expect(result.hasInquiryAccess).toBeFalse();
+      expect(result.entryCode).toBeNull();
+      expect(result.inquiryCode).toBeNull();
+    });
+
+    it('should return both entry and inquiry access when user has both', () => {
+      (sessionStorage.getItem as jasmine.Spy).and.callFake((key: string) => {
+        if (key === 'MidasUser')
+          return JSON.stringify({
+            AuthFunctions: [{ FuncCode: 'URSE' }, { FuncCode: 'URSI' }],
+          });
+        return null;
+      });
+      mockAuthService.cmFunctions.getEditFromView.and.returnValue(null);
+      mockAuthService.cmFunctions.getViewFromEdit.and.returnValue('URSI');
+      const result = (component as any).getEntryAndInquiryAccess('URSE');
+      expect(result.hasEntryAccess).toBeTrue();
+      expect(result.hasInquiryAccess).toBeTrue();
+      expect(result.entryCode).toBe('URSE');
+      expect(result.inquiryCode).toBe('URSI');
+    });
+
+    it('should derive entry code from inquiry when input ends with I', () => {
+      (sessionStorage.getItem as jasmine.Spy).and.callFake((key: string) => {
+        if (key === 'MidasUser')
+          return JSON.stringify({ AuthFunctions: [{ FuncCode: 'URSE' }] });
+        return null;
+      });
+      mockAuthService.cmFunctions.getEditFromView.and.returnValue('URSE');
+      mockAuthService.cmFunctions.getViewFromEdit.and.returnValue('URSI');
+      const result = (component as any).getEntryAndInquiryAccess('URSI');
+      expect(result.entryCode).toBe('URSE');
+      expect(result.hasEntryAccess).toBeTrue();
+    });
+
+    it('should return only inquiry access when user has inquiry only', () => {
+      (sessionStorage.getItem as jasmine.Spy).and.callFake((key: string) => {
+        if (key === 'MidasUser')
+          return JSON.stringify({ AuthFunctions: [{ FuncCode: 'URSI' }] });
+        return null;
+      });
+      mockAuthService.cmFunctions.getEditFromView.and.returnValue(null);
+      mockAuthService.cmFunctions.getViewFromEdit.and.returnValue('URSI');
+      const result = (component as any).getEntryAndInquiryAccess('URSE');
+      expect(result.hasEntryAccess).toBeFalse();
+      expect(result.hasInquiryAccess).toBeTrue();
     });
   });
 

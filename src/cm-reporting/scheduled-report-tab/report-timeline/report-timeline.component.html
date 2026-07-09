@@ -62,13 +62,12 @@
                 icon="si-layers"
                 text="Group by"
                 size="sm"
-                (click)="toggleGroupDropdown($event)"
-              >
+                (click)="toggleGroupDropdown()"              >
               </sympl-secondary-button>
 
               <!-- Dropdown Panel -->
               @if (showGroupDropdown) {
-              <div class="group-dropdown" [style.top]="dropdownPosition.top" [style.left]="dropdownPosition.left">
+              <div class="group-dropdown">
                 <div class="dropdown-content">
 
                   <!-- GROUP BY -->
@@ -285,6 +284,7 @@
     [viewMode]="viewMode()"
     (closed)="closeSidebar()"
     (reportsDeleted)="onReportsDeletedByOids($event)"
+    (selectionCleared)="closeSidebar()"
   >
   </cm-scheduled-reports-sidebar>
 </div>
