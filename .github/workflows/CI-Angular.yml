@@ -1,10 +1,14 @@
 name: CI-Angular                                                                                                    
    
-on:                                                                                                                 
-    #workflow_dispatch: 
-    #push:
-     # branches:
-     #   - ci-migration
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - develop
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
 
 jobs:
     build:
