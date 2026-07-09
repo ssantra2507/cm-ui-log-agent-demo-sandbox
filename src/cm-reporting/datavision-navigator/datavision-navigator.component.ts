@@ -251,7 +251,8 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     return {
       selectedNodeKey: this.selectedNode()?.NodeKey,
       expandedNodeKeys: Array.from(this.expandedNodeKeys()),
-      sections: this.sections()
+      sections: this.sections(),
+      nodeChildrenMap: Array.from(this.nodeChildrenMap().entries()).map(([key, children]) => ({ key, children }))
     };
   }
 
@@ -259,11 +260,28 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     if (state.sections) {
       this.sections.set(state.sections);
     }
+
+    const childrenMap = new Map<string, DatavisionNode[]>();
+    if (state.nodeChildrenMap) {
+      state.nodeChildrenMap.forEach((entry) => {
+        childrenMap.set(entry.key, entry.children);
+      });
+    }
+    this.nodeChildrenMap.set(childrenMap);
+
     if (state.expandedNodeKeys) {
       this.expandedNodeKeys.set(new Set(state.expandedNodeKeys));
+
+      const allNodes: DatavisionNode[] = this.sections().flatMap(s => s.Nodes);
+      state.expandedNodeKeys.forEach(nodeKey => {
+        const node = this.findNodeByKey(nodeKey, allNodes);
+        if (node && node.HasChildren && !childrenMap.has(nodeKey)) {
+          this.loadChildNodes(node);
+        }
+      });
     }
+
     if (state.selectedNodeKey) {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return
       const allNodes: DatavisionNode[] = this.sections().flatMap(s => s.Nodes);
       const selected = this.findNodeByKey(state.selectedNodeKey, allNodes);
       if (selected) {
