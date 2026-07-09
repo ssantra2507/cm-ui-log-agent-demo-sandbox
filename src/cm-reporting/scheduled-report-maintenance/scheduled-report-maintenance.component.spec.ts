@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 import { ScheduledReportMaintenanceComponent, ScheduledReportMaintenancePillState } from './scheduled-report-maintenance.component';
 import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
@@ -15,6 +16,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
   let mockOpenitemsService: any;
   let mockRouter: jasmine.SpyObj<Router>;
   let mockModalService: jasmine.SpyObj<BsModalService>;
+  let mockHelpService: jasmine.SpyObj<HelpService>;
 
   const mockScheduledReportsState: ScheduledReportsState = {
     formValues: {
@@ -56,6 +58,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
 
     mockRouter = jasmine.createSpyObj('Router', ['navigate']);
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
+    mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
 
     await TestBed.configureTestingModule({
       imports: [ScheduledReportMaintenanceComponent],
@@ -64,9 +67,10 @@ describe('ScheduledReportMaintenanceComponent', () => {
         { provide: OpenitemsService, useValue: mockOpenitemsService },
         { provide: BsModalService, useValue: mockModalService },
         { provide: Router, useValue: mockRouter },
+        { provide: HelpService, useValue: mockHelpService },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { params: { FunctionCode: 'RSMGR' } } },
+          useValue: { snapshot: { params: { FunctionCode: 'RSMAI' } } },
         },
       ],
     })
@@ -90,10 +94,10 @@ describe('ScheduledReportMaintenanceComponent', () => {
   describe('initialization', () => {
     it('should set functionCode from route params', () => {
       fixture.detectChanges();
-      expect(component.functionCode()).toBe('RSMGR');
+      expect(component.functionCode()).toBe('RSMAI');
     });
 
-    it('should default functionCode to RSMGR when route param is missing', async () => {
+    it('should default functionCode to RSMAI when route param is missing', async () => {
       TestBed.resetTestingModule();
       await TestBed.configureTestingModule({
         imports: [ScheduledReportMaintenanceComponent],
@@ -102,6 +106,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
           { provide: OpenitemsService, useValue: mockOpenitemsService },
           { provide: BsModalService, useValue: mockModalService },
           { provide: Router, useValue: mockRouter },
+          { provide: HelpService, useValue: mockHelpService },
           {
             provide: ActivatedRoute,
             useValue: { snapshot: { params: {} } },
@@ -118,7 +123,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
       (localComponent as any).sessionStorage = { setItem: () => {}, removeItem: () => {}, getItemAsValue: () => null, getItemAsString: () => null };
       localFixture.detectChanges();
 
-      expect(localComponent.functionCode()).toBe('RSMGR');
+      expect(localComponent.functionCode()).toBe('RSMAI');
       localFixture.destroy();
     });
 
@@ -129,8 +134,8 @@ describe('ScheduledReportMaintenanceComponent', () => {
       expect(mockOpenitemsService.registerItem).toHaveBeenCalledWith(
         'Scheduled Report Maintenance',
         '',
-        '/reporting/scheduled-report-maintenance/RSMGR',
-        'RSMGR'
+        '/reporting/scheduled-report-maintenance/RSMAI',
+        'RSMAI'
       );
     });
 
@@ -149,7 +154,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
       (component as any).scheduledReportTab = undefined;
       const state = (component as any).getDataToStore();
 
-      expect(state.functionCode).toBe('RSMGR');
+      expect(state.functionCode).toBe('RSMAI');
       expect(state.scheduledReports).toBeNull();
     });
 
@@ -179,7 +184,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
     it('should restore functionCode from stored data', fakeAsync(() => {
       mockOpenitemsService.getItemIndexByProp.and.returnValue(2);
       const storedState: ScheduledReportMaintenancePillState = {
-        functionCode: 'RSMGR',
+        functionCode: 'RSMAI',
         scheduledReports: mockScheduledReportsState,
       };
       spyOn(component, 'getStoredData').and.returnValue(storedState);
@@ -190,13 +195,13 @@ describe('ScheduledReportMaintenanceComponent', () => {
       (component as any).scheduledReportTab = mockTab;
       tick(0);
 
-      expect(component.functionCode()).toBe('RSMGR');
+      expect(component.functionCode()).toBe('RSMAI');
     }));
 
     it('should call restoreState on scheduledReportTab when stored data has scheduledReports', fakeAsync(() => {
       mockOpenitemsService.getItemIndexByProp.and.returnValue(2);
       const storedState: ScheduledReportMaintenancePillState = {
-        functionCode: 'RSMGR',
+        functionCode: 'RSMAI',
         scheduledReports: mockScheduledReportsState,
       };
       spyOn(component, 'getStoredData').and.returnValue(storedState);
@@ -215,7 +220,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
       spyOn(component, 'getStoredData').and.returnValue(null);
 
       fixture.detectChanges();
-      expect(component.functionCode()).toBe('RSMGR');
+      expect(component.functionCode()).toBe('RSMAI');
     });
   });
 
@@ -296,6 +301,14 @@ describe('ScheduledReportMaintenanceComponent', () => {
       const tab = fixture.nativeElement.querySelector('cm-scheduled-report-tab');
       expect(tab).toBeTruthy();
       expect(tab.getAttribute('mode')).toBe('maintenance');
+    });
+  });
+
+  describe('loadHelpDocument', () => {
+    it('should call helpService.loadHelpDocument with "Scheduled_Report_Maintenance"', () => {
+      fixture.detectChanges();
+      component.loadHelpDocument();
+      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Scheduled_Report_Maintenance');
     });
   });
 });
