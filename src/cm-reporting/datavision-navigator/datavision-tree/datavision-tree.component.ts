@@ -17,6 +17,8 @@ export class DatavisionTreeComponent {
   @Input() searchTerm: string = '';
   @Input() expandedKeys: Set<string> = new Set();
   @Input() nodeChildrenMap: Map<string, DatavisionNode[]> = new Map();
+  @Input() nodeLoadingKeys: Set<string> = new Set();
+  @Input() nodeLoadErrors: Map<string, string> = new Map();
   @Input() selectedNode: DatavisionNode | null = null;
   @Input() level: number = 0;
 
@@ -44,6 +46,14 @@ export class DatavisionTreeComponent {
     return this.nodeChildrenMap.get(node.NodeKey) || [];
   }
 
+  isNodeLoading(node: DatavisionNode): boolean {
+    return this.nodeLoadingKeys.has(node.NodeKey);
+  }
+
+  getNodeError(node: DatavisionNode): string | undefined {
+    return this.nodeLoadErrors.get(node.NodeKey);
+  }
+
   hasVisibleChildren(node: DatavisionNode): boolean {
     return node.HasChildren && this.isExpanded(node) && this.getChildNodes(node).length > 0;
   }
@@ -57,6 +67,11 @@ export class DatavisionTreeComponent {
   }
 
   shouldHighlightNode(node: DatavisionNode): boolean {
+    // Check if node is explicitly highlighted from search result
+    if (node.isHighlighted) {
+      return true;
+    }
+    // Also check for search term matching
     const searchValue = this.searchTerm?.toLowerCase().trim();
     if (!searchValue) {
       return false;
