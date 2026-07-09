@@ -1793,14 +1793,11 @@ export class UserReportProcessComponent
     if (field.props) {
       field.props.disabled = checked;
     }
-    const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
-    const control = criteriaGroup.get(fieldKey);
     if (checked) {
       this.multiDictEntries[fieldKey] = [];
       this.selectionCriteriaModel[fieldKey] = [];
-      control?.disable({ emitEvent: false });
-    } else {
-      control?.enable({ emitEvent: false });
+      const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
+      criteriaGroup.get(fieldKey)?.setValue({ OID: 0, Name: '', Code: '' }, { emitEvent: false });
     }
   }
 
