@@ -36,6 +36,10 @@
     background-color: var(--alloy-alias-color-background-warning-subtle, #fff3cd);
   }
 
+  &.selected.highlighted .node-content {
+    background: var(--alloy-alias-color-background-secondary-subtle);
+  }
+
   .expand-button {
     display: flex;
     align-items: center;

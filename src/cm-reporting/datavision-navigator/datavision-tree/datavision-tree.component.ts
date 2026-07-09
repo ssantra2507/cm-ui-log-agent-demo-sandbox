@@ -67,6 +67,11 @@ export class DatavisionTreeComponent {
   }
 
   shouldHighlightNode(node: DatavisionNode): boolean {
+    // Check if node is explicitly highlighted from search result
+    if (node.isHighlighted) {
+      return true;
+    }
+    // Also check for search term matching
     const searchValue = this.searchTerm?.toLowerCase().trim();
     if (!searchValue) {
       return false;

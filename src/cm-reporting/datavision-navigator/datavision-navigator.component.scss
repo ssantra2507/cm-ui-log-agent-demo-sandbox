@@ -36,7 +36,8 @@
   flex: 1;
   overflow: hidden;
   padding: var(--sympl-spacing-md, 12px);
-  padding:8px 0;
+  padding: 8px 0;
+  position: relative;
 
   .left-panel {
     border: 1px solid var(--sympl-color-border-default, #e0e0e0);
@@ -74,6 +75,26 @@
           .sympl-search-box-wrapper {
             position: relative;
           }
+
+          input {
+            padding-right: 3rem !important;
+          }
+          .sympl-search-box--action-button {
+            right: 1.3rem;
+          }
+        }
+
+        button.fa-search {
+          position: absolute;
+          right: 0.5rem;
+          top: 50%;
+          transform: translateY(-50%);
+          background: none;
+          border: none;
+          cursor: pointer;
+          padding: 0;
+          z-index: 5;
+          pointer-events: auto;
         }
       }
 
@@ -89,11 +110,12 @@
         flex: 1;
         overflow-y: auto;
         overflow-x: hidden;
+        position: relative;
+        transition: opacity 0.2s ease;
 
         .section-group {
           display: flex;
           flex-direction: column;
-
         }
       }
 

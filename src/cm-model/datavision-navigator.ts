@@ -16,6 +16,8 @@ export interface DatavisionNode {
   DocumentName?: string;
   Indicator?: IndicatorInfo;
   children?: DatavisionNode[];
+  isLoading?: boolean;
+  isHighlighted?: boolean;
 }
 
 export interface DatavisionNavigatorState extends PillEntity {
