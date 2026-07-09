@@ -30,7 +30,6 @@
                 (symplvalue)="onSearchChange($event.detail?.value || '')"
                 class="global-search-box">
               </sympl-search-box>
-              <button type="button" class="fa fa-search form-icon"></button>
             </div>
             <sympl-secondary-button
               icon="si-arrow-down"
@@ -52,6 +51,8 @@
                   [searchTerm]="searchTerm()"
                   [expandedKeys]="expandedNodeKeys()"
                   [nodeChildrenMap]="nodeChildrenMap()"
+                  [nodeLoadingKeys]="nodeLoadingKeys()"
+                  [nodeLoadErrors]="nodeLoadErrors()"
                   [selectedNode]="selectedNode()"
                   [level]="1"
                   (nodeExpanded)="onNodeExpand($event)"
@@ -62,9 +63,44 @@
 
           </div>
         }
+        @if (showNoData()) {
+          <div class="no-data-container">
+            <div class="no-data-content">
+              <sympl-icon name="si-inbox" size="lg" class="no-data-icon"></sympl-icon>
+              <h2 class="no-data-title">No Data Found</h2>
+              <p class="no-data-message">
+                No navigation data is currently available.
+              </p>
+              <p class="no-data-hint">
+                This could be a temporary issue. Please try refreshing the page or contact support if the problem persists.
+              </p>
+              <sympl-primary-button
+                text="Refresh"
+                icon="si-arrow-clockwise"
+                (click)="loadTopLevelNodes()"
+                aria-label="Refresh data">
+              </sympl-primary-button>
+            </div>
+          </div>
+        }
         @if (hasError()) {
-          <div class="error-message">
-            <p>Unable to load navigation data. Please refresh the page.</p>
+          <div class="error-container">
+            <div class="error-content">
+              <sympl-icon name="si-exclamation-circle" size="lg" class="error-icon"></sympl-icon>
+              <h2 class="error-title">Unable to Load Data</h2>
+              <p class="error-message">
+                An error occurred while loading DataVision Navigator.
+              </p>
+              <p class="error-hint">
+                Please refresh the page or contact support if this issue continues.
+              </p>
+              <sympl-primary-button
+                text="Retry"
+                icon="si-arrow-clockwise"
+                (click)="loadTopLevelNodes()"
+                aria-label="Refresh data">
+              </sympl-primary-button>
+            </div>
           </div>
         }
       </div>
@@ -73,6 +109,8 @@
     <div class="right-panel">
       <cm-app-datavision-actions
         [selectedNode]="selectedNode()"
+        [showNoData]="showNoData()"
+        [hasError]="hasError()"
         (actionClick)="onActionClick($event)">
       </cm-app-datavision-actions>
     </div>
