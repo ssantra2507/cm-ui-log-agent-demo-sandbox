@@ -71,7 +71,7 @@
   </div>
 </form>
 @if (reportsLoaded() && reportCount() > 0) {
-<div class="view-controls-header mt-4">
+<div class="view-controls-header mt-3 mb-3">
   <div class="report-count-badge">
     <span class="daterangedisplay">
       <span> Scheduled reports {{ dateRangeLabel() }} </span>
@@ -108,7 +108,7 @@
 </div>
 }
 @if (reportsLoaded() && reportCount() === 0) {
- <div class="view-controls-header mt-4">
+ <div class="view-controls-header mt-3 mb-3">
   <div class="report-count-badge">
 <div class="scheduled-empty-data">
   <sympl-icon name="si-calendar-clock" size="lg"></sympl-icon>
@@ -134,6 +134,7 @@
   [includeAllReports]="includeAllReports()"
   (pageChange)="onTablePageChange($event)"
   (stateChanged)="onTableStateChanged($event)"
+  (reportsDeleted)="onTableReportsDeleted($event)"
 ></cm-report-table>
 }
 @if (viewMode === 'calendar' && reportCount() > 0) {

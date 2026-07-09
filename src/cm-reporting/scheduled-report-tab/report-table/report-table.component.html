@@ -77,20 +77,15 @@
           @if (includeAllReports()) {
           <td style="width:18%">
             @let recipients = getRecipientsForRow(report);
-            @if (recipients.length <= 1) {
-              <span>{{ report.recipientName }}</span>
-            } @else {
-              <span>{{ recipients[0] }}</span>
-              @if (!isRecipientExpanded(report.oid)) {
-                <button class="recipient-more-link" type="button" (click)="toggleRecipientExpand(report.oid)">
+            @if (recipients.length > 0) {
+              <span class="d-block">{{ recipients[0] }}</span>
+              @if (recipients.length > 1) {
+                <button
+                  class="recipient-more-link"
+                  type="button"
+                  (mouseover)="showRecipientOverlay(report.oid, $event)"
+                >
                   {{ recipients.length - 1 }} more recipients
-                </button>
-              } @else {
-                @for (name of recipients.slice(1); track name) {
-                  <span class="d-block">{{ name }}</span>
-                }
-                <button class="recipient-more-link" type="button" (click)="toggleRecipientExpand(report.oid)">
-                  Show less
                 </button>
               }
             }
@@ -98,7 +93,7 @@
           }
           <td style="width:10%">
             <div class="d-flex align-items-center">
-              <sympl-tertiary-button icon="si-trash-2" text="Delete" size="xs"></sympl-tertiary-button>
+              <sympl-tertiary-button icon="si-trash-2" text="Delete" size="xs" (click)="onDeleteReport(report)"></sympl-tertiary-button>
               <sympl-tertiary-button icon="si-external-link" text="Open" size="xs"></sympl-tertiary-button>
             </div>
           </td>
@@ -122,6 +117,26 @@
         [total]="totalCount()"
         (paginate)="onPageChange($event)"
       ></sympl-paginator>
+    </div>
+  }
+
+  @let openOid = hoveredRecipientOid();
+  @let anchor = overlayAnchor();
+  @if (openOid && anchor) {
+    @let extras = getExtraRecipientsForOid(openOid);
+    <div
+      class="recipient-overlay"
+      [style.top.px]="anchor.top"
+      [style.left.px]="anchor.left"
+    >
+      <div
+        class="recipient-overlay-list"
+        [class.recipient-overlay-list--scroll]="extras.length > 5"
+      >
+        @for (name of extras; track name) {
+          <span class="recipient-overlay-item">{{ name }}</span>
+        }
+      </div>
     </div>
   }
 </section>

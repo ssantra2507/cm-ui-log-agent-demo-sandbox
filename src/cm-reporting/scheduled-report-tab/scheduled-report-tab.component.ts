@@ -96,7 +96,7 @@ export class ScheduledReportTabComponent implements OnInit {
   tableTotalCount = signal<number>(0);
   tablePageCount = signal<number>(0);
   tableCurrentPage = signal<number>(1);
-  readonly tablePageSize = 5;
+  readonly tablePageSize = 4;
 
   scheduledForm: FormGroup = this.fb.group({
     dateRange: [''],
@@ -469,6 +469,23 @@ export class ScheduledReportTabComponent implements OnInit {
     this.loadScheduledReports(page);
   }
 
+  /**
+   * Refresh the current table page after a delete. If deleting emptied the last page
+   * (current page > new page count), drop back to the previous page.
+   */
+  onTableReportsDeleted(deletedOids: string[]): void {
+    // Optimistically strip deleted rows from the shared `reports` list so calendar/timeline
+    // views also stay in sync if the user switches immediately.
+    if (deletedOids.length) {
+      this.reports.update((list) => list.filter((r) => !deletedOids.includes(r.oid)));
+    }
+    const currentPage = this.tableCurrentPage();
+    const remainingOnPage = this.tableReports().filter((r) => !deletedOids.includes(r.oid)).length;
+    const targetPage = remainingOnPage === 0 && currentPage > 1 ? currentPage - 1 : currentPage;
+    this.tableCurrentPage.set(targetPage);
+    this.loadScheduledReports(targetPage);
+  }
+
   private loadScheduledReports(page = 1): void {
     const range = this.getDateRange();
     const comp = this.mode === 'maintenance' ? 'No' : 'Yes';
@@ -499,6 +516,7 @@ export class ScheduledReportTabComponent implements OnInit {
               reportGroupIdentifier: r.reportGroupIdentifier,
               isSchedReportInFuture: r.isSchedReportInFuture,
               resultDataFile: r.resultDataFile,
+              recipientList: r.recipientList,
             };
           });
           // reportCount drives the banner and @if guard — use totalCount from API

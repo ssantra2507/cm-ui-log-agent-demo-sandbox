@@ -1,3 +1,5 @@
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
+
 export interface SchedReportApi {
   OID: string;
   ProcessingStarted: string;
@@ -39,6 +41,7 @@ export interface ReportItem {
   reportGroupIdentifier: string;
   isSchedReportInFuture: boolean;
   resultDataFile: string;
+  recipientList: RecipientDetail[];
 }
 
 export interface SidebarReportDetailItem {

@@ -12,6 +12,7 @@ import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams
 import { SchedReportPreviewResponse } from 'projects/cm-midas-api/model/schedReportPreviewResponse';
 import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrackCompileGINDInput';
 import { SmarTrackCompileInput } from 'projects/cm-midas-api/model/smarTrackCompileInput';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 
 export interface SchedReportGroupInfoResponse {
   Items: SchedReportGroupItem[];
@@ -41,6 +42,7 @@ export interface ScheduledReport {
   reportGroupIdentifier: string;
   isSchedReportInFuture: boolean;
   resultDataFile: string;
+  recipientList: RecipientDetail[];
 }
 
 /** One recipient picked in the schedule sidebar (mirrors RecipientMultiselectComponent.Recipient). */
@@ -271,6 +273,7 @@ export class ScheduledReportService {
       reportGroupIdentifier: r.ReportGroupIdentifier || '',
       isSchedReportInFuture: r.IsSchedReportInFuture ?? false,
       resultDataFile: r.ResultDataFile || '',
+      recipientList: r.RecipientList || [],
     }));
   }
 
