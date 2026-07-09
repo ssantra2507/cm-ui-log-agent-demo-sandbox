@@ -82,7 +82,10 @@
                     [required]="true"
                     [disabled]="getGroupDateSetting(group.reportOID, param) !== 'auto'"
                     [errorMessage]="
-                      isLastDaysMissing(groupParamKey(group.reportOID, param), getGroupDateSetting(group.reportOID, param) === 'auto') && generalSubmitted()
+                      isLastDaysMissing(
+                        groupParamKey(group.reportOID, param),
+                        getGroupDateSetting(group.reportOID, param) === 'auto'
+                      ) && generalSubmitted()
                         ? 'Required'
                         : ''
                     "
@@ -133,7 +136,11 @@
                   [max]="getMaxLastDays()"
                   [required]="true"
                   [disabled]="getDateSetting(param) !== 'auto'"
-                  [errorMessage]="isLastDaysMissing(paramKey(param), getDateSetting(param) === 'auto') && generalSubmitted() ? 'Required' : ''"
+                  [errorMessage]="
+                    isLastDaysMissing(paramKey(param), getDateSetting(param) === 'auto') && generalSubmitted()
+                      ? 'Required'
+                      : ''
+                  "
                   (symplvalue)="setLastDaysValue(paramKey(param), $event.detail)"
                 ></sympl-number-field>
                 <span class="radio-text ms-2">days</span>
@@ -345,6 +352,306 @@
           ></sympl-toggle>
         </div>
       </div>
+
+      <!-- Recurrence panel -->
+      @if (setupRecurrence()) {
+      <div class="recurrence-panel mb-4">
+        <!-- Relative to selected date / Monthly -->
+        <div class="d-flex align-items-center gap-3 mb-3 recurrence-checkbox-row">
+          <sympl-check-box
+            label="Relative to selected date"
+            [value]="relativeToSelectedDate()"
+            (symplvalue)="onRelativeToSelectedDateChange($event.detail)"
+          ></sympl-check-box>
+          <sympl-check-box
+            label="Monthly"
+            [value]="monthlyRelative()"
+            [disabled]="!relativeToSelectedDate()"
+            (symplvalue)="monthlyRelative.set($event.detail)"
+          ></sympl-check-box>
+        </div>
+
+        <!-- Recurrence pattern -->
+        <p class="recurrence-section-title">Recurrence pattern</p>
+        <sympl-tabs
+          has-separator="false"
+          has-extended-separator="false"
+          (selectedTabWithInfo)="onRecurrenceTabSelect($event)"
+        >
+          <sympl-tab name="Daily" [selected]="recurrenceTab() === 'daily'">
+            <div class="recurrence-tab-content">
+              <div class="radio-options">
+                <div class="radio-option-item">
+                  <input
+                    type="radio"
+                    id="daily-every"
+                    name="daily-type"
+                    class="radio-input"
+                    [checked]="daily().type === 'every'"
+                    (change)="daily.update(s => ({...s, type: 'every'}))"
+                  />
+                  <label class="radio-text" for="daily-every">
+                    Every
+                    <sympl-number-field
+                      [value]="daily().every"
+                      [min]="1"
+                      [max]="999"
+                      [required]="true"
+                      [disabled]="daily().type !== 'every'"
+                      (symplvalue)="onDailyEveryChange($event.detail)"
+                    ></sympl-number-field>
+                    day(s)
+                  </label>
+                </div>
+                <div class="radio-option-item pt-3">
+                  <input
+                    type="radio"
+                    id="daily-weekday"
+                    name="daily-type"
+                    class="radio-input"
+                    [checked]="daily().type === 'weekday'"
+                    (change)="daily.update(s => ({...s, type: 'weekday'}))"
+                  />
+                  <label class="radio-text" for="daily-weekday">Every weekday</label>
+                </div>
+                <div class="radio-option-item pt-3">
+                  <input
+                    type="radio"
+                    id="daily-weekend"
+                    name="daily-type"
+                    class="radio-input"
+                    [checked]="daily().type === 'weekend'"
+                    (change)="daily.update(s => ({...s, type: 'weekend'}))"
+                  />
+                  <label class="radio-text" for="daily-weekend">Every weekend day</label>
+                </div>
+              </div>
+            </div>
+          </sympl-tab>
+          <sympl-tab name="Weekly" [selected]="recurrenceTab() === 'weekly'">
+            <div class="recurrence-tab-content">
+              <div class="d-flex align-items-center gap-2 mb-3">
+                Every
+                <sympl-number-field
+                  [value]="weekly().every"
+                  [min]="1"
+                  [max]="99"
+                  [required]="true"
+                  (symplvalue)="onWeeklyEveryChange($event.detail)"
+                ></sympl-number-field>
+                Week(s) on:
+              </div>
+              <div class="weekday-grid">
+                @for (day of weekDays; track day) {
+                <div class="weekday-item">
+                  <sympl-check-box
+                    [label]="day"
+                    [value]="weekly().days.includes(day)"
+                    (symplvalue)="toggleWeekDay(day)"
+                  ></sympl-check-box>
+                </div>
+                }
+              </div>
+            </div>
+          </sympl-tab>
+          <sympl-tab name="Monthly" [selected]="recurrenceTab() === 'monthly'">
+            <div class="recurrence-tab-content">
+              <div class="radio-options">
+                <div class="radio-option-item">
+                  <input
+                    type="radio"
+                    id="monthly-day"
+                    name="monthly-type"
+                    class="radio-input"
+                    [checked]="monthly().type === 'day'"
+                    (change)="monthly.update(s => ({...s, type: 'day'}))"
+                  />
+                  <label class="radio-text pt-0 recurrence-inline-row" for="monthly-day">
+                    Day
+                    <div class="recurrence-field-30">
+                      <sympl-number-field
+                        [value]="monthly().day"
+                        [min]="1"
+                        [max]="31"
+                        [required]="true"
+                        [disabled]="monthly().type !== 'day'"
+                        (symplvalue)="onMonthlyDayChange($event.detail)"
+                      ></sympl-number-field>
+                    </div>
+                    of every
+                    <div class="recurrence-field-30">
+                      <sympl-number-field
+                        [value]="monthly().every"
+                        [min]="1"
+                        [max]="99"
+                        [required]="true"
+                        [disabled]="monthly().type !== 'day'"
+                        (symplvalue)="onMonthlyEveryChange($event.detail)"
+                      ></sympl-number-field>
+                    </div>
+                    month(s)
+                  </label>
+                </div>
+                <div class="radio-option-item pt-3">
+                  <input
+                    type="radio"
+                    id="monthly-weekday"
+                    name="monthly-type"
+                    class="radio-input"
+                    [checked]="monthly().type === 'weekday'"
+                    (change)="monthly.update(s => ({...s, type: 'weekday'}))"
+                  />
+                  <label class="radio-text recurrence-inline-row" for="monthly-weekday">
+                    <div class="recurrence-field-30">
+                      <sympl-dropdown
+                        [options]="monthlyWeekDropdownOptions"
+                        [value]="monthly().week"
+                        [disabled]="monthly().type !== 'weekday'"
+                        (symplvalue)="monthly.update(s => ({...s, week: $any($event.detail)}))"
+                      ></sympl-dropdown>
+                    </div>
+                    <div class="recurrence-field-35">
+                      <sympl-dropdown
+                        [options]="weekDayDropdownOptions"
+                        [value]="monthly().weekDay"
+                        [disabled]="monthly().type !== 'weekday'"
+                        (symplvalue)="monthly.update(s => ({...s, weekDay: $any($event.detail)}))"
+                      ></sympl-dropdown>
+                    </div>
+                    of every
+                    <div class="recurrence-field-30">
+                      <sympl-number-field
+                        [value]="monthly().weekEvery"
+                        [min]="1"
+                        [max]="99"
+                        [required]="true"
+                        [disabled]="monthly().type !== 'weekday'"
+                        (symplvalue)="onMonthlyWeekEveryChange($event.detail)"
+                      ></sympl-number-field>
+                    </div>
+                    month(s)
+                  </label>
+                </div>
+              </div>
+            </div>
+          </sympl-tab>
+          <sympl-tab name="Yearly" [selected]="recurrenceTab() === 'yearly'">
+            <div class="recurrence-tab-content">
+              <div class="radio-options">
+                <div class="radio-option-item">
+                  <input
+                    type="radio"
+                    id="yearly-month"
+                    name="yearly-type"
+                    class="radio-input"
+                    [checked]="yearly().type === 'month'"
+                    (change)="yearly.update(s => ({...s, type: 'month'}))"
+                  />
+                  <label class="radio-text recurrence-inline-row" for="yearly-month">
+                    Every
+                    <div class="recurrence-field-35">
+                      <sympl-dropdown
+                        [options]="monthNameDropdownOptions"
+                        [value]="yearly().month"
+                        [disabled]="yearly().type !== 'month'"
+                        (symplvalue)="yearly.update(s => ({...s, month: $any($event.detail)}))"
+                      ></sympl-dropdown>
+                    </div>
+                    <div class="recurrence-field-30">
+                      <sympl-number-field
+                        [value]="yearly().day"
+                        [min]="1"
+                        [max]="31"
+                        [required]="true"
+                        [disabled]="yearly().type !== 'month'"
+                        (symplvalue)="onYearlyDayChange($event.detail)"
+                      ></sympl-number-field>
+                    </div>
+                  </label>
+                </div>
+                <div class="radio-option-item pt-3">
+                  <input
+                    type="radio"
+                    id="yearly-weekday"
+                    name="yearly-type"
+                    class="radio-input"
+                    [checked]="yearly().type === 'weekday'"
+                    (change)="yearly.update(s => ({...s, type: 'weekday'}))"
+                  />
+                  <label class="radio-text recurrence-inline-row" for="yearly-weekday">
+                    <div class="recurrence-field-30">
+                      <sympl-dropdown
+                        [options]="monthlyWeekDropdownOptions"
+                        [value]="yearly().week"
+                        [disabled]="yearly().type !== 'weekday'"
+                        (symplvalue)="yearly.update(s => ({...s, week: $any($event.detail)}))"
+                      ></sympl-dropdown>
+                    </div>
+                    <div class="recurrence-field-35">
+                      <sympl-dropdown
+                        [options]="weekDayDropdownOptions"
+                        [value]="yearly().weekDay"
+                        [disabled]="yearly().type !== 'weekday'"
+                        (symplvalue)="yearly.update(s => ({...s, weekDay: $any($event.detail)}))"
+                      ></sympl-dropdown>
+                    </div>
+                    of
+                    <div class="recurrence-field-35">
+                      <sympl-dropdown
+                        [options]="monthNameDropdownOptions"
+                        [value]="yearly().weekMonth"
+                        [disabled]="yearly().type !== 'weekday'"
+                        (symplvalue)="yearly.update(s => ({...s, weekMonth: $any($event.detail)}))"
+                      ></sympl-dropdown>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </sympl-tab>
+        </sympl-tabs>
+
+        <!-- Recurrence range -->
+        <p class="recurrence-section-title mt-3">Recurrence range</p>
+        <div class="radio-options w-75">
+          <div class="radio-option-item mb-2">
+            <input
+              type="radio"
+              id="end-after"
+              name="recurrence-end"
+              class="radio-input"
+              [checked]="recurrenceEnd().type === 'after'"
+              (change)="recurrenceEnd.update(s => ({...s, type: 'after'}))"
+            />
+            <label class="radio-text mb-0 Labelwidth" for="end-after">End after</label>
+            <sympl-number-field
+              class="ms-2"
+              [value]="recurrenceEnd().afterCount"
+              [min]="1"
+              [max]="999"
+              [required]="true"
+              [disabled]="recurrenceEnd().type !== 'after'"
+              (symplvalue)="onEndAfterChange($event.detail)"
+            ></sympl-number-field>
+            <span class="radio-text ms-2">occurrence(s)</span>
+          </div>
+          <div class="radio-option-item pt-3">
+            <input
+              type="radio"
+              id="end-by"
+              name="recurrence-end"
+              class="radio-input"
+              [checked]="recurrenceEnd().type === 'by'"
+              (change)="recurrenceEnd.update(s => ({...s, type: 'by'}))"
+            />
+            <label class="radio-text mb-0" for="end-by">End by</label>
+            <div class="ms-2 form-icon-wrapper recurrence-date-picker">
+              <cm-date [formControl]="endByDateCtrl" [dpConfig]="baseDpConfig" [cmclass]="'form-icon-field'"></cm-date>
+            </div>
+          </div>
+        </div>
+      </div>
+      }
 
       <!-- Recipients -->
       <div class="form-group">

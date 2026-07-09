@@ -99,30 +99,6 @@
         @include typography-content('bodysm', --alloy-alias-color-text-midtone);
       }
 
-      .radio-options {
-        .radio-option-item {
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-
-          .radio-input {
-            width: 1rem;
-            height: 1rem;
-            cursor: pointer;
-            margin: 0;
-            flex-shrink: 0;
-            accent-color: var(--alloy-alias-color-action-primary, #0d6efd);
-          }
-
-          .radio-text {
-            @include typography-content('bodymd', --alloy-alias-color-text-default);
-            cursor: pointer;
-            user-select: none;
-            padding: 0;
-          }
-        }
-      }
-
       .group-date-section {
         border: 1px solid var(--alloy-alias-color-border-default, #dee2e6);
         border-radius: 0.375rem;
@@ -149,6 +125,85 @@
         padding: 1rem;
       }
     }
+
+    .recurrence-panel {
+      .recurrence-section-title {
+        @include typography-content('bodysm', --alloy-alias-color-text-strong);
+        font-weight: 700;
+        margin-bottom: 0.75rem;
+      }
+
+      .recurrence-tab-content {
+        padding-top: 0.75rem;
+      }
+
+      .recurrence-number-input {
+        width: 3.5rem;
+        height: 2rem;
+        border: 1px solid var(--alloy-alias-color-border-default, #ced4da);
+        border-radius: 0.25rem;
+        padding: 0 0.375rem;
+        text-align: center;
+        font-size: var(--alloy-alias-type-bodymd-size, 14px);
+        color: var(--alloy-alias-color-text-default, #212529);
+        background-color: var(--alloy-alias-color-background-light, #fff);
+        flex-shrink: 0;
+
+        &:disabled {
+          background-color: var(--alloy-alias-color-background-disabled, #f8f9fa);
+          color: var(--alloy-alias-color-text-disabled, #adb5bd);
+        }
+
+        &::-webkit-inner-spin-button,
+        &::-webkit-outer-spin-button {
+          height: 1.75rem;
+        }
+      }
+
+      .recurrence-select {
+        height: 2rem;
+        border: 1px solid var(--alloy-alias-color-border-default, #ced4da);
+        border-radius: 0.25rem;
+        padding: 0 1.5rem 0 0.5rem;
+        font-size: var(--alloy-alias-type-bodymd-size, 14px);
+        color: var(--alloy-alias-color-text-default, #212529);
+        background-color: var(--alloy-alias-color-background-light, #fff);
+        appearance: auto;
+        cursor: pointer;
+
+        &:disabled {
+          background-color: var(--alloy-alias-color-background-disabled, #f8f9fa);
+          color: var(--alloy-alias-color-text-disabled, #adb5bd);
+          cursor: default;
+        }
+      }
+
+      .recurrence-date-picker {
+        flex: 1;
+      }
+
+      .recurrence-field-30 {
+        width: 25%;
+        flex-shrink: 0;
+      }
+
+      .recurrence-field-35 {
+        width: 35%;
+        flex-shrink: 0;
+      }
+
+      .weekday-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+      }
+
+      .weekday-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+    }
   }
 
   .sidebar-footer {
@@ -164,5 +219,46 @@
       align-items: center;
       padding: 1rem 0 3.4rem 0;
     }
+  }
+
+  .radio-options {
+    .radio-option-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+
+      .radio-input {
+        width: 1rem;
+        height: 1rem;
+        cursor: pointer;
+        margin: 0;
+        flex-shrink: 0;
+        accent-color: var(--alloy-alias-color-action-primary, #0d6efd);
+      }
+
+      .radio-text {
+        @include typography-content('bodymd', --alloy-alias-color-text-default);
+        cursor: pointer;
+        user-select: none;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        flex-wrap: wrap;
+      }
+    }
+  }
+
+  .weekday-grid ::ng-deep .sympl-checkbox label,
+  .recurrence-checkbox-row ::ng-deep .sympl-checkbox label {
+    padding-top: 0rem !important;
+  }
+
+  .Labelwidth {
+    width: 30%;
+  }
+
+  .recurrence-checkbox-row {
+    margin-left: -1.5rem !important;
   }
 }
