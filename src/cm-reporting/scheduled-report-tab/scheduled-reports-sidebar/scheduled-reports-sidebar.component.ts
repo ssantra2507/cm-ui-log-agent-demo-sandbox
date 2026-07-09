@@ -212,10 +212,9 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   }
 
   private scrollSidebarToTop(): void {
-      if (this.sidebarBody?.nativeElement) {
-        this.sidebarBody.nativeElement.scrollTop = 0;
-      }
-
+    if (this.sidebarBody?.nativeElement) {
+      this.sidebarBody.nativeElement.scrollTop = 0;
+    }
   }
 
   openSidebarWithReports(date: Date, reports: ReportItem[], allReports: ReportItem[]): void {
@@ -483,7 +482,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
           const { viewContext, currentTypeOID } = this.buildProfileViewContext(payload);
           const navPayload: SmarTrackCompileInput = { ...payload, CurrentTypeOID: currentTypeOID };
           const profileOID = payload.Profile?.OID || 0;
-          const ts = report.oid; // stable per scheduled report — avoids Date.now for consistent pill keys
+          const ts = report.oid.replace(/\|\|/g, '_');
 
           const pillParams: PillParameter = {
             Name: 'Profile',
@@ -514,9 +513,10 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
    * service/specialty when applicable. Returns the CurrentTypeOID separately so the
    * caller can apply it to a fresh payload without mutating the API response.
    */
-  private buildProfileViewContext(
-    payload: SmarTrackCompileInput
-  ): { viewContext: ProfileViewContext; currentTypeOID: number } {
+  private buildProfileViewContext(payload: SmarTrackCompileInput): {
+    viewContext: ProfileViewContext;
+    currentTypeOID: number;
+  } {
     const dropdownLabelMap: Record<string, string> = {
       [SmarTrackCompileProfileType.Service]: 'Service',
       [SmarTrackCompileProfileType.Specialty]: 'Specialty',
@@ -827,7 +827,10 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
             }
 
             // If the originally-clicked recipient was deleted, clear the selection
-            if (this.activeRecipientName && !updatedItems.find((item) => item.recipientName === this.activeRecipientName)) {
+            if (
+              this.activeRecipientName &&
+              !updatedItems.find((item) => item.recipientName === this.activeRecipientName)
+            ) {
               this.activeRecipientName = null;
               this.selectionCleared.emit();
             }
