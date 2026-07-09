@@ -228,7 +228,7 @@ describe('ReportService (reporting)', () => {
 
   describe('getStandardReportDefinition', () => {
     it('should call getStandardReport with numeric OID and subOid 0', () => {
-      reporTrackSpy.getStandardReport.and.returnValue(ret({ ReportType: 'Mumps', SubTypes: [] } as StdReport));
+      reporTrackSpy.getStandardReport.and.returnValue(ret({ ReportType: 'Mumps', SubTypes: [], Fields: [] } as StdReport));
 
       service.getStandardReportDefinition('508').subscribe();
 
@@ -242,6 +242,7 @@ describe('ReportService (reporting)', () => {
           { OID: 1, Name: 'User Access Log' },
           { OID: 2, Name: 'Patient Access Log' },
         ],
+        Fields: [],
       } as StdReport));
 
       service.getStandardReportDefinition('508').subscribe((def) => {
@@ -252,12 +253,40 @@ describe('ReportService (reporting)', () => {
       });
     });
 
-    it('should return empty subReports when SubTypes is absent', () => {
+    it('should return empty subReports and empty fields when SubTypes and Fields are absent', () => {
       reporTrackSpy.getStandardReport.and.returnValue(ret({ ReportType: 'Crystal' } as StdReport));
 
       service.getStandardReportDefinition('508').subscribe((def) => {
         expect(def.subReports).toEqual([]);
+        expect(def.fields).toEqual([]);
         expect(def.reportType).toBe('Crystal');
+      });
+    });
+
+    it('should map Fields to SubReportField array when no SubTypes exist', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        ReportType: 'Mumps',
+        SubTypes: [],
+        Fields: [
+          {
+            FieldID: 3,
+            FieldType: 'DateField',
+            Label: 'From:',
+            Mandatory: true,
+            NewLine: false,
+            Dictionary: 'None',
+            SelectItems: [],
+          },
+        ],
+      } as StdReport));
+
+      service.getStandardReportDefinition('508').subscribe((def) => {
+        expect(def.subReports).toEqual([]);
+        expect(def.fields.length).toBe(1);
+        expect(def.fields[0].fieldId).toBe('3');
+        expect(def.fields[0].fieldType).toBe('DateField');
+        expect(def.fields[0].label).toBe('From:');
+        expect(def.fields[0].mandatory).toBeTrue();
       });
     });
 
@@ -269,6 +298,7 @@ describe('ReportService (reporting)', () => {
           { OID: null, Name: 'No OID' },
           { OID: 3, Name: undefined },
         ],
+        Fields: [],
       }));
 
       service.getStandardReportDefinition('508').subscribe((def) => {
@@ -284,6 +314,7 @@ describe('ReportService (reporting)', () => {
         next: (def) => {
           expect(def.reportType).toBe('');
           expect(def.subReports).toEqual([]);
+          expect(def.fields).toEqual([]);
         },
         error: () => fail('should not propagate error'),
       });
@@ -293,6 +324,7 @@ describe('ReportService (reporting)', () => {
       service.getStandardReportDefinition('abc').subscribe((def) => {
         expect(def.reportType).toBe('');
         expect(def.subReports).toEqual([]);
+        expect(def.fields).toEqual([]);
       });
 
       expect(reporTrackSpy.getStandardReport).not.toHaveBeenCalled();

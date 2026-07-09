@@ -7,6 +7,7 @@ import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 export interface StandardReportDefinition {
   reportType: string;
   subReports: { key: string; text: string }[];
+  fields: SubReportField[];
 }
 
 export interface SubReportField {
@@ -114,17 +115,18 @@ export class ReportService {
 
   getStandardReportDefinition(reportOid: string): Observable<StandardReportDefinition> {
     const oid = parseInt(reportOid, 10);
-    if (isNaN(oid)) return of({ reportType: '', subReports: [] });
+    if (isNaN(oid)) return of({ reportType: '', subReports: [], fields: [] as SubReportField[] });
     return this.reporTrackService.getStandardReport(oid, 0).pipe(
       map((report: StdReport) => ({
         reportType: report.ReportType ?? '',
         subReports: (report.SubTypes ?? [])
           .filter((d): d is typeof d & { OID: NonNullable<typeof d.OID>; Name: string } => d.OID != null && !!d.Name)
           .map((d) => ({ key: String(d.OID), text: d.Name })),
+        fields: this.mapBaseFields(report.Fields ?? []),
       })),
       catchError((error) => {
         console.error('Failed to fetch standard report definition:', error);
-        return of({ reportType: '', subReports: [] });
+        return of({ reportType: '', subReports: [], fields: [] as SubReportField[] });
       })
     );
   }
