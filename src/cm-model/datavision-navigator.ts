@@ -16,7 +16,6 @@ export interface DatavisionNode {
   DocumentName?: string;
   Indicator?: IndicatorInfo;
   children?: DatavisionNode[];
-  isLoading?: boolean;
 }
 
 export interface DatavisionNavigatorState extends PillEntity {
@@ -24,4 +23,5 @@ export interface DatavisionNavigatorState extends PillEntity {
   expandedNodeKeys?: string[];
   scrollPosition?: number;
   sections?: DatavisionSection[];
+  nodeChildrenMap?: Array<{ key: string; children: DatavisionNode[] }>;
 }

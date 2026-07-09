@@ -14,6 +14,8 @@ import { DatavisionActionVisibilityService, ActionButton } from 'src/cm-services
 })
 export class DatavisionActionsComponent implements OnChanges {
   @Input() selectedNode: DatavisionNode | null = null;
+  @Input() showNoData = false;
+  @Input() hasError = false;
   @Output() actionClick = new EventEmitter<string>();
 
   private visibilityService = inject(DatavisionActionVisibilityService);
