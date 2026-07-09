@@ -734,6 +734,19 @@ export class CMFunctionsTree {
     GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
       return [baseRoute, functionCode];
     },
+  }
+  public static StandardReports: CMModuleFunction = {
+    IDEdit: MidasFunctions.SR,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/userreportprocessing/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.SR],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
   };
 
   public static DataVisionNavigator: CMModuleFunction = {
@@ -1110,6 +1123,11 @@ export class CareManagementFunctions {
       inDevelopmentStatus: EnvironmentType.QA,
     },
     {
+      FunctionCode: MidasFunctions.SR,
+      DisplayName: 'Standard Reports',
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
       FunctionCode: MidasFunctions.GIND,
       DisplayName: 'Indicators',
       ClickAction: 'openDefaultRouteFunction',
@@ -1475,7 +1493,7 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.GRPT,
-            AlternateFunctionCodes: [MidasFunctions.RSPRE],
+            AlternateFunctionCodes: [MidasFunctions.RSPRE, MidasFunctions.SR],
           },
           {
             FunctionCode: MidasFunctions.GIND,
