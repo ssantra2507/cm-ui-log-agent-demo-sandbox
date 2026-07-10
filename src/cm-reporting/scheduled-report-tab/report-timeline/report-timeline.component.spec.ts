@@ -100,6 +100,7 @@ const makeReport = (
   isSchedReportInFuture: false,
   recipientOID: "",
   resultDataFile: "",
+  recipientList: [],
   ...overrides,
 });
 

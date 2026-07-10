@@ -46,6 +46,7 @@ describe('ReportCalendarComponent', () => {
       isSchedReportInFuture: false,
       recipientOID: "OID001",
       resultDataFile: "",
+      recipientList: [],
     },
     {
       oid: '2',
@@ -66,6 +67,7 @@ describe('ReportCalendarComponent', () => {
       isSchedReportInFuture: false,
       recipientOID: "OID002",
       resultDataFile: "",
+      recipientList: [],
     },
     {
       oid: '3',
@@ -86,6 +88,7 @@ describe('ReportCalendarComponent', () => {
       isSchedReportInFuture: false,
       recipientOID: "OID001",
       resultDataFile: "",
+      recipientList: [],
     },
   ];
 
@@ -2057,6 +2060,7 @@ describe('ReportCalendarComponent', () => {
       reportGroupIdentifier: '',
       isSchedReportInFuture: false,
       resultDataFile: '',
+      recipientList: [],
     };
 
     it('should use 0 for serverKey when processingStarted is null', () => {
