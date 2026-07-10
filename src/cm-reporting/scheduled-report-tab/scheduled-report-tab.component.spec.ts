@@ -438,6 +438,35 @@ describe('ScheduledReportTabComponent', () => {
       expect(newComponent.canIncludeAllReports()).toBe(false);
       newFixture.destroy();
     });
+
+    it('should check RSMGR via AuthFunctionsObj in maintenance mode (same as user mode)', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.calls.reset();
+      const maintenanceFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      const maintenanceComponent = maintenanceFixture.componentInstance;
+      maintenanceComponent.mode = 'maintenance';
+      maintenanceFixture.detectChanges();
+
+      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith(
+        'RSMGR',
+        true,
+        false,
+        false,
+        false
+      );
+      maintenanceFixture.destroy();
+    });
+
+    it('should hide checkbox in maintenance mode when user does not have RSMGR access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      const maintenanceFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      const maintenanceComponent = maintenanceFixture.componentInstance;
+      maintenanceComponent.mode = 'maintenance';
+      maintenanceFixture.detectChanges();
+
+      expect(maintenanceComponent.canIncludeAllReports()).toBe(false);
+      expect(maintenanceComponent.scheduledForm.get('includeAllReports')?.disabled).toBe(true);
+      maintenanceFixture.destroy();
+    });
   });
 
   describe('onIncludeAllReportsChange', () => {
@@ -1576,8 +1605,36 @@ describe('ScheduledReportTabComponent', () => {
       maintenanceFixture.detectChanges();
     });
 
-    it('should set canIncludeAllReports to true without checking auth service', () => {
+    it('should set canIncludeAllReports to true when user has RSMGR in AuthFunctionsObj', () => {
+      // mockAuthService defaults to returning true for RSMGR
       expect(maintenanceComponent.canIncludeAllReports()).toBe(true);
+    });
+
+    it('should set canIncludeAllReports to false when user does not have RSMGR in AuthFunctionsObj', async () => {
+      await TestBed.resetTestingModule();
+      const noAccessAuthService = jasmine.createSpyObj('AuthenticationService', ['hasFunctionOrWorklistFunctionSecurity']);
+      noAccessAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+
+      await TestBed.configureTestingModule({
+        imports: [ScheduledReportTabComponent, ReactiveFormsModule],
+        schemas: [NO_ERRORS_SCHEMA],
+        providers: [
+          { provide: ScheduledReportService, useValue: mockScheduledReportService },
+          { provide: AuthenticationService, useValue: noAccessAuthService },
+        ],
+      })
+      .overrideComponent(ScheduledReportTabComponent, {
+        remove: { imports: [ReportTimelineComponent] },
+      })
+      .compileComponents();
+
+      const noAccessFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      const noAccessComponent = noAccessFixture.componentInstance;
+      noAccessComponent.mode = 'maintenance';
+      noAccessFixture.detectChanges();
+
+      expect(noAccessComponent.canIncludeAllReports()).toBe(false);
+      noAccessFixture.destroy();
     });
 
     it('should set fromDateDpConfig with minDate as today for maintenance mode', () => {

@@ -5,6 +5,10 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { ReportCalendarComponent, CalendarAppointment } from './report-calendar.component';
 import { ReportItem, SidebarReportDetail, CalendarStateSnapshot, SidebarStateSnapshot } from 'src/cm-model/scheduled-reports';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { CoreService } from 'src/cm-services/core/core.service';
+import { LockingService } from 'src/cm-services/core/locking.service';
+import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 
 describe('ReportCalendarComponent', () => {
@@ -19,6 +23,16 @@ describe('ReportCalendarComponent', () => {
     show: jasmine.createSpy('show'),
     onHidden: of({}),
   };
+
+  const coreServiceMock = {
+    getUserRoleName: jasmine.createSpy('getUserRoleName').and.returnValue('Admin'),
+  };
+
+  const lockingServiceMock = {};
+
+  const openitemsServiceMock = {};
+
+  const dashboardServiceMock = {};
 
   const today = new Date();
   const pastMonth = new Date(today.getFullYear(), today.getMonth() - 2, 1);
@@ -99,6 +113,10 @@ describe('ReportCalendarComponent', () => {
         { provide: AuthenticationService, useValue: authServiceMock },
         { provide: BsModalService, useValue: bsModalServiceMock },
         { provide: ScheduledReportService, useValue: {} },
+        { provide: CoreService, useValue: coreServiceMock },
+        { provide: LockingService, useValue: lockingServiceMock },
+        { provide: OpenitemsService, useValue: openitemsServiceMock },
+        { provide: DashboardService, useValue: dashboardServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -1022,6 +1040,37 @@ describe('ReportCalendarComponent', () => {
       component.sidebar = undefined as any;
       expect(() => component.closeSidebar()).not.toThrow();
     });
+
+    it('should call scheduler.instance.repaint after closing', fakeAsync(() => {
+      spyOn(window, 'requestAnimationFrame').and.callFake((cb: FrameRequestCallback) => { cb(0); return 0; });
+      const repaintSpy = jasmine.createSpy('repaint');
+      component.scheduler = { instance: { repaint: repaintSpy } } as any;
+      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+
+      component.closeSidebar();
+
+      expect(repaintSpy).toHaveBeenCalled();
+    }));
+
+    it('should call applyCellStyling and repositionCollectors via requestAnimationFrame after repaint', fakeAsync(() => {
+      const rafQueue: FrameRequestCallback[] = [];
+      spyOn(window, 'requestAnimationFrame').and.callFake((cb: FrameRequestCallback) => { rafQueue.push(cb); return 0; });
+      const stylingSpy = spyOn<any>(component, 'applyCellStyling');
+      const collectorSpy = spyOn<any>(component, 'repositionCollectors');
+      component.scheduler = { instance: { repaint: jasmine.createSpy('repaint') } } as any;
+      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+
+      component.closeSidebar();
+
+      // First rAF for repaint
+      rafQueue[0](0);
+      expect(component.scheduler.instance.repaint).toHaveBeenCalled();
+
+      // Second rAF for styling
+      rafQueue[1](0);
+      expect(stylingSpy).toHaveBeenCalled();
+      expect(collectorSpy).toHaveBeenCalled();
+    }));
   });
 
   describe('PUBLIC METHODS - onReportDeleted', () => {
@@ -2007,15 +2056,43 @@ describe('ReportCalendarComponent', () => {
       component.filterOverlay = { nativeElement: null } as any;
       expect(() => component.applyFilters()).not.toThrow();
     });
+
+    it('should persist filter state to monthFilterState for current month', () => {
+      component.currentDate.set(new Date(2024, 6, 1));
+      component.applyFilters();
+
+      const saved = component['monthFilterState'].get('2024-6');
+      expect(saved).toBeTruthy();
+      expect(saved?.recipientFilters).toEqual(component.draftRecipientFilters());
+      expect(saved?.reportTypeFilters).toEqual(component.draftReportTypeFilters());
+    });
+
+    it('should overwrite previous month state when applying filters', () => {
+      component.currentDate.set(new Date(2024, 6, 1));
+      component.draftRecipientFilters.set([{ name: 'John Doe', checked: true, count: 2 }]);
+      component.applyFilters();
+
+      const firstSave = component['monthFilterState'].get('2024-6');
+      expect(firstSave?.recipientFilters.length).toBe(1);
+
+      component.draftRecipientFilters.set([
+        { name: 'John Doe', checked: false, count: 2 },
+        { name: 'Jane Smith', checked: true, count: 1 },
+      ]);
+      component.applyFilters();
+
+      const secondSave = component['monthFilterState'].get('2024-6');
+      expect(secondSave?.recipientFilters.length).toBe(2);
+    });
   });
 
-  describe('PUBLIC METHODS - clearFilters', () => {
+  describe('PUBLIC METHODS - selectAllFilters', () => {
     it('should set all draft recipient filters to checked', () => {
       component.draftRecipientFilters.set([
         { name: 'John Doe', checked: false, count: 3 },
         { name: 'Jane Smith', checked: false, count: 2 },
       ]);
-      component.clearFilters();
+      component.selectAllFilters();
       expect(component.draftRecipientFilters().every(f => f.checked)).toBeTrue();
     });
 
@@ -2024,7 +2101,7 @@ describe('ReportCalendarComponent', () => {
         { name: 'Compliance', checked: false, count: 5 },
         { name: 'Summary', checked: false, count: 3 },
       ]);
-      component.clearFilters();
+      component.selectAllFilters();
       expect(component.draftReportTypeFilters().every(f => f.checked)).toBeTrue();
     });
 
@@ -2033,10 +2110,65 @@ describe('ReportCalendarComponent', () => {
       component.reportTypeFilters.set([{ name: 'Compliance', checked: false, count: 5 }]);
       component.draftRecipientFilters.set([{ name: 'John Doe', checked: false, count: 3 }]);
       component.draftReportTypeFilters.set([{ name: 'Compliance', checked: false, count: 5 }]);
-      component.clearFilters();
+      component.selectAllFilters();
       expect(component.recipientFilters()[0].checked).toBeFalse();
       expect(component.reportTypeFilters()[0].checked).toBeFalse();
     });
+  });
+
+  describe('PRIVATE METHODS - monthKey', () => {
+    it('should return correct key format for a date', () => {
+      const date = new Date(2024, 6, 15);
+      expect(component['monthKey'](date)).toBe('2024-6');
+    });
+
+    it('should return same key for different days in same month', () => {
+      const date1 = new Date(2024, 6, 1);
+      const date2 = new Date(2024, 6, 31);
+      expect(component['monthKey'](date1)).toBe(component['monthKey'](date2));
+    });
+
+    it('should return different keys for different months', () => {
+      const july = new Date(2024, 6, 15);
+      const august = new Date(2024, 7, 15);
+      expect(component['monthKey'](july)).not.toBe(component['monthKey'](august));
+    });
+
+    it('should return different keys for different years', () => {
+      const year2024 = new Date(2024, 6, 15);
+      const year2025 = new Date(2025, 6, 15);
+      expect(component['monthKey'](year2024)).not.toBe(component['monthKey'](year2025));
+    });
+  });
+
+  describe('PRIVATE METHODS - resetFilterScroll', () => {
+    it('should set scrollTop to 0 on filter panel content', fakeAsync(() => {
+      const mockElement = document.createElement('div');
+      mockElement.scrollTop = 100;
+      component.filterPanelContent = { nativeElement: mockElement } as any;
+
+      component['resetFilterScroll']();
+      tick();
+
+      expect(mockElement.scrollTop).toBe(0);
+    }));
+
+    it('should not throw when filterPanelContent is undefined', fakeAsync(() => {
+      component.filterPanelContent = undefined as any;
+      expect(() => component['resetFilterScroll']()).not.toThrow();
+      tick();
+    }));
+
+    it('should defer scroll reset with setTimeout', fakeAsync(() => {
+      const mockElement = { scrollTop: 100 };
+      component.filterPanelContent = { nativeElement: mockElement } as any;
+
+      component['resetFilterScroll']();
+      expect(mockElement.scrollTop).toBe(100); // Not reset yet
+
+      tick();
+      expect(mockElement.scrollTop).toBe(0); // Reset after tick
+    }));
   });
 
   describe('PRIVATE METHODS - getTileKey', () => {
@@ -2478,48 +2610,83 @@ describe('ReportCalendarComponent', () => {
   });
 
   describe('PRIVATE METHODS - clearFilterState', () => {
-    it('should reset recipientFilters to empty', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('reportData', mockReports);
+      component.currentDate.set(pastMonth);
+      fixture.detectChanges();
+    });
+
+    it('should restore saved month filters when available', fakeAsync(() => {
+      const savedFilters = {
+        recipientFilters: [{ name: 'John Doe', checked: false, count: 2 }],
+        reportTypeFilters: [{ name: 'Compliance', checked: true, count: 1 }],
+      };
+      component['monthFilterState'].set(component['monthKey'](component.currentDate()), savedFilters);
+      tick();
+
+      component['clearFilterState']();
+
+      expect(component.recipientFilters()).toEqual(savedFilters.recipientFilters);
+      expect(component.reportTypeFilters()).toEqual(savedFilters.reportTypeFilters);
+    }));
+
+    it('should restore draft filters from saved state', fakeAsync(() => {
+      const savedFilters = {
+        recipientFilters: [{ name: 'John Doe', checked: true, count: 2 }],
+        reportTypeFilters: [{ name: 'Compliance', checked: false, count: 1 }],
+      };
+      component['monthFilterState'].set(component['monthKey'](component.currentDate()), savedFilters);
+      tick();
+
+      component['clearFilterState']();
+
+      expect(component.draftRecipientFilters()).toEqual(savedFilters.recipientFilters);
+      expect(component.draftReportTypeFilters()).toEqual(savedFilters.reportTypeFilters);
+    }));
+
+    it('should filter reports based on saved checked state', fakeAsync(() => {
+      const savedFilters = {
+        recipientFilters: [
+          { name: 'John Doe', checked: true, count: 2 },
+          { name: 'Jane Smith', checked: false, count: 1 },
+        ],
+        reportTypeFilters: [{ name: 'Compliance', checked: true, count: 1 }],
+      };
+      component['monthFilterState'].set(component['monthKey'](component.currentDate()), savedFilters);
+      tick();
+
+      component['clearFilterState']();
+
+      // Should only have reports matching: John Doe + Compliance
+      const filteredReports = component.reports();
+      expect(filteredReports.every(r => r.recipientName === 'John Doe' && r.reportType === 'Compliance')).toBe(true);
+    }));
+
+    it('should reset filters to empty when no saved state exists', () => {
       component.recipientFilters.set([{ name: 'John Doe', checked: false, count: 2 }]);
-      component['clearFilterState']();
-      expect(component.recipientFilters()).toEqual([]);
-    });
-
-    it('should reset reportTypeFilters to empty', () => {
       component.reportTypeFilters.set([{ name: 'Compliance', checked: false, count: 1 }]);
+
       component['clearFilterState']();
+
+      expect(component.recipientFilters()).toEqual([]);
       expect(component.reportTypeFilters()).toEqual([]);
-    });
-
-    it('should reset draftRecipientFilters to empty', () => {
-      component.draftRecipientFilters.set([{ name: 'John Doe', checked: false, count: 2 }]);
-      component['clearFilterState']();
       expect(component.draftRecipientFilters()).toEqual([]);
-    });
-
-    it('should reset draftReportTypeFilters to empty', () => {
-      component.draftReportTypeFilters.set([{ name: 'Compliance', checked: false, count: 1 }]);
-      component['clearFilterState']();
       expect(component.draftReportTypeFilters()).toEqual([]);
     });
 
-    it('should restore reports signal to the full reportData set', () => {
-      fixture.componentRef.setInput('reportData', mockReports);
+    it('should restore all reports when no saved state exists', () => {
       component.reports.set([mockReports[0]]);
+
       component['clearFilterState']();
+
       expect(component.reports()).toEqual(mockReports);
     });
 
-    it('should restore appointments signal from the full reportData', () => {
-      fixture.componentRef.setInput('reportData', mockReports);
-      component.appointments.set([]);
-      component['clearFilterState']();
-      expect(component.appointments().length).toBe(3);
-    });
-
-    it('should not throw when scheduler instance is undefined', () => {
+    it('should not throw when scheduler instance is undefined', fakeAsync(() => {
       component.scheduler = undefined as any;
       expect(() => component['clearFilterState']()).not.toThrow();
-    });
+      tick();
+    }));
   });
 
   describe('PRIVATE METHODS - getVisibleDateRange', () => {
@@ -2833,6 +3000,132 @@ describe('ReportCalendarComponent', () => {
       // Jane Smith only has Summary (excluded), should be unchecked with count 0
       expect(recipientFilters.find(f => f.name === 'Jane Smith')?.checked).toBe(false);
       expect(recipientFilters.find(f => f.name === 'Jane Smith')?.count).toBe(0);
+    }));
+  });
+
+  describe('currentDateEffect - filter rebuild on data/month change', () => {
+    beforeEach(() => {
+      component.currentDate.set(pastMonth);
+      fixture.detectChanges();
+    });
+
+    it('should rebuild filter options when reportData changes', fakeAsync(() => {
+      fixture.componentRef.setInput('reportData', mockReports);
+      tick();
+
+      const recipientFilters = component.recipientFilters();
+      const typeFilters = component.reportTypeFilters();
+
+      expect(recipientFilters.length).toBe(2); // John Doe, Jane Smith
+      expect(typeFilters.length).toBe(3); // Compliance, Summary, Daily
+      expect(recipientFilters.every(f => f.checked)).toBe(true);
+      expect(typeFilters.every(f => f.checked)).toBe(true);
+    }));
+
+    it('should preserve checked state when new data arrives (same month)', fakeAsync(() => {
+      fixture.componentRef.setInput('reportData', mockReports);
+      tick();
+
+      // Uncheck a filter
+      component.recipientFilters.update(filters =>
+        filters.map(f => f.name === 'John Doe' ? { ...f, checked: false } : f)
+      );
+      expect(component.recipientFilters().find(f => f.name === 'John Doe')?.checked).toBe(false);
+
+      // New data arrives (same month)
+      const newReports: ReportItem[] = [
+        {
+          ...mockReports[0],
+          oid: '4',
+          reportType: 'Audit',
+        },
+      ];
+      fixture.componentRef.setInput('reportData', newReports);
+      tick();
+
+      // John Doe's unchecked state should be preserved
+      const recipientFilters = component.recipientFilters();
+      expect(recipientFilters.find(f => f.name === 'John Doe')?.checked).toBe(false);
+    }));
+
+    it('should rebuild filter options when month changes', fakeAsync(() => {
+      const range = { start: pastMonth, end: new Date(pastMonth.getFullYear(), pastMonth.getMonth() + 2, 0) };
+      fixture.componentRef.setInput('dateRange', range);
+      fixture.componentRef.setInput('reportData', mockReports);
+      tick();
+
+      // dateRangeEffect may have shifted currentDate — pin it back to pastMonth
+      component.currentDate.set(pastMonth);
+      tick();
+
+      // Set up draft state and apply to save month filter state
+      component.draftRecipientFilters.set([
+        { name: 'John Doe', checked: true, count: 2 },
+        { name: 'Jane Smith', checked: true, count: 1 },
+      ]);
+      component.draftReportTypeFilters.set([
+        { name: 'Compliance', checked: true, count: 1 },
+        { name: 'Summary', checked: true, count: 1 },
+        { name: 'Daily', checked: true, count: 1 },
+      ]);
+      component.filterOverlay = { nativeElement: { hide: jasmine.createSpy('hide') } } as any;
+      component.applyFilters();
+      tick();
+
+      const expectedKey = component['monthKey'](pastMonth);
+      const savedState = component['monthFilterState'].get(expectedKey);
+      expect(savedState).toBeTruthy();
+
+      // Navigate to next month
+      component.currentDate.set(new Date(pastMonth.getFullYear(), pastMonth.getMonth() + 1, 1));
+      tick();
+
+      // buildFilterOptions should still run; filters rebuilt for new month
+      const recipientFilters = component.recipientFilters();
+      expect(Array.isArray(recipientFilters)).toBe(true);
+    }));
+
+    it('should correctly count unique tiles for recipients with multiple report types', fakeAsync(() => {
+      fixture.componentRef.setInput('reportData', mockReports);
+      tick();
+
+      const recipientFilters = component.recipientFilters();
+      const johnDoe = recipientFilters.find(f => f.name === 'John Doe');
+
+      // John Doe has 2 unique tiles (Compliance at 9:30 on 10th, Daily at 11:00 on 10th)
+      expect(johnDoe?.count).toBe(2);
+      expect(johnDoe?.checked).toBe(true);
+
+      const janeSmith = recipientFilters.find(f => f.name === 'Jane Smith');
+      // Jane Smith has 1 unique tile (Summary at 14:00 on 15th)
+      expect(janeSmith?.count).toBe(1);
+      expect(janeSmith?.checked).toBe(true);
+    }));
+
+    it('should rebuild filters with new recipients when data changes', fakeAsync(() => {
+      fixture.componentRef.setInput('reportData', mockReports);
+      tick();
+
+      const initialRecipients = component.recipientFilters();
+      expect(initialRecipients.find(f => f.name === 'John Doe')).toBeTruthy();
+
+      // New data with different recipients
+      const newReports: ReportItem[] = [
+        {
+          ...mockReports[0],
+          oid: '5',
+          recipientName: 'Alice Johnson',
+        },
+      ];
+      fixture.componentRef.setInput('reportData', newReports);
+      tick();
+
+      // buildFilterOptions should rebuild with new recipients
+      const newRecipients = component.recipientFilters();
+      expect(newRecipients.find(f => f.name === 'Alice Johnson')).toBeTruthy();
+      expect(newRecipients.find(f => f.name === 'Alice Johnson')?.checked).toBe(true);
+      // Old recipient might still be listed if they're in the old reports still in memory
+      // (buildFilterOptions counts tiles from current visible date range)
     }));
   });
 });

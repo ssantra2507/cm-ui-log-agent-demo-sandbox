@@ -46,7 +46,7 @@ describe('StandardReportTabComponent', () => {
       'getSubReportDefinition',
     ]);
     reportSpy.getStandardReportList.and.returnValue(ret(REPORT_LIST));
-    reportSpy.getStandardReportDefinition.and.returnValue(ret({ reportType: 'Mumps', subReports: SUB_REPORTS }));
+    reportSpy.getStandardReportDefinition.and.returnValue(ret({ reportType: 'Mumps', subReports: SUB_REPORTS, fields: [] }));
     reportSpy.getSubReportDefinition.and.returnValue(ret([]));
 
     await TestBed.configureTestingModule({
@@ -279,9 +279,35 @@ describe('StandardReportTabComponent', () => {
     });
 
     it('should auto-set selectedSubReport when definition has no sub-reports', () => {
-      reportSpy.getStandardReportDefinition.and.returnValue(ret({ reportType: 'Crystal', subReports: [] }));
+      reportSpy.getStandardReportDefinition.and.returnValue(ret({ reportType: 'Crystal', subReports: [], fields: [] }));
       component.onReportSelect('510');
       expect(component.selectedSubReport()).toBe('510');
+    });
+
+    it('should load selection criteria directly from first call when no sub-reports but fields exist', () => {
+      const fields: SubReportField[] = [
+        makeField({ fieldId: '3', fieldType: 'DateField', label: 'From:', newLine: false }),
+        makeField({ fieldId: '4', fieldType: 'DateField', label: 'To:', newLine: true }),
+      ];
+      reportSpy.getStandardReportDefinition.and.returnValue(ret({ reportType: 'Mumps', subReports: [], fields }));
+
+      component.onReportSelect('510');
+
+      expect(reportSpy.getSubReportDefinition).not.toHaveBeenCalled();
+      expect(component.selectionCriteriaRows().length).toBeGreaterThan(0);
+      expect(component.definitionLoaded()).toBeTrue();
+    });
+
+    it('should NOT load selection criteria from first call when sub-reports exist', () => {
+      reportSpy.getStandardReportDefinition.and.returnValue(
+        ret({ reportType: 'Mumps', subReports: SUB_REPORTS, fields: [] })
+      );
+
+      component.onReportSelect('508');
+
+      expect(component.subReportList().length).toBe(2);
+      expect(component.definitionLoaded()).toBeFalse();
+      expect(component.selectionCriteriaRows()).toEqual([]);
     });
 
     it('should set isLoadingDefinition to false after definition loads', () => {
