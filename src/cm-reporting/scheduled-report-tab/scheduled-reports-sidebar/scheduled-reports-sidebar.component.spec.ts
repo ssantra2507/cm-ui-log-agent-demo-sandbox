@@ -201,8 +201,8 @@ describe('ScheduledReportsSidebarComponent', () => {
       expect(component.totalRecipientsCount).toBe(0);
     });
 
-    it('should have default isMaintenanceMode as true', () => {
-      expect(component.isMaintenanceMode).toBe(true);
+    it('should have default isMaintenanceMode as false', () => {
+      expect(component.isMaintenanceMode).toBe(false);
     });
   });
 

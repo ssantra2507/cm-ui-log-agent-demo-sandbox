@@ -50,7 +50,7 @@ type DelimiterKey = 'comma' | 'tab' | 'space' | 'other';
 })
 export class ScheduledReportsSidebarComponent implements OnDestroy {
   @Input() viewMode: 'week' | 'month' | 'quarter' = 'month';
-  @Input() isMaintenanceMode: boolean = true;
+  @Input() isMaintenanceMode: boolean = false;
   @Output() closed = new EventEmitter<void>();
   @Output() deleted = new EventEmitter<SidebarReportDetail>();
   @Output() reportsDeleted = new EventEmitter<string[]>();
