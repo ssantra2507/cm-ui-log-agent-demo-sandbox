@@ -78,7 +78,7 @@
   z-index: 1050;
   width: 220px;
   background: var(--Alias-Background-light, #FFF);
-  // border: 1px solid var(--alloy-alias-color-graphic-midtone, #d0d5dd);
+  border: 1px solid var(--alloy-alias-color-graphic-midtone, #d0d5dd);
   border-radius: 4px;
 
   &:has(.recipient-overlay-list--scroll) {

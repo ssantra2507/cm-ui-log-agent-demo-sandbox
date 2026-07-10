@@ -8,52 +8,16 @@
     >
       <ng-template pTemplate="header">
         <tr>
-          <th pSortableColumn="reportName" class="border-gap position-relative" style="width:22%">
-            Report Name
-            <i class="si-sm float-end" [ngClass]="{
-              'si-arrow-up-down': sortField !== 'reportName',
-              'si-arrow-up':      sortField === 'reportName' && sortOrder === 1,
-              'si-arrow-down':    sortField === 'reportName' && sortOrder === -1
-            }"></i>
-            <span class="border-space-between"></span>
-          </th>
-          <th pSortableColumn="sourceReport" class="border-gap position-relative" style="width:18%">
-            Source Report
-            <i class="si-sm float-end" [ngClass]="{
-              'si-arrow-up-down': sortField !== 'sourceReport',
-              'si-arrow-up':      sortField === 'sourceReport' && sortOrder === 1,
-              'si-arrow-down':    sortField === 'sourceReport' && sortOrder === -1
-            }"></i>
-            <span class="border-space-between"></span>
-          </th>
-          <th pSortableColumn="compiledDate" class="border-gap position-relative" style="width:20%">
-            Compiled Date / Time
-            <i class="si-sm float-end" [ngClass]="{
-              'si-arrow-up-down': sortField !== 'compiledDate',
-              'si-arrow-up':      sortField === 'compiledDate' && sortOrder === 1,
-              'si-arrow-down':    sortField === 'compiledDate' && sortOrder === -1
-            }"></i>
-            <span class="border-space-between"></span>
-          </th>
-          <th pSortableColumn="type" class="border-gap position-relative" style="width:12%">
-            Type
-            <i class="si-sm float-end" [ngClass]="{
-              'si-arrow-up-down': sortField !== 'type',
-              'si-arrow-up':      sortField === 'type' && sortOrder === 1,
-              'si-arrow-down':    sortField === 'type' && sortOrder === -1
-            }"></i>
-            <span class="border-space-between"></span>
-          </th>
-          @if (includeAllReports()) {
-          <th pSortableColumn="recipient" class="border-gap position-relative" style="width:18%">
-            Recipient
-            <i class="si-sm float-end" [ngClass]="{
-              'si-arrow-up-down': sortField !== 'recipient',
-              'si-arrow-up':      sortField === 'recipient' && sortOrder === 1,
-              'si-arrow-down':    sortField === 'recipient' && sortOrder === -1
-            }"></i>
-            <span class="border-space-between"></span>
-          </th>
+          @for (col of columns(); track col.field) {
+            <th [pSortableColumn]="col.field" class="border-gap position-relative" [style.width]="col.width">
+              {{ col.header }}
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField !== col.field,
+                'si-arrow-up':      sortField === col.field && sortOrder === 1,
+                'si-arrow-down':    sortField === col.field && sortOrder === -1
+              }"></i>
+              <span class="border-space-between"></span>
+            </th>
           }
           <th class="position-relative" style="width:10%">
             <span class="border-space-between"></span>

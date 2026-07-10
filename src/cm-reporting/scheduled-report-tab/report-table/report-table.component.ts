@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   CUSTOM_ELEMENTS_SCHEMA,
   EventEmitter,
   HostListener,
@@ -60,6 +61,19 @@ export class ReportTableComponent {
   sortField = '';
   sortOrder: number = 1;
 
+  readonly columns = computed(() => {
+    const cols: Array<{ field: string; header: string; width: string }> = [
+      { field: 'reportName', header: 'Report Name', width: '22%' },
+      { field: 'sourceReport', header: 'Source Report', width: '18%' },
+      { field: 'compiledDate', header: 'Compiled Date / Time', width: '20%' },
+      { field: 'type', header: 'Type', width: '12%' },
+    ];
+    if (this.includeAllReports()) {
+      cols.push({ field: 'recipient', header: 'Recipient', width: '18%' });
+    }
+    return cols;
+  });
+
   /** OID of the row whose recipient overlay is currently hovered (null = none). */
   hoveredRecipientOid = signal<string | null>(null);
   /** Screen-anchored coordinates for the hovered overlay (fixed positioning). */
@@ -106,7 +120,21 @@ export class ReportTableComponent {
     event.stopPropagation();
     const target = event.currentTarget as HTMLElement;
     const rect = target.getBoundingClientRect();
-    this.overlayAnchor.set({ top: rect.bottom + 4, left: rect.left });
+
+    const extrasCount = this.getExtraRecipientsForOid(oid).length;
+    const overlayWidth = extrasCount > 3 ? 218 : 220;
+    const rowHeight = 28;
+    const overlayHeight = Math.min(extrasCount, 3) * rowHeight + 2;
+    const gap = 4;
+
+    // Trigger on the last row of the current page → show above the trigger.
+    const row = target.closest('tr');
+    const isLastRow = !!row && row === row.parentElement?.querySelector('tr:last-child');
+    const top = isLastRow ? rect.top - overlayHeight - gap : rect.bottom + gap;
+    let left = rect.left - overlayWidth * 0.6;
+    left = Math.max(4, Math.min(left, window.innerWidth - overlayWidth - 4));
+
+    this.overlayAnchor.set({ top, left });
     this.hoveredRecipientOid.set(oid);
   }
 
