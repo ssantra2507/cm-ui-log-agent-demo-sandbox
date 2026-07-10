@@ -102,6 +102,11 @@ export class ScheduledReportTabComponent implements OnInit {
   viewMode: 'table' | 'calendar' | 'timeline' | '' = '';
 
   ngOnInit(): void {
+    // Sync mode and isMaintenanceMode - if mode is set, it takes precedence
+    if (this.mode === 'maintenance') {
+      this.isMaintenanceMode = true;
+    }
+
     this.checkIncludeAllReportsAccess();
     if (this.mode === 'maintenance') {
       this.fromDateDpConfig = { minDate: new Date() };
@@ -399,7 +404,7 @@ export class ScheduledReportTabComponent implements OnInit {
 
   private loadScheduledReports(): void {
     const range = this.getDateRange();
-    const comp = this.isMaintenanceMode ? 'No' : 'Yes';
+    const comp = this.mode === 'maintenance' ? 'No' : 'Yes';
     this.scheduledReportService.getScheduledReports(this.includeAllReports(), range?.start, range?.end, comp).subscribe({
       next: (reports) => {
         const recipientIdMap = new Map<string, number>();
