@@ -8,9 +8,11 @@ import {
   OnDestroy,
   OnInit,
   signal,
+  ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ISymplDropdownOption, ISymplRadioGroupOption, SymplRadioGroupCustomEvent } from '@symplr-ux/alloy-components';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
@@ -58,7 +60,17 @@ import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-p
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { extReporTrackDocument } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+import { ScheduledReportTabComponent } from 'src/cm-reporting/scheduled-report-tab/scheduled-report-tab.component';
+import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
+import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
+import { StandardReportTabComponent } from 'src/cm-reporting/standard-report-tab/standard-report-tab.component';
+import {
+  GroupItemDefinition,
+  SelectionCriteriaSnapshot,
+} from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
+import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { CommonModule } from '@angular/common';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 
 enum ReportType {
   Tabular = 0,
@@ -144,6 +156,12 @@ interface ReportProcessingPillState {
   predefinedSelectionCriteria: ReporTrackReportParameter[];
   currentReportTypeInfo: UserReportDefn | null;
   currentReportDefinition: ReporTrackReport | null;
+  scheduledReports?: ScheduledReportsState | null;
+  activeTab?: string;
+  scheduleSidebarOpen?: boolean;
+  scheduleSnapshot?: SelectionCriteriaSnapshot | null;
+  scheduleGroupDefinitions?: GroupItemDefinition[];
+  scheduleComponentState?: ScheduleReportState;
 }
 
 const OUTPUT_DEVICE_MAP: Record<string, string> = {
@@ -170,6 +188,9 @@ const OUTPUT_OPTIONS_BY_TYPE: Record<string, string[]> = {
     FormlyBootstrapModule,
     NgxSpinnerModule,
     CmCoreModule,
+    ScheduledReportTabComponent,
+    ScheduleReportComponent,
+    StandardReportTabComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './user-report-processing.component.html',
@@ -181,6 +202,7 @@ export class UserReportProcessComponent
 {
   private midasUser: MidasUser;
   private readonly nonNullableFb = inject(FormBuilder).nonNullable;
+  private location = inject(Location);
   private reportTrackService = inject(ReporTrackService);
   private documentViewerService = inject(DocumentViewerService);
   private destroyRef = inject(DestroyRef);
@@ -189,6 +211,7 @@ export class UserReportProcessComponent
   protected modalRef = inject(BsModalRef);
   protected toastService = inject(ToastNotificationService);
   public cdRef = inject(ChangeDetectorRef);
+  private sidebarService = inject(SidebarCommentsService);
 
   public userReportForm = this.nonNullableFb.group<UserReportForm>({
     ReportCreteria: this.nonNullableFb.group<ReportCriteriaForm>({
@@ -256,9 +279,10 @@ export class UserReportProcessComponent
   // Report definition
   private currentParameters: ReporTrackReportParameter[] = [];
   private predefinedSelectionCriteria: ReporTrackReportParameter[] = [];
-  private currentReportDefinition: ReporTrackReport | null = null;
-  private currentReportTypeInfo: UserReportDefn | null = null;
+  public currentReportDefinition: ReporTrackReport | null = null;
+  public currentReportTypeInfo: UserReportDefn | null = null;
   private currentDocumentFunctions: ReporTrackDocumentFunction[] = [];
+  public currentDocumentResponses = signal<ReporTrackDocument[]>([]);
 
   private cmFunctions = new CareManagementFunctions();
   private restoringPillState = false;
@@ -266,6 +290,34 @@ export class UserReportProcessComponent
 
   public copyright = toSignal(this.cptCopyright$ ?? EMPTY, { initialValue: '' });
   public selectedPatients: ReportChosenPatient[] = [];
+
+  // Tab selection
+  public activeTab = signal<string>('User reports');
+
+  // Tab access control
+  public hasUserReportsAccess = signal<boolean>(true);
+  public hasScheduledReportsAccess = signal<boolean>(true);
+  public hasStandardReportsAccess = signal<boolean>(true);
+
+  // Schedule sidebar
+  public showScheduleSidebar = signal<boolean>(false);
+  public scheduleSnapshot = signal<SelectionCriteriaSnapshot | null>(null);
+  public scheduleGroupDefinitions = signal<GroupItemDefinition[]>([]);
+  public scheduleRestoredState: ScheduleReportState | null = null;
+  private tabSwitchSidebarState: {
+    snapshot: SelectionCriteriaSnapshot | null;
+    groupDefs: GroupItemDefinition[];
+    componentState: ScheduleReportState | null;
+  } | null = null;
+
+  @ViewChild('scheduledReportTab') scheduledReportTab?: ScheduledReportTabComponent;
+  @ViewChild('userScheduleReport') userScheduleReport?: ScheduleReportComponent;
+
+  private cachedScheduledReportsState: ScheduledReportsState | null = null;
+
+  onScheduledReportsStateChanged(state: ScheduledReportsState): void {
+    this.cachedScheduledReportsState = state;
+  }
 
   constructor() {
     super(
@@ -297,6 +349,14 @@ export class UserReportProcessComponent
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     this.patientService.clearPatient();
 
+    this.setTabAccess();
+
+    if (this.functionCode === ('RSPRE' as MidasFunctions)) {
+      this.activeTab.set('Scheduled reports');
+    } else if (this.functionCode === ('SR' as MidasFunctions)) {
+      this.activeTab.set('Standard reports');
+    }
+
     let restoringFromPill = false;
     if (this.midasUser?.SessionID) {
       restoringFromPill = this.initializePageTracking({ functionCode: this.functionCode });
@@ -304,15 +364,137 @@ export class UserReportProcessComponent
 
     this.loadReportList(restoringFromPill);
     this.setupFormSubscriptions();
+
+    // Close schedule sidebar when requested (e.g. from favourites toggle)
+    this.subSink.sink = this.sidebarService.scheduleCloseRequest$.subscribe(() => {
+      this.closeScheduleSidebar();
+    });
+
+    this.openItemsService.pillTabSwitch
+      .pipe(
+        filter(
+          (functionCode) =>
+            functionCode === ('RSPRE' as MidasFunctions) ||
+            functionCode === ('GRPT' as MidasFunctions) ||
+            functionCode === ('SR' as MidasFunctions)
+        ),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((functionCode) => {
+        if (functionCode === ('RSPRE' as MidasFunctions)) {
+          this.onTabSelect('Scheduled reports');
+        } else if (functionCode === ('SR' as MidasFunctions)) {
+          this.onTabSelect('Standard reports');
+        } else {
+          this.onTabSelect('User reports');
+        }
+      });
+  }
+
+  private setTabAccess(): void {
+    const userReportsAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'GRPT' as MidasFunctions,
+      true,
+      false,
+      false,
+      false
+    );
+    const scheduledReportsAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'RSPRE' as MidasFunctions,
+      true,
+      false,
+      false,
+      false
+    );
+
+    const standardReportsAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'SR' as MidasFunctions,
+      true,
+      false,
+      false,
+      false
+    );
+
+    this.hasUserReportsAccess.set(userReportsAccess);
+    this.hasScheduledReportsAccess.set(scheduledReportsAccess);
+    this.hasStandardReportsAccess.set(standardReportsAccess);
+
+    // Default to the first visible tab
+    if (userReportsAccess) {
+      this.activeTab.set('User reports');
+    } else if (scheduledReportsAccess) {
+      this.activeTab.set('Scheduled reports');
+    } else if (standardReportsAccess) {
+      this.activeTab.set('Standard reports');
+    }
   }
 
   ngOnDestroy() {
     super.ngOnDestroy();
   }
 
+  onTabSelect(tab: string): void {
+    if (this.activeTab() === tab) return;
+    this.activeTab.set(tab);
+    const displayName =
+      this.careManagementFunctions.getFavoriteListDataForItem(this.functionCode)?.DisplayName || 'Reports';
+    if (tab === 'Scheduled reports') {
+      if (this.showScheduleSidebar()) {
+        this.tabSwitchSidebarState = {
+          snapshot: this.userScheduleReport?.buildCriteriaSnapshot() ?? this.scheduleSnapshot(),
+          groupDefs: this.scheduleGroupDefinitions(),
+          componentState: this.userScheduleReport?.getStateForStorage() ?? null,
+        };
+        this.closeScheduleSidebar();
+      }
+      this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Scheduled reports');
+      this.openItemsService.setItemDescription(this.footerItemIndex, '');
+      this.rewriteURL('RSPRE' as MidasFunctions);
+      // Re-add the body class so the page content compresses around the
+      // sidebar that's still open from before the tab switch.
+      setTimeout(() => {
+        if (this.scheduledReportTab?.isSidebarOpen()) {
+          document.body.classList.add('timeline-sidebar-open');
+        }
+      });
+    } else if (tab === 'Standard reports') {
+      this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Standard reports');
+      this.openItemsService.setItemDescription(this.footerItemIndex, '');
+      this.rewriteURL('SR' as MidasFunctions);
+    } else {
+      // Leaving Scheduled reports — strip the sidebar body class so the User
+      // reports tab content gets the full page width back.
+      document.body.classList.remove('timeline-sidebar-open');
+      if (this.tabSwitchSidebarState) {
+        const saved = this.tabSwitchSidebarState;
+        this.tabSwitchSidebarState = null;
+        this.scheduleSnapshot.set(saved.snapshot);
+        this.scheduleGroupDefinitions.set(saved.groupDefs);
+        this.scheduleRestoredState = saved.componentState;
+        this.showScheduleSidebar.set(true);
+        this.sidebarService.setScheduleSidebarStatus(true);
+      }
+      this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - User reports');
+      const selectedReportKey = this.userReportForm.controls.ReportCreteria.controls.report.value;
+      const reportOption = this.reportList().find((r) => r.key === selectedReportKey);
+      this.openItemsService.setItemDescription(this.footerItemIndex, reportOption?.text || '');
+      this.rewriteURL('GRPT' as MidasFunctions);
+    }
+  }
+
+  private rewriteURL(newFunctionCode: MidasFunctions): void {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    segments[segments.length - 1].path = newFunctionCode;
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.location.go(newUrl);
+  }
+
   initializePageTracking(parameters): boolean {
     const route = this.router.url;
-    const displayName = this.careManagementFunctions.getFavoriteListDataForItem(this.functionCode)?.DisplayName || 'Reports';
+    const displayName =
+      this.careManagementFunctions.getFavoriteListDataForItem(this.functionCode)?.DisplayName || 'Reports';
     const pillParams = {
       Name: displayName + ' - User Reports',
       Description: '',
@@ -320,6 +502,16 @@ export class UserReportProcessComponent
       componentKey: 'UserReportProcessing|' + parameters.FunctionCode + '|',
     };
     const fromStorage = this.getOrInitializePill(pillParams);
+
+    if (this.functionCode === ('RSPRE' as MidasFunctions)) {
+      this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Scheduled reports');
+      this.openItemsService.setItemDescription(this.footerItemIndex, '');
+    } else if (this.functionCode === ('SR' as MidasFunctions)) {
+      this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Standard reports');
+      this.openItemsService.setItemDescription(this.footerItemIndex, '');
+    } else {
+      this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - User reports');
+    }
 
     if (fromStorage) {
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
@@ -376,6 +568,12 @@ export class UserReportProcessComponent
         predefinedSelectionCriteria: this.predefinedSelectionCriteria,
         currentReportTypeInfo: this.currentReportTypeInfo,
         currentReportDefinition: this.currentReportDefinition,
+        scheduledReports: this.scheduledReportTab?.getStateForStorage() ?? this.cachedScheduledReportsState,
+        activeTab: this.activeTab(),
+        scheduleSidebarOpen: this.showScheduleSidebar(),
+        scheduleSnapshot: this.userScheduleReport?.buildCriteriaSnapshot() ?? this.scheduleSnapshot(),
+        scheduleGroupDefinitions: this.scheduleGroupDefinitions(),
+        scheduleComponentState: this.userScheduleReport?.getStateForStorage() ?? this.scheduleRestoredState,
       },
     };
   }
@@ -384,7 +582,9 @@ export class UserReportProcessComponent
     return { ByField: null };
   }
 
-  protected assignDataFromStorage(storedData: DocumentListStorageEntity & { pillState?: ReportProcessingPillState }): void {
+  protected assignDataFromStorage(
+    storedData: DocumentListStorageEntity & { pillState?: ReportProcessingPillState }
+  ): void {
     if (!storedData?.pillState) {
       return;
     }
@@ -471,10 +671,12 @@ export class UserReportProcessComponent
         });
     }
 
-    // Update pill description with the report name
-    const reportOption = this.reportList().find((r) => r.key === pillState.formValues.report);
-    if (reportOption) {
-      this.updateMyFooter({ description: reportOption.text });
+    // Update pill description with the report name (skip if on Scheduled reports tab)
+    if (this.activeTab() !== 'Scheduled reports') {
+      const reportOption = this.reportList().find((r) => r.key === pillState.formValues.report);
+      if (reportOption) {
+        this.updateMyFooter({ description: reportOption.text });
+      }
     }
 
     // Phase 1: Set report value so @if(controls.report.value) renders the gated content
@@ -493,6 +695,33 @@ export class UserReportProcessComponent
         this.restoringPillState = false;
       });
     });
+
+    // Restore active tab and Scheduled Reports child state
+    if (pillState.activeTab) {
+      this.activeTab.set(pillState.activeTab);
+    }
+    if (pillState.scheduledReports) {
+      this.cachedScheduledReportsState = pillState.scheduledReports;
+      setTimeout(() => {
+        this.scheduledReportTab?.restoreState(pillState.scheduledReports);
+        this.cdRef.detectChanges();
+      }, 0);
+    }
+    if (this.functionCode === ('RSPRE' as MidasFunctions)) {
+      this.activeTab.set('Scheduled reports');
+    } else if (this.functionCode === ('SR' as MidasFunctions)) {
+      this.activeTab.set('Standard reports');
+    } else {
+      this.activeTab.set('User reports');
+    }
+
+    if (pillState.scheduleSidebarOpen && this.functionCode !== ('RSPRE' as MidasFunctions)) {
+      this.scheduleSnapshot.set(pillState.scheduleSnapshot ?? null);
+      this.scheduleGroupDefinitions.set(pillState.scheduleGroupDefinitions ?? []);
+      this.scheduleRestoredState = pillState.scheduleComponentState ?? null;
+      this.showScheduleSidebar.set(true);
+      this.sidebarService.setScheduleSidebarStatus(true);
+    }
   }
 
   protected cleanUpForm(): void {
@@ -523,6 +752,7 @@ export class UserReportProcessComponent
 
     this.currentReportTypeInfo = null;
     this.currentReportDefinition = null;
+    this.currentDocumentResponses.set([]);
     this.currentParameters = [];
     this.predefinedSelectionCriteria = [];
     this.functionList.set([]);
@@ -569,6 +799,11 @@ export class UserReportProcessComponent
       .pipe(
         filter(() => !this.restoringPillState),
         tap((reportKey) => {
+          // Switching reports invalidates the captured selection-criteria snapshot the
+          // sidebar is bound to. Close it so it reopens with the new report's snapshot.
+          if (this.showScheduleSidebar()) {
+            this.closeScheduleSidebar();
+          }
           if (!reportKey) {
             this.clearSelectionCriteria();
             criteria.reportType.setValue('');
@@ -630,12 +865,20 @@ export class UserReportProcessComponent
                 );
                 return forkJoin(docRequests).pipe(
                   tap((documents) => {
+                    // Store all document responses in the signal for group reports
+                    this.currentDocumentResponses.set(documents);
+
                     const groupItemData: GroupItemData[] = items.map((item, i) => {
                       const doc = documents[i];
                       const report = doc?.Report || null;
                       const functions = doc?.Functions || [];
                       const functionList = functions
-                        .filter((f) => f.FunctionName && f.FunctionCode && this.cmFunctions.getFunctionFromFunctionCode(f.FunctionCode as MidasFunctions))
+                        .filter(
+                          (f) =>
+                            f.FunctionName &&
+                            f.FunctionCode &&
+                            this.cmFunctions.getFunctionFromFunctionCode(f.FunctionCode as MidasFunctions)
+                        )
                         .map((f) => ({ key: f.FunctionCode?.toString() || f.FunctionName, text: f.FunctionName }));
                       const hasParams = !!report?.Parameters?.some((p) => p.PromptForValues);
                       const reportStyle = report?.ReportStyle ?? -1;
@@ -705,11 +948,19 @@ export class UserReportProcessComponent
           criteria.reportType.setValue(reportTypeName);
           this.filterOutputOptions(reportTypeName);
 
+          // Store the document response as a signal (single document as array)
+          this.currentDocumentResponses.set(document ? [document] : []);
+
           if (reportTypeName === 'ReporTrack Document') {
             const functions = document?.Functions || [];
             this.currentDocumentFunctions = functions;
             const fnOptions = functions
-              .filter((f) => f.FunctionName && f.FunctionCode && this.cmFunctions.getFunctionFromFunctionCode(f.FunctionCode as MidasFunctions))
+              .filter(
+                (f) =>
+                  f.FunctionName &&
+                  f.FunctionCode &&
+                  this.cmFunctions.getFunctionFromFunctionCode(f.FunctionCode as MidasFunctions)
+              )
               .map((f) => ({ key: f.FunctionCode?.toString() || f.FunctionName, text: f.FunctionName }));
             this.functionList.set(fnOptions);
 
@@ -817,6 +1068,9 @@ export class UserReportProcessComponent
       if (this.lookupFieldActive) {
         return;
       }
+      if (this.showScheduleSidebar()) {
+        return;
+      }
       const entry: EpisodeEntry = {
         patientName: details.Name,
         patientOID: details.OID,
@@ -846,6 +1100,7 @@ export class UserReportProcessComponent
     if (formControlName === 'report') {
       const reportOption = this.reportList().find((r) => r.key === value);
       this.openItemsService.setItemDescription(this.footerItemIndex, reportOption?.text || '');
+      this.closeScheduleSidebar();
     }
   }
 
@@ -871,7 +1126,45 @@ export class UserReportProcessComponent
       },
     };
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    this.lookupFieldActive = '__episode__';
+    const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
+
+    // Resets the guard once the modal we opened (not any other lookup's modal) closes,
+    // covering both the value and cancel paths. modalRef.onHidden is this modal's own
+    // event emitter, distinct from the service-wide modalService.onHidden that every
+    // open lookup shares - so there's no cross-talk between concurrent lookups.
+    const hideSub = modalRef.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      hideSub.unsubscribe();
+      this.lookupFieldActive = null;
+    });
+
+    let sub: { unsubscribe(): void } | null = null;
+    sub = this.patientService.patientLookupDetails
+      .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((details) => {
+        if (!details?.OID && !details?.Name) return;
+        if (this.lookupFieldActive !== '__episode__') return;
+        sub?.unsubscribe();
+        this.lookupFieldActive = null;
+        const entry: EpisodeEntry = {
+          patientName: details.Name,
+          patientOID: details.OID,
+          encounterOID: details.SelectedEncounter?.OID,
+          encounterStartDate: details.SelectedEncounter?.StartDate,
+          episodeOID: details.SelectedEpisodeOID ?? 0,
+        };
+        const criteria = this.userReportForm.controls.ReportCreteria.controls;
+        const isDuplicate = this.selectedEpisodes().some(
+          (e) =>
+            e.patientOID === entry.patientOID &&
+            e.encounterOID === entry.encounterOID &&
+            e.episodeOID === entry.episodeOID
+        );
+        if (!isDuplicate) {
+          this.selectedEpisodes.update((list) => [...list, entry]);
+        }
+        criteria.episodeEntry.setValue(this.selectedEpisodes());
+      });
   }
 
   removeEpisode(index: number): void {
@@ -920,6 +1213,89 @@ export class UserReportProcessComponent
 
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('User_Reports');
+  }
+
+  public openScheduleSidebar(): void {
+    if (this.currentReportTypeInfo?.ReportType === 'ReporTrack Group') {
+      if (this.groupItems().length === 0) {
+        this.toastService.ErrorToast('No group items available to schedule');
+        this.showScheduleSidebar.set(false);
+        return;
+      }
+
+      const invalidGroup = this.groupItems().find((g) => g.report?.Message !== '');
+
+      if (invalidGroup) {
+        this.subSink.sink = this.reportService
+          .reporTrackReportGetByName(invalidGroup.item.ReportName, true, false)
+          .subscribe({
+            next: (report) => {
+              this.toastService.ErrorToast(
+                report?.Message || 'One or more group items are invalid and cannot be scheduled'
+              );
+              this.showScheduleSidebar.set(false);
+              return;
+            },
+          });
+        return;
+      }
+    }
+    const willOpen = !this.showScheduleSidebar();
+    if (willOpen && !this.userReportForm.controls.ReportCreteria.controls.report.value) {
+      this.compileAttempted.set(true);
+      return;
+    }
+    if (willOpen) {
+      this.scheduleGroupDefinitions.set(this.captureGroupDefinitions());
+      this.scheduleSnapshot.set(this.captureSelectionSnapshot());
+    } else {
+      this.scheduleSnapshot.set(null);
+      this.scheduleGroupDefinitions.set([]);
+    }
+    this.showScheduleSidebar.set(willOpen);
+    this.sidebarService.setScheduleSidebarStatus(this.showScheduleSidebar());
+  }
+
+  public closeScheduleSidebar(): void {
+    this.showScheduleSidebar.set(false);
+    this.scheduleSnapshot.set(null);
+    this.scheduleGroupDefinitions.set([]);
+    this.scheduleRestoredState = null;
+    this.sidebarService.setScheduleSidebarStatus(false);
+  }
+
+  private captureGroupDefinitions(): GroupItemDefinition[] {
+    return this.groupItems().map((g) => ({
+      reportOID: g.item.ReportOID,
+      reportName: g.item.ReportName,
+      functionCode: this.groupFunctionCode() || g.item.FunctionCode?.toString() || '',
+      parameters: g.report?.Parameters ? [...g.report.Parameters] : [],
+      reportDefinition: g.report ? { ...g.report } : undefined,
+    }));
+  }
+
+  private captureSelectionSnapshot(): SelectionCriteriaSnapshot {
+    return {
+      documentFunction: this.userReportForm.controls.ReportCreteria.controls.documentFunction.value,
+      recordSelection: this.userReportForm.controls.ReportCreteria.controls.recordSelection.value,
+      selectedEpisodes: this.selectedEpisodes().map((e) => ({ ...e })),
+      selectionCriteriaModel: { ...this.selectionCriteriaModel },
+      multiTextEntries: Object.fromEntries(Object.entries(this.multiTextEntries).map(([k, v]) => [k, [...v]])),
+      multiDictEntries: Object.fromEntries(
+        Object.entries(this.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))])
+      ),
+      groupRecordSelection: this.groupRecordSelection(),
+      groupSelectedEpisodes: this.groupSelectedEpisodes().map((e) => ({ ...e })),
+      groupFunctionCode: this.groupFunctionCode(),
+      groupItems: this.groupItems().map((g) => ({
+        reportOID: g.item.ReportOID,
+        selectionCriteriaModel: { ...g.selectionCriteriaModel },
+        multiTextEntries: Object.fromEntries(Object.entries(g.multiTextEntries).map(([k, v]) => [k, [...v]])),
+        multiDictEntries: Object.fromEntries(
+          Object.entries(g.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))])
+        ),
+      })),
+    };
   }
 
   public compileReport(): void {
@@ -1070,8 +1446,8 @@ export class UserReportProcessComponent
     for (const gItem of this.groupItems()) {
       const itemCriteria = this.buildGroupItemSelectionCriteriaPayload(gItem);
       const includeSelectionCriteria = recordSelection || !hasFunction;
-      const userEnteredParams = includeSelectionCriteria && itemCriteria.Parameters.length > 0
-        ? itemCriteria.Parameters : [];
+      const userEnteredParams =
+        includeSelectionCriteria && itemCriteria.Parameters.length > 0 ? itemCriteria.Parameters : [];
       const allParameters = [
         ...userEnteredParams,
         ...(includeSelectionCriteria ? gItem.predefinedSelectionCriteria : []),
@@ -1202,7 +1578,7 @@ export class UserReportProcessComponent
 
   private hasEmptyRequiredSelectionCriteria(): boolean {
     // Check required date fields
-    const dateParams = this.currentParameters.filter(p => p.DataType === 'Date');
+    const dateParams = this.currentParameters.filter((p) => p.DataType === 'Date');
     for (const param of dateParams) {
       const paramKey = param.OID?.toString() || param.DisplayName;
       if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
@@ -1245,167 +1621,171 @@ export class UserReportProcessComponent
   }
 
   private buildSelectionCriteriaPayload(): { Parameters: ReporTrackReportParameter[] } {
-    const parameters = this.currentParameters.map((param) => {
-      const paramKey = param.OID?.toString() || param.DisplayName;
-      const { PredicateValues, ...rest } = param;
+    const parameters = this.currentParameters
+      .map((param) => {
+        const paramKey = param.OID?.toString() || param.DisplayName;
+        const { PredicateValues, ...rest } = param;
 
-      if (this.resolvedDictionaryKeys.has(paramKey)) {
-        const multiEntries = this.multiDictEntries[paramKey];
-        if (multiEntries?.length) {
+        if (this.resolvedDictionaryKeys.has(paramKey)) {
+          const multiEntries = this.multiDictEntries[paramKey];
+          if (multiEntries?.length) {
+            return {
+              ...rest,
+              PredicateValues: multiEntries.map((v) => ({
+                OID: v.OID ?? 0,
+                Name: v.Name ?? '',
+                Code: v.Code ?? '',
+              })),
+            };
+          }
+          const dictValue = this.selectionCriteriaModel[paramKey];
+          if (!dictValue) return null;
+          const dictValues = Array.isArray(dictValue) ? dictValue : [dictValue];
+          const predicateValues: DictTerm[] = dictValues.map((v: DictTerm) => ({
+            OID: v.OID ?? 0,
+            Name: v.Name ?? '',
+            Code: v.Code ?? '',
+          }));
+          return { ...rest, PredicateValues: predicateValues };
+        }
+
+        if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
+          const startVal = (this.selectionCriteriaModel[`${paramKey}_start`] as string) || '';
+          const endVal = (this.selectionCriteriaModel[`${paramKey}_end`] as string) || '';
+          if (!startVal && !endVal) return null;
           return {
             ...rest,
-            PredicateValues: multiEntries.map((v) => ({
-              OID: v.OID ?? 0,
-              Name: v.Name ?? '',
-              Code: v.Code ?? '',
-            })),
+            PredicateValues: [
+              { OID: 0, Name: startVal },
+              { OID: 0, Name: endVal },
+            ],
           };
         }
-        const dictValue = this.selectionCriteriaModel[paramKey];
-        if (!dictValue) return null;
-        const dictValues = Array.isArray(dictValue) ? dictValue : [dictValue];
-        const predicateValues: DictTerm[] = dictValues.map((v: DictTerm) => ({
-          OID: v.OID ?? 0,
-          Name: v.Name ?? '',
-          Code: v.Code ?? '',
-        }));
-        return { ...rest, PredicateValues: predicateValues };
-      }
 
-      if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
-        const startVal = (this.selectionCriteriaModel[`${paramKey}_start`] as string) || '';
-        const endVal = (this.selectionCriteriaModel[`${paramKey}_end`] as string) || '';
-        if (!startVal && !endVal) return null;
+        if ((param.Operator === 'InList' || param.Operator === 'NotInList') && PredicateValues?.length) {
+          const selectValue = this.selectionCriteriaModel[paramKey];
+          if (!selectValue) return null;
+          const selectedOIDs: number[] = Array.isArray(selectValue) ? selectValue : [selectValue];
+          const predicateValues: DictTerm[] = selectedOIDs.map((oid) => {
+            const match = PredicateValues.find((pv) => pv.OID === oid);
+            return { OID: match?.OID ?? oid, Name: match?.Name ?? '' };
+          });
+          return { ...rest, PredicateValues: predicateValues };
+        }
+
+        if (this.parameterProcessor.isMultiTextParam(param)) {
+          const entries = this.multiTextEntries[paramKey] || [];
+          if (!entries.length) return null;
+          return {
+            ...rest,
+            PredicateValues: entries.map((entry) => ({ OID: 0, Name: entry })),
+          };
+        }
+
+        const modelValue = this.selectionCriteriaModel[paramKey];
+        if (!modelValue) return null;
+
+        if (typeof modelValue === 'object' && 'id' in (modelValue as object)) {
+          const lookupVal = modelValue as { id: number; displayName: string; encounterOID?: number };
+          if (!lookupVal.id) return null;
+          return {
+            ...rest,
+            PredicateValues: [{ OID: 0, Name: lookupVal.displayName || '' }],
+            ChosenPatients: [{ PatientOID: lookupVal.id, EncounterOID: lookupVal.encounterOID || 0, EpisodeOID: 0 }],
+          };
+        }
+
         return {
           ...rest,
-          PredicateValues: [
-            { OID: 0, Name: startVal },
-            { OID: 0, Name: endVal },
-          ],
+          PredicateValues: [{ OID: 0, Name: String(modelValue) }],
         };
-      }
-
-      if ((param.Operator === 'InList' || param.Operator === 'NotInList') && PredicateValues?.length) {
-        const selectValue = this.selectionCriteriaModel[paramKey];
-        if (!selectValue) return null;
-        const selectedOIDs: number[] = Array.isArray(selectValue) ? selectValue : [selectValue];
-        const predicateValues: DictTerm[] = selectedOIDs.map((oid) => {
-          const match = PredicateValues.find((pv) => pv.OID === oid);
-          return { OID: match?.OID ?? oid, Name: match?.Name ?? '' };
-        });
-        return { ...rest, PredicateValues: predicateValues };
-      }
-
-      if (this.parameterProcessor.isMultiTextParam(param)) {
-        const entries = this.multiTextEntries[paramKey] || [];
-        if (!entries.length) return null;
-        return {
-          ...rest,
-          PredicateValues: entries.map((entry) => ({ OID: 0, Name: entry })),
-        };
-      }
-
-      const modelValue = this.selectionCriteriaModel[paramKey];
-      if (!modelValue) return null;
-
-      if (typeof modelValue === 'object' && 'id' in (modelValue as object)) {
-        const lookupVal = modelValue as { id: number; displayName: string; encounterOID?: number };
-        if (!lookupVal.id) return null;
-        return {
-          ...rest,
-          PredicateValues: [{ OID: 0, Name: lookupVal.displayName || '' }],
-          ChosenPatients: [{ PatientOID: lookupVal.id, EncounterOID: lookupVal.encounterOID || 0, EpisodeOID: 0 }],
-        };
-      }
-
-      return {
-        ...rest,
-        PredicateValues: [{ OID: 0, Name: String(modelValue) }],
-      };
-    }).filter(Boolean) as ReporTrackReportParameter[];
+      })
+      .filter(Boolean) as ReporTrackReportParameter[];
 
     return { Parameters: parameters };
   }
 
   private buildGroupItemSelectionCriteriaPayload(gItem: GroupItemData): { Parameters: ReporTrackReportParameter[] } {
-    const parameters = gItem.currentParameters.map((param) => {
-      const paramKey = param.OID?.toString() || param.DisplayName;
-      const { PredicateValues, ...rest } = param;
+    const parameters = gItem.currentParameters
+      .map((param) => {
+        const paramKey = param.OID?.toString() || param.DisplayName;
+        const { PredicateValues, ...rest } = param;
 
-      if (gItem.resolvedDictionaryKeys.has(paramKey)) {
-        const multiEntries = gItem.multiDictEntries[paramKey];
-        if (multiEntries?.length) {
+        if (gItem.resolvedDictionaryKeys.has(paramKey)) {
+          const multiEntries = gItem.multiDictEntries[paramKey];
+          if (multiEntries?.length) {
+            return {
+              ...rest,
+              PredicateValues: multiEntries.map((v) => ({
+                OID: v.OID ?? 0,
+                Name: v.Name ?? '',
+                Code: v.Code ?? '',
+              })),
+            };
+          }
+          const dictValue = gItem.selectionCriteriaModel[paramKey];
+          if (!dictValue) return null;
+          const dictValues = Array.isArray(dictValue) ? dictValue : [dictValue];
+          const predicateValues: DictTerm[] = dictValues.map((v: DictTerm) => ({
+            OID: v.OID ?? 0,
+            Name: v.Name ?? '',
+            Code: v.Code ?? '',
+          }));
+          return { ...rest, PredicateValues: predicateValues };
+        }
+
+        if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
+          const startVal = (gItem.selectionCriteriaModel[`${paramKey}_start`] as string) || '';
+          const endVal = (gItem.selectionCriteriaModel[`${paramKey}_end`] as string) || '';
+          if (!startVal && !endVal) return null;
           return {
             ...rest,
-            PredicateValues: multiEntries.map((v) => ({
-              OID: v.OID ?? 0,
-              Name: v.Name ?? '',
-              Code: v.Code ?? '',
-            })),
+            PredicateValues: [
+              { OID: 0, Name: startVal },
+              { OID: 0, Name: endVal },
+            ],
           };
         }
-        const dictValue = gItem.selectionCriteriaModel[paramKey];
-        if (!dictValue) return null;
-        const dictValues = Array.isArray(dictValue) ? dictValue : [dictValue];
-        const predicateValues: DictTerm[] = dictValues.map((v: DictTerm) => ({
-          OID: v.OID ?? 0,
-          Name: v.Name ?? '',
-          Code: v.Code ?? '',
-        }));
-        return { ...rest, PredicateValues: predicateValues };
-      }
 
-      if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
-        const startVal = (gItem.selectionCriteriaModel[`${paramKey}_start`] as string) || '';
-        const endVal = (gItem.selectionCriteriaModel[`${paramKey}_end`] as string) || '';
-        if (!startVal && !endVal) return null;
+        if ((param.Operator === 'InList' || param.Operator === 'NotInList') && PredicateValues?.length) {
+          const selectValue = gItem.selectionCriteriaModel[paramKey];
+          if (!selectValue) return null;
+          const selectedOIDs: number[] = Array.isArray(selectValue) ? selectValue : [selectValue];
+          const predicateValues: DictTerm[] = selectedOIDs.map((oid) => {
+            const match = PredicateValues.find((pv) => pv.OID === oid);
+            return { OID: match?.OID ?? oid, Name: match?.Name ?? '' };
+          });
+          return { ...rest, PredicateValues: predicateValues };
+        }
+
+        if (this.parameterProcessor.isMultiTextParam(param)) {
+          const entries = gItem.multiTextEntries[paramKey] || [];
+          if (!entries.length) return null;
+          return {
+            ...rest,
+            PredicateValues: entries.map((entry) => ({ OID: 0, Name: entry })),
+          };
+        }
+
+        const modelValue = gItem.selectionCriteriaModel[paramKey];
+        if (!modelValue) return null;
+
+        if (typeof modelValue === 'object' && 'id' in (modelValue as object)) {
+          const lookupVal = modelValue as { id: number; displayName: string; encounterOID?: number };
+          if (!lookupVal.id) return null;
+          return {
+            ...rest,
+            PredicateValues: [{ OID: 0, Name: lookupVal.displayName || '' }],
+            ChosenPatients: [{ PatientOID: lookupVal.id, EncounterOID: lookupVal.encounterOID || 0, EpisodeOID: 0 }],
+          };
+        }
+
         return {
           ...rest,
-          PredicateValues: [
-            { OID: 0, Name: startVal },
-            { OID: 0, Name: endVal },
-          ],
+          PredicateValues: [{ OID: 0, Name: String(modelValue) }],
         };
-      }
-
-      if ((param.Operator === 'InList' || param.Operator === 'NotInList') && PredicateValues?.length) {
-        const selectValue = gItem.selectionCriteriaModel[paramKey];
-        if (!selectValue) return null;
-        const selectedOIDs: number[] = Array.isArray(selectValue) ? selectValue : [selectValue];
-        const predicateValues: DictTerm[] = selectedOIDs.map((oid) => {
-          const match = PredicateValues.find((pv) => pv.OID === oid);
-          return { OID: match?.OID ?? oid, Name: match?.Name ?? '' };
-        });
-        return { ...rest, PredicateValues: predicateValues };
-      }
-
-      if (this.parameterProcessor.isMultiTextParam(param)) {
-        const entries = gItem.multiTextEntries[paramKey] || [];
-        if (!entries.length) return null;
-        return {
-          ...rest,
-          PredicateValues: entries.map((entry) => ({ OID: 0, Name: entry })),
-        };
-      }
-
-      const modelValue = gItem.selectionCriteriaModel[paramKey];
-      if (!modelValue) return null;
-
-      if (typeof modelValue === 'object' && 'id' in (modelValue as object)) {
-        const lookupVal = modelValue as { id: number; displayName: string; encounterOID?: number };
-        if (!lookupVal.id) return null;
-        return {
-          ...rest,
-          PredicateValues: [{ OID: 0, Name: lookupVal.displayName || '' }],
-          ChosenPatients: [{ PatientOID: lookupVal.id, EncounterOID: lookupVal.encounterOID || 0, EpisodeOID: 0 }],
-        };
-      }
-
-      return {
-        ...rest,
-        PredicateValues: [{ OID: 0, Name: String(modelValue) }],
-      };
-    }).filter(Boolean) as ReporTrackReportParameter[];
+      })
+      .filter(Boolean) as ReporTrackReportParameter[];
 
     return { Parameters: parameters };
   }
@@ -1475,6 +1855,7 @@ export class UserReportProcessComponent
     this.cachedSelectionCriteriaFields = null;
     this.functionList.set([]);
     this.currentDocumentFunctions = [];
+    this.currentDocumentResponses.set([]);
     this.hasDocumentSelectionCriteria.set(false);
     this.selectedEpisodes.set([]);
     this.userReportForm.controls.ReportCreteria.controls.documentFunction.setValue('', {
@@ -1513,7 +1894,9 @@ export class UserReportProcessComponent
       if (!key) continue;
       const modelVal = this.selectionCriteriaModel[key] as { id: number; displayName: string } | null;
       if (modelVal?.id) {
-        criteriaGroup.get(key)?.setValue({ OID: modelVal.id, Name: modelVal.displayName, Code: '' }, { emitEvent: false });
+        criteriaGroup
+          .get(key)
+          ?.setValue({ OID: modelVal.id, Name: modelVal.displayName, Code: '' }, { emitEvent: false });
       }
     }
   }
@@ -1617,7 +2000,11 @@ export class UserReportProcessComponent
           sub?.unsubscribe();
           this.selectionCriteriaModel = {
             ...this.selectionCriteriaModel,
-            [fieldKey]: { id: details.OID, displayName: details.Name, encounterOID: isEncounterLookup ? (details.SelectedEncounter?.OID || 0) : 0 },
+            [fieldKey]: {
+              id: details.OID,
+              displayName: details.Name,
+              encounterOID: isEncounterLookup ? details.SelectedEncounter?.OID || 0 : 0,
+            },
           };
           const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
           criteriaGroup.get(fieldKey)?.setValue({ OID: details.OID, Name: details.Name, Code: '' });
@@ -1643,7 +2030,7 @@ export class UserReportProcessComponent
   }
 
   isDateRangeField(field: FormlyFieldConfig): boolean {
-    return field.fieldGroup?.some(f => f.type === 'cm-formly-date') || false;
+    return field.fieldGroup?.some((f) => f.type === 'cm-formly-date') || false;
   }
 
   getDateFieldLabel(field: FormlyFieldConfig): string {
@@ -1651,13 +2038,16 @@ export class UserReportProcessComponent
     if (field.type === 'cm-formly-date') {
       label = (field.props?.label || field.templateOptions?.label || '') as string;
     } else if (field.fieldGroup) {
-      const labelField = field.fieldGroup.find(f => f.template);
+      const labelField = field.fieldGroup.find((f) => f.template);
       if (labelField?.template) {
         const match = labelField.template.match(/>([^<]+)</);
         label = match?.[1]?.trim() || '';
       }
     }
-    return label.replace(/\s+is\s+(Between|NotBetween|EqualTo|NotEqualTo|GreaterThan|NotGreaterThan|LessThan|NotLessThan|IsLike|IsNotLike|InList|NotInList)$/i, '');
+    return label.replace(
+      /\s+is\s+(Between|NotBetween|EqualTo|NotEqualTo|GreaterThan|NotGreaterThan|LessThan|NotLessThan|IsLike|IsNotLike|InList|NotInList)$/i,
+      ''
+    );
   }
 
   isDateFieldEmpty(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
@@ -1667,12 +2057,10 @@ export class UserReportProcessComponent
       return !m[key];
     }
     if (field.fieldGroup) {
-      return field.fieldGroup
-        .filter(f => f.type === 'cm-formly-date')
-        .some(f => !m[f.key?.toString()]);
+      return field.fieldGroup.filter((f) => f.type === 'cm-formly-date').some((f) => !m[f.key?.toString()]);
     }
     return false;
-    }
+  }
 
   addDictEntryFromField(field: FormlyFieldConfig): void {
     const fieldKey = field.key.toString();
@@ -1808,14 +2196,22 @@ export class UserReportProcessComponent
     };
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
 
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    this.lookupFieldActive = '__group_item__';
+    const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
+
+    const hideSub = modalRef.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      hideSub.unsubscribe();
+      this.lookupFieldActive = null;
+    });
 
     let sub: { unsubscribe(): void } | null = null;
     sub = this.patientService.patientLookupDetails
       .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
       .subscribe((details) => {
         if (!details?.OID && !details?.Name) return;
+        if (this.lookupFieldActive !== '__group_item__') return;
         sub?.unsubscribe();
+        this.lookupFieldActive = null;
         const entry: EpisodeEntry = {
           patientName: details.Name,
           patientOID: details.OID,
@@ -1861,13 +2257,23 @@ export class UserReportProcessComponent
     };
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
 
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    this.lookupFieldActive = '__group__';
+    const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
+
+    // Resets the guard once the modal we opened (not any other lookup's modal) closes.
+    // modalRef.onHidden is this modal's own event emitter, distinct from the service-wide
+    // modalService.onHidden that every open lookup shares - so there's no cross-talk.
+    const hideSub = modalRef.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      hideSub.unsubscribe();
+      this.lookupFieldActive = null;
+    });
 
     let sub: { unsubscribe(): void } | null = null;
     sub = this.patientService.patientLookupDetails
       .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
       .subscribe((details) => {
         if (!details?.OID && !details?.Name) return;
+        if (this.lookupFieldActive !== '__group__') return;
         sub?.unsubscribe();
         const entry: EpisodeEntry = {
           patientName: details.Name,
@@ -1897,9 +2303,17 @@ export class UserReportProcessComponent
     if (checked) {
       this.groupItems().forEach((gItem) => {
         if (gItem.cachedSelectionCriteriaFields) {
-          this.groupItems.update((items) => items.map((item) =>
-            item === gItem ? { ...item, showSelectionCriteria: true, selectionCriteriaFields: item.cachedSelectionCriteriaFields || [] } : item
-          ));
+          this.groupItems.update((items) =>
+            items.map((item) =>
+              item === gItem
+                ? {
+                    ...item,
+                    showSelectionCriteria: true,
+                    selectionCriteriaFields: item.cachedSelectionCriteriaFields || [],
+                  }
+                : item
+            )
+          );
           const updated = this.groupItems().find((groupItem) => groupItem.item === gItem.item);
           if (updated) this.addGroupItemSelectionCriteriaControls(updated);
         } else if (gItem.currentParameters.length) {
@@ -2071,7 +2485,11 @@ export class UserReportProcessComponent
                     ...item,
                     selectionCriteriaModel: {
                       ...item.selectionCriteriaModel,
-                      [fieldKey]: { id: details.OID, displayName: details.Name, encounterOID: isEncounterLookup ? (details.SelectedEncounter?.OID || 0) : 0 },
+                      [fieldKey]: {
+                        id: details.OID,
+                        displayName: details.Name,
+                        encounterOID: isEncounterLookup ? details.SelectedEncounter?.OID || 0 : 0,
+                      },
                     },
                   }
                 : item

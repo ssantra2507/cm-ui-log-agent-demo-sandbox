@@ -707,9 +707,8 @@ export enum DictionaryEnum {
   CareManagementDocuments = 'CareManagementDocuments',
   ReporTrackGroups = 'ReporTrackGroups',
   AllCareManagementDocuments = 'AllCareManagementDocuments',
-  ReporTrackGroupsByProduct ='ReporTrackGroupsByProduct',
-  CareManagementDocFunctions ='CareManagementDocFunctions',
-
+  ReporTrackGroupsByProduct = 'ReporTrackGroupsByProduct',
+  CareManagementDocFunctions = 'CareManagementDocFunctions',
 
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*
@@ -853,6 +852,19 @@ export class Dictionaries {
   emptyEntry(): {} {
     return { OID: 0, Code: '', Name: '' };
   }
+
+  /** getDictKeyByMidFMNumber - Get dictionary enum key by MidFMNumber
+   * @param midFMNumber - The MidFMNumber (e.g., 11 for RiskManagement_11)
+   * @returns Dictionary enum key - The first matching key, or empty string if not found
+   */
+  public static getDictKeyByMidFMNumber(midFMNumber: number): string {
+    const searchValue = `_${midFMNumber}`;
+    const keys = Object.keys(DictionaryEnum).filter((key) => {
+      const value = DictionaryEnum[key];
+      return typeof value === 'string' && value.endsWith(searchValue);
+    });
+    return keys.length > 0 ? keys[0] : '';
+  }
 }
 
 /** Dictionary Column */
@@ -862,5 +874,5 @@ export class DictionaryColumn {
   width?: number;
 }
 export enum DictionaryConfigs {
-  MaxToReturn = 21,
+  MaxToReturn = 10000,
 }

@@ -58,7 +58,8 @@ body.sidebar-is-open .lower-button-bar {
   left: 0;
 }
 
-body.sidebar-is-open cm-app-indicator-landing .lower-button-bar {
+body.sidebar-is-open cm-app-indicator-landing .lower-button-bar,
+body.sidebar-is-open cm-app-user-report-process .lower-button-bar {
   width: 100% !important;
   right: 0;
 }
@@ -1979,4 +1980,15 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
       height: calc(100dvh - 0.4rem);
     }
   }
+}
+
+// Timeline sidebar: shrink page content when sidebar is open
+body.timeline-sidebar-open .left-container {
+  width: 70% !important;
+  transition: width 0.3s ease;
+}
+
+.message-dialog .sidebar-delete-label {
+  color: var(--Alias-Text-subtle, #627388);
+  font-weight: 600;
 }

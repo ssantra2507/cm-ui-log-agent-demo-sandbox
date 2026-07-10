@@ -11,6 +11,7 @@ import { ResetpasswordComponent } from './resetpassword/resetpassword/resetpassw
 import { PdfViewerComponent } from './ui/pdf-viewer/pdf-viewer.component';
 import { DocumentViewerComponent } from './ui/document-viewer/document-viewer.component';
 import { ReportCompileViewerComponent } from './ui/report-compile-viewer/report-compile-viewer.component';
+import { SchedReportDownloadComponent } from './ui/sched-report-download/sched-report-download.component';
 import { HomeComponent } from './home/home.component';
 import { AddReminderComponent } from './addreminder/addreminder.component';
 export const routes: Routes = [
@@ -157,6 +158,10 @@ export const routes: Routes = [
   {
     path: 'report-compile-viewer',
     component: ReportCompileViewerComponent,
+  },
+  {
+    path: 'sched-report-download',
+    component: SchedReportDownloadComponent,
   },
   {
     path: 'casemanagement/concurrentreview/mcgexit',

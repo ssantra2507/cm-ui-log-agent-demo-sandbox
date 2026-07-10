@@ -1,0 +1,203 @@
+.datavision-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: var(--sympl-color-background-default, #ffffff);
+  padding: 1.5rem 3.5rem 0;
+  background: var(--Alias-Background-default, #F2F6FA);
+}
+
+.datavision-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0 0;
+
+  .header-title {
+    h1 {
+    font-size: var(--alloy-alias-type-headingmd-size);
+    line-height: var(--alloy-alias-type-headingmd-height);
+    letter-spacing: var(--alloy-alias-type-headingmd-spacing);
+    font-weight: var(--alloy-alias-type-headingmd-weight);
+    color: var(--alloy-alias-color-text-strong) !important;
+    }
+  }
+
+  .header-actions {
+    display: flex;
+    gap: var(--sympl-spacing-md, 12px);
+  }
+}
+
+.datavision-content {
+  display: grid;
+  grid-template-columns: 70% 1fr;
+  gap: var(--sympl-spacing-md, 12px);
+  flex: 1;
+  overflow: hidden;
+  padding: var(--sympl-spacing-md, 12px);
+  padding: 8px 0;
+  position: relative;
+
+  .left-panel {
+    border: 1px solid var(--sympl-color-border-default, #e0e0e0);
+    border-radius: 4px;
+    background-color: var(--sympl-color-background-default, #ffffff);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+
+    .tree-container {
+      flex: 1;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+
+      .global-search-container {
+        padding: var(--sympl-spacing-md, 12px);
+        border-bottom: 1px solid var(--sympl-color-border-default, #e0e0e0);
+        background-color: var(--sympl-color-background-default, #ffffff);
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        gap: var(--sympl-spacing-sm, 8px);
+      }
+
+      .search-box-wrapper {
+        flex: 1;
+        min-width: 0;
+        position: relative;
+
+        ::ng-deep sympl-search-box {
+          width: 100%;
+
+          .sympl-search-box-wrapper {
+            position: relative;
+          }
+
+          input {
+            padding-right: 3rem !important;
+          }
+          .sympl-search-box--action-button {
+            right: 1.3rem;
+          }
+        }
+
+        button.fa-search {
+          position: absolute;
+          right: 0.5rem;
+          top: 50%;
+          transform: translateY(-50%);
+          background: none;
+          border: none;
+          cursor: pointer;
+          padding: 0;
+          z-index: 5;
+          pointer-events: auto;
+        }
+      }
+
+      .global-search-box {
+        width: 100%;
+      }
+
+      .find-next-button {
+        flex-shrink: 0;
+      }
+
+      .sections-scrollable-container {
+        flex: 1;
+        overflow-y: auto;
+        overflow-x: hidden;
+        position: relative;
+        transition: opacity 0.2s ease;
+
+        .section-group {
+          display: flex;
+          flex-direction: column;
+        }
+      }
+
+      .error-message {
+        padding: var(--sympl-spacing-lg, 16px);
+        color: var(--sympl-color-text-error, #d32f2f);
+        text-align: center;
+        font-size: var(--sympl-font-size-sm, 12px);
+      }
+
+      .no-data-container,
+      .error-container {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: var(--sympl-spacing-lg, 16px);
+      }
+
+      .no-data-content,
+      .error-content {
+        text-align: center;
+        max-width: 400px;
+      }
+
+      .no-data-icon,
+      .error-icon {
+        display: block;
+        margin: 0 auto var(--sympl-spacing-md, 12px);
+      }
+
+      .no-data-icon {
+        --sympl-icon-color: var(--sympl-color-text-tertiary, #9e9e9e);
+      }
+
+      .error-icon {
+        --sympl-icon-color: var(--sympl-color-text-error, #d32f2f);
+      }
+
+      .no-data-title,
+      .error-title {
+        margin: 0 0 var(--sympl-spacing-sm, 8px) 0;
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--sympl-color-text-strong, #212121);
+      }
+
+      .no-data-message,
+      .error-message {
+        margin: 0 0 var(--sympl-spacing-sm, 8px) 0;
+        font-size: var(--sympl-font-size-sm, 12px);
+        color: var(--sympl-color-text-default, #424242);
+      }
+
+      .no-data-hint,
+      .error-hint {
+        margin: 0 0 var(--sympl-spacing-md, 12px) 0;
+        font-size: var(--sympl-font-size-xs, 11px);
+        color: var(--sympl-color-text-tertiary, #9e9e9e);
+      }
+
+      sympl-primary-button {
+        margin-top: var(--sympl-spacing-sm, 8px);
+      }
+    }
+  }
+
+  .right-panel {
+    border: 1px solid var(--sympl-color-border-default, #e0e0e0);
+    border-radius: 4px;
+    background-color: var(--sympl-color-background-default, #ffffff);
+    overflow-y: auto;
+  }
+}
+
+:host ::ng-deep {
+  .global-search-box sympl-search-box {
+    width: 100%;
+  }
+
+  .global-search-box sympl-search-box input {
+    width: 100%;
+  }
+}
+
