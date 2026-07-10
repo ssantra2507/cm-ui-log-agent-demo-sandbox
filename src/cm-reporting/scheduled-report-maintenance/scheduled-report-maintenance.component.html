@@ -9,6 +9,7 @@
       <cm-scheduled-report-tab
         #scheduledReportTab
         mode="maintenance"
+        [isMaintenanceMode]="true"
         [dateRangeOptions]="maintenanceDateRangeOptions"
         (stateChanged)="onScheduledReportsStateChanged($event)"
       ></cm-scheduled-report-tab>

@@ -168,6 +168,15 @@ describe('ScheduledReportTabComponent', () => {
     it('should initialize loadedDateRange as null', () => {
       expect(component.loadedDateRange()).toBeNull();
     });
+
+    it('should initialize isMaintenanceMode as false by default', () => {
+      expect(component.isMaintenanceMode).toBe(false);
+    });
+
+    it('should accept isMaintenanceMode as true when set', () => {
+      component.isMaintenanceMode = true;
+      expect(component.isMaintenanceMode).toBe(true);
+    });
   });
 
   describe('loadScheduledReports (via onLoadReport)', () => {

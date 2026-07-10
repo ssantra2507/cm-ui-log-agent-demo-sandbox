@@ -27,6 +27,7 @@ export class ScheduledReportTabComponent implements OnInit {
   @ViewChild('reportCalendar') reportCalendar!: ReportCalendarComponent;
 
   @Input() mode: 'user' | 'maintenance' = 'user';
+  @Input() isMaintenanceMode: boolean = false;
 
   @Output() stateChanged = new EventEmitter<ScheduledReportsState>();
 
@@ -398,7 +399,7 @@ export class ScheduledReportTabComponent implements OnInit {
 
   private loadScheduledReports(): void {
     const range = this.getDateRange();
-    const comp = this.mode === 'maintenance' ? 'No' : 'Yes';
+    const comp = this.isMaintenanceMode ? 'No' : 'Yes';
     this.scheduledReportService.getScheduledReports(this.includeAllReports(), range?.start, range?.end, comp).subscribe({
       next: (reports) => {
         const recipientIdMap = new Map<string, number>();
