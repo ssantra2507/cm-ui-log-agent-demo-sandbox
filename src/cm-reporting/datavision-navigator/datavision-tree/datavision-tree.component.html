@@ -29,16 +29,10 @@
             }
 
             <div class="node-label" (click)="onNodeClick(node)">
-              @switch (node.Level) {
-                @case ('Top') {
-                  <sympl-icon name="si-folder" class="node-icon"></sympl-icon>
-                }
-                @case ('Intermediate') {
-                  <sympl-icon name="si-folder" class="node-icon"></sympl-icon>
-                }
-                @case ('Indicator') {
-                  <sympl-icon name="si-file-text" class="node-icon"></sympl-icon>
-                }
+                @if (node.Level === 'Indicator') {
+                <sympl-icon name="si-file-text" class="node-icon"></sympl-icon>
+              } @else {
+                <sympl-icon name="si-folder" class="node-icon"></sympl-icon>
               }
               <span class="node-text">{{ node.Description }}</span>
             </div>
