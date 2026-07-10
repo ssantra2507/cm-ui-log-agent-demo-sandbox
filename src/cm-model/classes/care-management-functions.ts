@@ -1250,6 +1250,8 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.URCES,
       ClickAction: 'openDefaultRouteFunction',
       accessFunctionCodes: [MidasFunctions.URCES, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.URS],
+    },
+    {
       DisplayName: 'Scheduled Report Maintenance',
       FunctionCode: MidasFunctions.RSMAI,
       ClickAction: 'openDefaultRouteFunction',

@@ -262,6 +262,7 @@ export class MenuService {
       }
     }
   }
+  }
 
   /**
    * Fucntion to check teh selected menu was is already added in footer tab or not
