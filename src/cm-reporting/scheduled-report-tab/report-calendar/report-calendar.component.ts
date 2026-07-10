@@ -509,7 +509,10 @@ export class ReportCalendarComponent implements OnDestroy {
       this.calendarMinWidth = null;
     }
     this.cdRef.detectChanges();
-    requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
+    requestAnimationFrame(() => {
+      this.scheduler?.instance?.repaint();
+      requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
+    });
     this.emitStateChanged();
   }
 

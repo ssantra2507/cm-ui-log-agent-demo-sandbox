@@ -1041,6 +1041,37 @@ describe('ReportCalendarComponent', () => {
       component.sidebar = undefined as any;
       expect(() => component.closeSidebar()).not.toThrow();
     });
+
+    it('should call scheduler.instance.repaint after closing', fakeAsync(() => {
+      spyOn(window, 'requestAnimationFrame').and.callFake((cb: FrameRequestCallback) => { cb(0); return 0; });
+      const repaintSpy = jasmine.createSpy('repaint');
+      component.scheduler = { instance: { repaint: repaintSpy } } as any;
+      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+
+      component.closeSidebar();
+
+      expect(repaintSpy).toHaveBeenCalled();
+    }));
+
+    it('should call applyCellStyling and repositionCollectors via requestAnimationFrame after repaint', fakeAsync(() => {
+      const rafQueue: FrameRequestCallback[] = [];
+      spyOn(window, 'requestAnimationFrame').and.callFake((cb: FrameRequestCallback) => { rafQueue.push(cb); return 0; });
+      const stylingSpy = spyOn<any>(component, 'applyCellStyling');
+      const collectorSpy = spyOn<any>(component, 'repositionCollectors');
+      component.scheduler = { instance: { repaint: jasmine.createSpy('repaint') } } as any;
+      component.sidebar = { closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+
+      component.closeSidebar();
+
+      // First rAF for repaint
+      rafQueue[0](0);
+      expect(component.scheduler.instance.repaint).toHaveBeenCalled();
+
+      // Second rAF for styling
+      rafQueue[1](0);
+      expect(stylingSpy).toHaveBeenCalled();
+      expect(collectorSpy).toHaveBeenCalled();
+    }));
   });
 
   describe('PUBLIC METHODS - onReportDeleted', () => {
