@@ -21,7 +21,7 @@
   <cm-dashboard></cm-dashboard>
   } @else {
   <!-- Default Home Page View-->
-  <div class="h-100">
+  <div>
     <div class="row card-area mx-0">
       <div
         class="full-height messages ps-0"
@@ -67,23 +67,23 @@
         </div>
       </div>
     </div>
-    <div class="row bottom-buttons mx-0">
-      <div>
-        <sympl-primary-button
-          type="button"
-          text="Clients Only Website"
-          class="m-2 text-nowrap button-pad float-end"
-          (click)="openCOW()"
-        ></sympl-primary-button>
-        <sympl-primary-button
-          type="button"
-          text="Remote Data Entry"
-          class="m-2 text-nowrap button-pad float-end"
-          (click)="openRDE()"
-        ></sympl-primary-button>
-      </div>
-    </div>
   </div>
   }
+  <div class="row bottom-buttons mx-0">
+    <div>
+      <sympl-primary-button
+        type="button"
+        text="Clients Only Website"
+        class="m-2 text-nowrap button-pad float-end"
+        (click)="openCOW()"
+      ></sympl-primary-button>
+      <sympl-primary-button
+        type="button"
+        text="Remote Data Entry"
+        class="m-2 text-nowrap button-pad float-end"
+        (click)="openRDE()"
+      ></sympl-primary-button>
+    </div>
+  </div>
 </div>
 }
