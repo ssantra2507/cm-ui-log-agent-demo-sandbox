@@ -127,7 +127,7 @@ export interface FieldData {
 export type gridFieldVisibility = {
   gridId: string;
   fieldId: string;
-  action: 'hidden' | 'mandatory';
+  action: 'hidden' | 'mandatory' | 'gridVisible';
   value: boolean;
 };
 /** Injectable declarator */
@@ -178,6 +178,8 @@ export class RulesService {
 
   /** Grid Current Row Index*/
   private gridCurentRowIndex: number = -1;
+
+  private readonly enableInvisibleDeleteFix = true;
 
   /** Grid Type Form Group */
   private gridRows: UntypedFormGroup[] = null;
@@ -2008,12 +2010,37 @@ export class RulesService {
   actionInvisibleAndDelete(action: UserFormRuleAction, conditionMet: boolean, rule: UserFormRule, index: number) {
     if (action?.FieldIDs) {
       action?.FieldIDs.forEach((fieldID) => {
+        const fieldType = this.context.userFields.get(fieldID)?.Type;
+        const control = this.context.theForm.get(fieldID);
+
+        const shouldDeleteGroup = this.enableInvisibleDeleteFix && fieldType === BaseFieldTypes.Group;
+        if (conditionMet && (control || shouldDeleteGroup)) {
+          this.deleteElementItems(control, fieldID);
+        }
+
         this.context.theModel.isVisible.set(fieldID, !conditionMet);
         this.fieldVisibilityChange.next(fieldID);
         this.visibilityTabCheck(fieldID, !conditionMet);
-        if (conditionMet && this.context.theForm.get(fieldID)) {
-          this.deleteElementItems(this.context.theForm.get(fieldID), fieldID);
+
+        if (this.enableInvisibleDeleteFix && !conditionMet && fieldType === BaseFieldTypes.Grid) {
+          if (this.isGridFieldVisibilityChange) {
+            if (!this.context.theModel[fieldID]) {
+              this.context.theModel[fieldID] = [];
+            }
+
+            try {
+              this.isGridFieldVisibilityChange.next({
+                gridId: fieldID,
+                fieldId: fieldID,
+                action: 'gridVisible',
+                value: true
+              });
+            } catch {
+              // Silent catch - event emission is non-critical
+            }
+          }
         }
+
         this.actionOnTab(fieldID, action?.Action, conditionMet);
         if (this.isMemberOfGrid(fieldID)) {
           this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, true);
@@ -2088,11 +2115,60 @@ export class RulesService {
     }
   }
 
-  /** Delete items from control on action */
-  private deleteElementItems(abstractControl: AbstractControl, fieldId: string): void {
-    if (abstractControl instanceof UntypedFormArray) {
-      const fieldType = this.context.userFields.get(fieldId)?.Type;
+  private clearFromFormRawDataCache(fieldID: string): void {
+    try {
+      if (!this.context?.formRawData?.Data) {
+        return;
+      }
 
+      const existsInCache = this.context.formRawData.Data.some(data => data?.FieldID === fieldID);
+      if (!existsInCache) {
+        return;
+      }
+
+      this.context.formRawData.Data = this.context.formRawData.Data.filter(
+        data => data?.FieldID !== fieldID
+      );
+    } catch {
+      // Silent catch - cache clearing is non-critical
+    }
+  }
+
+  /** Delete items from control on action */
+  private deleteElementItems(abstractControl: AbstractControl, fieldId: string, depth: number = 0): void {
+    const fieldType = this.context.userFields.get(fieldId)?.Type;
+
+    const maxRecursionDepth = 10;
+    if (depth > maxRecursionDepth) {
+      return;
+    }
+
+    if (fieldType === BaseFieldTypes.Group) {
+      const groupField = this.context.userFields.get(fieldId);
+      if (groupField?.Fields) {
+        groupField.Fields.forEach(nestedField => {
+          const nestedFieldType = this.context.userFields.get(nestedField.FieldID)?.Type;
+
+          if (nestedFieldType === BaseFieldTypes.Grid ||
+              nestedFieldType === BaseFieldTypes.TextMultiple ||
+              nestedFieldType === BaseFieldTypes.SelectMultipleFromLookup) {
+            this.context.theModel[nestedField.FieldID] = [];
+          } else {
+            this.context.theModel[nestedField.FieldID] = null;
+          }
+
+          if (this.enableInvisibleDeleteFix) {
+            this.clearFromFormRawDataCache(nestedField.FieldID);
+          }
+
+          const nestedControl = this.context.theForm.get(nestedField.FieldID);
+          this.deleteElementItems(nestedControl, nestedField.FieldID, depth + 1);
+        });
+      }
+      return;
+    }
+
+    if (abstractControl instanceof UntypedFormArray) {
       if (fieldType === BaseFieldTypes.Grid && abstractControl?.length > 0) {
         //in case of grid removed the last line also as last row control can have values
         while (abstractControl?.length !== 0 && this.context.theModel[fieldId]?.length !== 0) {
@@ -2123,7 +2199,7 @@ export class RulesService {
           }
         }
       }
-    } else if (!(abstractControl instanceof UntypedFormArray)) {
+    } else if (abstractControl && !(abstractControl instanceof UntypedFormArray)) {
       abstractControl.setValue(null);
     }
   }
@@ -2640,6 +2716,8 @@ export class RulesService {
           case RuleAction.InvisibleAndDelete:
             if (conditionMet && this.context.theForm.get(memberFieldID)) {
               this.deleteElementItems(this.context.theForm.get(memberFieldID), memberFieldID);
+              this.context.theModel.isVisible.set(memberFieldID, !conditionMet);
+            } else {
               this.context.theModel.isVisible.set(memberFieldID, !conditionMet);
             }
             break;

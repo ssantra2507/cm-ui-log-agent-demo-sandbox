@@ -852,6 +852,19 @@ export class Dictionaries {
   emptyEntry(): {} {
     return { OID: 0, Code: '', Name: '' };
   }
+
+  /** getDictKeyByMidFMNumber - Get dictionary enum key by MidFMNumber
+   * @param midFMNumber - The MidFMNumber (e.g., 11 for RiskManagement_11)
+   * @returns Dictionary enum key - The first matching key, or empty string if not found
+   */
+  public static getDictKeyByMidFMNumber(midFMNumber: number): string {
+    const searchValue = `_${midFMNumber}`;
+    const keys = Object.keys(DictionaryEnum).filter((key) => {
+      const value = DictionaryEnum[key];
+      return typeof value === 'string' && value.endsWith(searchValue);
+    });
+    return keys.length > 0 ? keys[0] : '';
+  }
 }
 
 /** Dictionary Column */
