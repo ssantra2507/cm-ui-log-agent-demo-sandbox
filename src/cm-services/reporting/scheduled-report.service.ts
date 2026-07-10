@@ -15,11 +15,6 @@ import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrack
 import { SmarTrackCompileInput } from 'projects/cm-midas-api/model/smarTrackCompileInput';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 
-export interface SchedReportGroupInfoResponse {
-  Items: SchedReportGroupItem[];
-  TotalItems: number;
-}
-
 export interface SchedReportGroupItem {
   Index: number;
   Name: string;
