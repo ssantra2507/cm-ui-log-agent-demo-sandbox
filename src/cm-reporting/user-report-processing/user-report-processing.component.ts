@@ -353,6 +353,8 @@ export class UserReportProcessComponent
 
     if (this.functionCode === ('RSPRE' as MidasFunctions)) {
       this.activeTab.set('Scheduled reports');
+    } else if (this.functionCode === ('SR' as MidasFunctions)) {
+      this.activeTab.set('Standard reports');
     }
 
     let restoringFromPill = false;
@@ -371,12 +373,21 @@ export class UserReportProcessComponent
     this.openItemsService.pillTabSwitch
       .pipe(
         filter(
-          (functionCode) => functionCode === ('RSPRE' as MidasFunctions) || functionCode === ('GRPT' as MidasFunctions)
+          (functionCode) =>
+            functionCode === ('RSPRE' as MidasFunctions) ||
+            functionCode === ('GRPT' as MidasFunctions) ||
+            functionCode === ('SR' as MidasFunctions)
         ),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe((functionCode) => {
-        this.onTabSelect(functionCode === ('RSPRE' as MidasFunctions) ? 'Scheduled reports' : 'User reports');
+        if (functionCode === ('RSPRE' as MidasFunctions)) {
+          this.onTabSelect('Scheduled reports');
+        } else if (functionCode === ('SR' as MidasFunctions)) {
+          this.onTabSelect('Standard reports');
+        } else {
+          this.onTabSelect('User reports');
+        }
       });
   }
 
@@ -494,6 +505,9 @@ export class UserReportProcessComponent
 
     if (this.functionCode === ('RSPRE' as MidasFunctions)) {
       this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Scheduled reports');
+      this.openItemsService.setItemDescription(this.footerItemIndex, '');
+    } else if (this.functionCode === ('SR' as MidasFunctions)) {
+      this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Standard reports');
       this.openItemsService.setItemDescription(this.footerItemIndex, '');
     } else {
       this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - User reports');
@@ -695,6 +709,8 @@ export class UserReportProcessComponent
     }
     if (this.functionCode === ('RSPRE' as MidasFunctions)) {
       this.activeTab.set('Scheduled reports');
+    } else if (this.functionCode === ('SR' as MidasFunctions)) {
+      this.activeTab.set('Standard reports');
     } else {
       this.activeTab.set('User reports');
     }

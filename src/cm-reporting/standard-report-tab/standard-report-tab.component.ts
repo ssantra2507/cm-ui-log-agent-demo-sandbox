@@ -171,10 +171,14 @@ export class StandardReportTabComponent implements OnInit {
       .subscribe({
         next: (def) => {
           this.reportType.set(def.reportType);
-          this.subReportList.set(def.subReports);
           this.isLoadingDefinition.set(false);
           if (!def.subReports.length) {
+            // No sub-types: use the Fields already returned by this call
             this.selectedSubReport.set(reportOid);
+            this.applyFields(def.fields);
+          } else {
+            // Has sub-types: show the sub-report dropdown; fields load on sub-report select
+            this.subReportList.set(def.subReports);
           }
         },
         error: () => { this.isLoadingDefinition.set(false); },
@@ -186,62 +190,58 @@ export class StandardReportTabComponent implements OnInit {
       .getSubReportDefinition(reportOid, subOid)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (fields) => {
-          // Build form controls — skip Literals, prefix keys for valid CSS selectors
-          const group: Record<string, unknown> = { output: [null] };
-          fields.forEach((f) => {
-            if (f.fieldType !== 'Literal') {
-              group[this.fkey(f.fieldId)] = [null];
-            }
-          });
-          this.criteriaForm = this.fb.group(group);
-
-          // Row grouping rules:
-          // - Skip Literal with no label AND it's the first renderable field (first newLine=true spacer)
-          // - Literal with no label elsewhere: skip rendering but honour its newLine to break the row
-          // - DateField pairs (consecutive From/To): always stay on the same row (override newLine)
-          // - All others: newLine=true → new row, newLine=false → append to current row
-          const rows: SubReportField[][] = [];
-          let firstRendered = false;
-
-          for (let i = 0; i < fields.length; i++) {
-            const field = fields[i];
-            const isEmptyLiteral = field.fieldType === 'Literal' && !field.label;
-
-            // First empty-label Literal (the leading spacer) — skip completely
-            if (isEmptyLiteral && !firstRendered) continue;
-
-            // Empty Literal not first — skip render but use its newLine to force a row break
-            // by setting the next non-literal field to start a new row.
-            // We handle this by marking a pending row break on the next iteration.
-            if (isEmptyLiteral) {
-              // Mark next field as needing a new row by peeking ahead
-              if (field.newLine && fields[i + 1]) {
-                fields[i + 1] = { ...fields[i + 1], newLine: true };
-              }
-              continue;
-            }
-
-            // DateField pair: keep From/To together regardless of newLine
-            const prevField = rows.length ? rows[rows.length - 1][rows[rows.length - 1].length - 1] : null;
-            const isDatePair = field.fieldType === 'DateField' && prevField?.fieldType === 'DateField';
-
-            if (!firstRendered) {
-              rows.push([field]);
-              firstRendered = true;
-            } else if (isDatePair) {
-              rows[rows.length - 1].push(field);
-            } else if (field.newLine) {
-              rows.push([field]);
-            } else {
-              rows[rows.length - 1].push(field);
-            }
-          }
-
-          this.selectionCriteriaRows.set(rows);
-          this.definitionLoaded.set(true);
-          this.cdr.markForCheck();
-        },
+        next: (fields) => { this.applyFields(fields); },
       });
+  }
+
+  private applyFields(fields: SubReportField[]): void {
+    // Build form controls — skip Literals, prefix keys for valid CSS selectors
+    const group: Record<string, unknown> = { output: [null] };
+    fields.forEach((f) => {
+      if (f.fieldType !== 'Literal') {
+        group[this.fkey(f.fieldId)] = [null];
+      }
+    });
+    this.criteriaForm = this.fb.group(group);
+
+    // Row grouping rules:
+    // - Skip Literal with no label AND it's the first renderable field (leading spacer)
+    // - Literal with no label elsewhere: skip render but propagate its newLine to the next field
+    // - DateField pairs (consecutive From/To): always stay on the same row (override newLine)
+    // - All others: newLine=true → new row, newLine=false → append to current row
+    const rows: SubReportField[][] = [];
+    let firstRendered = false;
+
+    for (let i = 0; i < fields.length; i++) {
+      const field = fields[i];
+      const isEmptyLiteral = field.fieldType === 'Literal' && !field.label;
+
+      if (isEmptyLiteral && !firstRendered) continue;
+
+      if (isEmptyLiteral) {
+        if (field.newLine && fields[i + 1]) {
+          fields[i + 1] = { ...fields[i + 1], newLine: true };
+        }
+        continue;
+      }
+
+      const prevField = rows.length ? rows[rows.length - 1][rows[rows.length - 1].length - 1] : null;
+      const isDatePair = field.fieldType === 'DateField' && prevField?.fieldType === 'DateField';
+
+      if (!firstRendered) {
+        rows.push([field]);
+        firstRendered = true;
+      } else if (isDatePair) {
+        rows[rows.length - 1].push(field);
+      } else if (field.newLine) {
+        rows.push([field]);
+      } else {
+        rows[rows.length - 1].push(field);
+      }
+    }
+
+    this.selectionCriteriaRows.set(rows);
+    this.definitionLoaded.set(true);
+    this.cdr.markForCheck();
   }
 }

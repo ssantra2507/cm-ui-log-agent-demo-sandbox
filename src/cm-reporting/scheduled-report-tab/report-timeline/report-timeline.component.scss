@@ -678,19 +678,21 @@ cm-scheduled-reports-sidebar {
 
 
 .group-by-wrapper {
-  position: static;
+  position: relative;
   display: inline-block;
   margin-left: 0.5rem;
 }
 
 .group-dropdown {
-  position: fixed;
+  position: absolute;
   width: 260px;
   background: #fff;
   border: 1px solid #e0e0e0;
   border-radius: 8px;
   box-shadow: 0 8px 20px rgba(0,0,0,0.15);
   z-index: 1050;
+  top: calc(100% + 5px);
+  right: 0;
 }
 
 .dropdown-content {

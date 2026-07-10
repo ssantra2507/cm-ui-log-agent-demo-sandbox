@@ -9,6 +9,7 @@ import { OpenComponent, PillParameter } from 'src/cm-core/classes/opencomponent'
 import { PillEntity } from 'src/cm-model/core';
 import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 import { closePillEventData, OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
 
 export interface ScheduledReportMaintenancePillState extends PillEntity {
@@ -31,6 +32,7 @@ export class ScheduledReportMaintenanceComponent
   @ViewChild('scheduledReportTab') scheduledReportTab?: ScheduledReportTabComponent;
 
   private route = inject(ActivatedRoute);
+  private helpService = inject(HelpService);
 
   functionCode = signal<string>('');
   private cachedScheduledReportsState: ScheduledReportsState | null = null;
@@ -55,7 +57,7 @@ export class ScheduledReportMaintenanceComponent
   }
 
   ngOnInit(): void {
-    this.functionCode.set(this.route.snapshot.params.FunctionCode || MidasFunctions.RSMGR);
+    this.functionCode.set(this.route.snapshot.params.FunctionCode || MidasFunctions.RSMAI);
     this.initializePill();
   }
 
@@ -98,6 +100,10 @@ export class ScheduledReportMaintenanceComponent
         this.scheduledReportTab?.restoreState(this.cachedScheduledReportsState);
       });
     }
+  }
+
+  loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('Scheduled_Report_Maintenance');
   }
 
   onScheduledReportsStateChanged(state: ScheduledReportsState): void {

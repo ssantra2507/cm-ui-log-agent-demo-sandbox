@@ -111,9 +111,19 @@ sympl-overlay-panel {
     margin-top: 0.1rem;
   }
 
+  .sympl-callout__content {
+    padding-right: 0 !important;
+  }
+
   .sympl-overlay-panel-header {
     display: none;
   }
+}
+
+.filter-panel-content {
+  max-height: 32rem;
+  overflow-y: auto;
+  padding-right: 1rem;
 }
 
 .filter-section {
@@ -139,6 +149,19 @@ sympl-overlay-panel {
   input[type='checkbox'] {
     cursor: pointer;
     flex-shrink: 0;
+  }
+
+  &.filter-option-disabled {
+
+    input[type='checkbox']:disabled {
+      opacity: 0.5;
+    }
+
+    .filter-option-name,
+    .filter-option-count {
+      opacity: 0.5;
+      cursor: default;
+    }
   }
 }
 
@@ -259,6 +282,7 @@ sympl-overlay-panel {
     font-weight: 500 !important;
     pointer-events: none !important;
     cursor: default !important;
+    margin-top: -0.5rem !important;
 
     .dx-button-content {
       display: flex !important;
@@ -300,6 +324,12 @@ sympl-overlay-panel {
   .dx-scheduler-date-table-other-month,
   .future-date-disabled {
     background-color: var(--alloy-alias-color-background-subtle) !important;
+  }
+
+  // Hide the trailing 6th row when it contains only days from the next month
+  // (months fitting in 5 rows still trigger a 6th empty row in DX Scheduler)
+  .dx-scheduler-date-table-row:last-child:not(:has(.dx-scheduler-date-table-cell:not(.dx-scheduler-date-table-other-month))) {
+    display: none !important;
   }
 
   .dx-scheduler .dx-scheduler-date-table-cell.selected-date {
