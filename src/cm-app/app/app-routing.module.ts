@@ -55,6 +55,13 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
+   {
+    path: 'hcm-maintenance',
+    loadChildren: () =>
+      import('src/cm-hcm-maintenance/cm-hcm-maintenance-routing.module').then((m) => m.hcmMaintainenceRoutes),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
   {
     path: 'preview',
     loadChildren: () => import('src/cm-form-preview/cm-form-preview.module').then((m) => m.CmFormPreviewModule),
@@ -84,12 +91,6 @@ export const routes: Routes = [
   {
     path: 'dashboards',
     loadChildren: () => import('src/cm-dashboard/cm-dashboard.module').then((m) => m.CmDashboardModule),
-    canActivate: [AuthenticationGuard],
-  },
-  {
-    path: 'hcm-maintenance',
-    loadChildren: () =>
-      import('src/cm-hcm-maintenance/cm-hcm-maintenance.module').then((m) => m.CmHcmMaintenanceModule),
     canActivate: [AuthenticationGuard],
   },
   {

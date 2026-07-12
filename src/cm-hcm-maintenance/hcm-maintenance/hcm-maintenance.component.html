@@ -11,20 +11,28 @@
       <div class="pt-3 pb-3 px-3">
         <div class="tabs-with-help">
           <sympl-tabs has-separator="false" has-extended-separator="false" class="hydrated">
-            <sympl-tab name="Comments Template Definition" icon="si-file-text" [selected]="true">
-              <cm-comments-template-definition></cm-comments-template-definition>
-            </sympl-tab>
-            <sympl-tab name="Concurrent Review Staff Assignment" icon="si-users">
-              <cm-concurrent-review-staff-assignment></cm-concurrent-review-staff-assignment>
-            </sympl-tab>
-            <sympl-tab name="Critical Event Scan" icon="si-alert-triangle">
-              <cm-critical-event-scan></cm-critical-event-scan>
-            </sympl-tab>
-            <sympl-tab name="Missing Data" icon="si-file-search_v4">
-              <div class="container-fluid py-3">
-                <!-- Missing Data content goes here -->
-              </div>
-            </sympl-tab>
+            @if(tabAccess.criticalEventScan ) {
+              <sympl-tab name="Critical Event Scan" icon="si-alert-triangle" [selected]="true">
+                <cm-critical-event-scan></cm-critical-event-scan>
+              </sympl-tab>
+            }
+            @if(tabAccess.concurrentReviewStaffAssignment) {
+              <sympl-tab name="Concurrent Review Staff Assignment" icon="si-users">
+                <cm-concurrent-review-staff-assignment></cm-concurrent-review-staff-assignment>
+              </sympl-tab>
+            }
+            @if(tabAccess.commentsTemplate) {
+              <sympl-tab name="Comments Template Definition" icon="si-file-text">
+                <cm-comments-template-definition></cm-comments-template-definition>
+              </sympl-tab>
+            }
+            @if(tabAccess.missingDataScan) {
+              <sympl-tab name="Missing Data" icon="si-file-search_v4">
+                <div class="container-fluid py-3">
+                  <!-- Missing Data content goes here -->
+                </div>
+              </sympl-tab>
+            }
           </sympl-tabs>
         </div>
       </div>
@@ -32,11 +40,11 @@
   </div>
   </div>
   <!-- bottom bar -->
-  <div class="container-fluid lower-button-bar bottom-buttons global-actions">
+  <div class="container-fluid bottom-buttons global-actions">
     <div class="row">
       <div class="col">
         <div class="row">
-          <div class="col-md-12 lower-btn-row form-lower-button-row padding-fix">
+          <div class="col-md-12 lower-btn-row form-lower-button-row ">
             <div class="button-section float-end lower-btn-section padding-right">
 <sympl-secondary-button
                 type="button"

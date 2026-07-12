@@ -661,7 +661,19 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
-
+public static CommonTemplateDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.URET,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/hcm-maintenance/Common-definition',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.URET],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
   public static FocusSearch: CMModuleFunction = {
     IDEdit: MidasFunctions.ANGFE,
     IDView: 'ANGFI' as MidasFunctions,
@@ -1249,7 +1261,7 @@ export class CareManagementFunctions {
       DisplayName: 'HCM Maintenance',
       FunctionCode: MidasFunctions.URCES,
       ClickAction: 'openDefaultRouteFunction',
-      accessFunctionCodes: [MidasFunctions.URCES, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.URS],
+      AlternateFunctionCodes: [MidasFunctions.URET],
     },
     {
       DisplayName: 'Scheduled Report Maintenance',
@@ -1623,7 +1635,7 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.URCES,
-            accessFunctionCodes: [MidasFunctions.URCES, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.URS],
+            AlternateFunctionCodes: [MidasFunctions.URET],
           },
         ],
       },

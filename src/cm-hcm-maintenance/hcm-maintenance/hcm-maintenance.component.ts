@@ -5,6 +5,7 @@ import { MidasFunctions } from 'projects/cm-midas-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { PillEntity } from 'src/cm-model/core';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -30,19 +31,36 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
   title: string = 'HCM Maintenance';
   functionCode: MidasFunctions;
 
+  protected tabAccess = {
+    commentsTemplate: false,
+    concurrentReviewStaffAssignment: false,
+    criticalEventScan: false,
+    missingDataScan: false,
+  };
+
   constructor(
     openItemsService: OpenitemsService,
     modalService: BsModalService,
     router: Router,
     fieldRulesService: FieldRulesService,
     sessionStorage: SessionStorageService,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private commonPropertiesService: CommonPropertiesService
   ) {
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
   }
 
+  private getTabAccess(funCode: string): boolean {
+    return this.commonPropertiesService.getMidasUser()?.AuthFunctionsObj?.[funCode] >= 0;
+  }
+
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+
+    this.tabAccess.commentsTemplate = this.getTabAccess('URET');
+    this.tabAccess.concurrentReviewStaffAssignment = this.getTabAccess('CSA');
+    this.tabAccess.criticalEventScan = this.getTabAccess('URCES');
+    this.tabAccess.missingDataScan = this.getTabAccess('URMDS');
 
     const moduleFunction = CMFunctionsTree.HcmMaintenance;
     const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);

@@ -185,6 +185,7 @@ export class MenuService {
         }
       }
     }
+    console.log('megaMenu',megaMenuItems);
     return megaMenuItems;
   }
 
@@ -218,6 +219,7 @@ export class MenuService {
     for (let i = 0; i < jsonArray.length; i++) {
       // If sub-menu exists, first traverse/filter sub-menu
       //  Note: As of mega menu adoption, all functions will launch from sub-menus
+      console.log(jsonArray[i].SubMenus);
       if (jsonArray[i].SubMenus) {
         this.traverseCMFunctionForAccess(jsonArray[i].SubMenus);
         // If after traversing sub-menu the sub-menu is empty, remove parent
@@ -225,12 +227,7 @@ export class MenuService {
           delete jsonArray[i].SubMenus;
         }
       }
-      // If user does not have access to primary menu function (which should equal one of the sub-menu functions for tracking purposes)...
-      const accessCodes = jsonArray[i].accessFunctionCodes ?? [jsonArray[i].FunctionCode];
-      const hasAccess = accessCodes.some((code) =>
-        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(code, true, false, false, true)
-      );
-      if (!hasAccess) {
+      
       if (
         !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
           jsonArray[i].FunctionCode,
@@ -260,7 +257,6 @@ export class MenuService {
           i--;
         }
       }
-    }
   }
   }
 

@@ -18,7 +18,6 @@ export class CriticalEventScanComponent implements OnInit {
   constructor(private fb: FormBuilder) {}
 
   ngOnInit(): void {
-    console.log(this.currentDateTime);
     this.theForm = this.fb.group({
       StartDate: [null],
       StartTime: [null],
