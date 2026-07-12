@@ -185,7 +185,6 @@ export class MenuService {
         }
       }
     }
-    console.log('megaMenu',megaMenuItems);
     return megaMenuItems;
   }
 
@@ -219,7 +218,6 @@ export class MenuService {
     for (let i = 0; i < jsonArray.length; i++) {
       // If sub-menu exists, first traverse/filter sub-menu
       //  Note: As of mega menu adoption, all functions will launch from sub-menus
-      console.log(jsonArray[i].SubMenus);
       if (jsonArray[i].SubMenus) {
         this.traverseCMFunctionForAccess(jsonArray[i].SubMenus);
         // If after traversing sub-menu the sub-menu is empty, remove parent

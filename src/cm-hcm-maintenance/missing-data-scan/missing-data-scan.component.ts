@@ -28,6 +28,5 @@ export class MissingDataScanComponent implements OnInit {
       return;
     }
     const days = this.theForm.get('numberOfDays').value;
-    console.log(`Running missing data scan for past ${days} days`);
   }
 }
