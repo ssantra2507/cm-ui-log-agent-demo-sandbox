@@ -35,6 +35,7 @@ export class ReportCalendarComponent implements OnDestroy {
   @ViewChild('sidebarRef') sidebar!: ScheduledReportsSidebarComponent;
   @ViewChild(DxSchedulerComponent) scheduler!: DxSchedulerComponent;
 
+  readonly isMaintenanceMode = input<boolean>(false);
   readonly reportData = input<ReportItem[]>([]);
   readonly dateRange = input<DateRange | null>(null);
   readonly reportDeleted = output<SidebarReportDetail>();

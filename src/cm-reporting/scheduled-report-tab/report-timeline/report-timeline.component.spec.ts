@@ -9,12 +9,13 @@ import { ReportItem, RowPreparedEvent, CellTemplateOptions, TimelineRow, Sidebar
 @Component({ selector: 'dx-tree-list', template: '', standalone: true })
 class DxTreeListStub {}
 
-@Component({ selector: 'cm-scheduled-reports-sidebar', template: '', standalone: true, inputs: ['viewMode'] })
+@Component({ selector: 'cm-scheduled-reports-sidebar', template: '', standalone: true, inputs: ['viewMode', 'isMaintenanceMode'] })
 class ScheduledReportsSidebarStub {
   showSidebar = false;
   sidebarDate: Date | null = null;
   sidebarReports: any[] = [];
   viewMode: 'week' | 'month' | 'quarter' = 'month';
+  isMaintenanceMode = false;
 
   openSidebar(date: Date, allReports: any[], recipientName?: string, reportName?: string): void {
     const isSameDay = (d1: Date, d2: Date) =>
@@ -176,6 +177,10 @@ describe('ReportTimelineComponent', () => {
 
     it('should initialize with empty reportsList', () => {
       expect(component.getTotalReportCount()).toBe(0);
+    });
+
+    it('should have default isMaintenanceMode as false', () => {
+      expect(component.isMaintenanceMode()).toBe(false);
     });
   });
 

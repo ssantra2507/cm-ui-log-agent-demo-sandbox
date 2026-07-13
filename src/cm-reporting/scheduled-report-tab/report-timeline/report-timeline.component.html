@@ -282,6 +282,7 @@
     #sidebarRef
     [class.sidebar-visible]="isSidebarVisible"
     [viewMode]="viewMode()"
+    [isMaintenanceMode]="isMaintenanceMode()"
     (closed)="closeSidebar()"
     (reportsDeleted)="onReportsDeletedByOids($event)"
     (selectionCleared)="closeSidebar()"

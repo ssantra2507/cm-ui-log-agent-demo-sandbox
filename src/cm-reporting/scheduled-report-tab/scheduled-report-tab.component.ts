@@ -55,6 +55,7 @@ export class ScheduledReportTabComponent implements OnInit {
   @ViewChild('reportTable') reportTable!: ReportTableComponent;
 
   @Input() mode: 'user' | 'maintenance' = 'user';
+  @Input() isMaintenanceMode: boolean = false;
 
   @Output() stateChanged = new EventEmitter<ScheduledReportsState>();
 
@@ -142,6 +143,11 @@ export class ScheduledReportTabComponent implements OnInit {
   viewMode: 'table' | 'calendar' | 'timeline' | '' = '';
 
   ngOnInit(): void {
+    // Sync mode and isMaintenanceMode - if mode is set, it takes precedence
+    if (this.mode === 'maintenance') {
+      this.isMaintenanceMode = true;
+    }
+
     this.checkIncludeAllReportsAccess();
     if (this.mode === 'maintenance') {
       this.fromDateDpConfig = { minDate: new Date() };
