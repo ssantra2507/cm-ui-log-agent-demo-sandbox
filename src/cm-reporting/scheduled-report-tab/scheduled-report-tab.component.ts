@@ -1,4 +1,16 @@
-import { ChangeDetectorRef, Component, computed, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, inject, Input, OnInit, Output, signal, ViewChild } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  inject,
+  Input,
+  OnInit,
+  Output,
+  signal,
+  ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
@@ -9,14 +21,29 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
-import { ReportItem, DateRange, ScheduledReportsState, TimelineStateSnapshot, CalendarStateSnapshot } from 'src/cm-model/scheduled-reports';
+import {
+  ReportItem,
+  DateRange,
+  ScheduledReportsState,
+  TimelineStateSnapshot,
+  CalendarStateSnapshot,
+  TableStateSnapshot,
+} from 'src/cm-model/scheduled-reports';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
 import { ReportCalendarComponent } from './report-calendar/report-calendar.component';
+import { ReportTableComponent } from './report-table/report-table.component';
 
 @Component({
   selector: 'cm-scheduled-report-tab',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, ReportTimelineComponent, ReportCalendarComponent],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    CmCoreModule,
+    ReportTimelineComponent,
+    ReportCalendarComponent,
+    ReportTableComponent,
+  ],
   providers: [CMValidators],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './scheduled-report-tab.component.html',
@@ -25,13 +52,16 @@ import { ReportCalendarComponent } from './report-calendar/report-calendar.compo
 export class ScheduledReportTabComponent implements OnInit {
   @ViewChild('reportTimeline') reportTimeline!: ReportTimelineComponent;
   @ViewChild('reportCalendar') reportCalendar!: ReportCalendarComponent;
+  @ViewChild('reportTable') reportTable!: ReportTableComponent;
 
   @Input() mode: 'user' | 'maintenance' = 'user';
+  @Input() isMaintenanceMode: boolean = false;
 
   @Output() stateChanged = new EventEmitter<ScheduledReportsState>();
 
   private cachedTimelineState: TimelineStateSnapshot | null = null;
   private cachedCalendarState: CalendarStateSnapshot | null = null;
+  private cachedTableState: TableStateSnapshot | null = null;
   private fromStorage = false;
 
   private fb = inject(FormBuilder);
@@ -50,12 +80,24 @@ export class ScheduledReportTabComponent implements OnInit {
     this.emitStateChanged();
   }
 
+  onTableStateChanged(state: TableStateSnapshot): void {
+    this.cachedTableState = state;
+    this.emitStateChanged();
+  }
+
   private emitStateChanged(): void {
     this.stateChanged.emit(this.getStateForStorage());
   }
 
   reports = signal<ReportItem[]>([]);
   reportCount = signal<number>(0);
+
+  // Table view state — owned by parent, passed as inputs to cm-report-table
+  tableReports = signal<ReportItem[]>([]);
+  tableTotalCount = signal<number>(0);
+  tablePageCount = signal<number>(0);
+  tableCurrentPage = signal<number>(1);
+  readonly tablePageSize = 4;
 
   scheduledForm: FormGroup = this.fb.group({
     dateRange: [''],
@@ -101,6 +143,11 @@ export class ScheduledReportTabComponent implements OnInit {
   viewMode: 'table' | 'calendar' | 'timeline' | '' = '';
 
   ngOnInit(): void {
+    // Sync mode and isMaintenanceMode - if mode is set, it takes precedence
+    if (this.mode === 'maintenance') {
+      this.isMaintenanceMode = true;
+    }
+
     this.checkIncludeAllReportsAccess();
     if (this.mode === 'maintenance') {
       this.fromDateDpConfig = { minDate: new Date() };
@@ -120,10 +167,10 @@ export class ScheduledReportTabComponent implements OnInit {
   private checkIncludeAllReportsAccess(): void {
     const hasAccess = this.authService.hasFunctionOrWorklistFunctionSecurity(
       MidasFunctions.RSMGR,
-      true,   // checkAuth - check AuthFunctionsObj
-      false,  // checkWorklist
-      false,  // checkEditFromView
-      false   // moduleFunction
+      true, // checkAuth - check AuthFunctionsObj
+      false, // checkWorklist
+      false, // checkEditFromView
+      false // moduleFunction
     );
 
     this.canIncludeAllReports.set(hasAccess);
@@ -147,16 +194,20 @@ export class ScheduledReportTabComponent implements OnInit {
     this.scheduledForm.patchValue({ dateRange: value });
 
     if (value === 'Custom range') {
-      this.scheduledForm.get('fromDate')?.setValidators([
-        Validators.required,
-        this.customValidators.dateSyntaxValidator(),
-        this.customValidators.notAfterOtherDateValidator('toDate', 'to date'),
-      ]);
-      this.scheduledForm.get('toDate')?.setValidators([
-        Validators.required,
-        this.customValidators.dateSyntaxValidator(),
-        this.customValidators.notBeforeOtherDateValidator('fromDate', 'from date'),
-      ]);
+      this.scheduledForm
+        .get('fromDate')
+        ?.setValidators([
+          Validators.required,
+          this.customValidators.dateSyntaxValidator(),
+          this.customValidators.notAfterOtherDateValidator('toDate', 'to date'),
+        ]);
+      this.scheduledForm
+        .get('toDate')
+        ?.setValidators([
+          Validators.required,
+          this.customValidators.dateSyntaxValidator(),
+          this.customValidators.notBeforeOtherDateValidator('fromDate', 'from date'),
+        ]);
       if (!this.fromStorage) {
         this.scheduledForm.get('fromDate')?.markAsUntouched();
         this.scheduledForm.get('toDate')?.markAsUntouched();
@@ -272,16 +323,35 @@ export class ScheduledReportTabComponent implements OnInit {
     const start = new Date(today);
     const end = new Date(today);
     switch (range) {
-      case 'Last 7 days':   start.setDate(today.getDate() - 7); break;
-      case 'Last 15 days':  start.setDate(today.getDate() - 15); break;
-      case 'Last 30 days':  start.setDate(today.getDate() - 30); break;
-      case 'Next 7 days':   end.setDate(today.getDate() + 7); break;
-      case 'Next 15 days':  end.setDate(today.getDate() + 15); break;
-      case 'Next 30 days':  end.setDate(today.getDate() + 30); break;
-      case 'Next 90 days':  end.setDate(today.getDate() + 90); break;
-      case 'Next 6 months': end.setMonth(today.getMonth() + 6); break;
-      case 'Next year':     end.setFullYear(today.getFullYear() + 1); break;
-      default: return null;
+      case 'Last 7 days':
+        start.setDate(today.getDate() - 7);
+        break;
+      case 'Last 15 days':
+        start.setDate(today.getDate() - 15);
+        break;
+      case 'Last 30 days':
+        start.setDate(today.getDate() - 30);
+        break;
+      case 'Next 7 days':
+        end.setDate(today.getDate() + 7);
+        break;
+      case 'Next 15 days':
+        end.setDate(today.getDate() + 15);
+        break;
+      case 'Next 30 days':
+        end.setDate(today.getDate() + 30);
+        break;
+      case 'Next 90 days':
+        end.setDate(today.getDate() + 90);
+        break;
+      case 'Next 6 months':
+        end.setMonth(today.getMonth() + 6);
+        break;
+      case 'Next year':
+        end.setFullYear(today.getFullYear() + 1);
+        break;
+      default:
+        return null;
     }
     return { start, end };
   }
@@ -291,8 +361,10 @@ export class ScheduledReportTabComponent implements OnInit {
     // are unavailable (e.g., view not active or already destroyed).
     const liveTimeline = this.reportTimeline?.getStateForStorage() ?? null;
     const liveCalendar = this.reportCalendar?.getStateForStorage() ?? null;
+    const liveTable = this.reportTable?.getStateForStorage() ?? null;
     if (liveTimeline) this.cachedTimelineState = liveTimeline;
     if (liveCalendar) this.cachedCalendarState = liveCalendar;
+    if (liveTable) this.cachedTableState = liveTable;
 
     return {
       formValues: {
@@ -315,6 +387,7 @@ export class ScheduledReportTabComponent implements OnInit {
       reportCount: this.reportCount(),
       timeline: liveTimeline ?? this.cachedTimelineState,
       calendar: liveCalendar ?? this.cachedCalendarState,
+      table: liveTable ?? this.cachedTableState,
     };
   }
 
@@ -352,9 +425,7 @@ export class ScheduledReportTabComponent implements OnInit {
     this.scheduledDateRange.set(state.scheduledDateRange);
     this.includeAllReports.set(includeAllReportsValue);
     this.customRange.set(
-      state.customRange
-        ? { start: new Date(state.customRange.start), end: new Date(state.customRange.end) }
-        : null
+      state.customRange ? { start: new Date(state.customRange.start), end: new Date(state.customRange.end) } : null
     );
     this.reportsLoaded.set(state.reportsLoaded);
     this.dateRangeLabel.set(state.dateRangeLabel);
@@ -372,6 +443,7 @@ export class ScheduledReportTabComponent implements OnInit {
 
     this.cachedTimelineState = state.timeline;
     this.cachedCalendarState = state.calendar;
+    this.cachedTableState = state.table ?? null;
 
     // Force CD so the @if (reportsLoaded()) gated view-controls-header row
     // (with the Table/Calendar/Timeline buttons) re-renders after restore.
@@ -388,6 +460,8 @@ export class ScheduledReportTabComponent implements OnInit {
         this.reportTimeline.restoreState(this.cachedTimelineState);
       } else if (this.viewMode === 'calendar' && this.reportCalendar) {
         this.reportCalendar.restoreState(this.cachedCalendarState);
+      } else if (this.viewMode === 'table' && this.reportTable) {
+        this.reportTable.restoreState(this.cachedTableState);
       } else if (attempt < 10 && this.viewMode) {
         // Child component not yet rendered (Angular may still be processing the
         // @if branch switch). Retry up to 10 times (~500ms).
@@ -396,46 +470,73 @@ export class ScheduledReportTabComponent implements OnInit {
     }, 50);
   }
 
-  private loadScheduledReports(): void {
+  onTablePageChange(page: number): void {
+    this.tableCurrentPage.set(page);
+    this.loadScheduledReports(page);
+  }
+
+  /**
+   * Refresh the current table page after a delete. If deleting emptied the last page
+   * (current page > new page count), drop back to the previous page.
+   */
+  onTableReportsDeleted(deletedOids: string[]): void {
+    // Optimistically strip deleted rows from the shared `reports` list so calendar/timeline
+    // views also stay in sync if the user switches immediately.
+    if (deletedOids.length) {
+      this.reports.update((list) => list.filter((r) => !deletedOids.includes(r.oid)));
+    }
+    const currentPage = this.tableCurrentPage();
+    const remainingOnPage = this.tableReports().filter((r) => !deletedOids.includes(r.oid)).length;
+    const targetPage = remainingOnPage === 0 && currentPage > 1 ? currentPage - 1 : currentPage;
+    this.tableCurrentPage.set(targetPage);
+    this.loadScheduledReports(targetPage);
+  }
+
+  private loadScheduledReports(page = 1): void {
     const range = this.getDateRange();
     const comp = this.mode === 'maintenance' ? 'No' : 'Yes';
-    this.scheduledReportService.getScheduledReports(this.includeAllReports(), range?.start, range?.end, comp).subscribe({
-      next: (reports) => {
-        const recipientIdMap = new Map<string, number>();
-        let nextId = 1;
-
-        const sorted = [...reports].sort((a, b) => a.recipientName.localeCompare(b.recipientName));
-        this.reportCount.set(reports.length);
-        this.reports.set(sorted.map((r) => {
-          const recipientKey = r.recipientOID;
-          if (!recipientIdMap.has(recipientKey)) {
-            recipientIdMap.set(recipientKey, nextId++);
-          }
-          return {
-            oid: r.oid,
-            recipientId: recipientIdMap.get(recipientKey) || 0,
-            recipientName: r.recipientName,
-            recipientOID: r.recipientOID,
-            reportName: r.reportName,
-            userReportName: r.userReportName,
-            date: r.scheduledStart,
-            scheduledStart: r.scheduledStart,
-            processingStarted: r.processingStarted,
-            reportType: r.reportType,
-            recurrencePatternOID: r.recurrencePatternOID,
-            reportStyle: r.reportStyle,
-            compress: r.compress,
-            lockID: r.lockID,
-            reportGroupComplete: r.reportGroupComplete,
-            reportGroupIdentifier: r.reportGroupIdentifier,
-            isSchedReportInFuture: r.isSchedReportInFuture,
-            resultDataFile: r.resultDataFile,
-          };
-        }));
-      },
-      error: (err) => {
-        console.error('Failed to load scheduled reports:', err);
-      },
-    });
+    this.scheduledReportService
+      .getScheduledReportsPaged(this.includeAllReports(), range?.start, range?.end, page, this.tablePageSize, comp)
+      .subscribe({
+        next: ({ reports, totalCount, pageCount }) => {
+          const recipientIdMap = new Map<string, number>();
+          let nextId = 1;
+          const mapped: ReportItem[] = reports.map((r) => {
+            if (!recipientIdMap.has(r.recipientOID)) recipientIdMap.set(r.recipientOID, nextId++);
+            return {
+              oid: r.oid,
+              recipientId: recipientIdMap.get(r.recipientOID) ?? 0,
+              recipientName: r.recipientName,
+              recipientOID: r.recipientOID,
+              reportName: r.reportName,
+              userReportName: r.userReportName,
+              date: r.scheduledStart,
+              scheduledStart: r.scheduledStart,
+              processingStarted: r.processingStarted,
+              reportType: r.reportType,
+              recurrencePatternOID: r.recurrencePatternOID,
+              reportStyle: r.reportStyle,
+              compress: r.compress,
+              lockID: r.lockID,
+              reportGroupComplete: r.reportGroupComplete,
+              reportGroupIdentifier: r.reportGroupIdentifier,
+              isSchedReportInFuture: r.isSchedReportInFuture,
+              resultDataFile: r.resultDataFile,
+              recipientList: r.recipientList,
+            };
+          });
+          // reportCount drives the banner and @if guard — use totalCount from API
+          this.reportCount.set(totalCount);
+          this.reports.set(mapped);
+          // Table-specific signals
+          this.tableReports.set(mapped);
+          this.tableTotalCount.set(totalCount);
+          this.tablePageCount.set(pageCount);
+          this.tableCurrentPage.set(page);
+        },
+        error: (err) => {
+          console.error('Failed to load scheduled reports:', err);
+        },
+      });
   }
 }

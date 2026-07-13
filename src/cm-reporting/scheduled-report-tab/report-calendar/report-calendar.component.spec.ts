@@ -60,6 +60,7 @@ describe('ReportCalendarComponent', () => {
       isSchedReportInFuture: false,
       recipientOID: "OID001",
       resultDataFile: "",
+      recipientList: [],
     },
     {
       oid: '2',
@@ -80,6 +81,7 @@ describe('ReportCalendarComponent', () => {
       isSchedReportInFuture: false,
       recipientOID: "OID002",
       resultDataFile: "",
+      recipientList: [],
     },
     {
       oid: '3',
@@ -100,6 +102,7 @@ describe('ReportCalendarComponent', () => {
       isSchedReportInFuture: false,
       recipientOID: "OID001",
       resultDataFile: "",
+      recipientList: [],
     },
   ];
 
@@ -215,6 +218,10 @@ describe('ReportCalendarComponent', () => {
 
     it('should have dateRange input defaulting to null', () => {
       expect(component.dateRange()).toBeNull();
+    });
+
+    it('should have default isMaintenanceMode as false', () => {
+      expect(component.isMaintenanceMode()).toBe(false);
     });
   });
 
@@ -2189,6 +2196,7 @@ describe('ReportCalendarComponent', () => {
       reportGroupIdentifier: '',
       isSchedReportInFuture: false,
       resultDataFile: '',
+      recipientList: [],
     };
 
     it('should use 0 for serverKey when processingStarted is null', () => {
