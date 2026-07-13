@@ -200,6 +200,10 @@ describe('ScheduledReportsSidebarComponent', () => {
     it('should have totalRecipientsCount as 0', () => {
       expect(component.totalRecipientsCount).toBe(0);
     });
+
+    it('should have default isMaintenanceMode as false', () => {
+      expect(component.isMaintenanceMode).toBe(false);
+    });
   });
 
   // ── LIFECYCLE ────────────────────────────────────────────────────────────
@@ -636,6 +640,19 @@ describe('ScheduledReportsSidebarComponent', () => {
       // URL should start with protocol and domain (before #)
       expect(url).toMatch(/^https?:\/\/[^#]*#/);
       expect(url).toContain('#/');
+    });
+  });
+
+  // ── editReport ───────────────────────────────────────────────────────────
+
+  describe('editReport', () => {
+    it('should be defined', () => {
+      expect(component.editReport).toBeDefined();
+    });
+
+    it('should not throw when called with a report', () => {
+      const report = makeDetail({ oid: '1001', reportName: 'Test Report' });
+      expect(() => component.editReport(report)).not.toThrow();
     });
   });
 
