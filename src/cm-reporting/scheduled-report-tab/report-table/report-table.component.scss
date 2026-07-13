@@ -1,0 +1,149 @@
+@import 'src/cm-app/variables';
+@import 'src/cm-app/commonmixins.scss';
+
+:host {
+  display: block;
+}
+
+.table-layout-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.table-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 32px;
+  color: var(--alloy-alias-color-text-midtone, #464749);
+}
+
+// Date cell — two-line layout
+.date-primary {
+  display: block;
+  font-size: 14px;
+  color: var(--alloy-alias-color-text-default, #292e35);
+}
+
+.date-server {
+  display: block;
+  font-size: 12px;
+  color: var(--alloy-alias-color-text-midtone, #464749);
+}
+
+// Report type badge pill
+.report-type-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  height: 16px;
+  border-radius: 80px;
+  background: var(--alloy-comp-color-table-background-subtle, #d9e4f1);
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+  white-space: nowrap;
+}
+
+// Recipient expand link
+.recipient-more-link {
+  background: none;
+  border: none;
+  padding: 0;
+  display: block;
+  cursor: pointer;
+  color: var(--alloy-comp-color-action-tertiary-cta-text-hover, #00586C);
+  text-align: center;
+  font-feature-settings: 'liga' off;
+  font-family: var(--alloy-alias-type-bodymdlink-font, Lato);
+  font-size: var(--alloy-alias-type-bodymdlink-size, 0.875rem);
+  font-style: normal;
+  font-weight: var(--alloy-alias-type-bodymdlink-weight, 400);
+  line-height: 20px;
+  text-decoration-line: var(--alloy-alias-type-bodymdlink-decoration, underline);
+  text-decoration-style: solid;
+  text-decoration-skip-ink: none;
+  text-decoration-thickness: auto;
+  text-underline-offset: auto;
+  text-underline-position: from-font;
+}
+
+// Recipient overlay — fixed so it never widens the table
+.recipient-overlay {
+  position: fixed;
+  z-index: 1050;
+  width: 220px;
+  background: var(--Alias-Background-light, #FFF);
+  border: 1px solid var(--alloy-alias-color-graphic-midtone, #d0d5dd);
+  border-radius: 4px;
+
+  &:has(.recipient-overlay-list--scroll) {
+    width: 218px;
+  }
+}
+
+.recipient-overlay-list {
+  display: flex;
+  width: 220px;
+  flex-direction: column;
+  align-items: center;
+  gap: -0.1px;
+}
+
+// Cap at 3 rows and scroll inside the overlay only
+.recipient-overlay-list--scroll {
+  max-height: calc(5 * 28px);
+  overflow-y: auto;
+  width: 216px;
+
+  &::-webkit-scrollbar {
+    display: flex;
+    width: 17px;
+    padding: 1px 4px 166px 5px;
+    flex-direction: column;
+    align-items: center;
+    align-self: stretch;
+    background: var(--Alias-Background-subtle, #E0E3E7)
+  }
+
+  &::-webkit-scrollbar-thumb {
+    width: 13px;
+    min-height: 24px;
+    background: var(--alloy-alias-color-graphic-midtone, #d0d5dd);
+    background-clip: content-box;
+    border: 2px solid transparent;
+    border-radius: 999px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+.recipient-overlay-item {
+  display: block;
+  width: 100%;
+  padding: var(--alloy-050, 4px) var(--alloy-150, 12px);
+  color: var(--alloy-alias-color-text-default, #292e35);
+  font-feature-settings: 'liga' off;
+  font-family: var(--alloy-alias-type-bodymd-font, Lato);
+  font-size: var(--alloy-alias-type-bodymd-size, 0.875rem);
+  font-style: normal;
+  font-weight: var(--alloy-alias-type-bodymd-weight, 400);
+  line-height: 20px;
+  white-space: nowrap;
+  text-align: left;
+}
+
+// Text overflow for long cell values
+.text-ellipsis-cell {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+

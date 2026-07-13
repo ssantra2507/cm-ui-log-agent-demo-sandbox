@@ -13,6 +13,13 @@ import { SchedReportPreviewResponse } from 'projects/cm-midas-api/model/schedRep
 import { SchedReportGroupInfoResponse } from 'projects/cm-midas-api/model/schedReportGroupInfoResponse';
 import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrackCompileGINDInput';
 import { SmarTrackCompileInput } from 'projects/cm-midas-api/model/smarTrackCompileInput';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
+
+export interface SchedReportGroupItem {
+  Index: number;
+  Name: string;
+  Type: string; // "tabular" or "document"
+}
 import { SmarTrackCompileGetIndGrpProfResult } from 'projects/cm-midas-api/model/smarTrackCompileGetIndGrpProfResult';
 import { SmarTrackCompileGetIndProfileResults } from 'projects/cm-midas-api/model/smarTrackCompileGetIndProfileResults';
 
@@ -33,6 +40,7 @@ export interface ScheduledReport {
   reportGroupIdentifier: string;
   isSchedReportInFuture: boolean;
   resultDataFile: string;
+  recipientList: RecipientDetail[];
 }
 
 /** One recipient picked in the schedule sidebar (mirrors RecipientMultiselectComponent.Recipient). */
@@ -59,12 +67,51 @@ export interface ScheduleReportRequest {
   providedIn: 'root',
 })
 export class ScheduledReportService {
+  useMockData = false;
+
   constructor(
     private scheduleReportingService: ScheduleReportingService,
     private commonPropertiesService: CommonPropertiesService
   ) {}
 
-  getScheduledReports(includeAllReports = false, startDate?: Date, endDate?: Date, comp: 'Yes' | 'No' = 'Yes'): Observable<ScheduledReport[]> {
+  getScheduledReportsPaged(
+    includeAllReports = false,
+    startDate?: Date,
+    endDate?: Date,
+    page = 1,
+    pageSize = 25,
+    comp: 'Yes' | 'No' = 'Yes'
+  ): Observable<{ reports: ScheduledReport[]; totalCount: number; pageCount: number }> {
+    const formatDate = (d: Date): string =>
+      `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`;
+
+    const payload: SchedReportsRequest = {
+      UserOID: includeAllReports ? 0 : this.commonPropertiesService.getMidasUser()?.OID ?? 0,
+      Comp: comp,
+      StartDate: startDate ? formatDate(startDate) : '01/01/0001',
+      EndDate: endDate ? formatDate(endDate) : '12/31/9999',
+      CurPage: page,
+      PageSize: pageSize,
+      Product: 'Angular',
+    };
+
+    return this.scheduleReportingService.schedReportsPost(payload).pipe(
+      map((response) => {
+        const typed = response as SchedReports;
+        const reports = this.mapResponse(typed);
+        const totalCount = typed?.TotalCount ?? reports.length;
+        const pageCount = typed?.PageCount ?? Math.max(1, Math.ceil(totalCount / pageSize));
+        return { reports, totalCount, pageCount };
+      })
+    );
+  }
+
+  getScheduledReports(
+    includeAllReports = false,
+    startDate?: Date,
+    endDate?: Date,
+    comp: 'Yes' | 'No' = 'Yes'
+  ): Observable<ScheduledReport[]> {
     const formatDate = (d: Date): string =>
       `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`;
 
@@ -250,6 +297,7 @@ export class ScheduledReportService {
       reportGroupIdentifier: r.ReportGroupIdentifier || '',
       isSchedReportInFuture: r.IsSchedReportInFuture ?? false,
       resultDataFile: r.ResultDataFile || '',
+      recipientList: r.RecipientList || [],
     }));
   }
 
