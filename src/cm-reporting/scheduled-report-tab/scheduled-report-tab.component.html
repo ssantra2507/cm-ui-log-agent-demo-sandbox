@@ -140,6 +140,7 @@
 @if (viewMode === 'calendar' && reportCount() > 0) {
   <app-report-calendar
     #reportCalendar
+    [isMaintenanceMode]="isMaintenanceMode"
     [reportData]="reports()"
     [dateRange]="loadedDateRange()"
     (reportDeleted)="onReportDeleted($event)"
@@ -148,6 +149,7 @@
 } @if (viewMode === 'timeline'&& reportCount() > 0 ) {
 <cm-report-timeline
   #reportTimeline
+  [isMaintenanceMode]="isMaintenanceMode"
   [reportsData]="reports()"
   [selectedRange]="loadedDateRange()"
   [includeAllReports]="includeAllReports()"

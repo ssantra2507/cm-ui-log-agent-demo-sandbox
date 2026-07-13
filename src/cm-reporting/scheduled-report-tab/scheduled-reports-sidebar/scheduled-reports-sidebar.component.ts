@@ -50,6 +50,7 @@ type DelimiterKey = 'comma' | 'tab' | 'space' | 'other';
 })
 export class ScheduledReportsSidebarComponent implements OnDestroy {
   @Input() viewMode: 'week' | 'month' | 'quarter' = 'month';
+  @Input() isMaintenanceMode: boolean = false;
   @Output() closed = new EventEmitter<void>();
   @Output() deleted = new EventEmitter<SidebarReportDetail>();
   @Output() reportsDeleted = new EventEmitter<string[]>();
@@ -271,6 +272,11 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     document.body.classList.remove('timeline-sidebar-open');
     this.sidebarCommentsService.setScheduleSidebarStatus(false);
     this.closed.emit();
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  editReport(report: SidebarReportDetail): void {
+    // TODO: Implement edit functionality
   }
 
   private prefetchGroupInfo(): void {

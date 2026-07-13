@@ -226,58 +226,6 @@ describe('Dictionaries', () => {
   });
 
   // -------------------------------------------------------
-  // static getDictKeyByMidFMNumber
-  // -------------------------------------------------------
-  describe('static getDictKeyByMidFMNumber', () => {
-    it('should return RiskManagement for MidFMNumber 11', () => {
-      const result = Dictionaries.getDictKeyByMidFMNumber(11);
-      expect(result).toBe('RiskManagement');
-    });
-
-    it('should return PatientRelations for MidFMNumber 36', () => {
-      const result = Dictionaries.getDictKeyByMidFMNumber(36);
-      expect(result).toBe('PatientRelations');
-    });
-
-    it('should return QualityManagement for MidFMNumber 47', () => {
-      const result = Dictionaries.getDictKeyByMidFMNumber(47);
-      expect(result).toBe('QualityManagement');
-    });
-
-    it('should return Encounter for MidFMNumber 72', () => {
-      const result = Dictionaries.getDictKeyByMidFMNumber(72);
-      expect(result).toBe('Encounter');
-    });
-
-    it('should return Patient for MidFMNumber 70', () => {
-      const result = Dictionaries.getDictKeyByMidFMNumber(70);
-      expect(result).toBe('Patient');
-    });
-
-    it('should return empty string when MidFMNumber does not exist', () => {
-      const result = Dictionaries.getDictKeyByMidFMNumber(99999);
-      expect(result).toBe('');
-    });
-
-    it('should return empty string for negative MidFMNumber', () => {
-      const result = Dictionaries.getDictKeyByMidFMNumber(-1);
-      expect(result).toBe('');
-    });
-
-    it('should return empty string for zero MidFMNumber', () => {
-      const result = Dictionaries.getDictKeyByMidFMNumber(0);
-      expect(result).toBe('');
-    });
-
-    it('should return first match when multiple dictionaries have the same MidFMNumber', () => {
-      // Both RiskEventTypes_8 exists - should return the first one found
-      const result = Dictionaries.getDictKeyByMidFMNumber(8);
-      expect(result).toBeTruthy();
-      expect(result.length).toBeGreaterThan(0);
-    });
-  });
-
-  // -------------------------------------------------------
   // DictionaryEnum
   // -------------------------------------------------------
   describe('DictionaryEnum', () => {

@@ -219,6 +219,10 @@ describe('ReportCalendarComponent', () => {
     it('should have dateRange input defaulting to null', () => {
       expect(component.dateRange()).toBeNull();
     });
+
+    it('should have default isMaintenanceMode as false', () => {
+      expect(component.isMaintenanceMode()).toBe(false);
+    });
   });
 
   describe('COMPUTED - currentMonthYear', () => {
