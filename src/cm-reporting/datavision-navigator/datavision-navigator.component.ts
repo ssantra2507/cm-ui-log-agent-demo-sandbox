@@ -1,9 +1,10 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ChangeDetectionStrategy, inject, ViewChild, ElementRef, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { signal, computed } from '@angular/core';
 import { SubSink } from 'subsink';
-import { switchMap, of, Observable } from 'rxjs';
+import { switchMap, of, Observable, EMPTY, forkJoin, map } from 'rxjs';
+import { AuthenticationService, CoreService, HomeService } from 'src/cm-services/public-api';
 
 import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
@@ -37,6 +38,9 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   private datavisionService = inject(DatavisionNavigatorService);
   private toastService = inject(ToastNotificationService);
   private cdr = inject(ChangeDetectorRef);
+  private authenticationService = inject(AuthenticationService);
+  private coreService = inject(CoreService);
+  private homeService = inject(HomeService);
 
   protected subSink = new SubSink();
 
@@ -497,17 +501,19 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         this.toastService.genericToast('Notice', 'Data Transfer navigation not yet implemented', 'warning');
         break;
       case 'comparative-reports':
-        this.toastService.genericToast('Notice', 'Comparative Reports navigation not yet implemented', 'warning');
+        this.openComparativeReport(node);
         break;
       case 'radar-graph':
-        this.toastService.genericToast('Notice', 'Radar Graph navigation not yet implemented', 'warning');
+        this.openRadarGraph(node);
         break;
       case 'zynx-database':
-        this.toastService.genericToast('Notice', 'Zynx Database navigation not yet implemented', 'warning');
+        this.openZynxDatabase(node);
         break;
       case 'measure-definition':
-        if (node.DocumentName) {
-          this.toastService.genericToast('Notice', `Opening document: ${node.DocumentName}`, 'warning');
+        if (node.DocumentName && node.Indicator?.Code) {
+          this.openMeasureDefinition(node.DocumentName, node.Indicator.Code);
+        } else {
+          this.toastService.genericToast('Notice', 'No measure definition available for this node', 'warning');
         }
         break;
     }
@@ -580,6 +586,203 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     this.sections.set([...this.sections()]);
   }
 
+
+  private openMeasureDefinition(documentName: string, indicatorCode: string): void {
+    const user = this.authenticationService.getUser();
+    if (!user) return;
+
+    this.subSink.sink = this.buildWebUrl(documentName, indicatorCode, user).subscribe({
+      next: (url) => {
+        if (url) {
+          window.open(url, '_blank');
+        }
+      },
+      error: () => {
+        this.toastService.genericToast('Error', 'Failed to open measure definition', 'error');
+      },
+    });
+  }
+
+  private openComparativeReport(node: DatavisionNode): void {
+    this.subSink.sink = this.buildComparativeReportUrl(node).subscribe({
+      next: (url) => {
+        if (url) {
+          window.open(url, 'Midas DataVision Clients Only');
+        }
+      },
+      error: () => {
+        this.toastService.genericToast('Error', 'Failed to open comparative report', 'error');
+      },
+    });
+  }
+
+  private buildComparativeReportUrl(node: DatavisionNode): Observable<string> {
+    const codeType = this.deriveCodeType(node.Level);
+    const codeDest = this.deriveIndCode(node);
+
+    if (!codeType || !codeDest) {
+      this.toastService.genericToast('Notice', 'Comparative Reports are not available for this item', 'warning');
+      return EMPTY;
+    }
+
+    return this.coreService.getSiteParameter('DV-WEB SERVER NAME').pipe(
+      map((dvServer) => {
+        if (!dvServer) {
+          this.toastService.genericToast('Configuration', 'Comparative Reports are not configured for this site', 'warning');
+          return '';
+        }
+        const encodedCode = encodeURIComponent(codeDest);
+        return (
+          `${dvServer}?Site=Midas` +
+          `&IndCode=${encodedCode}` +
+          `&Option=External` +
+          `&CodeType=${codeType}`
+        );
+      })
+    );
+  }
+
+  private deriveCodeType(level: string): string {
+    if (!level) return '';
+    return level.substring(0, 1).toUpperCase();
+  }
+
+  private deriveIndCode(node: DatavisionNode): string {
+    const codeType = this.deriveCodeType(node.Level);
+
+    if (codeType === 'C') {
+      const keyParts = node.NodeKey?.split('N') || [];
+      return keyParts.length > 1 ? `CT:${keyParts[1]}` : '';
+    }
+
+    if (node.Indicator?.Code) {
+      return node.Indicator.Code;
+    }
+
+    return node.DocumentCode || '';
+  }
+
+  private openZynxDatabase(node: DatavisionNode): void {
+    if (!node.Anchor) {
+      this.toastService.genericToast('Notice', 'Zynx Database is not available for this item', 'warning');
+      return;
+    }
+
+    this.subSink.sink = this.buildZynxDatabaseUrl(node).subscribe({
+      next: (url) => {
+        if (url) {
+          window.open(url, 'Midas DataVision Clients Only');
+        }
+      },
+      error: () => {
+        this.toastService.genericToast('Error', 'Failed to open Zynx Database', 'error');
+      },
+    });
+  }
+
+  private buildZynxDatabaseUrl(node: DatavisionNode): Observable<string> {
+    if (!node.Anchor) {
+      this.toastService.genericToast('Notice', 'Zynx Database is not available for this item', 'warning');
+      return EMPTY;
+    }
+
+    return this.coreService.getSiteParameter('DV-WEB SERVER NAME').pipe(
+      map((dvServer) => {
+        if (!dvServer) {
+          this.toastService.genericToast('Configuration', 'Zynx Database is not configured for this site', 'warning');
+          return '';
+        }
+        const encodedAnchor = encodeURIComponent(node.Anchor);
+        return `${dvServer}?Site=Zynx&cndID=${encodedAnchor}`;
+      })
+    );
+  }
+
+  private openRadarGraph(node: DatavisionNode): void {
+    if (!this.isCMEIndicator(node)) {
+      this.toastService.genericToast('Notice', 'Radar Graph is only available for CME indicators', 'warning');
+      return;
+    }
+
+    this.subSink.sink = this.buildRadarGraphUrl(node).subscribe({
+      next: (url) => {
+        if (url) {
+          window.open(url, 'Midas DataVision Clients Only');
+        }
+      },
+      error: () => {
+        this.toastService.genericToast('Error', 'Failed to open Radar Graph', 'error');
+      },
+    });
+  }
+
+  private buildRadarGraphUrl(node: DatavisionNode): Observable<string> {
+    const codeType = this.deriveCodeType(node.Level);
+    const codeDest = this.deriveIndCode(node);
+
+    if (!codeType || !codeDest) {
+      this.toastService.genericToast('Notice', 'Radar Graph is not available for this item', 'warning');
+      return EMPTY;
+    }
+
+    return this.coreService.getSiteParameter('DV-WEB SERVER NAME').pipe(
+      map((dvServer) => {
+        if (!dvServer) {
+          this.toastService.genericToast('Configuration', 'Radar Graph is not configured for this site', 'warning');
+          return '';
+        }
+        const encodedCode = encodeURIComponent(codeDest);
+        return (
+          `${dvServer}?Site=Midas` +
+          `&IndCode=${encodedCode}` +
+          `&Option=External` +
+          `&CodeType=${codeType}`
+        );
+      })
+    );
+  }
+
+  private isCMEIndicator(node: DatavisionNode): boolean {
+    if (!node.Indicator?.Code) return false;
+    return node.Indicator.Code.substring(0, 3).toUpperCase() === 'CME';
+  }
+
+  private buildWebUrl(
+    documentName: string,
+    indicatorCode: string,
+    user: { Code?: string; Preferences?: { ClientsOnlyUsername?: string } }
+  ): Observable<string> {
+    const today = formatDate(new Date(), 'MM/dd/yyyy', 'en');
+    const cowUsername = user?.Preferences?.ClientsOnlyUsername || '';
+
+    return this.coreService.getSiteParameter('DV-WEB SERVER NAME').pipe(
+      switchMap((dvServer) => {
+        if (!dvServer) {
+          this.toastService.genericToast('Configuration', 'No DataVision web server name has been defined.', 'warning');
+          return EMPTY;
+        }
+        return forkJoin({
+          systemInfo: this.homeService.getSystemInfo(),
+          token: this.authenticationService.encryptString(today),
+        }).pipe(map((result) => ({ ...result, dvServer })));
+      }),
+      map(({ dvServer, systemInfo, token }) => {
+        const cleanToken = token.replace(/[+&]/g, '');
+        return (
+          `${dvServer}?Site=Document` +
+          `&file=${documentName}` +
+          `&Option=Doc` +
+          `&Dest=${indicatorCode}` +
+          `&Mid=${user.Code || ''}` +
+          `&Wid=${cowUsername || ''}` +
+          `&Token=${cleanToken}` +
+          `&SiteCode=${systemInfo?.SiteCode || ''}` +
+          `&NS=${systemInfo?.Namespace || ''}` +
+          `&Machine=${window.location.hostname || ''}`
+        );
+      })
+    );
+  }
 
   override ngOnDestroy(): void {
     this.saveDataToSessionStorage();

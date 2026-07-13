@@ -14,6 +14,7 @@ export interface DatavisionNode {
   HasChildren: boolean;
   DocumentCode?: string;
   DocumentName?: string;
+  Anchor?: string;
   Indicator?: IndicatorInfo;
   children?: DatavisionNode[];
   isLoading?: boolean;
