@@ -29,6 +29,7 @@ import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleRepo
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
 import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
+import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
 import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrackCompileGINDInput';
 import { SmarTrackCompileInput } from 'projects/cm-midas-api/model/smarTrackCompileInput';
@@ -338,7 +339,44 @@ export class ScheduleReportComponent {
   public settingsSubmitted = signal(false);
   public criteriaSubmitted = signal(false);
   public setupRecurrence = signal(false);
+  public relativeToSelectedDate = signal(false);
+  public monthlyRelative = signal(false);
   public recipients = signal<Recipient[]>([]);
+
+  public recurrenceTab = signal<'daily' | 'weekly' | 'monthly' | 'yearly'>('daily');
+  public daily = signal<{ type: 'every' | 'weekday' | 'weekend'; every: number }>({ type: 'every', every: 1 });
+  public weekly = signal<{ every: number; days: string[] }>({ every: 1, days: [] });
+  public monthly = signal<{
+    type: 'day' | 'weekday';
+    day: number;
+    every: number;
+    week: string;
+    weekDay: string;
+    weekEvery: number;
+  }>({ type: 'day', day: 1, every: 1, week: 'First', weekDay: 'Monday', weekEvery: 1 });
+  public yearly = signal<{
+    type: 'month' | 'weekday';
+    month: string;
+    day: number;
+    week: string;
+    weekDay: string;
+    weekMonth: string;
+  }>({ type: 'month', month: 'January', day: 1, week: 'First', weekDay: 'Monday', weekMonth: 'January' });
+  public recurrenceEnd = signal<{ type: 'after' | 'by'; afterCount: number }>({ type: 'after', afterCount: 1 });
+  public endByDateCtrl = new FormControl<string>('', { nonNullable: true });
+
+  readonly weekDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  readonly monthlyWeekOptions = ['First', 'Second', 'Third', 'Fourth', 'Last'];
+  readonly monthNames = MONTH_NAMES;
+  readonly monthlyWeekDropdownOptions: ISymplDropdownOption[] = this.monthlyWeekOptions.map((opt) => ({
+    key: opt,
+    text: opt,
+  }));
+  readonly weekDayDropdownOptions: ISymplDropdownOption[] = this.weekDays.map((day) => ({ key: day, text: day }));
+  readonly monthNameDropdownOptions: ISymplDropdownOption[] = this.monthNames.map((month) => ({
+    key: month,
+    text: month,
+  }));
   public validRecipients = computed(() => this.recipients().filter((r) => r.id > 0));
   // false = sidebar never opened (child loads default user); true = use stored recipients as-is
   protected recipientsHaveBeenSet = signal(false);
@@ -446,6 +484,57 @@ export class ScheduleReportComponent {
     dateInputFormat: 'MM/DD/YYYY',
   };
 
+  public onRecurrenceTabSelect(event: { detail?: { name?: string } }): void {
+    const tabMap: Record<string, 'daily' | 'weekly' | 'monthly' | 'yearly'> = {
+      Daily: 'daily',
+      Weekly: 'weekly',
+      Monthly: 'monthly',
+      Yearly: 'yearly',
+    };
+    const tab = tabMap[event?.detail?.name ?? ''];
+    if (tab) this.recurrenceTab.set(tab);
+  }
+
+  public onDailyEveryChange(val: number): void {
+    if (!isNaN(val) && val >= 1) this.daily.update((s) => ({ ...s, every: val }));
+  }
+
+  public onWeeklyEveryChange(val: number): void {
+    if (!isNaN(val) && val >= 1) this.weekly.update((s) => ({ ...s, every: val }));
+  }
+
+  public toggleWeekDay(day: string): void {
+    this.weekly.update((s) => ({
+      ...s,
+      days: s.days.includes(day) ? s.days.filter((d) => d !== day) : [...s.days, day],
+    }));
+  }
+
+  public onMonthlyDayChange(val: number): void {
+    if (!isNaN(val) && val >= 1) this.monthly.update((s) => ({ ...s, day: val }));
+  }
+
+  public onMonthlyEveryChange(val: number): void {
+    if (!isNaN(val) && val >= 1) this.monthly.update((s) => ({ ...s, every: val }));
+  }
+
+  public onMonthlyWeekEveryChange(val: number): void {
+    if (!isNaN(val) && val >= 1) this.monthly.update((s) => ({ ...s, weekEvery: val }));
+  }
+
+  public onYearlyDayChange(val: number): void {
+    if (!isNaN(val) && val >= 1) this.yearly.update((s) => ({ ...s, day: val }));
+  }
+
+  public onRelativeToSelectedDateChange(value: boolean): void {
+    this.relativeToSelectedDate.set(value);
+    if (!value) this.monthlyRelative.set(false);
+  }
+
+  public onEndAfterChange(val: number): void {
+    if (!isNaN(val) && val >= 1) this.recurrenceEnd.update((s) => ({ ...s, afterCount: val }));
+  }
+
   public closeSidebar(): void {
     this.resetState();
     this.closeSidebarEvent.emit();
@@ -464,10 +553,20 @@ export class ScheduleReportComponent {
     this.settingsSubmitted.set(false);
     this.criteriaSubmitted.set(false);
     this.setupRecurrence.set(false);
+    this.relativeToSelectedDate.set(false);
+    this.monthlyRelative.set(false);
     this.recipients.set([]);
     this.recipientsHaveBeenSet.set(false);
     this.enteredDateRange.set(null);
     this.capturedDateRangesMap.set(new Map());
+    this.lastDaysMap.set({});
+    this.recurrenceTab.set('daily');
+    this.daily.set({ type: 'every', every: 1 });
+    this.weekly.set({ every: 1, days: [] });
+    this.monthly.set({ type: 'day', day: 1, every: 1, week: 'First', weekDay: 'Monday', weekEvery: 1 });
+    this.yearly.set({ type: 'month', month: 'January', day: 1, week: 'First', weekDay: 'Monday', weekMonth: 'January' });
+    this.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+    this.endByDateCtrl.reset('');
     this.currentView.set('general');
     this.entryRedirectDone = false;
     this.cachedSelectionCriteriaPayload.set(null);
@@ -482,9 +581,20 @@ export class ScheduleReportComponent {
       dateSettings: this.dateSettings(),
       dateSettingsMap: this.dateSettingsMap(),
       capturedDateRangesMap: Object.fromEntries(this.capturedDateRangesMap()),
+      lastDaysMap: this.lastDaysMap(),
+      expandedParamKeys: Array.from(this.expandedParamKeys()),
       recipients: this.recipients(),
       recipientsInitialized: this.recipientsHaveBeenSet(),
       setupRecurrence: this.setupRecurrence(),
+      relativeToSelectedDate: this.relativeToSelectedDate(),
+      monthlyRelative: this.monthlyRelative(),
+      recurrenceTab: this.recurrenceTab(),
+      daily: this.daily(),
+      weekly: this.weekly(),
+      monthly: this.monthly(),
+      yearly: this.yearly(),
+      recurrenceEnd: this.recurrenceEnd(),
+      endByDate: this.endByDateCtrl.value,
       currentView: this.currentView(),
       generalSubmitted: this.generalSubmitted(),
       settingsSubmitted: this.settingsSubmitted(),
@@ -503,10 +613,22 @@ export class ScheduleReportComponent {
     if (state.startTime) this.startTimeCtrl.setValue(state.startTime);
     this.dateSettings.set(state.dateSettings ?? 'keep');
     if (state.dateSettingsMap) this.dateSettingsMap.set(state.dateSettingsMap);
-    if (state.capturedDateRangesMap) this.capturedDateRangesMap.set(new Map(Object.entries(state.capturedDateRangesMap)));
+    if (state.capturedDateRangesMap)
+      this.capturedDateRangesMap.set(new Map(Object.entries(state.capturedDateRangesMap)));
+    if (state.lastDaysMap) this.lastDaysMap.set(state.lastDaysMap);
+    if (state.expandedParamKeys) this.expandedParamKeys.set(new Set(state.expandedParamKeys));
     this.recipients.set(state.recipients ?? []);
     this.recipientsHaveBeenSet.set(state.recipientsInitialized ?? false);
     this.setupRecurrence.set(state.setupRecurrence ?? false);
+    this.relativeToSelectedDate.set(state.relativeToSelectedDate ?? false);
+    this.monthlyRelative.set(state.monthlyRelative ?? false);
+    this.recurrenceTab.set(state.recurrenceTab ?? 'daily');
+    if (state.daily) this.daily.set(state.daily);
+    if (state.weekly) this.weekly.set(state.weekly);
+    if (state.monthly) this.monthly.set(state.monthly);
+    if (state.yearly) this.yearly.set(state.yearly);
+    if (state.recurrenceEnd) this.recurrenceEnd.set(state.recurrenceEnd);
+    if (state.endByDate) this.endByDateCtrl.setValue(state.endByDate);
     this.currentView.set(state.currentView ?? 'general');
     this.entryRedirectDone = true;
     this.generalSubmitted.set(state.generalSubmitted ?? false);
@@ -518,7 +640,10 @@ export class ScheduleReportComponent {
     if (this.reportType() === 'ReporTrack Group' && this.groupDateParams().length > 0) {
       return this.groupDateParams().some((group) =>
         group.params.some((param) =>
-          this.isLastDaysMissing(this.groupParamKey(group.reportOID, param), this.getGroupDateSetting(group.reportOID, param) === 'auto')
+          this.isLastDaysMissing(
+            this.groupParamKey(group.reportOID, param),
+            this.getGroupDateSetting(group.reportOID, param) === 'auto'
+          )
         )
       );
     }
@@ -549,6 +674,11 @@ export class ScheduleReportComponent {
         this.applyDateSettingsToParameters();
       }
     }
+    // TEMP DEBUG: verify DatesRelative/Monthly/PredicateValues after applying date settings.
+    console.log('[schedule-report] date params after applyDateSettingsToParameters:', {
+      reportParameters: this.reportParameters(),
+      groupItemDefinitions: this.groupItemDefinitions(),
+    });
 
     this.currentView.set('settings');
   }
@@ -635,15 +765,35 @@ export class ScheduleReportComponent {
     this.recipientsHaveBeenSet.set(true);
   }
 
+  /** Applies the per-parameter Last-N-days/Fixed-dates choice directly onto the report
+   * definition's date parameters, ahead of the settings screen. "Last N days": DatesRelative =
+   * true, Monthly = false, PredicateValues recalculated as [today - N days, today]. "Fixed
+   * dates": DatesRelative = false, Monthly = false, PredicateValues left as entered. */
   private applyDateSettingsToParameters(): void {
     if (!this.isUserReport()) return;
-    const relative = this.dateSettings() === 'auto';
+    const today = new Date();
+
+    const applyToParam = (p: ReporTrackReportParameter, key: string): void => {
+      if ((this.dateSettingsMap()[key] ?? 'keep') === 'auto') {
+        p.DatesRelative = true;
+        p.Monthly = false;
+        const days = this.getLastDaysValue(key);
+        if (days != null) {
+          const start = new Date(today);
+          start.setDate(start.getDate() - days);
+          p.PredicateValues = [
+            { ...(p.PredicateValues?.[0] ?? {}), Name: this.formatShortDate(start) },
+            { ...(p.PredicateValues?.[1] ?? {}), Name: this.formatShortDate(today) },
+          ];
+        }
+      } else {
+        p.DatesRelative = false;
+        p.Monthly = false;
+      }
+    };
 
     // Update top-level report parameters
-    this.dateRangeParameters().forEach((p) => {
-      p.DatesRelative = relative;
-      p.Monthly = false;
-    });
+    this.dateRangeParameters().forEach((p) => applyToParam(p, this.paramKey(p)));
 
     // For group reports, also update each group item's date parameters
     // Legacy: loops through Me.ReporTrackReport.Parameters.Item(i) and updates each
@@ -652,10 +802,7 @@ export class ScheduleReportComponent {
         if (item.parameters) {
           item.parameters.forEach((p) => {
             const isDateRange = p.DataType === 'Date' && (p.Operator === 'Between' || p.Operator === 'NotBetween');
-            if (isDateRange) {
-              p.DatesRelative = relative;
-              p.Monthly = false;
-            }
+            if (isDateRange) applyToParam(p, this.groupParamKey(item.reportOID, p));
           });
         }
       });
@@ -1037,14 +1184,25 @@ export class ScheduleReportComponent {
   /** Assembles the legacy DataSaveNew payload for the current schedule type. */
   private buildScheduleRequest(recipients: Recipient[]): ScheduleReportRequest {
     const reportName = this.reportNameCtrl.value;
+    // Prefer server-adjusted date/time (legacy TimezonesGet), matching the recurrence math below.
+    const effectiveDate = this.serverDate() || this.startDateCtrl.value;
+    const effectiveTime = this.serverTime() || this.startTimeCtrl.value;
     const base: ScheduleReportRequest = {
       reportName,
       userReportName: reportName,
       reportType: this.reportType(),
-      startDate: this.serverDate() ? this.serverDate() : this.startDateCtrl.value,
-      startTime: this.serverTime() ? this.serverTime() : this.startTimeCtrl.value,
+      startDate: effectiveDate,
+      startTime: effectiveTime,
       recipients: recipients.map((r) => ({ id: r.id, name: r.name, sendEmail: r.sendEmail })),
     };
+
+    // When the user set up a recurrence, build the full Recrobj + computed run-date list
+    // (legacy Utilities.Recurrence output). Otherwise scheduleReport falls back to a single run.
+    const recurrencePayload = this.buildRecurrencePayload(effectiveDate, effectiveTime);
+    if (recurrencePayload) {
+      base.recurrence = recurrencePayload.recurrence;
+      base.scheduleDates = recurrencePayload.dates;
+    }
 
     if (this.isUserReport()) {
       // ReporTrack report/document/group. Legacy Report_Schedule sends the Report_Type
@@ -1080,6 +1238,248 @@ export class ScheduleReportComponent {
     };
     base.params = [params];
     return base;
+  }
+
+  /**
+   * Builds the legacy Recrobj (RecurrencePatternDefn) plus its computed run-date list from the
+   * recurrence UI, mirroring Utilities.Recurrence.JanusToMidasObject + DatesGet. Returns null when
+   * the user did not enable recurrence, so scheduleReport falls back to a single occurrence.
+   *
+   * Enum mappings (from Janus.Windows.Schedule via legacy VB):
+   *  - SelectedWeekDays / DayOfWeek bitmask: Sunday=1, Monday=2, Tuesday=4 ... Saturday=64.
+   *  - Occurence (OccurrenceInMonth): First=1, Second=2, Third=3, Fourth=4, Last=5.
+   *  - MonthOfYear: 1-12. RecurrenceEndMode: "O" (occurrences) / "E" (end date).
+   */
+  private buildRecurrencePayload(
+    effectiveDate: string,
+    effectiveTime: string
+  ): { recurrence: RecurrencePatternDefn; dates: string[] } | null {
+    if (!this.setupRecurrence()) return null;
+
+    const start = this.parseLooseDate(effectiveDate);
+    if (!start) return null;
+
+    const time = this.parseLooseTime(effectiveTime) ?? { h: 0, m: 0 };
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const startTime = `${pad(time.h)}:${pad(time.m)}:00`;
+    // EndTime mirrors the Janus default of start + 30 minutes (DisplayEndTime is off in the sidebar).
+    const endMinutes = (time.h * 60 + time.m + 30) % 1440;
+    const endTime = `${pad(Math.floor(endMinutes / 60))}:${pad(endMinutes % 60)}:00`;
+
+    const end = this.recurrenceEnd();
+    const recurrence: RecurrencePatternDefn = {
+      DailyWeekDay: false,
+      DailyWeekend: false,
+      DayOfMonth: 0,
+      DayOfWeek: 0,
+      Duration: 0,
+      EndAfterOccurences: end.type === 'after' ? Math.max(1, end.afterCount) : 0,
+      EndDate: this.formatShortDate(start),
+      EndTime: endTime,
+      IntervalTime: 0,
+      MonthOfYear: 0,
+      OID: 0,
+      Occurence: 0,
+      RecurrenceEndMode: end.type === 'after' ? 'O' : 'E',
+      RecurrencePattern: 'Daily',
+      SelectedWeekDays: 0,
+      StartDate: `${this.formatShortDate(start)} 00:00:00`,
+      StartTime: startTime,
+    };
+
+    const tab = this.recurrenceTab();
+    if (tab === 'daily') {
+      const daily = this.daily();
+      recurrence.RecurrencePattern = 'Daily';
+      if (daily.type === 'weekday') recurrence.DailyWeekDay = true;
+      else if (daily.type === 'weekend') recurrence.DailyWeekend = true;
+      else recurrence.IntervalTime = Math.max(1, daily.every);
+    } else if (tab === 'weekly') {
+      const weekly = this.weekly();
+      recurrence.RecurrencePattern = 'Weekly';
+      recurrence.IntervalTime = Math.max(1, weekly.every);
+      // SelectedWeekDays is a Janus bitmask (Sun=1..Sat=64). Each weekday is a distinct bit,
+      // so summing 2^index yields the same value as OR-ing the flags (bitwise ops are lint-banned).
+      recurrence.SelectedWeekDays = weekly.days.reduce((mask, day) => {
+        const idx = this.weekDays.indexOf(day);
+        return idx >= 0 ? mask + Math.pow(2, idx) : mask;
+      }, 0);
+    } else if (tab === 'monthly') {
+      const monthly = this.monthly();
+      if (monthly.type === 'weekday') {
+        recurrence.RecurrencePattern = 'MontNth';
+        recurrence.Occurence = this.monthlyWeekOptions.indexOf(monthly.week) + 1;
+        recurrence.DayOfWeek = Math.pow(2, this.weekDays.indexOf(monthly.weekDay));
+        recurrence.IntervalTime = Math.max(1, monthly.weekEvery);
+      } else {
+        recurrence.RecurrencePattern = 'Monthly';
+        recurrence.DayOfMonth = Math.max(1, monthly.day);
+        recurrence.IntervalTime = Math.max(1, monthly.every);
+      }
+    } else {
+      const yearly = this.yearly();
+      if (yearly.type === 'weekday') {
+        recurrence.RecurrencePattern = 'YearNth';
+        recurrence.MonthOfYear = this.monthNames.indexOf(yearly.weekMonth) + 1;
+        recurrence.Occurence = this.monthlyWeekOptions.indexOf(yearly.week) + 1;
+        recurrence.DayOfWeek = Math.pow(2, this.weekDays.indexOf(yearly.weekDay));
+      } else {
+        recurrence.RecurrencePattern = 'Yearly';
+        recurrence.MonthOfYear = this.monthNames.indexOf(yearly.month) + 1;
+        recurrence.DayOfMonth = Math.max(1, yearly.day);
+      }
+    }
+
+    const dates = this.computeScheduleDates(start);
+    // Legacy Report_Schedule sets EndDate to the last computed run date.
+    if (dates.length) recurrence.EndDate = dates[dates.length - 1];
+    return { recurrence, dates };
+  }
+
+  /** Generates the run-date list for the active recurrence pattern (legacy Recurrence.DatesGet /
+   * Janus GetOccurrences). Bounded by the "End after N occurrences" count or the "End by" date. */
+  private computeScheduleDates(start: Date): string[] {
+    const end = this.recurrenceEnd();
+    const byDate = end.type === 'by' ? this.parseLooseDate(this.endByDateCtrl.value) : null;
+    const limit = end.type === 'after' ? Math.max(1, end.afterCount) : 3660;
+    const MAX_ITER = 200000;
+    const results: Date[] = [];
+    // Whole-day anchors avoid DST/time drift.
+    const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    const beyondEnd = (d: Date) => !!byDate && d > byDate;
+
+    const tab = this.recurrenceTab();
+    if (tab === 'daily') {
+      const daily = this.daily();
+      const step = daily.type === 'every' ? Math.max(1, daily.every) : 1;
+      const d = new Date(startDay);
+      let iter = 0;
+      while (results.length < limit && iter++ < MAX_ITER) {
+        if (beyondEnd(d)) break;
+        const dow = d.getDay();
+        const isWeekday = dow >= 1 && dow <= 5;
+        const isWeekend = dow === 0 || dow === 6;
+        if (
+          daily.type === 'every' ||
+          (daily.type === 'weekday' && isWeekday) ||
+          (daily.type === 'weekend' && isWeekend)
+        ) {
+          results.push(new Date(d));
+        }
+        d.setDate(d.getDate() + step);
+      }
+    } else if (tab === 'weekly') {
+      const weekly = this.weekly();
+      const selected = new Set(weekly.days.map((day) => this.weekDays.indexOf(day)).filter((i) => i >= 0));
+      if (selected.size === 0) return [];
+      const N = Math.max(1, weekly.every);
+      const anchor = new Date(startDay);
+      anchor.setDate(startDay.getDate() - startDay.getDay()); // Sunday of the start week
+      const d = new Date(startDay);
+      let iter = 0;
+      while (results.length < limit && iter++ < MAX_ITER) {
+        if (beyondEnd(d)) break;
+        const weekStart = new Date(d);
+        weekStart.setDate(d.getDate() - d.getDay());
+        const weekOffset = Math.round((weekStart.getTime() - anchor.getTime()) / (7 * 86400000));
+        if (weekOffset % N === 0 && selected.has(d.getDay())) results.push(new Date(d));
+        d.setDate(d.getDate() + 1);
+      }
+    } else if (tab === 'monthly' && this.monthly().type === 'day') {
+      const monthly = this.monthly();
+      const day = Math.max(1, monthly.day);
+      const N = Math.max(1, monthly.every);
+      for (let k = 0, iter = 0; results.length < limit && iter++ < MAX_ITER; k++) {
+        const d = this.monthlyDate(startDay, k * N, day);
+        if (!d) continue;
+        if (d < startDay) continue;
+        if (beyondEnd(d)) break;
+        results.push(d);
+      }
+    } else if (tab === 'monthly') {
+      const monthly = this.monthly();
+      const occurrence = this.monthlyWeekOptions.indexOf(monthly.week);
+      const weekday = this.weekDays.indexOf(monthly.weekDay);
+      const N = Math.max(1, monthly.weekEvery);
+      for (let k = 0, iter = 0; results.length < limit && iter++ < MAX_ITER; k++) {
+        const d = this.nthWeekdayDate(startDay.getFullYear(), startDay.getMonth() + k * N, occurrence, weekday);
+        if (!d || d < startDay) continue;
+        if (beyondEnd(d)) break;
+        results.push(d);
+      }
+    } else if (this.yearly().type === 'month') {
+      const yearly = this.yearly();
+      const month = this.monthNames.indexOf(yearly.month);
+      const day = Math.max(1, yearly.day);
+      for (let y = startDay.getFullYear(), iter = 0; results.length < limit && iter++ < MAX_ITER; y++) {
+        const d = this.monthlyDate(new Date(y, month, 1), 0, day);
+        if (!d || d < startDay) continue;
+        if (beyondEnd(d)) break;
+        results.push(d);
+      }
+    } else {
+      const yearly = this.yearly();
+      const month = this.monthNames.indexOf(yearly.weekMonth);
+      const occurrence = this.monthlyWeekOptions.indexOf(yearly.week);
+      const weekday = this.weekDays.indexOf(yearly.weekDay);
+      for (let y = startDay.getFullYear(), iter = 0; results.length < limit && iter++ < MAX_ITER; y++) {
+        const d = this.nthWeekdayDate(y, month, occurrence, weekday);
+        if (!d || d < startDay) continue;
+        if (beyondEnd(d)) break;
+        results.push(d);
+      }
+    }
+
+    return results.map((d) => this.formatShortDate(d));
+  }
+
+  /** Returns date `day` of the month `monthOffset` months after `base`, or null if that day
+   * does not exist in the target month (legacy Janus skips such occurrences). */
+  private monthlyDate(base: Date, monthOffset: number, day: number): Date | null {
+    const total = base.getFullYear() * 12 + base.getMonth() + monthOffset;
+    const year = Math.floor(total / 12);
+    const month = total % 12;
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    if (day > daysInMonth) return null;
+    return new Date(year, month, day);
+  }
+
+  /** Returns the date of the Nth (occurrence 0=First..3=Fourth, 4=Last) weekday of a month. */
+  private nthWeekdayDate(year: number, monthIndex: number, occurrence: number, weekday: number): Date | null {
+    if (weekday < 0 || occurrence < 0) return null;
+    const y = year + Math.floor(monthIndex / 12);
+    const m = ((monthIndex % 12) + 12) % 12;
+    if (occurrence >= 4) {
+      // Last: walk back from the last day of the month to the target weekday.
+      const last = new Date(y, m + 1, 0);
+      const diff = (last.getDay() - weekday + 7) % 7;
+      return new Date(y, m, last.getDate() - diff);
+    }
+    const first = new Date(y, m, 1);
+    const offset = (weekday - first.getDay() + 7) % 7;
+    const dayNum = 1 + offset + occurrence * 7;
+    if (dayNum > new Date(y, m + 1, 0).getDate()) return null;
+    return new Date(y, m, dayNum);
+  }
+
+  private formatShortDate(d: Date): string {
+    return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
+  }
+
+  private parseLooseDate(value: string): Date | null {
+    const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec((value ?? '').trim());
+    if (!m) return null;
+    return new Date(+m[3], +m[1] - 1, +m[2]);
+  }
+
+  private parseLooseTime(value: string): { h: number; m: number } | null {
+    const t = (value ?? '').trim().replace(/\./g, '').toUpperCase(); // "P.M." -> "PM"
+    const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)?$/.exec(t);
+    if (!m) return null;
+    let h = +m[1];
+    if (m[3] === 'PM' && h !== 12) h += 12;
+    else if (m[3] === 'AM' && h === 12) h = 0;
+    return { h, m: +m[2] };
   }
 
   private reporTrackReportStartAndWait(recurrenceOID: number): Observable<void> {
