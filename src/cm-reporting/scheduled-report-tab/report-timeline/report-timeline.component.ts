@@ -58,6 +58,7 @@ export class ReportTimelineComponent {
   headerLabel: string = '';
   activeTab: 'user' | 'scheduled' = 'scheduled';
 
+  readonly isMaintenanceMode = input<boolean>(false);
   readonly selectedRange = input<DateRange | null>(null);
   readonly includeAllReports = input<boolean>(false);
   readonly reportsData = input<ReportItem[]>([]);
