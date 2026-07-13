@@ -559,6 +559,14 @@ export class ScheduleReportComponent {
     this.recipientsHaveBeenSet.set(false);
     this.enteredDateRange.set(null);
     this.capturedDateRangesMap.set(new Map());
+    this.lastDaysMap.set({});
+    this.recurrenceTab.set('daily');
+    this.daily.set({ type: 'every', every: 1 });
+    this.weekly.set({ every: 1, days: [] });
+    this.monthly.set({ type: 'day', day: 1, every: 1, week: 'First', weekDay: 'Monday', weekEvery: 1 });
+    this.yearly.set({ type: 'month', month: 'January', day: 1, week: 'First', weekDay: 'Monday', weekMonth: 'January' });
+    this.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+    this.endByDateCtrl.reset('');
     this.currentView.set('general');
     this.entryRedirectDone = false;
     this.cachedSelectionCriteriaPayload.set(null);
@@ -573,9 +581,20 @@ export class ScheduleReportComponent {
       dateSettings: this.dateSettings(),
       dateSettingsMap: this.dateSettingsMap(),
       capturedDateRangesMap: Object.fromEntries(this.capturedDateRangesMap()),
+      lastDaysMap: this.lastDaysMap(),
+      expandedParamKeys: Array.from(this.expandedParamKeys()),
       recipients: this.recipients(),
       recipientsInitialized: this.recipientsHaveBeenSet(),
       setupRecurrence: this.setupRecurrence(),
+      relativeToSelectedDate: this.relativeToSelectedDate(),
+      monthlyRelative: this.monthlyRelative(),
+      recurrenceTab: this.recurrenceTab(),
+      daily: this.daily(),
+      weekly: this.weekly(),
+      monthly: this.monthly(),
+      yearly: this.yearly(),
+      recurrenceEnd: this.recurrenceEnd(),
+      endByDate: this.endByDateCtrl.value,
       currentView: this.currentView(),
       generalSubmitted: this.generalSubmitted(),
       settingsSubmitted: this.settingsSubmitted(),
@@ -596,9 +615,20 @@ export class ScheduleReportComponent {
     if (state.dateSettingsMap) this.dateSettingsMap.set(state.dateSettingsMap);
     if (state.capturedDateRangesMap)
       this.capturedDateRangesMap.set(new Map(Object.entries(state.capturedDateRangesMap)));
+    if (state.lastDaysMap) this.lastDaysMap.set(state.lastDaysMap);
+    if (state.expandedParamKeys) this.expandedParamKeys.set(new Set(state.expandedParamKeys));
     this.recipients.set(state.recipients ?? []);
     this.recipientsHaveBeenSet.set(state.recipientsInitialized ?? false);
     this.setupRecurrence.set(state.setupRecurrence ?? false);
+    this.relativeToSelectedDate.set(state.relativeToSelectedDate ?? false);
+    this.monthlyRelative.set(state.monthlyRelative ?? false);
+    this.recurrenceTab.set(state.recurrenceTab ?? 'daily');
+    if (state.daily) this.daily.set(state.daily);
+    if (state.weekly) this.weekly.set(state.weekly);
+    if (state.monthly) this.monthly.set(state.monthly);
+    if (state.yearly) this.yearly.set(state.yearly);
+    if (state.recurrenceEnd) this.recurrenceEnd.set(state.recurrenceEnd);
+    if (state.endByDate) this.endByDateCtrl.setValue(state.endByDate);
     this.currentView.set(state.currentView ?? 'general');
     this.entryRedirectDone = true;
     this.generalSubmitted.set(state.generalSubmitted ?? false);
@@ -644,6 +674,11 @@ export class ScheduleReportComponent {
         this.applyDateSettingsToParameters();
       }
     }
+    // TEMP DEBUG: verify DatesRelative/Monthly/PredicateValues after applying date settings.
+    console.log('[schedule-report] date params after applyDateSettingsToParameters:', {
+      reportParameters: this.reportParameters(),
+      groupItemDefinitions: this.groupItemDefinitions(),
+    });
 
     this.currentView.set('settings');
   }
@@ -730,15 +765,35 @@ export class ScheduleReportComponent {
     this.recipientsHaveBeenSet.set(true);
   }
 
+  /** Applies the per-parameter Last-N-days/Fixed-dates choice directly onto the report
+   * definition's date parameters, ahead of the settings screen. "Last N days": DatesRelative =
+   * true, Monthly = false, PredicateValues recalculated as [today - N days, today]. "Fixed
+   * dates": DatesRelative = false, Monthly = false, PredicateValues left as entered. */
   private applyDateSettingsToParameters(): void {
     if (!this.isUserReport()) return;
-    const relative = this.dateSettings() === 'auto';
+    const today = new Date();
+
+    const applyToParam = (p: ReporTrackReportParameter, key: string): void => {
+      if ((this.dateSettingsMap()[key] ?? 'keep') === 'auto') {
+        p.DatesRelative = true;
+        p.Monthly = false;
+        const days = this.getLastDaysValue(key);
+        if (days != null) {
+          const start = new Date(today);
+          start.setDate(start.getDate() - days);
+          p.PredicateValues = [
+            { ...(p.PredicateValues?.[0] ?? {}), Name: this.formatShortDate(start) },
+            { ...(p.PredicateValues?.[1] ?? {}), Name: this.formatShortDate(today) },
+          ];
+        }
+      } else {
+        p.DatesRelative = false;
+        p.Monthly = false;
+      }
+    };
 
     // Update top-level report parameters
-    this.dateRangeParameters().forEach((p) => {
-      p.DatesRelative = relative;
-      p.Monthly = false;
-    });
+    this.dateRangeParameters().forEach((p) => applyToParam(p, this.paramKey(p)));
 
     // For group reports, also update each group item's date parameters
     // Legacy: loops through Me.ReporTrackReport.Parameters.Item(i) and updates each
@@ -747,10 +802,7 @@ export class ScheduleReportComponent {
         if (item.parameters) {
           item.parameters.forEach((p) => {
             const isDateRange = p.DataType === 'Date' && (p.Operator === 'Between' || p.Operator === 'NotBetween');
-            if (isDateRange) {
-              p.DatesRelative = relative;
-              p.Monthly = false;
-            }
+            if (isDateRange) applyToParam(p, this.groupParamKey(item.reportOID, p));
           });
         }
       });
