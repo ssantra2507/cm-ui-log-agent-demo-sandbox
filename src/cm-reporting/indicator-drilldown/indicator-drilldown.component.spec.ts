@@ -532,6 +532,63 @@ describe('IndicatorDrilldownComponent', () => {
       expect(data[0].NonPatientID).toBeNull();
       expect(data[1].NonPatientID).toBe('1');
     });
+
+    it('should sort non-patient EventDate column ascending as dates not strings', () => {
+      component.activeTab.set('nonPatient');
+      const data = [
+        { EventDate: '6/10/2026' },
+        { EventDate: '6/2/2026' },
+      ];
+      // field index 2 = EventDate in nonPatientFieldKeys
+      component.onCustomSort({ field: '2', order: 1, data } as any);
+      expect(data[0].EventDate).toBe('6/2/2026');
+      expect(data[1].EventDate).toBe('6/10/2026');
+    });
+
+    it('should sort non-patient EventDate column descending as dates not strings', () => {
+      component.activeTab.set('nonPatient');
+      const data = [
+        { EventDate: '6/2/2026' },
+        { EventDate: '6/10/2026' },
+      ];
+      component.onCustomSort({ field: '2', order: -1, data } as any);
+      expect(data[0].EventDate).toBe('6/10/2026');
+      expect(data[1].EventDate).toBe('6/2/2026');
+    });
+
+    it('should sort non-patient DateOfBirth column ascending as dates not strings', () => {
+      component.activeTab.set('nonPatient');
+      const data = [
+        { DateOfBirth: '11/3/1990' },
+        { DateOfBirth: '3/15/1990' },
+      ];
+      // field index 3 = DateOfBirth in nonPatientFieldKeys
+      component.onCustomSort({ field: '3', order: 1, data } as any);
+      expect(data[0].DateOfBirth).toBe('3/15/1990');
+      expect(data[1].DateOfBirth).toBe('11/3/1990');
+    });
+
+    it('should sort encounter DisplayData date column ascending as dates not strings', () => {
+      component.activeTab.set('encounters');
+      const data = [
+        { DisplayData: [{ DisplayText: '6/10/2026' }] },
+        { DisplayData: [{ DisplayText: '6/2/2026' }] },
+      ];
+      component.onCustomSort({ field: '0', order: 1, data } as any);
+      expect(data[0].DisplayData[0].DisplayText).toBe('6/2/2026');
+      expect(data[1].DisplayData[0].DisplayText).toBe('6/10/2026');
+    });
+
+    it('should sort encounter DisplayData date column descending as dates not strings', () => {
+      component.activeTab.set('encounters');
+      const data = [
+        { DisplayData: [{ DisplayText: '6/2/2026' }] },
+        { DisplayData: [{ DisplayText: '6/10/2026' }] },
+      ];
+      component.onCustomSort({ field: '0', order: -1, data } as any);
+      expect(data[0].DisplayData[0].DisplayText).toBe('6/10/2026');
+      expect(data[1].DisplayData[0].DisplayText).toBe('6/2/2026');
+    });
   });
 
   describe('totalEncounterPages', () => {

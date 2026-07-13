@@ -1747,18 +1747,31 @@ export class IndicatorDrilldownComponent
     this.sortOrder.set(event.order);
     const colIndex = Number(event.field);
     const isNonPatient = this.activeTab() === 'nonPatient';
+    const dateFieldKeys: (keyof SmarTrackCompileNonPatient)[] = ['EventDate', 'DateOfBirth'];
+    const isDateString = (val: string): boolean => /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(val.trim());
+
     event.data.sort((a, b) => {
       let valA: string;
       let valB: string;
+      let isDate = false;
       if (isNonPatient) {
         const fieldKey = this.nonPatientFieldKeys[colIndex];
-        valA = String(a[fieldKey] || '').toLowerCase();
-        valB = String(b[fieldKey] || '').toLowerCase();
+        valA = String(a[fieldKey] || '');
+        valB = String(b[fieldKey] || '');
+        isDate = dateFieldKeys.includes(fieldKey);
       } else {
-        valA = (a.DisplayData?.[colIndex]?.DisplayText || '').toLowerCase();
-        valB = (b.DisplayData?.[colIndex]?.DisplayText || '').toLowerCase();
+        valA = a.DisplayData?.[colIndex]?.DisplayText || '';
+        valB = b.DisplayData?.[colIndex]?.DisplayText || '';
+        isDate = isDateString(valA) || isDateString(valB);
       }
-      return event.order * valA.localeCompare(valB);
+      if (isDate) {
+        const dateA = new Date(valA).getTime();
+        const dateB = new Date(valB).getTime();
+        if (!isNaN(dateA) && !isNaN(dateB)) {
+          return event.order * (dateA - dateB);
+        }
+      }
+      return event.order * valA.toLowerCase().localeCompare(valB.toLowerCase());
     });
   }
 
