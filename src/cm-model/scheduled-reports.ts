@@ -1,3 +1,5 @@
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
+
 export interface SchedReportApi {
   OID: string;
   ProcessingStarted: string;
@@ -39,6 +41,7 @@ export interface ReportItem {
   reportGroupIdentifier: string;
   isSchedReportInFuture: boolean;
   resultDataFile: string;
+  recipientList: RecipientDetail[];
 }
 
 export interface SidebarReportDetailItem {
@@ -142,6 +145,13 @@ export interface CalendarStateSnapshot {
   filter: CalendarFilterSnapshot | null;
 }
 
+export interface TableStateSnapshot {
+  currentPage: number;
+  pageSize: number;
+  sortColumn: string;
+  sortAsc: boolean;
+}
+
 export interface ScheduledReportsState {
   formValues: {
     dateRange: string;
@@ -163,4 +173,5 @@ export interface ScheduledReportsState {
   reportCount: number;
   timeline: TimelineStateSnapshot | null;
   calendar: CalendarStateSnapshot | null;
+  table: TableStateSnapshot | null;
 }

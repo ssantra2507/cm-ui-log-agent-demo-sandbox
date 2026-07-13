@@ -1,0 +1,429 @@
+import {
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  HostListener,
+  inject,
+  input,
+  Output,
+  signal,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { TableModule } from 'primeng/table';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
+import { ReportItem, TableStateSnapshot } from 'src/cm-model/scheduled-reports';
+import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
+import {
+  MessageComponent,
+  MessageIcon,
+  MessageButtonType,
+  MessageAction,
+} from 'src/cm-core/modal/message/message.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { RecipientSelectionModalComponent } from '../recipient-selection-modal/recipient-selection-modal.component';
+
+@Component({
+  selector: 'cm-report-table',
+  standalone: true,
+  imports: [CommonModule, TableModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  providers: [ScheduleReportingService],
+  templateUrl: './report-table.component.html',
+  styleUrl: './report-table.component.scss',
+})
+export class ReportTableComponent {
+  /** Page of report data to display — provided by parent after each API call. */
+  readonly reports = input<ReportItem[]>([]);
+  /** Total record count from API — drives paginator. */
+  readonly totalCount = input<number>(0);
+  /** Total page count from API — drives paginator. */
+  readonly pageCount = input<number>(0);
+  /** Current page number — controlled by parent. */
+  readonly currentPage = input<number>(1);
+  /** Page size — controlled by parent. */
+  readonly pageSize = input<number>(10);
+  /** Show the Recipient column only when "Include all reports" is checked. */
+  readonly includeAllReports = input<boolean>(false);
+
+  @Output() pageChange = new EventEmitter<number>();
+  @Output() stateChanged = new EventEmitter<TableStateSnapshot>();
+  @Output() reportsDeleted = new EventEmitter<string[]>();
+
+  private scheduleReportingService = inject(ScheduleReportingService);
+  private modalService = inject(BsModalService);
+  private toastService = inject(ToastNotificationService);
+
+  // Sort state
+  sortField = '';
+  sortOrder: number = 1;
+
+  readonly columns = computed(() => {
+    const cols: Array<{ field: string; header: string; width: string }> = [
+      { field: 'reportName', header: 'Report Name', width: '22%' },
+      { field: 'sourceReport', header: 'Source Report', width: '18%' },
+      { field: 'compiledDate', header: 'Compiled Date / Time', width: '20%' },
+      { field: 'type', header: 'Type', width: '12%' },
+    ];
+    if (this.includeAllReports()) {
+      cols.push({ field: 'recipient', header: 'Recipient', width: '18%' });
+    }
+    return cols;
+  });
+
+  /** OID of the row whose recipient overlay is currently hovered (null = none). */
+  hoveredRecipientOid = signal<string | null>(null);
+  /** Screen-anchored coordinates for the hovered overlay (fixed positioning). */
+  overlayAnchor = signal<{ top: number; left: number } | null>(null);
+
+  get tableData(): ReportItem[] {
+    return this.applySortToReports(this.reports());
+  }
+
+  customSort(event: { field?: string; order?: number }): void {
+    if (event?.field) {
+      this.sortField = event.field;
+      this.sortOrder = event.order ?? 1;
+    }
+    this.emitStateChanged();
+  }
+
+  private applySortToReports(reports: ReportItem[]): ReportItem[] {
+    if (!this.sortField) return reports;
+    return [...reports].sort((a, b) => {
+      let va: string | Date = '';
+      let vb: string | Date = '';
+      switch (this.sortField) {
+        case 'reportName':  va = a.userReportName || a.reportName; vb = b.userReportName || b.reportName; break;
+        case 'sourceReport': va = a.reportName; vb = b.reportName; break;
+        case 'compiledDate': va = a.scheduledStart; vb = b.scheduledStart; break;
+        case 'type':        va = a.reportType; vb = b.reportType; break;
+        case 'recipient':   va = this.getRecipientsForRow(a)[0] ?? ''; vb = this.getRecipientsForRow(b)[0] ?? ''; break;
+        default: return 0;
+      }
+      if (va instanceof Date && vb instanceof Date) {
+        return this.sortOrder * (va.getTime() - vb.getTime());
+      }
+      return this.sortOrder * String(va).localeCompare(String(vb));
+    });
+  }
+
+  onPageChange(event: CustomEvent<SymplPaginationEvent>): void {
+    this.pageChange.emit(event.detail.page);
+    this.emitStateChanged();
+  }
+
+  showRecipientOverlay(oid: string, event: MouseEvent): void {
+    event.stopPropagation();
+    const target = event.currentTarget as HTMLElement;
+    const rect = target.getBoundingClientRect();
+
+    const extrasCount = this.getExtraRecipientsForOid(oid).length;
+    const overlayWidth = extrasCount > 3 ? 218 : 220;
+    const rowHeight = 28;
+    const overlayHeight = Math.min(extrasCount, 3) * rowHeight + 2;
+    const gap = 4;
+
+    // Trigger on the last row of the current page → show above the trigger.
+    const row = target.closest('tr');
+    const isLastRow = !!row && row === row.parentElement?.querySelector('tr:last-child');
+    const top = isLastRow ? rect.top - overlayHeight - gap : rect.bottom + gap;
+    let left = rect.left - overlayWidth * 0.6;
+    left = Math.max(4, Math.min(left, window.innerWidth - overlayWidth - 4));
+
+    this.overlayAnchor.set({ top, left });
+    this.hoveredRecipientOid.set(oid);
+  }
+
+  hideRecipientOverlay(): void {
+    this.hoveredRecipientOid.set(null);
+    this.overlayAnchor.set(null);
+  }
+
+  @HostListener('document:mousedown', ['$event'])
+  onDocumentMousedown(event: MouseEvent): void {
+    if (!this.hoveredRecipientOid()) return;
+    const target = event.target as HTMLElement;
+    if (target.closest('.recipient-overlay') || target.closest('.recipient-more-link')) return;
+    this.hideRecipientOverlay();
+  }
+
+  isRecipientOverlayOpen(oid: string): boolean {
+    return this.hoveredRecipientOid() === oid;
+  }
+
+  getRecipientsForRow(report: ReportItem): string[] {
+    return (report.recipientList ?? [])
+      .map((r) => r.Recipient?.Name?.trim() ?? '')
+      .filter((name) => name.length > 0);
+  }
+
+  /** Recipients displayed inside the hover overlay for a given row (all but the first). */
+  getExtraRecipientsForOid(oid: string): string[] {
+    const row = this.reports().find((r) => r.oid === oid);
+    if (!row) return [];
+    return this.getRecipientsForRow(row).slice(1);
+  }
+
+  formatCompiledDate(d: Date): string {
+    return (
+      d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) +
+      ' ' +
+      d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
+    );
+  }
+
+  formatServerDate(d: Date | null): string {
+    if (!d) return '';
+    return (
+      d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) +
+      ' ' +
+      d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
+    );
+  }
+
+  /**
+   * Delete entry point — mirrors the calendar sidebar's flow:
+   *  - Multiple recipients on the row → open recipient-selection modal, then confirm.
+   *  - Single recipient → confirmation modal directly.
+   */
+  onDeleteReport(report: ReportItem): void {
+    const recipients = this.buildRecipientItems(report);
+    if (recipients.length > 1) {
+      this.openRecipientSelectionModal(report, recipients);
+    } else {
+      const oid = recipients[0]?.oid || report.oid;
+      this.showDeleteConfirmation(report, recipients, [oid]);
+    }
+  }
+
+  private buildRecipientItems(report: ReportItem): Array<{ oid: string; recipientName: string }> {
+    const list = (report.recipientList ?? [])
+      .map((r) => ({
+        oid: r.SchedReportID ?? '',
+        recipientName: r.Recipient?.Name?.trim() ?? '',
+      }))
+      .filter((r) => r.oid && r.recipientName);
+
+    // Fallback: no recipient-list metadata → treat the row itself as a single instance.
+    if (list.length === 0) {
+      return [{ oid: report.oid, recipientName: report.recipientName }];
+    }
+    return list;
+  }
+
+  private openRecipientSelectionModal(
+    report: ReportItem,
+    recipients: Array<{ oid: string; recipientName: string }>
+  ): void {
+    const reportName = report?.userReportName || report?.reportName;
+    const modalRecipients = recipients.map((r) => ({
+      oid: r.oid,
+      recipientName: r.recipientName,
+      selected: false,
+    }));
+
+    const modalOptions = {
+      class: 'recipient-selection-modal',
+      backdrop: true,
+      keyboard: true,
+      initialState: {
+        modalData: {
+          reportName,
+          reportDate: report.scheduledStart,
+          recipients: modalRecipients,
+        },
+      },
+    };
+
+    const modalRef = this.modalService.show(RecipientSelectionModalComponent, modalOptions);
+    const sub = modalRef.content?.submitClicked.subscribe((selectedOids: string[]) => {
+      sub?.unsubscribe();
+      if (selectedOids.length > 0) {
+        this.showDeleteConfirmation(report, recipients, selectedOids);
+      }
+    });
+  }
+
+  private showDeleteConfirmation(
+    report: ReportItem,
+    allRecipients: Array<{ oid: string; recipientName: string }>,
+    oidsToDelete: string[]
+  ): void {
+    const reportName = report?.reportName || report?.userReportName;
+    const reportDate = report.scheduledStart
+      ? new Date(report.scheduledStart).toLocaleString('en-US', {
+          month: '2-digit',
+          day: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: true,
+        })
+      : '';
+
+    const isDeletingAll = oidsToDelete.length === allRecipients.length;
+    const confirmationMessage = isDeletingAll
+      ? 'Are you sure you want to delete report instances for all recipients?'
+      : 'Are you sure you want to delete report instances for the selected recipient(s)?';
+
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Delete Scheduled Report',
+        message: `${confirmationMessage}<br><span class="sidebar-delete-label">Report Name :</span> ${reportName} &nbsp;&nbsp; <span class="sidebar-delete-label">Date :</span> ${reportDate}<br>This action cannot be undone.`,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Delete', value: 'Delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const messageRef = this.modalService.show(MessageComponent, modalOptions);
+    const sub = messageRef.onHidden?.subscribe(() => {
+      sub?.unsubscribe();
+      if (messageRef?.content?.value === 'Delete') {
+        this.deleteReportInstances(report, allRecipients, oidsToDelete);
+      }
+    });
+  }
+
+  private deleteReportInstances(
+    report: ReportItem,
+    allRecipients: Array<{ oid: string; recipientName: string }>,
+    oidsToDelete: string[]
+  ): void {
+    const oidToRecipientMap = new Map<string, string>();
+    oidsToDelete.forEach((oid) => {
+      const item = allRecipients.find((r) => r.oid === oid);
+      if (item) oidToRecipientMap.set(oid, item.recipientName);
+    });
+
+    const payload: SchedReportMaintRequest = {
+      MOption: 2,
+      SchobjList: oidsToDelete.map((oid) => ({
+        SchedReport: [
+          {
+            Compress: report.compress,
+            LockID: report.lockID,
+            OID: oid,
+            ProcessingStarted: report.processingStarted ? this.formatApiDate(report.processingStarted) : null,
+            RecurrencePatternOID: Number(report.recurrencePatternOID) || 0,
+            ReportName: report.reportName,
+            ReportStyle: report.reportStyle,
+            ScheduledStart: this.formatApiDate(report.scheduledStart),
+            UserReportName: report.userReportName || report.reportName,
+            ReportGroupComplete: report.reportGroupComplete,
+            IsSchedReportInFuture: report.isSchedReportInFuture,
+          },
+        ],
+      })),
+    };
+
+    this.scheduleReportingService.schedReportMaint(payload).subscribe({
+      next: (response) => {
+        const successfulOids: string[] = [];
+        const failedRecipients: string[] = [];
+        const successfulRecipients: string[] = [];
+
+        if (response?.Items) {
+          response.Items.forEach((item, index) => {
+            const oid = oidsToDelete[index];
+            const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
+            if (item.Result?.MessageError || item.Result?.MessageWarning) {
+              failedRecipients.push(recipientName);
+            } else {
+              successfulOids.push(oid);
+              successfulRecipients.push(recipientName);
+            }
+          });
+        } else {
+          oidsToDelete.forEach((oid) => {
+            successfulOids.push(oid);
+            successfulRecipients.push(oidToRecipientMap.get(oid) || 'Unknown');
+          });
+        }
+
+        const wasDirectDeletion = oidsToDelete.length === 1 && allRecipients.length === 1;
+
+        if (failedRecipients.length === 0 && successfulRecipients.length > 0) {
+          if (wasDirectDeletion) {
+            this.toastService.genericToast('Delete Success', 'Report instance deleted successfully', 'success');
+          } else {
+            const instanceText = successfulRecipients.length > 1 ? 'instances' : 'instance';
+            this.toastService.genericToast(
+              'Delete Success',
+              `Report ${instanceText} deleted successfully ${successfulRecipients.join(', ')}`,
+              'success'
+            );
+          }
+        } else {
+          if (successfulRecipients.length > 0) {
+            const instanceText = successfulRecipients.length > 1 ? 'instances' : 'instance';
+            this.toastService.genericToast(
+              'Delete Success',
+              `Report ${instanceText} deleted successfully ${successfulRecipients.join(', ')}`,
+              'success'
+            );
+          }
+          if (failedRecipients.length > 0) {
+            this.toastService.genericToast(
+              'Delete Failed',
+              `Couldn't delete ${failedRecipients.join(', ')}. Please try again`,
+              'error'
+            );
+          }
+        }
+
+        if (successfulOids.length > 0) {
+          this.reportsDeleted.emit(successfulOids);
+        }
+      },
+      error: (err: unknown) => {
+        console.error('Failed to delete report instances:', err);
+        const allNames = oidsToDelete.map((oid) => oidToRecipientMap.get(oid)).filter(Boolean).join(', ');
+        this.toastService.genericToast(
+          'Delete Failed',
+          `Couldn't delete ${allNames}. Please try again`,
+          'error'
+        );
+      },
+    });
+  }
+
+  private formatApiDate(d: Date | null): string {
+    if (!d) return '';
+    const month = d.getMonth() + 1;
+    const day = d.getDate();
+    const year = d.getFullYear();
+    const hours = d.getHours();
+    const minutes = d.getMinutes();
+    const isPm = hours >= 12;
+    const h12 = hours % 12 || 12;
+    return `${month}/${day}/${year},${h12}:${String(minutes).padStart(2, '0')} ${isPm ? 'PM' : 'AM'}`;
+  }
+
+  getStateForStorage(): TableStateSnapshot {
+    return {
+      currentPage: this.currentPage(),
+      pageSize: this.pageSize(),
+      sortColumn: this.sortField,
+      sortAsc: this.sortOrder === 1,
+    };
+  }
+
+  restoreState(state: TableStateSnapshot | null): void {
+    if (!state) return;
+    this.sortField = state.sortColumn ?? '';
+    this.sortOrder = state.sortAsc ? 1 : -1;
+  }
+
+  private emitStateChanged(): void {
+    this.stateChanged.emit(this.getStateForStorage());
+  }
+}
