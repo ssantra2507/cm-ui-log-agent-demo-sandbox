@@ -168,6 +168,15 @@ describe('ScheduledReportTabComponent', () => {
     it('should initialize loadedDateRange as null', () => {
       expect(component.loadedDateRange()).toBeNull();
     });
+
+    it('should initialize isMaintenanceMode as false by default', () => {
+      expect(component.isMaintenanceMode).toBe(false);
+    });
+
+    it('should accept isMaintenanceMode as true when set', () => {
+      component.isMaintenanceMode = true;
+      expect(component.isMaintenanceMode).toBe(true);
+    });
   });
 
   describe('loadScheduledReports (via onLoadReport)', () => {
@@ -434,6 +443,35 @@ describe('ScheduledReportTabComponent', () => {
       newFixture.detectChanges();
       expect(newComponent.canIncludeAllReports()).toBe(false);
       newFixture.destroy();
+    });
+
+    it('should check RSMGR via AuthFunctionsObj in maintenance mode (same as user mode)', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.calls.reset();
+      const maintenanceFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      const maintenanceComponent = maintenanceFixture.componentInstance;
+      maintenanceComponent.mode = 'maintenance';
+      maintenanceFixture.detectChanges();
+
+      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith(
+        'RSMGR',
+        true,
+        false,
+        false,
+        false
+      );
+      maintenanceFixture.destroy();
+    });
+
+    it('should hide checkbox in maintenance mode when user does not have RSMGR access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      const maintenanceFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      const maintenanceComponent = maintenanceFixture.componentInstance;
+      maintenanceComponent.mode = 'maintenance';
+      maintenanceFixture.detectChanges();
+
+      expect(maintenanceComponent.canIncludeAllReports()).toBe(false);
+      expect(maintenanceComponent.scheduledForm.get('includeAllReports')?.disabled).toBe(true);
+      maintenanceFixture.destroy();
     });
   });
 
@@ -1564,8 +1602,36 @@ describe('ScheduledReportTabComponent', () => {
       maintenanceFixture.detectChanges();
     });
 
-    it('should set canIncludeAllReports to true without checking auth service', () => {
+    it('should set canIncludeAllReports to true when user has RSMGR in AuthFunctionsObj', () => {
+      // mockAuthService defaults to returning true for RSMGR
       expect(maintenanceComponent.canIncludeAllReports()).toBe(true);
+    });
+
+    it('should set canIncludeAllReports to false when user does not have RSMGR in AuthFunctionsObj', async () => {
+      await TestBed.resetTestingModule();
+      const noAccessAuthService = jasmine.createSpyObj('AuthenticationService', ['hasFunctionOrWorklistFunctionSecurity']);
+      noAccessAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+
+      await TestBed.configureTestingModule({
+        imports: [ScheduledReportTabComponent, ReactiveFormsModule],
+        schemas: [NO_ERRORS_SCHEMA],
+        providers: [
+          { provide: ScheduledReportService, useValue: mockScheduledReportService },
+          { provide: AuthenticationService, useValue: noAccessAuthService },
+        ],
+      })
+      .overrideComponent(ScheduledReportTabComponent, {
+        remove: { imports: [ReportTimelineComponent] },
+      })
+      .compileComponents();
+
+      const noAccessFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      const noAccessComponent = noAccessFixture.componentInstance;
+      noAccessComponent.mode = 'maintenance';
+      noAccessFixture.detectChanges();
+
+      expect(noAccessComponent.canIncludeAllReports()).toBe(false);
+      noAccessFixture.destroy();
     });
 
     it('should set fromDateDpConfig with minDate as today for maintenance mode', () => {
@@ -1628,6 +1694,131 @@ describe('ScheduledReportTabComponent', () => {
         jasmine.any(Date),
         'Yes'
       );
+    });
+  });
+
+  describe('mode and isMaintenanceMode synchronization', () => {
+    it('should synchronize isMaintenanceMode to true when mode is set to maintenance', async () => {
+      await TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({
+        imports: [ScheduledReportTabComponent, ReactiveFormsModule],
+        schemas: [NO_ERRORS_SCHEMA],
+        providers: [
+          { provide: ScheduledReportService, useValue: mockScheduledReportService },
+          { provide: AuthenticationService, useValue: mockAuthService },
+        ],
+      })
+      .overrideComponent(ScheduledReportTabComponent, {
+        remove: { imports: [ReportTimelineComponent, ReportCalendarComponent] },
+      })
+      .compileComponents();
+
+      const testFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      const testComponent = testFixture.componentInstance;
+      testComponent.mode = 'maintenance';
+      testFixture.detectChanges(); // This triggers ngOnInit
+
+      expect(testComponent.isMaintenanceMode).toBe(true);
+      testFixture.destroy();
+    });
+
+    it('should keep isMaintenanceMode as false when mode is user', () => {
+      expect(component.mode).toBe('user');
+      expect(component.isMaintenanceMode).toBe(false);
+    });
+
+    it('should synchronize isMaintenanceMode before setting fromDateDpConfig', async () => {
+      await TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({
+        imports: [ScheduledReportTabComponent, ReactiveFormsModule],
+        schemas: [NO_ERRORS_SCHEMA],
+        providers: [
+          { provide: ScheduledReportService, useValue: mockScheduledReportService },
+          { provide: AuthenticationService, useValue: mockAuthService },
+        ],
+      })
+      .overrideComponent(ScheduledReportTabComponent, {
+        remove: { imports: [ReportTimelineComponent, ReportCalendarComponent] },
+      })
+      .compileComponents();
+
+      const testFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      const testComponent = testFixture.componentInstance;
+      testComponent.mode = 'maintenance';
+      testFixture.detectChanges();
+
+      // Verify sync happened
+      expect(testComponent.isMaintenanceMode).toBe(true);
+      // Verify fromDateDpConfig uses today's date (maintenance mode behavior)
+      const today = new Date();
+      expect(testComponent.fromDateDpConfig.minDate!.toDateString()).toBe(today.toDateString());
+      testFixture.destroy();
+    });
+
+    it('should allow explicit isMaintenanceMode to override when mode is user', async () => {
+      await TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({
+        imports: [ScheduledReportTabComponent, ReactiveFormsModule],
+        schemas: [NO_ERRORS_SCHEMA],
+        providers: [
+          { provide: ScheduledReportService, useValue: mockScheduledReportService },
+          { provide: AuthenticationService, useValue: mockAuthService },
+        ],
+      })
+      .overrideComponent(ScheduledReportTabComponent, {
+        remove: { imports: [ReportTimelineComponent, ReportCalendarComponent] },
+      })
+      .compileComponents();
+
+      const testFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      const testComponent = testFixture.componentInstance;
+      testComponent.mode = 'user';
+      testComponent.isMaintenanceMode = true;
+      testFixture.detectChanges();
+
+      // isMaintenanceMode should stay true even though mode is 'user'
+      expect(testComponent.isMaintenanceMode).toBe(true);
+      testFixture.destroy();
+    });
+
+    it('should use isMaintenanceMode value in API call after synchronization', async () => {
+      await TestBed.resetTestingModule();
+      mockScheduledReportService.getScheduledReports.calls.reset();
+      mockScheduledReportService.getScheduledReports.and.returnValue(of(mockReports));
+
+      await TestBed.configureTestingModule({
+        imports: [ScheduledReportTabComponent, ReactiveFormsModule],
+        schemas: [NO_ERRORS_SCHEMA],
+        providers: [
+          { provide: ScheduledReportService, useValue: mockScheduledReportService },
+          { provide: AuthenticationService, useValue: mockAuthService },
+        ],
+      })
+      .overrideComponent(ScheduledReportTabComponent, {
+        remove: { imports: [ReportTimelineComponent, ReportCalendarComponent] },
+      })
+      .compileComponents();
+
+      const testFixture = TestBed.createComponent(ScheduledReportTabComponent);
+      const testComponent = testFixture.componentInstance;
+      testComponent.mode = 'maintenance';
+      testFixture.detectChanges();
+
+      // Verify sync happened
+      expect(testComponent.isMaintenanceMode).toBe(true);
+
+      // Load reports and verify API call uses correct comp value
+      mockScheduledReportService.getScheduledReports.calls.reset();
+      testComponent.scheduledDateRange.set('Next 7 days');
+      testComponent.onLoadReport();
+
+      expect(mockScheduledReportService.getScheduledReports).toHaveBeenCalledWith(
+        jasmine.any(Boolean),
+        jasmine.any(Date),
+        jasmine.any(Date),
+        'No' // Should be 'No' because isMaintenanceMode is true
+      );
+      testFixture.destroy();
     });
   });
 });

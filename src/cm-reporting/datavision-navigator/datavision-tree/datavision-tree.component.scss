@@ -33,7 +33,11 @@
   }
 
   &.highlighted .node-content {
-    background-color: #fffacd;
+    background-color: var(--alloy-alias-color-background-warning-subtle, #fff3cd);
+  }
+
+  &.selected.highlighted .node-content {
+    background: var(--alloy-alias-color-background-secondary-subtle);
   }
 
   .expand-button {
@@ -50,7 +54,7 @@
     transition: color 0.2s ease;
 
     &:hover {
-      color: var(--sympl-color-text-primary, #333333);
+      color: var(--alloy-alias-color-text-interactive, #0d47a1);
     }
 
     sympl-icon {
@@ -90,13 +94,48 @@
   .loading-indicator {
     display: flex;
     align-items: center;
-    color: var(--sympl-color-primary, #1976d2);
+    color: var(--alloy-alias-color-text-interactive, #0d47a1);
     animation: spin 1s linear infinite;
 
     sympl-icon {
       width: 14px;
       height: 14px;
     }
+  }
+
+  .error-indicator {
+    display: flex;
+    align-items: center;
+    color: var(--alloy-alias-color-text-error, #b71c1c);
+
+    sympl-icon {
+      width: 14px;
+      height: 14px;
+    }
+  }
+}
+
+.node-error-message {
+  display: flex;
+  align-items: center;
+  gap: var(--sympl-spacing-xs, 4px);
+  padding: var(--sympl-spacing-sm, 8px) var(--sympl-spacing-md, 12px);
+  margin-left: var(--sympl-spacing-md, 12px);
+  background-color: var(--alloy-alias-color-background-error-subtle, #ffebee);
+  font-size: var(--sympl-font-size-xs, 12px);
+  color: var(--alloy-alias-color-text-error, #b71c1c);
+
+  sympl-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    color: var(--alloy-alias-color-text-error, #b71c1c);
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 

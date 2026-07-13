@@ -4,11 +4,12 @@
  * Simulates API responses with realistic healthcare indicator structure
  */
 
+import { DatavisionNode } from './datavision-navigator';
+
 export interface DatavisionSection {
   SectionKey: string;
   SectionName: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  Nodes: any[];
+  Nodes: DatavisionNode[];
 }
 
 export const DATAVISION_SECTIONS: DatavisionSection[] = [

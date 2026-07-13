@@ -27,6 +27,7 @@ export class ScheduledReportTabComponent implements OnInit {
   @ViewChild('reportCalendar') reportCalendar!: ReportCalendarComponent;
 
   @Input() mode: 'user' | 'maintenance' = 'user';
+  @Input() isMaintenanceMode: boolean = false;
 
   @Output() stateChanged = new EventEmitter<ScheduledReportsState>();
 
@@ -101,11 +102,15 @@ export class ScheduledReportTabComponent implements OnInit {
   viewMode: 'table' | 'calendar' | 'timeline' | '' = '';
 
   ngOnInit(): void {
+    // Sync mode and isMaintenanceMode - if mode is set, it takes precedence
     if (this.mode === 'maintenance') {
-      this.canIncludeAllReports.set(true);
+      this.isMaintenanceMode = true;
+    }
+
+    this.checkIncludeAllReportsAccess();
+    if (this.mode === 'maintenance') {
       this.fromDateDpConfig = { minDate: new Date() };
     } else {
-      this.checkIncludeAllReportsAccess();
       const min = new Date();
       min.setDate(min.getDate() - 30);
       this.fromDateDpConfig = { minDate: min };
@@ -114,8 +119,9 @@ export class ScheduledReportTabComponent implements OnInit {
 
   /**
    * Check if user has access to "Include all reports" functionality.
-   * Only checks AuthFunctionsObj for RSMGR function code.
-   * Users with RSMGR in AuthFunctionsObj have elevated access to view all users' reports.
+   * Checks AuthFunctionsObj for RSMGR function code in both modes:
+   *   - maintenance (RSMAI): RSMGR grants access to view all users' scheduled reports
+   *   - user (RSPRE/GRPT): RSMGR grants same elevated access in the User Reports screen
    */
   private checkIncludeAllReportsAccess(): void {
     const hasAccess = this.authService.hasFunctionOrWorklistFunctionSecurity(

@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { map, catchError } from 'rxjs/operators';
+import { of } from 'rxjs';
 import { DatavisionNode } from 'src/cm-model/datavision-navigator';
 import { IndicatorProfileService } from 'projects/cm-midas-api';
 import { DatavisionSection } from 'src/cm-model/datavision-mock-data';
@@ -37,7 +38,8 @@ export class DatavisionNavigatorService {
     return (this.indicatorProfileService.dVNavNodeGet('N') as Observable<Record<string, unknown>>).pipe(
       map((response) => {
         return this.mapApiResponseToSections(response);
-      })
+      }),
+      catchError(() => of([]))
     );
   }
 
@@ -52,8 +54,18 @@ export class DatavisionNavigatorService {
     return (this.indicatorProfileService.dVNavNodeGet(parentKey) as Observable<Record<string, unknown>>).pipe(
       map((response) => {
         return this.mapApiResponseToNodes(response);
-      })
+      }),
+      catchError(() => of([]))
     );
+  }
+
+  /**
+   * Search for indicator by code in tree using dVNavNodeFind API
+   * Payload: <DVNavNodeFind><CurrentKey>parentKey</CurrentKey><SearchString>searchTerm</SearchString></DVNavNodeFind>
+   */
+  findNodeByIndicatorCode(parentKey: string, searchTerm: string): Observable<string> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.indicatorProfileService.dVNavNodeFind(parentKey, searchTerm) as Observable<string>;
   }
 
   /**
