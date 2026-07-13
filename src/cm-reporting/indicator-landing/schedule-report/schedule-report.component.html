@@ -392,14 +392,16 @@
                   />
                   <label class="radio-text" for="daily-every">
                     Every
-                    <sympl-number-field
-                      [value]="daily().every"
-                      [min]="1"
-                      [max]="999"
-                      [required]="true"
-                      [disabled]="daily().type !== 'every'"
-                      (symplvalue)="onDailyEveryChange($event.detail)"
-                    ></sympl-number-field>
+                    <div class="recurrence-number-field">
+                      <sympl-number-field
+                        [value]="daily().every"
+                        [min]="1"
+                        [max]="999"
+                        [required]="true"
+                        [disabled]="daily().type !== 'every'"
+                        (symplvalue)="onDailyEveryChange($event.detail)"
+                      ></sympl-number-field>
+                    </div>
                     day(s)
                   </label>
                 </div>
@@ -432,13 +434,15 @@
             <div class="recurrence-tab-content">
               <div class="d-flex align-items-center gap-2 mb-3">
                 Every
-                <sympl-number-field
-                  [value]="weekly().every"
-                  [min]="1"
-                  [max]="99"
-                  [required]="true"
-                  (symplvalue)="onWeeklyEveryChange($event.detail)"
-                ></sympl-number-field>
+                <div class="recurrence-number-field">
+                  <sympl-number-field
+                    [value]="weekly().every"
+                    [min]="1"
+                    [max]="99"
+                    [required]="true"
+                    (symplvalue)="onWeeklyEveryChange($event.detail)"
+                  ></sympl-number-field>
+                </div>
                 Week(s) on:
               </div>
               <div class="weekday-grid">
@@ -468,7 +472,7 @@
                   />
                   <label class="radio-text pt-0 recurrence-inline-row" for="monthly-day">
                     Day
-                    <div class="recurrence-field-30">
+                    <div class="recurrence-number-field">
                       <sympl-number-field
                         [value]="monthly().day"
                         [min]="1"
@@ -479,7 +483,7 @@
                       ></sympl-number-field>
                     </div>
                     of every
-                    <div class="recurrence-field-30">
+                    <div class="recurrence-number-field">
                       <sympl-number-field
                         [value]="monthly().every"
                         [min]="1"
@@ -519,7 +523,7 @@
                       ></sympl-dropdown>
                     </div>
                     of every
-                    <div class="recurrence-field-30">
+                    <div class="recurrence-number-field">
                       <sympl-number-field
                         [value]="monthly().weekEvery"
                         [min]="1"
@@ -557,7 +561,7 @@
                         (symplvalue)="yearly.update(s => ({...s, month: $any($event.detail)}))"
                       ></sympl-dropdown>
                     </div>
-                    <div class="recurrence-field-30">
+                    <div class="recurrence-number-field">
                       <sympl-number-field
                         [value]="yearly().day"
                         [min]="1"
