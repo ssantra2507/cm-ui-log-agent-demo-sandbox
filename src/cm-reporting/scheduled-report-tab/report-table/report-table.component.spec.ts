@@ -1,0 +1,315 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { of, Subject } from 'rxjs';
+import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { ReportTableComponent } from './report-table.component';
+import { ReportItem, TableStateSnapshot } from 'src/cm-model/scheduled-reports';
+import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
+
+const makeRecipient = (name: string, schedReportId = 'sr-1'): RecipientDetail => ({
+  SchedReportID: schedReportId,
+  Recipient: { OID: 1, Name: name },
+  MailAlert: false,
+});
+
+const mockReport = (overrides: Partial<ReportItem> = {}): ReportItem => ({
+  oid: 'oid-1',
+  recipientId: 1,
+  recipientName: 'Rodriguez, Emily',
+  recipientOID: 'r-1',
+  reportName: 'ptr-ar-2026',
+  userReportName: 'Avoidable Days - HD',
+  date: new Date('2026-01-02'),
+  scheduledStart: new Date('2026-01-02T02:15:00'),
+  processingStarted: new Date('2026-01-02T10:15:00'),
+  reportType: 'ReportTrack',
+  recurrencePatternOID: 'rp-1',
+  reportStyle: 1,
+  compress: false,
+  lockID: 0,
+  reportGroupComplete: false,
+  reportGroupIdentifier: '',
+  isSchedReportInFuture: false,
+  resultDataFile: '',
+  recipientList: [],
+  ...overrides,
+});
+
+describe('ReportTableComponent', () => {
+  let component: ReportTableComponent;
+  let fixture: ComponentFixture<ReportTableComponent>;
+  let schedServiceSpy: jasmine.SpyObj<ScheduleReportingService>;
+  let modalServiceSpy: jasmine.SpyObj<BsModalService>;
+  let toastServiceSpy: jasmine.SpyObj<ToastNotificationService>;
+
+  beforeEach(async () => {
+    schedServiceSpy = jasmine.createSpyObj('ScheduleReportingService', ['schedReportMaint']);
+    schedServiceSpy.schedReportMaint.and.returnValue(of({ Items: [] }) as any);
+
+    modalServiceSpy = jasmine.createSpyObj('BsModalService', ['show']);
+    toastServiceSpy = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+
+    await TestBed.configureTestingModule({
+      imports: [ReportTableComponent],
+      providers: [
+        { provide: BsModalService, useValue: modalServiceSpy },
+        { provide: ToastNotificationService, useValue: toastServiceSpy },
+      ],
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+    })
+      .overrideComponent(ReportTableComponent, {
+        set: { providers: [{ provide: ScheduleReportingService, useValue: schedServiceSpy }] },
+      })
+      .compileComponents();
+
+    fixture = TestBed.createComponent(ReportTableComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('reports', [mockReport()]);
+    fixture.componentRef.setInput('totalCount', 1);
+    fixture.componentRef.setInput('pageCount', 1);
+    fixture.componentRef.setInput('currentPage', 1);
+    fixture.componentRef.setInput('pageSize', 10);
+    fixture.detectChanges();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+
+  it('exposes reports through tableData getter', () => {
+    expect(component.tableData.length).toBe(1);
+    expect(component.tableData[0].oid).toBe('oid-1');
+  });
+
+  it('columns() includes Recipient only when includeAllReports is true', () => {
+    expect(component.columns().some((c) => c.field === 'recipient')).toBeFalse();
+    fixture.componentRef.setInput('includeAllReports', true);
+    fixture.detectChanges();
+    expect(component.columns().some((c) => c.field === 'recipient')).toBeTrue();
+  });
+
+  describe('customSort', () => {
+    it('sets sortField/sortOrder from event and emits stateChanged', () => {
+      const spy = jasmine.createSpy('stateChanged');
+      component.stateChanged.subscribe(spy);
+      component.customSort({ field: 'reportName', order: 1 });
+      expect(component.sortField).toBe('reportName');
+      expect(component.sortOrder).toBe(1);
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('emits stateChanged even without field on the event', () => {
+      const spy = jasmine.createSpy('stateChanged');
+      component.stateChanged.subscribe(spy);
+      component.customSort({});
+      expect(spy).toHaveBeenCalled();
+    });
+  });
+
+  describe('sorting', () => {
+    it('sorts by userReportName ascending', () => {
+      const reports = [
+        mockReport({ oid: 'a', userReportName: 'Zebra' }),
+        mockReport({ oid: 'b', userReportName: 'Apple' }),
+      ];
+      fixture.componentRef.setInput('reports', reports);
+      component.customSort({ field: 'reportName', order: 1 });
+      expect(component.tableData[0].oid).toBe('b');
+    });
+
+    it('sorts by scheduledStart descending', () => {
+      const reports = [
+        mockReport({ oid: 'a', scheduledStart: new Date('2026-01-01') }),
+        mockReport({ oid: 'b', scheduledStart: new Date('2026-02-01') }),
+      ];
+      fixture.componentRef.setInput('reports', reports);
+      component.customSort({ field: 'compiledDate', order: -1 });
+      expect(component.tableData[0].oid).toBe('b');
+    });
+
+    it('returns reports unchanged when no sortField set', () => {
+      const reports = [mockReport({ oid: 'a' }), mockReport({ oid: 'b' })];
+      fixture.componentRef.setInput('reports', reports);
+      expect(component.tableData.map((r) => r.oid)).toEqual(['a', 'b']);
+    });
+  });
+
+  describe('onPageChange', () => {
+    it('emits pageChange with the new page and stateChanged', () => {
+      const pageSpy = jasmine.createSpy('pageChange');
+      const stateSpy = jasmine.createSpy('stateChanged');
+      component.pageChange.subscribe(pageSpy);
+      component.stateChanged.subscribe(stateSpy);
+      component.onPageChange(new CustomEvent('paginate', { detail: { page: 3 } }) as any);
+      expect(pageSpy).toHaveBeenCalledWith(3);
+      expect(stateSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('recipient overlay', () => {
+    it('opens and closes the overlay', () => {
+      const target = document.createElement('button');
+      spyOn(target, 'getBoundingClientRect').and.returnValue({
+        top: 100, bottom: 120, left: 100, right: 200, width: 100, height: 20, x: 100, y: 100, toJSON: () => ({}),
+      } as DOMRect);
+      const event = { stopPropagation: () => undefined, currentTarget: target } as unknown as MouseEvent;
+      component.showRecipientOverlay('oid-1', event);
+      expect(component.isRecipientOverlayOpen('oid-1')).toBeTrue();
+
+      component.hideRecipientOverlay();
+      expect(component.isRecipientOverlayOpen('oid-1')).toBeFalse();
+    });
+
+    it('onDocumentMousedown closes overlay when clicking outside', () => {
+      component.hoveredRecipientOid.set('oid-1');
+      const target = document.createElement('div');
+      component.onDocumentMousedown({ target } as unknown as MouseEvent);
+      expect(component.isRecipientOverlayOpen('oid-1')).toBeFalse();
+    });
+
+    it('onDocumentMousedown keeps overlay open when clicking the overlay itself', () => {
+      component.hoveredRecipientOid.set('oid-1');
+      const outer = document.createElement('div');
+      outer.className = 'recipient-overlay';
+      const inner = document.createElement('span');
+      outer.appendChild(inner);
+      component.onDocumentMousedown({ target: inner } as unknown as MouseEvent);
+      expect(component.isRecipientOverlayOpen('oid-1')).toBeTrue();
+    });
+  });
+
+  describe('getRecipientsForRow / getExtraRecipientsForOid', () => {
+    it('returns recipient names from recipientList', () => {
+      const report = mockReport({
+        recipientList: [makeRecipient('Alice'), makeRecipient('Bob')],
+      });
+      expect(component.getRecipientsForRow(report)).toEqual(['Alice', 'Bob']);
+    });
+
+    it('filters out blank recipient names', () => {
+      const report = mockReport({
+        recipientList: [makeRecipient(''), makeRecipient('Bob')],
+      });
+      expect(component.getRecipientsForRow(report)).toEqual(['Bob']);
+    });
+
+    it('getExtraRecipientsForOid returns all but the first recipient of the matching row', () => {
+      const report = mockReport({
+        oid: 'oid-1',
+        recipientList: [makeRecipient('Alice'), makeRecipient('Bob'), makeRecipient('Carol')],
+      });
+      fixture.componentRef.setInput('reports', [report]);
+      expect(component.getExtraRecipientsForOid('oid-1')).toEqual(['Bob', 'Carol']);
+    });
+
+    it('getExtraRecipientsForOid returns [] when oid not found', () => {
+      expect(component.getExtraRecipientsForOid('unknown')).toEqual([]);
+    });
+  });
+
+  describe('date formatting', () => {
+    it('formatCompiledDate returns date + time', () => {
+      const result = component.formatCompiledDate(new Date(2026, 0, 2, 14, 15));
+      expect(result).toContain('01/02/2026');
+    });
+
+    it('formatServerDate returns empty string for null', () => {
+      expect(component.formatServerDate(null)).toBe('');
+    });
+
+    it('formatServerDate returns formatted string when date present', () => {
+      const result = component.formatServerDate(new Date(2026, 0, 2, 14, 15));
+      expect(result).toContain('01/02/2026');
+    });
+  });
+
+  describe('state persistence', () => {
+    it('getStateForStorage returns current page/sort state', () => {
+      component.sortField = 'reportName';
+      component.sortOrder = -1;
+      const state: TableStateSnapshot = component.getStateForStorage();
+      expect(state.currentPage).toBe(1);
+      expect(state.pageSize).toBe(10);
+      expect(state.sortColumn).toBe('reportName');
+      expect(state.sortAsc).toBeFalse();
+    });
+
+    it('restoreState applies sort column and direction', () => {
+      component.restoreState({ currentPage: 2, pageSize: 25, sortColumn: 'reportName', sortAsc: false });
+      expect(component.sortField).toBe('reportName');
+      expect(component.sortOrder).toBe(-1);
+    });
+
+    it('restoreState is a no-op when passed null', () => {
+      component.sortField = 'existing';
+      component.sortOrder = 1;
+      component.restoreState(null);
+      expect(component.sortField).toBe('existing');
+      expect(component.sortOrder).toBe(1);
+    });
+  });
+
+  describe('delete workflow', () => {
+    it('opens recipient selection modal when multiple recipients', () => {
+      const modalRef = { content: { submitClicked: new Subject<string[]>() } } as unknown as BsModalRef;
+      modalServiceSpy.show.and.returnValue(modalRef);
+      const report = mockReport({
+        recipientList: [makeRecipient('Alice', 'sr-1'), makeRecipient('Bob', 'sr-2')],
+      });
+      component.onDeleteReport(report);
+      expect(modalServiceSpy.show).toHaveBeenCalled();
+    });
+
+    it('opens confirmation modal directly for single recipient', () => {
+      const modalRef = { content: { value: 'Cancel' }, onHidden: new Subject<void>() } as unknown as BsModalRef;
+      modalServiceSpy.show.and.returnValue(modalRef);
+      const report = mockReport({
+        recipientList: [makeRecipient('Alice', 'sr-1')],
+      });
+      component.onDeleteReport(report);
+      expect(modalServiceSpy.show).toHaveBeenCalled();
+    });
+
+    it('emits reportsDeleted after successful delete confirmation', () => {
+      const onHidden = new Subject<void>();
+      const modalRef = {
+        content: { value: 'Delete' },
+        onHidden,
+      } as unknown as BsModalRef;
+      modalServiceSpy.show.and.returnValue(modalRef);
+      schedServiceSpy.schedReportMaint.and.returnValue(of({ Items: [{ Result: {} }] }) as any);
+
+      const deleteSpy = jasmine.createSpy('reportsDeleted');
+      component.reportsDeleted.subscribe(deleteSpy);
+
+      const report = mockReport({
+        oid: 'oid-1',
+        recipientList: [makeRecipient('Alice', 'sr-1')],
+      });
+      component.onDeleteReport(report);
+      onHidden.next();
+
+      expect(schedServiceSpy.schedReportMaint).toHaveBeenCalled();
+      expect(deleteSpy).toHaveBeenCalledWith(['sr-1']);
+    });
+
+    it('does not delete when user cancels the confirmation modal', () => {
+      const onHidden = new Subject<void>();
+      const modalRef = {
+        content: { value: 'Cancel' },
+        onHidden,
+      } as unknown as BsModalRef;
+      modalServiceSpy.show.and.returnValue(modalRef);
+
+      const report = mockReport({
+        recipientList: [makeRecipient('Alice', 'sr-1')],
+      });
+      component.onDeleteReport(report);
+      onHidden.next();
+
+      expect(schedServiceSpy.schedReportMaint).not.toHaveBeenCalled();
+    });
+  });
+});

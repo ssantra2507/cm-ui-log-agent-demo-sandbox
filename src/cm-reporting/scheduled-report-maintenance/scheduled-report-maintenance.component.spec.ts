@@ -39,6 +39,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
     reportCount: 0,
     timeline: null,
     calendar: null,
+    table: null,
   };
 
   beforeEach(async () => {
