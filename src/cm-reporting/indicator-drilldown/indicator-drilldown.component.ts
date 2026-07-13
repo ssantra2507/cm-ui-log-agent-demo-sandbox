@@ -1747,23 +1747,16 @@ export class IndicatorDrilldownComponent
     this.sortOrder.set(event.order);
     const colIndex = Number(event.field);
     const isNonPatient = this.activeTab() === 'nonPatient';
-    const dateFieldKeys: (keyof SmarTrackCompileNonPatient)[] = ['EventDate', 'DateOfBirth'];
     const isDateString = (val: string): boolean => /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(val.trim());
+    const fieldKey = isNonPatient ? this.nonPatientFieldKeys[colIndex] : null;
+    const getValue = (row: SmarTrackCompileEncounterItem | SmarTrackCompileNonPatient): string => isNonPatient
+      ? String((row as SmarTrackCompileNonPatient)[fieldKey as keyof SmarTrackCompileNonPatient] || '')
+      : ((row as SmarTrackCompileEncounterItem).DisplayData?.[colIndex]?.DisplayText || '');
+    const isDate = event.data.some(row => isDateString(getValue(row)));
 
     event.data.sort((a, b) => {
-      let valA: string;
-      let valB: string;
-      let isDate = false;
-      if (isNonPatient) {
-        const fieldKey = this.nonPatientFieldKeys[colIndex];
-        valA = String(a[fieldKey] || '');
-        valB = String(b[fieldKey] || '');
-        isDate = dateFieldKeys.includes(fieldKey);
-      } else {
-        valA = a.DisplayData?.[colIndex]?.DisplayText || '';
-        valB = b.DisplayData?.[colIndex]?.DisplayText || '';
-        isDate = isDateString(valA) || isDateString(valB);
-      }
+      const valA = getValue(a);
+      const valB = getValue(b);
       if (isDate) {
         const dateA = new Date(valA).getTime();
         const dateB = new Date(valB).getTime();
