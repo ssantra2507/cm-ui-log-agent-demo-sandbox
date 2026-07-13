@@ -5,11 +5,11 @@ import { MidasFunctions } from 'projects/cm-midas-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
-import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { PillEntity } from 'src/cm-model/core';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { CriticalEventScanComponent } from '../critical-event-scan/critical-event-scan.component';
 import { CommentsTemplateDefinitionComponent } from '../comments-template-definition/comments-template-definition.component';
@@ -33,9 +33,20 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
 
   protected tabAccess = {
     commentsTemplate: false,
-    concurrentReviewStaffAssignment: false,
     criticalEventScan: false,
     missingDataScan: false,
+    reviewCriteriaAssignment: false,
+    systemRuleFunctionDefinition: false,
+  };
+
+  protected activeTab: string = '';
+
+  private readonly tabToFunctionCode: Record<string, MidasFunctions> = {
+    'Critical Event Scan': 'URCES' as MidasFunctions,
+    'Comments Template Definition': 'URET' as MidasFunctions,
+    'Missing Data': 'URMDS' as MidasFunctions,
+    'Review Criteria Assignment': 'CSA' as MidasFunctions,
+    'System Rule Function Definition': 'SRF' as MidasFunctions,
   };
 
   constructor(
@@ -45,22 +56,73 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
     fieldRulesService: FieldRulesService,
     sessionStorage: SessionStorageService,
     private route: ActivatedRoute,
-    private commonPropertiesService: CommonPropertiesService
+    private authenticationService: AuthenticationService,
+    private location: Location
   ) {
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
   }
 
-  private getTabAccess(funCode: string): boolean {
-    return this.commonPropertiesService.getMidasUser()?.AuthFunctionsObj?.[funCode] >= 0;
+  private setTabAccess(): void {
+    const criticalEventScanAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'URCES' as MidasFunctions,
+      true,
+      false,
+      false,
+      false
+    );
+    const commentsTemplateAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'URET' as MidasFunctions,
+      true,
+      false,
+      false,
+      false
+    );
+    const missingDataScanAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'URMDS' as MidasFunctions,
+      true,
+      false,
+      false,
+      false
+    );
+    const reviewCriteriaAssignmentAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'CSA' as MidasFunctions,
+      true,
+      false,
+      false,
+      false
+    );
+    const systemRuleFunctionDefinitionAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'SRF' as MidasFunctions,
+      true,
+      false,
+      false,
+      false
+    );
+
+    this.tabAccess.criticalEventScan = criticalEventScanAccess;
+    this.tabAccess.commentsTemplate = commentsTemplateAccess;
+    this.tabAccess.missingDataScan = missingDataScanAccess;
+    this.tabAccess.reviewCriteriaAssignment = reviewCriteriaAssignmentAccess;
+    this.tabAccess.systemRuleFunctionDefinition = systemRuleFunctionDefinitionAccess;
+
+    // Default to the first visible tab
+    if (criticalEventScanAccess) {
+      this.activeTab = 'Critical Event Scan';
+    } else if (commentsTemplateAccess) {
+      this.activeTab = 'Comments Template Definition';
+    } else if (missingDataScanAccess) {
+      this.activeTab = 'Missing Data';
+    } else if (reviewCriteriaAssignmentAccess) {
+      this.activeTab = 'Review Criteria Assignment';
+    } else if (systemRuleFunctionDefinitionAccess) {
+      this.activeTab = 'System Rule Function Definition';
+    }
   }
 
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
 
-    this.tabAccess.commentsTemplate = this.getTabAccess('URET');
-    this.tabAccess.concurrentReviewStaffAssignment = this.getTabAccess('CSA');
-    this.tabAccess.criticalEventScan = this.getTabAccess('URCES');
-    this.tabAccess.missingDataScan = this.getTabAccess('URMDS');
+    this.setTabAccess();
 
     const moduleFunction = CMFunctionsTree.HcmMaintenance;
     const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
@@ -85,6 +147,31 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
         this.cancelForm();
       }
     });
+  }
+
+  onTabSelect(tab: string): void {
+    if (!tab || this.activeTab === tab) {
+      return;
+    }
+    this.activeTab = tab;
+    const newFunctionCode = this.tabToFunctionCode[tab];
+    if (newFunctionCode) {
+      this.rewriteURL(newFunctionCode);
+    }
+  }
+
+  private rewriteURL(newFunctionCode: MidasFunctions): void {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    if (!segments?.length) {
+      return;
+    }
+    segments[segments.length - 1].path = newFunctionCode;
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    if (this.openItemsService.cmItemList?.OpenItems?.[this.footerItemIndex]) {
+      this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    }
+    this.location.go(newUrl);
   }
 
   cancelForm(): void {

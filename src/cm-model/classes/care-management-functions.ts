@@ -1261,7 +1261,7 @@ export class CareManagementFunctions {
       DisplayName: 'HCM Maintenance',
       FunctionCode: MidasFunctions.URCES,
       ClickAction: 'openDefaultRouteFunction',
-      AlternateFunctionCodes: [MidasFunctions.URET],
+      AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
     },
     {
       DisplayName: 'Scheduled Report Maintenance',
@@ -1632,10 +1632,11 @@ export class CareManagementFunctions {
         FunctionCode: MidasFunctions.URCES,
         DisplayName: 'HCM Maintenance',
         icon: 'si-settings',
+        AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
         SubMenus: [
           {
             FunctionCode: MidasFunctions.URCES,
-            AlternateFunctionCodes: [MidasFunctions.URET],
+            AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
           },
         ],
       },
