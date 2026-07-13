@@ -607,7 +607,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     this.subSink.sink = this.buildComparativeReportUrl(node).subscribe({
       next: (url) => {
         if (url) {
-          window.open(url, 'Midas DataVision Clients Only');
+          window.open(url, '_blank');
         }
       },
       error: () => {
@@ -671,7 +671,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     this.subSink.sink = this.buildZynxDatabaseUrl(node).subscribe({
       next: (url) => {
         if (url) {
-          window.open(url, 'Midas DataVision Clients Only');
+          window.open(url, '_blank');
         }
       },
       error: () => {
@@ -681,18 +681,14 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   }
 
   private buildZynxDatabaseUrl(node: DatavisionNode): Observable<string> {
-    if (!node.Anchor) {
-      this.toastService.genericToast('Notice', 'Zynx Database is not available for this item', 'warning');
-      return EMPTY;
-    }
-
+    const anchor = node.Anchor;
     return this.coreService.getSiteParameter('DV-WEB SERVER NAME').pipe(
       map((dvServer) => {
         if (!dvServer) {
           this.toastService.genericToast('Configuration', 'Zynx Database is not configured for this site', 'warning');
           return '';
         }
-        const encodedAnchor = encodeURIComponent(node.Anchor);
+        const encodedAnchor = encodeURIComponent(anchor);
         return `${dvServer}?Site=Zynx&cndID=${encodedAnchor}`;
       })
     );
@@ -707,7 +703,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     this.subSink.sink = this.buildRadarGraphUrl(node).subscribe({
       next: (url) => {
         if (url) {
-          window.open(url, 'Midas DataVision Clients Only');
+          window.open(url, '_blank');
         }
       },
       error: () => {
@@ -767,7 +763,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         }).pipe(map((result) => ({ ...result, dvServer })));
       }),
       map(({ dvServer, systemInfo, token }) => {
-        const cleanToken = token.replace(/[+&]/g, '');
+        const encodedToken = encodeURIComponent(token);
         return (
           `${dvServer}?Site=Document` +
           `&file=${documentName}` +
@@ -775,7 +771,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
           `&Dest=${indicatorCode}` +
           `&Mid=${user.Code || ''}` +
           `&Wid=${cowUsername || ''}` +
-          `&Token=${cleanToken}` +
+          `&Token=${encodedToken}` +
           `&SiteCode=${systemInfo?.SiteCode || ''}` +
           `&NS=${systemInfo?.Namespace || ''}` +
           `&Machine=${window.location.hostname || ''}`
