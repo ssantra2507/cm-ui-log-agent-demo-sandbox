@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
-import { HcmMaintenanceComponent } from './hcm-maintenance/hcm-maintenance.component';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
+// import { HcmMaintenanceComponent } from './hcm-maintenance/hcm-maintenance.component';
+
 
 export const hcmMaintainenceRoutes: Routes = [
   {

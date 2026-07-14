@@ -589,6 +589,6 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
    * Loads Help Documentation
    */
   loadHelpDocument() {
-    this.helpService.loadHelpDocument('Lookup_FocusLookup');
+    this.helpService.loadHelpDocument('DataVision_Navigator');
   }
 }
