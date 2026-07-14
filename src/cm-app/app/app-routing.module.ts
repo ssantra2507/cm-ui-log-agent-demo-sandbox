@@ -60,7 +60,6 @@ export const routes: Routes = [
     loadChildren: () =>
       import('src/cm-hcm-maintenance/cm-hcm-maintenance-routing.module').then((m) => m.hcmMaintainenceRoutes),
     canActivate: [AuthenticationGuard],
-    canDeactivate: [CanDeactivateGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
   {

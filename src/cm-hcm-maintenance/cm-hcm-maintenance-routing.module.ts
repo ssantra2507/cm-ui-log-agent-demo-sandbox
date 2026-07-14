@@ -1,12 +1,12 @@
-import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
+import { Routes } from '@angular/router';
 import { HcmMaintenanceComponent } from './hcm-maintenance/hcm-maintenance.component';
+import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 
 export const hcmMaintainenceRoutes: Routes = [
   {
     path: ':FunctionCode',
-    component: HcmMaintenanceComponent,
+    loadComponent: () => import('./hcm-maintenance/hcm-maintenance.component').then(m => m.HcmMaintenanceComponent),
+    canDeactivate: [CanDeactivateGuard],
   },
   { path: '**', redirectTo: '/home', pathMatch: 'full' },
 ];
-
