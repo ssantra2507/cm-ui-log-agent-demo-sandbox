@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { AuthService } from 'projects/cm-midas-api';
+import { AuthService, MidasFunctions } from 'projects/cm-midas-api';
 
 import { MenuService } from './menu.service';
 import {
@@ -401,7 +401,7 @@ describe('MenuService', () => {
     });
 
     it('should return false when a matching non-hidden tab already exists for an excluded function', () => {
-      const selectedItem = { FunctionCode: 'RDEDR' };
+      const selectedItem = { FunctionCode: MidasFunctions.RDEDR };
       mockOpenitemsService.getItemList.and.returnValue([
         { componentKey: 'RDEDR|0|0|0', isHidden: false },
       ]);
@@ -409,7 +409,7 @@ describe('MenuService', () => {
     });
 
     it('should return true when the existing tab is hidden', () => {
-      const selectedItem = { FunctionCode: 'RDEDR' };
+      const selectedItem = { FunctionCode: MidasFunctions.RDEDR };
       mockOpenitemsService.getItemList.and.returnValue([
         { componentKey: 'RDEDR|0|0|0', isHidden: true },
       ]);
@@ -417,7 +417,7 @@ describe('MenuService', () => {
     });
 
     it('should return true when function code is NOT in the excludeList', () => {
-      const selectedItem = { FunctionCode: 'DC' }; // DC is not in excludeList
+      const selectedItem = { FunctionCode: MidasFunctions.DC }; // DC is not in excludeList
       mockOpenitemsService.getItemList.and.returnValue([
         { componentKey: 'DC|0|0|0', isHidden: false },
       ]);
@@ -425,7 +425,7 @@ describe('MenuService', () => {
     });
 
     it('should return true when componentKey FunctionCode does not match selectedMenuItem', () => {
-      const selectedItem = { FunctionCode: 'RDEDR' };
+      const selectedItem = { FunctionCode: MidasFunctions.RDEDR };
       mockOpenitemsService.getItemList.and.returnValue([
         { componentKey: 'RDEEHE|0|0|0', isHidden: false },
       ]);

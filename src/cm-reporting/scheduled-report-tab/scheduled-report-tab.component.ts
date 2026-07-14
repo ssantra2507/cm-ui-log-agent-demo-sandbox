@@ -244,7 +244,6 @@ export class ScheduledReportTabComponent implements OnInit {
   }
 
   onIncludeAllReportsChange(checked: boolean): void {
-    this.includeAllReports.set(checked);
     this.scheduledForm.patchValue({ includeAllReports: checked });
   }
 
@@ -267,6 +266,7 @@ export class ScheduledReportTabComponent implements OnInit {
   onLoadReport(): void {
     this.reportTimeline?.closeSidebar();
     this.reportCalendar?.closeSidebar();
+    this.includeAllReports.set(!!this.scheduledForm.get('includeAllReports')?.value);
     if (this.isCustomRange()) {
       this.scheduledForm.get('fromDate')?.markAsTouched();
       this.scheduledForm.get('toDate')?.markAsTouched();
@@ -440,6 +440,15 @@ export class ScheduledReportTabComponent implements OnInit {
       processingStarted: r.processingStarted ? new Date(r.processingStarted) : null,
     }));
     this.reports.set(restoredReports);
+
+    // Restore table-specific signals so the table view renders correctly on pill return.
+    // tableReports holds the current page slice; currentPage/totalCount/pageCount drive the paginator.
+    if (state.table) {
+      this.tableReports.set(restoredReports);
+      this.tableTotalCount.set(state.reportCount);
+      this.tableCurrentPage.set(state.table.currentPage);
+      this.tablePageCount.set(Math.ceil(state.reportCount / this.tablePageSize));
+    }
 
     this.cachedTimelineState = state.timeline;
     this.cachedCalendarState = state.calendar;
