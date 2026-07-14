@@ -27,6 +27,5 @@ export class MissingDataScanComponent implements OnInit {
     if (this.theForm.invalid) {
       return;
     }
-    const days = this.theForm.get('numberOfDays').value;
   }
 }
