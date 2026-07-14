@@ -1,0 +1,26 @@
+<div class="container-fluid py-3">
+  <sympl-card-header>Staff Worklist Pending Reviews</sympl-card-header>
+  <p class="required pt-1 pb-3 asterisk-text"> Asterisks indicate required fields. </p>
+  <form [formGroup]="theForm" autocomplete="off">
+    <div class="row mb-3">
+      <div class="col-lg-2 col-md-12">
+        <label>Date</label>
+      </div>
+      <div class="col-lg-3 col-md-12 form-icon-wrapper">
+        <cm-date formControlName="Date" cmclass="form-icon-field"></cm-date>
+      </div>
+      <div class="col-lg-2 col-md-12">
+        <label>Reviewer</label>
+      </div>
+      <div class="col-lg-3 col-md-12 form-icon-wrapper">
+        <cm-dictionary
+          dictionary="Employees"
+          formControlName="Reviewer"
+          fieldLabelText="Reviewer"
+          container="body"
+          cmclass="form-icon-field"
+        ></cm-dictionary>
+      </div>
+    </div>
+  </form>
+</div>

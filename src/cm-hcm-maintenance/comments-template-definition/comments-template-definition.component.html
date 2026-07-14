@@ -1,0 +1,66 @@
+<div class="container-fluid py-3">
+  <sympl-card-header>Comments Template Definition</sympl-card-header>
+  <p class="required pt-1 pb-3 asterisk-text"> Asterisks indicate required fields. </p>
+  <form [formGroup]="theForm" autocomplete="off" class="mt-3">
+    <div class="row mb-2">
+      <div class="col-lg-1 col-md-12">
+        <label for="inpDescription" class="required">Description</label>
+      </div>
+      <div class="col-lg-3 col-md-12">
+        <cm-text
+          id="inpDescription"
+          formControlName="Description"
+          maxlength="255"
+        ></cm-text>
+      </div>
+      <div class="col-lg-1 col-md-12">
+        <label for="inpCode" class="required">Code</label>
+      </div>
+      <div class="col-lg-3 col-md-12">
+        <cm-text
+          id="inpCode"
+          formControlName="Code"
+          maxlength="50"
+        ></cm-text>
+      </div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-lg-1 col-md-12">
+        <label class="label-padding-concurrent"><span class="text-danger req-color">*</span> Functions</label>
+      </div>
+      <div class="col-lg-5 col-md-12">
+        <div class="multiline-frame multi-height multi-margin dict-container">
+          <div formArrayName="Functions">
+            <cm-dictionarymultr
+              dictionary="Functions"
+              fgName="Functions"
+              [parentArray]="functionsArray"
+              [templateItem]="{ Function: {}, FunctionName: '' }"
+              displayField="FunctionName"
+              fieldLabelText="Functions"
+              [applyInvalidClass]="theForm.get('Functions')?.invalid && theForm.get('Functions')?.touched"
+            ></cm-dictionarymultr>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-1 col-md-12">
+        <label class="label-padding-concurrent"><span class="text-danger req-color">*</span> Review Comment</label>
+      </div>
+      <div class="col-lg-5 col-md-12">
+        <div class="multiline-frame multi-height multi-margin dict-container">
+          <div formArrayName="ReviewComment">
+            <cm-dictionarymultr
+              dictionary="ReviewComment"
+              fgName="ReviewComment"
+              [parentArray]="reviewCommentArray"
+              [templateItem]="{ ReviewComment: {}, ReviewCommentName: '' }"
+              displayField="ReviewCommentName"
+              fieldLabelText="Review Comment"
+              [applyInvalidClass]="theForm.get('ReviewComment')?.invalid && theForm.get('ReviewComment')?.touched"
+            ></cm-dictionarymultr>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
