@@ -510,10 +510,10 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         this.openZynxDatabase(node);
         break;
       case 'measure-definition':
-        if (node.DocumentName && node.Indicator?.Code) {
-          this.openMeasureDefinition(node.DocumentName, node.Indicator.Code);
+        if (node.DocumentName) {
+          this.openMeasureDefinition(node.DocumentName, this.deriveIndCode(node));
         } else {
-          this.toastService.genericToast('Notice', 'No measure definition available for this node', 'warning');
+          this.toastService.genericToast('Notice', 'Measure Definition is not available for this item', 'warning');
         }
         break;
     }
@@ -591,10 +591,10 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     const user = this.authenticationService.getUser();
     if (!user) return;
 
-    this.subSink.sink = this.buildWebUrl(documentName, indicatorCode, user).subscribe({
-      next: (url) => {
+    this.subSink.sink = this.buildMeasureDefinitionUrl(documentName, indicatorCode, user).subscribe({
+      next: (url: string) => {
         if (url) {
-          window.open(url, '_blank');
+          window.open(url, 'Midas DataVision Clients Only');
         }
       },
       error: () => {
@@ -650,16 +650,23 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   private deriveIndCode(node: DatavisionNode): string {
     const codeType = this.deriveCodeType(node.Level);
 
+    // Clinical Topic: CT:{NodeKey}
     if (codeType === 'C') {
       const keyParts = node.NodeKey?.split('N') || [];
       return keyParts.length > 1 ? `CT:${keyParts[1]}` : '';
     }
 
+    // Profile/Rate with indicator code: Indicator.Code
     if (node.Indicator?.Code) {
       return node.Indicator.Code;
     }
 
-    return node.DocumentCode || '';
+    // Profile/Rate without indicator: Anchor
+    if (node.Anchor) {
+      return node.Anchor;
+    }
+
+    return '';
   }
 
   private openZynxDatabase(node: DatavisionNode): void {
@@ -743,41 +750,48 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     return node.Indicator.Code.substring(0, 3).toUpperCase() === 'CME';
   }
 
-  private buildWebUrl(
+  private buildMeasureDefinitionUrl(
     documentName: string,
     indicatorCode: string,
     user: { Code?: string; Preferences?: { ClientsOnlyUsername?: string } }
   ): Observable<string> {
-    const today = formatDate(new Date(), 'MM/dd/yyyy', 'en');
-    const cowUsername = user?.Preferences?.ClientsOnlyUsername || '';
-
     return this.coreService.getSiteParameter('DV-WEB SERVER NAME').pipe(
       switchMap((dvServer) => {
         if (!dvServer) {
-          this.toastService.genericToast('Configuration', 'No DataVision web server name has been defined.', 'warning');
+          this.toastService.genericToast('Configuration', 'Measure Definition is not configured for this site', 'warning');
           return EMPTY;
         }
+        const today = formatDate(new Date(), 'MM/dd/yyyy', 'en');
         return forkJoin({
           systemInfo: this.homeService.getSystemInfo(),
           token: this.authenticationService.encryptString(today),
         }).pipe(map((result) => ({ ...result, dvServer })));
       }),
       map(({ dvServer, systemInfo, token }) => {
-        const encodedToken = encodeURIComponent(token);
+        const cowUsername = user?.Preferences?.ClientsOnlyUsername || '';
+        const cleanToken = token.replace(/[+&]/g, '');
+        const resolvedDest = this.resolveCMECode(indicatorCode);
         return (
           `${dvServer}?Site=Document` +
           `&file=${documentName}` +
           `&Option=Doc` +
-          `&Dest=${indicatorCode}` +
+          `&Dest=${resolvedDest}` +
           `&Mid=${user.Code || ''}` +
           `&Wid=${cowUsername || ''}` +
-          `&Token=${encodedToken}` +
+          `&Token=${cleanToken}` +
           `&SiteCode=${systemInfo?.SiteCode || ''}` +
           `&NS=${systemInfo?.Namespace || ''}` +
           `&Machine=${window.location.hostname || ''}`
         );
       })
     );
+  }
+
+  private resolveCMECode(code: string): string {
+    if (!code?.startsWith('CME')) return code;
+    const suffix = code.slice(-1);
+    const cmeMap: Record<string, string> = { F: 'CME:FREQ', A: 'CME:ALOS', H: 'CME:HOME', R: 'CME:READ', L: 'CME:LOS' };
+    return cmeMap[suffix] || code;
   }
 
   override ngOnDestroy(): void {
