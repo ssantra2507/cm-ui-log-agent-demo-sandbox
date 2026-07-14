@@ -224,7 +224,7 @@ export class MenuService {
         if (jsonArray[i].SubMenus.length === 0) {
           delete jsonArray[i].SubMenus;
         }
-      }      
+      }
       if (
         !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
           jsonArray[i].FunctionCode,
