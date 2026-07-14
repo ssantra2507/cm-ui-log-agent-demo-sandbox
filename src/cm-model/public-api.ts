@@ -11,5 +11,6 @@ export * from './risk-event';
 export * from './patient-relations';
 export * from './pt-explorer';
 export * from './encounter';
+export * from './emergency-room';
 export * from './accesslog';
 export * from './patient-registration';
