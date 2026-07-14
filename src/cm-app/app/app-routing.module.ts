@@ -14,7 +14,6 @@ import { ReportCompileViewerComponent } from './ui/report-compile-viewer/report-
 import { SchedReportDownloadComponent } from './ui/sched-report-download/sched-report-download.component';
 import { HomeComponent } from './home/home.component';
 import { AddReminderComponent } from './addreminder/addreminder.component';
-import { CommentsTemplateDefinitionComponent } from 'src/cm-hcm-maintenance/comments-template-definition/comments-template-definition.component';
 export const routes: Routes = [
   {
     path: '',
