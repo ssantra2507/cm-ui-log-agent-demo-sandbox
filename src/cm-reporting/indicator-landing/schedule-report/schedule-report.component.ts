@@ -564,7 +564,14 @@ export class ScheduleReportComponent {
     this.daily.set({ type: 'every', every: 1 });
     this.weekly.set({ every: 1, days: [] });
     this.monthly.set({ type: 'day', day: 1, every: 1, week: 'First', weekDay: 'Monday', weekEvery: 1 });
-    this.yearly.set({ type: 'month', month: 'January', day: 1, week: 'First', weekDay: 'Monday', weekMonth: 'January' });
+    this.yearly.set({
+      type: 'month',
+      month: 'January',
+      day: 1,
+      week: 'First',
+      weekDay: 'Monday',
+      weekMonth: 'January',
+    });
     this.recurrenceEnd.set({ type: 'after', afterCount: 1 });
     this.endByDateCtrl.reset('');
     this.currentView.set('general');
@@ -672,15 +679,50 @@ export class ScheduleReportComponent {
       if (dateParams.length > 0) {
         // Date parameters exist - apply the user's relative date choice
         this.applyDateSettingsToParameters();
+        this.syncDateSettingsIntoCachedPayload();
       }
     }
-    // TEMP DEBUG: verify DatesRelative/Monthly/PredicateValues after applying date settings.
-    console.log('[schedule-report] date params after applyDateSettingsToParameters:', {
-      reportParameters: this.reportParameters(),
-      groupItemDefinitions: this.groupItemDefinitions(),
-    });
-
     this.currentView.set('settings');
+  }
+
+  /** Copies DatesRelative/Monthly (always) and PredicateValues (only for the "Last N days"
+   * choice) from the mutated report-definition date params onto the matching entries already
+   * sitting in cachedSelectionCriteriaPayload, so the final scheduling payload (built from that
+   * cache) reflects the Last-N-days/Fixed-dates choice. "Fixed dates" leaves PredicateValues
+   * untouched — the definition's copy is never populated for prompt-for-values params, so
+   * copying it there would blow away the user-entered dates already cached from the criteria
+   * step. */
+  private syncDateSettingsIntoCachedPayload(): void {
+    const cached = this.cachedSelectionCriteriaPayload();
+    if (!cached) return;
+
+    const patch = (target: ReporTrackReportParameter, source: ReporTrackReportParameter): void => {
+      target.DatesRelative = source.DatesRelative;
+      target.Monthly = source.Monthly;
+      if (source.DatesRelative) target.PredicateValues = source.PredicateValues;
+    };
+
+    const cachedGroupItems = cached.groupItems;
+    if (cachedGroupItems?.length) {
+      this.groupItemDefinitions().forEach((item) => {
+        const groupItem = cachedGroupItems.find((g) => g.reportOID === item.reportOID);
+        if (!groupItem) return;
+        (item.parameters || []).forEach((source) => {
+          const target =
+            groupItem.parameters?.find((p) => this.sameParam(p, source)) ??
+            groupItem.predefined?.find((p) => this.sameParam(p, source));
+          if (target) patch(target, source);
+        });
+      });
+      return;
+    }
+
+    this.dateRangeParameters().forEach((source) => {
+      const target =
+        cached.parameters?.find((p) => this.sameParam(p, source)) ??
+        cached.predefined?.find((p) => this.sameParam(p, source));
+      if (target) patch(target, source);
+    });
   }
 
   /** Legacy ReporTrackReportIsNameUnique check, debounced (300ms). graph/profile only;
@@ -718,6 +760,13 @@ export class ScheduleReportComponent {
     return this.selectionCriteriaRef()?.buildSnapshot() ?? this.cachedCriteriaSnapshot();
   }
 
+  /** Identity match for a ReporTrackReportParameter across differently-built copies of the same
+   * logical parameter (definition vs criteria-built vs cached payload) — OID when present,
+   * DisplayName otherwise. */
+  private sameParam(a: ReporTrackReportParameter, b: ReporTrackReportParameter): boolean {
+    return (a.OID ?? a.DisplayName) === (b.OID ?? b.DisplayName);
+  }
+
   /** Pull entered date ranges from the criteria payload for ALL date params. */
   private captureEnteredDateRange(): void {
     const payload = this.selectionCriteriaRef()?.buildPayload();
@@ -725,7 +774,7 @@ export class ScheduleReportComponent {
     const allBuilt = topParams ?? payload?.groupItems?.flatMap((g) => g.parameters ?? []) ?? [];
     const rangesMap = new Map<string, { start: string; end: string }>();
     this.dateRangeParameters().forEach((param) => {
-      const built = allBuilt.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName));
+      const built = allBuilt.find((p) => this.sameParam(p, param));
       const start = built?.PredicateValues?.[0]?.Name ?? '';
       const end = built?.PredicateValues?.[1]?.Name ?? '';
       if (start || end) rangesMap.set(this.paramKey(param), { start, end });

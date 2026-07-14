@@ -1415,4 +1415,211 @@ describe('ScheduleReportComponent', () => {
     });
   });
 
+  // ─── sameParam (private) ──────────────────────────────────────────────────
+
+  describe('sameParam', () => {
+    const same = (a: any, b: any): boolean => (component as any).sameParam(a, b);
+
+    it('matches when OIDs are equal, regardless of DisplayName', () => {
+      expect(same({ OID: 1, DisplayName: 'A' }, { OID: 1, DisplayName: 'B' })).toBeTrue();
+    });
+
+    it('does not match when OIDs differ', () => {
+      expect(same({ OID: 1, DisplayName: 'A' }, { OID: 2, DisplayName: 'A' })).toBeFalse();
+    });
+
+    it('falls back to DisplayName when OID is absent on both sides', () => {
+      expect(same({ DisplayName: 'Admit Date' }, { DisplayName: 'Admit Date' })).toBeTrue();
+      expect(same({ DisplayName: 'Admit Date' }, { DisplayName: 'Discharge Date' })).toBeFalse();
+    });
+  });
+
+  // ─── syncDateSettingsIntoCachedPayload (private) ──────────────────────────
+  // Guards against the final scheduling payload (built from cachedSelectionCriteriaPayload)
+  // going stale relative to the Last-N-days/Fixed-dates choice applied onto the report
+  // definition's date params.
+
+  describe('syncDateSettingsIntoCachedPayload', () => {
+    const sync = (): void => (component as any).syncDateSettingsIntoCachedPayload();
+    const setCachedPayload = (payload: any): void => (component as any).cachedSelectionCriteriaPayload.set(payload);
+
+    it('does nothing when no payload has been cached yet', () => {
+      const param = makeDateParam({ OID: 1 });
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', makeReportDef([param]));
+      fixture.detectChanges();
+
+      expect(() => sync()).not.toThrow();
+    });
+
+    it('copies DatesRelative/Monthly and the recomputed PredicateValues for an "auto" param into the cached payload', () => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date(2026, 6, 13)); // July 13, 2026
+
+      const param = makeDateParam({ OID: 1, DatesRelative: false, Monthly: true });
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', makeReportDef([param]));
+      fixture.detectChanges();
+
+      const cachedParam = makeDateParam({ OID: 1, DatesRelative: false, Monthly: false });
+      setCachedPayload({ parameters: [cachedParam], predefined: [] });
+
+      component.setDateSetting(param, 'auto');
+      component.setLastDaysValue(component.paramKey(param), 50);
+      (component as any).applyDateSettingsToParameters();
+      sync();
+
+      expect(cachedParam.DatesRelative).toBeTrue();
+      expect(cachedParam.Monthly).toBeFalse();
+      expect(cachedParam.PredicateValues[0].Name).toBe('5/24/2026');
+      expect(cachedParam.PredicateValues[1].Name).toBe('7/13/2026');
+
+      jasmine.clock().uninstall();
+    });
+
+    it('copies DatesRelative/Monthly but leaves the cached PredicateValues untouched for a "keep" param', () => {
+      const param = makeDateParam({ OID: 1, DatesRelative: true, Monthly: true });
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', makeReportDef([param]));
+      fixture.detectChanges();
+
+      // Cached payload holds the real user-entered dates from the criteria step — this must
+      // survive "Fixed dates", since the definition param's own PredicateValues are never
+      // populated for a prompt-for-values param.
+      const cachedParam = makeDateParam({
+        OID: 1,
+        DatesRelative: true,
+        Monthly: true,
+        PredicateValues: [
+          { OID: 0, Name: '7/1/2026' },
+          { OID: 0, Name: '7/7/2026' },
+        ],
+      });
+      setCachedPayload({ parameters: [cachedParam], predefined: [] });
+
+      (component as any).applyDateSettingsToParameters(); // dateSettingsMap defaults to 'keep'
+      sync();
+
+      expect(cachedParam.DatesRelative).toBeFalse();
+      expect(cachedParam.Monthly).toBeFalse();
+      expect(cachedParam.PredicateValues).toEqual([
+        { OID: 0, Name: '7/1/2026' },
+        { OID: 0, Name: '7/7/2026' },
+      ]);
+    });
+
+    it('falls back to matching against the predefined array when the param is not in parameters', () => {
+      const param = makeDateParam({ OID: 1 });
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', makeReportDef([param]));
+      fixture.detectChanges();
+
+      const predefinedParam = makeDateParam({ OID: 1 });
+      setCachedPayload({ parameters: [], predefined: [predefinedParam] });
+
+      component.setDateSetting(param, 'auto');
+      component.setLastDaysValue(component.paramKey(param), 5);
+      (component as any).applyDateSettingsToParameters();
+      sync();
+
+      expect(predefinedParam.DatesRelative).toBeTrue();
+    });
+
+    it('leaves an unrelated cached param untouched when no matching OID/DisplayName is found', () => {
+      const param = makeDateParam({ OID: 1 });
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', makeReportDef([param]));
+      fixture.detectChanges();
+
+      const unrelatedCachedParam = makeDateParam({ OID: 99, DatesRelative: false, Monthly: false });
+      setCachedPayload({ parameters: [unrelatedCachedParam], predefined: [] });
+
+      component.setDateSetting(param, 'auto');
+      component.setLastDaysValue(component.paramKey(param), 5);
+      (component as any).applyDateSettingsToParameters();
+      sync();
+
+      expect(unrelatedCachedParam.DatesRelative).toBeFalse();
+      expect(unrelatedCachedParam.Monthly).toBeFalse();
+    });
+
+    it('patches matching group-item params by reportOID for ReporTrack Group', () => {
+      const autoParam = makeDateParam({ OID: 1 });
+      const groupItems = [{ reportOID: 10, reportName: 'ITEM_A', parameters: [autoParam] }];
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportType', 'ReporTrack Group');
+      fixture.componentRef.setInput('groupItemDefinitions', groupItems);
+      fixture.detectChanges();
+
+      const cachedGroupParam = makeDateParam({ OID: 1, DatesRelative: false, Monthly: false });
+      setCachedPayload({
+        parameters: [],
+        predefined: [],
+        groupItems: [{ reportOID: 10, reportName: 'ITEM_A', parameters: [cachedGroupParam], predefined: [] }],
+      });
+
+      component.setGroupDateSetting(10, autoParam, 'auto');
+      component.setLastDaysValue(component.groupParamKey(10, autoParam), 5);
+      (component as any).applyDateSettingsToParameters();
+      sync();
+
+      expect(cachedGroupParam.DatesRelative).toBeTrue();
+    });
+
+    it('skips group items with no matching reportOID in the cached payload without throwing', () => {
+      const autoParam = makeDateParam({ OID: 1 });
+      const groupItems = [{ reportOID: 10, reportName: 'ITEM_A', parameters: [autoParam] }];
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportType', 'ReporTrack Group');
+      fixture.componentRef.setInput('groupItemDefinitions', groupItems);
+      fixture.detectChanges();
+
+      setCachedPayload({
+        parameters: [],
+        predefined: [],
+        groupItems: [{ reportOID: 999, reportName: 'OTHER', parameters: [], predefined: [] }],
+      });
+
+      component.setGroupDateSetting(10, autoParam, 'auto');
+      (component as any).applyDateSettingsToParameters();
+      expect(() => sync()).not.toThrow();
+    });
+  });
+
+  // ─── onScheduleSettings end-to-end sync into the cached payload ───────────
+
+  describe('onScheduleSettings syncs date settings into the cached payload', () => {
+    it('reflects "Last N days" in the cached payload used to build the final schedule request', (done) => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date(2026, 6, 13)); // July 13, 2026
+
+      const param = makeDateParam({ OID: 1, DatesRelative: false, Monthly: false });
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', makeReportDef([param]));
+      fixture.detectChanges();
+
+      // Simulate having already passed through the criteria step (onCriteriaContinue), which is
+      // where cachedSelectionCriteriaPayload first gets populated in the real flow.
+      const cachedParam = makeDateParam({ OID: 1, DatesRelative: false, Monthly: false });
+      (component as any).cachedSelectionCriteriaPayload.set({ parameters: [cachedParam], predefined: [] });
+
+      component.reportNameCtrl.setValue('USER_RPT');
+      component.setDateSetting(param, 'auto');
+      component.setLastDaysValue(component.paramKey(param), 30);
+
+      component.reportNameCtrl.statusChanges.subscribe((status) => {
+        if (status === 'VALID') {
+          component.onScheduleSettings();
+
+          expect(cachedParam.DatesRelative).toBeTrue();
+          expect(cachedParam.PredicateValues[0].Name).toBe('6/13/2026');
+          expect(cachedParam.PredicateValues[1].Name).toBe('7/13/2026');
+
+          jasmine.clock().uninstall();
+          done();
+        }
+      });
+    });
+  });
+
 });
