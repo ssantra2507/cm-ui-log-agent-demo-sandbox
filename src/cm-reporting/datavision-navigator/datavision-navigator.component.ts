@@ -438,12 +438,20 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
           childrenMap.set(node.NodeKey, children);
           this.nodeChildrenMap.set(childrenMap);
         } else {
-          this.setNodeError(node.NodeKey, 'Unable to load children');
+          this.toastService.genericToast(
+            'No Data',
+            'No child nodes available for this item',
+            'warning'
+          );
         }
       },
-      error: () => {
+      error: (error) => {
         this.setNodeLoading(node.NodeKey, false);
-        this.setNodeError(node.NodeKey, 'Unable to load children');
+        this.toastService.genericToast(
+          'Error',
+          'Failed to load child nodes: ' + (error?.message || 'Unknown error'),
+          'error'
+        );
       }
     });
   }
