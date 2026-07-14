@@ -564,7 +564,14 @@ export class ScheduleReportComponent {
     this.daily.set({ type: 'every', every: 1 });
     this.weekly.set({ every: 1, days: [] });
     this.monthly.set({ type: 'day', day: 1, every: 1, week: 'First', weekDay: 'Monday', weekEvery: 1 });
-    this.yearly.set({ type: 'month', month: 'January', day: 1, week: 'First', weekDay: 'Monday', weekMonth: 'January' });
+    this.yearly.set({
+      type: 'month',
+      month: 'January',
+      day: 1,
+      week: 'First',
+      weekDay: 'Monday',
+      weekMonth: 'January',
+    });
     this.recurrenceEnd.set({ type: 'after', afterCount: 1 });
     this.endByDateCtrl.reset('');
     this.currentView.set('general');
@@ -672,20 +679,9 @@ export class ScheduleReportComponent {
       if (dateParams.length > 0) {
         // Date parameters exist - apply the user's relative date choice
         this.applyDateSettingsToParameters();
-        // buildReporTrackPayload/buildReporTrackPayloadForGroupMember read Parameters from the
-        // ALREADY-CACHED selection-criteria payload (built in onCriteriaContinue), not from
-        // reportDefinition()/groupItemDefinitions() directly — so the mutation above is invisible
-        // to the final payload unless it's also patched into that cache.
         this.syncDateSettingsIntoCachedPayload();
       }
     }
-    // TEMP DEBUG: verify DatesRelative/Monthly/PredicateValues after applying date settings.
-    console.log('[schedule-report] date params after applyDateSettingsToParameters:', {
-      reportParameters: this.reportParameters(),
-      groupItemDefinitions: this.groupItemDefinitions(),
-      cachedSelectionCriteriaPayload: this.cachedSelectionCriteriaPayload(),
-    });
-
     this.currentView.set('settings');
   }
 
