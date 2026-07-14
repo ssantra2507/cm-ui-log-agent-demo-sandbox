@@ -27,6 +27,7 @@ const mockReports: ScheduledReport[] = [
     reportGroupIdentifier: '',
     isSchedReportInFuture: false,
     resultDataFile: "",
+    recipientList: [],
   },
   {
     oid: '1002',
@@ -45,6 +46,7 @@ const mockReports: ScheduledReport[] = [
     reportGroupIdentifier: '',
     isSchedReportInFuture: false,
     resultDataFile: "",
+    recipientList: [],
   },
   {
     oid: '1003',
@@ -63,6 +65,7 @@ const mockReports: ScheduledReport[] = [
     reportGroupIdentifier: '',
     isSchedReportInFuture: false,
     resultDataFile: "",
+    recipientList: [],
   },
 ];
 
@@ -1210,6 +1213,7 @@ describe('ScheduledReportTabComponent', () => {
         reportCount: 0,
         timeline: null,
         calendar: calendarState,
+        table: null,
       });
       expect(component['cachedCalendarState']).toBe(calendarState);
     });
@@ -1227,6 +1231,7 @@ describe('ScheduledReportTabComponent', () => {
         reportCount: 0,
         timeline: null,
         calendar: null,
+        table: null,
       });
       expect(component.loadedDateRange()).not.toBeNull();
     });
@@ -1245,6 +1250,7 @@ describe('ScheduledReportTabComponent', () => {
         reportCount: 0,
         timeline: null,
         calendar: null,
+        table: null,
       });
       expect(component['cachedCalendarState']).toBeNull();
     });
@@ -1264,6 +1270,7 @@ describe('ScheduledReportTabComponent', () => {
         reportCount: 0,
         timeline: null,
         calendar: null,
+        table: null,
       });
       expect(component.scheduledForm.get('fromDate')?.touched).toBe(true);
       expect(component.scheduledForm.get('fromDate')?.dirty).toBe(true);
@@ -1284,6 +1291,7 @@ describe('ScheduledReportTabComponent', () => {
         reportCount: 0,
         timeline: null,
         calendar: null,
+        table: null,
       });
       expect(component.scheduledForm.get('toDate')?.touched).toBe(true);
       expect(component.scheduledForm.get('toDate')?.dirty).toBe(true);
@@ -1304,6 +1312,7 @@ describe('ScheduledReportTabComponent', () => {
         reportCount: 0,
         timeline: null,
         calendar: null,
+        table: null,
       });
       expect(component.scheduledForm.get('fromDate')?.touched).toBe(false);
       expect(component.scheduledForm.get('toDate')?.touched).toBe(false);
@@ -1322,6 +1331,7 @@ describe('ScheduledReportTabComponent', () => {
         reportCount: 0,
         timeline: null,
         calendar: null,
+        table: null,
       });
       expect(component.scheduledForm.get('fromDate')?.invalid).toBe(true);
       expect(component.scheduledForm.get('fromDate')?.touched).toBe(true);
@@ -1342,6 +1352,7 @@ describe('ScheduledReportTabComponent', () => {
         reportCount: 0,
         timeline: null,
         calendar: null,
+        table: null,
       });
       expect(component.scheduledForm.get('fromDate')?.valid).toBe(true);
       expect(component.scheduledForm.get('toDate')?.valid).toBe(true);
@@ -1360,6 +1371,7 @@ describe('ScheduledReportTabComponent', () => {
         reportCount: 0,
         timeline: null,
         calendar: null,
+        table: null,
       });
       // After restore, fromStorage should be reset to false
       expect(component['fromStorage']).toBe(false);
