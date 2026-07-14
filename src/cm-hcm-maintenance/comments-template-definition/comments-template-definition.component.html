@@ -7,6 +7,9 @@
         <label for="inpDescription" class="required">Description</label>
       </div>
       <div class="col-lg-3 col-md-12">
+        @if (isDescriptionSelected) {
+        <span id="inpDescriptionText">{{ theForm.get('Description')?.value?.Name }}</span>
+        } @else {
         <cm-dictionary
           id="inpDescription"
           dictionary="HCMCommentsTemplates"
@@ -14,6 +17,7 @@
           fieldLabelText="Description"
           (changed)="onDescriptionSelected($event)"
         ></cm-dictionary>
+        }
       </div>
       <div class="col-lg-1 col-md-12">
         <label for="inpCode" class="required">Code</label>

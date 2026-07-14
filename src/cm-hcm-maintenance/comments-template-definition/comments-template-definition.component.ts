@@ -25,6 +25,9 @@ export class CommentsTemplateDefinitionComponent implements OnInit {
   functionsTemplate = { Function: [{ OID: 0, Name: '', Code: '' }] };
   reviewCommentTemplate = { Comments: [''], Lines: [''] };
 
+  /** true once a dictionary value has been selected for Description, showing it as read-only text */
+  isDescriptionSelected = false;
+
   constructor(private fb: FormBuilder, private hcmApiService: HCMService) {}
 
   ngOnInit(): void {
@@ -150,8 +153,8 @@ export class CommentsTemplateDefinitionComponent implements OnInit {
     if (!item?.OID) {
       return;
     }
+    this.isDescriptionSelected = true;
     this.hcmApiService.hCMCmtTemplDefnGet(item.OID).subscribe((response: CommentTemplate) => {
-      console.log(response);
       this.patchFormFromResponse(response);
     });
   }
