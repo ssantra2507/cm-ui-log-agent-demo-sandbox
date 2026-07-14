@@ -699,6 +699,7 @@ export class ScheduleReportComponent {
     const patch = (target: ReporTrackReportParameter, source: ReporTrackReportParameter): void => {
       target.DatesRelative = source.DatesRelative;
       target.Monthly = source.Monthly;
+      target.Operator = source.Operator;
       if (source.DatesRelative) target.PredicateValues = source.PredicateValues;
     };
 
@@ -830,6 +831,7 @@ export class ScheduleReportComponent {
         if (days != null) {
           const start = new Date(today);
           start.setDate(start.getDate() - days);
+          p.Operator = 'Between';
           p.PredicateValues = [
             { ...(p.PredicateValues?.[0] ?? {}), Name: this.formatShortDate(start) },
             { ...(p.PredicateValues?.[1] ?? {}), Name: this.formatShortDate(today) },
@@ -1115,8 +1117,7 @@ export class ScheduleReportComponent {
 
     // For user reports, validate date parameters if present
     if (this.isUserReport() && this.hasDateParameters()) {
-      const dateParams = this.checkParamsForDates();
-      if (dateParams.length === 0) {
+      if (this.dateRangeParameters().length === 0 && this.groupDateParams().length === 0) {
         return {
           valid: false,
           message: 'No valid date parameters found for scheduling',
