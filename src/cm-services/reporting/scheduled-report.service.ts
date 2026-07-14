@@ -61,6 +61,11 @@ export interface ScheduleReportRequest {
   reportGroup?: boolean;
   groupReportNames?: string[];
   params?: SchedReportParams[];
+  /** Fully-built recurrence pattern (Recrobj). When present, overrides the single-occurrence
+   * default. Mirrors legacy Utilities.Recurrence output (mbrecurrence). */
+  recurrence?: RecurrencePatternDefn;
+  /** Pre-computed run dates (legacy Recurrence.ScheduleDates → mblist). M/D/YYYY strings. */
+  scheduleDates?: string[];
 }
 
 @Injectable({
@@ -174,9 +179,10 @@ export class ScheduledReportService {
     };
     const mailAlert = validRecipients.map((r) => (r.sendEmail ? 'True' : 'False')).join('~');
 
-    // Single-occurrence pattern, mirrors legacy mbrecurrenceCreate. Start/End time live
-    // on the recurrence object; the date list carries the run date only (legacy DataSaveNew).
-    const recurrence: RecurrencePatternDefn = {
+    // Use the caller-supplied recurrence when a recurrence pattern was set up in the UI;
+    // otherwise fall back to a single-occurrence pattern (legacy mbrecurrenceCreate). Start/End
+    // time live on the recurrence object; the date list carries the computed run dates.
+    const recurrence: RecurrencePatternDefn = request.recurrence ?? {
       StartDate: request.startDate,
       EndDate: request.startDate,
       StartTime: request.startTime,
@@ -184,10 +190,11 @@ export class ScheduledReportService {
       EndAfterOccurences: 1,
       IntervalTime: 1,
     };
+    const scheduleDates = request.scheduleDates?.length ? request.scheduleDates : [request.startDate];
 
     const body: ReportRecurrenceSet = {
       Recrobj: recurrence,
-      ListOfDates: { Strings: [request.startDate] },
+      ListOfDates: { Strings: scheduleDates },
       ReportType: request.reportType,
       ReportName: request.reportName,
       Recipient: recipient,
