@@ -27,6 +27,7 @@ export class CMFunction {
     | 'openRemoteDataEntryParameterLookup'
     | 'openDefaultRouteFunction'
     | 'openDataVisionNavigator'
+    | 'openSmartReport'
     | 'routerLink'
     | 'reportEpisodeLookup'
     | 'reportEncounterLookup';
@@ -1243,7 +1244,7 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Smart Report',
       FunctionCode: MidasFunctions.DVR,
-      ClickAction: 'openDefaultRouteFunction',
+      ClickAction: 'openSmartReport',
     },
   ];
 

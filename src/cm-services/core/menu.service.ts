@@ -15,8 +15,9 @@ import { AuthenticationService, OpenitemsService, LockingService, EncounterServi
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { MidasUser } from 'src/cm-model/public-api';
-import { ToastNotificationService } from './toast-notification.service';
+import { SmartReportService } from 'src/cm-services/reporting/smart-report.service';
 import { SessionStorageService } from './session-storage.service';
+import { ToastNotificationService } from './toast-notification.service';
 
 type UICMFunction = FunctionListItem & CMFunction;
 
@@ -56,7 +57,8 @@ export class MenuService {
     private helpservice: HelpService,
     protected toastService: ToastNotificationService,
     private authService: AuthService,
-    private sessionStorage: SessionStorageService
+    private sessionStorage: SessionStorageService,
+    private smartReportService: SmartReportService
   ) {
     this.cmFunctions = new CareManagementFunctions();
     this.authenticationService.logoutEvent.subscribe(() => {
@@ -421,6 +423,11 @@ export class MenuService {
     );
     this.bsModalRef = this.modalService.show(UserFieldsDefinitionComponent, modalOptions);
     return false;
+  }
+
+  /** opens the DataVision SmartReport URL in a new browser tab */
+  public openSmartReport(): void {
+    this.smartReportService.launchSmartReport();
   }
 
   /** opens modules directly using Default Route of module and Function Code only (no modal lookup)
