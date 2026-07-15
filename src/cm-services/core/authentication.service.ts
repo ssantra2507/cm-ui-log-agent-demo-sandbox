@@ -144,11 +144,9 @@ export class AuthenticationService {
         const userID = this.getUser()?.Code;
 
         if (nameId && userID) {
-          this.authService
-            .logout()
-            .subscribe(() => {
-              this.logoutOktaUser(LogoutReason.SessionExpired); // fires only once
-            });
+          this.authService.logout().subscribe(() => {
+            this.logoutOktaUser(LogoutReason.SessionExpired); // fires only once
+          });
         }
       }
     });
@@ -624,7 +622,6 @@ export class AuthenticationService {
     } else {
       const userID = this.getUser().Code;
       this.authService.logout().subscribe(() => {
-
         this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
           if (data) {
             this.logoutOkta();
@@ -846,7 +843,9 @@ export class AuthenticationService {
           // if (fc === 'GIND' && ['GIND', 'RIND', 'MIND', 'STP', 'QIND'].
           if (
             fc === 'GIND' &&
-            ['GIND', 'RIND'].some((indicatorsSubMenu) => this.midasUser.AuthFunctionsObj[indicatorsSubMenu] >= 0)
+            ['GIND', 'RIND', 'MIND'].some(
+              (indicatorsSubMenu) => this.midasUser.AuthFunctionsObj[indicatorsSubMenu] >= 0
+            )
           ) {
             hasAccess = true;
           }
