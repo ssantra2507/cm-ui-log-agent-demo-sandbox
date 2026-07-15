@@ -70,6 +70,15 @@
                 </sympl-tab>
                 }
                 <!--  End of ProfileTab context -->
+
+                <!-- Start of manual entry tab -->
+                @if(tabAccess.manualEntry) {
+                <sympl-tab name="Manual Entry" icon="si-clipboard-pen-line" [selected]="activeTab === 'ManualEntryTab'">
+                  <!-- Manual Entry Tab tab -->
+                  Manual Entry
+                </sympl-tab>
+                }
+                <!--  End of Manual Entry context -->
               </sympl-tabs>
               <sympl-tertiary-button
                 icon="si-help-circle"
