@@ -240,9 +240,15 @@ export class CommentsTemplateDefinitionComponent implements OnInit {
       return;
     }
     this.isDescriptionSelected = true;
-    this.hcmApiService.hCMCmtTemplDefnGet(item.OID).subscribe((response: CommentTemplate) => {
-      this.patchFormFromResponse(response);
-      this.theForm.markAsPristine();
+    this.hcmApiService.hCMCmtTemplDefnGet(item.OID).subscribe({
+      next: (response: CommentTemplate) => {
+        this.patchFormFromResponse(response);
+        this.theForm.markAsPristine();
+      },
+      error: () => {
+        this.isDescriptionSelected = false;
+        this.toastService.ErrorToast('Failed to load template', 'Please try again.');
+      }
     });
   }
 
