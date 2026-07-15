@@ -4,6 +4,7 @@ import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommentTemplate, Dictionary, DictTerm, HCMService } from 'projects/cm-midas-api';
 import { hasValue } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 @Component({
@@ -13,6 +14,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  providers: [CMValidators],
 })
 export class CommentsTemplateDefinitionComponent implements OnInit {
   theForm: FormGroup;
@@ -23,17 +25,25 @@ export class CommentsTemplateDefinitionComponent implements OnInit {
   /** clipboard for cut/copy/paste row actions, keyed by grid name */
   private clipboard: Record<string, AbstractControl> = {};
 
-  functionsTemplate = { Function: [{ OID: 0, Name: '', Code: '' }] };
+  functionsTemplate: { Function: [{ OID: number; Name: string; Code: string }, ...unknown[]] };
   reviewCommentTemplate = { Comments: [''], Lines: [''] };
 
   /** true once a dictionary value has been selected for Description, showing it as read-only text */
   isDescriptionSelected = false;
 
+  /** true when the user clicked Add to create a brand-new template, switching Description to free text entry */
+  isAddMode = false;
+
   constructor(
     private fb: FormBuilder,
     private hcmApiService: HCMService,
-    private toastService: ToastNotificationService
-  ) {}
+    private toastService: ToastNotificationService,
+    private customValidators: CMValidators
+  ) {
+    this.functionsTemplate = {
+      Function: [{ OID: 0, Name: '', Code: '' }],
+    };
+  }
 
   ngOnInit(): void {
     this.theForm = this.fb.group({
@@ -154,13 +164,91 @@ export class CommentsTemplateDefinitionComponent implements OnInit {
     }
   }
 
+  /** fieldsEnabled controls whether Code, Functions and Review Comment are editable.
+   * They stay disabled until a Description has been chosen (existing entry) or typed (Add mode).
+   */
+  get fieldsEnabled(): boolean {
+    if (this.isAddMode) {
+      return !!this.theForm?.get('Description')?.value;
+    }
+    return this.isDescriptionSelected;
+  }
+
+  /** saveDisabled keeps Save disabled until fields are enabled and, once an existing template
+   * has been selected, until the user actually changes something on the form.
+   */
+  get saveDisabled(): boolean {
+    if (!this.fieldsEnabled) {
+      return true;
+    }
+    return this.isDescriptionSelected && this.theForm.pristine;
+  }
+
+  /** true once Deactivate has been clicked for the currently loaded template, i.e. its Name ends with '@' */
+  private get isDeactivated(): boolean {
+    const description = this.theForm?.get('Description')?.value as DictTerm;
+    return !!description?.Name?.endsWith('@');
+  }
+
+  /** addButtonLabel switches to 'Activate'/'Deactivate' once an existing template has been loaded */
+  get addButtonLabel(): string {
+    if (!this.isDescriptionSelected) {
+      return 'Add';
+    }
+    return this.isDeactivated ? 'Activate' : 'Deactivate';
+  }
+
+  /** onAddOrDeactivateClicked routes to Add (new template) or Deactivate/Activate (loaded template) based on current state */
+  onAddOrDeactivateClicked(): void {
+    if (this.isDescriptionSelected) {
+      this.toggleActivation();
+      return;
+    }
+    this.onAddClicked();
+  }
+
+  /** toggleActivation appends or removes the '@' suffix on the loaded template's Name in the Description field,
+   * following the same convention used by Form Definition since HCM has no dedicated (de)activate endpoint.
+   * The actual persistence happens when the user clicks Save, same as any other change.
+   */
+  private toggleActivation(): void {
+    const descriptionControl = this.theForm.get('Description');
+    const description = descriptionControl.value as DictTerm;
+    if (!description?.Name) {
+      return;
+    }
+    const newName = this.isDeactivated ? description.Name.slice(0, -1) : `${description.Name}@`;
+    descriptionControl.setValue({ ...description, Name: newName });
+    descriptionControl.markAsDirty();
+  }
+
+  /** onAddClicked resets the form and switches Description to free-text entry for a brand-new template */
+  onAddClicked(): void {
+    this.isAddMode = true;
+    this.isDescriptionSelected = false;
+    this.theForm.reset();
+
+    this.functionsFormArray.clear();
+    this.functionsFormArray.push(this.fb.group({ ...this.functionsTemplate }));
+
+    this.reviewCommentFormArray.clear();
+    this.reviewCommentFormArray.push(this.fb.group({ ...this.reviewCommentTemplate }));
+  }
+
   onDescriptionSelected(item: DictTerm): void {
     if (!item?.OID) {
       return;
     }
     this.isDescriptionSelected = true;
-    this.hcmApiService.hCMCmtTemplDefnGet(item.OID).subscribe((response: CommentTemplate) => {
-      this.patchFormFromResponse(response);
+    this.hcmApiService.hCMCmtTemplDefnGet(item.OID).subscribe({
+      next: (response: CommentTemplate) => {
+        this.patchFormFromResponse(response);
+        this.theForm.markAsPristine();
+      },
+      error: () => {
+        this.isDescriptionSelected = false;
+        this.toastService.ErrorToast('Failed to load template', 'Please try again.');
+      }
     });
   }
 
@@ -170,7 +258,8 @@ export class CommentsTemplateDefinitionComponent implements OnInit {
       this.theForm.markAllAsTouched();
       return;
     }
-    const description = this.theForm.get('Description').value as DictTerm;
+    const description = this.theForm.get('Description').value;
+    // const descriptionOID = typeof description === 'object' ? description?.OID : undefined;
     const code = this.theForm.get('Code').value as string;
 
     this.hcmApiService
@@ -188,10 +277,11 @@ export class CommentsTemplateDefinitionComponent implements OnInit {
   }
 
   private setCommentTemplate(): void {
-    const description = this.theForm.get('Description').value as DictTerm;
+    const description = this.theForm.get('Description').value;
+    const isDescriptionObject = typeof description === 'object';
     const request: CommentTemplate = {
-      OID: description?.OID,
-      Name: description?.Name,
+      OID: isDescriptionObject ? description?.OID : undefined,
+      Name: isDescriptionObject ? description?.Name : description,
       Code: this.theForm.get('Code').value,
       Functions: this.functionsFormArray.controls
         .filter((fn) => hasValue(fn))
@@ -201,9 +291,12 @@ export class CommentsTemplateDefinitionComponent implements OnInit {
         .map((prompt) => ({ Comments: prompt.get('Comments').value, Lines: prompt.get('Lines').value })),
     };
 
-    this.hcmApiService.hCMCmtTemplDefnSet(request).subscribe({
-      next: () => this.toastService.successToast(),
-      error: (err) => this.toastService.ErrorToast('Save failed', err?.message ?? 'An error occurred'),
+    this.hcmApiService.hCMCmtTemplDefnSet(request).subscribe((oid: number) => {
+      this.theForm.get('Description').setValue({ OID: oid, Name: request.Name, Code: request.Code });
+      this.isAddMode = false;
+      this.isDescriptionSelected = true;
+      this.theForm.markAsPristine();
+      this.toastService.successToast();
     });
   }
 
@@ -214,7 +307,14 @@ export class CommentsTemplateDefinitionComponent implements OnInit {
 
     this.functionsFormArray.clear();
     (response?.Functions ?? []).forEach((fn) => {
-      this.functionsFormArray.push(this.fb.group({ Function: [fn?.CTFunction ?? { OID: 0, Name: '', Code: '' }] }));
+      this.functionsFormArray.push(
+        this.fb.group({
+          Function: [
+            fn?.CTFunction ?? { OID: 0, Name: '', Code: '' },
+            this.customValidators.dictionaryRequiredValidator(),
+          ],
+        })
+      );
     });
 
     this.reviewCommentFormArray.clear();
