@@ -8,7 +8,7 @@ import { AuthenticationService, CoreService, HomeService } from 'src/cm-services
 
 import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
-import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { OpenitemsService, closePillEventData } from 'src/cm-services/app/openitems.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -370,11 +370,21 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
       const storedState = this.getStoredData();
       if (storedState) {
         this.restoreState(storedState);
+        this.subscribeToPillClose();
         return;
       }
     }
 
+    this.subscribeToPillClose();
     this.loadTopLevelNodes();
+  }
+
+  private subscribeToPillClose(): void {
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
+      if (event?.id === this.footerItemIndex) {
+        this.purgeSelf();
+      }
+    });
   }
 
   loadTopLevelNodes(): void {
