@@ -1,0 +1,421 @@
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, OnDestroy, ChangeDetectionStrategy, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Router, ActivatedRoute } from '@angular/router';
+import { FormBuilder, FormGroup, FormArray, Validators, ReactiveFormsModule } from '@angular/forms';
+import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { SubSink } from 'subsink';
+import { switchMap, tap, catchError, map } from 'rxjs/operators';
+import { of, EMPTY, Observable } from 'rxjs';
+import { saveAs } from 'file-saver';
+
+import { OpenComponent } from 'src/cm-core/classes/opencomponent';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { ReportDataTransferService, PreCheckRequest, PreCheckResponse, FacilityDto, FileGetFromDiskResponse } from 'src/cm-services/reporting/report-data-transfer.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { DatavisionNode, DatavisionNavigatorState } from 'src/cm-model/datavision-navigator';
+import { GetTabularReportRequest } from 'projects/cm-midas-api/model/getTabularReportRequest';
+import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
+
+interface ReportDataTransferState extends DatavisionNavigatorState {
+  formData?: unknown;
+  selectedNode?: DatavisionNode;
+  isMacroMode?: boolean;
+}
+
+@Component({
+  selector: 'cm-app-report-data-transfer',
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, LoaderComponent],
+  templateUrl: './report-data-transfer.component.html',
+  styleUrl: './report-data-transfer.component.scss'
+})
+export class ReportDataTransferComponent extends OpenComponent<ReportDataTransferState> implements OnInit, OnDestroy {
+  private route = inject(ActivatedRoute);
+  private navRouter = inject(Router);
+  private fb = inject(FormBuilder);
+  private validators = inject(CMValidators);
+  private service = inject(ReportDataTransferService);
+  private toastService = inject(ToastNotificationService);
+  private authService = inject(AuthenticationService);
+
+  protected subSink = new SubSink();
+
+  functionCode: string = 'QIND';
+  pageTitle = signal<string>('Report Data Transfer');
+  isIndicatorReadonly = signal(false);
+  isMacroMode = signal(false);
+  isCompiling = signal(false);
+  progress = signal(0);
+  hasAllFacilitiesPermission = signal(true);
+  submittedForm = signal(false);
+
+  reportForm!: FormGroup;
+  monthYearConfig: Partial<BsDatepickerConfig> = {
+    dateInputFormat: 'MM/YYYY',
+    minMode: 'month',
+  };
+
+  multiSelectData = {
+    facilities: []
+  };
+
+  userOID = 0;
+  sessionID = 0;
+  userName = '';
+
+  constructor(
+    openItemsService: OpenitemsService,
+    modalService: BsModalService,
+    router: Router,
+    fieldRulesService: FieldRulesService = null,
+    sessionStorage: SessionStorageService = new SessionStorageService()
+  ) {
+    super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
+  }
+
+  ngOnInit(): void {
+    const selectedNode = history.state?.selectedNode as DatavisionNode;
+    const isMacro = history.state?.isMacro || false;
+
+    this.isMacroMode.set(isMacro);
+    this.pageTitle.set(isMacro ? 'Report Toolpack' : 'Report Data Transfer');
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as string || 'QIND';
+
+    const user = this.authService.getUser();
+    this.userOID = user?.OID || 0;
+    this.sessionID = this.authService.getSessionId() || 0;
+    this.userName = user?.Name || '';
+
+    this.initializeForm();
+    this.prefillIndicator(selectedNode);
+    this.initializePill();
+  }
+
+  private initializeForm(): void {
+    this.reportForm = this.fb.group({
+      indicator: [{ OID: 0, Name: '' }, [this.validators.dictionaryRequiredValidator()]],
+      startMonth: ['', [Validators.required, this.validators.monthYearSyntaxValidator('Start Month')]],
+      endMonth: ['', [Validators.required, this.validators.monthYearSyntaxValidator('End Month')]],
+      allFacilitiesCheckBox: [false],
+      facilities: this.fb.array([], [this.validators.multiDictionaryRequiredValidator('facility')])
+    }, { validators: [this.validators.monthRangeValidator] });
+  }
+
+  private prefillIndicator(selectedNode: DatavisionNode | undefined): void {
+    if (selectedNode && (selectedNode.Level === 'R' || selectedNode.Level === 'Indicator')) {
+      this.reportForm.patchValue({
+        indicator: { OID: selectedNode.Indicator?.OID || 0, Name: selectedNode.Description || '' }
+      });
+      this.isIndicatorReadonly.set(true);
+    }
+  }
+
+  private initializePill(): void {
+    const pillMode = this.isMacroMode() ? 'RTK' : 'RDT';
+    const pillTitle = this.pageTitle();
+    this.getOrInitializePill({
+      Name: pillTitle,
+      Description: pillTitle,
+      Route: `/reporting/report-data-transfer/${this.functionCode}`,
+      componentKey: `${pillMode}|${this.functionCode}|0|0`
+    });
+  }
+
+  get facilitiesArray(): FormArray {
+    return this.reportForm.get('facilities') as FormArray;
+  }
+
+  onSelectAllChange(event: Event): void {
+    const isChecked = (event.target as HTMLInputElement)?.checked;
+    const facilitiesControl = this.reportForm.get('facilities');
+
+    if (isChecked) {
+      facilitiesControl?.clearValidators();
+      facilitiesControl?.setErrors(null);
+    } else {
+      facilitiesControl?.setValidators([this.validators.multiDictionaryRequiredValidator('facility')]);
+    }
+    facilitiesControl?.updateValueAndValidity();
+  }
+
+  onCompile(): void {
+    this.submittedForm.set(true);
+
+    if (this.reportForm.invalid) {
+      this.toastService.genericToast('Validation Error', 'Please fill all required fields correctly', 'warning');
+      return;
+    }
+
+    this.isCompiling.set(true);
+    this.progress.set(0);
+    this.subSink.sink = this.performCompileFlow().subscribe();
+  }
+
+  private performCompileFlow(): Observable<unknown> {
+    const request = this.buildPreCheckRequest();
+
+    return of(undefined).pipe(
+      switchMap(() => this.service.preCheckReport(request)),
+      tap((result: PreCheckResponse) => this.handlePreCheckResponse(result)),
+      switchMap(() => this.service.reportDataTsfr(request)),
+      tap((result) => this.validateTsfrResponse(result)),
+      switchMap((tsfResult) => this.checkReportStatus(tsfResult)),
+      switchMap((tsfResult) => this.getFileFromDisk(tsfResult)),
+      switchMap(({ fileResult, tsfResult }) => this.downloadExcelFile(fileResult, tsfResult)),
+      tap(({ blob, dataFileName }) => this.processDownloadedFile(blob, dataFileName)),
+      catchError((error) => this.handleError(error))
+    );
+  }
+
+  private handlePreCheckResponse(result: PreCheckResponse): void {
+    if (result?.MessageError) {
+      throw new Error(result.MessageError);
+    }
+    if (result?.MessageAsk) {
+      this.toastService.genericToast('Confirm', result.MessageAsk, 'warning');
+    }
+    this.progress.set(20);
+  }
+
+  private validateTsfrResponse(result: { Filename?: string; ReportID?: number; MessageError?: string; MessageWarning?: string }): void {
+    if (result?.MessageError) {
+      throw new Error(result.MessageError);
+    }
+    if (!result?.Filename) {
+      throw new Error('No filename returned from ReportDataTsfr');
+    }
+    this.progress.set(40);
+  }
+
+  private checkReportStatus(tsfResult: { ReportID?: number; Filename?: string }): Observable<{ ReportID?: number; Filename?: string }> {
+    if (!tsfResult.ReportID) {
+      return of(tsfResult);
+    }
+
+    return this.service.reportCheckStatus(tsfResult.ReportID).pipe(
+      tap((statusResult) => {
+        if (statusResult?.MessageError) {
+          console.error('ReportCheckStatus error:', statusResult.MessageError);
+        }
+      }),
+      catchError((error) => {
+        console.warn('ReportCheckStatus failed, continuing anyway:', error);
+        return of(null);
+      }),
+      map(() => tsfResult)
+    );
+  }
+
+  private getFileFromDisk(tsfResult: { Filename?: string }): Observable<{ fileResult: FileGetFromDiskResponse; tsfResult: { Filename?: string } }> {
+    if (!tsfResult.Filename) {
+      throw new Error('No filename available');
+    }
+    return this.service.fileGetFromDisk(tsfResult.Filename).pipe(
+      tap(() => this.progress.set(60)),
+      map((fileResult) => ({ fileResult, tsfResult }))
+    );
+  }
+
+  private downloadExcelFile(fileResult: FileGetFromDiskResponse, tsfResult: { Filename?: string }): Observable<{ blob: Blob; dataFileName: string }> {
+    return this.service.getExcelFieldInfo().pipe(
+      catchError(() => of(null)),
+      tap(() => this.progress.set(80)),
+      switchMap(() => {
+        if (fileResult.FileStream || fileResult.FileData) {
+          return this.decodeBase64ToBlob(fileResult, tsfResult);
+        }
+        const filePath = fileResult.OriginalFilename || fileResult.FilePath || fileResult.Name || tsfResult.Filename;
+        const dataFileName = fileResult.Name || tsfResult.Filename || 'Report.xls';
+        return this.service.downloadFile(filePath).pipe(
+          map((blob) => ({ blob, dataFileName }))
+        );
+      })
+    );
+  }
+
+  private decodeBase64ToBlob(fileResult: FileGetFromDiskResponse, tsfResult: { Filename?: string }): Observable<{ blob: Blob; dataFileName: string }> {
+    const base64Data = fileResult.FileStream || fileResult.FileData;
+    const binaryString = atob(base64Data);
+    const bytes = new Uint8Array(binaryString.length);
+    for (let i = 0; i < binaryString.length; i++) {
+      bytes[i] = binaryString.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: 'application/vnd.ms-excel' });
+    const dataFileName = fileResult.Name || tsfResult.Filename || 'Report.xls';
+    return of({ blob, dataFileName });
+  }
+
+  private processDownloadedFile(blob: Blob, dataFileName: string): void {
+    if (this.isMacroMode()) {
+      this.progress.set(90);
+      this.downloadMacroFile();
+      return;
+    }
+
+    // Download file directly without XLSX processing to preserve original formatting
+    const fileName = dataFileName.toUpperCase().endsWith('.FIL')
+      ? dataFileName.substring(0, dataFileName.length - 4) + '.xls'
+      : dataFileName || `Report_${Date.now()}.xls`;
+
+    saveAs(blob, fileName);
+    this.progress.set(100);
+    this.isCompiling.set(false);
+    this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
+  }
+
+  private handleError(error: Error): Observable<never> {
+    console.error('Error in performCompileFlow:', error);
+    this.isCompiling.set(false);
+    this.progress.set(0);
+    this.toastService.genericToast('Error', `Report generation failed: ${error.message}`, 'error');
+    return EMPTY;
+  }
+
+  private buildPreCheckRequest(): PreCheckRequest {
+    const formValue = this.reportForm.value;
+    const facilities = this.extractFacilities(formValue);
+
+    return {
+      Facilities: facilities,
+      AllFacilities: formValue.allFacilitiesCheckBox,
+      IndicatorOID: formValue.indicator.OID,
+      StartMonth: formValue.startMonth,
+      EndMonth: formValue.endMonth,
+      SessionID: this.sessionID
+    };
+  }
+
+  private extractFacilities(formValue: { allFacilitiesCheckBox?: boolean; facilities?: unknown[] }): FacilityDto[] {
+    if (formValue.allFacilitiesCheckBox) {
+      return [];
+    }
+
+    const facilityData = this.multiSelectData.facilities?.length > 0
+      ? this.multiSelectData.facilities
+      : formValue.facilities;
+
+    if (!Array.isArray(facilityData) || facilityData.length === 0) {
+      return [];
+    }
+
+    return facilityData
+      .map((f: unknown) => {
+        const facility = f as { facility?: number[] | { OID?: string; Name?: string; Code?: string }; facilityName?: string; OID?: number; Name?: string };
+        if (!facility || !facility.facility) return null;
+
+        const facilityOID = Array.isArray(facility.facility)
+          ? facility.facility[0]
+          : (typeof facility.facility === 'object' && facility.facility.OID ? parseInt(facility.facility.OID) : facility.OID);
+
+        const facilityName = facility.facilityName
+          || (typeof facility.facility === 'object' && !Array.isArray(facility.facility) ? facility.facility.Name : undefined)
+          || facility.Name
+          || '';
+
+        const facilityCode = typeof facility.facility === 'object' && !Array.isArray(facility.facility) ? facility.facility.Code || '' : '';
+
+        if (!facilityOID || !facilityName) return null;
+
+        const result: FacilityDto = { OID: facilityOID, Name: facilityName };
+        if (facilityCode) {
+          result.Code = facilityCode;
+        }
+        return result;
+      })
+      .filter((f): f is FacilityDto => f !== null);
+  }
+
+  private buildCompileRequest(): GetTabularReportRequest {
+    const formValue = this.reportForm.value;
+
+    return {
+      ReportName: 'QIND',
+      OutputDevice: 'Excel',
+      delimiter: '\t',
+      sessionID: this.sessionID,
+      UserName: this.userName,
+      SelectionCriteria: {
+        Parameters: [
+          {
+            DisplayName: 'Indicator',
+            PredicateValues: [{ OID: formValue.indicator.OID, Name: formValue.indicator.Name }]
+          },
+          {
+            DisplayName: 'Start Month',
+            PredicateValues: [{ Name: formValue.startMonth }]
+          },
+          {
+            DisplayName: 'End Month',
+            PredicateValues: [{ Name: formValue.endMonth }]
+          },
+          {
+            DisplayName: 'Facilities',
+            PredicateValues: formValue.allFacilitiesCheckBox
+              ? [{ OID: 0, Name: 'All Facilities' }]
+              : formValue.facilities.map((f: { facility: number[]; facilityName: string }) => ({ OID: f.facility[0], Name: f.facilityName }))
+          }
+        ]
+      }
+    };
+  }
+
+  private downloadMacroFile(): void {
+    const macroFilename = 'DVTOOLS2.xls';
+    const macroFolder = 'DataVision';
+
+    this.service.fileInfoGet(macroFilename, macroFolder).pipe(
+      tap(() => this.progress.set(95)),
+      switchMap(() => this.service.fileGet(macroFilename, macroFolder)),
+      tap((result) => {
+        if (result.MessageError) {
+          throw new Error(result.MessageError);
+        }
+
+        const base64Data = result.FileStream || result.FileData;
+        if (!base64Data) {
+          throw new Error('No file data');
+        }
+
+        const binaryString = atob(base64Data);
+        const bytes = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) {
+          bytes[i] = binaryString.charCodeAt(i);
+        }
+
+        saveAs(new Blob([bytes], { type: 'application/vnd.ms-excel' }), macroFilename);
+        this.progress.set(100);
+        this.isCompiling.set(false);
+        this.toastService.genericToast('Success', 'Macro file downloaded successfully', 'success');
+      }),
+      catchError((error) => {
+        console.error('Error downloading macro file:', error);
+        this.isCompiling.set(false);
+        this.toastService.genericToast('Warning', 'Macro file could not be downloaded', 'warning');
+        return EMPTY;
+      })
+    ).subscribe();
+  }
+
+  onCancel(): void {
+    this.navRouter.navigate(['/reporting/datavision-navigator', this.functionCode]);
+  }
+
+  protected getDataToStore(): ReportDataTransferState {
+    return {
+      formData: this.reportForm.value
+    };
+  }
+
+  override ngOnDestroy(): void {
+    this.saveDataToSessionStorage();
+    super.ngOnDestroy();
+  }
+}
