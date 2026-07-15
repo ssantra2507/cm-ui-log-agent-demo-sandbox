@@ -1,0 +1,156 @@
+<div class="report-data-transfer-wrapper">
+  @if (isCompiling()) {
+    <app-loader
+      [open]="true"
+      [title]="'Compiling Report'"
+      [subtitle]="'Please wait while the report is being generated.'"
+      [progress]="progress()"
+    ></app-loader>
+  }
+
+  <h2 class="page-title">{{ pageTitle() }}</h2>
+
+  <div class="report-form-container" [formGroup]="reportForm">
+
+    <p class="required pt-1 pb-3 asterisk-text">
+      Asterisks indicate required fields.
+    </p>
+
+    <!-- Row 1: Start month / End month -->
+    <div class="row g-3 form-content">
+      <div class="col-lg-3 col-md-6">
+      <div class="form-icon-wrapper">
+        <label class="pb-1 required">Start month</label>
+        <cm-date
+          formControlName="startMonth"
+          [dpConfig]="monthYearConfig"
+          [cmclass]="
+            reportForm.get('startMonth')?.invalid && submittedForm() ? 'form-icon-field-invalid' : 'form-icon-field'
+          "
+        ></cm-date>
+        <div>
+          @if (reportForm.get('startMonth')?.hasError('required') && submittedForm()) {
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
+          } @if (reportForm.get('startMonth')?.hasError('monthYearSyntax')) {
+            <span class="text-invalid"> Invalid month format. Use MM/YYYY </span>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6">
+      <div class="form-icon-wrapper">
+        <label class="pb-1 required">End month</label>
+        <cm-date
+          formControlName="endMonth"
+          [dpConfig]="monthYearConfig"
+          [cmclass]="
+            (reportForm.get('endMonth')?.invalid && submittedForm()) ||
+            (reportForm?.hasError('monthRange') &&
+              reportForm.get('startMonth')?.value &&
+              reportForm.get('endMonth')?.value)
+              ? 'form-icon-field-invalid'
+              : 'form-icon-field'
+          "
+        ></cm-date>
+        <div>
+          @if (reportForm.get('endMonth')?.hasError('required') && submittedForm()) {
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
+          } @else if (reportForm.get('endMonth')?.hasError('monthYearSyntax')) {
+            <span class="text-invalid"> Invalid month format. Use MM/YYYY </span>
+          } @else if (reportForm?.hasError('monthRange') && reportForm.get('startMonth')?.value && reportForm.get('endMonth')?.value) {
+            <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+              End month cannot be earlier than Start month.
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Indicator / Facility + Select all -->
+    <div class="row g-3 align-items-start mt-1 form-content">
+    <!-- Indicator lookup -->
+    <div class="col-lg-6 mb-2">
+      <div class="multiline-frame multi-height multi-margin dict-container">
+        <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">* </span>Indicator</label>
+        <cm-dictionary
+          dictionary="IndicatorProfiles"
+          formControlName="indicator"
+          [readonly]="isIndicatorReadonly()"
+          [functionCode]="functionCode"
+          fieldLabelText="Indicator"
+        ></cm-dictionary>
+      </div>
+      @if (reportForm.get('indicator')?.invalid && submittedForm()) {
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">
+          Indicator is required
+        </div>
+      }
+    </div>
+
+    <!-- Facility lookup + Select all -->
+    <div class="col-lg-6 mb-2">
+      <div class="multiline-frame multi-height multi-margin dict-container">
+        <div class="d-flex align-items-center justify-content-between">
+          <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">* </span>Facility</label>
+          <div class="form-check d-flex align-items-center gap-1">
+            <input
+              id="selectAllFacilitiesCheckBox"
+              type="checkbox"
+              class="form-check-input"
+              formControlName="allFacilitiesCheckBox"
+              (input)="onSelectAllChange($event)"
+              [disabled]="!hasAllFacilitiesPermission()"
+            />
+            <label class="form-check-label facility-label" for="selectAllFacilitiesCheckBox">
+              Select all facilities
+            </label>
+          </div>
+        </div>
+        <div formArrayName="facilities">
+          <cm-dictionarymultr
+            dictionary="Facility"
+            fgName="facilities"
+            [parentArray]="multiSelectData.facilities"
+            [templateItem]="{ facility: [''], facilityName: '' }"
+            displayField="facility"
+            fieldLabelText="Facility"
+            [applyInvalidClass]="
+              !reportForm?.get('allFacilitiesCheckBox')?.value &&
+              (reportForm?.get('facilities')?.invalid && submittedForm())
+            "
+            [filter]="'FacilitiesForUser'"
+            [dictUserOID]="userOID"
+            [functionCode]="functionCode"
+          ></cm-dictionarymultr>
+        </div>
+      </div>
+      @if (!reportForm?.get('allFacilitiesCheckBox')?.value && reportForm?.get('facilities')?.invalid && submittedForm()) {
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">
+          At least one facility must be selected
+        </div>
+      }
+    </div>
+  </div>
+
+  
+  </div>
+</div>
+  <!-- Form Actions -->
+    <div class="form-actions-row form-content">
+      <div class="button-group">
+         <sympl-tertiary-button
+          text="Cancel"
+          [disabled]="isCompiling()"
+          (click)="onCancel()"
+          aria-label="Cancel"
+        ></sympl-tertiary-button>
+        <sympl-primary-button
+          text="Compile"
+          [disabled]="isCompiling()"
+          (click)="onCompile()"
+          aria-label="Compile Report"
+        ></sympl-primary-button>
+       
+      </div>
+    </div>

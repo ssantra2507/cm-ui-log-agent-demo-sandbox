@@ -179,6 +179,8 @@
 
       sympl-primary-button {
         margin-top: var(--sympl-spacing-sm, 8px);
+        display: flex;
+        justify-content: center;
       }
     }
   }

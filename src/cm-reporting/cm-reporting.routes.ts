@@ -68,4 +68,9 @@ export const REPORTS_ROUTES: Routes = [
     loadComponent: () =>
       import('./datavision-navigator/datavision-navigator.component').then((c) => c.DatavisionNavigatorComponent),
   },
+  {
+    path: 'report-data-transfer/:FunctionCode',
+    loadComponent: () =>
+      import('./report-data-transfer/report-data-transfer.component').then((c) => c.ReportDataTransferComponent),
+  },
 ];
