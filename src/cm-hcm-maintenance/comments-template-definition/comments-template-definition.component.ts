@@ -41,7 +41,7 @@ export class CommentsTemplateDefinitionComponent implements OnInit {
     private customValidators: CMValidators
   ) {
     this.functionsTemplate = {
-      Function: [{ OID: 0, Name: '', Code: '' }, this.customValidators.dictionaryRequiredValidator()],
+      Function: [{ OID: 0, Name: '', Code: '' }],
     };
   }
 
