@@ -1,0 +1,184 @@
+.report-data-transfer-wrapper {
+  width: 100%;
+  height: 100%;
+  background-color: var(--alloy-alias-color-background-default, #fff);
+  padding: 1.5rem 3.5rem 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.page-title {
+  font-family: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #0d3b66;
+  margin: 0;
+  padding: 0.75rem 0rem;
+}
+
+.report-form-container {
+  background-color: var(--Background-light, #fff);
+  border: 1px solid var(--Border-subtle, #c0c7cf);
+  border-radius: 4px;
+  padding: 1.5rem;
+  max-width: 100%;
+}
+
+.form-content {
+  padding: 0;
+  margin: 0px;
+}
+
+.form-actions-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 1.5rem;
+}
+
+.button-group {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.trend-dropdown {
+  position: relative;
+  top: 7px;
+}
+
+.facility-label {
+  position: relative;
+  bottom: 2px;
+  right: 5px;
+}
+
+.req-color {
+  color: var(--alloy-alias-color-status-critical-strong) !important;
+}
+
+.required {
+  padding-left: 10px;
+}
+
+.asterisk-text {
+  font-size: 0.875rem;
+  color: #666;
+  margin: 0;
+  padding: 0 0 0 20px;
+}
+
+.multiline-frame {
+  display: flex;
+  flex-direction: column;
+  // gap: 0.5rem;
+  padding: 1rem;
+  border: 1px solid var(--Border-subtle, #c0c7cf);
+  border-radius: 4px;
+  background-color: var(--Background-light, #fff);
+
+  &.multi-height {
+    min-height: auto;
+  }
+
+
+  &.dict-container {
+    padding: 1rem;
+    border: 1px solid var(--Border-subtle, #c0c7cf);
+    background-color: var(--Background-light, #fff);
+  }
+}
+
+.label-padding-concurrent {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #424242;
+  margin-bottom: 0.5rem;
+  padding: 0;
+}
+
+.form-icon-wrapper {
+  display: flex;
+  flex-direction: column;
+
+  label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #424242;
+    margin-bottom: 0;
+    padding-bottom: 0.5rem;
+  }
+}
+
+:host ::ng-deep {
+  cm-dictionary,
+  cm-date,
+  cm-dictionarymultr {
+    width: 100%;
+  }
+
+  .form-control {
+    width: 100%;
+  }
+
+  .form-icon-field,
+  .form-icon-field-invalid {
+    width: 100%;
+  }
+
+  .bs-datepicker-container {
+    z-index: 1050;
+  }
+
+  .form-check-input {
+    cursor: pointer;
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+  }
+
+  .text-invalid {
+    color: #d32f2f;
+    font-size: 0.75rem;
+    display: block;
+    margin-top: 0.25rem;
+  }
+
+  .prompt-required-error {
+    color: #d32f2f;
+    font-size: 0.75rem;
+  }
+
+  .form-check-label {
+    margin-bottom: 0;
+    font-size: 0.875rem;
+    color: #424242;
+    font-family: var(--alloy-alias-type-supportlabelsm-font);
+    font-size: var(--alloy-alias-type-supportlabelsm-size);
+    line-height: var(--alloy-alias-type-supportlabelsm-height);
+    letter-spacing: var(--alloy-alias-type-supportlabelsm-spacing);
+    font-weight: var(--alloy-alias-type-supportlabelsm-weight);
+    color: var(--alloy-alias-color-text-strong) !important;
+  }
+
+  .d-flex {
+    display: flex;
+  }
+
+  .gap-2 {
+    gap: 0.5rem;
+  }
+
+  .gap-1 {
+    gap: 0.5rem;
+  }
+
+  sympl-primary-button,
+  sympl-tertiary-button {
+    min-width: auto;
+  }
+}
