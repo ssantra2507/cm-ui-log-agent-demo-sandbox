@@ -1,0 +1,84 @@
+:host {
+  display: block;
+}
+
+.enter-values-btn {
+  padding-top: 32px;
+}
+
+.data-entry-section {
+  border: 1px solid #c8d6e5;
+  border-radius: 4px;
+  padding: 12px;
+  background-color: #f8f9fc;
+}
+
+.month-grid-container {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.month-value-table {
+  width: auto;
+  min-width: 200px;
+
+  th,
+  td {
+    padding: 4px 8px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  th {
+    background-color: #e9ecef;
+    font-weight: 600;
+  }
+
+  .value-input {
+    width: 80px;
+    padding: 2px 6px;
+    font-size: 13px;
+  }
+}
+
+.category-list-container {
+  border: 1px solid #c8d6e5;
+  border-radius: 4px;
+  background: #fff;
+  max-height: 320px;
+  display: flex;
+  flex-direction: column;
+}
+
+.category-list-header {
+  padding: 6px 10px;
+  background-color: #e9ecef;
+  border-bottom: 1px solid #c8d6e5;
+  font-size: 13px;
+}
+
+.category-add-row {
+  padding: 6px 10px;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.category-list-body {
+  overflow-y: auto;
+  flex: 1;
+}
+
+.category-list-item {
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 13px;
+  border-bottom: 1px solid #f0f0f0;
+
+  &:hover {
+    background-color: #f0f4f8;
+  }
+
+  &.active {
+    background-color: #cde4f7;
+    font-weight: 500;
+  }
+}

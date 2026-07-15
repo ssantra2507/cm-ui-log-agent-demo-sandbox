@@ -75,6 +75,7 @@ import { ScheduleReportComponent } from './schedule-report/schedule-report.compo
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 import { CrosstabSidebarComponent } from './crosstab-sidebar/crosstab-sidebar.component';
+import { ManualEntryTabComponent } from './manual-entry-tab/manual-entry-tab.component';
 
 type TabKey = 'GraphTab' | 'ProfileTab';
 type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'providerGroup';
@@ -91,6 +92,7 @@ type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'provide
     IndicatorGraphComponent,
     ProfileTabComponent,
     CrosstabSidebarComponent,
+    ManualEntryTabComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './indicator-landing.component.html',
@@ -102,6 +104,7 @@ export class IndicatorLandingComponent
 {
   @ViewChild(CrosstabSidebarComponent) crosstabSidebarComponent: CrosstabSidebarComponent;
   @ViewChild(ProfileTabComponent) profileTabComponent: ProfileTabComponent;
+  @ViewChild(ManualEntryTabComponent) manualEntryTabComponent: ManualEntryTabComponent;
   @ViewChild('graphScheduleReport') graphScheduleReportComponent: ScheduleReportComponent;
   @ViewChild('profileScheduleReport') profileScheduleReportComponent: ScheduleReportComponent;
 
@@ -116,6 +119,7 @@ export class IndicatorLandingComponent
 
   submittedIGForm = false;
   submittedIPForm = false;
+  submittedMEForm = false;
   facilityList = [];
   public multiSelectData = {
     indicators: [],
@@ -470,6 +474,10 @@ export class IndicatorLandingComponent
         }
         break;
       }
+      case 'manual entry':
+        this.activeTab = 'ManualEntryTab';
+        this.updateMyFooter({ description: 'Manual Entry' });
+        break;
       default:
         this.activeTab = null;
     }
@@ -711,9 +719,20 @@ export class IndicatorLandingComponent
       }
     );
 
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+    const defaultStartMonth = `${sixMonthsAgo.getMonth() + 1}/${sixMonthsAgo.getFullYear()}`;
+    const manualEntryTab = this.fb.group({
+      indicator: ['', [Validators.required, this.customValidators.dictionaryRequiredValidator()]],
+      startMonth: [defaultStartMonth, [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')]],
+      selectAllFacilitiesCheckBox: [false],
+      facility: ['', [Validators.required, this.customValidators.dictionaryRequiredValidator()]],
+    });
+
     return this.fb.group({
       GraphTab: graphTab,
       ProfileTab: profileTab,
+      ManualEntryTab: manualEntryTab,
     });
   }
 
@@ -1816,6 +1835,54 @@ export class IndicatorLandingComponent
       this.dashboardService.graphPayload$.next(buildPayload);
       this.router.navigate([pillParams.Route]);
     });
+  }
+
+  onManualEntrySave(): void {
+    this.submittedMEForm = true;
+    const meTab = this.theForm.get('ManualEntryTab');
+    if (!meTab) return;
+
+    meTab.markAllAsTouched();
+    meTab.updateValueAndValidity({ emitEvent: false });
+
+    if (!this.isManualEntryFormValid()) return;
+
+    // TODO: implement save action
+  }
+
+  isManualEntryFormValid(): boolean {
+    const meTab = this.theForm.get('ManualEntryTab');
+    if (!meTab) return false;
+
+    const indicator = meTab.get('indicator')?.value;
+    const startMonth = meTab.get('startMonth')?.value;
+    const allFacilities = meTab.get('selectAllFacilitiesCheckBox')?.value;
+    const facility = meTab.get('facility')?.value;
+
+    const hasIndicator = indicator?.OID > 0;
+    const hasStartMonth = !!startMonth && !meTab.get('startMonth')?.invalid;
+    const hasFacility = allFacilities || facility?.OID > 0;
+
+    return hasIndicator && hasStartMonth && hasFacility;
+  }
+
+  clearManualEntryForm(): void {
+    const meTab = this.theForm.get('ManualEntryTab');
+    if (!meTab) return;
+
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+    const defaultStartMonth = `${sixMonthsAgo.getMonth() + 1}/${sixMonthsAgo.getFullYear()}`;
+    meTab.patchValue({
+      indicator: '',
+      startMonth: defaultStartMonth,
+      selectAllFacilitiesCheckBox: false,
+      facility: '',
+    });
+    meTab.markAsUntouched();
+    meTab.markAsPristine();
+    this.submittedMEForm = false;
+    this.manualEntryTabComponent?.resetDataEntry();
   }
 
   cleanUpForm(): void {

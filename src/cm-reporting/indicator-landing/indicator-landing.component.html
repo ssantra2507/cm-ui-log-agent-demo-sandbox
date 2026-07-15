@@ -74,8 +74,17 @@
                 <!-- Start of manual entry tab -->
                 @if(tabAccess.manualEntry) {
                 <sympl-tab name="Manual Entry" icon="si-clipboard-pen" [selected]="activeTab === 'ManualEntryTab'">
-                  <!-- Manual Entry Tab tab -->
-                  Manual Entry
+                  <cm-app-manual-entry-tab
+                    [theForm]="theForm.get('ManualEntryTab')"
+                    [submitted]="submittedMEForm"
+                    [functionCode]="functionCode"
+                    [userOID]="userOID"
+                    [lookupID]="lookupID"
+                    [filterParameter]="filterParameter"
+                    [_functionCode]="_functionCode"
+                    [_filter]="_filter"
+                    (enterValues)="onManualEntryEnterValues($event)"
+                  ></cm-app-manual-entry-tab>
                 </sympl-tab>
                 }
                 <!--  End of Manual Entry context -->
@@ -141,6 +150,26 @@
                   text="Clear"
                   class="text-nowrap button-pad float-end"
                   (click)="cleanUpForm()"
+                ></sympl-tertiary-button>
+                } @if(this.activeTab === 'ManualEntryTab') {
+                <sympl-primary-button
+                  type="button"
+                  text="Save"
+                  class="text-nowrap button-pad float-end"
+                  (click)="onManualEntrySave()"
+                ></sympl-primary-button>
+
+                <sympl-secondary-button
+                  type="button"
+                  text="Cancel"
+                  class="text-nowrap button-pad float-end"
+                  (click)="closeForm()"
+                ></sympl-secondary-button>
+                <sympl-tertiary-button
+                  type="button"
+                  text="Clear"
+                  class="text-nowrap button-pad float-end"
+                  (click)="clearManualEntryForm()"
                 ></sympl-tertiary-button>
                 }
               </div>
