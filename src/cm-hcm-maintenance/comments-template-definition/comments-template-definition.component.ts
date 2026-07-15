@@ -201,8 +201,9 @@ export class CommentsTemplateDefinitionComponent implements OnInit {
         .map((prompt) => ({ Comments: prompt.get('Comments').value, Lines: prompt.get('Lines').value })),
     };
 
-    this.hcmApiService.hCMCmtTemplDefnSet(request).subscribe(() => {
-      this.toastService.successToast();
+    this.hcmApiService.hCMCmtTemplDefnSet(request).subscribe({
+      next: () => this.toastService.successToast(),
+      error: (err) => this.toastService.ErrorToast('Save failed', err?.message ?? 'An error occurred'),
     });
   }
 
