@@ -87,7 +87,7 @@ export class ManualEntryTabComponent {
     };
   }
 
-  onIndicatorChange(_event: unknown): void {}
+  onIndicatorChange(): void {}
 
   onFacilityChange(event: unknown): void {
     const value = event as DictItem;
@@ -106,16 +106,16 @@ export class ManualEntryTabComponent {
   }
 
   isFormValid(): boolean {
-    const indicator = this.theForm.get('indicator')?.value;
-    const startMonth = this.theForm.get('startMonth')?.value;
-    const allFacilities = this.theForm.get('selectAllFacilitiesCheckBox')?.value;
-    const facility = this.theForm.get('facility')?.value;
+    const indicator = this.theForm.get('indicator')?.value as DictItem | null;
+    const startMonth = this.theForm.get('startMonth')?.value as string;
+    const allFacilities = this.theForm.get('selectAllFacilitiesCheckBox')?.value as boolean;
+    const facility = this.theForm.get('facility')?.value as DictItem | null;
 
-    const hasIndicator = indicator?.OID > 0;
+    const hasIndicator = (indicator?.OID ?? 0) > 0;
     const hasStartMonth = !!startMonth && !this.theForm.get('startMonth')?.invalid;
-    const hasFacility = allFacilities || facility?.OID > 0;
+    const hasFacility = allFacilities || (facility?.OID ?? 0) > 0;
 
-    return hasIndicator && hasStartMonth && hasFacility;
+    return Boolean(hasIndicator && hasStartMonth && hasFacility);
   }
 
   onEnterValues(): void {
@@ -142,23 +142,6 @@ export class ManualEntryTabComponent {
     this.activeDataTab = tab;
   }
 
-  onDataTabSelected(event: unknown): void {
-    const name = (event as { detail?: { name?: string } })?.detail?.name?.toLowerCase();
-    switch (name) {
-      case 'totals':
-        this.activeDataTab = 'Totals';
-        break;
-      case 'service':
-        this.activeDataTab = 'Service';
-        break;
-      case 'specialty':
-        this.activeDataTab = 'Specialty';
-        break;
-      case 'provider':
-        this.activeDataTab = 'Provider';
-        break;
-    }
-  }
 
   onServiceAdded(event: unknown): void {
     const item = event as DictItem;
