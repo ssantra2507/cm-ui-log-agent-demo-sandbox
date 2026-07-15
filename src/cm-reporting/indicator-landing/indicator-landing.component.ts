@@ -43,7 +43,14 @@ import {
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import {
   AccessLogService,
   AuthenticationService,
@@ -1718,6 +1725,46 @@ export class IndicatorLandingComponent
   ngDoCheck(): void {}
 
   closeForm(): void {
+    if (this.activeTab === 'ManualEntryTab' && this.isManualEntryDirty()) {
+      this.showCancelWarning();
+      return;
+    }
+    this.performClose();
+  }
+
+  private isManualEntryDirty(): boolean {
+    const meTab = this.theForm.get('ManualEntryTab');
+    const pillDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean;
+    return (meTab?.dirty || this.manualEntryTabComponent?.showDataEntry || pillDirty) ?? false;
+  }
+
+  private showCancelWarning(): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Unsaved Changes',
+        message: 'Would you like to discard your changes before closing this page?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Discard Changes', value: 'Discard', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const ref: BsModalRef<MessageComponent> = this.modalService.show(MessageComponent, modalOptions);
+
+    const subscription = ref.onHidden?.subscribe(() => {
+      if (ref?.content?.value === 'Discard') {
+        this.manualEntryTabComponent?.resetDataEntry(true);
+        this.clearManualEntryForm();
+        this.performClose();
+      }
+      subscription?.unsubscribe();
+    });
+  }
+
+  private performClose(): void {
     this.pageCleanup = true;
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
@@ -1867,7 +1914,11 @@ export class IndicatorLandingComponent
   }
 
   onManualEntryEnterValues(): void {
-    // Handle enter values event from manual entry tab
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+  }
+
+  onManualEntryDirty(): void {
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
   }
 
   clearManualEntryForm(): void {
@@ -1888,6 +1939,7 @@ export class IndicatorLandingComponent
     });
     meTab.markAsUntouched();
     meTab.markAsPristine();
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
   }
 
   cleanUpForm(): void {

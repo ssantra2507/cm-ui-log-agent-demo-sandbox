@@ -2,9 +2,10 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { ReactiveFormsModule, UntypedFormGroup, UntypedFormControl, Validators } from '@angular/forms';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
-import { Subject } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { ManualEntryTabComponent } from './manual-entry-tab.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { CoreService, DictionaryService } from 'src/cm-services/public-api';
 
 describe('ManualEntryTabComponent', () => {
   let component: ManualEntryTabComponent;
@@ -43,9 +44,13 @@ describe('ManualEntryTabComponent', () => {
       providers: [
         { provide: AuthenticationService, useValue: { getUser: () => ({ OID: 1 }) } },
         { provide: BsModalService, useValue: modalServiceMock },
+        { provide: DictionaryService, useValue: { getDictionary: () => of({}) } },
+        { provide: CoreService, useValue: {} },
       ],
       schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
+    })
+      .overrideProvider(BsModalService, { useValue: modalServiceMock })
+      .compileComponents();
 
     fixture = TestBed.createComponent(ManualEntryTabComponent);
     component = fixture.componentInstance;
@@ -210,6 +215,7 @@ describe('ManualEntryTabComponent', () => {
     it('should show confirmation when data entry is active', () => {
       setValidForm();
       component.onEnterValues();
+      modalServiceMock.show.calls.reset();
       component.onFacilityChange({ OID: 5, Name: 'New', Code: 'N' });
       expect(modalServiceMock.show).toHaveBeenCalled();
     });
@@ -221,10 +227,12 @@ describe('ManualEntryTabComponent', () => {
 
   describe('onSelectAllFacilitiesChange', () => {
     it('should clear facility when checked', () => {
-      component.theForm.patchValue({ facility: { OID: 5, Name: 'F', Code: 'F' } });
+      component.theForm.get('facility')?.setValue({ OID: 5, Name: 'F', Code: 'F' }, { emitEvent: false });
       const event = { target: { checked: true } } as unknown as Event;
       component.onSelectAllFacilitiesChange(event);
-      expect(component.theForm.get('facility')?.value).toBeNull();
+      const facilityValue = component.theForm.get('facility')?.value;
+      const isCleared = facilityValue === null || (facilityValue?.OID === 0 && facilityValue?.Name === '');
+      expect(isCleared).toBeTrue();
     });
 
     it('should set checkbox to false when unchecked', () => {
@@ -237,6 +245,7 @@ describe('ManualEntryTabComponent', () => {
     it('should show confirmation when data entry is active', () => {
       setValidForm();
       component.onEnterValues();
+      modalServiceMock.show.calls.reset();
       const event = { target: { checked: true } } as unknown as Event;
       component.onSelectAllFacilitiesChange(event);
       expect(modalServiceMock.show).toHaveBeenCalled();

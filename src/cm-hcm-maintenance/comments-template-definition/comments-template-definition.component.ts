@@ -259,7 +259,6 @@ export class CommentsTemplateDefinitionComponent implements OnInit {
       return;
     }
     const description = this.theForm.get('Description').value;
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const descriptionOID = typeof description === 'object' ? description?.OID : undefined;
     const code = this.theForm.get('Code').value as string;
 

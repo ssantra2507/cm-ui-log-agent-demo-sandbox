@@ -148,6 +148,7 @@
                       class="form-control form-control-sm value-input"
                       [(ngModel)]="row.value"
                       [ngModelOptions]="{ standalone: true }"
+                      (ngModelChange)="onGridValueChange()"
                     />
                   </td>
                 </tr>

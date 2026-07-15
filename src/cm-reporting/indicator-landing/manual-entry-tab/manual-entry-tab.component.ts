@@ -68,6 +68,7 @@ export class ManualEntryTabComponent implements OnInit {
     facility: DictItem | null;
     allFacilities: boolean;
   }>();
+  @Output() dirty = new EventEmitter<boolean>();
 
   public asterisksMessage = constantRDE?.asterisksMessage;
   public showDataEntry = false;
@@ -113,6 +114,12 @@ export class ManualEntryTabComponent implements OnInit {
           this.confirmClearDataEntry();
         }
       });
+
+    this.theForm.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.theForm.dirty && !this.suppressWarning) {
+        this.dirty.emit(true);
+      }
+    });
   }
 
   onIndicatorChange(): void {
@@ -241,6 +248,7 @@ export class ManualEntryTabComponent implements OnInit {
 
     this.serviceEntries.push({ item, months: this.generateEmptyMonths() });
     this.selectedServiceIndex = this.serviceEntries.length - 1;
+    this.dirty.emit(true);
     this.cd.markForCheck();
   }
 
@@ -251,6 +259,7 @@ export class ManualEntryTabComponent implements OnInit {
 
     this.specialtyEntries.push({ item, months: this.generateEmptyMonths() });
     this.selectedSpecialtyIndex = this.specialtyEntries.length - 1;
+    this.dirty.emit(true);
     this.cd.markForCheck();
   }
 
@@ -261,7 +270,12 @@ export class ManualEntryTabComponent implements OnInit {
 
     this.providerEntries.push({ item, months: this.generateEmptyMonths() });
     this.selectedProviderIndex = this.providerEntries.length - 1;
+    this.dirty.emit(true);
     this.cd.markForCheck();
+  }
+
+  onGridValueChange(): void {
+    this.dirty.emit(true);
   }
 
   selectService(index: number): void {
