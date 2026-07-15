@@ -4,15 +4,26 @@ import {
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
   EventEmitter,
   inject,
   Input,
+  OnInit,
   Output,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, ReactiveFormsModule, UntypedFormGroup } from '@angular/forms';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { constantRDE } from 'src/cm-core/classes/constant';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { DictItem } from 'projects/cm-midas-api/';
 
@@ -35,9 +46,12 @@ export interface CategoryEntry {
   templateUrl: './manual-entry-tab.component.html',
   styleUrl: './manual-entry-tab.component.scss',
 })
-export class ManualEntryTabComponent {
+export class ManualEntryTabComponent implements OnInit {
   private authService = inject(AuthenticationService);
   private cd = inject(ChangeDetectorRef);
+  private modalService = inject(BsModalService);
+  private destroyRef = inject(DestroyRef);
+  private messageRef: BsModalRef<MessageComponent> | null = null;
 
   @Input({ required: true }) theForm!: UntypedFormGroup;
   @Input() submitted: boolean = false;
@@ -58,6 +72,9 @@ export class ManualEntryTabComponent {
   public asterisksMessage = constantRDE?.asterisksMessage;
   public showDataEntry = false;
   public activeDataTab: 'Totals' | 'Service' | 'Specialty' | 'Provider' = 'Totals';
+  private savedFormValues: { indicator: unknown; startMonth: unknown; facility: unknown; selectAllFacilitiesCheckBox: boolean } | null = null;
+  private isConfirmDialogOpen = false;
+  private suppressWarning = false;
 
   public totalMonths: MonthRow[] = [];
   public serviceEntries: CategoryEntry[] = [];
@@ -87,22 +104,95 @@ export class ManualEntryTabComponent {
     };
   }
 
-  onIndicatorChange(): void {}
+  ngOnInit(): void {
+    this.theForm
+      .get('startMonth')
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.showDataEntry && !this.isConfirmDialogOpen && !this.suppressWarning) {
+          this.confirmClearDataEntry();
+        }
+      });
+  }
+
+  onIndicatorChange(): void {
+    if (this.showDataEntry && !this.isConfirmDialogOpen && !this.suppressWarning) {
+      this.confirmClearDataEntry();
+    }
+  }
 
   onFacilityChange(event: unknown): void {
     const value = event as DictItem;
     if (value?.OID) {
-      this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(false);
+      this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(false, { emitEvent: false });
+    }
+    if (this.showDataEntry && !this.isConfirmDialogOpen && !this.suppressWarning) {
+      this.confirmClearDataEntry();
     }
   }
 
   onSelectAllFacilitiesChange(event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
     if (checked) {
-      this.theForm.get('facility')?.setValue(null);
+      this.theForm.get('facility')?.setValue(null, { emitEvent: false });
     } else {
-      this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(false);
+      this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(false, { emitEvent: false });
     }
+    if (this.showDataEntry && !this.isConfirmDialogOpen && !this.suppressWarning) {
+      this.confirmClearDataEntry();
+    }
+  }
+
+  private saveCurrentFormValues(): void {
+    this.savedFormValues = {
+      indicator: this.theForm.get('indicator')?.value,
+      startMonth: this.theForm.get('startMonth')?.value,
+      facility: this.theForm.get('facility')?.value,
+      selectAllFacilitiesCheckBox: this.theForm.get('selectAllFacilitiesCheckBox')?.value ?? false,
+    };
+  }
+
+  private restoreFormValues(): void {
+    if (!this.savedFormValues) return;
+    this.isConfirmDialogOpen = true;
+    this.theForm.get('indicator')?.setValue(this.savedFormValues.indicator, { emitEvent: false });
+    this.theForm.get('startMonth')?.setValue(this.savedFormValues.startMonth, { emitEvent: false });
+    this.theForm.get('facility')?.setValue(this.savedFormValues.facility, { emitEvent: false });
+    this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(this.savedFormValues.selectAllFacilitiesCheckBox, { emitEvent: false });
+    this.isConfirmDialogOpen = false;
+    this.cd.markForCheck();
+  }
+
+  private confirmClearDataEntry(): void {
+    if (this.isConfirmDialogOpen) return;
+    this.isConfirmDialogOpen = true;
+
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Clear Data Entry',
+        message: 'This will clear the data entry section. Do you want to continue?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+
+    const subscription = this.messageRef.onHidden?.subscribe(() => {
+      if (this.messageRef?.content?.value === 'OK') {
+        this.resetDataEntry();
+        this.savedFormValues = null;
+      } else {
+        this.restoreFormValues();
+      }
+      this.isConfirmDialogOpen = false;
+      this.cd.markForCheck();
+      subscription?.unsubscribe();
+    });
   }
 
   isFormValid(): boolean {
@@ -128,6 +218,7 @@ export class ManualEntryTabComponent {
     this.generateMonthGrid();
     this.showDataEntry = true;
     this.activeDataTab = 'Totals';
+    this.saveCurrentFormValues();
     this.cd.markForCheck();
 
     this.enterValues.emit({
@@ -197,8 +288,13 @@ export class ManualEntryTabComponent {
     return this.providerEntries[this.selectedProviderIndex]?.months ?? [];
   }
 
-  resetDataEntry(): void {
+  resetDataEntry(suppress = false): void {
+    if (suppress) {
+      this.suppressWarning = true;
+    }
     this.showDataEntry = false;
+    this.submitted = false;
+    this.savedFormValues = null;
     this.totalMonths = [];
     this.serviceEntries = [];
     this.specialtyEntries = [];
@@ -206,6 +302,9 @@ export class ManualEntryTabComponent {
     this.selectedServiceIndex = -1;
     this.selectedSpecialtyIndex = -1;
     this.selectedProviderIndex = -1;
+    if (suppress) {
+      setTimeout(() => (this.suppressWarning = false));
+    }
   }
 
   private generateMonthGrid(): void {

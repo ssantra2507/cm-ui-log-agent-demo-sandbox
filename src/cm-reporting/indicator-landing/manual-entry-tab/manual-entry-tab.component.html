@@ -100,7 +100,7 @@
         <sympl-primary-button
           type="button"
           text="Enter Values"
-          [disabled]="!isFormValid()"
+          [disabled]="!isFormValid() || showDataEntry"
           (click)="onEnterValues()"
         ></sympl-primary-button>
       </div>

@@ -1874,6 +1874,9 @@ export class IndicatorLandingComponent
     const meTab = this.theForm.get('ManualEntryTab');
     if (!meTab) return;
 
+    this.submittedMEForm = false;
+    this.manualEntryTabComponent?.resetDataEntry(true);
+
     const sixMonthsAgo = new Date();
     sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
     const defaultStartMonth = `${sixMonthsAgo.getMonth() + 1}/${sixMonthsAgo.getFullYear()}`;
@@ -1885,8 +1888,6 @@ export class IndicatorLandingComponent
     });
     meTab.markAsUntouched();
     meTab.markAsPristine();
-    this.submittedMEForm = false;
-    this.manualEntryTabComponent?.resetDataEntry();
   }
 
   cleanUpForm(): void {
