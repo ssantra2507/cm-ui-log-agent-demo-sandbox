@@ -259,7 +259,7 @@ export class CommentsTemplateDefinitionComponent implements OnInit {
       return;
     }
     const description = this.theForm.get('Description').value;
-    const descriptionOID = typeof description === 'object' ? description?.OID : undefined;
+    // const descriptionOID = typeof description === 'object' ? description?.OID : undefined;
     const code = this.theForm.get('Code').value as string;
 
     this.hcmApiService.codeCheckDuplicate(Dictionary.HCMCommentsTemplates531, code, description?.OID).subscribe({

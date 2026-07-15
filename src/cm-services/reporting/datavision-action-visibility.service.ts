@@ -51,7 +51,6 @@ export class DatavisionActionVisibilityService {
       actions.push(DATAVISION_ACTION_BUTTONS['indicator-graph']);
       actions.push(DATAVISION_ACTION_BUTTONS['report-toolpack']);
       actions.push(DATAVISION_ACTION_BUTTONS['report-data-transfer']);
-      actions.push(DATAVISION_ACTION_BUTTONS['measure-definition']);
       // Radar Graph (when Indicator.Code starts with "CME" AND has DVR access)
       if (hasDVRAccess && node.Indicator?.Code?.substring(0, 3)?.toUpperCase() === 'CME') {
         actions.push(DATAVISION_ACTION_BUTTONS['radar-graph']);
@@ -60,6 +59,7 @@ export class DatavisionActionVisibilityService {
       if (hasDVRAccess) {
         actions.push(DATAVISION_ACTION_BUTTONS['comparative-reports']);
       }
+      actions.push(DATAVISION_ACTION_BUTTONS['measure-definition']);
     } else if (level === 'INDICATOR' || level === 'I') {
       actions.push(DATAVISION_ACTION_BUTTONS['indicator-graph']);
       actions.push(DATAVISION_ACTION_BUTTONS['report-toolpack']);
