@@ -174,14 +174,17 @@ export class CommentsTemplateDefinitionComponent implements OnInit {
     const code = this.theForm.get('Code').value as string;
 
     this.hcmApiService
-      .codeCheckDuplicate(Dictionary.HCMCommentsTemplates531, code, description?.OID)
-      .subscribe((duplicateMessage: string) => {
-        if (duplicateMessage) {
-          this.toastService.ErrorToast('Unable to save the form', duplicateMessage);
-          return;
-        }
-        this.setCommentTemplate();
-      });
+        .codeCheckDuplicate(Dictionary.HCMCommentsTemplates531, code, description?.OID)
+        .subscribe({
+          next: (duplicateMessage: string) => {
+            if (duplicateMessage) {
+              this.toastService.ErrorToast('Unable to save the form', duplicateMessage);
+              return;
+            }
+            this.setCommentTemplate();
+          },
+          error: (err) => this.toastService.ErrorToast('Duplicate check failed', err?.message ?? 'An error occurred'),
+        });
   }
 
   private setCommentTemplate(): void {
