@@ -1641,6 +1641,48 @@ describe('ScheduleReportComponent', () => {
     });
   });
 
+  // ─── recurrenceFieldValue (cleared recurrence number fields stay empty) ────
+  // A cleared sympl-number-field emits null; the numeric signal keeps its last valid value,
+  // so this helper returns null (empty) while the field is flagged missing to stop a cleared
+  // field from repopulating on state restore.
+
+  describe('recurrenceFieldValue', () => {
+    it('returns the signal value when the field is not flagged missing', () => {
+      expect(component.recurrenceFieldValue('daily-every', 5)).toBe(5);
+    });
+
+    it('returns null when the field is flagged missing so a cleared field renders empty', () => {
+      component.onDailyEveryChange(null as any); // clearing emits null -> flags missing
+      expect(component.recurrenceFieldValue('daily-every', component.daily().every)).toBeNull();
+    });
+
+    it('returns null when the field is flagged missing regardless of the passed value', () => {
+      (component as any).setRecurrenceFieldMissing('end-after', true);
+      expect(component.recurrenceFieldValue('end-after', 3)).toBeNull();
+    });
+
+    it('returns the value again once a valid value is re-entered', () => {
+      component.onDailyEveryChange(null as any);
+      expect(component.recurrenceFieldValue('daily-every', component.daily().every)).toBeNull();
+
+      component.onDailyEveryChange(4); // re-enter a valid value clears the missing flag
+      expect(component.daily().every).toBe(4);
+      expect(component.recurrenceFieldValue('daily-every', component.daily().every)).toBe(4);
+    });
+
+    it('keeps a cleared field empty across a save/restore round-trip', () => {
+      component.onEndAfterChange(null as any); // user clears "End after"
+      const state = component.getStateForStorage();
+
+      const fresh = TestBed.createComponent(ScheduleReportComponent).componentInstance;
+      fresh.restoreState(state);
+
+      // recurrenceEnd.afterCount stays at its last valid value, but the field renders empty
+      // because the missing flag was persisted and restored.
+      expect(fresh.recurrenceFieldValue('end-after', fresh.recurrenceEnd().afterCount)).toBeNull();
+    });
+  });
+
   // ─── onScheduleSettings end-to-end sync into the cached payload ───────────
 
   describe('onScheduleSettings syncs date settings into the cached payload', () => {

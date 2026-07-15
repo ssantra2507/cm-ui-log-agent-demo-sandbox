@@ -49,6 +49,7 @@ export interface ScheduleReportState {
   monthly?: { type: 'day' | 'weekday'; day: number; every: number; week: string; weekDay: string; weekEvery: number };
   yearly?: { type: 'month' | 'weekday'; month: string; day: number; week: string; weekDay: string; weekMonth: string };
   recurrenceEnd?: { type: 'after' | 'by'; afterCount: number };
+  recurrenceFieldMissingMap?: Record<string, boolean>;
   endByDate?: string;
   currentView?: 'general' | 'criteria' | 'settings';
   generalSubmitted?: boolean;

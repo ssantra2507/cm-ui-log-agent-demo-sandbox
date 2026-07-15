@@ -394,11 +394,16 @@
                     Every
                     <div class="recurrence-number-field">
                       <sympl-number-field
-                        [value]="daily().every"
+                        [value]="recurrenceFieldValue('daily-every', daily().every)"
                         [min]="1"
                         [max]="999"
                         [required]="true"
                         [disabled]="daily().type !== 'every'"
+                        [errorMessage]="
+                          isRecurrenceFieldMissing('daily-every', daily().type === 'every') && settingsSubmitted()
+                            ? 'Required'
+                            : ''
+                        "
                         (symplvalue)="onDailyEveryChange($event.detail)"
                       ></sympl-number-field>
                     </div>
@@ -436,10 +441,13 @@
                 Every
                 <div class="recurrence-number-field">
                   <sympl-number-field
-                    [value]="weekly().every"
+                    [value]="recurrenceFieldValue('weekly-every', weekly().every)"
                     [min]="1"
                     [max]="99"
                     [required]="true"
+                    [errorMessage]="
+                      isRecurrenceFieldMissing('weekly-every', true) && settingsSubmitted() ? 'Required' : ''
+                    "
                     (symplvalue)="onWeeklyEveryChange($event.detail)"
                   ></sympl-number-field>
                 </div>
@@ -474,22 +482,32 @@
                     Day
                     <div class="recurrence-number-field">
                       <sympl-number-field
-                        [value]="monthly().day"
+                        [value]="recurrenceFieldValue('monthly-day', monthly().day)"
                         [min]="1"
                         [max]="31"
                         [required]="true"
                         [disabled]="monthly().type !== 'day'"
+                        [errorMessage]="
+                          isRecurrenceFieldMissing('monthly-day', monthly().type === 'day') && settingsSubmitted()
+                            ? 'Required'
+                            : ''
+                        "
                         (symplvalue)="onMonthlyDayChange($event.detail)"
                       ></sympl-number-field>
                     </div>
                     of every
                     <div class="recurrence-number-field">
                       <sympl-number-field
-                        [value]="monthly().every"
+                        [value]="recurrenceFieldValue('monthly-every', monthly().every)"
                         [min]="1"
                         [max]="99"
                         [required]="true"
                         [disabled]="monthly().type !== 'day'"
+                        [errorMessage]="
+                          isRecurrenceFieldMissing('monthly-every', monthly().type === 'day') && settingsSubmitted()
+                            ? 'Required'
+                            : ''
+                        "
                         (symplvalue)="onMonthlyEveryChange($event.detail)"
                       ></sympl-number-field>
                     </div>
@@ -525,11 +543,17 @@
                     of every
                     <div class="recurrence-number-field">
                       <sympl-number-field
-                        [value]="monthly().weekEvery"
+                        [value]="recurrenceFieldValue('monthly-weekEvery', monthly().weekEvery)"
                         [min]="1"
                         [max]="99"
                         [required]="true"
                         [disabled]="monthly().type !== 'weekday'"
+                        [errorMessage]="
+                          isRecurrenceFieldMissing('monthly-weekEvery', monthly().type === 'weekday') &&
+                          settingsSubmitted()
+                            ? 'Required'
+                            : ''
+                        "
                         (symplvalue)="onMonthlyWeekEveryChange($event.detail)"
                       ></sympl-number-field>
                     </div>
@@ -563,11 +587,16 @@
                     </div>
                     <div class="recurrence-number-field">
                       <sympl-number-field
-                        [value]="yearly().day"
+                        [value]="recurrenceFieldValue('yearly-day', yearly().day)"
                         [min]="1"
                         [max]="31"
                         [required]="true"
                         [disabled]="yearly().type !== 'month'"
+                        [errorMessage]="
+                          isRecurrenceFieldMissing('yearly-day', yearly().type === 'month') && settingsSubmitted()
+                            ? 'Required'
+                            : ''
+                        "
                         (symplvalue)="onYearlyDayChange($event.detail)"
                       ></sympl-number-field>
                     </div>
@@ -630,11 +659,16 @@
             <label class="radio-text mb-0 Labelwidth" for="end-after">End after</label>
             <sympl-number-field
               class="ms-2"
-              [value]="recurrenceEnd().afterCount"
+              [value]="recurrenceFieldValue('end-after', recurrenceEnd().afterCount)"
               [min]="1"
-              [max]="999"
+              [max]="99"
               [required]="true"
               [disabled]="recurrenceEnd().type !== 'after'"
+              [errorMessage]="
+                isRecurrenceFieldMissing('end-after', recurrenceEnd().type === 'after') && settingsSubmitted()
+                  ? 'Required'
+                  : ''
+              "
               (symplvalue)="onEndAfterChange($event.detail)"
             ></sympl-number-field>
             <span class="radio-text ms-2">occurrence(s)</span>
@@ -650,7 +684,7 @@
             />
             <label class="radio-text mb-0" for="end-by">End by</label>
             <div class="ms-2 form-icon-wrapper recurrence-date-picker">
-              <cm-date [formControl]="endByDateCtrl" [dpConfig]="baseDpConfig" [cmclass]="'form-icon-field'"></cm-date>
+              <cm-date [formControl]="endByDateCtrl" [dpConfig]="endByDpConfig()" [cmclass]="'form-icon-field'"></cm-date>
             </div>
           </div>
         </div>
