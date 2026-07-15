@@ -38,6 +38,8 @@ export class CMFunction {
   icon?: string;
   inDevelopmentStatus?: EnvironmentType;
   columnSection?: number;
+  /** When set, security check passes if the user has access to ANY of these codes instead of FunctionCode */
+  accessFunctionCodes?: MidasFunctions[];
   AlternateFunctionCodes?: MidasFunctions[];
 }
 
@@ -647,7 +649,32 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
-
+  public static HcmMaintenance: CMModuleFunction = {
+    IDEdit: MidasFunctions.URCES,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/hcm-maintenance/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.URCES],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+public static CommonTemplateDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.URET,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/hcm-maintenance/Common-definition',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.URET],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
   public static FocusSearch: CMModuleFunction = {
     IDEdit: MidasFunctions.ANGFE,
     IDView: 'ANGFI' as MidasFunctions,
@@ -1232,6 +1259,12 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
+      DisplayName: 'HCM Maintenance',
+      FunctionCode: MidasFunctions.URCES,
+      ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
+    },
+    {
       DisplayName: 'Scheduled Report Maintenance',
       FunctionCode: MidasFunctions.RSMAI,
       ClickAction: 'openDefaultRouteFunction',
@@ -1593,6 +1626,18 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.RSMAI,
+          },
+        ],
+      },
+      {
+        FunctionCode: MidasFunctions.URCES,
+        DisplayName: 'HCM Maintenance',
+        icon: 'si-settings',
+        AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.URCES,
+            AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
           },
         ],
       },

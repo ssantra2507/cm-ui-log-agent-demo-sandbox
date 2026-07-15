@@ -29,10 +29,19 @@
             }
 
             <div class="node-label" (click)="onNodeClick(node)">
-                @if (node.Level === 'Indicator') {
+              @if (node.Level === 'Indicator') {
+                <!-- Indicator-type items display the document icon -->
                 <sympl-icon name="si-file-text" class="node-icon"></sympl-icon>
+              } @else if (node.HasChildren) {
+                <!-- Items that contain other items display folder icon -->
+                @if (isExpanded(node)) {
+                  <sympl-icon name="si-folder-open" class="node-icon"></sympl-icon>
+                } @else {
+                  <sympl-icon name="si-folder" class="node-icon"></sympl-icon>
+                }
               } @else {
-                <sympl-icon name="si-folder" class="node-icon"></sympl-icon>
+                <!-- Items that do not contain other items and are not Indicator-type display the default leaf icon -->
+                <sympl-icon name="si-file" class="node-icon"></sympl-icon>
               }
               <span class="node-text">{{ node.Description }}</span>
             </div>
