@@ -2,8 +2,9 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { CommentTemplate, DictTerm, HCMService } from 'projects/cm-midas-api';
+import { CommentTemplate, Dictionary, DictTerm, HCMService } from 'projects/cm-midas-api';
 import { hasValue } from 'src/cm-core/classes/utilities';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 @Component({
   selector: 'cm-comments-template-definition',
@@ -28,7 +29,11 @@ export class CommentsTemplateDefinitionComponent implements OnInit {
   /** true once a dictionary value has been selected for Description, showing it as read-only text */
   isDescriptionSelected = false;
 
-  constructor(private fb: FormBuilder, private hcmApiService: HCMService) {}
+  constructor(
+    private fb: FormBuilder,
+    private hcmApiService: HCMService,
+    private toastService: ToastNotificationService
+  ) {}
 
   ngOnInit(): void {
     this.theForm = this.fb.group({
@@ -159,10 +164,48 @@ export class CommentsTemplateDefinitionComponent implements OnInit {
     });
   }
 
+  /** save runs the duplicate code check and, if the code is unique, persists the template */
+  save(): void {
+    if (!this.theForm.valid) {
+      this.theForm.markAllAsTouched();
+      return;
+    }
+    const description = this.theForm.get('Description').value as DictTerm;
+    const code = this.theForm.get('Code').value as string;
+
+    this.hcmApiService
+      .codeCheckDuplicate(Dictionary.HCMCommentsTemplates531, code, description?.OID)
+      .subscribe((duplicateMessage: string) => {
+        if (duplicateMessage) {
+          this.toastService.ErrorToast('Unable to save the form', duplicateMessage);
+          return;
+        }
+        this.setCommentTemplate();
+      });
+  }
+
+  private setCommentTemplate(): void {
+    const description = this.theForm.get('Description').value as DictTerm;
+    const request: CommentTemplate = {
+      OID: description?.OID,
+      Name: description?.Name,
+      Code: this.theForm.get('Code').value,
+      Functions: this.functionsFormArray.controls
+        .filter((fn) => hasValue(fn))
+        .map((fn) => ({ CTFunction: fn.get('Function').value })),
+      Prompts: this.reviewCommentFormArray.controls
+        .filter((prompt) => hasValue(prompt))
+        .map((prompt) => ({ Comments: prompt.get('Comments').value, Lines: prompt.get('Lines').value })),
+    };
+
+    this.hcmApiService.hCMCmtTemplDefnSet(request).subscribe(() => {
+      this.toastService.successToast();
+    });
+  }
+
   private patchFormFromResponse(response: CommentTemplate): void {
     this.theForm.patchValue({
       Code: response?.Code,
-      Description: response?.Name,
     });
 
     this.functionsFormArray.clear();
