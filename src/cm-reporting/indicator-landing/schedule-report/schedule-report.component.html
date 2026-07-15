@@ -684,7 +684,14 @@
             />
             <label class="radio-text mb-0" for="end-by">End by</label>
             <div class="ms-2 form-icon-wrapper recurrence-date-picker">
-              <cm-date [formControl]="endByDateCtrl" [dpConfig]="endByDpConfig()" [cmclass]="'form-icon-field'"></cm-date>
+              <cm-date
+                [formControl]="endByDateCtrl"
+                [dpConfig]="endByDpConfig()"
+                [cmclass]="endByDateCtrl.hasError('endByTooFar') ? 'form-icon-field-invalid' : 'form-icon-field'"
+              ></cm-date>
+              @if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('endByTooFar')) {
+              <span class="text-invalid pt-1 d-block mt-1">Must be within 366 days of the start date</span>
+              }
             </div>
           </div>
         </div>

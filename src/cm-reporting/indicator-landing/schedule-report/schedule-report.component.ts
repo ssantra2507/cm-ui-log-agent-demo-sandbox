@@ -18,6 +18,7 @@ import {
   FormControl,
   ReactiveFormsModule,
   ValidationErrors,
+  ValidatorFn,
   Validators,
 } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -217,6 +218,23 @@ export class ScheduleReportComponent {
         });
       }
     });
+    // The "End by" 366-day cap is relative to the start date, so re-run its validator whenever
+    // the start date changes (the datepicker maxDate updates via endByDpConfig, but a typed
+    // end date already entered must be re-checked against the new start).
+    effect(() => {
+      this.startDate();
+      untracked(() => this.endByDateCtrl.updateValueAndValidity({ emitEvent: false }));
+    });
+    // Disable the "End by" date field unless its radio option is selected. Toggling the
+    // FormControl (rather than a [disabled] input) applies via ControlValueAccessor at the
+    // right time — the cm-date [disabled] setter no-ops on the initial pre-render pass.
+    effect(() => {
+      const endByActive = this.recurrenceEnd().type === 'by';
+      untracked(() => {
+        if (endByActive) this.endByDateCtrl.enable({ emitEvent: false });
+        else this.endByDateCtrl.disable({ emitEvent: false });
+      });
+    });
     effect(() => {
       if (this.isUserReport()) {
         const name = this.initialReportName();
@@ -363,7 +381,10 @@ export class ScheduleReportComponent {
     weekMonth: string;
   }>({ type: 'month', month: 'January', day: 1, week: 'First', weekDay: 'Monday', weekMonth: 'January' });
   public recurrenceEnd = signal<{ type: 'after' | 'by'; afterCount: number }>({ type: 'after', afterCount: 1 });
-  public endByDateCtrl = new FormControl<string>('', { nonNullable: true });
+  public endByDateCtrl = new FormControl<string>('', {
+    nonNullable: true,
+    validators: [this.endByWithinRangeValidator()],
+  });
   // sympl-number-field emits null when cleared. Track per-field emptiness, keyed by field name,
   // mirroring lastDaysMap/isLastDaysMissing so [errorMessage] can show "Required" + red border.
   public recurrenceFieldMissingMap = signal<Record<string, boolean>>({});
@@ -574,6 +595,19 @@ export class ScheduleReportComponent {
     maxDate.setDate(maxDate.getDate() + 366);
     return { ...this.baseDpConfig, maxDate };
   });
+
+  /** Rejects an "End by" date more than 366 days after the start date. The datepicker's maxDate
+   * only blocks the calendar popup — a typed value bypasses it, so validate the control too. */
+  private endByWithinRangeValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const end = this.parseLooseDate(control.value);
+      const start = this.parseLooseDate(this.startDateCtrl.value);
+      if (!end || !start) return null;
+      const maxDate = new Date(start);
+      maxDate.setDate(maxDate.getDate() + 366);
+      return end > maxDate ? { endByTooFar: true } : null;
+    };
+  }
 
   public closeSidebar(): void {
     this.resetState();
@@ -1204,6 +1238,11 @@ export class ScheduleReportComponent {
     { key: 'end-after', active: () => this.recurrenceEnd().type === 'after' },
   ];
 
+  /** Blocks scheduling when the "End by" recurrence option is active and its date is out of range. */
+  private hasInvalidEndByDate(): boolean {
+    return this.setupRecurrence() && this.recurrenceEnd().type === 'by' && this.endByDateCtrl.invalid;
+  }
+
   /** Mirrors hasMissingLastDays: blocks scheduling when any active recurrence number field is empty. */
   private hasMissingRecurrenceFields(): boolean {
     if (!this.setupRecurrence()) return false;
@@ -1214,7 +1253,13 @@ export class ScheduleReportComponent {
     this.settingsSubmitted.set(true);
     this.startDateCtrl.markAsTouched();
     this.startTimeCtrl.markAsTouched();
-    if (!this.isSettingsFormValid() || this.isSaving() || this.hasMissingRecurrenceFields()) return;
+    if (
+      !this.isSettingsFormValid() ||
+      this.isSaving() ||
+      this.hasMissingRecurrenceFields() ||
+      this.hasInvalidEndByDate()
+    )
+      return;
 
     // Legacy validation from DataSaveNew / btnSchedule_Click
     const validation = this.validateScheduleFields();
