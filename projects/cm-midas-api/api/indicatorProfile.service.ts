@@ -19,6 +19,7 @@ import { Observable }                                        from 'rxjs';
 
 import { ConfidentialityStatement } from '../model/confidentialityStatement';
 import { DVNavNode } from '../model/dVNavNode';
+import { IndicatorManual } from '../model/indicatorManual';
 import { IndicatorProfiles } from '../model/indicatorProfiles';
 import { SmarTrackCompileAllProGroupsGet } from '../model/smarTrackCompileAllProGroupsGet';
 import { SmarTrackCompileAllProvidersGet } from '../model/smarTrackCompileAllProvidersGet';
@@ -269,6 +270,67 @@ export class IndicatorProfileService {
         ];
 
         return this.httpClient.request<boolean>('get',`${this.basePath}/api/IndicatorProfile/IndicatorIsEmpHealthWorkCompRule`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param IndOID 
+     * @param StartMonth 
+     * @param FacOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public indicatorManualGet(IndOID?: number, StartMonth?: string, FacOID?: number, observe?: 'body', reportProgress?: boolean): Observable<IndicatorManual>;
+    public indicatorManualGet(IndOID?: number, StartMonth?: string, FacOID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<IndicatorManual>>;
+    public indicatorManualGet(IndOID?: number, StartMonth?: string, FacOID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<IndicatorManual>>;
+    public indicatorManualGet(IndOID?: number, StartMonth?: string, FacOID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (IndOID !== undefined && IndOID !== null) {
+            queryParameters = queryParameters.set('IndOID', <any>IndOID);
+        }
+        if (StartMonth !== undefined && StartMonth !== null) {
+            queryParameters = queryParameters.set('StartMonth', <any>StartMonth);
+        }
+        if (FacOID !== undefined && FacOID !== null) {
+            queryParameters = queryParameters.set('FacOID', <any>FacOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<IndicatorManual>('get',`${this.basePath}/api/IndicatorProfile/IndicatorManualGet`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
