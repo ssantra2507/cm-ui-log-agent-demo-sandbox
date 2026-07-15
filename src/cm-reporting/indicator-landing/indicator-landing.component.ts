@@ -1866,6 +1866,10 @@ export class IndicatorLandingComponent
     return hasIndicator && hasStartMonth && hasFacility;
   }
 
+  onManualEntryEnterValues(): void {
+    // Handle enter values event from manual entry tab
+  }
+
   clearManualEntryForm(): void {
     const meTab = this.theForm.get('ManualEntryTab');
     if (!meTab) return;

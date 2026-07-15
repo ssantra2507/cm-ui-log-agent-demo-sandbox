@@ -192,7 +192,6 @@
             </div>
             <!-- Month/Value grid for selected service -->
             <div class="col-lg-8 col-md-7 col-sm-12">
-              @if (selectedServiceIndex >= 0 && selectedServiceMonths.length) {
               <div class="month-grid-container">
                 <table class="table table-bordered table-sm month-value-table">
                   <thead>
@@ -202,6 +201,7 @@
                     </tr>
                   </thead>
                   <tbody>
+                    @if (selectedServiceIndex >= 0 && selectedServiceMonths.length) {
                     @for (row of selectedServiceMonths; track row.month) {
                     <tr>
                       <td>{{ row.month }}</td>
@@ -215,10 +215,17 @@
                       </td>
                     </tr>
                     }
+                    } @else {
+                    <tr class="disabled-row">
+                      <td>&nbsp;</td>
+                      <td>
+                        <input type="text" class="form-control form-control-sm value-input" disabled />
+                      </td>
+                    </tr>
+                    }
                   </tbody>
                 </table>
               </div>
-              }
             </div>
           </div>
         </div>
@@ -258,7 +265,6 @@
             </div>
             <!-- Month/Value grid for selected specialty -->
             <div class="col-lg-8 col-md-7 col-sm-12">
-              @if (selectedSpecialtyIndex >= 0 && selectedSpecialtyMonths.length) {
               <div class="month-grid-container">
                 <table class="table table-bordered table-sm month-value-table">
                   <thead>
@@ -268,6 +274,7 @@
                     </tr>
                   </thead>
                   <tbody>
+                    @if (selectedSpecialtyIndex >= 0 && selectedSpecialtyMonths.length) {
                     @for (row of selectedSpecialtyMonths; track row.month) {
                     <tr>
                       <td>{{ row.month }}</td>
@@ -281,10 +288,17 @@
                       </td>
                     </tr>
                     }
+                    } @else {
+                    <tr class="disabled-row">
+                      <td>&nbsp;</td>
+                      <td>
+                        <input type="text" class="form-control form-control-sm value-input" disabled />
+                      </td>
+                    </tr>
+                    }
                   </tbody>
                 </table>
               </div>
-              }
             </div>
           </div>
         </div>
@@ -324,7 +338,6 @@
             </div>
             <!-- Month/Value grid for selected provider -->
             <div class="col-lg-8 col-md-7 col-sm-12">
-              @if (selectedProviderIndex >= 0 && selectedProviderMonths.length) {
               <div class="month-grid-container">
                 <table class="table table-bordered table-sm month-value-table">
                   <thead>
@@ -334,6 +347,7 @@
                     </tr>
                   </thead>
                   <tbody>
+                    @if (selectedProviderIndex >= 0 && selectedProviderMonths.length) {
                     @for (row of selectedProviderMonths; track row.month) {
                     <tr>
                       <td>{{ row.month }}</td>
@@ -347,10 +361,17 @@
                       </td>
                     </tr>
                     }
+                    } @else {
+                    <tr class="disabled-row">
+                      <td>&nbsp;</td>
+                      <td>
+                        <input type="text" class="form-control form-control-sm value-input" disabled />
+                      </td>
+                    </tr>
+                    }
                   </tbody>
                 </table>
               </div>
-              }
             </div>
           </div>
         </div>
