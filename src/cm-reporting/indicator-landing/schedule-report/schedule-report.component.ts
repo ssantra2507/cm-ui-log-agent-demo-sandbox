@@ -383,6 +383,10 @@ export class ScheduleReportComponent {
 
   // Cache the built selection criteria payload so it's available during async scheduling
   private cachedSelectionCriteriaPayload = signal<SelectionCriteriaPayload | null>(null);
+  // Transient working copies of date-range parameters for the current sidebar session.
+  // These are used to apply Last-N-days/Fixed-dates choices for scheduling without mutating
+  // the original report-definition objects passed from the parent component.
+  private dateSettingOverrides = signal<Map<string, ReporTrackReportParameter>>(new Map());
 
   // User reports carry their date range inside the first "Between" date parameter's
   // PredicateValues (Value 1 / Value 2) as full M/D/YYYY dates, mirroring the legacy
@@ -564,13 +568,21 @@ export class ScheduleReportComponent {
     this.daily.set({ type: 'every', every: 1 });
     this.weekly.set({ every: 1, days: [] });
     this.monthly.set({ type: 'day', day: 1, every: 1, week: 'First', weekDay: 'Monday', weekEvery: 1 });
-    this.yearly.set({ type: 'month', month: 'January', day: 1, week: 'First', weekDay: 'Monday', weekMonth: 'January' });
+    this.yearly.set({
+      type: 'month',
+      month: 'January',
+      day: 1,
+      week: 'First',
+      weekDay: 'Monday',
+      weekMonth: 'January',
+    });
     this.recurrenceEnd.set({ type: 'after', afterCount: 1 });
     this.endByDateCtrl.reset('');
     this.currentView.set('general');
     this.entryRedirectDone = false;
     this.cachedSelectionCriteriaPayload.set(null);
     this.cachedCriteriaSnapshot.set(null);
+    this.dateSettingOverrides.set(new Map());
   }
 
   public getStateForStorage(): ScheduleReportState {
@@ -665,22 +677,56 @@ export class ScheduleReportComponent {
         this.cachedSelectionCriteriaPayload.set(payload);
       }
     }
-
-    // Legacy CheckParamsForDates workflow - validate and prepare date parameters
-    if (this.isUserReport() && this.hasDateParameters()) {
-      const dateParams = this.checkParamsForDates();
-      if (dateParams.length > 0) {
-        // Date parameters exist - apply the user's relative date choice
-        this.applyDateSettingsToParameters();
-      }
-    }
-    // TEMP DEBUG: verify DatesRelative/Monthly/PredicateValues after applying date settings.
-    console.log('[schedule-report] date params after applyDateSettingsToParameters:', {
-      reportParameters: this.reportParameters(),
-      groupItemDefinitions: this.groupItemDefinitions(),
-    });
-
     this.currentView.set('settings');
+  }
+
+  /** Copies DatesRelative/Monthly (always) and PredicateValues (only for the "Last N days"
+   * choice) from the mutated report-definition date params onto the matching entries already
+   * sitting in cachedSelectionCriteriaPayload, so the final scheduling payload (built from that
+   * cache) reflects the Last-N-days/Fixed-dates choice. "Fixed dates" leaves PredicateValues
+   * untouched — the definition's copy is never populated for prompt-for-values params, so
+   * copying it there would blow away the user-entered dates already cached from the criteria
+   * step. */
+  private syncDateSettingsIntoCachedPayload(): void {
+    const cached = this.cachedSelectionCriteriaPayload();
+    if (!cached) return;
+
+    const patch = (target: ReporTrackReportParameter, source: ReporTrackReportParameter): void => {
+      target.DatesRelative = source.DatesRelative;
+      target.Monthly = source.Monthly;
+      target.Operator = source.Operator;
+      if (source.DatesRelative) target.PredicateValues = source.PredicateValues;
+    };
+
+    const resolveSource = (source: ReporTrackReportParameter, key: string): ReporTrackReportParameter => {
+      return this.dateSettingOverrides().get(key) ?? source;
+    };
+
+    const cachedGroupItems = cached.groupItems;
+    if (cachedGroupItems?.length) {
+      this.groupItemDefinitions().forEach((item) => {
+        const groupItem = cachedGroupItems.find((g) => g.reportOID === item.reportOID);
+        if (!groupItem) return;
+        (item.parameters || []).forEach((source) => {
+          const key = this.groupParamKey(item.reportOID, source);
+          const resolvedSource = resolveSource(source, key);
+          const target =
+            groupItem.parameters?.find((p) => this.sameParam(p, source)) ??
+            groupItem.predefined?.find((p) => this.sameParam(p, source));
+          if (target) patch(target, resolvedSource);
+        });
+      });
+      return;
+    }
+
+    this.dateRangeParameters().forEach((source) => {
+      const key = this.paramKey(source);
+      const resolvedSource = resolveSource(source, key);
+      const target =
+        cached.parameters?.find((p) => this.sameParam(p, source)) ??
+        cached.predefined?.find((p) => this.sameParam(p, source));
+      if (target) patch(target, resolvedSource);
+    });
   }
 
   /** Legacy ReporTrackReportIsNameUnique check, debounced (300ms). graph/profile only;
@@ -718,6 +764,13 @@ export class ScheduleReportComponent {
     return this.selectionCriteriaRef()?.buildSnapshot() ?? this.cachedCriteriaSnapshot();
   }
 
+  /** Identity match for a ReporTrackReportParameter across differently-built copies of the same
+   * logical parameter (definition vs criteria-built vs cached payload) — OID when present,
+   * DisplayName otherwise. */
+  private sameParam(a: ReporTrackReportParameter, b: ReporTrackReportParameter): boolean {
+    return (a.OID ?? a.DisplayName) === (b.OID ?? b.DisplayName);
+  }
+
   /** Pull entered date ranges from the criteria payload for ALL date params. */
   private captureEnteredDateRange(): void {
     const payload = this.selectionCriteriaRef()?.buildPayload();
@@ -725,7 +778,7 @@ export class ScheduleReportComponent {
     const allBuilt = topParams ?? payload?.groupItems?.flatMap((g) => g.parameters ?? []) ?? [];
     const rangesMap = new Map<string, { start: string; end: string }>();
     this.dateRangeParameters().forEach((param) => {
-      const built = allBuilt.find((p) => (p.OID ?? p.DisplayName) === (param.OID ?? param.DisplayName));
+      const built = allBuilt.find((p) => this.sameParam(p, param));
       const start = built?.PredicateValues?.[0]?.Name ?? '';
       const end = built?.PredicateValues?.[1]?.Name ?? '';
       if (start || end) rangesMap.set(this.paramKey(param), { start, end });
@@ -773,22 +826,36 @@ export class ScheduleReportComponent {
     if (!this.isUserReport()) return;
     const today = new Date();
 
+    const getWorkingParam = (p: ReporTrackReportParameter, key: string): ReporTrackReportParameter => {
+      const existing = this.dateSettingOverrides().get(key);
+      if (existing) return existing;
+      const clone = this.cloneParameter(p);
+      this.dateSettingOverrides.update((state) => {
+        const next = new Map(state);
+        next.set(key, clone);
+        return next;
+      });
+      return clone;
+    };
+
     const applyToParam = (p: ReporTrackReportParameter, key: string): void => {
+      const workingParam = getWorkingParam(p, key);
       if ((this.dateSettingsMap()[key] ?? 'keep') === 'auto') {
-        p.DatesRelative = true;
-        p.Monthly = false;
+        workingParam.DatesRelative = true;
+        workingParam.Monthly = false;
         const days = this.getLastDaysValue(key);
         if (days != null) {
           const start = new Date(today);
           start.setDate(start.getDate() - days);
-          p.PredicateValues = [
-            { ...(p.PredicateValues?.[0] ?? {}), Name: this.formatShortDate(start) },
-            { ...(p.PredicateValues?.[1] ?? {}), Name: this.formatShortDate(today) },
+          workingParam.Operator = 'Between';
+          workingParam.PredicateValues = [
+            { ...(workingParam.PredicateValues?.[0] ?? {}), OID: 0, Name: this.formatShortDate(start) },
+            { ...(workingParam.PredicateValues?.[1] ?? {}), OID: 0, Name: this.formatShortDate(today) },
           ];
         }
       } else {
-        p.DatesRelative = false;
-        p.Monthly = false;
+        workingParam.DatesRelative = false;
+        workingParam.Monthly = false;
       }
     };
 
@@ -807,6 +874,13 @@ export class ScheduleReportComponent {
         }
       });
     }
+  }
+
+  private cloneParameter(param: ReporTrackReportParameter): ReporTrackReportParameter {
+    return {
+      ...param,
+      PredicateValues: param.PredicateValues?.map((value) => ({ ...value })),
+    };
   }
 
   private cloneReportDefinition(reportDef: ReporTrackReport): ReporTrackReport {
@@ -1066,8 +1140,7 @@ export class ScheduleReportComponent {
 
     // For user reports, validate date parameters if present
     if (this.isUserReport() && this.hasDateParameters()) {
-      const dateParams = this.checkParamsForDates();
-      if (dateParams.length === 0) {
+      if (this.dateRangeParameters().length === 0 && this.groupDateParams().length === 0) {
         return {
           valid: false,
           message: 'No valid date parameters found for scheduling',
@@ -1095,6 +1168,15 @@ export class ScheduleReportComponent {
 
     const recipients = this.validRecipients();
 
+    // Legacy CheckParamsForDates workflow - validate and prepare date parameters
+    if (this.isUserReport() && this.hasDateParameters()) {
+      const dateParams = this.checkParamsForDates();
+      if (dateParams.length > 0) {
+        // Date parameters exist - apply the user's relative date choice
+        this.applyDateSettingsToParameters();
+        this.syncDateSettingsIntoCachedPayload();
+      }
+    }
     this.isSaving.set(true);
     this.scheduledReportService
       .scheduleReport(this.buildScheduleRequest(recipients))
