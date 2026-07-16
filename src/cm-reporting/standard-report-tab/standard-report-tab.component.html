@@ -50,8 +50,8 @@
     </div>
   }
 
-  <!-- Selection criteria -->
-  @if (selectionCriteriaRows().length > 0) {
+  <!-- Selection criteria — @if on formKey() forces full DOM teardown when form is replaced -->
+  @if (selectionCriteriaRows().length > 0 && formKey()) {
     <div class="col-lg-12 col-md-12 mt-3">
       <hr class="form-separator" />
     </div>
@@ -120,13 +120,18 @@
                 {{ field.label }}
                 @if (field.mandatory) { <span class="text-danger">*</span> }
               </label>
-              <cm-dictionarymultr
-                [fgName]="fkey(field.fieldId)"
-                [dictionary]="field.dictionary"
-                [templateItem]="multiDictTemplate"
-                [parentArray]="[]"
-                displayField="Name"
-              ></cm-dictionarymultr>
+              <div [formArrayName]="fkey(field.fieldId)">
+                <cm-dictionarymultr
+                  [fgName]="fkey(field.fieldId)"
+                  [dictionary]="field.dictionary"
+                  [templateItem]="{ value: '', valueName: '' }"
+                  [parentArray]="[]"
+                  displayField="Name"
+                  [filter]="getDictFilter(field.dictionary)"
+                  [filterParameter]="getDictFilterParameter(field.dictionary)"
+                  [dictUserOID]="getDictNeedsUserOid(field.dictionary) ? userOid : undefined"
+                ></cm-dictionarymultr>
+              </div>
             </div>
           }
 
