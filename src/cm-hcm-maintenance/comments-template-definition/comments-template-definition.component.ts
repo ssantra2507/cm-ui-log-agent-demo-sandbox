@@ -248,7 +248,7 @@ export class CommentsTemplateDefinitionComponent implements OnInit {
       error: () => {
         this.isDescriptionSelected = false;
         this.toastService.ErrorToast('Failed to load template', 'Please try again.');
-      }
+      },
     });
   }
 
@@ -262,18 +262,16 @@ export class CommentsTemplateDefinitionComponent implements OnInit {
     // const descriptionOID = typeof description === 'object' ? description?.OID : undefined;
     const code = this.theForm.get('Code').value as string;
 
-    this.hcmApiService
-        .codeCheckDuplicate(Dictionary.HCMCommentsTemplates531, code, description?.OID)
-        .subscribe({
-          next: (duplicateMessage: string) => {
-            if (duplicateMessage) {
-              this.toastService.ErrorToast('Unable to save the form', duplicateMessage);
-              return;
-            }
-            this.setCommentTemplate();
-          },
-          error: (err) => this.toastService.ErrorToast('Duplicate check failed', err?.message ?? 'An error occurred'),
-        });
+    this.hcmApiService.codeCheckDuplicate(Dictionary.HCMCommentsTemplates531, code, description?.OID).subscribe({
+      next: (duplicateMessage: string) => {
+        if (duplicateMessage) {
+          this.toastService.ErrorToast('Unable to save the form', duplicateMessage);
+          return;
+        }
+        this.setCommentTemplate();
+      },
+      error: (err) => this.toastService.ErrorToast('Duplicate check failed', err?.message ?? 'An error occurred'),
+    });
   }
 
   private setCommentTemplate(): void {
