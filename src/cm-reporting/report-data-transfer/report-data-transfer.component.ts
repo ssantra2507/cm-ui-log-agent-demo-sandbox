@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, OnDestroy, ChangeDetectionStrategy, inject, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, OnDestroy, ChangeDetectionStrategy, inject, signal, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { FormBuilder, FormGroup, FormArray, Validators, ReactiveFormsModule } from '@angular/forms';
@@ -26,6 +26,7 @@ interface ReportDataTransferState extends DatavisionNavigatorState {
   formData?: unknown;
   selectedNode?: DatavisionNode;
   isMacroMode?: boolean;
+  isIndicatorReadonly?: boolean;
 }
 
 @Component({
@@ -47,6 +48,11 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   private authService = inject(AuthenticationService);
 
   protected subSink = new SubSink();
+
+  /** When true, this component is embedded as a tab (Indicator Landing) and must not manage its own footer pill. */
+  @Input() embedded = false;
+  /** DataVision node used to pre-fill/lock the indicator when embedded (host persists this across pill switches). */
+  @Input() selectedNode?: DatavisionNode;
 
   functionCode: string = 'QIND';
   pageTitle = signal<string>('Report Data Transfer');
@@ -82,12 +88,9 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   }
 
   ngOnInit(): void {
-    const selectedNode = history.state?.selectedNode as DatavisionNode;
-    const isMacro = history.state?.isMacro || false;
-
-    this.isMacroMode.set(isMacro);
-    this.pageTitle.set(isMacro ? 'Report Toolpack' : 'Report Data Transfer');
-    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as string || 'QIND';
+    if (!this.embedded) {
+      this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as string || 'QIND';
+    }
 
     const user = this.authService.getUser();
     this.userOID = user?.OID || 0;
@@ -95,8 +98,47 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     this.userName = user?.Name || '';
 
     this.initializeForm();
-    this.prefillIndicator(selectedNode);
+
+    if (this.embedded) {
+      // Embedded as the Report Data Transfer tab in Indicator Landing.
+      // That page owns the footer pill/state; this instance is always plain "Report Data Transfer" mode.
+      this.isMacroMode.set(false);
+      this.pageTitle.set('Report Data Transfer');
+      // Pre-fill (and lock) the indicator. Prefer the host-provided node (survives pill switches),
+      // fall back to router state on the very first navigation.
+      this.prefillIndicator(this.selectedNode ?? (history.state?.selectedNode as DatavisionNode));
+      return;
+    }
+
+    // Standalone route (/reporting/report-data-transfer/:FunctionCode) - only reached for Report Toolpack.
+    const selectedNode = history.state?.selectedNode as DatavisionNode;
+    const isMacroFromRouter = history.state?.isMacro ?? true;
+    const hasRouterState = 'isMacro' in (history.state || {});
+
+    this.isMacroMode.set(isMacroFromRouter);
+    this.pageTitle.set(isMacroFromRouter ? 'Report Toolpack' : 'Report Data Transfer');
+
+    // footerItemIndex (needed by getStoredData) is only set once initializePill() runs
     this.initializePill();
+
+    if (hasRouterState) {
+      this.prefillIndicator(selectedNode);
+      return;
+    }
+
+    // Returning to an existing pill (e.g. clicked its footer tab) - restore saved state
+    const stored = this.getStoredData();
+    if (stored && stored.isMacroMode !== undefined && stored.isMacroMode !== null) {
+      this.isMacroMode.set(stored.isMacroMode);
+      this.pageTitle.set(stored.isMacroMode ? 'Report Toolpack' : 'Report Data Transfer');
+    }
+    if (stored?.formData) {
+      this.reportForm.patchValue(stored.formData);
+    }
+    // Keep the indicator locked when it was pre-filled from a DataVision node
+    if (stored?.isIndicatorReadonly) {
+      this.isIndicatorReadonly.set(true);
+    }
   }
 
   private initializeForm(): void {
@@ -110,7 +152,10 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   }
 
   private prefillIndicator(selectedNode: DatavisionNode | undefined): void {
-    if (selectedNode && (selectedNode.Level === 'R' || selectedNode.Level === 'Indicator')) {
+    // Levels that carry a concrete indicator (matches DatavisionActionVisibilityService where the report buttons appear)
+    const indicatorLevels = ['RATE', 'R', 'INDICATOR', 'I', 'USERSELECTABLE', 'USER SELECTABLE', 'U', 'INTERMEDIATE'];
+    const level = selectedNode?.Level?.toUpperCase()?.trim() || '';
+    if (selectedNode && indicatorLevels.includes(level) && selectedNode.Indicator?.OID) {
       this.reportForm.patchValue({
         indicator: { OID: selectedNode.Indicator?.OID || 0, Name: selectedNode.Description || '' }
       });
@@ -119,8 +164,9 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   }
 
   private initializePill(): void {
-    const pillMode = this.isMacroMode() ? 'RTK' : 'RDT';
-    const pillTitle = this.pageTitle();
+    const isMacro = this.isMacroMode();
+    const pillMode = isMacro ? 'RTK' : 'RDT';
+    const pillTitle = isMacro ? 'Report Toolpack' : 'Report Data Transfer';
     this.getOrInitializePill({
       Name: pillTitle,
       Description: pillTitle,
@@ -405,17 +451,28 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   }
 
   onCancel(): void {
+    if (this.embedded) {
+      // Just clear the form; Indicator Landing owns navigation/pill for this tab.
+      this.submittedForm.set(false);
+      this.reportForm.reset({ indicator: { OID: 0, Name: '' }, allFacilitiesCheckBox: false });
+      this.facilitiesArray.clear();
+      return;
+    }
     this.navRouter.navigate(['/reporting/datavision-navigator', this.functionCode]);
   }
 
   protected getDataToStore(): ReportDataTransferState {
     return {
-      formData: this.reportForm.value
+      formData: this.reportForm.value,
+      isMacroMode: this.isMacroMode(),
+      isIndicatorReadonly: this.isIndicatorReadonly()
     };
   }
 
   override ngOnDestroy(): void {
-    this.saveDataToSessionStorage();
+    if (!this.embedded) {
+      this.saveDataToSessionStorage();
+    }
     super.ngOnDestroy();
   }
 }
