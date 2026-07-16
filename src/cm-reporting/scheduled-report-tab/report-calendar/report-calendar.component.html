@@ -114,6 +114,7 @@
     [class.sidebar-visible]="isSidebarVisible"
     [viewMode]="'month'"
     [isMaintenanceMode]="isMaintenanceMode()"
+    [allReports]="reports()"
     (closed)="closeSidebar()"
     (deleted)="onReportDeleted($event)"
     (reportsDeleted)="onReportsDeleted($event)"

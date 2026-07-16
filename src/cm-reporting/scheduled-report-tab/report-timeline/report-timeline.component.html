@@ -283,6 +283,7 @@
     [class.sidebar-visible]="isSidebarVisible"
     [viewMode]="viewMode()"
     [isMaintenanceMode]="isMaintenanceMode()"
+    [allReports]="reportsData()"
     (closed)="closeSidebar()"
     (reportsDeleted)="onReportsDeletedByOids($event)"
     (selectionCleared)="closeSidebar()"
