@@ -38,7 +38,6 @@
 
 .form-content {
   padding: 0;
-  margin: 0px;
 }
 
 .form-actions-row {
@@ -81,49 +80,11 @@
 .asterisk-text {
   font-size: 0.75rem;
   margin: 0;
-  padding: 0 0 0 20px;
-}
-
-.multiline-frame {
-  display: flex;
-  flex-direction: column;
-  // gap: 0.5rem;
-  padding: 1rem;
-  border: 1px solid var(--Border-subtle, #c0c7cf);
-  border-radius: 4px;
-  background-color: var(--Background-light, #fff);
-
-  &.multi-height {
-    min-height: auto;
-  }
-
-
-  &.dict-container {
-    padding: 1rem;
-    border: 1px solid var(--Border-subtle, #c0c7cf);
-    background-color: var(--Background-light, #fff);
-  }
-}
-
-.label-padding-concurrent {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #424242;
-  margin-bottom: 0.5rem;
-  padding: 0;
 }
 
 .form-icon-wrapper {
   display: flex;
   flex-direction: column;
-
-  label {
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: #424242;
-    margin-bottom: 0;
-    padding-bottom: 0.5rem;
-  }
 }
 
 :host ::ng-deep {
@@ -131,6 +92,10 @@
   cm-date,
   cm-dictionarymultr {
     width: 100%;
+  }
+
+  .dict-container {
+    margin-left: 0.5rem !important;
   }
 
   .form-control {
