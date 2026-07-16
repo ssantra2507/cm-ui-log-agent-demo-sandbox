@@ -33,6 +33,13 @@
                 </div>
               </sympl-tab>
             }
+            @if(tabAccess.staffWorkAssignment) {
+              <sympl-tab name="Staff Work Assignment" icon="si-users" [selected]="activeTab === 'Staff Work Assignment'">
+                <div class="container-fluid py-3">
+                  <cm-concurrent-review-staff-assignment></cm-concurrent-review-staff-assignment>
+                </div>
+              </sympl-tab>
+            }
             @if(tabAccess.reviewCriteriaAssignment) {
               <sympl-tab name="Review Criteria Assignment" icon="si-users" [selected]="activeTab === 'Review Criteria Assignment'">
                 <cm-review-criteria-assignment></cm-review-criteria-assignment>
