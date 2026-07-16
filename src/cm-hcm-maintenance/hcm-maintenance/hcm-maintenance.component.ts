@@ -27,13 +27,13 @@ export interface HcmMaintenanceStorageEntity extends PillEntity {
   styleUrls: ['./hcm-maintenance.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [CommonModule, AlloyFormsModule, CriticalEventScanComponent, CommentsTemplateDefinitionComponent, ConcurrentReviewStaffAssignmentComponent, SystemRuleFunctionDefinitionComponent],
   imports: [
     CommonModule,
     AlloyFormsModule,
     CriticalEventScanComponent,
     CommentsTemplateDefinitionComponent,
     ConcurrentReviewStaffAssignmentComponent,
+    SystemRuleFunctionDefinitionComponent,
     ReviewCriteriaAssignmentComponent,
   ],
 })
