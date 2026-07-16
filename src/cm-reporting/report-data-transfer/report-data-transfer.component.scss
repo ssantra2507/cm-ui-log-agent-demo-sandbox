@@ -1,10 +1,14 @@
 .report-data-transfer-wrapper {
   width: 100%;
-  height: 100%;
-  background-color: var(--alloy-alias-color-background-default, #fff);
-  padding: 1.5rem 3.5rem 0;
+  background-color: transparent;
+  padding: 0;
   overflow-y: auto;
   scrollbar-gutter: stable;
+
+  &.standalone-mode {
+    background-color: var(--alloy-alias-color-background-default, #fff);
+    padding: 1.5rem 3.5rem 0;
+  }
 }
 
 .page-title {
@@ -18,11 +22,18 @@
 }
 
 .report-form-container {
-  background-color: var(--Background-light, #fff);
-  border: 1px solid var(--Border-subtle, #c0c7cf);
-  border-radius: 4px;
-  padding: 1.5rem;
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
   max-width: 100%;
+
+  &.standalone-mode {
+    background-color: var(--Background-light, #fff);
+    border: 1px solid var(--Border-subtle, #c0c7cf);
+    border-radius: 4px;
+    padding: 1.5rem;
+  }
 }
 
 .form-content {
@@ -35,7 +46,11 @@
   justify-content: flex-end;
   align-items: center;
   gap: 1rem;
-  padding-top: 1.5rem;
+  padding-top: 0;
+
+  .standalone-mode & {
+    padding-top: 1.5rem;
+  }
 }
 
 .button-group {
@@ -64,8 +79,7 @@
 }
 
 .asterisk-text {
-  font-size: 0.875rem;
-  color: #666;
+  font-size: 0.75rem;
   margin: 0;
   padding: 0 0 0 20px;
 }
