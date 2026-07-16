@@ -55,6 +55,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   nodeLoadingKeys = signal<Set<string>>(new Set());
   nodeLoadErrors = signal<Map<string, string>>(new Map());
   searchTerm = signal<string>('');
+  lastSearchedTerm = signal<string>('');
   searchResults: Array<{ sKey: string; displayText: string }> = [];
   private lastFoundNode: DatavisionNode | null = null;
   hasLoadingError = signal(false);
@@ -94,6 +95,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
 
     this.clearAllHighlights();
     this.selectedNode.set(null);
+    this.lastSearchedTerm.set(searchValue);
     this.resetSearchState();
 
     this.subSink.sink = this.datavisionService.findNodeByIndicatorCode('N', searchValue).subscribe({
@@ -395,11 +397,6 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         this.isLoading.set(false);
         if (sections && sections.length > 0) {
           this.sections.set(sections);
-          this.toastService.genericToast(
-            'Success',
-            `Loaded ${sections.length} navigation section(s)`,
-            'success'
-          );
         } else {
           this.hasLoadingError.set(true);
           this.toastService.genericToast(
@@ -510,8 +507,8 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         });
         break;
       case 'report-data-transfer':
-        this.navRouter.navigate(['/reporting/report-data-transfer', this.functionCode], {
-          state: { selectedNode: node, isMacro: false }
+        this.navRouter.navigate(['/reporting/indicators', this.functionCode], {
+          state: { selectedNode: node, activeTab: 'ReportDataTransferTab', isMacro: false }
         });
         break;
       case 'comparative-reports':
