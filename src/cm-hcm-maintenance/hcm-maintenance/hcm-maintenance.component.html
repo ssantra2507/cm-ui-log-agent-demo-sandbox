@@ -35,9 +35,7 @@
             }
             @if(tabAccess.reviewCriteriaAssignment) {
               <sympl-tab name="Review Criteria Assignment" icon="si-users" [selected]="activeTab === 'Review Criteria Assignment'">
-                <div class="container-fluid py-3">
-                  <!-- Review Criteria Assignment content goes here -->
-                </div>
+                <cm-review-criteria-assignment></cm-review-criteria-assignment>
               </sympl-tab>
             }
             @if(tabAccess.systemRuleFunctionDefinition) {
@@ -64,7 +62,10 @@
                 type="button"
                 text="Save"
                 class="text-nowrap button-pad float-end"
-                [disabled]="activeTab === 'Comments Template Definition' && commentsTemplateDefinition?.saveDisabled"
+                [disabled]="
+                  (activeTab === 'Comments Template Definition' && commentsTemplateDefinition?.saveDisabled) ||
+                  (activeTab === 'Review Criteria Assignment' && reviewCriteriaAssignment?.saveDisabled)
+                "
                 (click)="saveForm(false)"
               ></sympl-secondary-button>
               @if (activeTab === 'Comments Template Definition') {
