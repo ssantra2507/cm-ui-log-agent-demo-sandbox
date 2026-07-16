@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasFunctions } from 'projects/cm-midas-api';
@@ -30,6 +30,8 @@ export interface HcmMaintenanceStorageEntity extends PillEntity {
 export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorageEntity> implements OnInit, OnDestroy {
   title: string = 'HCM Maintenance';
   functionCode: MidasFunctions;
+
+  @ViewChild(CommentsTemplateDefinitionComponent) commentsTemplateDefinition: CommentsTemplateDefinitionComponent;
 
   protected tabAccess = {
     commentsTemplate: false,
@@ -192,6 +194,9 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
   }
 
   saveForm(closeForm: boolean = false): void {
+    if (this.activeTab === 'Comments Template Definition') {
+      this.commentsTemplateDefinition?.save();
+    }
     if (closeForm) {
       this.cancelForm();
     }

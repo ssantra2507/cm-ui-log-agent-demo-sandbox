@@ -71,8 +71,18 @@
                 type="button"
                 text="Save"
                 class="text-nowrap button-pad float-end"
+                [disabled]="activeTab === 'Comments Template Definition' && commentsTemplateDefinition?.saveDisabled"
                 (click)="saveForm(false)"
               ></sympl-secondary-button>
+              @if (activeTab === 'Comments Template Definition') {
+              <sympl-secondary-button
+                type="button"
+                [text]="commentsTemplateDefinition?.addButtonLabel"
+                class="text-nowrap button-pad float-end"
+                [disabled]="commentsTemplateDefinition?.isAddMode"
+                (click)="commentsTemplateDefinition?.onAddOrDeactivateClicked()"
+              ></sympl-secondary-button>
+              }
               <sympl-tertiary-button
                 type="button"
                 text="Cancel"
