@@ -38,8 +38,6 @@ export interface HcmMaintenanceStorageEntity extends PillEntity {
     CommonModule,
     AlloyFormsModule,
     CriticalEventScanComponent,
-    CommentsTemplateDefinitionComponent,
-    SystemRuleFunctionDefinitionComponent,
   ],
 })
 export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorageEntity> implements OnInit, OnDestroy {
