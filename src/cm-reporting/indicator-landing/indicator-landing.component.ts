@@ -78,13 +78,15 @@ import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ProfileViewContext, ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
+import { DatavisionNode } from 'src/cm-model/datavision-navigator';
+import { ReportDataTransferComponent } from '../report-data-transfer/report-data-transfer.component';
 import { ScheduleReportComponent } from './schedule-report/schedule-report.component';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 import { CrosstabSidebarComponent } from './crosstab-sidebar/crosstab-sidebar.component';
 import { ManualEntryTabComponent } from './manual-entry-tab/manual-entry-tab.component';
 
-type TabKey = 'GraphTab' | 'ProfileTab';
+type TabKey = 'GraphTab' | 'ProfileTab' | 'ReportDataTransferTab';
 type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'providerGroup';
 
 @Component({
@@ -100,6 +102,7 @@ type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'provide
     ProfileTabComponent,
     CrosstabSidebarComponent,
     ManualEntryTabComponent,
+    ReportDataTransferComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './indicator-landing.component.html',
@@ -112,6 +115,7 @@ export class IndicatorLandingComponent
   @ViewChild(CrosstabSidebarComponent) crosstabSidebarComponent: CrosstabSidebarComponent;
   @ViewChild(ProfileTabComponent) profileTabComponent: ProfileTabComponent;
   @ViewChild(ManualEntryTabComponent) manualEntryTabComponent: ManualEntryTabComponent;
+  @ViewChild(ReportDataTransferComponent) reportDataTransferComponent: ReportDataTransferComponent;
   @ViewChild('graphScheduleReport') graphScheduleReportComponent: ScheduleReportComponent;
   @ViewChild('profileScheduleReport') profileScheduleReportComponent: ScheduleReportComponent;
 
@@ -139,6 +143,8 @@ export class IndicatorLandingComponent
     providerGroups: [],
   };
   userOID: number;
+  /** DataVision node passed to the embedded Report Data Transfer tab; persisted so it survives pill switches. */
+  reportDataTransferNode?: DatavisionNode;
 
   /**
    * Returns initial empty state for profile type storage
@@ -215,12 +221,14 @@ export class IndicatorLandingComponent
       service: new BehaviorSubject<string>(''),
       providerGroup: new BehaviorSubject<string>(''),
     },
+    ReportDataTransferTab: {},
   };
 
   // Count cache for all types
   allCountCacheMap: Record<TabKey, Partial<Record<DictItemType, number>>> = {
     GraphTab: {},
     ProfileTab: {},
+    ReportDataTransferTab: {},
   };
 
   // Counting flags for all types
@@ -278,7 +286,7 @@ export class IndicatorLandingComponent
     });
   }
 
-  activeTab: TabKey | 'ManualEntryTab' | null = 'GraphTab';
+  activeTab: TabKey | 'ManualEntryTab' | 'ReportDataTransferTab' | null = 'GraphTab';
 
   title: string = 'Indicator';
 
@@ -299,6 +307,7 @@ export class IndicatorLandingComponent
     graphs: false,
     profiles: false,
     manualEntry: false,
+    reportDataTransfer: false,
   };
 
   public showCrossTabSidebar = signal(false);
@@ -416,7 +425,24 @@ export class IndicatorLandingComponent
     this.tabAccess.graphs = this.getIndicatorTabAccess('GIND');
     this.tabAccess.profiles = this.getIndicatorTabAccess('RIND');
     this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
-    this.setActiveTab();
+    this.tabAccess.reportDataTransfer = this.getIndicatorTabAccess('QIND');
+
+    // Check router state for activeTab override (explicit navigation, e.g. from DataVision Navigator)
+    const routerState = history.state;
+    const hasRouterTabOverride =
+      !!routerState?.activeTab &&
+      ['GraphTab', 'ProfileTab', 'ManualEntryTab', 'ReportDataTransferTab'].includes(routerState.activeTab);
+
+    if (hasRouterTabOverride) {
+      this.activeTab = routerState.activeTab;
+      this.updateMyFooter({ description: this.getTabDescription(routerState.activeTab) });
+      // Capture the DataVision node for the embedded Report Data Transfer tab (used to pre-fill/lock the indicator)
+      if (routerState.activeTab === 'ReportDataTransferTab' && routerState.selectedNode) {
+        this.reportDataTransferNode = routerState.selectedNode as DatavisionNode;
+      }
+    } else {
+      this.setActiveTab();
+    }
 
     // Subscribe to crosstab sidebar visibility
     this.subSink.sink = this.sidebarService.getCrossTabSidebarStatus().subscribe((status) => {
@@ -429,7 +455,8 @@ export class IndicatorLandingComponent
 
     this.sidebarService.setGraphScheduleSidebarStatus(false);
     this.sidebarService.setProfileScheduleSidebarStatus(false);
-    this.restoreFromStorageIfExists();
+    // Don't let stored tab state clobber an explicit router-state tab request
+    this.restoreFromStorageIfExists(!hasRouterTabOverride);
     this.indicatorsMaintSingleFac();
     this.getSiteParameters();
     this.userOID = this.authservice.getUser().OID;
@@ -449,6 +476,21 @@ export class IndicatorLandingComponent
     return this.commonPropertiesService.getMidasUser().AuthFunctionsObj[funCode] >= 0;
   }
 
+  private getTabDescription(tabKey: string): string {
+    switch (tabKey) {
+      case 'GraphTab':
+        return 'Graph';
+      case 'ProfileTab':
+        return 'Profile';
+      case 'ManualEntryTab':
+        return 'Manual Entry';
+      case 'ReportDataTransferTab':
+        return 'Report Data Transfer';
+      default:
+        return '';
+    }
+  }
+
   setActiveTab() {
     if (this.tabAccess.graphs) {
       this.activeTab = 'GraphTab';
@@ -458,6 +500,9 @@ export class IndicatorLandingComponent
     } else if (this.tabAccess.profiles) {
       this.activeTab = 'ProfileTab';
       this.updateMyFooter({ description: 'Profile' });
+    } else if (this.tabAccess.reportDataTransfer) {
+      this.activeTab = 'ReportDataTransferTab';
+      this.updateMyFooter({ description: 'Report Data Transfer' });
     } else {
       this.activeTab = null;
     }
@@ -491,6 +536,10 @@ export class IndicatorLandingComponent
           this.accessLogAdd(AccessLogAction.None, this.accessLog, 'MIND', this.theData);
           this.SmartMenuUpdateCount('MIND');
         }
+        break;
+      case 'report data transfer':
+        this.activeTab = 'ReportDataTransferTab';
+        this.updateMyFooter({ description: 'Report Data Transfer' });
         break;
       default:
         this.activeTab = null;
@@ -2188,6 +2237,7 @@ export class IndicatorLandingComponent
       activeTab: this.activeTab,
       isSmartMenuCountUpdatedRIND: this.isSmartMenuCountUpdatedRIND,
       isSmartMenuCountUpdatedMIND: this.isSmartMenuCountUpdatedMIND,
+      reportDataTransferNode: this.reportDataTransferNode,
       spHasValue: this.spHasValue,
       siteParametersLoaded: this.siteParametersLoaded,
       facilityRestrictionsLoaded: this.facilityRestrictionsLoaded,
@@ -2213,18 +2263,24 @@ export class IndicatorLandingComponent
     return this.getDataToStore();
   }
 
-  private restoreFromStorageIfExists(): void {
+  private restoreFromStorageIfExists(restoreActiveTab = true): void {
     const stored = this.getStoredData();
     if (stored) {
-      this.assignDataFromStorage(stored);
+      this.assignDataFromStorage(stored, restoreActiveTab);
     }
   }
 
-  protected assignDataFromStorage(storedData: IndicatorStorageEntity): void {
+  protected assignDataFromStorage(storedData: IndicatorStorageEntity, restoreActiveTab = true): void {
     if (!storedData?.theData) return;
 
     this.theData = storedData.theData;
-    this.activeTab = storedData.activeTab;
+    if (restoreActiveTab) {
+      this.activeTab = storedData.activeTab;
+    }
+    // Restore the DataVision node so the embedded Report Data Transfer tab keeps its pre-filled indicator
+    if (storedData.reportDataTransferNode) {
+      this.reportDataTransferNode = storedData.reportDataTransferNode;
+    }
     this.functionCode = storedData.functionCode;
     this.isSmartMenuCountUpdatedRIND = storedData.isSmartMenuCountUpdatedRIND ?? false;
     this.isSmartMenuCountUpdatedMIND = storedData.isSmartMenuCountUpdatedMIND ?? false;

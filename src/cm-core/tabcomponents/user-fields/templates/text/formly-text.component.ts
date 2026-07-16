@@ -29,10 +29,10 @@ import { FormlyBaseComponent } from '../formly-base.component';
             (cleared)="onChange()"
             (changed)="onChange()"
             [maxlength]="
-              gridName.length > 0 || this.fieldData?.fieldType === 'TextSingle'
-                ? 60
-                : this.fieldData?.field?.MaxLength > 0
+              this.fieldData?.field?.MaxLength > 0
                 ? this.fieldData?.field?.MaxLength
+                : gridName.length > 0 || this.fieldData?.fieldType === 'TextSingle'
+                ? 60
                 : ''
             "
             [disabled]="to.disabled"
