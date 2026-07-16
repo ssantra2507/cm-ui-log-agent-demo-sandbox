@@ -616,7 +616,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     this.subSink.sink = this.buildMeasureDefinitionUrl(documentName, indicatorCode, user).subscribe({
       next: (url: string) => {
         if (url) {
-          window.open(url, 'Midas DataVision Clients Only');
+          window.open(url, '_blank');
         }
       },
       error: () => {
