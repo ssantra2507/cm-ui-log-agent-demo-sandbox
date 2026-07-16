@@ -14,12 +14,8 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { CriticalEventScanComponent } from '../critical-event-scan/critical-event-scan.component';
 import { CommentsTemplateDefinitionComponent } from '../comments-template-definition/comments-template-definition.component';
 import { ConcurrentReviewStaffAssignmentComponent } from '../concurrent-review-staff-assignment/concurrent-review-staff-assignment.component';
-<<<<<<< HEAD
 import { SystemRuleFunctionDefinitionComponent } from '../system-rule-function-definition/system-rule-function-definition.component';
 import { ReviewCriteriaAssignmentComponent } from '../review-criteria-assignment/review-criteria-assignment.component';
-=======
-import { ReviewCriteriaAssignmentComponent } from '../review-criteria-assignment/review-criteria-assignment.component';
->>>>>>> 2f3f4a4fe89869019320147d7cd1ff63dbbce567
 
 export interface HcmMaintenanceStorageEntity extends PillEntity {
   Title: string;
