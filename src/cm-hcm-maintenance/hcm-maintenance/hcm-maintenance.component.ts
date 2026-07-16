@@ -27,7 +27,7 @@ export interface HcmMaintenanceStorageEntity extends PillEntity {
   styleUrls: ['./hcm-maintenance.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [CommonModule, AlloyFormsModule, CriticalEventScanComponent, CommentsTemplateDefinitionComponent, ConcurrentReviewStaffAssignmentComponent, SystemRuleFunctionDefinitionComponent],
+  // imports: [CommonModule, AlloyFormsModule, CriticalEventScanComponent, CommentsTemplateDefinitionComponent, ConcurrentReviewStaffAssignmentComponent, SystemRuleFunctionDefinitionComponent],
   imports: [
     CommonModule,
     AlloyFormsModule,
@@ -35,7 +35,7 @@ export interface HcmMaintenanceStorageEntity extends PillEntity {
     CommentsTemplateDefinitionComponent,
     ConcurrentReviewStaffAssignmentComponent,
     ReviewCriteriaAssignmentComponent,
-  ],
+    CommonModule, AlloyFormsModule, CriticalEventScanComponent, CommentsTemplateDefinitionComponent, SystemRuleFunctionDefinitionComponent],
 })
 export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorageEntity> implements OnInit, OnDestroy {
   title: string = 'HCM Maintenance';

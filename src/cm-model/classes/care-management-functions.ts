@@ -1307,12 +1307,12 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'Datavision Navigator',
+      DisplayName: 'DataVision Navigator',
       FunctionCode: MidasFunctions.DVN,
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'Datavision SmartReport',
+      DisplayName: 'DataVision SmartReport',
       FunctionCode: MidasFunctions.DVR,
       ClickAction: 'openSmartReport',
     },
@@ -1574,7 +1574,7 @@ export class CareManagementFunctions {
       },
       {
         FunctionCode: MidasFunctions.DVN,
-        DisplayName: 'Datavision',
+        DisplayName: 'DataVision',
         icon: 'si-file-bar-chart-2',
         SubMenus: [
           {
