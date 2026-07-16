@@ -116,7 +116,8 @@ export class IndicatorLandingComponent
   @ViewChild('profileScheduleReport') profileScheduleReportComponent: ScheduleReportComponent;
 
   private indicatorService = inject(IndicatorProfileService);
-  public isSmartMenuCountUpdated = false;
+  public isSmartMenuCountUpdatedRIND = false;
+  public isSmartMenuCountUpdatedMIND = false;
   public iSmartBtnCount = 0;
   public disableAllFacilityCheck: boolean = false;
   public restrictionData = {
@@ -473,7 +474,7 @@ export class IndicatorLandingComponent
       case 'profile': {
         this.activeTab = 'ProfileTab';
         this.updateMyFooter({ description: 'Profile' });
-        if (!this.isSmartMenuCountUpdated) {
+        if (!this.isSmartMenuCountUpdatedRIND) {
           this.accessLog.Action = AccessLogAction.None;
           this.accessLog.FunctionCode = 'RIND';
           this.accessLogAdd(AccessLogAction.None, this.accessLog, 'RIND', this.theData);
@@ -484,6 +485,12 @@ export class IndicatorLandingComponent
       case 'manual entry':
         this.activeTab = 'ManualEntryTab';
         this.updateMyFooter({ description: 'Manual Entry' });
+        if (!this.isSmartMenuCountUpdatedMIND) {
+          this.accessLog.Action = AccessLogAction.None;
+          this.accessLog.FunctionCode = 'MIND';
+          this.accessLogAdd(AccessLogAction.None, this.accessLog, 'MIND', this.theData);
+          this.SmartMenuUpdateCount('MIND');
+        }
         break;
       default:
         this.activeTab = null;
@@ -731,7 +738,10 @@ export class IndicatorLandingComponent
     const defaultStartMonth = `${sixMonthsAgo.getMonth() + 1}/${sixMonthsAgo.getFullYear()}`;
     const manualEntryTab = this.fb.group({
       indicator: ['', [Validators.required, this.customValidators.dictionaryRequiredValidator()]],
-      startMonth: [defaultStartMonth, [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')]],
+      startMonth: [
+        defaultStartMonth,
+        [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')],
+      ],
       selectAllFacilitiesCheckBox: [false],
       facility: ['', [Validators.required, this.customValidators.dictionaryRequiredValidator()]],
     });
@@ -1078,12 +1088,13 @@ export class IndicatorLandingComponent
     // Duplicate entries block the sidebar, but only for arrays shown for the current profile
     // type — a stale duplicate on a hidden array (e.g. services after switching to Total) must not.
     // Provider also shows the default specialty/services selectors, so include those too.
-    const typeArrays = {
-      Service: ['services'],
-      Specialty: ['specialty'],
-      Provider: ['provider', 'specialty', 'services'],
-      'Provider Group': ['providerGroups'],
-    }[profileType ?? ''] ?? [];
+    const typeArrays =
+      {
+        Service: ['services'],
+        Specialty: ['specialty'],
+        Provider: ['provider', 'specialty', 'services'],
+        'Provider Group': ['providerGroups'],
+      }[profileType ?? ''] ?? [];
     if (['facilities', ...typeArrays].some((name) => profileTab.get(name)?.hasError('duplicates'))) {
       return false;
     }
@@ -1746,7 +1757,12 @@ export class IndicatorLandingComponent
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-          { text: 'Discard Changes', value: 'Discard', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          {
+            text: 'Discard Changes',
+            value: 'Discard',
+            buttonType: MessageButtonType.primary,
+            action: MessageAction.save,
+          },
         ],
       },
       'message-dialog'
@@ -2170,7 +2186,8 @@ export class IndicatorLandingComponent
         mbHasSecurityForAllFacilities: this.restrictionData.mbHasSecurityForAllFacilities,
       },
       activeTab: this.activeTab,
-      isSmartMenuCountUpdated: this.isSmartMenuCountUpdated,
+      isSmartMenuCountUpdatedRIND: this.isSmartMenuCountUpdatedRIND,
+      isSmartMenuCountUpdatedMIND: this.isSmartMenuCountUpdatedMIND,
       spHasValue: this.spHasValue,
       siteParametersLoaded: this.siteParametersLoaded,
       facilityRestrictionsLoaded: this.facilityRestrictionsLoaded,
@@ -2209,8 +2226,8 @@ export class IndicatorLandingComponent
     this.theData = storedData.theData;
     this.activeTab = storedData.activeTab;
     this.functionCode = storedData.functionCode;
-    this.isSmartMenuCountUpdated = storedData.isSmartMenuCountUpdated ?? false;
-
+    this.isSmartMenuCountUpdatedRIND = storedData.isSmartMenuCountUpdatedRIND ?? false;
+    this.isSmartMenuCountUpdatedMIND = storedData.isSmartMenuCountUpdatedMIND ?? false;
     if (storedData.spHasValue !== undefined) {
       this.spHasValue = storedData.spHasValue;
       this.siteParametersLoaded = storedData.siteParametersLoaded ?? true;
@@ -2419,7 +2436,11 @@ export class IndicatorLandingComponent
   private SmartMenuUpdateCount(funCode: MidasFunctions): void {
     this.subSink.sink = this.indicatorService.smartMenuUpdateCount(funCode).subscribe({
       next: (res) => {
-        this.isSmartMenuCountUpdated = true;
+        if (funCode === 'MIND') {
+          this.isSmartMenuCountUpdatedMIND = true;
+        } else if (funCode === 'RIND') {
+          this.isSmartMenuCountUpdatedRIND = true;
+        }
         this.iSmartBtnCount = res;
       },
       error: (err) => {
@@ -2492,5 +2513,9 @@ export class IndicatorLandingComponent
     const profileTab = this.theForm.get('ProfileTab');
     profileTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
     profileTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
+
+    const manualEntryTab = this.theForm.get('ManualEntryTab');
+    manualEntryTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
+    manualEntryTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
   }
 }

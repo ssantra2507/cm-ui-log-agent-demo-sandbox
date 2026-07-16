@@ -60,7 +60,8 @@ export interface IndicatorStorageEntity extends PillEntity {
   functionCode: MidasFunctions;
   theData: IndicatorEntity;
   activeTab?: 'GraphTab' | 'ProfileTab' | 'ManualEntryTab' | null;
-  isSmartMenuCountUpdated?: boolean;
+  isSmartMenuCountUpdatedRIND?: boolean;
+  isSmartMenuCountUpdatedMIND?: boolean;
   restrictionData?: {
     mbSingleFacility: boolean;
     mbHasSecurityForAllFacilities: boolean;

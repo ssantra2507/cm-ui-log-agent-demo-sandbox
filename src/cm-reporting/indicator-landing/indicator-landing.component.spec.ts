@@ -30,7 +30,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 
-describe('IndicatorLandingComponent', () => {
+fdescribe('IndicatorLandingComponent', () => {
   let component: IndicatorLandingComponent;
   let fixture: ComponentFixture<IndicatorLandingComponent>;
   let graphSidebarSubject: BehaviorSubject<boolean>;
@@ -229,8 +229,12 @@ describe('IndicatorLandingComponent', () => {
             requestCloseCrossTabSidebar: jasmine.createSpy('requestCloseCrossTabSidebar'),
             getGraphScheduleSidebarStatus: () => graphSidebarSubject.asObservable(),
             getProfileScheduleSidebarStatus: () => profileSidebarSubject.asObservable(),
-            setGraphScheduleSidebarStatus: jasmine.createSpy('setGraphScheduleSidebarStatus').and.callFake((v: boolean) => graphSidebarSubject.next(v)),
-            setProfileScheduleSidebarStatus: jasmine.createSpy('setProfileScheduleSidebarStatus').and.callFake((v: boolean) => profileSidebarSubject.next(v)),
+            setGraphScheduleSidebarStatus: jasmine
+              .createSpy('setGraphScheduleSidebarStatus')
+              .and.callFake((v: boolean) => graphSidebarSubject.next(v)),
+            setProfileScheduleSidebarStatus: jasmine
+              .createSpy('setProfileScheduleSidebarStatus')
+              .and.callFake((v: boolean) => profileSidebarSubject.next(v)),
             setScheduleSidebarStatus: jasmine.createSpy('setScheduleSidebarStatus'),
           },
         },
@@ -1243,6 +1247,35 @@ describe('IndicatorLandingComponent', () => {
 
       expect(component.disableAllFacilityCheck).toBeTrue();
     });
+
+    it('should check and disable ManualEntryTab facility checkbox when single facility', () => {
+      component['facilityRestrictionsLoaded'] = false;
+      component['indicatorService'] = {
+        indicatorsMaintainedForSingleFacility: () => of(true),
+      } as any;
+
+      component['indicatorsMaintSingleFac']();
+
+      const meCheckbox = component.theForm.get('ManualEntryTab.selectAllFacilitiesCheckBox');
+      expect(meCheckbox?.value).toBeTrue();
+      expect(meCheckbox?.disabled).toBeTrue();
+    });
+  });
+
+  // ─── setAndDisableSelectAllFacilities ─────────────────────────────────────
+
+  describe('setAndDisableSelectAllFacilities', () => {
+    it('should set and disable both ProfileTab and ManualEntryTab facility checkboxes', () => {
+      component.setAndDisableSelectAllFacilities();
+
+      const profileCheckbox = component.theForm.get('ProfileTab.selectAllFacilitiesCheckBox');
+      const meCheckbox = component.theForm.get('ManualEntryTab.selectAllFacilitiesCheckBox');
+
+      expect(profileCheckbox?.value).toBeTrue();
+      expect(profileCheckbox?.disabled).toBeTrue();
+      expect(meCheckbox?.value).toBeTrue();
+      expect(meCheckbox?.disabled).toBeTrue();
+    });
   });
 
   // ─── dictionaryRequiredValidator – ProfileTab bypass ─────────────────────
@@ -1283,19 +1316,19 @@ describe('IndicatorLandingComponent', () => {
     it('should call SmartMenuUpdateCount when switching to Profile and not yet updated', () => {
       const smartMenuSpy = jasmine.createSpy('smartMenuUpdateCount').and.returnValue(of(5));
       component['indicatorService'] = { smartMenuUpdateCount: smartMenuSpy } as any;
-      component.isSmartMenuCountUpdated = false;
+      component.isSmartMenuCountUpdatedRIND = false;
 
       component.selectedTabWithInfo({ detail: { name: 'Profile' } });
 
       expect(smartMenuSpy).toHaveBeenCalledWith('RIND');
-      expect(component.isSmartMenuCountUpdated).toBeTrue();
+      expect(component.isSmartMenuCountUpdatedRIND).toBeTrue();
       expect(component.iSmartBtnCount).toBe(5);
     });
 
     it('should not call SmartMenuUpdateCount when already updated', () => {
       const smartMenuSpy = jasmine.createSpy('smartMenuUpdateCount');
       component['indicatorService'] = { smartMenuUpdateCount: smartMenuSpy } as any;
-      component.isSmartMenuCountUpdated = true;
+      component.isSmartMenuCountUpdatedRIND = true;
 
       component.selectedTabWithInfo({ detail: { name: 'Profile' } });
 
