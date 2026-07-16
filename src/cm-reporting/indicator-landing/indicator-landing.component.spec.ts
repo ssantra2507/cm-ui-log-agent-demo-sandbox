@@ -2175,4 +2175,170 @@ describe('IndicatorLandingComponent', () => {
       expect(component.profilePayloadLoading()).toBeFalse();
     });
   });
+
+  // ---------------------------
+  // MANUAL ENTRY TAB
+  // ---------------------------
+
+  describe('Manual Entry Tab', () => {
+    it('should have ManualEntryTab form group', () => {
+      expect(component.theForm.get('ManualEntryTab')).toBeTruthy();
+    });
+
+    it('should initialize submittedMEForm to false', () => {
+      expect(component.submittedMEForm).toBeFalse();
+    });
+
+    it('should set activeTab to ManualEntryTab via selectedTabWithInfo', () => {
+      component.selectedTabWithInfo({ detail: { name: 'Manual Entry' } });
+      expect(component.activeTab).toBe('ManualEntryTab');
+    });
+
+    // ---------------------------
+    // onManualEntrySave
+    // ---------------------------
+
+    describe('onManualEntrySave', () => {
+      it('should set submittedMEForm to true', () => {
+        component.activeTab = 'ManualEntryTab';
+        component.onManualEntrySave();
+        expect(component.submittedMEForm).toBeTrue();
+      });
+
+      it('should mark ManualEntryTab as touched', () => {
+        component.activeTab = 'ManualEntryTab';
+        component.onManualEntrySave();
+        const meTab = component.theForm.get('ManualEntryTab');
+        expect(meTab?.touched).toBeTrue();
+      });
+
+      it('should not proceed when ManualEntryTab form is invalid', () => {
+        component.activeTab = 'ManualEntryTab';
+        component.theForm.get('ManualEntryTab')?.patchValue({ indicator: '', startMonth: '' });
+        component.onManualEntrySave();
+        expect(component.isManualEntryFormValid()).toBeFalse();
+      });
+    });
+
+    // ---------------------------
+    // isManualEntryFormValid
+    // ---------------------------
+
+    describe('isManualEntryFormValid', () => {
+      it('should return false when indicator is missing', () => {
+        component.theForm.get('ManualEntryTab')?.patchValue({
+          indicator: '',
+          startMonth: '1/2026',
+          selectAllFacilitiesCheckBox: true,
+        });
+        expect(component.isManualEntryFormValid()).toBeFalse();
+      });
+
+      it('should return false when startMonth is empty', () => {
+        component.theForm.get('ManualEntryTab')?.patchValue({
+          indicator: { OID: 1, Name: 'I', Code: 'I' },
+          startMonth: '',
+          selectAllFacilitiesCheckBox: true,
+        });
+        expect(component.isManualEntryFormValid()).toBeFalse();
+      });
+
+      it('should return false when no facility and allFacilities unchecked', () => {
+        component.theForm.get('ManualEntryTab')?.patchValue({
+          indicator: { OID: 1, Name: 'I', Code: 'I' },
+          startMonth: '1/2026',
+          facility: null,
+          selectAllFacilitiesCheckBox: false,
+        });
+        expect(component.isManualEntryFormValid()).toBeFalse();
+      });
+
+      it('should return true when allFacilities is checked', () => {
+        component.theForm.get('ManualEntryTab')?.patchValue({
+          indicator: { OID: 1, Name: 'I', Code: 'I' },
+          startMonth: '1/2026',
+          selectAllFacilitiesCheckBox: true,
+        });
+        expect(component.isManualEntryFormValid()).toBeTrue();
+      });
+
+      it('should return true when facility is selected', () => {
+        component.theForm.get('ManualEntryTab')?.patchValue({
+          indicator: { OID: 1, Name: 'I', Code: 'I' },
+          startMonth: '1/2026',
+          facility: { OID: 10, Name: 'F', Code: 'F' },
+          selectAllFacilitiesCheckBox: false,
+        });
+        expect(component.isManualEntryFormValid()).toBeTrue();
+      });
+    });
+
+    // ---------------------------
+    // clearManualEntryForm
+    // ---------------------------
+
+    describe('clearManualEntryForm', () => {
+      beforeEach(() => {
+        component.manualEntryTabComponent = {
+          resetDataEntry: jasmine.createSpy('resetDataEntry'),
+        } as any;
+      });
+
+      it('should reset submittedMEForm to false', () => {
+        component.submittedMEForm = true;
+        component.clearManualEntryForm();
+        expect(component.submittedMEForm).toBeFalse();
+      });
+
+      it('should call resetDataEntry with suppress=true', () => {
+        component.clearManualEntryForm();
+        expect(component.manualEntryTabComponent.resetDataEntry).toHaveBeenCalledWith(true);
+      });
+
+      it('should reset form values to defaults', () => {
+        component.theForm.get('ManualEntryTab')?.patchValue({
+          indicator: { OID: 1, Name: 'I', Code: 'I' },
+          facility: { OID: 10, Name: 'F', Code: 'F' },
+          selectAllFacilitiesCheckBox: true,
+        });
+
+        component.clearManualEntryForm();
+
+        const meTab = component.theForm.get('ManualEntryTab');
+        expect(meTab?.get('indicator')?.value).toBe('');
+        expect(meTab?.get('selectAllFacilitiesCheckBox')?.value).toBeFalse();
+        expect(meTab?.get('facility')?.value).toBe('');
+      });
+
+      it('should set default startMonth to 6 months before current', () => {
+        component.clearManualEntryForm();
+        const meTab = component.theForm.get('ManualEntryTab');
+        const sixMonthsAgo = new Date();
+        sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+        const expected = `${sixMonthsAgo.getMonth() + 1}/${sixMonthsAgo.getFullYear()}`;
+        expect(meTab?.get('startMonth')?.value).toBe(expected);
+      });
+
+      it('should mark form as untouched and pristine', () => {
+        const meTab = component.theForm.get('ManualEntryTab');
+        meTab?.markAsTouched();
+        meTab?.markAsDirty();
+
+        component.clearManualEntryForm();
+
+        expect(meTab?.untouched).toBeTrue();
+        expect(meTab?.pristine).toBeTrue();
+      });
+    });
+
+    // ---------------------------
+    // onManualEntryEnterValues
+    // ---------------------------
+
+    describe('onManualEntryEnterValues', () => {
+      it('should exist and not throw', () => {
+        expect(() => component.onManualEntryEnterValues()).not.toThrow();
+      });
+    });
+  });
 });

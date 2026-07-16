@@ -43,7 +43,14 @@ import {
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import {
   AccessLogService,
   AuthenticationService,
@@ -75,6 +82,7 @@ import { ScheduleReportComponent } from './schedule-report/schedule-report.compo
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 import { CrosstabSidebarComponent } from './crosstab-sidebar/crosstab-sidebar.component';
+import { ManualEntryTabComponent } from './manual-entry-tab/manual-entry-tab.component';
 
 type TabKey = 'GraphTab' | 'ProfileTab';
 type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'providerGroup';
@@ -91,6 +99,7 @@ type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'provide
     IndicatorGraphComponent,
     ProfileTabComponent,
     CrosstabSidebarComponent,
+    ManualEntryTabComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './indicator-landing.component.html',
@@ -102,6 +111,7 @@ export class IndicatorLandingComponent
 {
   @ViewChild(CrosstabSidebarComponent) crosstabSidebarComponent: CrosstabSidebarComponent;
   @ViewChild(ProfileTabComponent) profileTabComponent: ProfileTabComponent;
+  @ViewChild(ManualEntryTabComponent) manualEntryTabComponent: ManualEntryTabComponent;
   @ViewChild('graphScheduleReport') graphScheduleReportComponent: ScheduleReportComponent;
   @ViewChild('profileScheduleReport') profileScheduleReportComponent: ScheduleReportComponent;
 
@@ -116,6 +126,7 @@ export class IndicatorLandingComponent
 
   submittedIGForm = false;
   submittedIPForm = false;
+  submittedMEForm = false;
   facilityList = [];
   public multiSelectData = {
     indicators: [],
@@ -470,6 +481,10 @@ export class IndicatorLandingComponent
         }
         break;
       }
+      case 'manual entry':
+        this.activeTab = 'ManualEntryTab';
+        this.updateMyFooter({ description: 'Manual Entry' });
+        break;
       default:
         this.activeTab = null;
     }
@@ -711,9 +726,20 @@ export class IndicatorLandingComponent
       }
     );
 
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+    const defaultStartMonth = `${sixMonthsAgo.getMonth() + 1}/${sixMonthsAgo.getFullYear()}`;
+    const manualEntryTab = this.fb.group({
+      indicator: ['', [Validators.required, this.customValidators.dictionaryRequiredValidator()]],
+      startMonth: [defaultStartMonth, [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')]],
+      selectAllFacilitiesCheckBox: [false],
+      facility: ['', [Validators.required, this.customValidators.dictionaryRequiredValidator()]],
+    });
+
     return this.fb.group({
       GraphTab: graphTab,
       ProfileTab: profileTab,
+      ManualEntryTab: manualEntryTab,
     });
   }
 
@@ -1699,6 +1725,46 @@ export class IndicatorLandingComponent
   ngDoCheck(): void {}
 
   closeForm(): void {
+    if (this.activeTab === 'ManualEntryTab' && this.isManualEntryDirty()) {
+      this.showCancelWarning();
+      return;
+    }
+    this.performClose();
+  }
+
+  private isManualEntryDirty(): boolean {
+    const meTab = this.theForm.get('ManualEntryTab');
+    const pillDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean;
+    return (meTab?.dirty || this.manualEntryTabComponent?.showDataEntry || pillDirty) ?? false;
+  }
+
+  private showCancelWarning(): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Unsaved Changes',
+        message: 'Would you like to discard your changes before closing this page?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Discard Changes', value: 'Discard', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const ref: BsModalRef<MessageComponent> = this.modalService.show(MessageComponent, modalOptions);
+
+    const subscription = ref.onHidden?.subscribe(() => {
+      if (ref?.content?.value === 'Discard') {
+        this.manualEntryTabComponent?.resetDataEntry(true);
+        this.clearManualEntryForm();
+        this.performClose();
+      }
+      subscription?.unsubscribe();
+    });
+  }
+
+  private performClose(): void {
     this.pageCleanup = true;
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
@@ -1816,6 +1882,64 @@ export class IndicatorLandingComponent
       this.dashboardService.graphPayload$.next(buildPayload);
       this.router.navigate([pillParams.Route]);
     });
+  }
+
+  onManualEntrySave(): void {
+    this.submittedMEForm = true;
+    const meTab = this.theForm.get('ManualEntryTab');
+    if (!meTab) return;
+
+    meTab.markAllAsTouched();
+    meTab.updateValueAndValidity({ emitEvent: false });
+
+    if (!this.isManualEntryFormValid()) return;
+
+    // TODO: implement save action
+  }
+
+  isManualEntryFormValid(): boolean {
+    const meTab = this.theForm.get('ManualEntryTab');
+    if (!meTab) return false;
+
+    const indicator = meTab.get('indicator')?.value;
+    const startMonth = meTab.get('startMonth')?.value;
+    const allFacilities = meTab.get('selectAllFacilitiesCheckBox')?.value;
+    const facility = meTab.get('facility')?.value;
+
+    const hasIndicator = indicator?.OID > 0;
+    const hasStartMonth = !!startMonth && !meTab.get('startMonth')?.invalid;
+    const hasFacility = allFacilities || facility?.OID > 0;
+
+    return hasIndicator && hasStartMonth && hasFacility;
+  }
+
+  onManualEntryEnterValues(): void {
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+  }
+
+  onManualEntryDirty(): void {
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+  }
+
+  clearManualEntryForm(): void {
+    const meTab = this.theForm.get('ManualEntryTab');
+    if (!meTab) return;
+
+    this.submittedMEForm = false;
+    this.manualEntryTabComponent?.resetDataEntry(true);
+
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+    const defaultStartMonth = `${sixMonthsAgo.getMonth() + 1}/${sixMonthsAgo.getFullYear()}`;
+    meTab.patchValue({
+      indicator: '',
+      startMonth: defaultStartMonth,
+      selectAllFacilitiesCheckBox: false,
+      facility: '',
+    });
+    meTab.markAsUntouched();
+    meTab.markAsPristine();
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
   }
 
   cleanUpForm(): void {
