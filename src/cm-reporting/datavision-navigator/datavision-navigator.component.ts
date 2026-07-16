@@ -489,13 +489,13 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
 
     switch (action) {
       case 'indicator-graph':
-        this.navRouter.navigate(['/reporting/indicators', this.functionCode], {
-          state: { selectedNode: node }
+        this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
+          state: { selectedNode: node, activeTab: 'GraphTab' }
         });
         break;
       case 'indicator-profile':
-        this.navRouter.navigate(['/reporting/indicators', this.functionCode], {
-          state: { selectedNode: node }
+        this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
+          state: { selectedNode: node, activeTab: 'ProfileTab' }
         });
         break;
       case 'detail-profile':
@@ -507,7 +507,8 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         });
         break;
       case 'report-data-transfer':
-        this.navRouter.navigate(['/reporting/indicators', this.functionCode], {
+        // Reuse the existing Indicator pill (keyed by GIND) instead of opening a new DVN-keyed pill
+        this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
           state: { selectedNode: node, activeTab: 'ReportDataTransferTab', isMacro: false }
         });
         break;
