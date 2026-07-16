@@ -128,13 +128,16 @@
 
     .recurrence-panel {
       .recurrence-section-title {
-        @include typography-content('bodysm', --alloy-alias-color-text-strong);
-        font-weight: 700;
+        @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
         margin-bottom: 0.75rem;
       }
 
       .recurrence-tab-content {
         padding-top: 0.75rem;
+      }
+
+      .recurrence-inline-text {
+        @include typography-content('bodymd', --alloy-alias-color-text-default);
       }
 
       .recurrence-number-input {
@@ -198,8 +201,8 @@
       }
 
       .weekday-grid {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
         gap: 0.5rem 1rem;
         margin-left: -1.5rem;
         width: 28dvw;
