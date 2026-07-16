@@ -258,8 +258,7 @@ export class ReviewCriteriaAssignmentComponent implements OnInit {
       'message-dialog'
     );
     this.messageRef = this.modalService.show(MessageComponent, modalOptions);
-    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
-      finishedSubscriber.unsubscribe();
+    this.messageRef.onHidden.subscribe(() => {
       if (this.messageRef.content.value === 'Yes') {
         this.saveCriteria(facility);
       }
