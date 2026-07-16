@@ -56,7 +56,7 @@
         <!-- Document group: one section per report with its own date settings -->
         @for (group of groupDateParams(); track group.reportOID) {
         <div class="group-date-section mb-3">
-          <p class="group-report-name mb-2">{{ group.reportName }}</p>
+          <p class="group-report-name mb-2">Date Parameters - {{ group.reportName }}</p>
           @for (param of group.params; track paramKey(param)) {
           <sympl-accordion class="mb-2">
             <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first">

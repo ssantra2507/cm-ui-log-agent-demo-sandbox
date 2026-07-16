@@ -8,7 +8,17 @@
       </div>
       <div class="col-lg-3 col-md-12">
         @if (isDescriptionSelected) {
-        <span id="inpDescriptionText">{{ theForm.get('Description')?.value?.Name }}</span>
+        <cm-text
+          id="inpDescriptionText"
+          [value]="theForm.get('Description')?.value?.Name"
+          [disabled]="true"
+        ></cm-text>
+        } @else if (isAddMode) {
+        <cm-text
+          id="inpDescriptionText"
+          formControlName="Description"
+          maxlength="100"
+        ></cm-text>
         } @else {
         <cm-dictionary
           id="inpDescription"
@@ -27,6 +37,7 @@
           id="inpCode"
           formControlName="Code"
           maxlength="50"
+          [disabled]="!fieldsEnabled"
         ></cm-text>
       </div>
     </div>
@@ -57,6 +68,7 @@
                 fieldLabelText="Functions"
                 container="body"
                 class="w-100"
+                [disabled]="!fieldsEnabled"
               ></cm-dictionary>
             </div>
             <div class="col-auto px-0 my-0 menu-button">
@@ -145,12 +157,24 @@
             <div
               class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
             >
-              <cm-text name="Comments" formControlName="Comments" maxlength="255" class="w-100"></cm-text>
+              <cm-text
+                name="Comments"
+                formControlName="Comments"
+                maxlength="255"
+                class="w-100"
+                [disabled]="!fieldsEnabled"
+              ></cm-text>
             </div>
             <div
               class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
-              <cm-text name="Lines" formControlName="Lines" maxlength="3" class="w-100"></cm-text>
+              <cm-text
+                name="Lines"
+                formControlName="Lines"
+                maxlength="3"
+                class="w-100"
+                [disabled]="!fieldsEnabled"
+              ></cm-text>
             </div>
             <div class="col-auto px-0 my-0 menu-button">
               <sympl-icon

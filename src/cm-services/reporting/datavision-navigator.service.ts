@@ -89,6 +89,7 @@ export class DatavisionNavigatorService {
         HasChildren: node.HasChildren || false,
         DocumentCode: node.DocumentCode,
         DocumentName: node.DocumentName,
+        Anchor: node.Anchor,
         Indicator: indicatorCode || node.Indicator ? {
           Code: indicatorCode || '',
           Name: node.Indicator?.Name || '',
