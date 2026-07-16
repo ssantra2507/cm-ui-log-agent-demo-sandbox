@@ -673,6 +673,65 @@ describe('StandardReportTabComponent', () => {
     });
   });
 
+  // ─── Schedule button visibility (Text/Mumps report type) ─────────────────
+
+  describe('Schedule button visibility', () => {
+    function scheduleButton(): Element | null {
+      return fixture.nativeElement.querySelector('sympl-secondary-button[text="Schedule"]');
+    }
+
+    beforeEach(() => {
+      component.definitionLoaded.set(true);
+      fixture.detectChanges();
+    });
+
+    it('should render the Schedule button when reportType is Mumps', () => {
+      component.reportType.set('Mumps');
+      fixture.detectChanges();
+      expect(scheduleButton()).toBeTruthy();
+    });
+
+    it('should not render the Schedule button when reportType is Crystal', () => {
+      component.reportType.set('Crystal');
+      fixture.detectChanges();
+      expect(scheduleButton()).toBeNull();
+    });
+
+    it('should not render the Schedule button when reportType is null', () => {
+      component.reportType.set(null);
+      fixture.detectChanges();
+      expect(scheduleButton()).toBeNull();
+    });
+
+    it('should render the Schedule button after selecting a Mumps report', () => {
+      reportSpy.getStandardReportDefinition.and.returnValue(
+        ret({ reportType: 'Mumps', subReports: [], fields: [] })
+      );
+      component.onReportSelect('508');
+      fixture.detectChanges();
+      expect(scheduleButton()).toBeTruthy();
+    });
+
+    it('should not render the Schedule button after selecting a Crystal report', () => {
+      reportSpy.getStandardReportDefinition.and.returnValue(
+        ret({ reportType: 'Crystal', subReports: [], fields: [] })
+      );
+      component.onReportSelect('510');
+      fixture.detectChanges();
+      expect(scheduleButton()).toBeNull();
+    });
+
+    it('should hide the Schedule button after clearing the form', () => {
+      component.reportType.set('Mumps');
+      fixture.detectChanges();
+      expect(scheduleButton()).toBeTruthy();
+
+      component.onClear();
+      fixture.detectChanges();
+      expect(scheduleButton()).toBeNull();
+    });
+  });
+
   // ─── definitionLoaded gating ──────────────────────────────────────────────
 
   describe('definitionLoaded gating', () => {

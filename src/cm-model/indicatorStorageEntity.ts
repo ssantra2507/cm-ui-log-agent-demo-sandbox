@@ -9,6 +9,7 @@ import {
 } from 'projects/cm-midas-api';
 import { EditAxisTabData } from 'src/cm-reporting/indicator-landing/display-graph/edit-axis-modal/edit-axis-modal.component';
 import { PillEntity } from './core';
+import { DatavisionNode } from './datavision-navigator';
 import { IndicatorEntity, TabBooleanMap } from './indicator';
 import { SmarTrackCompile } from './smarTrackCompile';
 
@@ -59,7 +60,8 @@ export interface ScheduleReportState {
 export interface IndicatorStorageEntity extends PillEntity {
   functionCode: MidasFunctions;
   theData: IndicatorEntity;
-  activeTab?: 'GraphTab' | 'ProfileTab' | 'ManualEntryTab' | null;
+  activeTab?: 'GraphTab' | 'ProfileTab' | 'ManualEntryTab' | 'ReportDataTransferTab' | null;
+  reportDataTransferNode?: DatavisionNode;
   isSmartMenuCountUpdated?: boolean;
   restrictionData?: {
     mbSingleFacility: boolean;

@@ -1,4 +1,4 @@
-<div class="report-data-transfer-wrapper">
+<div class="report-data-transfer-wrapper" [class.standalone-mode]="isMacroMode()">
   @if (isCompiling()) {
     <app-loader
       [open]="true"
@@ -8,11 +8,13 @@
     ></app-loader>
   }
 
-  <h2 class="page-title">{{ pageTitle() }}</h2>
+  @if (isMacroMode()) {
+    <h2 class="page-title">{{ pageTitle() }}</h2>
+  }
 
-  <div class="report-form-container" [formGroup]="reportForm">
+  <div class="report-form-container" [formGroup]="reportForm" [class.standalone-mode]="isMacroMode()">
 
-    <p class="required pt-1 pb-3 asterisk-text">
+    <p class="required pt-1 asterisk-text">
       Asterisks indicate required fields.
     </p>
 
@@ -136,7 +138,8 @@
   
   </div>
 </div>
-  <!-- Form Actions -->
+  <!-- Form Actions (standalone Report Toolpack only; embedded tab uses Indicator Landing's bottom bar) -->
+  @if (!embedded) {
     <div class="form-actions-row form-content">
       <div class="button-group">
          <sympl-tertiary-button
@@ -151,6 +154,7 @@
           (click)="onCompile()"
           aria-label="Compile Report"
         ></sympl-primary-button>
-       
+
       </div>
     </div>
+  }

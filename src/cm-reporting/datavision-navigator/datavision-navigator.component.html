@@ -46,7 +46,7 @@
               text="Find Next"
               class="find-next-button"
               aria-label="Find Next"
-              [disabled]="searchResults.length === 0"
+              [disabled]="searchResults.length === 0 || searchTerm() !== lastSearchedTerm()"
               (click)="onFindNext()">
             </sympl-secondary-button>
           </div>
