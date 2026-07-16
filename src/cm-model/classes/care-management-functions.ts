@@ -27,6 +27,7 @@ export class CMFunction {
     | 'openRemoteDataEntryParameterLookup'
     | 'openDefaultRouteFunction'
     | 'openDataVisionNavigator'
+    | 'openSmartReport'
     | 'routerLink'
     | 'reportEpisodeLookup'
     | 'reportEncounterLookup';
@@ -37,6 +38,8 @@ export class CMFunction {
   icon?: string;
   inDevelopmentStatus?: EnvironmentType;
   columnSection?: number;
+  /** When set, security check passes if the user has access to ANY of these codes instead of FunctionCode */
+  accessFunctionCodes?: MidasFunctions[];
   AlternateFunctionCodes?: MidasFunctions[];
 }
 
@@ -646,7 +649,32 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
-
+  public static HcmMaintenance: CMModuleFunction = {
+    IDEdit: MidasFunctions.URCES,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/hcm-maintenance/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.URCES],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+  public static CommonTemplateDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.URET,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/hcm-maintenance/Common-definition',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.URET],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
   public static FocusSearch: CMModuleFunction = {
     IDEdit: MidasFunctions.ANGFE,
     IDView: 'ANGFI' as MidasFunctions,
@@ -685,6 +713,33 @@ export class CMFunctionsTree {
     // Cache specific nodes (hardcoded)
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.GIND],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+  public static IndicatorProfile: CMModuleFunction = {
+    IDEdit: MidasFunctions.RIND,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/indicators/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.RIND],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static IndicatorManual: CMModuleFunction = {
+    IDEdit: MidasFunctions.MIND,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/indicators/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.MIND],
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
@@ -734,7 +789,7 @@ export class CMFunctionsTree {
     GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
       return [baseRoute, functionCode];
     },
-  }
+  };
   public static StandardReports: CMModuleFunction = {
     IDEdit: MidasFunctions.SR,
     FeatureLevel: FeatureLevel.System,
@@ -1133,6 +1188,16 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
+      FunctionCode: MidasFunctions.RIND,
+      DisplayName: 'Indicator Profile',
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      FunctionCode: MidasFunctions.MIND,
+      DisplayName: 'Manual Entry',
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
       DisplayName: 'Focus Definition',
       FunctionCode: MidasFunctions.FD,
       ClickAction: 'openFormDefinitionLookup',
@@ -1231,19 +1296,25 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
+      DisplayName: 'HCM Maintenance',
+      FunctionCode: MidasFunctions.URCES,
+      ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF, MidasFunctions.URSD],
+    },
+    {
       DisplayName: 'Scheduled Report Maintenance',
       FunctionCode: MidasFunctions.RSMAI,
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'Navigator',
+      DisplayName: 'Datavision Navigator',
       FunctionCode: MidasFunctions.DVN,
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'Smart Report',
+      DisplayName: 'Datavision SmartReport',
       FunctionCode: MidasFunctions.DVR,
-      ClickAction: 'openDefaultRouteFunction',
+      ClickAction: 'openSmartReport',
     },
   ];
 
@@ -1501,7 +1572,7 @@ export class CareManagementFunctions {
         ],
         columnSection: 4,
       },
-       {
+      {
         FunctionCode: MidasFunctions.DVN,
         DisplayName: 'Datavision',
         icon: 'si-file-bar-chart-2',
@@ -1592,6 +1663,18 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.RSMAI,
+          },
+        ],
+      },
+      {
+        FunctionCode: MidasFunctions.URCES,
+        DisplayName: 'HCM Maintenance',
+        icon: 'si-settings',
+        AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.URCES,
+            AlternateFunctionCodes: [MidasFunctions.URET,MidasFunctions.URMDS, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
           },
         ],
       },

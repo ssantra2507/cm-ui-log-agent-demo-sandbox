@@ -289,6 +289,7 @@ export const DATAVISION_CHILD_NODES: { [parentKey: string]: any[] } = {
       HasChildren: false,
       DocumentCode: 'CDB',
       DocumentName: 'Clinical Database',
+      Anchor: 'PNEU001',
       Indicator: {
         Code: '1264N',
         Name: 'Allergy and Immunity Disorders - Per 1000 Inpatients (numerator)',
@@ -302,6 +303,7 @@ export const DATAVISION_CHILD_NODES: { [parentKey: string]: any[] } = {
       HasChildren: false,
       DocumentCode: 'CDB',
       DocumentName: 'Clinical Database',
+      Anchor: 'PNEU001D',
       Indicator: {
         Code: '1264D',
         Name: 'Allergy and Immunity Disorders - Per 1000 Inpatients (denominator)',
@@ -317,6 +319,7 @@ export const DATAVISION_CHILD_NODES: { [parentKey: string]: any[] } = {
       HasChildren: false,
       DocumentCode: 'CDB',
       DocumentName: 'Clinical Database',
+      Anchor: 'ALOS001',
       Indicator: {
         Code: '1265N',
         Name: 'Allergy and Immunity Disorders - ALOS (numerator)',
@@ -330,6 +333,7 @@ export const DATAVISION_CHILD_NODES: { [parentKey: string]: any[] } = {
       HasChildren: false,
       DocumentCode: 'CDB',
       DocumentName: 'Clinical Database',
+      Anchor: 'ALOS001D',
       Indicator: {
         Code: '1265D',
         Name: 'Allergy and Immunity Disorders - ALOS (denominator)',
@@ -385,6 +389,7 @@ export const DATAVISION_CHILD_NODES: { [parentKey: string]: any[] } = {
       HasChildren: false,
       DocumentCode: 'CDB',
       DocumentName: 'Clinical Database',
+      Anchor: 'AMI001',
       Indicator: {
         Code: 'AMI1000',
         Name: 'AMI - Per 1000 ACA',
@@ -392,29 +397,31 @@ export const DATAVISION_CHILD_NODES: { [parentKey: string]: any[] } = {
       }
     },
     {
-      Description: 'AMI - Mortality Rate',
+      Description: 'CME - Acute Myocardial Infarction',
       NodeKey: 'N03-C01-I02',
       Level: 'Indicator',
       HasChildren: false,
       DocumentCode: 'CDB',
       DocumentName: 'Clinical Database',
+      Anchor: 'CME001',
       Indicator: {
-        Code: 'AMIMORT',
-        Name: 'AMI - Mortality Rate',
-        OID: 'IND-AMIMORT'
+        Code: 'CME001F',
+        Name: 'CME - Acute Myocardial Infarction (Frequency)',
+        OID: 'IND-CME001F'
       }
     },
     {
-      Description: 'AMI - ALOS',
+      Description: 'CME - Sepsis & Septic Shock',
       NodeKey: 'N03-C01-I03',
       Level: 'Indicator',
       HasChildren: false,
       DocumentCode: 'CDB',
       DocumentName: 'Clinical Database',
+      Anchor: 'CME002',
       Indicator: {
-        Code: 'AMIALOS',
-        Name: 'AMI - ALOS',
-        OID: 'IND-AMIALOS'
+        Code: 'CME002F',
+        Name: 'CME - Sepsis & Septic Shock (Frequency)',
+        OID: 'IND-CME002F'
       }
     }
   ],
