@@ -36,6 +36,7 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
     criticalEventScan: false,
     missingDataScan: false,
     reviewCriteriaAssignment: false,
+    staffWorkAssignment: false,
     systemRuleFunctionDefinition: false,
   };
 
@@ -45,6 +46,7 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
     'Critical Event Scan': 'URCES' as MidasFunctions,
     'Comments Template Definition': 'URET' as MidasFunctions,
     'Missing Data': 'URMDS' as MidasFunctions,
+    'Staff Work Assignment': 'URSD' as MidasFunctions,
     'Review Criteria Assignment': 'CSA' as MidasFunctions,
     'System Rule Function Definition': 'SRF' as MidasFunctions,
   };
@@ -91,6 +93,13 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
       false,
       false
     );
+    const staffWorkAssignmentAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'URS' as MidasFunctions,
+      true,
+      false,
+      false,
+      false
+    );
     const systemRuleFunctionDefinitionAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
       'SRF' as MidasFunctions,
       true,
@@ -103,6 +112,7 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
     this.tabAccess.commentsTemplate = commentsTemplateAccess;
     this.tabAccess.missingDataScan = missingDataScanAccess;
     this.tabAccess.reviewCriteriaAssignment = reviewCriteriaAssignmentAccess;
+    this.tabAccess.staffWorkAssignment = staffWorkAssignmentAccess;
     this.tabAccess.systemRuleFunctionDefinition = systemRuleFunctionDefinitionAccess;
 
     // Default to the first visible tab
@@ -112,6 +122,8 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
       this.activeTab = 'Comments Template Definition';
     } else if (missingDataScanAccess) {
       this.activeTab = 'Missing Data';
+    } else if (staffWorkAssignmentAccess) {
+      this.activeTab = 'Staff Work Assignment';
     } else if (reviewCriteriaAssignmentAccess) {
       this.activeTab = 'Review Criteria Assignment';
     } else if (systemRuleFunctionDefinitionAccess) {
@@ -150,7 +162,7 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
   }
 
   onTabSelect(tab: string): void {
-    if (!tab || this.activeTab === tab) {
+    if (!tab || this.activeTab === tab || !this.tabToFunctionCode[tab]) {
       return;
     }
     this.activeTab = tab;
