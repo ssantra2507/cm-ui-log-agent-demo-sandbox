@@ -356,6 +356,11 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
   }
 
+  // Override to return the previous pill route when DataVision Navigator is closed.
+  public getReturnRoute(): string {
+    return super.getReturnRoute();
+  }
+
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as string || 'RSPRE';
 
@@ -385,6 +390,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.purgeSelf();
+        this.navRouter.navigate([this.getReturnRoute()]);
       }
     });
   }
