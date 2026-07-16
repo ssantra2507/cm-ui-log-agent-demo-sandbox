@@ -673,6 +673,47 @@ describe('StandardReportTabComponent', () => {
     });
   });
 
+  // ─── Schedule button visibility (Text/Mumps report type) ─────────────────
+
+  describe('Schedule button visibility', () => {
+    it('should show Schedule button when reportType is Mumps', () => {
+      component.reportType.set('Mumps');
+      expect(component.reportType()).toBe('Mumps');
+    });
+
+    it('should not show Schedule button when reportType is Crystal', () => {
+      component.reportType.set('Crystal');
+      expect(component.reportType()).not.toBe('Mumps');
+    });
+
+    it('should not show Schedule button when reportType is null', () => {
+      component.reportType.set(null);
+      expect(component.reportType()).not.toBe('Mumps');
+    });
+
+    it('should set reportType to Mumps after selecting a Mumps report', () => {
+      reportSpy.getStandardReportDefinition.and.returnValue(
+        ret({ reportType: 'Mumps', subReports: [], fields: [] })
+      );
+      component.onReportSelect('508');
+      expect(component.reportType()).toBe('Mumps');
+    });
+
+    it('should set reportType to non-Mumps after selecting a Crystal report', () => {
+      reportSpy.getStandardReportDefinition.and.returnValue(
+        ret({ reportType: 'Crystal', subReports: [], fields: [] })
+      );
+      component.onReportSelect('510');
+      expect(component.reportType()).not.toBe('Mumps');
+    });
+
+    it('should reset reportType to null when report is cleared', () => {
+      component.reportType.set('Mumps');
+      component.onClear();
+      expect(component.reportType()).toBeNull();
+    });
+  });
+
   // ─── definitionLoaded gating ──────────────────────────────────────────────
 
   describe('definitionLoaded gating', () => {

@@ -172,12 +172,14 @@
         class="text-nowrap button-pad float-end"
         (click)="onCompile()"
       ></sympl-primary-button>
-      <sympl-secondary-button
-        type="button"
-        text="Schedule"
-        class="text-nowrap button-pad float-end"
-        (click)="onSchedule()"
-      ></sympl-secondary-button>
+      @if (reportType() === 'Mumps') {
+        <sympl-secondary-button
+          type="button"
+          text="Schedule"
+          class="text-nowrap button-pad float-end"
+          (click)="onSchedule()"
+        ></sympl-secondary-button>
+      }
       <sympl-tertiary-button
         type="button"
         text="Clear"
