@@ -454,17 +454,17 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         } else {
           this.toastService.genericToast(
             'No Data',
-            'No child nodes available for this item',
+            'No data available for this item. Please try again later.',
             'warning'
           );
         }
       },
-      error: (error) => {
+      error: () => {
         this.setNodeLoading(node.NodeKey, false);
         this.toastService.genericToast(
-          'Error',
-          'Failed to load child nodes: ' + (error?.message || 'Unknown error'),
-          'error'
+          'No Data',
+          'No data available for this item. Please try again later.',
+          'warning'
         );
       }
     });
