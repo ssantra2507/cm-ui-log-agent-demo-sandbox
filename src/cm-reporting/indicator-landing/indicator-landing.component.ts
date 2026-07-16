@@ -42,7 +42,8 @@ import {
 } from 'projects/cm-midas-api/';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, NavigationEnd } from '@angular/router';
+import { filter } from 'rxjs/operators';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import {
@@ -460,6 +461,23 @@ export class IndicatorLandingComponent
     this.indicatorsMaintSingleFac();
     this.getSiteParameters();
     this.userOID = this.authservice.getUser().OID;
+
+    // Listen for router navigation to re-capture Report Data Transfer node when returning from DataVision
+    this.subSink.sink = this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
+      const updatedRouterState = history.state;
+      if (updatedRouterState?.activeTab === 'ReportDataTransferTab') {
+        // Update the active tab to Report Data Transfer
+        this.activeTab = 'ReportDataTransferTab';
+        this.updateMyFooter({ description: this.getTabDescription('ReportDataTransferTab') });
+
+        // Always update the node if provided
+        if (updatedRouterState?.selectedNode) {
+          this.reportDataTransferNode = updatedRouterState.selectedNode as DatavisionNode;
+        }
+
+        this.cd.markForCheck(); // Trigger change detection for OnPush strategy
+      }
+    });
     let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
     this.lookupID = responseType?.SessionID;
 
@@ -2278,8 +2296,10 @@ export class IndicatorLandingComponent
     if (restoreActiveTab) {
       this.activeTab = storedData.activeTab;
     }
-    // Restore the DataVision node so the embedded Report Data Transfer tab keeps its pre-filled indicator
-    if (storedData.reportDataTransferNode) {
+    // Restore the DataVision node so the embedded Report Data Transfer tab keeps its pre-filled indicator.
+    // Skip when a fresh router-state override is present (restoreActiveTab === false): the router node
+    // is authoritative and already assigned in ngOnInit — otherwise the stale stored node clobbers it.
+    if (restoreActiveTab && storedData.reportDataTransferNode) {
       this.reportDataTransferNode = storedData.reportDataTransferNode;
     }
     this.functionCode = storedData.functionCode;
@@ -2305,12 +2325,8 @@ export class IndicatorLandingComponent
       }
     }
 
-    if (this.activeTab === 'GraphTab') {
-      this.updateMyFooter({ description: 'Graph' });
-    } else if (this.activeTab === 'ProfileTab') {
-      this.updateMyFooter({ description: 'Profile' });
-    } else if (this.activeTab === 'ManualEntryTab') {
-      this.updateMyFooter({ description: 'Manual Entry' });
+    if (this.activeTab) {
+      this.updateMyFooter({ description: this.getTabDescription(this.activeTab) });
     }
 
     const graphData = this.theData.graphData;

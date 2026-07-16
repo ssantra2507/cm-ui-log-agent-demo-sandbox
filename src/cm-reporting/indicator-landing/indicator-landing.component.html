@@ -23,7 +23,7 @@
           <div class="pt-3 pb-3 px-3">
             <div class="tabs-with-help">
               <sympl-tabs
-                has-separator="false"
+                has-separator="true"
                 has-extended-separator="false"
                 class="hydrated"
                 (selectedTabWithInfo)="selectedTabWithInfo($event)"
@@ -92,7 +92,11 @@
                 <!--  End of Manual Entry context -->
 
                 @if(tabAccess.reportDataTransfer) {
-                <sympl-tab name="Report Data Transfer" icon="si-file-spreadsheet" [selected]="activeTab === 'ReportDataTransferTab'">
+                <sympl-tab
+                  name="Report Data Transfer"
+                  icon="si-file-spreadsheet"
+                  [selected]="activeTab === 'ReportDataTransferTab'"
+                >
                   <!-- Report Data Transfer tab -->
                   <cm-app-report-data-transfer
                     [embedded]="true"
@@ -187,21 +191,20 @@
                   (click)="clearManualEntryForm()"
                 ></sympl-tertiary-button>
                 } @if(this.activeTab === 'ReportDataTransferTab') {
-               <sympl-primary-button
+                <sympl-primary-button
                   type="button"
                   text="Compile"
                   class="text-nowrap button-pad float-end"
                   [disabled]="reportDataTransferComponent?.isCompiling()"
                   (click)="reportDataTransferComponent?.onCompile()"
                 ></sympl-primary-button>
-              <sympl-tertiary-button
+                <sympl-tertiary-button
                   type="button"
                   text="Cancel"
                   class="text-nowrap button-pad float-end"
                   [disabled]="reportDataTransferComponent?.isCompiling()"
                   (click)="reportDataTransferComponent?.onCancel()"
                 ></sympl-tertiary-button>
-              
 
                 }
               </div>

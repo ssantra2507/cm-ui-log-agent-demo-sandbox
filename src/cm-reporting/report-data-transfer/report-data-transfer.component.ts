@@ -18,6 +18,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { ReportDataTransferService, PreCheckRequest, PreCheckResponse, FacilityDto, FileGetFromDiskResponse } from 'src/cm-services/reporting/report-data-transfer.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
 import { DatavisionNode, DatavisionNavigatorState } from 'src/cm-model/datavision-navigator';
 import { GetTabularReportRequest } from 'projects/cm-midas-api/model/getTabularReportRequest';
 import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
@@ -46,13 +47,24 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   private service = inject(ReportDataTransferService);
   private toastService = inject(ToastNotificationService);
   private authService = inject(AuthenticationService);
+  private patientService = inject(PatientService);
 
   protected subSink = new SubSink();
 
   /** When true, this component is embedded as a tab (Indicator Landing) and must not manage its own footer pill. */
   @Input() embedded = false;
   /** DataVision node used to pre-fill/lock the indicator when embedded (host persists this across pill switches). */
-  @Input() selectedNode?: DatavisionNode;
+  private _selectedNode?: DatavisionNode;
+  @Input() set selectedNode(node: DatavisionNode | undefined) {
+    this._selectedNode = node;
+    // Immediately refill indicator when the input changes (reactive to parent updates)
+    if (this.embedded && node) {
+      this.prefillIndicator(node);
+    }
+  }
+  get selectedNode(): DatavisionNode | undefined {
+    return this._selectedNode;
+  }
 
   functionCode: string = 'QIND';
   pageTitle = signal<string>('Report Data Transfer');
@@ -90,6 +102,9 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   ngOnInit(): void {
     if (!this.embedded) {
       this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as string || 'QIND';
+      // Clear any patient context carried over from a prior page (e.g. Risk Event) so its
+      // patient banner does not bleed into this standalone reporting page.
+      this.patientService.clearPatient();
     }
 
     const user = this.authService.getUser();

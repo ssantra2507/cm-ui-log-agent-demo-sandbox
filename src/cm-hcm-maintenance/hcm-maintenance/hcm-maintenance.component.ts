@@ -14,6 +14,7 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { CriticalEventScanComponent } from '../critical-event-scan/critical-event-scan.component';
 import { CommentsTemplateDefinitionComponent } from '../comments-template-definition/comments-template-definition.component';
 import { ConcurrentReviewStaffAssignmentComponent } from '../concurrent-review-staff-assignment/concurrent-review-staff-assignment.component';
+import { SystemRuleFunctionDefinitionComponent } from '../system-rule-function-definition/system-rule-function-definition.component';
 import { ReviewCriteriaAssignmentComponent } from '../review-criteria-assignment/review-criteria-assignment.component';
 
 export interface HcmMaintenanceStorageEntity extends PillEntity {
@@ -32,7 +33,11 @@ export interface HcmMaintenanceStorageEntity extends PillEntity {
     CriticalEventScanComponent,
     CommentsTemplateDefinitionComponent,
     ConcurrentReviewStaffAssignmentComponent,
+    SystemRuleFunctionDefinitionComponent,
     ReviewCriteriaAssignmentComponent,
+    CommonModule,
+    AlloyFormsModule,
+    CriticalEventScanComponent,
   ],
 })
 export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorageEntity> implements OnInit, OnDestroy {
