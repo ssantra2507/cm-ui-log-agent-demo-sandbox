@@ -541,7 +541,14 @@ describe('ScheduleReportComponent', () => {
       component.daily.set({ type: 'weekend', every: 5 });
       component.weekly.set({ every: 3, days: ['Sunday'] });
       component.monthly.set({ type: 'weekday', day: 9, every: 4, week: 'Third', weekDay: 'Tuesday', weekEvery: 2 });
-      component.yearly.set({ type: 'weekday', month: 'May', day: 2, week: 'Fourth', weekDay: 'Wednesday', weekMonth: 'April' });
+      component.yearly.set({
+        type: 'weekday',
+        month: 'May',
+        day: 2,
+        week: 'Fourth',
+        weekDay: 'Wednesday',
+        weekMonth: 'April',
+      });
       component.recurrenceEnd.set({ type: 'by', afterCount: 9 });
       component.endByDateCtrl.setValue('05/05/2027');
       component.setLastDaysValue('1', 99);
@@ -551,7 +558,14 @@ describe('ScheduleReportComponent', () => {
       expect(component.recurrenceTab()).toBe('daily');
       expect(component.daily()).toEqual({ type: 'every', every: 1 });
       expect(component.weekly()).toEqual({ every: 1, days: [] });
-      expect(component.monthly()).toEqual({ type: 'day', day: 1, every: 1, week: 'First', weekDay: 'Monday', weekEvery: 1 });
+      expect(component.monthly()).toEqual({
+        type: 'day',
+        day: 1,
+        every: 1,
+        week: 'First',
+        weekDay: 'Monday',
+        weekEvery: 1,
+      });
       expect(component.yearly()).toEqual({
         type: 'month',
         month: 'January',
@@ -1187,8 +1201,7 @@ describe('ScheduleReportComponent', () => {
   // ─── formatDateForCache (private) ─────────────────────────────────────────
 
   describe('formatDateForCache', () => {
-    const format = (str: string | undefined): string | undefined =>
-      (component as any).formatDateForCache(str);
+    const format = (str: string | undefined): string | undefined => (component as any).formatDateForCache(str);
 
     it("converts '6/18/2026,7:08 AM' -> '6/18/2026 0708'", () => {
       expect(format('6/18/2026,7:08 AM')).toBe('6/18/2026 0708');
@@ -1252,8 +1265,7 @@ describe('ScheduleReportComponent', () => {
   // ─── validateScheduleFields (private) ─────────────────────────────────────
 
   describe('validateScheduleFields', () => {
-    const validate = (): { valid: boolean; message?: string } =>
-      (component as any).validateScheduleFields();
+    const validate = (): { valid: boolean; message?: string } => (component as any).validateScheduleFields();
 
     it('is invalid with no start date', () => {
       component.startDateCtrl.setValue('');
@@ -1326,6 +1338,26 @@ describe('ScheduleReportComponent', () => {
       expect(reportDef.Parameters[0].Monthly).toBeTrue();
     });
 
+    it('does not mutate the original report definition parameters when applying date settings', () => {
+      const param = makeDateParam({ OID: 1, DatesRelative: false, Monthly: true, Operator: 'Between' });
+      const reportDef = makeReportDef([param]);
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', reportDef);
+      fixture.detectChanges();
+
+      component.setDateSetting(param, 'auto');
+      component.setLastDaysValue(component.paramKey(param), 10);
+      apply();
+
+      expect(reportDef.Parameters[0].DatesRelative).toBeFalse();
+      expect(reportDef.Parameters[0].Monthly).toBeTrue();
+      expect(reportDef.Parameters[0].Operator).toBe('Between');
+      expect(reportDef.Parameters[0].PredicateValues).toEqual([
+        { OID: 0, Name: '1/2025' },
+        { OID: 0, Name: '6/2025' },
+      ]);
+    });
+
     it('sets DatesRelative=false and Monthly=false for a param left on "keep" (fixed dates)', () => {
       const param = makeDateParam({ DatesRelative: true, Monthly: true });
       const reportDef = makeReportDef([param]);
@@ -1395,7 +1427,13 @@ describe('ScheduleReportComponent', () => {
 
     it('applies independent settings to each group item date parameter for ReporTrack Group', () => {
       const autoParam = makeDateParam({ OID: 1 });
-      const keepParam = makeDateParam({ OID: 2, PredicateValues: [{ OID: 0, Name: '3/2025' }, { OID: 0, Name: '4/2025' }] });
+      const keepParam = makeDateParam({
+        OID: 2,
+        PredicateValues: [
+          { OID: 0, Name: '3/2025' },
+          { OID: 0, Name: '4/2025' },
+        ],
+      });
       const groupItems = [
         { reportOID: 10, reportName: 'ITEM_A', parameters: [autoParam] },
         { reportOID: 20, reportName: 'ITEM_B', parameters: [keepParam] },
@@ -1506,6 +1544,23 @@ describe('ScheduleReportComponent', () => {
         { OID: 0, Name: '7/1/2026' },
         { OID: 0, Name: '7/7/2026' },
       ]);
+    });
+
+    it('clears transient date-setting overrides when the sidebar resets', () => {
+      const param = makeDateParam({ OID: 1, DatesRelative: false, Monthly: false });
+      const reportDef = makeReportDef([param]);
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', reportDef);
+      fixture.detectChanges();
+
+      component.setDateSetting(param, 'auto');
+      component.setLastDaysValue(component.paramKey(param), 5);
+      (component as any).applyDateSettingsToParameters();
+
+      component.resetState();
+
+      const overrides = (component as any).dateSettingOverrides();
+      expect(overrides.size).toBe(0);
     });
 
     it('falls back to matching against the predefined array when the param is not in parameters', () => {
@@ -1621,5 +1676,4 @@ describe('ScheduleReportComponent', () => {
       });
     });
   });
-
 });
