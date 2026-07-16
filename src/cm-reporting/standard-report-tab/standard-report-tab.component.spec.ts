@@ -676,41 +676,59 @@ describe('StandardReportTabComponent', () => {
   // ─── Schedule button visibility (Text/Mumps report type) ─────────────────
 
   describe('Schedule button visibility', () => {
-    it('should show Schedule button when reportType is Mumps', () => {
+    function scheduleButton(): Element | null {
+      return fixture.nativeElement.querySelector('sympl-secondary-button[text="Schedule"]');
+    }
+
+    beforeEach(() => {
+      component.definitionLoaded.set(true);
+      fixture.detectChanges();
+    });
+
+    it('should render the Schedule button when reportType is Mumps', () => {
       component.reportType.set('Mumps');
-      expect(component.reportType()).toBe('Mumps');
+      fixture.detectChanges();
+      expect(scheduleButton()).toBeTruthy();
     });
 
-    it('should not show Schedule button when reportType is Crystal', () => {
+    it('should not render the Schedule button when reportType is Crystal', () => {
       component.reportType.set('Crystal');
-      expect(component.reportType()).not.toBe('Mumps');
+      fixture.detectChanges();
+      expect(scheduleButton()).toBeNull();
     });
 
-    it('should not show Schedule button when reportType is null', () => {
+    it('should not render the Schedule button when reportType is null', () => {
       component.reportType.set(null);
-      expect(component.reportType()).not.toBe('Mumps');
+      fixture.detectChanges();
+      expect(scheduleButton()).toBeNull();
     });
 
-    it('should set reportType to Mumps after selecting a Mumps report', () => {
+    it('should render the Schedule button after selecting a Mumps report', () => {
       reportSpy.getStandardReportDefinition.and.returnValue(
         ret({ reportType: 'Mumps', subReports: [], fields: [] })
       );
       component.onReportSelect('508');
-      expect(component.reportType()).toBe('Mumps');
+      fixture.detectChanges();
+      expect(scheduleButton()).toBeTruthy();
     });
 
-    it('should set reportType to non-Mumps after selecting a Crystal report', () => {
+    it('should not render the Schedule button after selecting a Crystal report', () => {
       reportSpy.getStandardReportDefinition.and.returnValue(
         ret({ reportType: 'Crystal', subReports: [], fields: [] })
       );
       component.onReportSelect('510');
-      expect(component.reportType()).not.toBe('Mumps');
+      fixture.detectChanges();
+      expect(scheduleButton()).toBeNull();
     });
 
-    it('should reset reportType to null when report is cleared', () => {
+    it('should hide the Schedule button after clearing the form', () => {
       component.reportType.set('Mumps');
+      fixture.detectChanges();
+      expect(scheduleButton()).toBeTruthy();
+
       component.onClear();
-      expect(component.reportType()).toBeNull();
+      fixture.detectChanges();
+      expect(scheduleButton()).toBeNull();
     });
   });
 
