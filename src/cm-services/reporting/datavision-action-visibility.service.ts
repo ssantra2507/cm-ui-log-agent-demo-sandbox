@@ -40,7 +40,7 @@ export class DatavisionActionVisibilityService {
         actions.push(DATAVISION_ACTION_BUTTONS['detail-profile']);
       }
       // Radar Graph (when Indicator.Code starts with "CME" AND has DVR access)
-      if (hasDVRAccess && node.Indicator?.Code?.startsWith('CME')) {
+      if (hasDVRAccess && node.Indicator?.Code?.substring(0, 3)?.toUpperCase() === 'CME') {
         actions.push(DATAVISION_ACTION_BUTTONS['radar-graph']);
       }
       // Comparative Reports (when DocumentCode starts with "ICD" or "MDC" AND has DVR access)
@@ -51,11 +51,15 @@ export class DatavisionActionVisibilityService {
       actions.push(DATAVISION_ACTION_BUTTONS['indicator-graph']);
       actions.push(DATAVISION_ACTION_BUTTONS['report-toolpack']);
       actions.push(DATAVISION_ACTION_BUTTONS['report-data-transfer']);
-      actions.push(DATAVISION_ACTION_BUTTONS['measure-definition']);
+      // Radar Graph (when Indicator.Code starts with "CME" AND has DVR access)
+      if (hasDVRAccess && node.Indicator?.Code?.substring(0, 3)?.toUpperCase() === 'CME') {
+        actions.push(DATAVISION_ACTION_BUTTONS['radar-graph']);
+      }
       // Comparative Reports (when has DVR access)
       if (hasDVRAccess) {
         actions.push(DATAVISION_ACTION_BUTTONS['comparative-reports']);
       }
+      actions.push(DATAVISION_ACTION_BUTTONS['measure-definition']);
     } else if (level === 'INDICATOR' || level === 'I') {
       actions.push(DATAVISION_ACTION_BUTTONS['indicator-graph']);
       actions.push(DATAVISION_ACTION_BUTTONS['report-toolpack']);
@@ -85,13 +89,11 @@ export class DatavisionActionVisibilityService {
       const user = this.authService.getUser();
       if (!user) return false;
 
-      // Check if user has DVR function security
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-explicit-any
-      const dvrSublevel = (user as any).AuthFunctionsObj?.DVR;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const dvrSublevel = (user.AuthFunctionsObj as Record<string, number>)?.DVR;
 
-      // Sublevels that grant access: Full, EntryOnly, EntryView
-      // In practice, check if sublevel is >= 0 (any valid permission level)
-      return dvrSublevel !== undefined && dvrSublevel !== null && dvrSublevel >= 0;
+      // Sublevels 0/1/2 grant access (Full/EntryOnly/EntryView); 3 (or absent) is no access
+      return dvrSublevel !== undefined && dvrSublevel !== null && dvrSublevel >= 0 && dvrSublevel <= 2;
     } catch {
       return false;
     }

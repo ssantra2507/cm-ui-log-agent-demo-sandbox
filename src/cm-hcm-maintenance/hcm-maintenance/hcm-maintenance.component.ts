@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasFunctions } from 'projects/cm-midas-api';
@@ -14,6 +14,8 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { CriticalEventScanComponent } from '../critical-event-scan/critical-event-scan.component';
 import { CommentsTemplateDefinitionComponent } from '../comments-template-definition/comments-template-definition.component';
 import { ConcurrentReviewStaffAssignmentComponent } from '../concurrent-review-staff-assignment/concurrent-review-staff-assignment.component';
+import { SystemRuleFunctionDefinitionComponent } from '../system-rule-function-definition/system-rule-function-definition.component';
+import { ReviewCriteriaAssignmentComponent } from '../review-criteria-assignment/review-criteria-assignment.component';
 
 export interface HcmMaintenanceStorageEntity extends PillEntity {
   Title: string;
@@ -25,17 +27,29 @@ export interface HcmMaintenanceStorageEntity extends PillEntity {
   styleUrls: ['./hcm-maintenance.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [CommonModule, AlloyFormsModule, CriticalEventScanComponent, CommentsTemplateDefinitionComponent, ConcurrentReviewStaffAssignmentComponent],
+  imports: [CommonModule, AlloyFormsModule, CriticalEventScanComponent, CommentsTemplateDefinitionComponent, ConcurrentReviewStaffAssignmentComponent, SystemRuleFunctionDefinitionComponent],
+  imports: [
+    CommonModule,
+    AlloyFormsModule,
+    CriticalEventScanComponent,
+    CommentsTemplateDefinitionComponent,
+    ConcurrentReviewStaffAssignmentComponent,
+    ReviewCriteriaAssignmentComponent,
+  ],
 })
 export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorageEntity> implements OnInit, OnDestroy {
   title: string = 'HCM Maintenance';
   functionCode: MidasFunctions;
+
+  @ViewChild(CommentsTemplateDefinitionComponent) commentsTemplateDefinition: CommentsTemplateDefinitionComponent;
+  @ViewChild(ReviewCriteriaAssignmentComponent) reviewCriteriaAssignment: ReviewCriteriaAssignmentComponent;
 
   protected tabAccess = {
     commentsTemplate: false,
     criticalEventScan: false,
     missingDataScan: false,
     reviewCriteriaAssignment: false,
+    staffWorkAssignment: false,
     systemRuleFunctionDefinition: false,
   };
 
@@ -45,6 +59,7 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
     'Critical Event Scan': 'URCES' as MidasFunctions,
     'Comments Template Definition': 'URET' as MidasFunctions,
     'Missing Data': 'URMDS' as MidasFunctions,
+    'Staff Work Assignment': 'URSD' as MidasFunctions,
     'Review Criteria Assignment': 'CSA' as MidasFunctions,
     'System Rule Function Definition': 'SRF' as MidasFunctions,
   };
@@ -91,6 +106,13 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
       false,
       false
     );
+    const staffWorkAssignmentAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'URS' as MidasFunctions,
+      true,
+      false,
+      false,
+      false
+    );
     const systemRuleFunctionDefinitionAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
       'SRF' as MidasFunctions,
       true,
@@ -103,6 +125,7 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
     this.tabAccess.commentsTemplate = commentsTemplateAccess;
     this.tabAccess.missingDataScan = missingDataScanAccess;
     this.tabAccess.reviewCriteriaAssignment = reviewCriteriaAssignmentAccess;
+    this.tabAccess.staffWorkAssignment = staffWorkAssignmentAccess;
     this.tabAccess.systemRuleFunctionDefinition = systemRuleFunctionDefinitionAccess;
 
     // Default to the first visible tab
@@ -112,6 +135,8 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
       this.activeTab = 'Comments Template Definition';
     } else if (missingDataScanAccess) {
       this.activeTab = 'Missing Data';
+    } else if (staffWorkAssignmentAccess) {
+      this.activeTab = 'Staff Work Assignment';
     } else if (reviewCriteriaAssignmentAccess) {
       this.activeTab = 'Review Criteria Assignment';
     } else if (systemRuleFunctionDefinitionAccess) {
@@ -150,7 +175,7 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
   }
 
   onTabSelect(tab: string): void {
-    if (!tab || this.activeTab === tab) {
+    if (!tab || this.activeTab === tab || !this.tabToFunctionCode[tab]) {
       return;
     }
     this.activeTab = tab;
@@ -180,6 +205,12 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
   }
 
   saveForm(closeForm: boolean = false): void {
+    if (this.activeTab === 'Comments Template Definition') {
+      this.commentsTemplateDefinition?.save();
+    }
+    if (this.activeTab === 'Review Criteria Assignment') {
+      this.reviewCriteriaAssignment?.save();
+    }
     if (closeForm) {
       this.cancelForm();
     }

@@ -16,9 +16,14 @@ export interface ProfileTabPlaceholderMap {
   providerGroup: BehaviorSubject<string>;
 }
 
+export interface ReportDataTransferTabPlaceholderMap {
+  [key: string]: never;
+}
+
 export interface PlaceholderSubjectMap {
   GraphTab: GraphTabPlaceholderMap;
   ProfileTab: ProfileTabPlaceholderMap;
+  ReportDataTransferTab: ReportDataTransferTabPlaceholderMap;
 }
 
 export interface GraphTabBooleanMap {

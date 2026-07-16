@@ -70,6 +70,38 @@
                 </sympl-tab>
                 }
                 <!--  End of ProfileTab context -->
+
+                <!-- Start of manual entry tab -->
+                @if(tabAccess.manualEntry) {
+                <sympl-tab name="Manual Entry" icon="si-clipboard-pen" [selected]="activeTab === 'ManualEntryTab'">
+                  <cm-app-manual-entry-tab
+                    [theForm]="theForm.get('ManualEntryTab')"
+                    [submitted]="submittedMEForm"
+                    [functionCode]="functionCode"
+                    [userOID]="userOID"
+                    [lookupID]="lookupID"
+                    [filterParameter]="filterParameter"
+                    [_functionCode]="_functionCode"
+                    [_filter]="_filter"
+                    (enterValues)="onManualEntryEnterValues()"
+                    (dirty)="onManualEntryDirty()"
+                  ></cm-app-manual-entry-tab>
+                </sympl-tab>
+                }
+                <!--  End of Manual Entry context -->
+
+                @if(tabAccess.reportDataTransfer) {
+                <sympl-tab name="Report Data Transfer" icon="si-file-spreadsheet" [selected]="activeTab === 'ReportDataTransferTab'">
+                  <!-- Report Data Transfer tab -->
+                  <cm-app-report-data-transfer
+                    [embedded]="true"
+                    [functionCode]="functionCode"
+                    [userOID]="userOID"
+                    [selectedNode]="reportDataTransferNode"
+                  ></cm-app-report-data-transfer>
+                </sympl-tab>
+                }
+                <!--  End of Report Data Transfer context -->
               </sympl-tabs>
               <sympl-tertiary-button
                 icon="si-help-circle"
@@ -133,6 +165,43 @@
                   class="text-nowrap button-pad float-end"
                   (click)="cleanUpForm()"
                 ></sympl-tertiary-button>
+                } @if(this.activeTab === 'ManualEntryTab') {
+                <sympl-primary-button
+                  type="button"
+                  text="Save"
+                  class="text-nowrap button-pad float-end"
+                  (click)="onManualEntrySave()"
+                ></sympl-primary-button>
+
+                <sympl-secondary-button
+                  type="button"
+                  text="Cancel"
+                  class="text-nowrap button-pad float-end"
+                  (click)="closeForm()"
+                ></sympl-secondary-button>
+                <sympl-tertiary-button
+                  type="button"
+                  text="Clear"
+                  class="text-nowrap button-pad float-end"
+                  (click)="clearManualEntryForm()"
+                ></sympl-tertiary-button>
+                } @if(this.activeTab === 'ReportDataTransferTab') {
+               <sympl-primary-button
+                  type="button"
+                  text="Compile"
+                  class="text-nowrap button-pad float-end"
+                  [disabled]="reportDataTransferComponent?.isCompiling()"
+                  (click)="reportDataTransferComponent?.onCompile()"
+                ></sympl-primary-button>
+              <sympl-tertiary-button
+                  type="button"
+                  text="Cancel"
+                  class="text-nowrap button-pad float-end"
+                  [disabled]="reportDataTransferComponent?.isCompiling()"
+                  (click)="reportDataTransferComponent?.onCancel()"
+                ></sympl-tertiary-button>
+              
+
                 }
               </div>
             </div>

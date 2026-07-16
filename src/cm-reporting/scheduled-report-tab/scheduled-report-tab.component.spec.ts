@@ -183,7 +183,7 @@ describe('ScheduledReportTabComponent', () => {
     });
   });
 
-  describe('loadScheduledReports (via onLoadReport)', () => {
+  describe('onLoadReport API calls (paged + all)', () => {
     beforeEach(() => {
       component.scheduledDateRange.set('Last 7 days');
       component.onLoadReport();
@@ -193,26 +193,34 @@ describe('ScheduledReportTabComponent', () => {
       expect(mockScheduledReportService.getScheduledReportsPaged).toHaveBeenCalled();
     });
 
-    it('should populate reports after successful API call', () => {
+    it('should call getScheduledReports on service (eager, for calendar/timeline)', () => {
+      expect(mockScheduledReportService.getScheduledReports).toHaveBeenCalledTimes(1);
+    });
+
+    it('should populate tableReports after paged API call', () => {
+      expect(component.tableReports().length).toBe(3);
+    });
+
+    it('should populate reports after all-reports API call', () => {
       expect(component.reports().length).toBe(3);
     });
 
-    it('should return reports in API response order', () => {
-      expect(component.reports()[0].recipientName).toBe('John Smith');
-      expect(component.reports()[1].recipientName).toBe('Alice Johnson');
-      expect(component.reports()[2].recipientName).toBe('John Smith');
+    it('should return tableReports in API response order', () => {
+      expect(component.tableReports()[0].recipientName).toBe('John Smith');
+      expect(component.tableReports()[1].recipientName).toBe('Alice Johnson');
+      expect(component.tableReports()[2].recipientName).toBe('John Smith');
     });
 
-    it('should assign unique recipientId per recipientOID', () => {
-      const johnReports = component.reports().filter((r) => r.recipientName === 'John Smith');
-      const aliceReport = component.reports().find((r) => r.recipientName === 'Alice Johnson');
+    it('should assign unique recipientId per recipientOID in tableReports', () => {
+      const johnReports = component.tableReports().filter((r) => r.recipientName === 'John Smith');
+      const aliceReport = component.tableReports().find((r) => r.recipientName === 'Alice Johnson');
       expect(johnReports[0].recipientId).toBe(1);
       expect(aliceReport?.recipientId).toBe(2);
       expect(johnReports[1].recipientId).toBe(1);
     });
 
-    it('should map report fields correctly', () => {
-      const aliceReport = component.reports().find((r) => r.recipientName === 'Alice Johnson');
+    it('should map report fields correctly in tableReports', () => {
+      const aliceReport = component.tableReports().find((r) => r.recipientName === 'Alice Johnson');
       expect(aliceReport?.reportName).toBe('Weekly Stats');
       expect(aliceReport?.userReportName).toBe('Weekly Overview');
       expect(aliceReport?.reportType).toBe('Custom');
@@ -220,31 +228,48 @@ describe('ScheduledReportTabComponent', () => {
       expect(aliceReport?.processingStarted).toEqual(new Date('2025-03-05T08:00:00'));
     });
 
-    it('should set date field to scheduledStart value', () => {
-      const report = component.reports()[0];
+    it('should set date field to scheduledStart value in tableReports', () => {
+      const report = component.tableReports()[0];
       expect(report.date).toEqual(report.scheduledStart);
     });
 
-    it('should handle empty API response', () => {
+    it('should handle empty paged API response', () => {
       mockScheduledReportService.getScheduledReportsPaged.and.returnValue(of({ reports: [], totalCount: 0, pageCount: 1 }));
+      mockScheduledReportService.getScheduledReports.and.returnValue(of([]));
       component.onLoadReport();
-      expect(component.reports().length).toBe(0);
+      expect(component.tableReports().length).toBe(0);
     });
 
-    it('should handle API error gracefully', () => {
+    it('should handle paged API error gracefully', () => {
       spyOn(console, 'error');
       mockScheduledReportService.getScheduledReportsPaged.and.returnValue(throwError(() => new Error('Network error')));
       component.onLoadReport();
-      expect(console.error).toHaveBeenCalledWith('Failed to load scheduled reports:', jasmine.any(Error));
+      expect(console.error).toHaveBeenCalledWith('Failed to load scheduled reports (paged):', jasmine.any(Error));
     });
 
-    it('should set reportCount to number of returned reports', () => {
+    it('should handle all-reports API error gracefully', () => {
+      spyOn(console, 'error');
+      mockScheduledReportService.getScheduledReports.and.returnValue(throwError(() => new Error('Network error')));
+      component.onLoadReport();
+      expect(console.error).toHaveBeenCalledWith('Failed to load scheduled reports (all):', jasmine.any(Error));
+    });
+
+    it('should set reportCount to totalCount from paged API response', () => {
       expect(component.reportCount()).toBe(3);
     });
 
-    it('should preserve oid from API response', () => {
-      const report = component.reports().find((r) => r.recipientName === 'Alice Johnson');
+    it('should preserve oid from API response in tableReports', () => {
+      const report = component.tableReports().find((r) => r.recipientName === 'Alice Johnson');
       expect(report?.oid).toBe('1002');
+    });
+
+    it('should pass comp="Yes" in user mode to getScheduledReports', () => {
+      expect(mockScheduledReportService.getScheduledReports).toHaveBeenCalledWith(
+        jasmine.any(Boolean),
+        jasmine.any(Date),
+        jasmine.any(Date),
+        'Yes'
+      );
     });
   });
 
@@ -426,7 +451,7 @@ describe('ScheduledReportTabComponent', () => {
     });
 
     it('should pass UserOID=0 to service when includeAllReports is true (user has RSMGR access)', () => {
-      component.includeAllReports.set(true);
+      component.scheduledForm.patchValue({ includeAllReports: true });
       component.scheduledDateRange.set('Last 7 days');
       component.onLoadReport();
       expect(mockScheduledReportService.getScheduledReportsPaged).toHaveBeenCalledWith(
@@ -482,20 +507,22 @@ describe('ScheduledReportTabComponent', () => {
   });
 
   describe('onIncludeAllReportsChange', () => {
-    it('should update includeAllReports signal to true', () => {
-      component.onIncludeAllReportsChange(true);
-      expect(component.includeAllReports()).toBe(true);
-    });
-
-    it('should update includeAllReports signal to false', () => {
-      component.onIncludeAllReportsChange(true);
-      component.onIncludeAllReportsChange(false);
-      expect(component.includeAllReports()).toBe(false);
-    });
-
-    it('should patch form value with checked state', () => {
+    it('should patch form includeAllReports value to true', () => {
       component.onIncludeAllReportsChange(true);
       expect(component.scheduledForm.get('includeAllReports')?.value).toBe(true);
+    });
+
+    it('should patch form includeAllReports value to false', () => {
+      component.onIncludeAllReportsChange(true);
+      component.onIncludeAllReportsChange(false);
+      expect(component.scheduledForm.get('includeAllReports')?.value).toBe(false);
+    });
+
+    it('should commit includeAllReports to signal on next onLoadReport call', () => {
+      component.onIncludeAllReportsChange(true);
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(component.includeAllReports()).toBe(true);
     });
   });
 
@@ -544,31 +571,37 @@ describe('ScheduledReportTabComponent', () => {
 
     it('should not load reports when custom range fromDate is invalid', () => {
       mockScheduledReportService.getScheduledReportsPaged.calls.reset();
+      mockScheduledReportService.getScheduledReports.calls.reset();
       component.onScheduledDateRangeChange('Custom range');
       component.scheduledForm.patchValue({ fromDate: '', toDate: '2025-01-31' });
       component.scheduledForm.get('fromDate')?.markAsTouched();
       component.onLoadReport();
       expect(component.reportsLoaded()).toBe(false);
       expect(mockScheduledReportService.getScheduledReportsPaged).not.toHaveBeenCalled();
+      expect(mockScheduledReportService.getScheduledReports).not.toHaveBeenCalled();
     });
 
     it('should not load reports when custom range toDate is invalid', () => {
       mockScheduledReportService.getScheduledReportsPaged.calls.reset();
+      mockScheduledReportService.getScheduledReports.calls.reset();
       component.onScheduledDateRangeChange('Custom range');
       component.scheduledForm.patchValue({ fromDate: '2025-01-01', toDate: '' });
       component.scheduledForm.get('toDate')?.markAsTouched();
       component.onLoadReport();
       expect(component.reportsLoaded()).toBe(false);
       expect(mockScheduledReportService.getScheduledReportsPaged).not.toHaveBeenCalled();
+      expect(mockScheduledReportService.getScheduledReports).not.toHaveBeenCalled();
     });
 
     it('should load reports when custom range has valid dates', () => {
       mockScheduledReportService.getScheduledReportsPaged.calls.reset();
+      mockScheduledReportService.getScheduledReports.calls.reset();
       component.onScheduledDateRangeChange('Custom range');
       component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
       component.onLoadReport();
       expect(component.reportsLoaded()).toBe(true);
       expect(mockScheduledReportService.getScheduledReportsPaged).toHaveBeenCalled();
+      expect(mockScheduledReportService.getScheduledReports).toHaveBeenCalled();
     });
 
     it('should mark fromDate as touched when custom range', () => {
@@ -706,8 +739,10 @@ describe('ScheduledReportTabComponent', () => {
   describe('onIncludeAllReportsChange with sidebar', () => {
     it('should not trigger API call', () => {
       mockScheduledReportService.getScheduledReportsPaged.calls.reset();
+      mockScheduledReportService.getScheduledReports.calls.reset();
       component.onIncludeAllReportsChange(true);
       expect(mockScheduledReportService.getScheduledReportsPaged).not.toHaveBeenCalled();
+      expect(mockScheduledReportService.getScheduledReports).not.toHaveBeenCalled();
     });
   });
 
@@ -1754,6 +1789,18 @@ describe('ScheduledReportTabComponent', () => {
         jasmine.any(Date),
         jasmine.any(Number),
         jasmine.any(Number),
+        'No'
+      );
+    });
+
+    it('should pass comp="No" to getScheduledReports in maintenance mode', () => {
+      mockScheduledReportService.getScheduledReports.calls.reset();
+      maintenanceComponent.scheduledDateRange.set('Next 7 days');
+      maintenanceComponent.onLoadReport();
+      expect(mockScheduledReportService.getScheduledReports).toHaveBeenCalledWith(
+        jasmine.any(Boolean),
+        jasmine.any(Date),
+        jasmine.any(Date),
         'No'
       );
     });
