@@ -33,16 +33,14 @@ import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
-import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { RecipientSelectionModalComponent } from '../recipient-selection-modal/recipient-selection-modal.component';
-
-type DelimiterKey = 'comma' | 'tab' | 'space' | 'other';
+import { ReportQuickMenuComponent } from '../report-quick-menu/report-quick-menu.component';
 
 @Component({
   selector: 'cm-scheduled-reports-sidebar',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ReportQuickMenuComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   providers: [ScheduleReportingService],
   templateUrl: './scheduled-reports-sidebar.component.html',
@@ -87,23 +85,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     this.reportMenuItemsCache = new Map(this.sidebarReports.map((r) => [r.oid, this.buildMenuItems(r)]));
   }
 
-  delimiterOptions: ISymplRadioGroupOption[] = [
-    { key: 'comma', text: 'Comma' },
-    { key: 'tab', text: 'Tab' },
-    { key: 'space', text: 'Space' },
-    { key: 'other', text: 'Other' },
-  ];
-
   activeDelimiterReport: SidebarReportDetail | null = null;
-  selectedDelimiter: DelimiterKey = 'tab';
-  customDelimiter = '';
-
-  get isOtherDelimiter(): boolean {
-    return this.selectedDelimiter === 'other';
-  }
-  get isDelimiterValid(): boolean {
-    return this.selectedDelimiter !== 'other' || this.customDelimiter.trim().length > 0;
-  }
 
   private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
   private messageRef: BsModalRef<MessageComponent> | null = null;
@@ -309,48 +291,21 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       window.open(url, '_blank');
     } else if (key === 'ExportText') {
       this.activeDelimiterReport = report;
-      this.selectedDelimiter = 'tab';
-      this.customDelimiter = '';
     }
-  }
-
-  onDelimiterChange(event: CustomEvent<string>): void {
-    this.selectedDelimiter = event.detail as DelimiterKey;
-    if (this.selectedDelimiter !== 'other') this.customDelimiter = '';
   }
 
   cancelDelimiter(): void {
     this.activeDelimiterReport = null;
-    this.customDelimiter = '';
   }
 
-  downloadText(): void {
-    if (!this.isDelimiterValid || !this.activeDelimiterReport) return;
-    const report = this.activeDelimiterReport;
+  downloadTextWithDelimiter(delimiter: string, report: SidebarReportDetail): void {
     const reportName = report?.userReportName || report?.reportName || 'Report';
-    const delim = this.resolvedDelimiter();
     const baseHref = window.location.href.split('#')[0];
     const url = `${baseHref}#/sched-report-download?schedOid=${encodeURIComponent(
       report.oid
-    )}&format=text&delimiter=${encodeURIComponent(delim)}&name=${encodeURIComponent(reportName)}`;
+    )}&format=text&delimiter=${encodeURIComponent(delimiter)}&name=${encodeURIComponent(reportName)}`;
     window.open(url, '_blank');
     this.activeDelimiterReport = null;
-    this.customDelimiter = '';
-  }
-
-  private resolvedDelimiter(): string {
-    switch (this.selectedDelimiter) {
-      case 'comma':
-        return ',';
-      case 'tab':
-        return '\t';
-      case 'space':
-        return ' ';
-      case 'other':
-        return this.customDelimiter;
-      default:
-        return '\t';
-    }
   }
 
   portalMenu(event: Event): void {

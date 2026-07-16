@@ -6,13 +6,14 @@ import {
   HostListener,
   inject,
   input,
+  OnDestroy,
   Output,
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TableModule } from 'primeng/table';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
+import { SymplPaginationEvent, ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
 import { ReportItem, TableStateSnapshot } from 'src/cm-model/scheduled-reports';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
@@ -26,6 +27,8 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RecipientSelectionModalComponent } from '../recipient-selection-modal/recipient-selection-modal.component';
 
+type DelimiterKey = 'comma' | 'tab' | 'space' | 'other';
+
 @Component({
   selector: 'cm-report-table',
   standalone: true,
@@ -35,7 +38,7 @@ import { RecipientSelectionModalComponent } from '../recipient-selection-modal/r
   templateUrl: './report-table.component.html',
   styleUrl: './report-table.component.scss',
 })
-export class ReportTableComponent {
+export class ReportTableComponent implements OnDestroy {
   /** Page of report data to display — provided by parent after each API call. */
   readonly reports = input<ReportItem[]>([]);
   /** Total record count from API — drives paginator. */
@@ -48,6 +51,8 @@ export class ReportTableComponent {
   readonly pageSize = input<number>(10);
   /** Show the Recipient column only when "Include all reports" is checked. */
   readonly includeAllReports = input<boolean>(false);
+  /** Show edit/delete buttons instead of quick-menu when in maintenance mode. */
+  readonly isMaintenanceMode = input<boolean>(false);
 
   @Output() pageChange = new EventEmitter<number>();
   @Output() stateChanged = new EventEmitter<TableStateSnapshot>();
@@ -60,6 +65,27 @@ export class ReportTableComponent {
   // Sort state
   sortField = '';
   sortOrder: number = 1;
+
+  // Quick-menu state
+  reportMenuItemsCache = new Map<string, Array<{ text: string; icon: string; key: string }>>();
+  activeDelimiterReport: ReportItem | null = null;
+  private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
+
+  // Delimiter state
+  delimiterOptions: ISymplRadioGroupOption[] = [
+    { key: 'comma', text: 'Comma' },
+    { key: 'tab', text: 'Tab' },
+    { key: 'space', text: 'Space' },
+    { key: 'other', text: 'Other' },
+  ];
+  selectedDelimiter = signal<DelimiterKey>('tab');
+  customDelimiter = signal('');
+
+  isOtherDelimiter = computed(() => this.selectedDelimiter() === 'other');
+
+  isDelimiterValid = computed(() =>
+    this.selectedDelimiter() !== 'other' || this.customDelimiter().trim().length > 0
+  );
 
   readonly columns = computed(() => {
     const cols: Array<{ field: string; header: string; width: string }> = [
@@ -80,7 +106,16 @@ export class ReportTableComponent {
   overlayAnchor = signal<{ top: number; left: number } | null>(null);
 
   get tableData(): ReportItem[] {
-    return this.applySortToReports(this.reports());
+    const data = this.applySortToReports(this.reports());
+    this.rebuildMenuCache(data);
+    return data;
+  }
+
+  ngOnDestroy(): void {
+    if (this.activePortal) {
+      this.activePortal.host.appendChild(this.activePortal.menu);
+      this.activePortal = null;
+    }
   }
 
   customSort(event: { field?: string; order?: number }): void {
@@ -89,6 +124,118 @@ export class ReportTableComponent {
       this.sortOrder = event.order ?? 1;
     }
     this.emitStateChanged();
+  }
+
+  private rebuildMenuCache(reports: ReportItem[]): void {
+    this.reportMenuItemsCache = new Map(reports.map((r) => [r.oid, this.buildMenuItems(r)]));
+  }
+
+  private buildMenuItems(report: ReportItem): Array<{ text: string; icon: string; key: string }> {
+    const items: Array<{ text: string; icon: string; key: string }> = [
+      { text: 'Open', icon: 'si-external-link', key: 'Open' },
+    ];
+    if (report.reportType === 'ReporTrack' && report.reportGroupIdentifier !== 'Owner' && report.reportStyle < 2) {
+      items.push(
+        { text: 'Export to excel', icon: 'si-file-spreadsheet', key: 'ExportExcel' },
+        { text: 'Save as text file', icon: 'si-file-text', key: 'ExportText' }
+      );
+    }
+    items.push({ text: 'Delete', icon: 'si-trash-2', key: 'Delete' });
+    return items;
+  }
+
+  onReportMenu(event: { detail: string }, report: ReportItem): void {
+    const key = event?.detail;
+    const reportName = report?.userReportName || report?.reportName || 'Report';
+    const baseHref = window.location.href.split('#')[0];
+    if (key === 'Open') {
+      this.openReport(report);
+    } else if (key === 'Delete') {
+      this.onDeleteReport(report);
+    } else if (key === 'ExportExcel') {
+      const url = `${baseHref}#/sched-report-download?schedOid=${encodeURIComponent(
+        report.oid
+      )}&format=excel&name=${encodeURIComponent(reportName)}`;
+      window.open(url, '_blank');
+    } else if (key === 'ExportText') {
+      this.activeDelimiterReport = report;
+      this.selectedDelimiter.set('tab');
+      this.customDelimiter.set('');
+    }
+  }
+
+  onDelimiterChange(event: CustomEvent<string>): void {
+    this.selectedDelimiter.set(event.detail as DelimiterKey);
+    if (this.selectedDelimiter() !== 'other') this.customDelimiter.set('');
+  }
+
+  cancelDelimiter(): void {
+    this.activeDelimiterReport = null;
+    this.customDelimiter.set('');
+  }
+
+  downloadText(report: ReportItem): void {
+    if (!this.isDelimiterValid()) return;
+    const reportName = report?.userReportName || report?.reportName || 'Report';
+    const delimiter = this.resolvedDelimiter();
+    const baseHref = window.location.href.split('#')[0];
+    const url = `${baseHref}#/sched-report-download?schedOid=${encodeURIComponent(
+      report.oid
+    )}&format=text&delimiter=${encodeURIComponent(delimiter)}&name=${encodeURIComponent(reportName)}`;
+    window.open(url, '_blank');
+    this.activeDelimiterReport = null;
+    this.customDelimiter.set('');
+  }
+
+  private resolvedDelimiter(): string {
+    switch (this.selectedDelimiter()) {
+      case 'comma':
+        return ',';
+      case 'tab':
+        return '\t';
+      case 'space':
+        return ' ';
+      case 'other':
+        return this.customDelimiter();
+      default:
+        return '\t';
+    }
+  }
+
+  portalMenu(event: Event): void {
+    const host = (event.target as HTMLElement)?.closest('sympl-quick-menu') as HTMLElement;
+    const menu = host?.querySelector('sympl-contextual-menu') as HTMLElement;
+    if (menu && host) {
+      if (this.activePortal) {
+        this.activePortal.host.appendChild(this.activePortal.menu);
+      }
+      this.activePortal = { host, menu };
+      document.body.appendChild(menu);
+    }
+  }
+
+  unportalMenu(event: Event): void {
+    const host = (event.target as HTMLElement)?.closest('sympl-quick-menu') as HTMLElement;
+    if (!host || !this.activePortal) return;
+    host.appendChild(this.activePortal.menu);
+    this.activePortal = null;
+  }
+
+  openReport(report: ReportItem): void {
+    const reportName = report?.reportName || report?.userReportName || 'Report';
+    const baseHref = window.location.href.split('#')[0];
+    const isWordDocument = report.reportType === 'ReporTrack' && report.reportStyle >= 2;
+    if (isWordDocument) {
+      const url = `${baseHref}#/document-viewer?schedOid=${encodeURIComponent(report.oid)}&name=${encodeURIComponent(
+        reportName
+      )}&type=scheduled`;
+      window.open(url, '_blank');
+    } else {
+      const url = `${baseHref}#/pdf-viewer?schedOid=${encodeURIComponent(report.oid)}&name=${encodeURIComponent(
+        reportName
+      )}`;
+      window.open(url, '_blank');
+    }
   }
 
   private applySortToReports(reports: ReportItem[]): ReportItem[] {
@@ -183,6 +330,14 @@ export class ReportTableComponent {
       ' ' +
       d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
     );
+  }
+
+  /**
+   * Edit report in maintenance mode — navigates to edit screen.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  editReport(report: ReportItem): void {
+    // TODO: Implement edit functionality
   }
 
   /**

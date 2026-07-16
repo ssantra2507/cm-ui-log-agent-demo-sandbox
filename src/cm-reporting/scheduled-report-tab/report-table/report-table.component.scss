@@ -147,3 +147,34 @@
   white-space: nowrap;
 }
 
+// Delimiter row
+.delimiter-cell {
+  background-color: transparent !important;
+  padding: 16px;
+}
+.delimiter-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.custom-delimiter-section {
+  .form-control {
+    max-width: 200px;
+  }
+}
+.delimiter-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+:host ::ng-deep .vertical-radio-group .sympl-radio {
+  margin-bottom: 8px;
+  border: none !important;
+  align-items: end;
+}
+:host ::ng-deep .vertical-radio-group .sympl-radio:hover {
+  background: none !important;
+}
+:host ::ng-deep .color-table tr:has(.delimiter-cell):hover {
+  background-color: transparent !important;
+}

@@ -312,4 +312,184 @@ describe('ReportTableComponent', () => {
       expect(schedServiceSpy.schedReportMaint).not.toHaveBeenCalled();
     });
   });
+
+  describe('delimiter functionality (signals)', () => {
+    describe('isOtherDelimiter', () => {
+      it('should return true when selectedDelimiter is "other"', () => {
+        component.selectedDelimiter.set('other');
+        expect(component.isOtherDelimiter()).toBe(true);
+      });
+
+      it('should return false for non-other delimiters', () => {
+        for (const d of ['comma', 'tab', 'space'] as const) {
+          component.selectedDelimiter.set(d);
+          expect(component.isOtherDelimiter()).toBe(false);
+        }
+      });
+    });
+
+    describe('isDelimiterValid', () => {
+      it('should return true for non-other delimiter regardless of customDelimiter', () => {
+        component.selectedDelimiter.set('tab');
+        component.customDelimiter.set('');
+        expect(component.isDelimiterValid()).toBe(true);
+      });
+
+      it('should return false when "other" and customDelimiter is empty', () => {
+        component.selectedDelimiter.set('other');
+        component.customDelimiter.set('  ');
+        expect(component.isDelimiterValid()).toBe(false);
+      });
+
+      it('should return true when "other" and customDelimiter has content', () => {
+        component.selectedDelimiter.set('other');
+        component.customDelimiter.set('|');
+        expect(component.isDelimiterValid()).toBe(true);
+      });
+    });
+
+    describe('onDelimiterChange', () => {
+      it('should update selectedDelimiter from event detail', () => {
+        component.onDelimiterChange(new CustomEvent('symplvalue', { detail: 'comma' }));
+        expect(component.selectedDelimiter()).toBe('comma');
+      });
+
+      it('should clear customDelimiter when switching away from "other"', () => {
+        component.selectedDelimiter.set('other');
+        component.customDelimiter.set('|');
+        component.onDelimiterChange(new CustomEvent('symplvalue', { detail: 'tab' }));
+        expect(component.customDelimiter()).toBe('');
+      });
+
+      it('should NOT clear customDelimiter when switching to "other"', () => {
+        component.customDelimiter.set('|');
+        component.onDelimiterChange(new CustomEvent('symplvalue', { detail: 'other' }));
+        expect(component.customDelimiter()).toBe('|');
+      });
+    });
+
+    describe('cancelDelimiter', () => {
+      it('should clear activeDelimiterReport and customDelimiter', () => {
+        component.activeDelimiterReport = mockReport();
+        component.customDelimiter.set('|');
+        component.cancelDelimiter();
+        expect(component.activeDelimiterReport).toBeNull();
+        expect(component.customDelimiter()).toBe('');
+      });
+    });
+
+    describe('downloadText', () => {
+      let windowOpenSpy: jasmine.Spy;
+
+      beforeEach(() => {
+        windowOpenSpy = spyOn(window, 'open');
+      });
+
+      it('should not open tab when delimiter is invalid', () => {
+        component.selectedDelimiter.set('other');
+        component.customDelimiter.set('');
+        component.downloadText(mockReport());
+        expect(windowOpenSpy).not.toHaveBeenCalled();
+      });
+
+      it('should open new tab with text download URL using tab delimiter', () => {
+        component.selectedDelimiter.set('tab');
+        component.downloadText(mockReport({ oid: 'r001', userReportName: 'MyReport' }));
+        expect(windowOpenSpy).toHaveBeenCalledWith(jasmine.stringContaining('sched-report-download'), '_blank');
+        const url: string = windowOpenSpy.calls.mostRecent().args[0];
+        expect(url).toContain('format=text');
+        expect(url).toContain('schedOid=r001');
+        expect(url).toContain('delimiter=%09'); // tab encoded
+      });
+
+      it('should encode comma delimiter in URL', () => {
+        component.selectedDelimiter.set('comma');
+        component.downloadText(mockReport());
+        const url: string = windowOpenSpy.calls.mostRecent().args[0];
+        expect(url).toContain('delimiter=%2C');
+      });
+
+      it('should encode space delimiter in URL', () => {
+        component.selectedDelimiter.set('space');
+        component.downloadText(mockReport());
+        const url: string = windowOpenSpy.calls.mostRecent().args[0];
+        expect(url).toContain('delimiter=%20');
+      });
+
+      it('should use custom delimiter when "other" selected', () => {
+        component.selectedDelimiter.set('other');
+        component.customDelimiter.set('|');
+        component.downloadText(mockReport());
+        const url: string = windowOpenSpy.calls.mostRecent().args[0];
+        expect(url).toContain('delimiter=%7C');
+      });
+
+      it('should clear activeDelimiterReport after download', () => {
+        component.selectedDelimiter.set('tab');
+        component.activeDelimiterReport = mockReport();
+        component.downloadText(mockReport());
+        expect(component.activeDelimiterReport).toBeNull();
+      });
+
+      it('should clear customDelimiter after download', () => {
+        component.selectedDelimiter.set('other');
+        component.customDelimiter.set('|');
+        component.downloadText(mockReport());
+        expect(component.customDelimiter()).toBe('');
+      });
+
+      it('should fall back to reportName when userReportName is empty', () => {
+        component.selectedDelimiter.set('tab');
+        component.downloadText(mockReport({ userReportName: '', reportName: 'Fallback' }));
+        const url: string = windowOpenSpy.calls.mostRecent().args[0];
+        expect(url).toContain('name=Fallback');
+      });
+
+      it('should use "Report" when both names are empty', () => {
+        component.selectedDelimiter.set('tab');
+        component.downloadText(mockReport({ userReportName: '', reportName: '' }));
+        const url: string = windowOpenSpy.calls.mostRecent().args[0];
+        expect(url).toContain('name=Report');
+      });
+    });
+
+    describe('onReportMenu', () => {
+      it('should set activeDelimiterReport and reset delimiter state when key is ExportText', () => {
+        const report = mockReport({ oid: 'r001' });
+        component.selectedDelimiter.set('comma');
+        component.customDelimiter.set('custom');
+        component.onReportMenu({ detail: 'ExportText' }, report);
+        expect(component.activeDelimiterReport).toBe(report);
+        expect(component.selectedDelimiter()).toBe('tab');
+        expect(component.customDelimiter()).toBe('');
+      });
+    });
+  });
+
+  // ── Maintenance Mode ─────────────────────────────────────────────────────
+
+  describe('Maintenance Mode', () => {
+    describe('isMaintenanceMode input', () => {
+      it('should default to false', () => {
+        expect(component.isMaintenanceMode()).toBe(false);
+      });
+
+      it('should accept true value', () => {
+        fixture.componentRef.setInput('isMaintenanceMode', true);
+        fixture.detectChanges();
+        expect(component.isMaintenanceMode()).toBe(true);
+      });
+    });
+
+    describe('editReport', () => {
+      it('should be defined', () => {
+        expect(component.editReport).toBeDefined();
+      });
+
+      it('should not throw when called', () => {
+        const report = mockReport();
+        expect(() => component.editReport(report)).not.toThrow();
+      });
+    });
+  });
 });
