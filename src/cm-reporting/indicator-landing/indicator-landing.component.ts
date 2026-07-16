@@ -497,6 +497,7 @@ export class IndicatorLandingComponent
       this.updateMyFooter({ description: 'Graph' });
     } else if (this.tabAccess.manualEntry) {
       this.activeTab = 'ManualEntryTab';
+      this.updateMyFooter({ description: 'Manual Entry' });
     } else if (this.tabAccess.profiles) {
       this.activeTab = 'ProfileTab';
       this.updateMyFooter({ description: 'Profile' });
@@ -2308,6 +2309,8 @@ export class IndicatorLandingComponent
       this.updateMyFooter({ description: 'Graph' });
     } else if (this.activeTab === 'ProfileTab') {
       this.updateMyFooter({ description: 'Profile' });
+    } else if (this.activeTab === 'ManualEntryTab') {
+      this.updateMyFooter({ description: 'Manual Entry' });
     }
 
     const graphData = this.theData.graphData;

@@ -64,7 +64,6 @@ export interface IndicatorStorageEntity extends PillEntity {
   isSmartMenuCountUpdatedMIND?: boolean;
   activeTab?: 'GraphTab' | 'ProfileTab' | 'ManualEntryTab' | 'ReportDataTransferTab' | null;
   reportDataTransferNode?: DatavisionNode;
-  isSmartMenuCountUpdated?: boolean;
   restrictionData?: {
     mbSingleFacility: boolean;
     mbHasSecurityForAllFacilities: boolean;
