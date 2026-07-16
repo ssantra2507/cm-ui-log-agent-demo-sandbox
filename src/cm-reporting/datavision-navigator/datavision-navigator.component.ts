@@ -510,8 +510,8 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         });
         break;
       case 'report-data-transfer':
-        this.navRouter.navigate(['/reporting/report-data-transfer', this.functionCode], {
-          state: { selectedNode: node, isMacro: false }
+        this.navRouter.navigate(['/reporting/indicators', this.functionCode], {
+          state: { selectedNode: node, activeTab: 'ReportDataTransferTab', isMacro: false }
         });
         break;
       case 'comparative-reports':
