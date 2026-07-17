@@ -610,10 +610,87 @@ describe('ManualEntryTabComponent', () => {
       expect(row.Value).toBe('123');
     });
 
+    it('should keep a leading minus for negative numbers', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, '-45');
+      expect(row.Value).toBe('-45');
+    });
+
+    it('should drop a minus that is not leading', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, '4-5');
+      expect(row.Value).toBe('45');
+    });
+
     it('should flag provider value changes when kind is Provider', () => {
       const row = { Month: '1/2026', Value: '' };
       component.onValueInput(row, '5', 'Provider');
       expect(component.hasProviderValueChanges()).toBeTrue();
+    });
+  });
+
+  // ---------------------------
+  // onValueKeydown (block non-numeric keys)
+  // ---------------------------
+
+  describe('onValueKeydown', () => {
+    function keyEvent(init: {
+      key: string;
+      ctrlKey?: boolean;
+      metaKey?: boolean;
+      altKey?: boolean;
+      target?: { value: string; selectionStart: number };
+    }): KeyboardEvent {
+      const event = { preventDefault: jasmine.createSpy('preventDefault'), ...init } as unknown as KeyboardEvent;
+      return event;
+    }
+
+    it('should allow digit keys', () => {
+      const event = keyEvent({ key: '7' });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('should block alphabetic keys', () => {
+      const event = keyEvent({ key: 'a' });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).toHaveBeenCalled();
+    });
+
+    it('should block special characters', () => {
+      const event = keyEvent({ key: '$' });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).toHaveBeenCalled();
+    });
+
+    it('should allow a leading minus at the start of an empty field', () => {
+      const event = keyEvent({ key: '-', target: { value: '', selectionStart: 0 } });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('should block a minus that is not at the start', () => {
+      const event = keyEvent({ key: '-', target: { value: '12', selectionStart: 2 } });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).toHaveBeenCalled();
+    });
+
+    it('should block a second minus', () => {
+      const event = keyEvent({ key: '-', target: { value: '-5', selectionStart: 0 } });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).toHaveBeenCalled();
+    });
+
+    it('should allow navigation/editing keys', () => {
+      const event = keyEvent({ key: 'Backspace' });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('should allow keyboard shortcuts (Ctrl/Cmd)', () => {
+      const event = keyEvent({ key: 'v', ctrlKey: true });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).not.toHaveBeenCalled();
     });
   });
 
@@ -663,6 +740,26 @@ describe('ManualEntryTabComponent', () => {
       expect(component.serviceEntries.length).toBe(1);
       expect(component.serviceEntries[0].values[0].Value).toBe('5');
       expect(component.providerEntries.length).toBe(1);
+    });
+
+    it('should replace non-numeric loaded values with 0 and keep negatives', () => {
+      component.applyLoadedData({
+        Totals: [
+          { Month: '1/2026', Value: 'abc' },
+          { Month: '2/2026', Value: '1a2' },
+          { Month: '3/2026', Value: '' },
+          { Month: '4/2026', Value: '-8' },
+        ],
+        Services: [{ Service: { OID: 1, Name: 'S', Code: 'S' }, Values: [{ Month: '1/2026', Value: '$$' }] }],
+        Specialties: [],
+        Providers: [],
+      });
+      // Non-numeric -> '0', partially-numeric keeps digits, blank stays blank, negative preserved.
+      expect(component.totalMonths[0].Value).toBe('0');
+      expect(component.totalMonths[1].Value).toBe('12');
+      expect(component.totalMonths[2].Value).toBe('');
+      expect(component.totalMonths[3].Value).toBe('-8');
+      expect(component.serviceEntries[0].values[0].Value).toBe('0');
     });
 
     it('should build an IndicatorManual model from the grids', () => {

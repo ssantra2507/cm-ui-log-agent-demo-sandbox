@@ -374,10 +374,46 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.dirty.emit(true);
   }
 
-  /** Sanitizes a value cell to digits only, keeping numeric-only input consistent with existing fields. */
+  /** Sanitizes a value cell to a whole number (optional leading minus), consistent with existing fields. */
   onValueInput(row: IndicatorValue, value: string, kind?: CategoryKind): void {
-    row.Value = (value ?? '').replace(/[^0-9]/g, '');
+    row.Value = this.sanitizeNumericString(value ?? '');
     this.onGridValueChange(kind);
+  }
+
+  /**
+   * Blocks keystrokes that cannot form a positive or negative whole number so
+   * letters/special characters never reach a value cell. Navigation, editing and
+   * shortcut keys are still allowed; the (ngModelChange) sanitizer remains the
+   * safety net for paste / IME input.
+   */
+  onValueKeydown(event: KeyboardEvent): void {
+    // Allow control/navigation keys and any keyboard shortcut (Ctrl/Cmd + key).
+    if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) {
+      return;
+    }
+    // Digits are always fine.
+    if (event.key >= '0' && event.key <= '9') {
+      return;
+    }
+    // A single leading minus is allowed only at the very start of the field.
+    if (event.key === '-') {
+      const input = event.target as HTMLInputElement;
+      const atStart = (input?.selectionStart ?? 0) === 0;
+      const hasMinus = (input?.value ?? '').includes('-');
+      if (atStart && !hasMinus) return;
+    }
+    event.preventDefault();
+  }
+
+  /**
+   * Reduces a string to a valid whole number: an optional single leading minus
+   * followed by digits. Everything else is stripped.
+   */
+  private sanitizeNumericString(value: string): string {
+    const negative = value.trimStart().startsWith('-');
+    const digits = value.replace(/[^0-9]/g, '');
+    if (digits === '') return negative ? '-' : '';
+    return (negative ? '-' : '') + digits;
   }
 
   get selectedServiceValues(): IndicatorValue[] {
@@ -415,7 +451,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   applyLoadedData(model: IndicatorManual | null | undefined): void {
     if (!model) return;
 
-    this.totalMonths = (model.Totals ?? []).map((v) => ({ ...v }));
+    this.totalMonths = (model.Totals ?? []).map((v) => this.sanitizeLoadedValue(v));
 
     this.serviceEntries = this.mapToEntries<IndicatorManualService>(model.Services ?? [], (s) => s.Service);
     this.specialtyEntries = this.mapToEntries<IndicatorManualSpecialty>(model.Specialties ?? [], (s) => s.Specialty);
@@ -528,7 +564,22 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
 
   private pickValues(row: unknown): IndicatorValue[] {
     const values = (row as { Values?: IndicatorValue[] })?.Values;
-    return (values ?? []).map((v) => ({ ...v }));
+    return (values ?? []).map((v) => this.sanitizeLoadedValue(v));
+  }
+
+  /**
+   * Normalizes a loaded value cell to a positive or negative whole number, and
+   * coerces any present non-numeric value to '0' so the grids only ever show
+   * numbers. Blank stays blank (an untouched month).
+   */
+  private sanitizeLoadedValue(value: IndicatorValue): IndicatorValue {
+    const raw = String(value?.Value ?? '');
+    if (raw === '') return { ...value, Value: '' };
+
+    const clean = this.sanitizeNumericString(raw);
+    // A present value that yields no digits (e.g. 'abc' or a lone '-') becomes 0.
+    const normalized = clean === '' || clean === '-' ? '0' : clean;
+    return { ...value, Value: normalized };
   }
 
   private toParentArray(kind: CategoryKind, entries: CategoryEntry[]): Array<Record<string, unknown>> {
