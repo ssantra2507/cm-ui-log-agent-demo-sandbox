@@ -745,6 +745,83 @@ describe('ScheduleReportComponent', () => {
       expect(component.weekly().days.length).toBe(1);
       expect(component.endByDateCtrl.value).not.toBe('');
     });
+
+    it('onSetupRecurrenceChange seeds Monthly/Yearly patterns from the start date on first open', () => {
+      // 6/17/2026 is a Wednesday; the 17th is the 3rd week -> "Third".
+      component.startDateCtrl.setValue('6/17/2026');
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.monthly()).toEqual({
+        type: 'day',
+        day: 17,
+        every: 1,
+        week: 'Third',
+        weekDay: 'Wednesday',
+        weekEvery: 1,
+      });
+      expect(component.yearly()).toEqual({
+        type: 'month',
+        month: 'June',
+        day: 17,
+        week: 'Third',
+        weekDay: 'Wednesday',
+        weekMonth: 'June',
+      });
+    });
+
+    it('onSetupRecurrenceChange maps a day in the last week of the month to "Last"', () => {
+      // 6/29/2026 -> ceil(29/7) = 5 -> collapses to "Last".
+      component.startDateCtrl.setValue('6/29/2026');
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.monthly().week).toBe('Last');
+      expect(component.yearly().week).toBe('Last');
+    });
+
+    it('onSetupRecurrenceChange does not reseed Monthly/Yearly when toggled off then on again', () => {
+      component.startDateCtrl.setValue('6/17/2026');
+      component.onSetupRecurrenceChange(true);
+
+      // User edits the monthly pattern, toggles the panel off, then back on.
+      component.monthly.update((s) => ({ ...s, day: 5, week: 'First' }));
+      component.onSetupRecurrenceChange(false);
+      component.startDateCtrl.setValue('8/22/2026'); // change start date too
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.monthly().day).toBe(5);
+      expect(component.monthly().week).toBe('First');
+    });
+
+    it('resetState re-arms the one-shot seed so a fresh open reseeds Monthly/Yearly', () => {
+      component.startDateCtrl.setValue('6/17/2026');
+      component.onSetupRecurrenceChange(true);
+      component.resetState();
+
+      component.startDateCtrl.setValue('8/22/2026'); // 8/22/2026 is a Saturday, 4th week
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.monthly().day).toBe(22);
+      expect(component.monthly().weekDay).toBe('Saturday');
+      expect(component.yearly().month).toBe('August');
+    });
+
+    it('restoreState suppresses reseeding so restored Monthly/Yearly patterns survive', () => {
+      component.restoreState({
+        setupRecurrence: true,
+        monthly: { type: 'weekday', day: 5, every: 2, week: 'Second', weekDay: 'Friday', weekEvery: 3 },
+      });
+      component.startDateCtrl.setValue('6/17/2026');
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.monthly()).toEqual({
+        type: 'weekday',
+        day: 5,
+        every: 2,
+        week: 'Second',
+        weekDay: 'Friday',
+        weekEvery: 3,
+      });
+    });
   });
 
   describe('radio button isolation', () => {
