@@ -113,7 +113,7 @@ export class ScheduleReportComponent {
   private destroyRef = inject(DestroyRef);
   private customValidators = new CMValidators();
 
-  public scheduleType = input<'graph' | 'profile' | 'user-report'>('graph');
+  public scheduleType = input<'graph' | 'profile' | 'user-report' | 'standard-report'>('graph');
   public payloadLoading = input<boolean>(false);
   public restoredState = input<ScheduleReportState | null>(null);
   public startMonth = input<string>('');
@@ -135,7 +135,7 @@ export class ScheduleReportComponent {
   public selectionCriteriaRef = viewChild(ReportSelectionCriteriaComponent);
 
   public reportParameters = computed(() => this.reportDefinition()?.Parameters ?? []);
-  public isUserReport = computed(() => this.scheduleType() === 'user-report');
+  public isUserReport = computed(() => this.scheduleType() === 'user-report' || 'standard-report');
   public hasSelectionCriteria = computed(() => {
     const promptParams = this.reportParameters().some((p) => p.PromptForValues);
     if (promptParams) return true;
@@ -198,6 +198,10 @@ export class ScheduleReportComponent {
     'user-report': {
       button: 'Schedule report',
       success: 'User report has been successfully scheduled.',
+    },
+    'standard-report': {
+      button: 'Schedule report',
+      success: 'Standard report has been successfully scheduled.',
     },
   } as const;
 
