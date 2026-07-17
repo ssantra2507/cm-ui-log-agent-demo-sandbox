@@ -146,6 +146,50 @@ describe('ReportTableComponent', () => {
       expect(pageSpy).toHaveBeenCalledWith(3);
       expect(stateSpy).toHaveBeenCalled();
     });
+
+    it('resets an active sort to ascending when navigating to another page', () => {
+      component.sortField = 'reportName';
+      component.sortOrder = -1;
+      component.onPageChange(new CustomEvent('paginate', { detail: { page: 2 } }) as any);
+      expect(component.sortField).toBe('reportName');
+      expect(component.sortOrder).toBe(1);
+    });
+
+    it('resets the PrimeNG table internal sort direction to ascending on page change', () => {
+      const table = { sortField: 'reportName', sortOrder: -1 };
+      spyOn(component as any, 'primeTable').and.returnValue(table);
+      component.sortField = 'reportName';
+      component.sortOrder = -1;
+      component.onPageChange(new CustomEvent('paginate', { detail: { page: 2 } }) as any);
+      expect(table.sortOrder).toBe(1);
+      expect(table.sortField).toBe('reportName');
+    });
+
+    it('does not touch the PrimeNG table when no sort is active', () => {
+      const table = { sortField: '', sortOrder: -1 };
+      spyOn(component as any, 'primeTable').and.returnValue(table);
+      component.sortField = '';
+      component.onPageChange(new CustomEvent('paginate', { detail: { page: 2 } }) as any);
+      expect(table.sortOrder).toBe(-1);
+    });
+
+    it('emits stateChanged reflecting the reset ascending sort on page change', () => {
+      const stateSpy = jasmine.createSpy('stateChanged');
+      component.stateChanged.subscribe(stateSpy);
+      component.sortField = 'reportName';
+      component.sortOrder = -1;
+      component.onPageChange(new CustomEvent('paginate', { detail: { page: 2 } }) as any);
+      const state = stateSpy.calls.mostRecent().args[0] as TableStateSnapshot;
+      expect(state.sortColumn).toBe('reportName');
+      expect(state.sortAsc).toBeTrue();
+    });
+
+    it('leaves sortOrder untouched on page change when no sort is active', () => {
+      component.sortField = '';
+      component.sortOrder = -1;
+      component.onPageChange(new CustomEvent('paginate', { detail: { page: 2 } }) as any);
+      expect(component.sortOrder).toBe(-1);
+    });
   });
 
   describe('recipient overlay', () => {

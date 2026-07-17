@@ -442,13 +442,14 @@ export class ScheduledReportTabComponent implements OnInit {
     }));
     this.reports.set(restoredReports);
 
-    // Restore table-specific signals so the table view renders correctly on pill return.
-    // tableReports holds the current page slice; currentPage/totalCount/pageCount drive the paginator.
+    // state.reports is the full unpaged dataset written by loadAllReports (calendar/timeline).
+    // tableReports holds only the current page slice from the paged API — never a subset of
+    // state.reports. Re-fetch the correct page from the API to populate the table on restore.
     if (state.table) {
-      this.tableReports.set(restoredReports);
       this.tableTotalCount.set(state.reportCount);
       this.tableCurrentPage.set(state.table.currentPage);
       this.tablePageCount.set(Math.ceil(state.reportCount / this.tablePageSize));
+      this.loadPagedReports(state.table.currentPage);
     }
 
     this.cachedTimelineState = state.timeline;

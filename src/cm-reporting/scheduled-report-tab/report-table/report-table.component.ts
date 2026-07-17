@@ -8,9 +8,10 @@ import {
   input,
   Output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TableModule } from 'primeng/table';
+import { Table, TableModule } from 'primeng/table';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
 import { ReportItem, TableStateSnapshot } from 'src/cm-model/scheduled-reports';
@@ -56,6 +57,9 @@ export class ReportTableComponent {
   private scheduleReportingService = inject(ScheduleReportingService);
   private modalService = inject(BsModalService);
   private toastService = inject(ToastNotificationService);
+
+  /** Reference to the PrimeNG table so its internal sort state can be reset on page change. */
+  private readonly primeTable = viewChild(Table);
 
   // Sort state
   sortField = '';
@@ -112,6 +116,20 @@ export class ReportTableComponent {
   }
 
   onPageChange(event: CustomEvent<SymplPaginationEvent>): void {
+    // When a sort is active, always reset to ascending on page change so the
+    // sorted column starts fresh on the new page rather than carrying over the
+    // direction chosen on the previous page. PrimeNG retains its own sortOrder
+    // internally and re-fires sortFunction when the new page's value changes,
+    // so reset that too — otherwise it overwrites sortOrder back to the
+    // previous direction.
+    if (this.sortField) {
+      this.sortOrder = 1;
+      const table = this.primeTable();
+      if (table) {
+        table.sortOrder = 1;
+        table.sortField = this.sortField;
+      }
+    }
     this.pageChange.emit(event.detail.page);
     this.emitStateChanged();
   }
