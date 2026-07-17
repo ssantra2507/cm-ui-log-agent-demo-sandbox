@@ -13,6 +13,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { switchMap, tap } from 'rxjs/operators';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
@@ -152,11 +153,6 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
     if (this.mode === 'maintenance') {
       this.isMaintenanceMode = true;
     }
-
-    // Prime the server UTC offset once so compiled datetimes can be shown in local time.
-    this.subSink.sink = this.scheduledReportService.getServerUtcOffset().subscribe((offset) => {
-      this.serverUtcOffset = offset;
-    });
 
     this.checkIncludeAllReportsAccess();
     if (this.mode === 'maintenance') {
@@ -515,8 +511,25 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
   private loadPagedReports(page = 1): void {
     const range = this.getDateRange();
     const comp = this.mode === 'maintenance' ? 'No' : 'Yes';
-    this.scheduledReportService
-      .getScheduledReportsPaged(this.includeAllReports(), range?.start, range?.end, page, this.tablePageSize, comp)
+    // Resolve the server UTC offset first (cached after the initial fetch) so the
+    // compiled-datetime conversion in mapReports always uses a settled offset.
+    this.subSink.sink = this.scheduledReportService
+      .getServerUtcOffset()
+      .pipe(
+        tap((offset) => {
+          this.serverUtcOffset = offset;
+        }),
+        switchMap(() =>
+          this.scheduledReportService.getScheduledReportsPaged(
+            this.includeAllReports(),
+            range?.start,
+            range?.end,
+            page,
+            this.tablePageSize,
+            comp
+          )
+        )
+      )
       .subscribe({
         next: ({ reports, totalCount, pageCount }) => {
           const mapped = this.mapReports(reports);
@@ -536,8 +549,23 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
   private loadAllReports(): void {
     const range = this.getDateRange();
     const comp = this.mode === 'maintenance' ? 'No' : 'Yes';
-    this.scheduledReportService
-      .getScheduledReports(this.includeAllReports(), range?.start, range?.end, comp)
+    // Resolve the server UTC offset first (cached after the initial fetch) so the
+    // compiled-datetime conversion in mapReports always uses a settled offset.
+    this.subSink.sink = this.scheduledReportService
+      .getServerUtcOffset()
+      .pipe(
+        tap((offset) => {
+          this.serverUtcOffset = offset;
+        }),
+        switchMap(() =>
+          this.scheduledReportService.getScheduledReports(
+            this.includeAllReports(),
+            range?.start,
+            range?.end,
+            comp
+          )
+        )
+      )
       .subscribe({
         next: (reports) => {
           this.reports.set(this.mapReports(reports));
