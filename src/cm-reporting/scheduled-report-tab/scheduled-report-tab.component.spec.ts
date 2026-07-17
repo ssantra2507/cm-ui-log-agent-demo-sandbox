@@ -1306,6 +1306,8 @@ describe('ScheduledReportTabComponent', () => {
       date: new Date('2026-01-01'),
       scheduledStart: new Date('2026-01-01'),
       processingStarted: null,
+      compiledServerDate: null,
+      compiledLocalDate: null,
       reportType: 'Standard',
       recurrencePatternOID: 'rp-1',
       reportStyle: 0,

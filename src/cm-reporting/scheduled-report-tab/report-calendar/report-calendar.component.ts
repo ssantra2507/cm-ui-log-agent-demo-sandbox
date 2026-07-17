@@ -147,7 +147,7 @@ export class ReportCalendarComponent implements OnDestroy {
 
   isFilterDisabled = computed(() => {
     const { visibleStart, visibleEnd } = this.getVisibleDateRange(this.currentDate());
-    return !this.reportData().some(r => r.scheduledStart >= visibleStart && r.scheduledStart < visibleEnd);
+    return !this.reportData().some(r => r.date >= visibleStart && r.date < visibleEnd);
   });
 
   getStateForStorage(): CalendarStateSnapshot {
@@ -603,9 +603,9 @@ export class ReportCalendarComponent implements OnDestroy {
     if (this.isSidebarVisible && this.selectedDate) {
       const selected = this.selectedDate;
       const dateReports = filtered.filter(r =>
-        r.scheduledStart.getFullYear() === selected.getFullYear() &&
-        r.scheduledStart.getMonth() === selected.getMonth() &&
-        r.scheduledStart.getDate() === selected.getDate()
+        r.date.getFullYear() === selected.getFullYear() &&
+        r.date.getMonth() === selected.getMonth() &&
+        r.date.getDate() === selected.getDate()
       );
       if (dateReports.length) {
         this.sidebar.openSidebar(selected, filtered);
@@ -644,7 +644,7 @@ export class ReportCalendarComponent implements OnDestroy {
     const { visibleStart, visibleEnd } = this.getVisibleDateRange(this.currentDate());
 
     const reports = this.reportData().filter(r =>
-      r.scheduledStart >= visibleStart && r.scheduledStart < visibleEnd
+      r.date >= visibleStart && r.date < visibleEnd
     );
 
     const recipientTileKeys = new Map<string, Set<string>>();
@@ -690,7 +690,7 @@ export class ReportCalendarComponent implements OnDestroy {
   private updateDraftFilterCounts(): void {
     const { visibleStart, visibleEnd } = this.getVisibleDateRange(this.currentDate());
     const allVisibleReports = this.reportData().filter(r =>
-      r.scheduledStart >= visibleStart && r.scheduledStart < visibleEnd
+      r.date >= visibleStart && r.date < visibleEnd
     );
 
     // Filter only by checked types — recipients cascade from type selection.
@@ -722,8 +722,9 @@ export class ReportCalendarComponent implements OnDestroy {
     const uniqueRecipients = new Map<string, Set<string>>();
 
     for (const report of reports) {
-      const startDate = new Date(report.scheduledStart.getFullYear(), report.scheduledStart.getMonth(), report.scheduledStart.getDate());
-      const time = report.scheduledStart.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+      // date is the local compiled datetime — bucket by local day and show local time.
+      const startDate = new Date(report.date.getFullYear(), report.date.getMonth(), report.date.getDate());
+      const time = report.date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
       const key = this.getTileKey(report);
 
       const existingAppointment = grouped.get(key);

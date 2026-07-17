@@ -91,6 +91,8 @@ const makeReport = (
   date,
   scheduledStart: date,
   processingStarted: null,
+  compiledServerDate: null,
+  compiledLocalDate: null,
   reportType: 'PDF',
   recurrencePatternOID: 'oid-1',
   reportStyle: 0,
@@ -321,7 +323,7 @@ describe('ReportTimelineComponent', () => {
       document.body.classList.add('timeline-sidebar-open');
       component.sidebar.showSidebar = true;
       component.sidebar.sidebarDate = new Date();
-      component.sidebar.sidebarReports = [{ oid: 'x', items: [{ oid: 'x', recipientName: 'A' }], reportName: 'R', userReportName: '', recipientName: 'A', scheduledStart: new Date(), processingStarted: null, reportType: 'PDF', recurrencePatternOID: 'x', reportStyle: 0, compress: false, lockID: 0, reportGroupComplete: false, reportGroupIdentifier: '', isSchedReportInFuture: false, recipientOID: "", resultDataFile: "" }];
+      component.sidebar.sidebarReports = [{ oid: 'x', items: [{ oid: 'x', recipientName: 'A' }], reportName: 'R', userReportName: '', recipientName: 'A', scheduledStart: new Date(), processingStarted: null, compiledServerDate: null, compiledLocalDate: null, reportType: 'PDF', recurrencePatternOID: 'x', reportStyle: 0, compress: false, lockID: 0, reportGroupComplete: false, reportGroupIdentifier: '', isSchedReportInFuture: false, recipientOID: "", resultDataFile: "" }];
       component['lastClickedCellKey'] = 'key';
     });
 

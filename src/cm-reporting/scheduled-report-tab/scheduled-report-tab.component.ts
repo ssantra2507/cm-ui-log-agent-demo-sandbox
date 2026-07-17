@@ -6,6 +6,7 @@ import {
   EventEmitter,
   inject,
   Input,
+  OnDestroy,
   OnInit,
   Output,
   signal,
@@ -29,6 +30,7 @@ import {
   CalendarStateSnapshot,
   TableStateSnapshot,
 } from 'src/cm-model/scheduled-reports';
+import { SubSink } from 'subsink';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
 import { ReportCalendarComponent } from './report-calendar/report-calendar.component';
 import { ReportTableComponent } from './report-table/report-table.component';
@@ -49,11 +51,11 @@ import { ReportTableComponent } from './report-table/report-table.component';
   templateUrl: './scheduled-report-tab.component.html',
   styleUrl: './scheduled-report-tab.component.scss',
 })
-export class ScheduledReportTabComponent implements OnInit {
+export class ScheduledReportTabComponent implements OnInit,OnDestroy {
   @ViewChild('reportTimeline') reportTimeline!: ReportTimelineComponent;
   @ViewChild('reportCalendar') reportCalendar!: ReportCalendarComponent;
   @ViewChild('reportTable') reportTable!: ReportTableComponent;
-
+  public subSink = new SubSink();
   @Input() mode: 'user' | 'maintenance' = 'user';
   @Input() isMaintenanceMode: boolean = false;
 
@@ -142,11 +144,19 @@ export class ScheduledReportTabComponent implements OnInit {
 
   viewMode: 'table' | 'calendar' | 'timeline' | '' = '';
 
+  /** Server UTC offset (hours) used to convert server compiled times to local. Null until resolved. */
+  private serverUtcOffset: number | null = null;
+
   ngOnInit(): void {
     // Sync mode and isMaintenanceMode - if mode is set, it takes precedence
     if (this.mode === 'maintenance') {
       this.isMaintenanceMode = true;
     }
+
+    // Prime the server UTC offset once so compiled datetimes can be shown in local time.
+    this.subSink.sink = this.scheduledReportService.getServerUtcOffset().subscribe((offset) => {
+      this.serverUtcOffset = offset;
+    });
 
     this.checkIncludeAllReportsAccess();
     if (this.mode === 'maintenance') {
@@ -439,6 +449,8 @@ export class ScheduledReportTabComponent implements OnInit {
       date: new Date(r.date),
       scheduledStart: new Date(r.scheduledStart),
       processingStarted: r.processingStarted ? new Date(r.processingStarted) : null,
+      compiledServerDate: r.compiledServerDate ? new Date(r.compiledServerDate) : null,
+      compiledLocalDate: r.compiledLocalDate ? new Date(r.compiledLocalDate) : null,
     }));
     this.reports.set(restoredReports);
 
@@ -536,11 +548,23 @@ export class ScheduledReportTabComponent implements OnInit {
       });
   }
 
+    ngOnDestroy(): void {
+    this.subSink.unsubscribe();
+  }
+
   private mapReports(reports: ScheduledReport[]): ReportItem[] {
     const recipientIdMap = new Map<string, number>();
     let nextId = 1;
     return reports.map((r) => {
       if (!recipientIdMap.has(r.recipientOID)) recipientIdMap.set(r.recipientOID, nextId++);
+      // Compiled datetime source is server time: processingStarted for user reports,
+      // scheduledStart for maintenance (future) reports. Convert to local for display/grouping.
+      const compiledServerDate =
+        this.mode === 'maintenance' ? r.scheduledStart : r.processingStarted;
+      const compiledLocalDate = this.scheduledReportService.convertServerTimeToLocal(
+        compiledServerDate,
+        this.serverUtcOffset
+      );
       return {
         oid: r.oid,
         recipientId: recipientIdMap.get(r.recipientOID) ?? 0,
@@ -548,9 +572,12 @@ export class ScheduledReportTabComponent implements OnInit {
         recipientOID: r.recipientOID,
         reportName: r.reportName,
         userReportName: r.userReportName,
-        date: r.scheduledStart,
+        // date drives calendar/timeline day-bucketing — use the local compiled datetime.
+        date: compiledLocalDate ?? r.scheduledStart,
         scheduledStart: r.scheduledStart,
         processingStarted: r.processingStarted,
+        compiledServerDate,
+        compiledLocalDate,
         reportType: r.reportType,
         recurrencePatternOID: r.recurrencePatternOID,
         reportStyle: r.reportStyle,

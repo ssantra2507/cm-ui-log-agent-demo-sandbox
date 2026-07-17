@@ -103,7 +103,10 @@ export class ReportTableComponent {
       switch (this.sortField) {
         case 'reportName':  va = a.userReportName || a.reportName; vb = b.userReportName || b.reportName; break;
         case 'sourceReport': va = a.reportName; vb = b.reportName; break;
-        case 'compiledDate': va = a.scheduledStart; vb = b.scheduledStart; break;
+        case 'compiledDate':
+          va = a.compiledLocalDate ?? a.scheduledStart;
+          vb = b.compiledLocalDate ?? b.scheduledStart;
+          break;
         case 'type':        va = a.reportType; vb = b.reportType; break;
         case 'recipient':   va = this.getRecipientsForRow(a)[0] ?? ''; vb = this.getRecipientsForRow(b)[0] ?? ''; break;
         default: return 0;
@@ -182,14 +185,6 @@ export class ReportTableComponent {
     return this.getRecipientsForRow(row).slice(1);
   }
 
-  formatCompiledDate(d: Date): string {
-    return (
-      d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) +
-      ' ' +
-      d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
-    );
-  }
-
   formatServerDate(d: Date | null): string {
     if (!d) return '';
     return (
@@ -247,7 +242,7 @@ export class ReportTableComponent {
       initialState: {
         modalData: {
           reportName,
-          reportDate: report.scheduledStart,
+          reportDate: report.compiledLocalDate ?? report.scheduledStart,
           recipients: modalRecipients,
         },
       },
@@ -268,8 +263,9 @@ export class ReportTableComponent {
     oidsToDelete: string[]
   ): void {
     const reportName = report?.reportName || report?.userReportName;
-    const reportDate = report.scheduledStart
-      ? new Date(report.scheduledStart).toLocaleString('en-US', {
+    const compiledDate = report.compiledLocalDate ?? report.scheduledStart;
+    const reportDate = compiledDate
+      ? new Date(compiledDate).toLocaleString('en-US', {
           month: '2-digit',
           day: '2-digit',
           year: 'numeric',
