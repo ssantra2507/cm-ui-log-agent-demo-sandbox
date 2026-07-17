@@ -13,28 +13,52 @@
   background-color: #f8f9fc;
 }
 
+// Sub-tabs styled to match the main sympl-tabs header (font, color, size,
+// height, hover) with a strong bottom-border underline on the active tab.
 .data-entry-nav {
   display: flex;
   margin-bottom: 0;
+  // Shared baseline separator, like the sympl-tabs border extender.
+  //border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
 
   .nav-item.midastab {
     border-radius: 0;
     white-space: nowrap;
 
     .nav-link {
-      display: block;
-      padding: 0.5rem 0.5rem;
-      background-color: var(--alloy-alias-color-background-light) !important;
-      color: var(--alloy-alias-color-text-default);
-      font-size: var(--alloy-alias-type-bodylg-size, 0.875rem);
-      font-weight: var(--alloy-alias-type-bodylg-weight, 400);
-      line-height: var(--alloy-alias-type-bodylg-line-height, 1.25rem);
+      display: flex;
+      align-items: center;
+      height: 2.25rem;
+      padding: 0 1rem;
+      background-color: transparent;
+      color: var(--alloy-alias-color-text-strong);
+      font-size: 1rem;
+      line-height: 1.25rem;
+      border: 0;
+      border-bottom: 2px solid transparent;
       border-radius: 0;
-      border: none;
       cursor: pointer;
+      position: relative;
 
+      &:hover {
+        background-color: var(--alloy-alias-color-background-primary-light);
+      }
+
+      // Active tab: strong underline matching sympl-tab--selected.
       &.active {
-        font-weight: var(--alloy-alias-type-bodylgbold-weight, 700);
+        color: var(--alloy-alias-color-text-strong);
+        font-weight: 400 !important;
+        border-bottom-color: var(--alloy-alias-color-border-strong);
+
+        &::after {
+          content: '';
+          position: absolute;
+          left: 0;
+          bottom: 0;
+          width: 100%;
+          height: 1px;
+          background-color: var(--alloy-alias-color-border-strong);
+        }
       }
     }
   }
@@ -68,6 +92,14 @@
     border-color: var(--alloy-comp-color-table-border-light);
     font-weight: var(--alloy-alias-type-bodysmbold-weight, 700);
     color: var(--alloy-comp-color-table-strong, var(--alloy-alias-color-text-strong));
+  }
+
+  .category-values-caption {
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
   }
 
   tbody tr {
@@ -104,29 +136,18 @@
   color: var(--alloy-comp-color-table-strong, var(--alloy-alias-color-text-strong));
 }
 
-.category-add-row {
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
-}
-
-.category-list-body {
+.category-multr-body {
   overflow-y: auto;
   flex: 1;
-}
+  padding: 6px 10px;
 
-.category-list-item {
-  padding: 0.5rem 0.75rem;
-  cursor: pointer;
-  font-size: var(--alloy-alias-type-bodymd-size, 0.8125rem);
-  color: var(--alloy-alias-color-text-default);
-  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+  // Tighten the multr rows so they read like a compact grid list, matching the
+  // value table's row rhythm.
+  ::ng-deep .multi-dict-item {
+    margin-bottom: 4px;
 
-  &:hover {
-    background-color: var(--alloy-comp-color-table-background-light);
-  }
-
-  &.active {
-    background-color: var(--alloy-comp-color-table-background-light);
-    font-weight: var(--alloy-alias-type-bodymdbold-weight, 700);
+    &:last-child {
+      margin-bottom: 0;
+    }
   }
 }

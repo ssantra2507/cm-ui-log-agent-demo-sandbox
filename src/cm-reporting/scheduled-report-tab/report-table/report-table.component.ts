@@ -9,9 +9,10 @@ import {
   OnDestroy,
   Output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TableModule } from 'primeng/table';
+import { Table, TableModule } from 'primeng/table';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
 import { ReportItem, TableStateSnapshot } from 'src/cm-model/scheduled-reports';
@@ -62,6 +63,9 @@ export class ReportTableComponent implements OnDestroy {
   private scheduleReportingService = inject(ScheduleReportingService);
   private modalService = inject(BsModalService);
   private toastService = inject(ToastNotificationService);
+
+  /** Reference to the PrimeNG table so its internal sort state can be reset on page change. */
+  private readonly primeTable = viewChild(Table);
 
   // Sort state
   sortField = '';
@@ -255,6 +259,16 @@ export class ReportTableComponent implements OnDestroy {
   }
 
   onPageChange(event: CustomEvent<SymplPaginationEvent>): void {
+    // When a sort is active, always reset to ascending on page change so the
+    // sorted column starts fresh on the new page rather than carrying over the
+    // direction chosen on the previous page. PrimeNG retains its own sortOrder
+    // internally and re-fires sortFunction when the new page's value changes,
+    // so reset that too — otherwise it overwrites sortOrder back to the
+    // previous direction.
+    if (this.sortField) {
+      this.sortOrder = 1;
+      this.syncPrimeTableSort();
+    }
     this.pageChange.emit(event.detail.page);
     this.emitStateChanged();
   }
@@ -572,6 +586,18 @@ export class ReportTableComponent implements OnDestroy {
     if (!state) return;
     this.sortField = state.sortColumn ?? '';
     this.sortOrder = state.sortAsc ? 1 : -1;
+    // Keep PrimeNG's internal sort state in sync so the column-header sort
+    // indicator matches the restored direction.
+    this.syncPrimeTableSort();
+  }
+
+  /** Push the component's sort state into the PrimeNG table instance so its header indicator stays in sync. */
+  private syncPrimeTableSort(): void {
+    const table = this.primeTable();
+    if (table) {
+      table.sortField = this.sortField;
+      table.sortOrder = this.sortOrder;
+    }
   }
 
   private emitStateChanged(): void {
