@@ -145,16 +145,17 @@
                 </tr>
               </thead>
               <tbody>
-                @for (row of totalMonths; track row.month) {
+                @for (row of totalMonths; track row.Month) {
                 <tr>
-                  <td>{{ row.month }}</td>
+                  <td>{{ row.Month }}</td>
                   <td>
                     <input
                       type="text"
+                      inputmode="numeric"
                       class="form-control form-control-sm value-input"
-                      [(ngModel)]="row.value"
+                      [ngModel]="row.Value"
                       [ngModelOptions]="{ standalone: true }"
-                      (ngModelChange)="onGridValueChange()"
+                      (ngModelChange)="onValueInput(row, $event)"
                     />
                   </td>
                 </tr>
@@ -170,54 +171,52 @@
         <div class="tab-content-area pt-2">
           <div class="row">
             <!-- Service list -->
-            <div class="col-lg-4 col-md-5 col-sm-12">
+            <div class="col-lg-5 col-md-5 col-sm-12">
               <div class="category-list-container">
                 <div class="category-list-header">
-                  <strong>Service</strong>
+                  <strong>Services</strong>
                 </div>
-                <div class="category-add-row">
-                  <cm-dictionary
+                <div class="category-multr-body" [formArrayName]="serviceArrayName">
+                  <cm-dictionarymultr
                     dictionary="Services"
                     container="body"
                     fieldLabelText="Service"
-                    (changed)="onServiceAdded($event)"
-                    [cmclass]="'form-icon-field'"
-                  ></cm-dictionary>
-                </div>
-                <div class="category-list-body">
-                  @for (entry of serviceEntries; track entry.item.OID; let i = $index) {
-                  <div
-                    class="category-list-item"
-                    [class.active]="selectedServiceIndex === i"
-                    (click)="selectService(i)"
-                  >
-                    {{ entry.item.Name }}
-                  </div>
-                  }
+                    [fgName]="serviceArrayName"
+                    [templateItem]="serviceTemplate"
+                    [parentArray]="serviceParentArray"
+                    (changed)="onCategoryChanged('Service', $event)"
+                    (focusin)="onCategoryRowSelect('Service', $event)"
+                    (click)="onCategoryRowSelect('Service', $event)"
+                  ></cm-dictionarymultr>
                 </div>
               </div>
             </div>
             <!-- Month/Value grid for selected service -->
-            <div class="col-lg-8 col-md-7 col-sm-12">
+            <div class="col-lg-7 col-md-7 col-sm-12">
               <div class="month-grid-container">
                 <table class="table table-bordered table-sm month-value-table">
                   <thead>
+                    <tr>
+                      <th colspan="2" class="category-values-caption">{{ selectedServiceName || 'Values' }}</th>
+                    </tr>
                     <tr>
                       <th>Month</th>
                       <th>Value</th>
                     </tr>
                   </thead>
                   <tbody>
-                    @if (selectedServiceIndex >= 0 && selectedServiceMonths.length) { @for (row of
-                    selectedServiceMonths; track row.month) {
+                    @if (selectedServiceIndex >= 0 && selectedServiceValues.length) { @for (row of
+                    selectedServiceValues; track row.Month) {
                     <tr>
-                      <td>{{ row.month }}</td>
+                      <td>{{ row.Month }}</td>
                       <td>
                         <input
                           type="text"
+                          inputmode="numeric"
                           class="form-control form-control-sm value-input"
-                          [(ngModel)]="row.value"
+                          [ngModel]="row.Value"
                           [ngModelOptions]="{ standalone: true }"
+                          (ngModelChange)="onValueInput(row, $event, 'Service')"
                         />
                       </td>
                     </tr>
@@ -242,54 +241,52 @@
         <div class="tab-content-area pt-2">
           <div class="row">
             <!-- Specialty list -->
-            <div class="col-lg-4 col-md-5 col-sm-12">
+            <div class="col-lg-5 col-md-5 col-sm-12">
               <div class="category-list-container">
                 <div class="category-list-header">
-                  <strong>Specialty</strong>
+                  <strong>Specialties</strong>
                 </div>
-                <div class="category-add-row">
-                  <cm-dictionary
+                <div class="category-multr-body" [formArrayName]="specialtyArrayName">
+                  <cm-dictionarymultr
                     dictionary="Specialties"
                     container="body"
                     fieldLabelText="Specialty"
-                    (changed)="onSpecialtyAdded($event)"
-                    [cmclass]="'form-icon-field'"
-                  ></cm-dictionary>
-                </div>
-                <div class="category-list-body">
-                  @for (entry of specialtyEntries; track entry.item.OID; let i = $index) {
-                  <div
-                    class="category-list-item"
-                    [class.active]="selectedSpecialtyIndex === i"
-                    (click)="selectSpecialty(i)"
-                  >
-                    {{ entry.item.Name }}
-                  </div>
-                  }
+                    [fgName]="specialtyArrayName"
+                    [templateItem]="specialtyTemplate"
+                    [parentArray]="specialtyParentArray"
+                    (changed)="onCategoryChanged('Specialty', $event)"
+                    (focusin)="onCategoryRowSelect('Specialty', $event)"
+                    (click)="onCategoryRowSelect('Specialty', $event)"
+                  ></cm-dictionarymultr>
                 </div>
               </div>
             </div>
             <!-- Month/Value grid for selected specialty -->
-            <div class="col-lg-8 col-md-7 col-sm-12">
+            <div class="col-lg-7 col-md-7 col-sm-12">
               <div class="month-grid-container">
                 <table class="table table-bordered table-sm month-value-table">
                   <thead>
+                    <tr>
+                      <th colspan="2" class="category-values-caption">{{ selectedSpecialtyName || 'Values' }}</th>
+                    </tr>
                     <tr>
                       <th>Month</th>
                       <th>Value</th>
                     </tr>
                   </thead>
                   <tbody>
-                    @if (selectedSpecialtyIndex >= 0 && selectedSpecialtyMonths.length) { @for (row of
-                    selectedSpecialtyMonths; track row.month) {
+                    @if (selectedSpecialtyIndex >= 0 && selectedSpecialtyValues.length) { @for (row of
+                    selectedSpecialtyValues; track row.Month) {
                     <tr>
-                      <td>{{ row.month }}</td>
+                      <td>{{ row.Month }}</td>
                       <td>
                         <input
                           type="text"
+                          inputmode="numeric"
                           class="form-control form-control-sm value-input"
-                          [(ngModel)]="row.value"
+                          [ngModel]="row.Value"
                           [ngModelOptions]="{ standalone: true }"
+                          (ngModelChange)="onValueInput(row, $event, 'Specialty')"
                         />
                       </td>
                     </tr>
@@ -314,54 +311,52 @@
         <div class="tab-content-area pt-2">
           <div class="row">
             <!-- Provider list -->
-            <div class="col-lg-4 col-md-5 col-sm-12">
+            <div class="col-lg-5 col-md-5 col-sm-12">
               <div class="category-list-container">
                 <div class="category-list-header">
-                  <strong>Provider</strong>
+                  <strong>Providers</strong>
                 </div>
-                <div class="category-add-row">
-                  <cm-dictionary
+                <div class="category-multr-body" [formArrayName]="providerArrayName">
+                  <cm-dictionarymultr
                     dictionary="Providers"
                     container="body"
                     fieldLabelText="Provider"
-                    (changed)="onProviderAdded($event)"
-                    [cmclass]="'form-icon-field'"
-                  ></cm-dictionary>
-                </div>
-                <div class="category-list-body">
-                  @for (entry of providerEntries; track entry.item.OID; let i = $index) {
-                  <div
-                    class="category-list-item"
-                    [class.active]="selectedProviderIndex === i"
-                    (click)="selectProvider(i)"
-                  >
-                    {{ entry.item.Name }}
-                  </div>
-                  }
+                    [fgName]="providerArrayName"
+                    [templateItem]="providerTemplate"
+                    [parentArray]="providerParentArray"
+                    (changed)="onCategoryChanged('Provider', $event)"
+                    (focusin)="onCategoryRowSelect('Provider', $event)"
+                    (click)="onCategoryRowSelect('Provider', $event)"
+                  ></cm-dictionarymultr>
                 </div>
               </div>
             </div>
             <!-- Month/Value grid for selected provider -->
-            <div class="col-lg-8 col-md-7 col-sm-12">
+            <div class="col-lg-7 col-md-7 col-sm-12">
               <div class="month-grid-container">
                 <table class="table table-bordered table-sm month-value-table">
                   <thead>
+                    <tr>
+                      <th colspan="2" class="category-values-caption">{{ selectedProviderName || 'Values' }}</th>
+                    </tr>
                     <tr>
                       <th>Month</th>
                       <th>Value</th>
                     </tr>
                   </thead>
                   <tbody>
-                    @if (selectedProviderIndex >= 0 && selectedProviderMonths.length) { @for (row of
-                    selectedProviderMonths; track row.month) {
+                    @if (selectedProviderIndex >= 0 && selectedProviderValues.length) { @for (row of
+                    selectedProviderValues; track row.Month) {
                     <tr>
-                      <td>{{ row.month }}</td>
+                      <td>{{ row.Month }}</td>
                       <td>
                         <input
                           type="text"
+                          inputmode="numeric"
                           class="form-control form-control-sm value-input"
-                          [(ngModel)]="row.value"
+                          [ngModel]="row.Value"
                           [ngModelOptions]="{ standalone: true }"
+                          (ngModelChange)="onValueInput(row, $event, 'Provider')"
                         />
                       </td>
                     </tr>
