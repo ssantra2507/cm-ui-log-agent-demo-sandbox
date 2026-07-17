@@ -12,7 +12,7 @@ import { saveAs } from 'file-saver';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { OpenitemsService, closePillEventData } from 'src/cm-services/app/openitems.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -135,6 +135,9 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
 
     // footerItemIndex (needed by getStoredData) is only set once initializePill() runs
     this.initializePill();
+
+    // Subscribe to pill close event to clean up when user closes the pill
+    this.subscribeToPillClose();
 
     if (hasRouterState) {
       this.prefillIndicator(selectedNode);
@@ -474,6 +477,15 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       return;
     }
     this.navRouter.navigate(['/reporting/datavision-navigator', this.functionCode]);
+  }
+
+  private subscribeToPillClose(): void {
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
+      if (event?.id === this.footerItemIndex) {
+        this.purgeSelf();
+        this.navRouter.navigate([this.getReturnRoute()]);
+      }
+    });
   }
 
   protected getDataToStore(): ReportDataTransferState {
