@@ -1299,7 +1299,7 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.URCES,
       ClickAction: 'openDefaultRouteFunction',
       AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF, MidasFunctions.URSD],
-      inDevelopmentStatus: EnvironmentType.Production
+      inDevelopmentStatus: EnvironmentType.Development
     },
     {
       DisplayName: 'Scheduled Report Maintenance',
