@@ -343,7 +343,7 @@ export class ScheduleReportComponent {
   public monthlyRelative = signal(false);
   public recipients = signal<Recipient[]>([]);
 
-  public recurrenceTab = signal<'daily' | 'weekly' | 'monthly' | 'yearly'>('daily');
+  public recurrenceTab = signal<'daily' | 'weekly' | 'monthly' | 'yearly'>('weekly');
   public daily = signal<{ type: 'every' | 'weekday' | 'weekend'; every: number }>({ type: 'every', every: 1 });
   public weekly = signal<{ every: number; days: string[] }>({ every: 1, days: [] });
   public monthly = signal<{
@@ -362,7 +362,7 @@ export class ScheduleReportComponent {
     weekDay: string;
     weekMonth: string;
   }>({ type: 'month', month: 'January', day: 1, week: 'First', weekDay: 'Monday', weekMonth: 'January' });
-  public recurrenceEnd = signal<{ type: 'after' | 'by'; afterCount: number }>({ type: 'after', afterCount: 1 });
+  public recurrenceEnd = signal<{ type: 'after' | 'by'; afterCount: number }>({ type: 'after', afterCount: 10 });
   public endByDateCtrl = new FormControl<string>('', { nonNullable: true });
 
   readonly weekDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -530,6 +530,23 @@ export class ScheduleReportComponent {
     if (!isNaN(val) && val >= 1) this.yearly.update((s) => ({ ...s, day: val }));
   }
 
+  /** Seeds legacy SetDefaultValues behavior the first time the recurrence panel is opened:
+   * pre-check the start date's weekday (SelectDaysOfWeek) and default the End-by date to
+   * start + 63 days. Only fills empty values so a returning user's choices are preserved. */
+  public onSetupRecurrenceChange(value: boolean): void {
+    this.setupRecurrence.set(value);
+    if (!value) return;
+    const start = this.parseLooseDate(this.startDateCtrl.value) ?? new Date();
+    if (this.weekly().days.length === 0) {
+      this.weekly.update((s) => ({ ...s, days: [this.weekDays[start.getDay()]] }));
+    }
+    if (!this.endByDateCtrl.value) {
+      const endBy = new Date(start);
+      endBy.setDate(endBy.getDate() + 63);
+      this.endByDateCtrl.setValue(this.formatShortDate(endBy));
+    }
+  }
+
   public onRelativeToSelectedDateChange(value: boolean): void {
     this.relativeToSelectedDate.set(value);
     if (!value) this.monthlyRelative.set(false);
@@ -564,7 +581,7 @@ export class ScheduleReportComponent {
     this.enteredDateRange.set(null);
     this.capturedDateRangesMap.set(new Map());
     this.lastDaysMap.set({});
-    this.recurrenceTab.set('daily');
+    this.recurrenceTab.set('weekly');
     this.daily.set({ type: 'every', every: 1 });
     this.weekly.set({ every: 1, days: [] });
     this.monthly.set({ type: 'day', day: 1, every: 1, week: 'First', weekDay: 'Monday', weekEvery: 1 });
@@ -576,7 +593,7 @@ export class ScheduleReportComponent {
       weekDay: 'Monday',
       weekMonth: 'January',
     });
-    this.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+    this.recurrenceEnd.set({ type: 'after', afterCount: 10 });
     this.endByDateCtrl.reset('');
     this.currentView.set('general');
     this.entryRedirectDone = false;
