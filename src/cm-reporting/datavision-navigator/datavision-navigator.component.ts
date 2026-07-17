@@ -455,12 +455,20 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
           childrenMap.set(node.NodeKey, children);
           this.nodeChildrenMap.set(childrenMap);
         } else {
-          this.setNodeError(node.NodeKey, 'Unable to load children');
+          this.toastService.genericToast(
+            'No Data',
+            'No data available for this item. Please try again later.',
+            'warning'
+          );
         }
       },
       error: () => {
         this.setNodeLoading(node.NodeKey, false);
-        this.setNodeError(node.NodeKey, 'Unable to load children');
+        this.toastService.genericToast(
+          'No Data',
+          'No data available for this item. Please try again later.',
+          'warning'
+        );
       }
     });
   }
@@ -612,7 +620,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     this.subSink.sink = this.buildMeasureDefinitionUrl(documentName, indicatorCode, user).subscribe({
       next: (url: string) => {
         if (url) {
-          window.open(url, 'Midas DataVision Clients Only');
+          window.open(url, '_blank');
         }
       },
       error: () => {
