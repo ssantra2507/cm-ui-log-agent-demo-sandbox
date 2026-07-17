@@ -56,7 +56,7 @@
         <!-- Document group: one section per report with its own date settings -->
         @for (group of groupDateParams(); track group.reportOID) {
         <div class="group-date-section mb-3">
-          <p class="group-report-name mb-2">{{ group.reportName }}</p>
+          <p class="group-report-name mb-2">Date Parameters - {{ group.reportName }}</p>
           @for (param of group.params; track paramKey(param)) {
           <sympl-accordion class="mb-2">
             <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first">
@@ -356,7 +356,8 @@
       <!-- Recurrence panel -->
       @if (setupRecurrence()) {
       <div class="recurrence-panel mb-4">
-        <!-- Relative to selected date / Monthly -->
+        <!-- Relative to selected date / Monthly (user reports only) -->
+        @if (isUserReport()) {
         <div class="d-flex align-items-center gap-3 mb-3 recurrence-checkbox-row">
           <sympl-check-box
             label="Relative to selected date"
@@ -370,11 +371,12 @@
             (symplvalue)="monthlyRelative.set($event.detail)"
           ></sympl-check-box>
         </div>
+        }
 
         <!-- Recurrence pattern -->
         <p class="recurrence-section-title">Recurrence pattern</p>
         <sympl-tabs
-          has-separator="false"
+          has-separator="true"
           has-extended-separator="false"
           (selectedTabWithInfo)="onRecurrenceTabSelect($event)"
         >
@@ -432,7 +434,7 @@
           </sympl-tab>
           <sympl-tab name="Weekly" [selected]="recurrenceTab() === 'weekly'">
             <div class="recurrence-tab-content">
-              <div class="d-flex align-items-center gap-2 mb-3">
+              <div class="d-flex align-items-center gap-2 mb-3 recurrence-inline-text">
                 Every
                 <div class="recurrence-number-field">
                   <sympl-number-field

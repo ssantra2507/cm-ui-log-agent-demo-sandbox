@@ -383,6 +383,10 @@ export class ScheduleReportComponent {
 
   // Cache the built selection criteria payload so it's available during async scheduling
   private cachedSelectionCriteriaPayload = signal<SelectionCriteriaPayload | null>(null);
+  // Transient working copies of date-range parameters for the current sidebar session.
+  // These are used to apply Last-N-days/Fixed-dates choices for scheduling without mutating
+  // the original report-definition objects passed from the parent component.
+  private dateSettingOverrides = signal<Map<string, ReporTrackReportParameter>>(new Map());
 
   // User reports carry their date range inside the first "Between" date parameter's
   // PredicateValues (Value 1 / Value 2) as full M/D/YYYY dates, mirroring the legacy
@@ -578,6 +582,7 @@ export class ScheduleReportComponent {
     this.entryRedirectDone = false;
     this.cachedSelectionCriteriaPayload.set(null);
     this.cachedCriteriaSnapshot.set(null);
+    this.dateSettingOverrides.set(new Map());
   }
 
   public getStateForStorage(): ScheduleReportState {
@@ -672,16 +677,6 @@ export class ScheduleReportComponent {
         this.cachedSelectionCriteriaPayload.set(payload);
       }
     }
-
-    // Legacy CheckParamsForDates workflow - validate and prepare date parameters
-    if (this.isUserReport() && this.hasDateParameters()) {
-      const dateParams = this.checkParamsForDates();
-      if (dateParams.length > 0) {
-        // Date parameters exist - apply the user's relative date choice
-        this.applyDateSettingsToParameters();
-        this.syncDateSettingsIntoCachedPayload();
-      }
-    }
     this.currentView.set('settings');
   }
 
@@ -699,7 +694,12 @@ export class ScheduleReportComponent {
     const patch = (target: ReporTrackReportParameter, source: ReporTrackReportParameter): void => {
       target.DatesRelative = source.DatesRelative;
       target.Monthly = source.Monthly;
+      target.Operator = source.Operator;
       if (source.DatesRelative) target.PredicateValues = source.PredicateValues;
+    };
+
+    const resolveSource = (source: ReporTrackReportParameter, key: string): ReporTrackReportParameter => {
+      return this.dateSettingOverrides().get(key) ?? source;
     };
 
     const cachedGroupItems = cached.groupItems;
@@ -708,20 +708,49 @@ export class ScheduleReportComponent {
         const groupItem = cachedGroupItems.find((g) => g.reportOID === item.reportOID);
         if (!groupItem) return;
         (item.parameters || []).forEach((source) => {
+          const key = this.groupParamKey(item.reportOID, source);
+          const resolvedSource = resolveSource(source, key);
           const target =
             groupItem.parameters?.find((p) => this.sameParam(p, source)) ??
             groupItem.predefined?.find((p) => this.sameParam(p, source));
-          if (target) patch(target, source);
+          if (target) patch(target, resolvedSource);
         });
       });
       return;
     }
 
     this.dateRangeParameters().forEach((source) => {
+      const key = this.paramKey(source);
+      const resolvedSource = resolveSource(source, key);
       const target =
         cached.parameters?.find((p) => this.sameParam(p, source)) ??
         cached.predefined?.find((p) => this.sameParam(p, source));
-      if (target) patch(target, source);
+      if (target) patch(target, resolvedSource);
+    });
+  }
+
+  /** Applies the Last-N-days/Fixed-dates choice (captured as clones in dateSettingOverrides)
+   * directly onto a parameter list, keyed by the supplied key builder. Used by the final payload
+   * builders so date settings survive even for reports with no selection-criteria step — where
+   * cachedSelectionCriteriaPayload is null and syncDateSettingsIntoCachedPayload has nothing to
+   * patch. Returns a new array; matched date params are replaced by copies carrying the override's
+   * DatesRelative/Monthly/Operator and (for "Last N days") its recomputed PredicateValues. */
+  private applyDateOverrides(
+    params: ReporTrackReportParameter[],
+    keyFor: (p: ReporTrackReportParameter) => string
+  ): ReporTrackReportParameter[] {
+    const overrides = this.dateSettingOverrides();
+    if (overrides.size === 0) return params;
+    return params.map((param) => {
+      const override = overrides.get(keyFor(param));
+      if (!override) return param;
+      return {
+        ...param,
+        DatesRelative: override.DatesRelative,
+        Monthly: override.Monthly,
+        Operator: override.Operator,
+        PredicateValues: override.DatesRelative ? override.PredicateValues : param.PredicateValues,
+      };
     });
   }
 
@@ -822,40 +851,66 @@ export class ScheduleReportComponent {
     if (!this.isUserReport()) return;
     const today = new Date();
 
+    const getWorkingParam = (p: ReporTrackReportParameter, key: string): ReporTrackReportParameter => {
+      const existing = this.dateSettingOverrides().get(key);
+      if (existing) return existing;
+      const clone = this.cloneParameter(p);
+      this.dateSettingOverrides.update((state) => {
+        const next = new Map(state);
+        next.set(key, clone);
+        return next;
+      });
+      return clone;
+    };
+
     const applyToParam = (p: ReporTrackReportParameter, key: string): void => {
+      const workingParam = getWorkingParam(p, key);
       if ((this.dateSettingsMap()[key] ?? 'keep') === 'auto') {
-        p.DatesRelative = true;
-        p.Monthly = false;
+        workingParam.DatesRelative = true;
+        workingParam.Monthly = false;
         const days = this.getLastDaysValue(key);
         if (days != null) {
           const start = new Date(today);
           start.setDate(start.getDate() - days);
-          p.PredicateValues = [
-            { ...(p.PredicateValues?.[0] ?? {}), Name: this.formatShortDate(start) },
-            { ...(p.PredicateValues?.[1] ?? {}), Name: this.formatShortDate(today) },
+          workingParam.Operator = 'Between';
+          workingParam.PredicateValues = [
+            { ...(workingParam.PredicateValues?.[0] ?? {}), OID: 0, Name: this.formatShortDate(start) },
+            { ...(workingParam.PredicateValues?.[1] ?? {}), OID: 0, Name: this.formatShortDate(today) },
           ];
         }
       } else {
-        p.DatesRelative = false;
-        p.Monthly = false;
+        workingParam.DatesRelative = false;
+        workingParam.Monthly = false;
       }
     };
 
-    // Update top-level report parameters
-    this.dateRangeParameters().forEach((p) => applyToParam(p, this.paramKey(p)));
-
-    // For group reports, also update each group item's date parameters
-    // Legacy: loops through Me.ReporTrackReport.Parameters.Item(i) and updates each
+    // For group reports (e.g. document groups) each item's date params carry their own
+    // settings, keyed by "reportOID:paramKey" via groupParamKey — the same key the UI writes
+    // through setGroupDateSetting. The top-level dateRangeParameters() falls back to these same
+    // group params but keys them by the bare paramKey, so running that loop for a group would
+    // always miss the stored 'auto'/'keep' choice and fall through to the else branch. Handle
+    // each report type with the key its UI actually uses.
+    // Drive the group loop from groupDateParams() — the exact set of params the UI renders
+    // toggles for — so every param the user can set 'auto'/'keep' on gets applied. Iterating
+    // item.parameters with a narrower Between/NotBetween-only filter missed params the UI still
+    // exposed (e.g. other date operators), leaving their choice silently dropped.
+    // Legacy: loops through Me.ReporTrackReport.Parameters.Item(i) and updates each.
     if (this.reportType() === 'ReporTrack Group') {
-      this.groupItemDefinitions().forEach((item) => {
-        if (item.parameters) {
-          item.parameters.forEach((p) => {
-            const isDateRange = p.DataType === 'Date' && (p.Operator === 'Between' || p.Operator === 'NotBetween');
-            if (isDateRange) applyToParam(p, this.groupParamKey(item.reportOID, p));
-          });
-        }
+      this.groupDateParams().forEach((group) => {
+        group.params.forEach((p) => applyToParam(p, this.groupParamKey(group.reportOID, p)));
       });
+    } else {
+      // Single report / single document: params live on the report definition and the UI keys
+      // them by the bare paramKey via setDateSetting.
+      this.dateRangeParameters().forEach((p) => applyToParam(p, this.paramKey(p)));
     }
+  }
+
+  private cloneParameter(param: ReporTrackReportParameter): ReporTrackReportParameter {
+    return {
+      ...param,
+      PredicateValues: param.PredicateValues?.map((value) => ({ ...value })),
+    };
   }
 
   private cloneReportDefinition(reportDef: ReporTrackReport): ReporTrackReport {
@@ -1071,12 +1126,16 @@ export class ScheduleReportComponent {
   public checkParamsForDates(): ReporTrackReportParameter[] {
     const dateParams: ReporTrackReportParameter[] = [];
 
-    if (!this.reportDefinition()) {
+    if (!this.reportDefinition() && this.groupDateParams().length === 0 && !this.hasDateParameters()) {
       return dateParams;
     }
 
+    // Gather parameters from every document's report definition. Each ReporTrackDocument
+    // exposes its parameters on Report.Parameters, so flatten across all documents.
+    const documentParameters = this.documentResponses().flatMap((document) => document.Report?.Parameters ?? []);
+
     // Filter date parameters that need relative date checking
-    this.reportParameters().forEach((param) => {
+    documentParameters.forEach((param) => {
       // Only process Date type parameters
       if (param.DataType !== 'Date') {
         return;
@@ -1115,8 +1174,7 @@ export class ScheduleReportComponent {
 
     // For user reports, validate date parameters if present
     if (this.isUserReport() && this.hasDateParameters()) {
-      const dateParams = this.checkParamsForDates();
-      if (dateParams.length === 0) {
+      if (this.dateRangeParameters().length === 0 && this.groupDateParams().length === 0) {
         return {
           valid: false,
           message: 'No valid date parameters found for scheduling',
@@ -1144,6 +1202,15 @@ export class ScheduleReportComponent {
 
     const recipients = this.validRecipients();
 
+    // Legacy CheckParamsForDates workflow - validate and prepare date parameters
+    if (this.isUserReport() && this.hasDateParameters()) {
+      const dateParams = this.checkParamsForDates();
+      if (dateParams.length > 0) {
+        // Date parameters exist - apply the user's relative date choice
+        this.applyDateSettingsToParameters();
+        this.syncDateSettingsIntoCachedPayload();
+      }
+    }
     this.isSaving.set(true);
     this.scheduledReportService
       .scheduleReport(this.buildScheduleRequest(recipients))
@@ -1618,7 +1685,9 @@ export class ScheduleReportComponent {
         return this.buildEpisodeInListParams(doc, builtPayload.selectedEpisodes, builtPayload.documentFunction);
       }
 
-      return originalParams.map((param) => {
+      // Apply the date-setting choice directly (no cached criteria payload to sync through).
+      const withDateSettings = this.applyDateOverrides(originalParams, (p) => this.paramKey(p));
+      return withDateSettings.map((param) => {
         const cleaned = this.cleanParameterPredicateValues(param);
         return { ...cleaned, PromptForValues: false };
       });
@@ -1696,6 +1765,10 @@ export class ScheduleReportComponent {
     if (builtPayload?.groupItems?.[index]) {
       const groupItem = builtPayload.groupItems[index];
       parameters = [...(groupItem.parameters || []), ...(groupItem.predefined || [])];
+    } else {
+      // No cached criteria payload to sync through — apply the date-setting choice directly,
+      // keyed per group item by "reportOID:paramKey".
+      parameters = this.applyDateOverrides(parameters, (p) => this.groupParamKey(item.reportOID, p));
     }
 
     payload.Parameters = this.convertParameters(parameters);
@@ -1719,7 +1792,8 @@ export class ScheduleReportComponent {
     const builtPayload = this.cachedSelectionCriteriaPayload();
 
     if (!builtPayload || (builtPayload.parameters?.length === 0 && builtPayload.predefined?.length === 0)) {
-      const params = this.reportParameters() || [];
+      // Apply the date-setting choice directly (no cached criteria payload to sync through).
+      const params = this.applyDateOverrides(this.reportParameters() || [], (p) => this.paramKey(p));
       return params.map((param) => {
         const cleaned = this.cleanParameterPredicateValues(param);
         return { ...cleaned, PromptForValues: false };

@@ -42,8 +42,16 @@ import {
 } from 'projects/cm-midas-api/';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
-import { ActivatedRoute, Router } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { ActivatedRoute, Router, NavigationEnd } from '@angular/router';
+import { filter } from 'rxjs/operators';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import {
   AccessLogService,
   AuthenticationService,
@@ -71,12 +79,15 @@ import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ProfileViewContext, ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
+import { DatavisionNode } from 'src/cm-model/datavision-navigator';
+import { ReportDataTransferComponent } from '../report-data-transfer/report-data-transfer.component';
 import { ScheduleReportComponent } from './schedule-report/schedule-report.component';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 import { CrosstabSidebarComponent } from './crosstab-sidebar/crosstab-sidebar.component';
+import { ManualEntryTabComponent } from './manual-entry-tab/manual-entry-tab.component';
 
-type TabKey = 'GraphTab' | 'ProfileTab';
+type TabKey = 'GraphTab' | 'ProfileTab' | 'ReportDataTransferTab';
 type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'providerGroup';
 
 @Component({
@@ -91,6 +102,8 @@ type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'provide
     IndicatorGraphComponent,
     ProfileTabComponent,
     CrosstabSidebarComponent,
+    ManualEntryTabComponent,
+    ReportDataTransferComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './indicator-landing.component.html',
@@ -102,11 +115,14 @@ export class IndicatorLandingComponent
 {
   @ViewChild(CrosstabSidebarComponent) crosstabSidebarComponent: CrosstabSidebarComponent;
   @ViewChild(ProfileTabComponent) profileTabComponent: ProfileTabComponent;
+  @ViewChild(ManualEntryTabComponent) manualEntryTabComponent: ManualEntryTabComponent;
+  @ViewChild(ReportDataTransferComponent) reportDataTransferComponent: ReportDataTransferComponent;
   @ViewChild('graphScheduleReport') graphScheduleReportComponent: ScheduleReportComponent;
   @ViewChild('profileScheduleReport') profileScheduleReportComponent: ScheduleReportComponent;
 
   private indicatorService = inject(IndicatorProfileService);
-  public isSmartMenuCountUpdated = false;
+  public isSmartMenuCountUpdatedRIND = false;
+  public isSmartMenuCountUpdatedMIND = false;
   public iSmartBtnCount = 0;
   public disableAllFacilityCheck: boolean = false;
   public restrictionData = {
@@ -116,6 +132,7 @@ export class IndicatorLandingComponent
 
   submittedIGForm = false;
   submittedIPForm = false;
+  submittedMEForm = false;
   facilityList = [];
   public multiSelectData = {
     indicators: [],
@@ -127,6 +144,8 @@ export class IndicatorLandingComponent
     providerGroups: [],
   };
   userOID: number;
+  /** DataVision node passed to the embedded Report Data Transfer tab; persisted so it survives pill switches. */
+  reportDataTransferNode?: DatavisionNode;
 
   /**
    * Returns initial empty state for profile type storage
@@ -203,12 +222,14 @@ export class IndicatorLandingComponent
       service: new BehaviorSubject<string>(''),
       providerGroup: new BehaviorSubject<string>(''),
     },
+    ReportDataTransferTab: {},
   };
 
   // Count cache for all types
   allCountCacheMap: Record<TabKey, Partial<Record<DictItemType, number>>> = {
     GraphTab: {},
     ProfileTab: {},
+    ReportDataTransferTab: {},
   };
 
   // Counting flags for all types
@@ -266,7 +287,7 @@ export class IndicatorLandingComponent
     });
   }
 
-  activeTab: TabKey | 'ManualEntryTab' | null = 'GraphTab';
+  activeTab: TabKey | 'ManualEntryTab' | 'ReportDataTransferTab' | null = 'GraphTab';
 
   title: string = 'Indicator';
 
@@ -287,6 +308,7 @@ export class IndicatorLandingComponent
     graphs: false,
     profiles: false,
     manualEntry: false,
+    reportDataTransfer: false,
   };
 
   public showCrossTabSidebar = signal(false);
@@ -404,7 +426,24 @@ export class IndicatorLandingComponent
     this.tabAccess.graphs = this.getIndicatorTabAccess('GIND');
     this.tabAccess.profiles = this.getIndicatorTabAccess('RIND');
     this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
-    this.setActiveTab();
+    this.tabAccess.reportDataTransfer = this.getIndicatorTabAccess('QIND');
+
+    // Check router state for activeTab override (explicit navigation, e.g. from DataVision Navigator)
+    const routerState = history.state;
+    const hasRouterTabOverride =
+      !!routerState?.activeTab &&
+      ['GraphTab', 'ProfileTab', 'ManualEntryTab', 'ReportDataTransferTab'].includes(routerState.activeTab);
+
+    if (hasRouterTabOverride) {
+      this.activeTab = routerState.activeTab;
+      this.updateMyFooter({ description: this.getTabDescription(routerState.activeTab) });
+      // Capture the DataVision node for the embedded Report Data Transfer tab (used to pre-fill/lock the indicator)
+      if (routerState.activeTab === 'ReportDataTransferTab' && routerState.selectedNode) {
+        this.reportDataTransferNode = routerState.selectedNode as DatavisionNode;
+      }
+    } else {
+      this.setActiveTab();
+    }
 
     // Subscribe to crosstab sidebar visibility
     this.subSink.sink = this.sidebarService.getCrossTabSidebarStatus().subscribe((status) => {
@@ -417,10 +456,28 @@ export class IndicatorLandingComponent
 
     this.sidebarService.setGraphScheduleSidebarStatus(false);
     this.sidebarService.setProfileScheduleSidebarStatus(false);
-    this.restoreFromStorageIfExists();
+    // Don't let stored tab state clobber an explicit router-state tab request
+    this.restoreFromStorageIfExists(!hasRouterTabOverride);
     this.indicatorsMaintSingleFac();
     this.getSiteParameters();
     this.userOID = this.authservice.getUser().OID;
+
+    // Listen for router navigation to re-capture Report Data Transfer node when returning from DataVision
+    this.subSink.sink = this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
+      const updatedRouterState = history.state;
+      if (updatedRouterState?.activeTab === 'ReportDataTransferTab') {
+        // Update the active tab to Report Data Transfer
+        this.activeTab = 'ReportDataTransferTab';
+        this.updateMyFooter({ description: this.getTabDescription('ReportDataTransferTab') });
+
+        // Always update the node if provided
+        if (updatedRouterState?.selectedNode) {
+          this.reportDataTransferNode = updatedRouterState.selectedNode as DatavisionNode;
+        }
+
+        this.cd.markForCheck(); // Trigger change detection for OnPush strategy
+      }
+    });
     let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
     this.lookupID = responseType?.SessionID;
 
@@ -437,15 +494,34 @@ export class IndicatorLandingComponent
     return this.commonPropertiesService.getMidasUser().AuthFunctionsObj[funCode] >= 0;
   }
 
+  private getTabDescription(tabKey: string): string {
+    switch (tabKey) {
+      case 'GraphTab':
+        return 'Graph';
+      case 'ProfileTab':
+        return 'Profile';
+      case 'ManualEntryTab':
+        return 'Manual Entry';
+      case 'ReportDataTransferTab':
+        return 'Report Data Transfer';
+      default:
+        return '';
+    }
+  }
+
   setActiveTab() {
     if (this.tabAccess.graphs) {
       this.activeTab = 'GraphTab';
       this.updateMyFooter({ description: 'Graph' });
     } else if (this.tabAccess.manualEntry) {
       this.activeTab = 'ManualEntryTab';
+      this.updateMyFooter({ description: 'Manual Entry' });
     } else if (this.tabAccess.profiles) {
       this.activeTab = 'ProfileTab';
       this.updateMyFooter({ description: 'Profile' });
+    } else if (this.tabAccess.reportDataTransfer) {
+      this.activeTab = 'ReportDataTransferTab';
+      this.updateMyFooter({ description: 'Report Data Transfer' });
     } else {
       this.activeTab = null;
     }
@@ -462,7 +538,7 @@ export class IndicatorLandingComponent
       case 'profile': {
         this.activeTab = 'ProfileTab';
         this.updateMyFooter({ description: 'Profile' });
-        if (!this.isSmartMenuCountUpdated) {
+        if (!this.isSmartMenuCountUpdatedRIND) {
           this.accessLog.Action = AccessLogAction.None;
           this.accessLog.FunctionCode = 'RIND';
           this.accessLogAdd(AccessLogAction.None, this.accessLog, 'RIND', this.theData);
@@ -470,6 +546,20 @@ export class IndicatorLandingComponent
         }
         break;
       }
+      case 'manual entry':
+        this.activeTab = 'ManualEntryTab';
+        this.updateMyFooter({ description: 'Manual Entry' });
+        if (!this.isSmartMenuCountUpdatedMIND) {
+          this.accessLog.Action = AccessLogAction.None;
+          this.accessLog.FunctionCode = 'MIND';
+          this.accessLogAdd(AccessLogAction.None, this.accessLog, 'MIND', this.theData);
+          this.SmartMenuUpdateCount('MIND');
+        }
+        break;
+      case 'report data transfer':
+        this.activeTab = 'ReportDataTransferTab';
+        this.updateMyFooter({ description: 'Report Data Transfer' });
+        break;
       default:
         this.activeTab = null;
     }
@@ -711,9 +801,23 @@ export class IndicatorLandingComponent
       }
     );
 
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+    const defaultStartMonth = `${sixMonthsAgo.getMonth() + 1}/${sixMonthsAgo.getFullYear()}`;
+    const manualEntryTab = this.fb.group({
+      indicator: ['', [Validators.required, this.customValidators.dictionaryRequiredValidator()]],
+      startMonth: [
+        defaultStartMonth,
+        [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')],
+      ],
+      selectAllFacilitiesCheckBox: [false],
+      facility: ['', [Validators.required, this.customValidators.dictionaryRequiredValidator()]],
+    });
+
     return this.fb.group({
       GraphTab: graphTab,
       ProfileTab: profileTab,
+      ManualEntryTab: manualEntryTab,
     });
   }
 
@@ -1052,12 +1156,13 @@ export class IndicatorLandingComponent
     // Duplicate entries block the sidebar, but only for arrays shown for the current profile
     // type — a stale duplicate on a hidden array (e.g. services after switching to Total) must not.
     // Provider also shows the default specialty/services selectors, so include those too.
-    const typeArrays = {
-      Service: ['services'],
-      Specialty: ['specialty'],
-      Provider: ['provider', 'specialty', 'services'],
-      'Provider Group': ['providerGroups'],
-    }[profileType ?? ''] ?? [];
+    const typeArrays =
+      {
+        Service: ['services'],
+        Specialty: ['specialty'],
+        Provider: ['provider', 'specialty', 'services'],
+        'Provider Group': ['providerGroups'],
+      }[profileType ?? ''] ?? [];
     if (['facilities', ...typeArrays].some((name) => profileTab.get(name)?.hasError('duplicates'))) {
       return false;
     }
@@ -1699,6 +1804,51 @@ export class IndicatorLandingComponent
   ngDoCheck(): void {}
 
   closeForm(): void {
+    if (this.activeTab === 'ManualEntryTab' && this.isManualEntryDirty()) {
+      this.showCancelWarning();
+      return;
+    }
+    this.performClose();
+  }
+
+  private isManualEntryDirty(): boolean {
+    const meTab = this.theForm.get('ManualEntryTab');
+    const pillDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean;
+    return (meTab?.dirty || this.manualEntryTabComponent?.showDataEntry || pillDirty) ?? false;
+  }
+
+  private showCancelWarning(): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Unsaved Changes',
+        message: 'Would you like to discard your changes before closing this page?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          {
+            text: 'Discard Changes',
+            value: 'Discard',
+            buttonType: MessageButtonType.primary,
+            action: MessageAction.save,
+          },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const ref: BsModalRef<MessageComponent> = this.modalService.show(MessageComponent, modalOptions);
+
+    const subscription = ref.onHidden?.subscribe(() => {
+      if (ref?.content?.value === 'Discard') {
+        this.manualEntryTabComponent?.resetDataEntry(true);
+        this.clearManualEntryForm();
+        this.performClose();
+      }
+      subscription?.unsubscribe();
+    });
+  }
+
+  private performClose(): void {
     this.pageCleanup = true;
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
@@ -1816,6 +1966,64 @@ export class IndicatorLandingComponent
       this.dashboardService.graphPayload$.next(buildPayload);
       this.router.navigate([pillParams.Route]);
     });
+  }
+
+  onManualEntrySave(): void {
+    this.submittedMEForm = true;
+    const meTab = this.theForm.get('ManualEntryTab');
+    if (!meTab) return;
+
+    meTab.markAllAsTouched();
+    meTab.updateValueAndValidity({ emitEvent: false });
+
+    if (!this.isManualEntryFormValid()) return;
+
+    // TODO: implement save action
+  }
+
+  isManualEntryFormValid(): boolean {
+    const meTab = this.theForm.get('ManualEntryTab');
+    if (!meTab) return false;
+
+    const indicator = meTab.get('indicator')?.value;
+    const startMonth = meTab.get('startMonth')?.value;
+    const allFacilities = meTab.get('selectAllFacilitiesCheckBox')?.value;
+    const facility = meTab.get('facility')?.value;
+
+    const hasIndicator = indicator?.OID > 0;
+    const hasStartMonth = !!startMonth && !meTab.get('startMonth')?.invalid;
+    const hasFacility = allFacilities || facility?.OID > 0;
+
+    return hasIndicator && hasStartMonth && hasFacility;
+  }
+
+  onManualEntryEnterValues(): void {
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+  }
+
+  onManualEntryDirty(): void {
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+  }
+
+  clearManualEntryForm(): void {
+    const meTab = this.theForm.get('ManualEntryTab');
+    if (!meTab) return;
+
+    this.submittedMEForm = false;
+    this.manualEntryTabComponent?.resetDataEntry(true);
+
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+    const defaultStartMonth = `${sixMonthsAgo.getMonth() + 1}/${sixMonthsAgo.getFullYear()}`;
+    meTab.patchValue({
+      indicator: '',
+      startMonth: defaultStartMonth,
+      selectAllFacilitiesCheckBox: false,
+      facility: '',
+    });
+    meTab.markAsUntouched();
+    meTab.markAsPristine();
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
   }
 
   cleanUpForm(): void {
@@ -2046,7 +2254,9 @@ export class IndicatorLandingComponent
         mbHasSecurityForAllFacilities: this.restrictionData.mbHasSecurityForAllFacilities,
       },
       activeTab: this.activeTab,
-      isSmartMenuCountUpdated: this.isSmartMenuCountUpdated,
+      isSmartMenuCountUpdatedRIND: this.isSmartMenuCountUpdatedRIND,
+      isSmartMenuCountUpdatedMIND: this.isSmartMenuCountUpdatedMIND,
+      reportDataTransferNode: this.reportDataTransferNode,
       spHasValue: this.spHasValue,
       siteParametersLoaded: this.siteParametersLoaded,
       facilityRestrictionsLoaded: this.facilityRestrictionsLoaded,
@@ -2072,21 +2282,29 @@ export class IndicatorLandingComponent
     return this.getDataToStore();
   }
 
-  private restoreFromStorageIfExists(): void {
+  private restoreFromStorageIfExists(restoreActiveTab = true): void {
     const stored = this.getStoredData();
     if (stored) {
-      this.assignDataFromStorage(stored);
+      this.assignDataFromStorage(stored, restoreActiveTab);
     }
   }
 
-  protected assignDataFromStorage(storedData: IndicatorStorageEntity): void {
+  protected assignDataFromStorage(storedData: IndicatorStorageEntity, restoreActiveTab = true): void {
     if (!storedData?.theData) return;
 
     this.theData = storedData.theData;
-    this.activeTab = storedData.activeTab;
+    if (restoreActiveTab) {
+      this.activeTab = storedData.activeTab;
+    }
+    // Restore the DataVision node so the embedded Report Data Transfer tab keeps its pre-filled indicator.
+    // Skip when a fresh router-state override is present (restoreActiveTab === false): the router node
+    // is authoritative and already assigned in ngOnInit — otherwise the stale stored node clobbers it.
+    if (restoreActiveTab && storedData.reportDataTransferNode) {
+      this.reportDataTransferNode = storedData.reportDataTransferNode;
+    }
     this.functionCode = storedData.functionCode;
-    this.isSmartMenuCountUpdated = storedData.isSmartMenuCountUpdated ?? false;
-
+    this.isSmartMenuCountUpdatedRIND = storedData.isSmartMenuCountUpdatedRIND ?? false;
+    this.isSmartMenuCountUpdatedMIND = storedData.isSmartMenuCountUpdatedMIND ?? false;
     if (storedData.spHasValue !== undefined) {
       this.spHasValue = storedData.spHasValue;
       this.siteParametersLoaded = storedData.siteParametersLoaded ?? true;
@@ -2107,10 +2325,8 @@ export class IndicatorLandingComponent
       }
     }
 
-    if (this.activeTab === 'GraphTab') {
-      this.updateMyFooter({ description: 'Graph' });
-    } else if (this.activeTab === 'ProfileTab') {
-      this.updateMyFooter({ description: 'Profile' });
+    if (this.activeTab) {
+      this.updateMyFooter({ description: this.getTabDescription(this.activeTab) });
     }
 
     const graphData = this.theData.graphData;
@@ -2295,7 +2511,11 @@ export class IndicatorLandingComponent
   private SmartMenuUpdateCount(funCode: MidasFunctions): void {
     this.subSink.sink = this.indicatorService.smartMenuUpdateCount(funCode).subscribe({
       next: (res) => {
-        this.isSmartMenuCountUpdated = true;
+        if (funCode === 'MIND') {
+          this.isSmartMenuCountUpdatedMIND = true;
+        } else if (funCode === 'RIND') {
+          this.isSmartMenuCountUpdatedRIND = true;
+        }
         this.iSmartBtnCount = res;
       },
       error: (err) => {
@@ -2368,5 +2588,9 @@ export class IndicatorLandingComponent
     const profileTab = this.theForm.get('ProfileTab');
     profileTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
     profileTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
+
+    const manualEntryTab = this.theForm.get('ManualEntryTab');
+    manualEntryTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
+    manualEntryTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
   }
 }
