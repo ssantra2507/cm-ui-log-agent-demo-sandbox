@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { ReportQuickMenuComponent } from './report-quick-menu.component';
+import { ReportQuickMenuComponent, DELIMITER_OPTIONS } from './report-quick-menu.component';
 
 describe('ReportQuickMenuComponent', () => {
   let component: ReportQuickMenuComponent;
@@ -19,6 +19,33 @@ describe('ReportQuickMenuComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  // ── DELIMITER_OPTIONS Export ─────────────────────────────────────────────
+
+  describe('DELIMITER_OPTIONS export', () => {
+    it('should export DELIMITER_OPTIONS constant', () => {
+      expect(DELIMITER_OPTIONS).toBeDefined();
+      expect(Array.isArray(DELIMITER_OPTIONS)).toBe(true);
+    });
+
+    it('should have 4 delimiter options', () => {
+      expect(DELIMITER_OPTIONS.length).toBe(4);
+    });
+
+    it('should have correct delimiter keys', () => {
+      const keys = DELIMITER_OPTIONS.map((o) => o.key);
+      expect(keys).toEqual(['comma', 'tab', 'space', 'other']);
+    });
+
+    it('should have correct delimiter labels', () => {
+      const texts = DELIMITER_OPTIONS.map((o) => o.text);
+      expect(texts).toEqual(['Comma', 'Tab', 'Space', 'Other']);
+    });
+
+    it('should be the same instance used by component', () => {
+      expect(component.delimiterOptions).toBe(DELIMITER_OPTIONS);
+    });
   });
 
   // ── Initial State ────────────────────────────────────────────────────────

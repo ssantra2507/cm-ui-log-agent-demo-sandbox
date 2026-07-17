@@ -7,6 +7,7 @@ import { ReportItem, TableStateSnapshot } from 'src/cm-model/scheduled-reports';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
+import { DELIMITER_OPTIONS } from '../report-quick-menu/report-quick-menu.component';
 
 const makeRecipient = (name: string, schedReportId = 'sr-1'): RecipientDetail => ({
   SchedReportID: schedReportId,
@@ -76,6 +77,23 @@ describe('ReportTableComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  // ── Shared DELIMITER_OPTIONS ────────────────────────────────────────────
+
+  describe('Shared DELIMITER_OPTIONS constant', () => {
+    it('should use imported DELIMITER_OPTIONS constant', () => {
+      expect(component.delimiterOptions).toBe(DELIMITER_OPTIONS);
+    });
+
+    it('should have 4 delimiter options from shared constant', () => {
+      expect(component.delimiterOptions.length).toBe(4);
+    });
+
+    it('should have correct delimiter keys from shared constant', () => {
+      const keys = component.delimiterOptions.map((o) => o.key);
+      expect(keys).toEqual(['comma', 'tab', 'space', 'other']);
+    });
   });
 
   it('exposes reports through tableData getter', () => {

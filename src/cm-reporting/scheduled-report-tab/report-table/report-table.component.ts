@@ -13,7 +13,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { TableModule } from 'primeng/table';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { SymplPaginationEvent, ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
+import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
 import { ReportItem, TableStateSnapshot } from 'src/cm-model/scheduled-reports';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
@@ -26,6 +26,7 @@ import {
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RecipientSelectionModalComponent } from '../recipient-selection-modal/recipient-selection-modal.component';
+import { DELIMITER_OPTIONS } from '../report-quick-menu/report-quick-menu.component';
 
 type DelimiterKey = 'comma' | 'tab' | 'space' | 'other';
 
@@ -72,12 +73,7 @@ export class ReportTableComponent implements OnDestroy {
   private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
 
   // Delimiter state
-  delimiterOptions: ISymplRadioGroupOption[] = [
-    { key: 'comma', text: 'Comma' },
-    { key: 'tab', text: 'Tab' },
-    { key: 'space', text: 'Space' },
-    { key: 'other', text: 'Other' },
-  ];
+  readonly delimiterOptions = DELIMITER_OPTIONS;
   selectedDelimiter = signal<DelimiterKey>('tab');
   customDelimiter = signal('');
 

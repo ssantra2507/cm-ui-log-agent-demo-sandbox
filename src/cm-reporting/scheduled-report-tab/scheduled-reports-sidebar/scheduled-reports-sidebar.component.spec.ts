@@ -1,16 +1,22 @@
 /// <reference types="jasmine" />
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { Router } from '@angular/router';
 import { of, throwError, Subject } from 'rxjs';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { Idle } from '@ng-idle/core';
 import { ScheduledReportsSidebarComponent } from './scheduled-reports-sidebar.component';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { CoreService as ApiCoreService } from 'projects/cm-midas-api';
 import { ReportItem, SidebarReportDetail, SidebarStateSnapshot } from 'src/cm-model/scheduled-reports';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 
 const mockDate = new Date('2025-05-21T12:23:00');
 
@@ -131,17 +137,33 @@ describe('ScheduledReportsSidebarComponent', () => {
   let mockModalService: jasmine.SpyObj<BsModalService>;
   let mockToastService: jasmine.SpyObj<ToastNotificationService>;
   let mockSidebarCommentsService: jasmine.SpyObj<SidebarCommentsService>;
+  let mockApiCoreService: jasmine.SpyObj<ApiCoreService>;
+  let mockDashboardService: jasmine.SpyObj<DashboardService>;
+  let mockOpenItemsService: jasmine.SpyObj<OpenitemsService>;
+  let mockAuthService: jasmine.SpyObj<AuthenticationService>;
+  let mockIdleService: jasmine.SpyObj<Idle>;
+  let mockRouter: jasmine.SpyObj<Router>;
   let onHiddenSubject: Subject<unknown>;
   let scheduleCloseRequestSubject: Subject<void>;
 
   beforeEach(async () => {
     mockScheduledReportService = jasmine.createSpyObj('ScheduleReportingService', ['schedReportMaint']);
-    mockScheduledReportWrapperService = jasmine.createSpyObj('ScheduledReportService', ['openSchedReportGroup', 'getSchedReportGroupInfo']);
+    mockScheduledReportWrapperService = jasmine.createSpyObj('ScheduledReportService', ['openSchedReportGroup', 'getSchedReportGroupInfo', 'getSchedIndicatorGraph', 'getSchedIndicatorProfile']);
     (mockScheduledReportWrapperService.getSchedReportGroupInfo as jasmine.Spy).and.returnValue(of([]));
+    (mockScheduledReportWrapperService.getSchedIndicatorGraph as jasmine.Spy).and.returnValue(of({}));
+    (mockScheduledReportWrapperService.getSchedIndicatorProfile as jasmine.Spy).and.returnValue(of({}));
     mockEnvironmentService = jasmine.createSpyObj('EnvironmentService', [], {
       DocViewerURL: 'http://localhost/docviewer',
     });
     mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast', 'ErrorToast']);
+    mockApiCoreService = jasmine.createSpyObj('CoreService', ['getModule']);
+    mockDashboardService = jasmine.createSpyObj('DashboardService', [], {
+      graphPayload$: new Subject(),
+    });
+    mockOpenItemsService = jasmine.createSpyObj('OpenitemsService', ['getItemByProp', 'removeItem', 'registerItem']);
+    mockIdleService = jasmine.createSpyObj('Idle', ['watch', 'stop', 'setIdle', 'setTimeout', 'setInterrupts']);
+    mockAuthService = jasmine.createSpyObj('AuthenticationService', ['isAuthenticated']);
+    mockRouter = jasmine.createSpyObj('Router', ['navigate']);
     scheduleCloseRequestSubject = new Subject<void>();
     mockSidebarCommentsService = jasmine.createSpyObj('SidebarCommentsService', ['setScheduleSidebarStatus']);
     (mockSidebarCommentsService as any).scheduleCloseRequest$ = scheduleCloseRequestSubject.asObservable();
@@ -160,11 +182,20 @@ describe('ScheduledReportsSidebarComponent', () => {
         { provide: BsModalService, useValue: mockModalService },
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: SidebarCommentsService, useValue: mockSidebarCommentsService },
+        { provide: ApiCoreService, useValue: mockApiCoreService },
+        { provide: DashboardService, useValue: mockDashboardService },
+        { provide: OpenitemsService, useValue: mockOpenItemsService },
+        { provide: AuthenticationService, useValue: mockAuthService },
+        { provide: Idle, useValue: mockIdleService },
+        { provide: Router, useValue: mockRouter },
       ],
     })
       .overrideComponent(ScheduledReportsSidebarComponent, {
         set: {
-          providers: [{ provide: ScheduleReportingService, useValue: mockScheduledReportService }],
+          providers: [
+            { provide: ScheduleReportingService, useValue: mockScheduledReportService },
+            { provide: ApiCoreService, useValue: mockApiCoreService },
+          ],
         },
       })
       .compileComponents();

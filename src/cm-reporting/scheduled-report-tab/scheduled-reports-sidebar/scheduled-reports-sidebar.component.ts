@@ -13,11 +13,12 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
-import { ReportItem, SidebarReportDetail, SidebarStateSnapshot } from 'src/cm-model/scheduled-reports';
-import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
-import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
-import { SchedReportGroupItem } from 'projects/cm-midas-api/model/schedReportGroupItem';
+import { CoreService as ApiCoreService } from 'projects/cm-midas-api';
 import { MidasFunctions, SmarTrackCompileInput, SmarTrackCompileProfileType } from 'projects/cm-midas-api';
+import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { SchedReportGroupItem } from 'projects/cm-midas-api/model/schedReportGroupItem';
+import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
+import { ReportItem, SidebarReportDetail, SidebarStateSnapshot } from 'src/cm-model/scheduled-reports';
 import {
   MessageComponent,
   MessageIcon,
@@ -42,7 +43,7 @@ import { ReportQuickMenuComponent } from '../report-quick-menu/report-quick-menu
   standalone: true,
   imports: [CommonModule, ReportQuickMenuComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  providers: [ScheduleReportingService],
+  providers: [ScheduleReportingService, ApiCoreService],
   templateUrl: './scheduled-reports-sidebar.component.html',
   styleUrl: './scheduled-reports-sidebar.component.scss',
 })

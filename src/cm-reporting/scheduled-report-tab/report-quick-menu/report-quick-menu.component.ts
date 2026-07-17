@@ -15,6 +15,16 @@ import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
 
 type DelimiterKey = 'comma' | 'tab' | 'space' | 'other';
 
+/**
+ * Delimiter options for text file exports
+ */
+export const DELIMITER_OPTIONS: ISymplRadioGroupOption[] = [
+  { key: 'comma', text: 'Comma' },
+  { key: 'tab', text: 'Tab' },
+  { key: 'space', text: 'Space' },
+  { key: 'other', text: 'Other' },
+];
+
 @Component({
   selector: 'cm-report-quick-menu',
   standalone: true,
@@ -34,12 +44,7 @@ export class ReportQuickMenuComponent implements OnChanges {
   @Output() delimiterCancelled = new EventEmitter<void>();
   @Output() textDownload = new EventEmitter<string>();
 
-  readonly delimiterOptions: ISymplRadioGroupOption[] = [
-    { key: 'comma', text: 'Comma' },
-    { key: 'tab', text: 'Tab' },
-    { key: 'space', text: 'Space' },
-    { key: 'other', text: 'Other' },
-  ];
+  readonly delimiterOptions = DELIMITER_OPTIONS;
 
   selectedDelimiter = signal<DelimiterKey>('tab');
   customDelimiter = signal('');
