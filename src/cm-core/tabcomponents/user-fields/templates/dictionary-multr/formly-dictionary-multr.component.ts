@@ -39,7 +39,7 @@ export class FormlyDictionaryMultrComponent extends FormlyBaseComponent implemen
     // cm-dictionarymultr.buildControl() runs in ngOnChanges (before AfterViewInit) and
     // registers its internal FormArray via direct object mutation on the parent FormGroup,
     // bypassing Angular's addControl API. Subscribe to the live fa after it is built.
-    const fa = this.multr.fa;
+    const fa = this.multr?.fa;
     if (fa) {
       this.subSink.sink = fa.valueChanges.subscribe(() => {
         // Force a full app tick so OnPush ancestors and the dictionarymultr template both update.
