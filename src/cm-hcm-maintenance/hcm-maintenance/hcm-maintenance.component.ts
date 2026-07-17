@@ -14,6 +14,8 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { CriticalEventScanComponent } from '../critical-event-scan/critical-event-scan.component';
 import { CommentsTemplateDefinitionComponent } from '../comments-template-definition/comments-template-definition.component';
 import { ConcurrentReviewStaffAssignmentComponent } from '../concurrent-review-staff-assignment/concurrent-review-staff-assignment.component';
+import { SystemRuleFunctionDefinitionComponent } from '../system-rule-function-definition/system-rule-function-definition.component';
+import { ReviewCriteriaAssignmentComponent } from '../review-criteria-assignment/review-criteria-assignment.component';
 
 export interface HcmMaintenanceStorageEntity extends PillEntity {
   Title: string;
@@ -25,13 +27,25 @@ export interface HcmMaintenanceStorageEntity extends PillEntity {
   styleUrls: ['./hcm-maintenance.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [CommonModule, AlloyFormsModule, CriticalEventScanComponent, CommentsTemplateDefinitionComponent, ConcurrentReviewStaffAssignmentComponent],
+  imports: [
+    CommonModule,
+    AlloyFormsModule,
+    CriticalEventScanComponent,
+    CommentsTemplateDefinitionComponent,
+    ConcurrentReviewStaffAssignmentComponent,
+    SystemRuleFunctionDefinitionComponent,
+    ReviewCriteriaAssignmentComponent,
+    CommonModule,
+    AlloyFormsModule,
+    CriticalEventScanComponent,
+  ],
 })
 export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorageEntity> implements OnInit, OnDestroy {
   title: string = 'HCM Maintenance';
   functionCode: MidasFunctions;
 
   @ViewChild(CommentsTemplateDefinitionComponent) commentsTemplateDefinition: CommentsTemplateDefinitionComponent;
+  @ViewChild(ReviewCriteriaAssignmentComponent) reviewCriteriaAssignment: ReviewCriteriaAssignmentComponent;
 
   protected tabAccess = {
     commentsTemplate: false,
@@ -196,6 +210,9 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
   saveForm(closeForm: boolean = false): void {
     if (this.activeTab === 'Comments Template Definition') {
       this.commentsTemplateDefinition?.save();
+    }
+    if (this.activeTab === 'Review Criteria Assignment') {
+      this.reviewCriteriaAssignment?.save();
     }
     if (closeForm) {
       this.cancelForm();

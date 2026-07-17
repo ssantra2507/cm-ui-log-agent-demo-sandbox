@@ -553,8 +553,7 @@ export class CMFunctionsTree {
   public static SystemRuleFunctionDefinition: CMModuleFunction = {
     IDEdit: MidasFunctions.SRF,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/system-management/',
-    // Cache specific nodes (hardcoded)
+    DefaultRoute: '/hcm-maintenance/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.SRF],
     GetPillKey: (functionCode: MidasFunctions) => {
@@ -1300,6 +1299,7 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.URCES,
       ClickAction: 'openDefaultRouteFunction',
       AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF, MidasFunctions.URSD],
+      inDevelopmentStatus: EnvironmentType.Development
     },
     {
       DisplayName: 'Scheduled Report Maintenance',
@@ -1307,12 +1307,12 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'Datavision Navigator',
+      DisplayName: 'DataVision Navigator',
       FunctionCode: MidasFunctions.DVN,
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'Datavision SmartReport',
+      DisplayName: 'DataVision SmartReport',
       FunctionCode: MidasFunctions.DVR,
       ClickAction: 'openSmartReport',
     },
@@ -1574,7 +1574,7 @@ export class CareManagementFunctions {
       },
       {
         FunctionCode: MidasFunctions.DVN,
-        DisplayName: 'Datavision',
+        DisplayName: 'DataVision',
         icon: 'si-file-bar-chart-2',
         SubMenus: [
           {

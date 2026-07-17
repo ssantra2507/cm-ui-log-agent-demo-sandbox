@@ -15,6 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { ReportService, SubReportField } from 'src/cm-services/reporting/report.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 
 @Component({
   selector: 'cm-standard-report-tab',
@@ -27,9 +28,16 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 })
 export class StandardReportTabComponent implements OnInit {
   private reportService = inject(ReportService);
+  private authService = inject(AuthenticationService);
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
+
+  readonly userOid = this.authService.getUser()?.OID ?? 0;
+
+  private readonly dictFilterMap: Record<string, { filter: string; filterParameter: string }> = {
+    Facilities: { filter: 'FacilitiesForUser', filterParameter: 'R' },
+  };
 
   readonly compile = output<void>();
   readonly schedule = output<void>();
@@ -45,6 +53,7 @@ export class StandardReportTabComponent implements OnInit {
   isLoadingDefinition = signal<boolean>(false);
   compileAttempted = signal<boolean>(false);
   definitionLoaded = signal<boolean>(false);
+  formKey = signal<number>(0);
 
   readonly outputOptions: ISymplDropdownOption[] = [
     { key: 'gen', text: 'Generate report' },
@@ -55,8 +64,17 @@ export class StandardReportTabComponent implements OnInit {
 
   criteriaForm: FormGroup = this.fb.group({ output: [null] });
 
-  /** Template item required by cm-dictionarymultr */
-  readonly multiDictTemplate = { Name: '' };
+  getDictFilter(dictionary: string): string | null {
+    return this.dictFilterMap[dictionary]?.filter ?? null;
+  }
+
+  getDictFilterParameter(dictionary: string): string | null {
+    return this.dictFilterMap[dictionary]?.filterParameter ?? null;
+  }
+
+  getDictNeedsUserOid(dictionary: string): boolean {
+    return dictionary in this.dictFilterMap;
+  }
 
   ngOnInit(): void {
     this.loadStandardReportList();
@@ -70,6 +88,7 @@ export class StandardReportTabComponent implements OnInit {
     this.selectionCriteriaRows.set([]);
     this.definitionLoaded.set(false);
     this.compileAttempted.set(false);
+    this.formKey.update(k => k + 1);
     this.criteriaForm = this.fb.group({ output: [null] });
     this.loadSubStandardReports(key);
   }
@@ -107,6 +126,7 @@ export class StandardReportTabComponent implements OnInit {
     this.selectionCriteriaRows.set([]);
     this.definitionLoaded.set(false);
     this.compileAttempted.set(false);
+    this.formKey.update(k => k + 1);
     this.criteriaForm = this.fb.group({ output: [null] });
   }
 
@@ -199,9 +219,15 @@ export class StandardReportTabComponent implements OnInit {
     const group: Record<string, unknown> = { output: [null] };
     fields.forEach((f) => {
       if (f.fieldType !== 'Literal') {
-        group[this.fkey(f.fieldId)] = [null];
+        group[this.fkey(f.fieldId)] = f.fieldType === 'SelectMultipleFromLookup'
+          ? this.fb.array([])
+          : [null];
       }
     });
+    // Increment formKey BEFORE replacing criteriaForm so Angular tears down
+    // cm-dictionarymultr instances (which hold FormGroupDirective refs) before
+    // the new form is set — prevents _rawValidators null crash on old controls.
+    this.formKey.update(k => k + 1);
     this.criteriaForm = this.fb.group(group);
 
     // Row grouping rules:

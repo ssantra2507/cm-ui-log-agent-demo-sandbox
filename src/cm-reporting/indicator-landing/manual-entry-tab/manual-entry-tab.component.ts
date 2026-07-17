@@ -8,8 +8,10 @@ import {
   EventEmitter,
   inject,
   Input,
+  OnChanges,
   OnInit,
   Output,
+  SimpleChanges,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, ReactiveFormsModule, UntypedFormGroup } from '@angular/forms';
@@ -46,7 +48,7 @@ export interface CategoryEntry {
   templateUrl: './manual-entry-tab.component.html',
   styleUrl: './manual-entry-tab.component.scss',
 })
-export class ManualEntryTabComponent implements OnInit {
+export class ManualEntryTabComponent implements OnInit, OnChanges {
   private authService = inject(AuthenticationService);
   private cd = inject(ChangeDetectorRef);
   private modalService = inject(BsModalService);
@@ -61,6 +63,7 @@ export class ManualEntryTabComponent implements OnInit {
   @Input() filterParameter: string = 'R';
   @Input() _functionCode: string = 'RIND';
   @Input() _filter: string = 'FacilitiesForUser';
+  @Input() disableAllFacilityCheck: boolean = false;
 
   @Output() enterValues = new EventEmitter<{
     indicator: DictItem;
@@ -120,6 +123,17 @@ export class ManualEntryTabComponent implements OnInit {
         this.dirty.emit(true);
       }
     });
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const change = changes.disableAllFacilityCheck;
+    if (!change) return;
+
+    const control = this.theForm?.get('selectAllFacilitiesCheckBox');
+    if (!control) return;
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    change.currentValue ? control.disable({ emitEvent: false }) : control.enable({ emitEvent: false });
   }
 
   onIndicatorChange(): void {
