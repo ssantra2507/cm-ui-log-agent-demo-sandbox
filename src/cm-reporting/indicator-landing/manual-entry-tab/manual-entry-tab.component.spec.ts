@@ -253,6 +253,44 @@ describe('ManualEntryTabComponent', () => {
   });
 
   // ---------------------------
+  // ngOnChanges - disableAllFacilityCheck (indicatorsMaintSingleFac)
+  // ---------------------------
+
+  describe('ngOnChanges - disableAllFacilityCheck', () => {
+    it('should disable selectAllFacilitiesCheckBox when disableAllFacilityCheck becomes true', () => {
+      component.ngOnChanges({
+        disableAllFacilityCheck: {
+          currentValue: true,
+          previousValue: false,
+          firstChange: false,
+          isFirstChange: () => false,
+        },
+      });
+      expect(component.theForm.get('selectAllFacilitiesCheckBox')?.disabled).toBeTrue();
+    });
+
+    it('should enable selectAllFacilitiesCheckBox when disableAllFacilityCheck becomes false', () => {
+      component.theForm.get('selectAllFacilitiesCheckBox')?.disable();
+      component.ngOnChanges({
+        disableAllFacilityCheck: {
+          currentValue: false,
+          previousValue: true,
+          firstChange: false,
+          isFirstChange: () => false,
+        },
+      });
+      expect(component.theForm.get('selectAllFacilitiesCheckBox')?.enabled).toBeTrue();
+    });
+
+    it('should do nothing when disableAllFacilityCheck is not in changes', () => {
+      const control = component.theForm.get('selectAllFacilitiesCheckBox');
+      const initial = control?.disabled;
+      component.ngOnChanges({});
+      expect(control?.disabled).toBe(initial);
+    });
+  });
+
+  // ---------------------------
   // onIndicatorChange
   // ---------------------------
 

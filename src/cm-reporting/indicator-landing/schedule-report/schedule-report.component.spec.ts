@@ -2,9 +2,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
 import { of, throwError } from 'rxjs';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { Component, NO_ERRORS_SCHEMA } from '@angular/core';
 
 import { ScheduleReportComponent } from './schedule-report.component';
+import { ReportSelectionCriteriaComponent } from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -43,6 +44,20 @@ const mockDictionaryService = {
   // Add any methods that might be called from CmCoreModule components
 };
 
+// The real selection-criteria child pulls in a deep service graph (ParameterProcessorService ->
+// ReporTrackService -> PatientService ...). These navigation tests only need the child to exist
+// as a queryable viewChild, so swap in a lightweight stub with the same selector.
+@Component({
+  selector: 'cm-report-selection-criteria',
+  standalone: true,
+  template: '',
+})
+class StubReportSelectionCriteriaComponent {
+  public isValid = (): boolean => true;
+  public buildPayload = (): unknown => ({ parameters: [], predefined: [] });
+  public buildSnapshot = (): unknown => ({});
+}
+
 describe('ScheduleReportComponent', () => {
   let component: ScheduleReportComponent;
   let fixture: ComponentFixture<ScheduleReportComponent>;
@@ -73,7 +88,13 @@ describe('ScheduleReportComponent', () => {
         { provide: DictionaryService, useValue: mockDictionaryService },
       ],
       schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
+    })
+      // Swap the heavy selection-criteria child for a stub so its service graph is never resolved.
+      .overrideComponent(ScheduleReportComponent, {
+        remove: { imports: [ReportSelectionCriteriaComponent] },
+        add: { imports: [StubReportSelectionCriteriaComponent] },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(ScheduleReportComponent);
     component = fixture.componentInstance;
@@ -102,7 +123,12 @@ describe('ScheduleReportComponent', () => {
     });
 
     it('should jump straight to criteria view when scheduleType=user-report', () => {
+      // The entry redirect only fires once report data is available (reportDefinition or a
+      // group) and the report has a selection-criteria step (a prompt-for-values param here).
       fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', {
+        Parameters: [{ OID: 1, DisplayName: 'P1', PromptForValues: true }],
+      });
       fixture.detectChanges();
       expect(component.currentView()).toBe('criteria');
     });
@@ -164,15 +190,30 @@ describe('ScheduleReportComponent', () => {
   });
 
   describe('view navigation', () => {
+    // A prompt-for-values (non-date) param makes hasSelectionCriteria() true so the
+    // criteria step is part of the flow; it is not a date range, so hasDateParameters()
+    // stays false and onCriteriaContinue advances straight to settings.
+    const promptParamDef = { Parameters: [{ OID: 1, DisplayName: 'P1', PromptForValues: true }] };
+
     it('onCriteriaContinue should advance to settings view', () => {
       fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', promptParamDef);
       fixture.detectChanges();
+      // No real criteria child renders under NO_ERRORS_SCHEMA — stub a valid ref so the
+      // guard in onCriteriaContinue passes.
+      (component as any).selectionCriteriaRef = () => ({
+        isValid: () => true,
+        buildPayload: () => ({ parameters: [], predefined: [] }),
+        buildSnapshot: () => ({}),
+      });
+      component.currentView.set('criteria');
       component.onCriteriaContinue();
       expect(component.currentView()).toBe('settings');
     });
 
     it('onBack should return to criteria view in user-report mode', () => {
       fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', promptParamDef);
       fixture.detectChanges();
       component.currentView.set('settings');
       component.onBack();
@@ -402,8 +443,14 @@ describe('ScheduleReportComponent', () => {
       expect(component.startTimeCtrl.value).toBe('10:30 AM');
     });
 
-    it('should always default dateSettings to "keep" regardless of state', () => {
+    it('should restore the saved dateSettings value', () => {
       component.restoreState({ dateSettings: 'auto' });
+      expect(component.dateSettings()).toBe('auto');
+    });
+
+    it('should default dateSettings to "keep" when state omits it', () => {
+      component.dateSettings.set('auto');
+      component.restoreState({});
       expect(component.dateSettings()).toBe('keep');
     });
 
@@ -606,18 +653,18 @@ describe('ScheduleReportComponent', () => {
       fixture.detectChanges();
       const radios = getRadios(fixture);
       const ids = radios.map((r) => r.id);
-      expect(ids).toContain('keep-months-graph');
-      expect(ids).toContain('auto-update-graph');
-      expect(ids).not.toContain('keep-months-profile');
-      expect(ids).not.toContain('auto-update-profile');
+      expect(ids).toContain('fixed-dates-graph');
+      expect(ids).toContain('last-days-graph');
+      expect(ids).not.toContain('fixed-dates-profile');
+      expect(ids).not.toContain('last-days-profile');
     });
 
     it('should have label[for] matching scoped radio ids', () => {
       fixture.detectChanges();
       const labels = getLabels(fixture);
       const fors = labels.map((l) => l.htmlFor);
-      expect(fors).toContain('keep-months-graph');
-      expect(fors).toContain('auto-update-graph');
+      expect(fors).toContain('fixed-dates-graph');
+      expect(fors).toContain('last-days-graph');
     });
 
     it('should check the "keep" radio by default', () => {
@@ -1324,6 +1371,9 @@ describe('ScheduleReportComponent', () => {
 
   describe('applyDateSettingsToParameters', () => {
     const apply = (): void => (component as any).applyDateSettingsToParameters();
+    // The method never mutates the originals — it stores the resolved date-setting result as a
+    // clone in dateSettingOverrides, keyed by paramKey/groupParamKey. Assertions read from there.
+    const override = (key: string): any => (component as any).dateSettingOverrides().get(key);
 
     it('does nothing outside user-report mode', () => {
       const param = makeDateParam({ DatesRelative: false, Monthly: true });
@@ -1367,8 +1417,9 @@ describe('ScheduleReportComponent', () => {
 
       apply();
 
-      expect(reportDef.Parameters[0].DatesRelative).toBeFalse();
-      expect(reportDef.Parameters[0].Monthly).toBeFalse();
+      const result = override(component.paramKey(param));
+      expect(result.DatesRelative).toBeFalse();
+      expect(result.Monthly).toBeFalse();
     });
 
     it('leaves PredicateValues untouched for a "keep" param', () => {
@@ -1380,7 +1431,7 @@ describe('ScheduleReportComponent', () => {
 
       apply();
 
-      expect(reportDef.Parameters[0].PredicateValues).toEqual([
+      expect(override(component.paramKey(param)).PredicateValues).toEqual([
         { OID: 0, Name: '1/2025' },
         { OID: 0, Name: '6/2025' },
       ]);
@@ -1400,10 +1451,11 @@ describe('ScheduleReportComponent', () => {
       component.setLastDaysValue(component.paramKey(param), 50);
       apply();
 
-      expect(reportDef.Parameters[0].DatesRelative).toBeTrue();
-      expect(reportDef.Parameters[0].Monthly).toBeFalse();
-      expect(reportDef.Parameters[0].PredicateValues[0].Name).toBe('5/24/2026');
-      expect(reportDef.Parameters[0].PredicateValues[1].Name).toBe('7/13/2026');
+      const result = override(component.paramKey(param));
+      expect(result.DatesRelative).toBeTrue();
+      expect(result.Monthly).toBeFalse();
+      expect(result.PredicateValues[0].Name).toBe('5/24/2026');
+      expect(result.PredicateValues[1].Name).toBe('7/13/2026');
 
       jasmine.clock().uninstall();
     });
@@ -1418,8 +1470,9 @@ describe('ScheduleReportComponent', () => {
       component.setDateSetting(param, 'auto');
       apply();
 
-      expect(reportDef.Parameters[0].DatesRelative).toBeTrue();
-      expect(reportDef.Parameters[0].PredicateValues).toEqual([
+      const result = override(component.paramKey(param));
+      expect(result.DatesRelative).toBeTrue();
+      expect(result.PredicateValues).toEqual([
         { OID: 0, Name: '1/2025' },
         { OID: 0, Name: '6/2025' },
       ]);
@@ -1447,9 +1500,11 @@ describe('ScheduleReportComponent', () => {
       component.setLastDaysValue(component.groupParamKey(10, autoParam), 10);
       apply();
 
-      expect(groupItems[0].parameters[0].DatesRelative).toBeTrue();
-      expect(groupItems[1].parameters[0].DatesRelative).toBeFalse();
-      expect(groupItems[1].parameters[0].Monthly).toBeFalse();
+      const autoResult = override(component.groupParamKey(10, autoParam));
+      const keepResult = override(component.groupParamKey(20, keepParam));
+      expect(autoResult.DatesRelative).toBeTrue();
+      expect(keepResult.DatesRelative).toBeFalse();
+      expect(keepResult.Monthly).toBeFalse();
     });
   });
 
@@ -1641,16 +1696,22 @@ describe('ScheduleReportComponent', () => {
     });
   });
 
-  // ─── onScheduleSettings end-to-end sync into the cached payload ───────────
+  // ─── onScheduleGraph end-to-end sync into the cached payload ──────────────
+  // The apply + sync step moved from onScheduleSettings to onScheduleGraph (final submit),
+  // so the end-to-end date-settings sync is exercised through onScheduleGraph.
 
-  describe('onScheduleSettings syncs date settings into the cached payload', () => {
-    it('reflects "Last N days" in the cached payload used to build the final schedule request', (done) => {
+  describe('onScheduleGraph syncs date settings into the cached payload', () => {
+    it('reflects "Last N days" in the cached payload used to build the final schedule request', () => {
       jasmine.clock().install();
       jasmine.clock().mockDate(new Date(2026, 6, 13)); // July 13, 2026
 
       const param = makeDateParam({ OID: 1, DatesRelative: false, Monthly: false });
+      const reportDef = makeReportDef([param]);
       fixture.componentRef.setInput('scheduleType', 'user-report');
-      fixture.componentRef.setInput('reportDefinition', makeReportDef([param]));
+      fixture.componentRef.setInput('reportDefinition', reportDef);
+      // checkParamsForDates now reads date params from documentResponses().
+      fixture.componentRef.setInput('reportType', 'ReporTrack Report');
+      fixture.componentRef.setInput('documentResponses', [{ Report: reportDef }]);
       fixture.detectChanges();
 
       // Simulate having already passed through the criteria step (onCriteriaContinue), which is
@@ -1659,21 +1720,19 @@ describe('ScheduleReportComponent', () => {
       (component as any).cachedSelectionCriteriaPayload.set({ parameters: [cachedParam], predefined: [] });
 
       component.reportNameCtrl.setValue('USER_RPT');
+      component.startDateCtrl.setValue('06/09/2026');
+      component.startTimeCtrl.setValue('08:00 AM');
+      component.recipients.set([{ id: 5, name: 'Jane', sendEmail: true, hasEmail: true }]);
       component.setDateSetting(param, 'auto');
       component.setLastDaysValue(component.paramKey(param), 30);
 
-      component.reportNameCtrl.statusChanges.subscribe((status) => {
-        if (status === 'VALID') {
-          component.onScheduleSettings();
+      component.onScheduleGraph();
 
-          expect(cachedParam.DatesRelative).toBeTrue();
-          expect(cachedParam.PredicateValues[0].Name).toBe('6/13/2026');
-          expect(cachedParam.PredicateValues[1].Name).toBe('7/13/2026');
+      expect(cachedParam.DatesRelative).toBeTrue();
+      expect(cachedParam.PredicateValues[0].Name).toBe('6/13/2026');
+      expect(cachedParam.PredicateValues[1].Name).toBe('7/13/2026');
 
-          jasmine.clock().uninstall();
-          done();
-        }
-      });
+      jasmine.clock().uninstall();
     });
   });
 });
