@@ -31,6 +31,7 @@ import {
   Dictionary,
   DictItem,
   DictLookupParameters,
+  IndicatorManual,
   IndicatorProfileService,
   MidasFunctions,
   SmarTrackCompileCrossTabs,
@@ -1978,7 +1979,57 @@ export class IndicatorLandingComponent
 
     if (!this.isManualEntryFormValid()) return;
 
-    // TODO: implement save action
+    // The grids are only meaningful once the user has entered values.
+    if (!this.manualEntryTabComponent?.showDataEntry) return;
+
+    // Legacy parity: if provider values changed, offer to roll them up into the
+    // Service/Specialty totals before saving (IndicatorManual.UpdateFromProviders).
+    if (this.manualEntryTabComponent.hasProviderValueChanges()) {
+      this.confirmUpdateFromProviders();
+    } else {
+      this.saveManualEntry(false);
+    }
+  }
+
+  private confirmUpdateFromProviders(): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Update Values',
+        message:
+          'Would you like to update the Service and Specialty values from the Provider values? ' +
+          'This will replace the existing totals for Service and Specialty if you select Yes.',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const ref: BsModalRef<MessageComponent> = this.modalService.show(MessageComponent, modalOptions);
+    const subscription = ref.onHidden?.subscribe(() => {
+      this.saveManualEntry(ref?.content?.value === 'Yes');
+      subscription?.unsubscribe();
+    });
+  }
+
+  private saveManualEntry(updateFromProviders: boolean): void {
+    const model: IndicatorManual = this.manualEntryTabComponent.getModel(updateFromProviders);
+
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.subSink.sink = this.indicatorService.indicatorManualSet(model).subscribe({
+      next: () => {
+        this.spinner.hide();
+        this.toastService.genericToast('Saved', 'Indicator values saved successfully.', 'success');
+        const meTab = this.theForm.get('ManualEntryTab');
+        meTab?.markAsPristine();
+        this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+      },
+      error: () => {
+        this.spinner.hide();
+      },
+    });
   }
 
   isManualEntryFormValid(): boolean {
@@ -1999,6 +2050,38 @@ export class IndicatorLandingComponent
 
   onManualEntryEnterValues(): void {
     this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+    this.loadManualEntryData();
+  }
+
+  /**
+   * Loads any existing manually-entered indicator values for the selected
+   * indicator/start month/facility (IndicatorManualGet) and hands them to the
+   * manual entry tab to populate the Totals/Service/Specialty/Provider grids.
+   * Mirrors the legacy IndicatorFormDataLoad flow.
+   */
+  private loadManualEntryData(): void {
+    const meTab = this.theForm.get('ManualEntryTab');
+    if (!meTab) return;
+
+    const indicator = meTab.get('indicator')?.value as DictItem | null;
+    const startMonth = meTab.get('startMonth')?.value as string;
+    const allFacilities = meTab.get('selectAllFacilitiesCheckBox')?.value as boolean;
+    const facility = meTab.get('facility')?.value as DictItem | null;
+
+    const indOID = indicator?.OID ?? 0;
+    const facOID = allFacilities ? 0 : facility?.OID ?? 0;
+    if (!(indOID > 0) || !startMonth) return;
+
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.subSink.sink = this.indicatorService.indicatorManualGet(indOID, startMonth, facOID).subscribe({
+      next: (model: IndicatorManual) => {
+        this.spinner.hide();
+        this.manualEntryTabComponent?.applyLoadedData(model);
+      },
+      error: () => {
+        this.spinner.hide();
+      },
+    });
   }
 
   onManualEntryDirty(): void {
