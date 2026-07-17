@@ -4,9 +4,9 @@
     <div class="d-flex flex-column pt-4 pb-1">
       <div class="d-flex justify-content-between align-items-center">
         <div class="form-header page-title">HCM Maintenance</div>
-      </div>
     </div>
-    <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border">
+    </div>
+    <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border form-section">
       <!-- Tabs -->
       <div class="pt-3 pb-3 px-3">
         <div class="tabs-with-help">
@@ -33,17 +33,22 @@
                 </div>
               </sympl-tab>
             }
+            @if(tabAccess.staffWorkAssignment) {
+              <sympl-tab name="Staff Work Assignment" icon="si-users" [selected]="activeTab === 'Staff Work Assignment'">
+                <div class="container-fluid py-3">
+                  <cm-concurrent-review-staff-assignment></cm-concurrent-review-staff-assignment>
+                </div>
+              </sympl-tab>
+            }
             @if(tabAccess.reviewCriteriaAssignment) {
               <sympl-tab name="Review Criteria Assignment" icon="si-users" [selected]="activeTab === 'Review Criteria Assignment'">
-                <div class="container-fluid py-3">
-                  <!-- Review Criteria Assignment content goes here -->
-                </div>
+                <cm-review-criteria-assignment></cm-review-criteria-assignment>
               </sympl-tab>
             }
             @if(tabAccess.systemRuleFunctionDefinition) {
               <sympl-tab name="System Rule Function Definition" icon="si-settings" [selected]="activeTab === 'System Rule Function Definition'">
                 <div class="container-fluid py-3">
-                  <!-- System Rule Function Definition content goes here -->
+                  <cm-system-rule-function-definition></cm-system-rule-function-definition>
                 </div>
               </sympl-tab>
             }
@@ -64,7 +69,10 @@
                 type="button"
                 text="Save"
                 class="text-nowrap button-pad float-end"
-                [disabled]="activeTab === 'Comments Template Definition' && commentsTemplateDefinition?.saveDisabled"
+                [disabled]="
+                  (activeTab === 'Comments Template Definition' && commentsTemplateDefinition?.saveDisabled) ||
+                  (activeTab === 'Review Criteria Assignment' && reviewCriteriaAssignment?.saveDisabled)
+                "
                 (click)="saveForm(false)"
               ></sympl-secondary-button>
               @if (activeTab === 'Comments Template Definition') {

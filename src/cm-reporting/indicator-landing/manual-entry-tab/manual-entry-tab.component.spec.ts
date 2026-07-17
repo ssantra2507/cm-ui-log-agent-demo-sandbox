@@ -1,5 +1,11 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { ReactiveFormsModule, UntypedFormGroup, UntypedFormControl, Validators } from '@angular/forms';
+import {
+  ReactiveFormsModule,
+  UntypedFormArray,
+  UntypedFormGroup,
+  UntypedFormControl,
+  Validators,
+} from '@angular/forms';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { of, Subject } from 'rxjs';
@@ -148,8 +154,8 @@ describe('ManualEntryTabComponent', () => {
       setValidForm();
       component.theForm.patchValue({ startMonth: '6/2025' });
       component.onEnterValues();
-      expect(component.totalMonths[0].month).toBe('6/2025');
-      expect(component.totalMonths[11].month).toBe('5/2026');
+      expect(component.totalMonths[0].Month).toBe('6/2025');
+      expect(component.totalMonths[11].Month).toBe('5/2026');
     });
 
     it('should emit enterValues event', () => {
@@ -253,6 +259,44 @@ describe('ManualEntryTabComponent', () => {
   });
 
   // ---------------------------
+  // ngOnChanges - disableAllFacilityCheck (indicatorsMaintSingleFac)
+  // ---------------------------
+
+  describe('ngOnChanges - disableAllFacilityCheck', () => {
+    it('should disable selectAllFacilitiesCheckBox when disableAllFacilityCheck becomes true', () => {
+      component.ngOnChanges({
+        disableAllFacilityCheck: {
+          currentValue: true,
+          previousValue: false,
+          firstChange: false,
+          isFirstChange: () => false,
+        },
+      });
+      expect(component.theForm.get('selectAllFacilitiesCheckBox')?.disabled).toBeTrue();
+    });
+
+    it('should enable selectAllFacilitiesCheckBox when disableAllFacilityCheck becomes false', () => {
+      component.theForm.get('selectAllFacilitiesCheckBox')?.disable();
+      component.ngOnChanges({
+        disableAllFacilityCheck: {
+          currentValue: false,
+          previousValue: true,
+          firstChange: false,
+          isFirstChange: () => false,
+        },
+      });
+      expect(component.theForm.get('selectAllFacilitiesCheckBox')?.enabled).toBeTrue();
+    });
+
+    it('should do nothing when disableAllFacilityCheck is not in changes', () => {
+      const control = component.theForm.get('selectAllFacilitiesCheckBox');
+      const initial = control?.disabled;
+      component.ngOnChanges({});
+      expect(control?.disabled).toBe(initial);
+    });
+  });
+
+  // ---------------------------
   // onIndicatorChange
   // ---------------------------
 
@@ -339,7 +383,7 @@ describe('ManualEntryTabComponent', () => {
     beforeEach(() => {
       setValidForm();
       component.onEnterValues();
-      component.serviceEntries = [{ item: { OID: 1, Name: 'S', Code: 'S' } as any, months: [] }];
+      component.serviceEntries = [{ item: { OID: 1, Name: 'S', Code: 'S' } as any, values: [] }];
       component.selectedServiceIndex = 0;
     });
 
@@ -387,150 +431,252 @@ describe('ManualEntryTabComponent', () => {
   });
 
   // ---------------------------
-  // Category add methods
+  // onCategoryChanged (cm-dictionarymultr driven)
   // ---------------------------
 
-  describe('onServiceAdded', () => {
+  /** Builds the form-array style value emitted by cm-dictionarymultr for a category. */
+  function multrValue(kind: 'Service' | 'Specialty' | 'Provider', items: any[]): any[] {
+    return items.map((item) => ({ [kind]: item, [`${kind}Name`]: item?.Name ?? '' }));
+  }
+
+  describe('onCategoryChanged - Service', () => {
     beforeEach(() => {
       setValidForm();
       component.onEnterValues();
     });
 
     it('should add service entry', () => {
-      component.onServiceAdded({ OID: 1, Name: 'Cardiology', Code: 'CAR' });
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'Cardiology', Code: 'CAR' }]));
       expect(component.serviceEntries.length).toBe(1);
       expect(component.serviceEntries[0].item.Name).toBe('Cardiology');
     });
 
     it('should generate 12 months for added service', () => {
-      component.onServiceAdded({ OID: 1, Name: 'S', Code: 'S' });
-      expect(component.serviceEntries[0].months.length).toBe(12);
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+      expect(component.serviceEntries[0].values.length).toBe(12);
     });
 
-    it('should set selectedServiceIndex to new entry', () => {
-      component.onServiceAdded({ OID: 1, Name: 'S', Code: 'S' });
+    it('should select the last added entry', () => {
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
       expect(component.selectedServiceIndex).toBe(0);
     });
 
     it('should not add duplicate service', () => {
-      component.onServiceAdded({ OID: 1, Name: 'S', Code: 'S' });
-      component.onServiceAdded({ OID: 1, Name: 'S', Code: 'S' });
+      const items = [
+        { OID: 1, Name: 'S', Code: 'S' },
+        { OID: 1, Name: 'S', Code: 'S' },
+      ];
+      component.onCategoryChanged('Service', multrValue('Service', items));
       expect(component.serviceEntries.length).toBe(1);
     });
 
-    it('should ignore null OID', () => {
-      component.onServiceAdded({ OID: 0, Name: '', Code: '' });
+    it('should ignore rows without an OID', () => {
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 0, Name: '', Code: '' }]));
       expect(component.serviceEntries.length).toBe(0);
     });
 
-    it('should ignore null event', () => {
-      component.onServiceAdded(null);
-      expect(component.serviceEntries.length).toBe(0);
+    it('should preserve existing values when the same item remains', () => {
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+      component.serviceEntries[0].values[0].Value = '42';
+      component.onCategoryChanged(
+        'Service',
+        multrValue('Service', [
+          { OID: 1, Name: 'S', Code: 'S' },
+          { OID: 2, Name: 'S2', Code: 'S2' },
+        ])
+      );
+      expect(component.serviceEntries.length).toBe(2);
+      expect(component.serviceEntries[0].values[0].Value).toBe('42');
+    });
+
+    it('should drop grid data for a removed service row', () => {
+      component.onCategoryChanged(
+        'Service',
+        multrValue('Service', [
+          { OID: 1, Name: 'S', Code: 'S' },
+          { OID: 2, Name: 'S2', Code: 'S2' },
+        ])
+      );
+      expect(component.serviceEntries.length).toBe(2);
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 2, Name: 'S2', Code: 'S2' }]));
+      expect(component.serviceEntries.length).toBe(1);
+      expect(component.serviceEntries[0].item.OID).toBe(2);
     });
   });
 
-  describe('onSpecialtyAdded', () => {
-    beforeEach(() => {
-      setValidForm();
-      component.onEnterValues();
-    });
-
-    it('should add specialty entry', () => {
-      component.onSpecialtyAdded({ OID: 2, Name: 'Orthopedics', Code: 'ORT' });
-      expect(component.specialtyEntries.length).toBe(1);
-    });
-
-    it('should set selectedSpecialtyIndex', () => {
-      component.onSpecialtyAdded({ OID: 2, Name: 'O', Code: 'O' });
-      expect(component.selectedSpecialtyIndex).toBe(0);
-    });
-
-    it('should not add duplicate specialty', () => {
-      component.onSpecialtyAdded({ OID: 2, Name: 'O', Code: 'O' });
-      component.onSpecialtyAdded({ OID: 2, Name: 'O', Code: 'O' });
-      expect(component.specialtyEntries.length).toBe(1);
-    });
-  });
-
-  describe('onProviderAdded', () => {
+  describe('onCategoryChanged - Provider', () => {
     beforeEach(() => {
       setValidForm();
       component.onEnterValues();
     });
 
     it('should add provider entry', () => {
-      component.onProviderAdded({ OID: 3, Name: 'Dr Smith', Code: 'DS' });
+      component.onCategoryChanged('Provider', multrValue('Provider', [{ OID: 3, Name: 'Dr Smith', Code: 'DS' }]));
       expect(component.providerEntries.length).toBe(1);
     });
 
-    it('should set selectedProviderIndex', () => {
-      component.onProviderAdded({ OID: 3, Name: 'D', Code: 'D' });
-      expect(component.selectedProviderIndex).toBe(0);
-    });
-
-    it('should not add duplicate provider', () => {
-      component.onProviderAdded({ OID: 3, Name: 'D', Code: 'D' });
-      component.onProviderAdded({ OID: 3, Name: 'D', Code: 'D' });
-      expect(component.providerEntries.length).toBe(1);
+    it('should flag provider value changes when a provider row is removed', () => {
+      component.onCategoryChanged(
+        'Provider',
+        multrValue('Provider', [
+          { OID: 3, Name: 'P', Code: 'P' },
+          { OID: 4, Name: 'P2', Code: 'P2' },
+        ])
+      );
+      expect(component.hasProviderValueChanges()).toBeFalse();
+      component.onCategoryChanged('Provider', multrValue('Provider', [{ OID: 3, Name: 'P', Code: 'P' }]));
+      expect(component.hasProviderValueChanges()).toBeTrue();
     });
   });
 
   // ---------------------------
-  // selectService / selectSpecialty / selectProvider
+  // onCategoryRowSelect (per-row grid switching)
   // ---------------------------
 
-  describe('selection methods', () => {
-    it('should set selectedServiceIndex', () => {
-      component.selectService(2);
-      expect(component.selectedServiceIndex).toBe(2);
+  describe('onCategoryRowSelect', () => {
+    /** Builds a DOM structure mirroring the multr rows and registers a matching FormArray. */
+    function setupRows(kind: 'Service' | 'Specialty' | 'Provider', items: any[]): HTMLElement[] {
+      const arrayName = kind === 'Service' ? 'Services' : kind === 'Specialty' ? 'Specialties' : 'Providers';
+      component.onCategoryChanged(kind, multrValue(kind, items));
+      // Register the FormArray value the handler reads from.
+      const fa = new UntypedFormArray(items.map((item) => new UntypedFormControl({ [kind]: item })));
+      component.theForm.setControl(arrayName, fa);
+
+      const parent = document.createElement('div');
+      const rows = items.map(() => {
+        const row = document.createElement('div');
+        row.className = 'multi-dict-item';
+        const input = document.createElement('input');
+        row.appendChild(input);
+        parent.appendChild(row);
+        return row;
+      });
+      return rows;
+    }
+
+    it('should select the entry for the clicked service row', () => {
+      const rows = setupRows('Service', [
+        { OID: 1, Name: 'S1', Code: 'S1' },
+        { OID: 2, Name: 'S2', Code: 'S2' },
+      ]);
+      const input = rows[1].querySelector('input') as HTMLInputElement;
+      component.onCategoryRowSelect('Service', { target: input } as unknown as Event);
+      expect(component.selectedServiceIndex).toBe(1);
+      expect(component.selectedServiceName).toBe('S2');
     });
 
-    it('should set selectedSpecialtyIndex', () => {
-      component.selectSpecialty(3);
-      expect(component.selectedSpecialtyIndex).toBe(3);
+    it('should populate the grid values for the selected row', () => {
+      const rows = setupRows('Provider', [
+        { OID: 3, Name: 'P1', Code: 'P1' },
+        { OID: 4, Name: 'P2', Code: 'P2' },
+      ]);
+      component.providerEntries[0].values[0].Value = '11';
+      component.providerEntries[1].values[0].Value = '22';
+      const input = rows[0].querySelector('input') as HTMLInputElement;
+      component.onCategoryRowSelect('Provider', { target: input } as unknown as Event);
+      expect(component.selectedProviderValues[0].Value).toBe('11');
     });
 
-    it('should set selectedProviderIndex', () => {
-      component.selectProvider(1);
-      expect(component.selectedProviderIndex).toBe(1);
+    it('should clear the grid when an empty row is clicked', () => {
+      // Two real rows, then simulate clicking a trailing empty row.
+      const rows = setupRows('Service', [
+        { OID: 1, Name: 'S1', Code: 'S1' },
+        { OID: 2, Name: 'S2', Code: 'S2' },
+      ]);
+      component.selectedServiceIndex = 1;
+      // Append an empty row to the DOM and the backing FormArray.
+      const parent = rows[0].parentElement as HTMLElement;
+      const emptyRow = document.createElement('div');
+      emptyRow.className = 'multi-dict-item';
+      const emptyInput = document.createElement('input');
+      emptyRow.appendChild(emptyInput);
+      parent.appendChild(emptyRow);
+      (component.theForm.get('Services') as UntypedFormArray).push(new UntypedFormControl({ Service: '' }));
+
+      component.onCategoryRowSelect('Service', { target: emptyInput } as unknown as Event);
+      expect(component.selectedServiceIndex).toBe(-1);
+      expect(component.selectedServiceValues).toEqual([]);
     });
   });
 
   // ---------------------------
-  // selectedMonths getters
+  // Value input sanitization
   // ---------------------------
 
-  describe('selectedMonths getters', () => {
+  describe('onValueInput', () => {
+    it('should strip non-numeric characters', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, '12a3b');
+      expect(row.Value).toBe('123');
+    });
+
+    it('should flag provider value changes when kind is Provider', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, '5', 'Provider');
+      expect(component.hasProviderValueChanges()).toBeTrue();
+    });
+  });
+
+  // ---------------------------
+  // selected value getters
+  // ---------------------------
+
+  describe('selected value getters', () => {
     beforeEach(() => {
       setValidForm();
       component.onEnterValues();
     });
 
     it('should return empty array when no service selected', () => {
-      expect(component.selectedServiceMonths).toEqual([]);
+      expect(component.selectedServiceValues).toEqual([]);
     });
 
-    it('should return months for selected service', () => {
-      component.onServiceAdded({ OID: 1, Name: 'S', Code: 'S' });
-      expect(component.selectedServiceMonths.length).toBe(12);
+    it('should return values for the selected service', () => {
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+      expect(component.selectedServiceValues.length).toBe(12);
     });
 
-    it('should return empty array when no specialty selected', () => {
-      expect(component.selectedSpecialtyMonths).toEqual([]);
+    it('should return the selected service name', () => {
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'Cardiology', Code: 'C' }]));
+      expect(component.selectedServiceName).toBe('Cardiology');
+    });
+  });
+
+  // ---------------------------
+  // Load / Save mapping
+  // ---------------------------
+
+  describe('applyLoadedData / getModel', () => {
+    beforeEach(() => {
+      setValidForm();
+      component.onEnterValues();
     });
 
-    it('should return months for selected specialty', () => {
-      component.onSpecialtyAdded({ OID: 2, Name: 'Sp', Code: 'SP' });
-      expect(component.selectedSpecialtyMonths.length).toBe(12);
+    it('should populate grids from an IndicatorManual payload', () => {
+      component.applyLoadedData({
+        Totals: [{ Month: '1/2026', Value: '10' }],
+        Services: [{ Service: { OID: 1, Name: 'S', Code: 'S' }, Values: [{ Month: '1/2026', Value: '5' }] }],
+        Specialties: [],
+        Providers: [{ Provider: { OID: 3, Name: 'P', Code: 'P' }, Values: [{ Month: '1/2026', Value: '7' }] }],
+      });
+      expect(component.totalMonths.length).toBe(1);
+      expect(component.serviceEntries.length).toBe(1);
+      expect(component.serviceEntries[0].values[0].Value).toBe('5');
+      expect(component.providerEntries.length).toBe(1);
     });
 
-    it('should return empty array when no provider selected', () => {
-      expect(component.selectedProviderMonths).toEqual([]);
-    });
-
-    it('should return months for selected provider', () => {
-      component.onProviderAdded({ OID: 3, Name: 'P', Code: 'P' });
-      expect(component.selectedProviderMonths.length).toBe(12);
+    it('should build an IndicatorManual model from the grids', () => {
+      component.applyLoadedData({
+        Totals: [{ Month: '1/2026', Value: '10' }],
+        Services: [{ Service: { OID: 1, Name: 'S', Code: 'S' }, Values: [{ Month: '1/2026', Value: '5' }] }],
+        Specialties: [],
+        Providers: [],
+      });
+      const model = component.getModel(true);
+      expect(model.Totals?.length).toBe(1);
+      expect(model.Services?.length).toBe(1);
+      expect(model.Services?.[0].Service?.OID).toBe(1);
+      expect(model.UpdateFromProviders).toBeTrue();
     });
   });
 
@@ -546,17 +692,16 @@ describe('ManualEntryTabComponent', () => {
         selectAllFacilitiesCheckBox: true,
       });
       component.onEnterValues();
-      expect(component.totalMonths[0].month).toBe('10/2025');
-      expect(component.totalMonths[3].month).toBe('1/2026');
-      expect(component.totalMonths[11].month).toBe('9/2026');
+      expect(component.totalMonths[0].Month).toBe('10/2025');
+      expect(component.totalMonths[3].Month).toBe('1/2026');
+      expect(component.totalMonths[11].Month).toBe('9/2026');
     });
 
     it('should return empty months when startMonth is empty', () => {
-      component.theForm.patchValue({ startMonth: '' });
       setValidForm();
       component.theForm.patchValue({ startMonth: '' });
-      component.onServiceAdded({ OID: 1, Name: 'S', Code: 'S' });
-      expect(component.serviceEntries[0]?.months.length ?? 0).toBe(0);
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+      expect(component.serviceEntries[0]?.values.length ?? 0).toBe(0);
     });
   });
 });
