@@ -1307,12 +1307,12 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'DataVision Navigator',
+      DisplayName: 'Navigator',
       FunctionCode: MidasFunctions.DVN,
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'DataVision SmartReport',
+      DisplayName: 'SmartReport',
       FunctionCode: MidasFunctions.DVR,
       ClickAction: 'openSmartReport',
     },
