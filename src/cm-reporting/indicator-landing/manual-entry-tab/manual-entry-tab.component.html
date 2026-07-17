@@ -65,7 +65,7 @@
                 (input)="onSelectAllFacilitiesChange($event)"
               />
               <label class="form-check-label facility-label" for="manualEntrySelectAllFacilities">
-                All Facilities
+                All facilities
               </label>
             </div>
           </div>
@@ -99,7 +99,7 @@
       <div class="col-lg-3 col-md-6 col-sm-12 enter-values-btn">
         <sympl-primary-button
           type="button"
-          text="Enter Values"
+          text="Enter values"
           [disabled]="!isFormValid() || showDataEntry"
           (click)="onEnterValues()"
         ></sympl-primary-button>
@@ -115,13 +115,19 @@
           <a class="nav-link" [class.active]="activeDataTab === 'Totals'" (click)="selectDataTab('Totals')">Totals</a>
         </li>
         <li class="nav-item midastab">
-          <a class="nav-link" [class.active]="activeDataTab === 'Service'" (click)="selectDataTab('Service')">Service</a>
+          <a class="nav-link" [class.active]="activeDataTab === 'Service'" (click)="selectDataTab('Service')"
+            >Service</a
+          >
         </li>
         <li class="nav-item midastab">
-          <a class="nav-link" [class.active]="activeDataTab === 'Specialty'" (click)="selectDataTab('Specialty')">Specialty</a>
+          <a class="nav-link" [class.active]="activeDataTab === 'Specialty'" (click)="selectDataTab('Specialty')"
+            >Specialty</a
+          >
         </li>
         <li class="nav-item midastab">
-          <a class="nav-link" [class.active]="activeDataTab === 'Provider'" (click)="selectDataTab('Provider')">Provider</a>
+          <a class="nav-link" [class.active]="activeDataTab === 'Provider'" (click)="selectDataTab('Provider')"
+            >Provider</a
+          >
         </li>
       </ul>
 
@@ -202,8 +208,8 @@
                     </tr>
                   </thead>
                   <tbody>
-                    @if (selectedServiceIndex >= 0 && selectedServiceMonths.length) {
-                    @for (row of selectedServiceMonths; track row.month) {
+                    @if (selectedServiceIndex >= 0 && selectedServiceMonths.length) { @for (row of
+                    selectedServiceMonths; track row.month) {
                     <tr>
                       <td>{{ row.month }}</td>
                       <td>
@@ -215,8 +221,7 @@
                         />
                       </td>
                     </tr>
-                    }
-                    } @else {
+                    } } @else {
                     <tr class="disabled-row">
                       <td>&nbsp;</td>
                       <td>
@@ -275,8 +280,8 @@
                     </tr>
                   </thead>
                   <tbody>
-                    @if (selectedSpecialtyIndex >= 0 && selectedSpecialtyMonths.length) {
-                    @for (row of selectedSpecialtyMonths; track row.month) {
+                    @if (selectedSpecialtyIndex >= 0 && selectedSpecialtyMonths.length) { @for (row of
+                    selectedSpecialtyMonths; track row.month) {
                     <tr>
                       <td>{{ row.month }}</td>
                       <td>
@@ -288,8 +293,7 @@
                         />
                       </td>
                     </tr>
-                    }
-                    } @else {
+                    } } @else {
                     <tr class="disabled-row">
                       <td>&nbsp;</td>
                       <td>
@@ -348,8 +352,8 @@
                     </tr>
                   </thead>
                   <tbody>
-                    @if (selectedProviderIndex >= 0 && selectedProviderMonths.length) {
-                    @for (row of selectedProviderMonths; track row.month) {
+                    @if (selectedProviderIndex >= 0 && selectedProviderMonths.length) { @for (row of
+                    selectedProviderMonths; track row.month) {
                     <tr>
                       <td>{{ row.month }}</td>
                       <td>
@@ -361,8 +365,7 @@
                         />
                       </td>
                     </tr>
-                    }
-                    } @else {
+                    } } @else {
                     <tr class="disabled-row">
                       <td>&nbsp;</td>
                       <td>

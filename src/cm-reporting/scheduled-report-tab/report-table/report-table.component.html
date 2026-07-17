@@ -36,7 +36,7 @@
             }
           </td>
           <td style="width:12%">
-            <span class="report-type-badge">{{ report.reportType }}</span>
+            <span class="report-type-badge">{{ report.reportType === 'M' ? 'Standard' : report.reportType }}</span>
           </td>
           @if (includeAllReports()) {
           <td style="width:18%">

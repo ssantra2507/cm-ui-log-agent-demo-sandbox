@@ -356,6 +356,11 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
   }
 
+  // Override to return the previous pill route when DataVision Navigator is closed.
+  public getReturnRoute(): string {
+    return super.getReturnRoute();
+  }
+
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as string || 'RSPRE';
 
@@ -385,6 +390,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.purgeSelf();
+        this.navRouter.navigate([this.getReturnRoute()]);
       }
     });
   }
@@ -449,12 +455,20 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
           childrenMap.set(node.NodeKey, children);
           this.nodeChildrenMap.set(childrenMap);
         } else {
-          this.setNodeError(node.NodeKey, 'Unable to load children');
+          this.toastService.genericToast(
+            'No Data',
+            'No data available for this item. Please try again later.',
+            'warning'
+          );
         }
       },
       error: () => {
         this.setNodeLoading(node.NodeKey, false);
-        this.setNodeError(node.NodeKey, 'Unable to load children');
+        this.toastService.genericToast(
+          'No Data',
+          'No data available for this item. Please try again later.',
+          'warning'
+        );
       }
     });
   }
@@ -489,13 +503,13 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
 
     switch (action) {
       case 'indicator-graph':
-        this.navRouter.navigate(['/reporting/indicators', this.functionCode], {
-          state: { selectedNode: node }
+        this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
+          state: { selectedNode: node, activeTab: 'GraphTab' }
         });
         break;
       case 'indicator-profile':
-        this.navRouter.navigate(['/reporting/indicators', this.functionCode], {
-          state: { selectedNode: node }
+        this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
+          state: { selectedNode: node, activeTab: 'ProfileTab' }
         });
         break;
       case 'detail-profile':
@@ -507,7 +521,8 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         });
         break;
       case 'report-data-transfer':
-        this.navRouter.navigate(['/reporting/indicators', this.functionCode], {
+        // Reuse the existing Indicator pill (keyed by GIND) instead of opening a new DVN-keyed pill
+        this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
           state: { selectedNode: node, activeTab: 'ReportDataTransferTab', isMacro: false }
         });
         break;
@@ -605,7 +620,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     this.subSink.sink = this.buildMeasureDefinitionUrl(documentName, indicatorCode, user).subscribe({
       next: (url: string) => {
         if (url) {
-          window.open(url, 'Midas DataVision Clients Only');
+          window.open(url, '_blank');
         }
       },
       error: () => {
