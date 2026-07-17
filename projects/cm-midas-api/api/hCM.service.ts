@@ -1948,7 +1948,6 @@ export class HCMService {
         // to determine the Content-Type header
         const consumes: string[] = [
         ];
-        console.log(`${this.basePath}/api/HCM/HCMPendingReviewGet/${encodeURIComponent(String(reviewDate))}/${encodeURIComponent(String(reviewerOID))}`);
         return this.httpClient.request<HCMPendingReview>('get',`${this.basePath}/api/HCM/HCMPendingReviewGet/${(String(reviewDate))}/${encodeURIComponent(String(reviewerOID))}`,
             {
                 withCredentials: this.configuration.withCredentials,
