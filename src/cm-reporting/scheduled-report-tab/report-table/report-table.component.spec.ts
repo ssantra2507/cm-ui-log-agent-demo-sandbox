@@ -293,6 +293,14 @@ describe('ReportTableComponent', () => {
       expect(component.sortField).toBe('existing');
       expect(component.sortOrder).toBe(1);
     });
+
+    it('restoreState syncs the PrimeNG table sort field and direction', () => {
+      const table = { sortField: '', sortOrder: 1 };
+      spyOn(component as any, 'primeTable').and.returnValue(table);
+      component.restoreState({ currentPage: 2, pageSize: 25, sortColumn: 'reportName', sortAsc: false });
+      expect(table.sortField).toBe('reportName');
+      expect(table.sortOrder).toBe(-1);
+    });
   });
 
   describe('delete workflow', () => {

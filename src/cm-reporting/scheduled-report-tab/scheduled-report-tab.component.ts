@@ -444,11 +444,9 @@ export class ScheduledReportTabComponent implements OnInit {
 
     // state.reports is the full unpaged dataset written by loadAllReports (calendar/timeline).
     // tableReports holds only the current page slice from the paged API — never a subset of
-    // state.reports. Re-fetch the correct page from the API to populate the table on restore.
+    // state.reports. Re-fetch the correct page from the API to populate the table on restore;
+    // loadPagedReports sets tableCurrentPage/tableTotalCount/tablePageCount from the response.
     if (state.table) {
-      this.tableTotalCount.set(state.reportCount);
-      this.tableCurrentPage.set(state.table.currentPage);
-      this.tablePageCount.set(Math.ceil(state.reportCount / this.tablePageSize));
       this.loadPagedReports(state.table.currentPage);
     }
 

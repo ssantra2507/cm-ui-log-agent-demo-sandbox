@@ -124,11 +124,7 @@ export class ReportTableComponent {
     // previous direction.
     if (this.sortField) {
       this.sortOrder = 1;
-      const table = this.primeTable();
-      if (table) {
-        table.sortOrder = 1;
-        table.sortField = this.sortField;
-      }
+      this.syncPrimeTableSort();
     }
     this.pageChange.emit(event.detail.page);
     this.emitStateChanged();
@@ -439,6 +435,18 @@ export class ReportTableComponent {
     if (!state) return;
     this.sortField = state.sortColumn ?? '';
     this.sortOrder = state.sortAsc ? 1 : -1;
+    // Keep PrimeNG's internal sort state in sync so the column-header sort
+    // indicator matches the restored direction.
+    this.syncPrimeTableSort();
+  }
+
+  /** Push the component's sort state into the PrimeNG table instance so its header indicator stays in sync. */
+  private syncPrimeTableSort(): void {
+    const table = this.primeTable();
+    if (table) {
+      table.sortField = this.sortField;
+      table.sortOrder = this.sortOrder;
+    }
   }
 
   private emitStateChanged(): void {
