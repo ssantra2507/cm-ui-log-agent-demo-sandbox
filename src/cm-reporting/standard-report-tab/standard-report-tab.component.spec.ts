@@ -761,18 +761,6 @@ describe('StandardReportTabComponent', () => {
     });
   });
 
-  // ─── onSchedule ───────────────────────────────────────────────────────────
-
-  describe('onSchedule', () => {
-    it('should emit the schedule output event', () => {
-      let emitted = false;
-      component.schedule.subscribe(() => (emitted = true));
-
-      component.onSchedule();
-
-      expect(emitted).toBeTrue();
-    });
-  });
 
   // ─── Schedule button visibility (Text/Mumps report type) ─────────────────
 
@@ -894,6 +882,148 @@ describe('StandardReportTabComponent', () => {
     it('should default to 0 if user is not available', () => {
       // userOid will be 0 if authService.getUser()?.OID is undefined
       expect(component.userOid).toBeGreaterThanOrEqual(0);
+    });
+  });
+
+  // ─── onSchedule (sidebar open) ────────────────────────────────────────────
+
+  describe('onSchedule', () => {
+    it('should set showScheduleSidebar to true', () => {
+      component.onSchedule();
+      expect(component.showScheduleSidebar()).toBeTrue();
+    });
+
+    it('should add timeline-sidebar-open class to body', () => {
+      component.onSchedule();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeTrue();
+    });
+
+    it('should emit the schedule output event', () => {
+      let emitted = false;
+      component.schedule.subscribe(() => (emitted = true));
+      component.onSchedule();
+      expect(emitted).toBeTrue();
+    });
+  });
+
+  // ─── closeScheduleSidebar ─────────────────────────────────────────────────
+
+  describe('closeScheduleSidebar', () => {
+    beforeEach(() => {
+      component.showScheduleSidebar.set(true);
+      document.body.classList.add('timeline-sidebar-open');
+    });
+
+    it('should set showScheduleSidebar to false', () => {
+      component.closeScheduleSidebar();
+      expect(component.showScheduleSidebar()).toBeFalse();
+    });
+
+    it('should remove timeline-sidebar-open class from body', () => {
+      component.closeScheduleSidebar();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+    });
+  });
+
+  // ─── selectedReportName computed ──────────────────────────────────────────
+
+  describe('selectedReportName', () => {
+    it('should return empty string when no report is selected', () => {
+      component.selectedReport.set(null);
+      expect(component.selectedReportName()).toBe('');
+    });
+
+    it('should return the report text when a report is selected', () => {
+      component.standardReportList.set(REPORT_LIST);
+      component.selectedReport.set('508');
+      expect(component.selectedReportName()).toBe('ACCESS LOG - CM');
+    });
+
+    it('should return empty string when selected key is not in the list', () => {
+      component.standardReportList.set(REPORT_LIST);
+      component.selectedReport.set('999');
+      expect(component.selectedReportName()).toBe('');
+    });
+  });
+
+  // ─── emptyReportDefinition ────────────────────────────────────────────────
+
+  describe('emptyReportDefinition', () => {
+    it('should have an empty Parameters array', () => {
+      expect(component.emptyReportDefinition).toEqual({ Parameters: [] });
+    });
+  });
+
+  // ─── tab switch sidebar persistence (effect) ──────────────────────────────
+
+  describe('tab switch sidebar persistence', () => {
+    afterEach(() => {
+      document.body.classList.remove('timeline-sidebar-open');
+    });
+
+    it('should hide sidebar and remember state when tab becomes inactive', () => {
+      component.showScheduleSidebar.set(true);
+      document.body.classList.add('timeline-sidebar-open');
+
+      fixture.componentRef.setInput('active', true);
+      fixture.detectChanges();
+      fixture.componentRef.setInput('active', false);
+      fixture.detectChanges();
+
+      expect(component.showScheduleSidebar()).toBeFalse();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+      expect(component['sidebarWasOpen']).toBeTrue();
+    });
+
+    it('should restore sidebar when tab becomes active again', () => {
+      component.showScheduleSidebar.set(true);
+      document.body.classList.add('timeline-sidebar-open');
+
+      fixture.componentRef.setInput('active', true);
+      fixture.detectChanges();
+      fixture.componentRef.setInput('active', false);
+      fixture.detectChanges();
+
+      expect(component.showScheduleSidebar()).toBeFalse();
+
+      fixture.componentRef.setInput('active', true);
+      fixture.detectChanges();
+
+      expect(component.showScheduleSidebar()).toBeTrue();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeTrue();
+      expect(component['sidebarWasOpen']).toBeFalse();
+    });
+
+    it('should not restore sidebar if it was not open before tab switch', () => {
+      component.showScheduleSidebar.set(false);
+
+      fixture.componentRef.setInput('active', true);
+      fixture.detectChanges();
+      fixture.componentRef.setInput('active', false);
+      fixture.detectChanges();
+      fixture.componentRef.setInput('active', true);
+      fixture.detectChanges();
+
+      expect(component.showScheduleSidebar()).toBeFalse();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+    });
+  });
+
+  // ─── destroy cleanup ──────────────────────────────────────────────────────
+
+  describe('destroy cleanup', () => {
+    it('should remove timeline-sidebar-open from body on destroy', () => {
+      component.onSchedule();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeTrue();
+
+      fixture.destroy();
+
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+    });
+
+    it('should not throw if body class is already absent on destroy', () => {
+      document.body.classList.remove('timeline-sidebar-open');
+      expect(() => fixture.destroy()).not.toThrow();
     });
   });
 });
