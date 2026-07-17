@@ -209,7 +209,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   public encounterTableHeight: number;
   /** recent table height */
   public recentTableHeight: number;
-  public params={} as PatLUParams;
+  public params :PatLUParams;
   /** Security Modal Options */
   private securityModalOptions = Utilities.getModalOptions<MessageComponent>(
     {
