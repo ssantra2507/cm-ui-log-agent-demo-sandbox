@@ -10,7 +10,7 @@
 
   <div class="datavision-header">
     <div class="header-title">
-      <h1>Datavision Navigator</h1>
+      <h1>DataVision Navigator</h1>
     </div>
     <div class="header-actions">
           <sympl-tertiary-button
@@ -46,7 +46,7 @@
               text="Find Next"
               class="find-next-button"
               aria-label="Find Next"
-              [disabled]="searchResults.length === 0"
+              [disabled]="searchResults.length === 0 || searchTerm() !== lastSearchedTerm()"
               (click)="onFindNext()">
             </sympl-secondary-button>
           </div>

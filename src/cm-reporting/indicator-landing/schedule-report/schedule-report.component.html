@@ -4,7 +4,7 @@
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
       <h3 class="sidebar-title mb-0">
-        @if (scheduleType() === 'user-report') { Schedule report } @else { Schedule indicator
+        @if (scheduleType() === 'user-report' || 'standard-report') { Schedule report } @else { Schedule indicator
         {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
         }
       </h3>
@@ -279,7 +279,7 @@
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
       <h3 class="sidebar-title mb-0">
-        @if (scheduleType() === 'user-report') { Schedule report } @else { Schedule indicator
+        @if (scheduleType() === 'user-report' || 'standard-report') { Schedule report } @else { Schedule indicator
         {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
         }
       </h3>
@@ -356,7 +356,8 @@
       <!-- Recurrence panel -->
       @if (setupRecurrence()) {
       <div class="recurrence-panel mb-4">
-        <!-- Relative to selected date / Monthly -->
+        <!-- Relative to selected date / Monthly (user reports only) -->
+        @if (isUserReport()) {
         <div class="d-flex align-items-center gap-3 mb-3 recurrence-checkbox-row">
           <sympl-check-box
             label="Relative to selected date"
@@ -370,11 +371,12 @@
             (symplvalue)="monthlyRelative.set($event.detail)"
           ></sympl-check-box>
         </div>
+        }
 
         <!-- Recurrence pattern -->
         <p class="recurrence-section-title">Recurrence pattern</p>
         <sympl-tabs
-          has-separator="false"
+          has-separator="true"
           has-extended-separator="false"
           (selectedTabWithInfo)="onRecurrenceTabSelect($event)"
         >
@@ -432,13 +434,13 @@
           </sympl-tab>
           <sympl-tab name="Weekly" [selected]="recurrenceTab() === 'weekly'">
             <div class="recurrence-tab-content">
-              <div class="d-flex align-items-center gap-2 mb-3">
+              <div class="d-flex align-items-center gap-2 mb-3 recurrence-inline-text">
                 Every
                 <div class="recurrence-number-field">
                   <sympl-number-field
                     [value]="weekly().every"
                     [min]="1"
-                    [max]="99"
+                    [max]="999"
                     [required]="true"
                     (symplvalue)="onWeeklyEveryChange($event.detail)"
                   ></sympl-number-field>
@@ -527,7 +529,7 @@
                       <sympl-number-field
                         [value]="monthly().weekEvery"
                         [min]="1"
-                        [max]="99"
+                        [max]="999"
                         [required]="true"
                         [disabled]="monthly().type !== 'weekday'"
                         (symplvalue)="onMonthlyWeekEveryChange($event.detail)"

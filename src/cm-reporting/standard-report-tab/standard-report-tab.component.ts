@@ -2,24 +2,31 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  computed,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
+  effect,
   inject,
+  input,
   OnInit,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { ReportService, SubReportField } from 'src/cm-services/reporting/report.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
 
 @Component({
   selector: 'cm-standard-report-tab',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, ScheduleReportComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './standard-report-tab.component.html',
   styleUrl: './standard-report-tab.component.scss',
@@ -27,12 +34,23 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 })
 export class StandardReportTabComponent implements OnInit {
   private reportService = inject(ReportService);
+  private authService = inject(AuthenticationService);
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
 
+  readonly userOid = this.authService.getUser()?.OID ?? 0;
+
+  private readonly dictFilterMap: Record<string, { filter: string; filterParameter: string }> = {
+    Facilities: { filter: 'FacilitiesForUser', filterParameter: 'R' },
+  };
+
+  readonly active = input<boolean>(false);
+
   readonly compile = output<void>();
   readonly schedule = output<void>();
+
+  readonly emptyReportDefinition: ReporTrackReport = { Parameters: [] };
 
   standardReportList = signal<ISymplDropdownOption[]>([]);
   selectedReport = signal<string | null>(null);
@@ -45,6 +63,34 @@ export class StandardReportTabComponent implements OnInit {
   isLoadingDefinition = signal<boolean>(false);
   compileAttempted = signal<boolean>(false);
   definitionLoaded = signal<boolean>(false);
+  formKey = signal<number>(0);
+  showScheduleSidebar = signal<boolean>(false);
+  selectedReportName = computed(() => {
+    const key = this.selectedReport();
+    if (!key) return '';
+    return this.standardReportList().find(r => r.key === key)?.text ?? '';
+  });
+  private sidebarWasOpen = false;
+
+  constructor() {
+    effect(() => {
+      const isActive = this.active();
+      const sidebarOpen = untracked(() => this.showScheduleSidebar());
+      if (!isActive && sidebarOpen) {
+        this.sidebarWasOpen = true;
+        this.showScheduleSidebar.set(false);
+        document.body.classList.remove('timeline-sidebar-open');
+      } else if (isActive && this.sidebarWasOpen) {
+        this.sidebarWasOpen = false;
+        this.showScheduleSidebar.set(true);
+        document.body.classList.add('timeline-sidebar-open');
+      }
+    });
+
+    this.destroyRef.onDestroy(() => {
+      document.body.classList.remove('timeline-sidebar-open');
+    });
+  }
 
   readonly outputOptions: ISymplDropdownOption[] = [
     { key: 'gen', text: 'Generate report' },
@@ -55,8 +101,17 @@ export class StandardReportTabComponent implements OnInit {
 
   criteriaForm: FormGroup = this.fb.group({ output: [null] });
 
-  /** Template item required by cm-dictionarymultr */
-  readonly multiDictTemplate = { Name: '' };
+  getDictFilter(dictionary: string): string | null {
+    return this.dictFilterMap[dictionary]?.filter ?? null;
+  }
+
+  getDictFilterParameter(dictionary: string): string | null {
+    return this.dictFilterMap[dictionary]?.filterParameter ?? null;
+  }
+
+  getDictNeedsUserOid(dictionary: string): boolean {
+    return dictionary in this.dictFilterMap;
+  }
 
   ngOnInit(): void {
     this.loadStandardReportList();
@@ -70,6 +125,7 @@ export class StandardReportTabComponent implements OnInit {
     this.selectionCriteriaRows.set([]);
     this.definitionLoaded.set(false);
     this.compileAttempted.set(false);
+    this.formKey.update(k => k + 1);
     this.criteriaForm = this.fb.group({ output: [null] });
     this.loadSubStandardReports(key);
   }
@@ -107,6 +163,7 @@ export class StandardReportTabComponent implements OnInit {
     this.selectionCriteriaRows.set([]);
     this.definitionLoaded.set(false);
     this.compileAttempted.set(false);
+    this.formKey.update(k => k + 1);
     this.criteriaForm = this.fb.group({ output: [null] });
   }
 
@@ -117,7 +174,14 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   onSchedule(): void {
+    this.showScheduleSidebar.set(true);
+    document.body.classList.add('timeline-sidebar-open');
     this.schedule.emit();
+  }
+
+  closeScheduleSidebar(): void {
+    this.showScheduleSidebar.set(false);
+    document.body.classList.remove('timeline-sidebar-open');
   }
 
   /** Prefix fieldId so it's always a valid CSS selector (cm-dictionarymultr uses querySelector) */
@@ -199,9 +263,15 @@ export class StandardReportTabComponent implements OnInit {
     const group: Record<string, unknown> = { output: [null] };
     fields.forEach((f) => {
       if (f.fieldType !== 'Literal') {
-        group[this.fkey(f.fieldId)] = [null];
+        group[this.fkey(f.fieldId)] = f.fieldType === 'SelectMultipleFromLookup'
+          ? this.fb.array([])
+          : [null];
       }
     });
+    // Increment formKey BEFORE replacing criteriaForm so Angular tears down
+    // cm-dictionarymultr instances (which hold FormGroupDirective refs) before
+    // the new form is set — prevents _rawValidators null crash on old controls.
+    this.formKey.update(k => k + 1);
     this.criteriaForm = this.fb.group(group);
 
     // Row grouping rules:
