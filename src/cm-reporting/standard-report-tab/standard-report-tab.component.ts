@@ -2,25 +2,31 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  computed,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
+  effect,
   inject,
+  input,
   OnInit,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { ReportService, SubReportField } from 'src/cm-services/reporting/report.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
 
 @Component({
   selector: 'cm-standard-report-tab',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, ScheduleReportComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './standard-report-tab.component.html',
   styleUrl: './standard-report-tab.component.scss',
@@ -39,8 +45,12 @@ export class StandardReportTabComponent implements OnInit {
     Facilities: { filter: 'FacilitiesForUser', filterParameter: 'R' },
   };
 
+  readonly active = input<boolean>(false);
+
   readonly compile = output<void>();
   readonly schedule = output<void>();
+
+  readonly emptyReportDefinition: ReporTrackReport = { Parameters: [] };
 
   standardReportList = signal<ISymplDropdownOption[]>([]);
   selectedReport = signal<string | null>(null);
@@ -54,6 +64,33 @@ export class StandardReportTabComponent implements OnInit {
   compileAttempted = signal<boolean>(false);
   definitionLoaded = signal<boolean>(false);
   formKey = signal<number>(0);
+  showScheduleSidebar = signal<boolean>(false);
+  selectedReportName = computed(() => {
+    const key = this.selectedReport();
+    if (!key) return '';
+    return this.standardReportList().find(r => r.key === key)?.text ?? '';
+  });
+  private sidebarWasOpen = false;
+
+  constructor() {
+    effect(() => {
+      const isActive = this.active();
+      const sidebarOpen = untracked(() => this.showScheduleSidebar());
+      if (!isActive && sidebarOpen) {
+        this.sidebarWasOpen = true;
+        this.showScheduleSidebar.set(false);
+        document.body.classList.remove('timeline-sidebar-open');
+      } else if (isActive && this.sidebarWasOpen) {
+        this.sidebarWasOpen = false;
+        this.showScheduleSidebar.set(true);
+        document.body.classList.add('timeline-sidebar-open');
+      }
+    });
+
+    this.destroyRef.onDestroy(() => {
+      document.body.classList.remove('timeline-sidebar-open');
+    });
+  }
 
   readonly outputOptions: ISymplDropdownOption[] = [
     { key: 'gen', text: 'Generate report' },
@@ -137,7 +174,14 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   onSchedule(): void {
+    this.showScheduleSidebar.set(true);
+    document.body.classList.add('timeline-sidebar-open');
     this.schedule.emit();
+  }
+
+  closeScheduleSidebar(): void {
+    this.showScheduleSidebar.set(false);
+    document.body.classList.remove('timeline-sidebar-open');
   }
 
   /** Prefix fieldId so it's always a valid CSS selector (cm-dictionarymultr uses querySelector) */
