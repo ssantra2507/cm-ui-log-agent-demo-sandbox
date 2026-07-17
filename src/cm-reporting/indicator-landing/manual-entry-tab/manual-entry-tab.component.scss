@@ -70,6 +70,14 @@
     color: var(--alloy-comp-color-table-strong, var(--alloy-alias-color-text-strong));
   }
 
+  .category-values-caption {
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+  }
+
   tbody tr {
     background-color: var(--alloy-comp-color-table-background-default);
     border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
@@ -104,29 +112,18 @@
   color: var(--alloy-comp-color-table-strong, var(--alloy-alias-color-text-strong));
 }
 
-.category-add-row {
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
-}
-
-.category-list-body {
+.category-multr-body {
   overflow-y: auto;
   flex: 1;
-}
+  padding: 6px 10px;
 
-.category-list-item {
-  padding: 0.5rem 0.75rem;
-  cursor: pointer;
-  font-size: var(--alloy-alias-type-bodymd-size, 0.8125rem);
-  color: var(--alloy-alias-color-text-default);
-  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+  // Tighten the multr rows so they read like a compact grid list, matching the
+  // value table's row rhythm.
+  ::ng-deep .multi-dict-item {
+    margin-bottom: 4px;
 
-  &:hover {
-    background-color: var(--alloy-comp-color-table-background-light);
-  }
-
-  &.active {
-    background-color: var(--alloy-comp-color-table-background-light);
-    font-weight: var(--alloy-alias-type-bodymdbold-weight, 700);
+    &:last-child {
+      margin-bottom: 0;
+    }
   }
 }
