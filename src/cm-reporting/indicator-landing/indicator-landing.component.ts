@@ -2028,6 +2028,7 @@ export class IndicatorLandingComponent
       },
       error: () => {
         this.spinner.hide();
+        this.toastService.genericToast('Error', 'Failed to save data', 'error');
       },
     });
   }
