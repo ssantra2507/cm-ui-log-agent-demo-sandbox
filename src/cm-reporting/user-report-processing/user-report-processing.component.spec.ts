@@ -7662,4 +7662,258 @@ describe('UserReportProcessComponent', () => {
       expect(component['cachedScheduledReportsState']).toBe(state);
     });
   });
+
+  // ── captureGroupDefinitions (private) ──────────────────────────────────────
+  describe('captureGroupDefinitions (private)', () => {
+    function makeGroupItem(overrides: Partial<any> = {}): any {
+      return {
+        item: { ReportOID: 1, ReportName: 'TestReport', FunctionCode: 'GRPT' },
+        report: null,
+        functions: [],
+        selectionCriteriaFields: [],
+        selectionCriteriaModel: {},
+        multiTextEntries: {},
+        multiDictEntries: {},
+        resolvedDictionaryKeys: new Set<string>(),
+        cachedSelectionCriteriaFields: null,
+        currentParameters: [],
+        predefinedSelectionCriteria: [],
+        functionList: [],
+        hasDocumentSelectionCriteria: false,
+        selectedEpisodes: [],
+        showSelectionCriteria: false,
+        documentFunction: '',
+        recordSelection: false,
+        isDocumentType: false,
+        ...overrides,
+      };
+    }
+
+    it('should return empty array when no group items exist', () => {
+      component.groupItems.set([]);
+      const result = component['captureGroupDefinitions']();
+      expect(result).toEqual([]);
+    });
+
+    it('should map each group item to a GroupItemDefinition with reportOID and reportName', () => {
+      component.groupItems.set([makeGroupItem({ item: { ReportOID: 42, ReportName: 'Audit', FunctionCode: 'GRPT' } })]);
+      component.groupFunctionCode.set('');
+      const result = component['captureGroupDefinitions']();
+      expect(result.length).toBe(1);
+      expect(result[0].reportOID).toBe(42);
+      expect(result[0].reportName).toBe('Audit');
+    });
+
+    it('should use groupFunctionCode when set', () => {
+      component.groupItems.set([makeGroupItem()]);
+      component.groupFunctionCode.set('QAE');
+      const result = component['captureGroupDefinitions']();
+      expect(result[0].functionCode).toBe('QAE');
+    });
+
+    it('should fall back to item.FunctionCode when groupFunctionCode is empty', () => {
+      component.groupItems.set([makeGroupItem({ item: { ReportOID: 1, ReportName: 'R', FunctionCode: 'NAV' } })]);
+      component.groupFunctionCode.set('');
+      const result = component['captureGroupDefinitions']();
+      expect(result[0].functionCode).toBe('NAV');
+    });
+
+    it('should fall back to empty string when both groupFunctionCode and item.FunctionCode are falsy', () => {
+      component.groupItems.set([makeGroupItem({ item: { ReportOID: 1, ReportName: 'R', FunctionCode: null } })]);
+      component.groupFunctionCode.set('');
+      const result = component['captureGroupDefinitions']();
+      expect(result[0].functionCode).toBe('');
+    });
+
+    it('should include a shallow clone of report.Parameters', () => {
+      const params = [{ OID: 10, DisplayName: 'From Date' } as any];
+      const gItem = makeGroupItem({ report: { Parameters: params, ReportStyle: 0, Message: '' } });
+      component.groupItems.set([gItem]);
+      const result = component['captureGroupDefinitions']();
+      expect(result[0].parameters).toEqual(params);
+      expect(result[0].parameters).not.toBe(params);
+    });
+
+    it('should produce empty parameters array when report has no Parameters', () => {
+      const gItem = makeGroupItem({ report: { Parameters: null, ReportStyle: 0, Message: '' } });
+      component.groupItems.set([gItem]);
+      const result = component['captureGroupDefinitions']();
+      expect(result[0].parameters).toEqual([]);
+    });
+
+    it('should set reportDefinition to undefined when report is null', () => {
+      component.groupItems.set([makeGroupItem({ report: null })]);
+      const result = component['captureGroupDefinitions']();
+      expect(result[0].reportDefinition).toBeUndefined();
+    });
+
+    it('should include a shallow clone of report as reportDefinition', () => {
+      const report = { Parameters: [], ReportStyle: 1, Message: '' } as any;
+      component.groupItems.set([makeGroupItem({ report })]);
+      const result = component['captureGroupDefinitions']();
+      expect(result[0].reportDefinition).toEqual(report);
+      expect(result[0].reportDefinition).not.toBe(report);
+    });
+
+    it('should handle multiple group items', () => {
+      component.groupItems.set([
+        makeGroupItem({ item: { ReportOID: 1, ReportName: 'A', FunctionCode: 'X' } }),
+        makeGroupItem({ item: { ReportOID: 2, ReportName: 'B', FunctionCode: 'Y' } }),
+      ]);
+      component.groupFunctionCode.set('SHARED');
+      const result = component['captureGroupDefinitions']();
+      expect(result.length).toBe(2);
+      expect(result[0].reportOID).toBe(1);
+      expect(result[1].reportOID).toBe(2);
+      expect(result[0].functionCode).toBe('SHARED');
+      expect(result[1].functionCode).toBe('SHARED');
+    });
+  });
+
+  // ── captureSelectionSnapshot (private) ────────────────────────────────────
+  describe('captureSelectionSnapshot (private)', () => {
+    function makeGroupItem(overrides: Partial<any> = {}): any {
+      return {
+        item: { ReportOID: 1, ReportName: 'R', FunctionCode: 'GRPT' },
+        report: null,
+        functions: [],
+        selectionCriteriaFields: [],
+        selectionCriteriaModel: {},
+        multiTextEntries: {},
+        multiDictEntries: {},
+        resolvedDictionaryKeys: new Set<string>(),
+        cachedSelectionCriteriaFields: null,
+        currentParameters: [],
+        predefinedSelectionCriteria: [],
+        functionList: [],
+        hasDocumentSelectionCriteria: false,
+        selectedEpisodes: [],
+        showSelectionCriteria: false,
+        documentFunction: '',
+        recordSelection: false,
+        isDocumentType: false,
+        ...overrides,
+      };
+    }
+
+    it('should capture documentFunction from form control', () => {
+      component.userReportForm.controls.ReportCreteria.controls.documentFunction.setValue('CMDL');
+      const snap = component['captureSelectionSnapshot']();
+      expect(snap.documentFunction).toBe('CMDL');
+    });
+
+    it('should capture recordSelection from form control', () => {
+      component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(true);
+      const snap = component['captureSelectionSnapshot']();
+      expect(snap.recordSelection).toBeTrue();
+    });
+
+    it('should capture selectedEpisodes as cloned entries', () => {
+      const ep = { patientName: 'Alice', patientOID: 1, encounterOID: 2, encounterStartDate: '2024-01-01', episodeOID: 0 };
+      component.selectedEpisodes.set([ep]);
+      const snap = component['captureSelectionSnapshot']();
+      expect(snap.selectedEpisodes).toEqual([ep]);
+      expect(snap.selectedEpisodes[0]).not.toBe(ep);
+    });
+
+    it('should capture selectionCriteriaModel as a shallow clone', () => {
+      component.selectionCriteriaModel = { param1: 'value1', param2: 42 };
+      const snap = component['captureSelectionSnapshot']();
+      expect(snap.selectionCriteriaModel).toEqual({ param1: 'value1', param2: 42 });
+      expect(snap.selectionCriteriaModel).not.toBe(component.selectionCriteriaModel);
+    });
+
+    it('should clone multiTextEntries arrays', () => {
+      component.multiTextEntries = { key1: ['a', 'b'] };
+      const snap = component['captureSelectionSnapshot']();
+      expect(snap.multiTextEntries['key1']).toEqual(['a', 'b']);
+      expect(snap.multiTextEntries['key1']).not.toBe(component.multiTextEntries['key1']);
+    });
+
+    it('should clone multiDictEntries term objects', () => {
+      const term = { OID: 10, Name: 'Term', Code: 'T' };
+      component.multiDictEntries = { key1: [term] };
+      const snap = component['captureSelectionSnapshot']();
+      expect(snap.multiDictEntries['key1'][0]).toEqual(term);
+      expect(snap.multiDictEntries['key1'][0]).not.toBe(term);
+    });
+
+    it('should capture groupRecordSelection signal', () => {
+      component.groupRecordSelection.set(true);
+      const snap = component['captureSelectionSnapshot']();
+      expect(snap.groupRecordSelection).toBeTrue();
+    });
+
+    it('should clone groupSelectedEpisodes entries', () => {
+      const ep = { patientName: 'Bob', patientOID: 5, encounterOID: 6, encounterStartDate: '', episodeOID: 0 };
+      component.groupSelectedEpisodes.set([ep]);
+      const snap = component['captureSelectionSnapshot']();
+      expect(snap.groupSelectedEpisodes).toEqual([ep]);
+      expect(snap.groupSelectedEpisodes[0]).not.toBe(ep);
+    });
+
+    it('should capture groupFunctionCode signal', () => {
+      component.groupFunctionCode.set('QAE');
+      const snap = component['captureSelectionSnapshot']();
+      expect(snap.groupFunctionCode).toBe('QAE');
+    });
+
+    it('should include groupItems with reportOID and cloned models', () => {
+      const gItem = makeGroupItem({
+        item: { ReportOID: 99, ReportName: 'G', FunctionCode: 'GRPT' },
+        selectionCriteriaModel: { gParam: 'val' },
+        multiTextEntries: { t1: ['x'] },
+        multiDictEntries: { d1: [{ OID: 1, Name: 'D', Code: '' }] },
+      });
+      component.groupItems.set([gItem]);
+      const snap = component['captureSelectionSnapshot']();
+      expect(snap.groupItems.length).toBe(1);
+      expect(snap.groupItems[0].reportOID).toBe(99);
+      expect(snap.groupItems[0].selectionCriteriaModel).toEqual({ gParam: 'val' });
+      expect(snap.groupItems[0].selectionCriteriaModel).not.toBe(gItem.selectionCriteriaModel);
+      expect(snap.groupItems[0].multiTextEntries['t1']).toEqual(['x']);
+      expect(snap.groupItems[0].multiTextEntries['t1']).not.toBe(gItem.multiTextEntries['t1']);
+      expect(snap.groupItems[0].multiDictEntries['d1'][0]).toEqual({ OID: 1, Name: 'D', Code: '' });
+      expect(snap.groupItems[0].multiDictEntries['d1'][0]).not.toBe(gItem.multiDictEntries['d1'][0]);
+    });
+
+    it('should produce empty groupItems when groupItems signal is empty', () => {
+      component.groupItems.set([]);
+      const snap = component['captureSelectionSnapshot']();
+      expect(snap.groupItems).toEqual([]);
+    });
+
+    it('should return empty selectedEpisodes when none are set', () => {
+      component.selectedEpisodes.set([]);
+      const snap = component['captureSelectionSnapshot']();
+      expect(snap.selectedEpisodes).toEqual([]);
+    });
+
+    it('should return empty multiTextEntries when none are set', () => {
+      component.multiTextEntries = {};
+      const snap = component['captureSelectionSnapshot']();
+      expect(snap.multiTextEntries).toEqual({});
+    });
+
+    it('should return empty multiDictEntries when none are set', () => {
+      component.multiDictEntries = {};
+      const snap = component['captureSelectionSnapshot']();
+      expect(snap.multiDictEntries).toEqual({});
+    });
+
+    it('post-snapshot edits to selectedEpisodes should not mutate the snapshot', () => {
+      const ep = { patientName: 'C', patientOID: 7, encounterOID: 0, encounterStartDate: '', episodeOID: 0 };
+      component.selectedEpisodes.set([ep]);
+      const snap = component['captureSelectionSnapshot']();
+      component.selectedEpisodes.update((list) => [...list, { ...ep, patientOID: 99 }]);
+      expect(snap.selectedEpisodes.length).toBe(1);
+    });
+
+    it('post-snapshot edits to selectionCriteriaModel should not mutate the snapshot', () => {
+      component.selectionCriteriaModel = { x: 'old' };
+      const snap = component['captureSelectionSnapshot']();
+      component.selectionCriteriaModel['x'] = 'new';
+      expect(snap.selectionCriteriaModel['x']).toBe('old');
+    });
+  });
 });
