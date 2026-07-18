@@ -1,0 +1,188 @@
+<div class="indicator-layout-container">
+  <div class="indicator-content-area">
+    <form
+      *ngIf="theForm"
+      [formGroup]="theForm"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+      class="container-fluid ind-scrollbar py-3 pb-1 pt-0"
+    >
+      <div class="container-fluid no-padding alloybody form-background pb-3">
+        <div class="d-flex flex-column pt-4 pb-1">
+          <div class="form-header page-title">Review Criteria Assignment</div>
+        </div>
+
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-indicator accordion-border mt-2">
+          <div class="pt-3 pb-3 px-3">
+            <div class="row mb-3">
+              <div class="col-auto col-md-12">
+                <label for="inpFacilitySearch" class="rca-label">Facilities</label>
+              </div>
+              <div class="col-lg-5 col-md-12">
+                <cm-dictionary
+                  id="inpFacilitySearch"
+                  dictionary="Facility"
+                  formControlName="FacilitySearch"
+                  fieldLabelText="Facilities"
+                  (changed)="onFacilitySelected($event)"
+                ></cm-dictionary>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-12">
+                <h3 class="rca-section-title">Selected Facilities</h3>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-12 ps-0 pe-0 grid-table">
+                <div class="row form-row mx-0 p-0">
+                  <div class="col multiline-table-header pt-0">
+                    <div class="form-row row border-gray p-0">
+                      <div class="col referral-header py-1">
+                        <label class="py-0 my-0 ps-3">Facilities</label>
+                      </div>
+                      <div class="col-2 referral-header py-1 text-center">
+                        <label class="py-0 my-0">InterQual</label>
+                      </div>
+                      <div class="col-2 referral-header py-1 text-center">
+                        <label class="py-0 my-0">Tab Order</label>
+                      </div>
+                      <div class="col-1 referral-header py-1 text-center">
+                        <label class="py-0 my-0">Actions</label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="table-overflow border-view rca-grid-height" formArrayName="Facilities">
+                  @if (facilitiesFormArray.length === 0) {
+                    <div class="rca-empty-row d-flex align-items-center justify-content-center">
+                      No facilities have been added.
+                    </div>
+                  }
+
+                  @for (item of getFacilitiesControls(); track item; let i = $index) {
+                    <div
+                      class="form-row row p-0 pe-2 m-0 grid-row-border align-items-center"
+                      [class.grid-row-selected]="selectedFacilityIndex === i"
+                      formGroupName="{{ i }}"
+                      id="FacilitiesGrid{{ i }}"
+                    >
+                      <div class="col py-1 my-1 px-3" (click)="selectFacility(i)" role="button">
+                        {{ item.get('Facility')?.value?.Name }}
+                      </div>
+
+                      <ng-container [formGroup]="criteriaGroupFor(item)">
+                        <div class="col-2 py-1 my-1 d-flex align-items-center justify-content-center gap-2">
+                          <sympl-check-box
+                            formControlName="InterQualActive"
+                            [attr.aria-label]="'InterQual active for ' + (item.get('Facility')?.value?.Name || '')"
+                          ></sympl-check-box>
+                        </div>
+
+                        <div class="col-2 py-1 my-1 d-flex align-items-center justify-content-center rca-tab-order-cell">
+                          <cm-text
+                            type="number"
+                            formControlName="MillimanTabOrder"
+                            class="rca-tab-order-input"
+                            [attr.aria-label]="'Tab order for ' + (item.get('Facility')?.value?.Name || '')"
+                          ></cm-text>
+                        </div>
+                      </ng-container>
+
+                      <div class="col-1 px-0 my-0 menu-button text-center">
+                        <sympl-icon
+                          id="menuFac{{ i }}"
+                          name="si-more-horizontal"
+                          class="action-button-dropdown"
+                          data-bs-toggle="dropdown"
+                          aria-haspopup="true"
+                          aria-expanded="false"
+                        ></sympl-icon>
+                        <ul
+                          class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                          container="body"
+                          [attr.aria-labelledby]="'menuFac' + i"
+                        >
+                          <li class="dropdown-header text-body">Row Actions</li>
+                          <br />
+                          <li
+                            class="dropdown-item horizontal-dropdown-item"
+                            [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                            (click)="cutItem(i, item, facilityTemplate)"
+                          >
+                            <sympl-icon name="si-scissors" size="sm">
+                              <sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip>
+                            </sympl-icon>
+                          </li>
+                          <li
+                            class="dropdown-item horizontal-dropdown-item"
+                            [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                            (click)="copyItem(i, item)"
+                          >
+                            <sympl-icon name="si-copy" size="sm">
+                              <sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip>
+                            </sympl-icon>
+                          </li>
+                          <li
+                            class="dropdown-item horizontal-dropdown-item"
+                            [ngClass]="isClipboardEmpty() ? 'dropdown-item-disabled' : ''"
+                            (click)="pasteItem(i, item, facilityTemplate)"
+                          >
+                            <sympl-icon name="si-clipboard-paste" size="sm">
+                              <sympl-tooltip [text]="isClipboardEmpty() ? '' : 'Paste Row'"></sympl-tooltip>
+                            </sympl-icon>
+                          </li>
+                          <li
+                            class="dropdown-item horizontal-dropdown-item"
+                            [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                            (click)="removeItem(i, item, facilityTemplate)"
+                          >
+                            <sympl-icon name="si-trash-2" size="sm">
+                              <sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip>
+                            </sympl-icon>
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <div class="container-fluid px-3 rca-action-bar">
+      <div class="button-section rca-actions">
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          class="text-nowrap button-pad"
+          (click)="cancel()"
+        ></sympl-tertiary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Save"
+          class="text-nowrap button-pad"
+          [disabled]="saveDisabled"
+          (click)="save(false)"
+        ></sympl-secondary-button>
+        <sympl-primary-button
+          type="button"
+          text="Save & close"
+          class="text-nowrap button-pad"
+          [disabled]="saveDisabled"
+          (click)="save(true)"
+        ></sympl-primary-button>
+      </div>
+    </div>
+
+    <div class="container-fluid lower-button-bar bottom-buttons global-actions"></div>
+  </div>
+</div>

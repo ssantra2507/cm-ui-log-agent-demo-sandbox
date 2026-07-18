@@ -1,0 +1,97 @@
+.form-indicator {
+  border-radius: 4px;
+  border: 1px solid var(--Border-subtle, #c0c7cf);
+  background: var(--Background-light, #fff);
+  min-height: calc(100vh - 16rem);
+}
+
+.table-overflow {
+  min-height: 23.4rem;
+  max-height: 20rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.review-criteria-assignment {
+  .rca-card {
+    background: var(--sympl-color-surface, #ffffff);
+    border: 1px solid var(--sympl-color-border, #d3dbe3);
+    border-radius: 0.25rem;
+    padding: 1rem 1rem 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  .rca-label {
+    padding-top: 0.375rem;
+    font-weight: 500;
+  }
+
+  .rca-section-title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0 0 0.5rem;
+    color: var(--sympl-color-text, #1f2933);
+  }
+
+  .rca-grid-height {
+    min-height: 10.4rem;
+    max-height: 20rem;
+    height: max-content;
+    overflow-y: auto;
+  }
+
+  .rca-empty-row {
+    min-height: 3rem;
+    color: var(--sympl-color-text-secondary, #6b7280);
+    font-style: normal;
+  }
+
+  .grid-row-selected {
+    background-color: var(--sympl-color-surface-selected, #e8f0fe);
+  }
+
+  .rca-tab-order {
+    width: 3.5rem;
+    max-width: 4rem;
+  }
+
+  .multiline-table-header .referral-header {
+    background-color: var(--sympl-color-surface-secondary, #eef2f6);
+    font-weight: 600;
+  }
+
+  .menu-button .action-button-dropdown {
+    cursor: pointer;
+  }
+}
+
+.multi-margin .multi-dict-item {
+  margin-top: 0.063rem !important;
+}
+
+.label-padding-concurrent {
+  padding-top: 0.375rem !important;
+}
+
+.rca-tab-order-cell {
+  cm-text {
+    width: 100%;
+    padding-left: 1rem!important;
+  }
+}
+
+.rca-action-bar {
+  background: transparent;
+
+  .rca-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.5rem;
+    padding-right: 0;
+  }
+}
+
+.button-pad {
+  margin-right: 0.7rem !important;
+}
