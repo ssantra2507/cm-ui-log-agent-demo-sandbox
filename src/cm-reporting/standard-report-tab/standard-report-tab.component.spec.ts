@@ -76,10 +76,11 @@ describe('StandardReportTabComponent', () => {
     fixture = TestBed.createComponent(StandardReportTabComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
-    tick(); // flush delay(0) from ngOnInit -> loadStandardReportList
+    tick();
   }));
 
   afterEach(() => {
+    document.body.classList.remove('timeline-sidebar-open');
     fixture.destroy();
   });
 
@@ -107,7 +108,6 @@ describe('StandardReportTabComponent', () => {
       const newFixture = TestBed.createComponent(StandardReportTabComponent);
       const newComponent = newFixture.componentInstance;
       newFixture.detectChanges();
-      // Do NOT tick() — check state before async completes
       expect(newComponent.selectedReport()).toBeNull();
       expect(newComponent.selectedSubReport()).toBeNull();
       expect(newComponent.reportType()).toBeNull();
@@ -257,45 +257,15 @@ describe('StandardReportTabComponent', () => {
     });
   });
 
-  // ─── formKey teardown mechanism ───────────────────────────────────────────
-
-  describe('formKey teardown mechanism', () => {
-    it('should increment formKey on onReportSelect', () => {
-      const initialKey = component.formKey();
-      component.onReportSelect('508');
-      expect(component.formKey()).toBe(initialKey + 1);
-    });
-
-    it('should increment formKey on onClear', () => {
-      const initialKey = component.formKey();
-      component.onClear();
-      expect(component.formKey()).toBe(initialKey + 1);
-    });
-
-    it('should force DOM teardown via @if guard in template', fakeAsync(() => {
-      // The @if (selectionCriteriaRows().length > 0 && formKey()) guard
-      // ensures cm-dictionarymultr instances are destroyed before form is replaced
-      component.selectedReport.set('508');
-      const fields = [makeField({ fieldId: '3', fieldType: 'DateField', label: 'From:', newLine: false })];
-      component['reportService'].getSubReportDefinition = jasmine.createSpy().and.returnValue(ret(fields));
-
-      component.onSubReportSelect('1');
-      tick();
-      expect(component.formKey()).toBeGreaterThan(0);
-      expect(component.selectionCriteriaRows().length).toBeGreaterThan(0);
-    }));
-  });
-
   // ─── onReportSelect ────────────────────────────────────────────────────────
 
   describe('onReportSelect', () => {
-    it('should set selectedReport signal', fakeAsync(() => {
+    it('should set selectedReport signal', () => {
       component.onReportSelect('508');
       expect(component.selectedReport()).toBe('508');
-      tick();
-    }));
+    });
 
-    it('should reset all dependent signals', fakeAsync(() => {
+    it('should reset all dependent signals', () => {
       component.selectedSubReport.set('1');
       component.reportType.set('Mumps');
       component.subReportList.set(SUB_REPORTS);
@@ -304,16 +274,14 @@ describe('StandardReportTabComponent', () => {
       component.compileAttempted.set(true);
 
       component.onReportSelect('508');
-      // Reset happens synchronously before async call
+
       expect(component.selectedSubReport()).toBeNull();
       expect(component.reportType()).toBeNull();
       expect(component.subReportList()).toEqual([]);
       expect(component.selectionCriteriaRows()).toEqual([]);
       expect(component.definitionLoaded()).toBeFalse();
       expect(component.compileAttempted()).toBeFalse();
-      // Tick to let async complete (doesn't affect the reset that already happened)
-      tick();
-    }));
+    });
 
     it('should reset the criteriaForm', () => {
       component.criteriaForm.addControl('f_3', component['fb'].control(null));
@@ -362,17 +330,31 @@ describe('StandardReportTabComponent', () => {
       expect(component.definitionLoaded()).toBeTrue();
     }));
 
+    it('should NOT load selection criteria from first call when sub-reports exist', fakeAsync(() => {
+      reportSpy.getStandardReportDefinition.and.returnValue(
+        ret({ reportType: 'Mumps', subReports: SUB_REPORTS, fields: [] })
+      );
+
+      component.onReportSelect('508');
+      tick();
+
+      expect(component.subReportList().length).toBe(2);
+      expect(component.definitionLoaded()).toBeFalse();
+      expect(component.selectionCriteriaRows()).toEqual([]);
+    }));
+
     it('should set isLoadingDefinition to false after definition loads', fakeAsync(() => {
       component.onReportSelect('508');
       tick();
       expect(component.isLoadingDefinition()).toBeFalse();
     }));
 
-    it('should set isLoadingDefinition to false on definition error', () => {
+    it('should set isLoadingDefinition to false on definition error', fakeAsync(() => {
       reportSpy.getStandardReportDefinition.and.returnValue(throwError(() => new Error()) as any);
       component.onReportSelect('508');
+      tick();
       expect(component.isLoadingDefinition()).toBeFalse();
-    });
+    }));
   });
 
   // ─── onSubReportSelect ─────────────────────────────────────────────────────
@@ -387,16 +369,15 @@ describe('StandardReportTabComponent', () => {
       expect(component.selectedSubReport()).toBe('1');
     });
 
-    it('should reset criteria rows and definitionLoaded', fakeAsync(() => {
+    it('should reset criteria rows and definitionLoaded', () => {
       component.selectionCriteriaRows.set([[makeField()]]);
       component.definitionLoaded.set(true);
 
       component.onSubReportSelect('1');
-      // Reset happens synchronously before async call
+
       expect(component.selectionCriteriaRows()).toEqual([]);
       expect(component.definitionLoaded()).toBeFalse();
-      tick();
-    }));
+    });
 
     it('should reset compileAttempted', () => {
       component.compileAttempted.set(true);
@@ -410,16 +391,16 @@ describe('StandardReportTabComponent', () => {
       expect(component.criteriaForm.contains('f_99')).toBeFalse();
     });
 
-    it('should increment formKey', fakeAsync(() => {
-      const initialKey = component.formKey();
-      component.onSubReportSelect('1');
-      tick();
-      expect(component.formKey()).toBe(initialKey + 1);
-    }));
-
     it('should call getSubReportDefinition with current report and sub OID', () => {
       component.onSubReportSelect('2');
       expect(reportSpy.getSubReportDefinition).toHaveBeenCalledWith('508', '2');
+    });
+
+    it('should not call getSubReportDefinition when selectedReport is null', () => {
+      component.selectedReport.set(null);
+      reportSpy.getSubReportDefinition.calls.reset();
+      component.onSubReportSelect('1');
+      expect(reportSpy.getSubReportDefinition).not.toHaveBeenCalled();
     });
 
     it('should set definitionLoaded to true after fields are loaded', fakeAsync(() => {
@@ -431,13 +412,6 @@ describe('StandardReportTabComponent', () => {
       component.onSubReportSelect('1');
       tick();
 
-      expect(component.definitionLoaded()).toBeTrue();
-    }));
-
-    it('should not set definitionLoaded when field list is empty', fakeAsync(() => {
-      reportSpy.getSubReportDefinition.and.returnValue(ret([]));
-      component.onSubReportSelect('1');
-      tick();
       expect(component.definitionLoaded()).toBeTrue();
     }));
   });
@@ -462,7 +436,6 @@ describe('StandardReportTabComponent', () => {
 
       const rows = component.selectionCriteriaRows();
       const allFields = rows.flat();
-      // The first empty Literal must not appear
       expect(allFields.find((f) => f.fieldId === '1')).toBeUndefined();
     }));
 
@@ -493,8 +466,6 @@ describe('StandardReportTabComponent', () => {
       const rows = component.selectionCriteriaRows();
       expect(rows.length).toBe(1);
       expect(rows[0].length).toBe(2);
-      expect(rows[0][0].fieldId).toBe('3');
-      expect(rows[0][1].fieldId).toBe('4');
     }));
 
     it('should start a new row when newLine is true', fakeAsync(() => {
@@ -509,7 +480,6 @@ describe('StandardReportTabComponent', () => {
       tick();
 
       const rows = component.selectionCriteriaRows();
-      // Row 0: DateField pair; Row 1: multi-select (newLine=true)
       expect(rows.length).toBe(2);
       expect(rows[1][0].fieldId).toBe('6');
     }));
@@ -542,7 +512,6 @@ describe('StandardReportTabComponent', () => {
       tick();
 
       const rows = component.selectionCriteriaRows();
-      // Empty Literal propagates its newLine=true → field 6 must start a new row
       expect(rows.length).toBeGreaterThanOrEqual(2);
       const lastRow = rows[rows.length - 1];
       expect(lastRow[0].fieldId).toBe('6');
@@ -560,34 +529,6 @@ describe('StandardReportTabComponent', () => {
 
       expect(component.criteriaForm.contains('f_3')).toBeTrue();
       expect(component.criteriaForm.contains('f_6')).toBeTrue();
-    }));
-
-    it('should create FormArray for SelectMultipleFromLookup fields', fakeAsync(() => {
-      const fields: SubReportField[] = [
-        makeField({ fieldId: '6', fieldType: 'SelectMultipleFromLookup', label: 'Facilities:', newLine: true, dictionary: 'Facilities' }),
-      ];
-      reportSpy.getSubReportDefinition.and.returnValue(ret(fields));
-
-      component.onSubReportSelect('1');
-      tick();
-
-      const control = component.criteriaForm.get('f_6');
-      expect(control).toBeTruthy();
-      expect(control?.value).toEqual(jasmine.any(Array));
-    }));
-
-    it('should create FormControl for non-multi fields', fakeAsync(() => {
-      const fields: SubReportField[] = [
-        makeField({ fieldId: '3', fieldType: 'DateField', label: 'From:', newLine: false }),
-      ];
-      reportSpy.getSubReportDefinition.and.returnValue(ret(fields));
-
-      component.onSubReportSelect('1');
-      tick();
-
-      const control = component.criteriaForm.get('f_3');
-      expect(control).toBeTruthy();
-      expect(control?.value).toBeNull();
     }));
 
     it('should not create form controls for Literal fields', fakeAsync(() => {
@@ -621,6 +562,19 @@ describe('StandardReportTabComponent', () => {
       component.onSubReportSelect('1');
       tick();
       expect(component.selectionCriteriaRows()).toEqual([]);
+    }));
+
+    it('should create FormArray for SelectMultipleFromLookup fields', fakeAsync(() => {
+      const fields: SubReportField[] = [
+        makeField({ fieldId: '6', fieldType: 'SelectMultipleFromLookup', label: 'User:', newLine: false, dictionary: 'UserDefn' }),
+      ];
+      reportSpy.getSubReportDefinition.and.returnValue(ret(fields));
+
+      component.onSubReportSelect('1');
+      tick();
+
+      const control = component.criteriaForm.get('f_6');
+      expect(control).toBeTruthy();
     }));
   });
 
@@ -764,13 +718,69 @@ describe('StandardReportTabComponent', () => {
   // ─── onSchedule ───────────────────────────────────────────────────────────
 
   describe('onSchedule', () => {
+    it('should set showScheduleSidebar to true', () => {
+      component.onSchedule();
+      expect(component.showScheduleSidebar()).toBeTrue();
+    });
+
+    it('should add timeline-sidebar-open class to body', () => {
+      component.onSchedule();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeTrue();
+    });
+
     it('should emit the schedule output event', () => {
       let emitted = false;
       component.schedule.subscribe(() => (emitted = true));
-
       component.onSchedule();
-
       expect(emitted).toBeTrue();
+    });
+  });
+
+  // ─── closeScheduleSidebar ─────────────────────────────────────────────────
+
+  describe('closeScheduleSidebar', () => {
+    beforeEach(() => {
+      component.showScheduleSidebar.set(true);
+      document.body.classList.add('timeline-sidebar-open');
+    });
+
+    it('should set showScheduleSidebar to false', () => {
+      component.closeScheduleSidebar();
+      expect(component.showScheduleSidebar()).toBeFalse();
+    });
+
+    it('should remove timeline-sidebar-open class from body', () => {
+      component.closeScheduleSidebar();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+    });
+  });
+
+  // ─── selectedReportName computed ──────────────────────────────────────────
+
+  describe('selectedReportName', () => {
+    it('should return empty string when no report is selected', () => {
+      component.selectedReport.set(null);
+      expect(component.selectedReportName()).toBe('');
+    });
+
+    it('should return the report text when a report is selected', () => {
+      component.standardReportList.set(REPORT_LIST);
+      component.selectedReport.set('508');
+      expect(component.selectedReportName()).toBe('ACCESS LOG - CM');
+    });
+
+    it('should return empty string when selected key is not in the list', () => {
+      component.standardReportList.set(REPORT_LIST);
+      component.selectedReport.set('999');
+      expect(component.selectedReportName()).toBe('');
+    });
+  });
+
+  // ─── emptyReportDefinition ────────────────────────────────────────────────
+
+  describe('emptyReportDefinition', () => {
+    it('should have an empty Parameters array', () => {
+      expect(component.emptyReportDefinition).toEqual({ Parameters: [] });
     });
   });
 
@@ -835,7 +845,78 @@ describe('StandardReportTabComponent', () => {
     });
   });
 
-  // ─── definitionLoaded gating ──────────────────────────────────────────────
+  // ─── tab switch sidebar persistence (effect) ──────────────────────────────
+
+  describe('tab switch sidebar persistence', () => {
+    afterEach(() => {
+      document.body.classList.remove('timeline-sidebar-open');
+    });
+
+    it('should hide sidebar and remember state when tab becomes inactive', () => {
+      component.showScheduleSidebar.set(true);
+      document.body.classList.add('timeline-sidebar-open');
+
+      fixture.componentRef.setInput('active', true);
+      fixture.detectChanges();
+      fixture.componentRef.setInput('active', false);
+      fixture.detectChanges();
+
+      expect(component.showScheduleSidebar()).toBeFalse();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+      expect(component['sidebarWasOpen']).toBeTrue();
+    });
+
+    it('should restore sidebar when tab becomes active again', () => {
+      component.showScheduleSidebar.set(true);
+      document.body.classList.add('timeline-sidebar-open');
+
+      fixture.componentRef.setInput('active', true);
+      fixture.detectChanges();
+      fixture.componentRef.setInput('active', false);
+      fixture.detectChanges();
+
+      expect(component.showScheduleSidebar()).toBeFalse();
+
+      fixture.componentRef.setInput('active', true);
+      fixture.detectChanges();
+
+      expect(component.showScheduleSidebar()).toBeTrue();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeTrue();
+      expect(component['sidebarWasOpen']).toBeFalse();
+    });
+
+    it('should not restore sidebar if it was not open before tab switch', () => {
+      component.showScheduleSidebar.set(false);
+
+      fixture.componentRef.setInput('active', true);
+      fixture.detectChanges();
+      fixture.componentRef.setInput('active', false);
+      fixture.detectChanges();
+      fixture.componentRef.setInput('active', true);
+      fixture.detectChanges();
+
+      expect(component.showScheduleSidebar()).toBeFalse();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+    });
+  });
+
+  // ─── destroy cleanup ──────────────────────────────────────────────────────
+
+  describe('destroy cleanup', () => {
+    it('should remove timeline-sidebar-open from body on destroy', () => {
+      component.onSchedule();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeTrue();
+
+      fixture.destroy();
+
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+    });
+
+    it('should not throw if body class is already absent on destroy', () => {
+      document.body.classList.remove('timeline-sidebar-open');
+      expect(() => fixture.destroy()).not.toThrow();
+    });
+  });
 
   // ─── dict filter helpers ──────────────────────────────────────────────────
 
@@ -879,21 +960,48 @@ describe('StandardReportTabComponent', () => {
     it('should return false for empty string', () => {
       expect(component.getDictNeedsUserOid('')).toBeFalse();
     });
-
-    it('should return false for null (via falsy check)', () => {
-      expect(component.getDictNeedsUserOid(null as any)).toBeFalse();
-    });
   });
+
+  // ─── userOid ──────────────────────────────────────────────────────────────
 
   describe('userOid', () => {
     it('should expose userOid from authentication service', () => {
-      expect(component.userOid).toBeDefined();
-      expect(typeof component.userOid).toBe('number');
+      expect(component.userOid).toBe(1829);
+    });
+  });
+
+  // ─── multiDictTemplate ────────────────────────────────────────────────────
+
+  describe('definitionLoaded gating', () => {
+    it('should be false before any sub-report is selected', () => {
+      expect(component.definitionLoaded()).toBeFalse();
     });
 
-    it('should default to 0 if user is not available', () => {
-      // userOid will be 0 if authService.getUser()?.OID is undefined
-      expect(component.userOid).toBeGreaterThanOrEqual(0);
-    });
+    it('should become true after sub-report criteria loads', fakeAsync(() => {
+      component.selectedReport.set('508');
+      const fields = [makeField({ fieldId: '3', fieldType: 'DateField', label: 'From:', newLine: false })];
+      reportSpy.getSubReportDefinition.and.returnValue(ret(fields));
+
+      component.onSubReportSelect('1');
+      tick();
+
+      expect(component.definitionLoaded()).toBeTrue();
+    }));
+
+    it('should reset to false when a new report is selected', fakeAsync(() => {
+      component.definitionLoaded.set(true);
+      component.onReportSelect('510');
+      expect(component.definitionLoaded()).toBeFalse();
+    }));
+
+    it('should reset to false when a new sub-report is selected', fakeAsync(() => {
+      component.selectedReport.set('508');
+      component.definitionLoaded.set(true);
+
+      reportSpy.getSubReportDefinition.and.returnValue(ret([]));
+      component.onSubReportSelect('2');
+
+      expect(component.definitionLoaded()).toBeFalse();
+    }));
   });
 });

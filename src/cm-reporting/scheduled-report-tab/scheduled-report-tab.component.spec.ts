@@ -103,8 +103,9 @@ describe('ScheduledReportTabComponent', () => {
   }
 
   beforeEach(async () => {
-    mockScheduledReportService = jasmine.createSpyObj('ScheduledReportService', ['getScheduledReportsPaged']);
+    mockScheduledReportService = jasmine.createSpyObj('ScheduledReportService', ['getScheduledReportsPaged', 'getScheduledReports']);
     mockScheduledReportService.getScheduledReportsPaged.and.returnValue(of({ reports: mockReports, totalCount: mockReports.length, pageCount: 1 }));
+    mockScheduledReportService.getScheduledReports.and.returnValue(of(mockReports));
 
     mockAuthService = jasmine.createSpyObj('AuthenticationService', ['hasFunctionOrWorklistFunctionSecurity']);
     // Default: user has RSMGR access (in AuthFunctionsObj)
@@ -1326,22 +1327,28 @@ describe('ScheduledReportTabComponent', () => {
       dateRangeLabel: '01/01/2026 – 01/07/2026',
       viewMode: 'table',
       reports: [makeReport('r-1'), makeReport('r-2')],
-      reportCount: 2,
+      reportCount: 10,
       timeline: null,
       calendar: null,
       table: { currentPage: 2, pageSize: 4, sortColumn: 'reportName', sortAsc: false },
       ...overrides,
     });
 
-    it('populates tableReports from restored reports when table state is present', () => {
-      component.restoreState(baseState());
-      expect(component.tableReports().length).toBe(2);
-      expect(component.tableReports()[0].oid).toBe('r-1');
+    it('re-fetches the correct page from the API on restore', () => {
+      mockScheduledReportService.getScheduledReportsPaged.calls.reset();
+      component.restoreState(baseState({ table: { currentPage: 3, pageSize: 4, sortColumn: 'reportName', sortAsc: true } }));
+      expect(mockScheduledReportService.getScheduledReportsPaged).toHaveBeenCalled();
+      // getScheduledReportsPaged(includeAllReports, startDate, endDate, page, pageSize, comp)
+      const args = mockScheduledReportService.getScheduledReportsPaged.calls.mostRecent().args;
+      expect(args[3]).toBe(3);
     });
 
-    it('sets tableTotalCount from reportCount when table state is present', () => {
+    it('sets tableTotalCount from the paged refetch when table state is present', () => {
+      mockScheduledReportService.getScheduledReportsPaged.and.returnValue(
+        of({ reports: mockReports, totalCount: 10, pageCount: 3 })
+      );
       component.restoreState(baseState());
-      expect(component.tableTotalCount()).toBe(2);
+      expect(component.tableTotalCount()).toBe(10);
     });
 
     it('sets tableCurrentPage from table.currentPage', () => {
@@ -1349,15 +1356,18 @@ describe('ScheduledReportTabComponent', () => {
       expect(component.tableCurrentPage()).toBe(2);
     });
 
-    it('sets tablePageCount from reportCount / tablePageSize', () => {
+    it('sets tablePageCount from the paged refetch pageCount', () => {
+      mockScheduledReportService.getScheduledReportsPaged.and.returnValue(
+        of({ reports: mockReports, totalCount: 8, pageCount: 2 })
+      );
       component.restoreState(baseState({ reportCount: 8 }));
-      expect(component.tablePageCount()).toBe(Math.ceil(8 / component.tablePageSize));
+      expect(component.tablePageCount()).toBe(2);
     });
 
-    it('does not touch tableReports when table state is null', () => {
-      component.tableReports.set([makeReport('existing')]);
+    it('does not trigger paged API call when table state is null', () => {
+      mockScheduledReportService.getScheduledReportsPaged.calls.reset();
       component.restoreState(baseState({ table: null }));
-      expect(component.tableReports()[0].oid).toBe('existing');
+      expect(mockScheduledReportService.getScheduledReportsPaged).not.toHaveBeenCalled();
     });
 
     it('does not touch tableTotalCount when table state is null', () => {
@@ -1372,14 +1382,34 @@ describe('ScheduledReportTabComponent', () => {
       expect(component.tableCurrentPage()).toBe(5);
     });
 
-    it('rounds tablePageCount up for non-divisible totals', () => {
+    it('adopts the pageCount returned by the paged refetch', () => {
+      mockScheduledReportService.getScheduledReportsPaged.and.returnValue(
+        of({ reports: mockReports, totalCount: 5, pageCount: 2 })
+      );
       component.restoreState(baseState({ reportCount: 5 }));
-      expect(component.tablePageCount()).toBe(Math.ceil(5 / component.tablePageSize));
+      expect(component.tablePageCount()).toBe(2);
     });
 
-    it('sets tablePageCount to 0 when reportCount is 0', () => {
+    it('sets tablePageCount to 0 when the paged refetch returns no pages', () => {
+      mockScheduledReportService.getScheduledReportsPaged.and.returnValue(
+        of({ reports: [], totalCount: 0, pageCount: 0 })
+      );
       component.restoreState(baseState({ reportCount: 0 }));
       expect(component.tablePageCount()).toBe(0);
+    });
+
+    it('re-fetches the paged table data even when viewMode is timeline if table state is present', () => {
+      spyOn<any>(component, 'tryRestoreChildState');
+      mockScheduledReportService.getScheduledReportsPaged.calls.reset();
+      component.restoreState(baseState({ viewMode: 'timeline' }));
+      expect(mockScheduledReportService.getScheduledReportsPaged).toHaveBeenCalled();
+    });
+
+    it('re-fetches the paged table data even when viewMode is calendar if table state is present', () => {
+      spyOn<any>(component, 'tryRestoreChildState');
+      mockScheduledReportService.getScheduledReportsPaged.calls.reset();
+      component.restoreState(baseState({ viewMode: 'calendar' }));
+      expect(mockScheduledReportService.getScheduledReportsPaged).toHaveBeenCalled();
     });
   });
 

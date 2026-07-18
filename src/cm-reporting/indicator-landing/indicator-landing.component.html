@@ -73,7 +73,7 @@
 
                 <!-- Start of manual entry tab -->
                 @if(tabAccess.manualEntry) {
-                <sympl-tab name="Manual Entry" icon="si-clipboard-pen" [selected]="activeTab === 'ManualEntryTab'">
+                <sympl-tab name="Manual Entry" icon="si-clipboard-edit" [selected]="activeTab === 'ManualEntryTab'">
                   <cm-app-manual-entry-tab
                     [theForm]="theForm.get('ManualEntryTab')"
                     [submitted]="submittedMEForm"

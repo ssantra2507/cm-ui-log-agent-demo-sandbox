@@ -1,8 +1,10 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 import { DocumentViewerService, ReporTrackService } from 'projects/cm-midas-api';
+import { IndicatorProfileService } from 'projects/cm-midas-api/api/indicatorProfile.service';
+import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { FileFolders } from 'projects/cm-midas-api/model/fileFolders';
 import { GetTabularReportRequest } from 'projects/cm-midas-api/model/getTabularReportRequest';
 
 export interface FacilityDto {
@@ -68,64 +70,50 @@ export interface FileGetResponse {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class ReportDataTransferService {
-  private get apiUrl(): string {
-    const browserWindow = window as unknown as { _distEnv?: { apiUrl: string } };
-    return browserWindow._distEnv?.apiUrl || 'https://localhost:5001';
-  }
-
   constructor(
-    private http: HttpClient,
+    private indicatorProfileService: IndicatorProfileService,
+    private scheduleReportingService: ScheduleReportingService,
     private reporTrackService: ReporTrackService,
     private documentViewerService: DocumentViewerService
   ) {}
 
   preCheckReport(request: PreCheckRequest): Observable<PreCheckResponse> {
-    return this.http.post<PreCheckResponse>(`${this.apiUrl}/api/IndicatorProfile/ReportTestForCases`, request);
+    return this.indicatorProfileService.reportTestForCases(request) as Observable<PreCheckResponse>;
   }
 
   reportDataTsfr(request: PreCheckRequest): Observable<ReportDataTsfrResponse> {
-    return this.http.post<ReportDataTsfrResponse>(`${this.apiUrl}/api/IndicatorProfile/ReportDataTsfr`, request);
+    return this.indicatorProfileService.reportDataTsfr(request) as Observable<ReportDataTsfrResponse>;
   }
 
-  reportCheckStatus(reportID: number): Observable<ReportCheckStatusResponse> {
-    return this.http.get<ReportCheckStatusResponse>(`${this.apiUrl}/api/IndicatorProfile/ReportCheckStatus/${reportID}`);
+  reportCheckStatus(reportID: number | string): Observable<ReportCheckStatusResponse> {
+    return this.indicatorProfileService.reportCheckStatus(Number(reportID)) as Observable<ReportCheckStatusResponse>;
   }
 
   fileGetFromDisk(filename: string): Observable<FileGetFromDiskResponse> {
-    const payload = {
-      Filename: filename,
-      CopyToSharePath: false,
-      DeleteFromServer: true
-    };
-    return this.http.post<FileGetFromDiskResponse>(`${this.apiUrl}/api/IndicatorProfile/FileGetFromDisk`, payload);
-  }
-
-  getExcelFieldInfo(): Observable<unknown> {
-    return this.http.get(`${this.apiUrl}/api/IndicatorProfile/ReportExcelFieldInfo`);
+    const payload = { Filename: filename, CopyToSharePath: false, DeleteFromServer: true };
+    return this.indicatorProfileService.fileGetFromDisk(payload) as Observable<FileGetFromDiskResponse>;
   }
 
   fileInfoGet(filename: string, folder: string): Observable<FileInfoGetResponse> {
-    return this.http.post<FileInfoGetResponse>(`${this.apiUrl}/api/IndicatorProfile/FileInfoGet`, {
-      Filename: filename,
-      Folder: folder
-    });
+    return this.indicatorProfileService.fileInfoGet({ Filename: filename, Folder: folder }) as Observable<FileInfoGetResponse>;
   }
 
   fileGet(filename: string, folder: string): Observable<FileGetResponse> {
-    return this.http.post<FileGetResponse>(`${this.apiUrl}/api/IndicatorProfile/FileGet`, {
-      Filename: filename,
-      Folder: folder
-    });
+    const folderEnum = folder as FileFolders;
+    return this.scheduleReportingService.fileGet(filename, folderEnum) as Observable<FileGetResponse>;
+  }
+
+  getExcelFieldInfo(): Observable<unknown> {
+    return this.indicatorProfileService.getExcelFieldInfo() as Observable<unknown>;
   }
 
   downloadFile(filePath: string): Observable<Blob> {
     return this.documentViewerService.downloadDocumentViewer(filePath) as Observable<Blob>;
   }
 
-  // Legacy methods (kept for backward compatibility)
   compileReport(request: GetTabularReportRequest): Observable<string> {
     return this.reporTrackService.apiReporTrackCompileReportPost(request);
   }
@@ -149,4 +137,3 @@ export class ReportDataTransferService {
     );
   }
 }
-
