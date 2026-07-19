@@ -146,6 +146,10 @@ export class IndicatorLandingComponent
   userOID: number;
   /** DataVision node passed to the embedded Report Data Transfer tab; persisted so it survives pill switches. */
   reportDataTransferNode?: DatavisionNode;
+  /** Display-only Profile field text from a DVN hand-off when no confirmed IndicatorProfiles record was resolved; persisted so it survives pill switches. */
+  private profileNameHint?: string;
+  /** Rate-level Indicator.OID from a DVN hand-off when no confirmed IndicatorProfiles record was resolved - used as a fallback source for the Indicators list so "View profile" still shows the rate's N/D data; persisted so it survives pill switches. */
+  private dvnFallbackIndicatorOID?: number;
 
   /**
    * Returns initial empty state for profile type storage
@@ -441,6 +445,13 @@ export class IndicatorLandingComponent
       if (routerState.activeTab === 'ReportDataTransferTab' && routerState.selectedNode) {
         this.reportDataTransferNode = routerState.selectedNode as DatavisionNode;
       }
+      // Pre-fill Indicator (Graph) or Profile + Profile Type (Profile) from the DataVision node
+      if (routerState.activeTab === 'GraphTab' && routerState.selectedNode) {
+        this.prefillGraphIndicator(routerState.selectedNode as DatavisionNode);
+      }
+      if (routerState.activeTab === 'ProfileTab' && routerState.selectedNode) {
+        this.prefillProfile(routerState.selectedNode as DatavisionNode, routerState.profileName as string);
+      }
     } else {
       this.setActiveTab();
     }
@@ -457,7 +468,9 @@ export class IndicatorLandingComponent
     this.sidebarService.setGraphScheduleSidebarStatus(false);
     this.sidebarService.setProfileScheduleSidebarStatus(false);
     // Don't let stored tab state clobber an explicit router-state tab request
-    this.restoreFromStorageIfExists(!hasRouterTabOverride);
+    const skipGraphIndicatorRestore =
+      hasRouterTabOverride && routerState.activeTab === 'GraphTab' && !!routerState.selectedNode;
+    this.restoreFromStorageIfExists(!hasRouterTabOverride, skipGraphIndicatorRestore);
     this.indicatorsMaintSingleFac();
     this.getSiteParameters();
     this.userOID = this.authservice.getUser().OID;
@@ -476,6 +489,18 @@ export class IndicatorLandingComponent
         }
 
         this.cd.markForCheck(); // Trigger change detection for OnPush strategy
+      }
+      if (updatedRouterState?.activeTab === 'GraphTab' && updatedRouterState?.selectedNode) {
+        this.activeTab = 'GraphTab';
+        this.updateMyFooter({ description: this.getTabDescription('GraphTab') });
+        this.prefillGraphIndicator(updatedRouterState.selectedNode as DatavisionNode);
+        this.cd.markForCheck();
+      }
+      if (updatedRouterState?.activeTab === 'ProfileTab' && updatedRouterState?.selectedNode) {
+        this.activeTab = 'ProfileTab';
+        this.updateMyFooter({ description: this.getTabDescription('ProfileTab') });
+        this.prefillProfile(updatedRouterState.selectedNode as DatavisionNode, updatedRouterState.profileName as string);
+        this.cd.markForCheck();
       }
     });
     let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
@@ -860,8 +885,11 @@ export class IndicatorLandingComponent
       Facilities: this.extractFacilities(profile.facilities),
     };
 
-    const indicators$ = profileOID
-      ? this.indicatorService.smarTrackCompileIndicatorsGet(profileOID)
+    // No confirmed IndicatorProfiles OID (DVN hand-off hint-only case) - fall back to the DVN node's
+    // rate-level Indicator.OID so the profile still shows the rate's N/D indicator set.
+    const indicatorsLookupOID = profileOID || this.dvnFallbackIndicatorOID;
+    const indicators$ = indicatorsLookupOID
+      ? this.indicatorService.smarTrackCompileIndicatorsGet(indicatorsLookupOID)
       : of({ Indicators: [], TargetValue: false } as SmarTrackCompileIndicators);
 
     const editedCrossTabs = this.crosstabSidebarComponent?.isDataReady
@@ -1883,6 +1911,119 @@ export class IndicatorLandingComponent
     };
   }
 
+  /** Pre-fill the Graph tab's Indicator lookup from a DataVision Navigator node hand-off. */
+  private prefillGraphIndicator(selectedNode: DatavisionNode): void {
+    if (!selectedNode?.Indicator?.OID) return;
+
+    const indicators = this.theForm.get('GraphTab.indicators') as FormArray;
+    const dictItem: DictItem = {
+      OID: selectedNode.Indicator.OID,
+      Name: selectedNode.Indicator.Name || selectedNode.Description || '',
+      Code: selectedNode.Indicator.Code || '',
+    };
+    indicators.at(0)?.patchValue({ SmarTrackRules: dictItem }, { emitEvent: false });
+    Object.assign(this.multiSelectData, { indicators: [{ SmarTrackRules: dictItem }] });
+  }
+
+  /**
+   * Pre-fill the Profile tab's Profile type from a DataVision Navigator node hand-off.
+   * The DVN node's Indicator.OID (when present) belongs to the Indicator dictionary, not the
+   * IndicatorProfiles dictionary the Profile field is bound to, so it cannot be used to set the
+   * Profile control's value directly - doing so would silently point the field at the wrong record.
+   * Instead, the derived name is looked up against the IndicatorProfiles dictionary to find the
+   * matching record's real OID; if no unique match is found, only the name is shown as a
+   * display-only hint (via ProfileTabComponent.setProfileNameHint) and the user must pick it via lookup.
+   */
+  private prefillProfile(selectedNode: DatavisionNode, derivedProfileName?: string): void {
+    if (!selectedNode) return;
+
+    this.profileNameHint = undefined;
+    this.dvnFallbackIndicatorOID = undefined;
+
+    const profileType = this.deriveProfileTypeFromNode(selectedNode);
+    this.theForm.get('ProfileTab.profileType')?.setValue(profileType, { emitEvent: false });
+
+    const profileName = derivedProfileName || selectedNode.Indicator?.Name || selectedNode.Description;
+
+    console.log('[DVN prefillProfile] selectedNode:', selectedNode, 'derivedProfileName:', derivedProfileName, 'resolved profileName:', profileName);
+
+    // ProfileTabComponent is only resolved once its pane has rendered (after this synchronous
+    // ngOnInit pass), so defer setting its selection state and the Profile field's display text.
+    setTimeout(() => {
+      if (!this.profileTabComponent) {
+        console.log('[DVN prefillProfile] profileTabComponent not yet resolved in setTimeout');
+        return;
+      }
+      this.profileTabComponent.selectedProfile = profileType;
+      if (profileName) {
+        console.log('[DVN prefillProfile] setting profile name hint:', profileName);
+        this.profileTabComponent.setProfileNameHint(profileName);
+      }
+    });
+
+    if (!profileName) return;
+
+    console.log('[DVN prefillProfile] looking up IndicatorProfiles dictionary for:', profileName);
+
+    this.subSink.sink = this.dictionaryService
+      .getDictionary(DictionaryEnum.IndicatorProfiles as Dictionary, { Input: profileName, SearchColumn: 'Description' }, false)
+      .subscribe({
+        next: (response) => {
+          const matches: DictItem[] = response?.Results?.Dict ?? [];
+          console.log('[DVN prefillProfile] dictionary lookup response:', response, 'matches:', matches);
+
+          const exactMatch = matches.find((m) => m?.Name?.trim().toLowerCase() === profileName.trim().toLowerCase());
+          const resolved = exactMatch || (matches.length === 1 ? matches[0] : undefined);
+
+          console.log('[DVN prefillProfile] exactMatch:', exactMatch, 'resolved:', resolved);
+
+          if (resolved?.OID) {
+            // No emitEvent:false here - the Profile field's DictionaryComponent only refreshes its
+            // visible text via writeValue(), which Angular invokes in response to valueChanges.
+            this.theForm.get('ProfileTab.profile')?.setValue(resolved);
+            console.log('[DVN prefillProfile] set ProfileTab.profile to:', resolved, 'form value now:', this.theForm.get('ProfileTab.profile')?.value);
+            if (this.profileTabComponent) {
+              this.profileTabComponent.profileChange({ Code: resolved.Code, Name: resolved.Name, OID: resolved.OID });
+            }
+            this.toastService.genericToast('Notice', `Profile "${resolved.Name}" was pre-filled from DataVision Navigator.`, 'success');
+          } else {
+            console.log('[DVN prefillProfile] no unique match found, falling back to name-only hint');
+            // No confirmed IndicatorProfiles record to bind the OID to - drop the required
+            // validator on this DVN hand-off so "View profile" isn't blocked by the hint-only value.
+            const profileCtrl = this.theForm.get('ProfileTab.profile');
+            profileCtrl?.clearValidators();
+            profileCtrl?.updateValueAndValidity({ emitEvent: false });
+            // Persist the hint text itself (not just the OID-less form value) so it survives a pill switch.
+            this.profileNameHint = profileName;
+            // No IndicatorProfiles record to compile against - fall back to the DVN node's own rate-level
+            // Indicator.OID so "View profile" still pulls the rate's N/D indicator set via smarTrackCompileIndicatorsGet.
+            this.dvnFallbackIndicatorOID = selectedNode.Indicator?.OID;
+            this.toastService.genericToast(
+              'Notice',
+              `Select "${profileName}" in the Profile field to complete the hand-off.`,
+              'warning'
+            );
+          }
+        },
+        error: (err) => {
+          console.log('[DVN prefillProfile] dictionary lookup error:', err);
+          this.toastService.genericToast(
+            'Notice',
+            `Select "${profileName}" in the Profile field to complete the hand-off.`,
+            'warning'
+          );
+        },
+      });
+  }
+
+  /**
+   * DataVision Navigator nodes do not carry a profile-type breakdown (Service/Specialty/etc.),
+   * so the hand-off always lands on "Total" and lets the user refine from there.
+   */
+  private deriveProfileTypeFromNode(_selectedNode: DatavisionNode): string {
+    return 'Total';
+  }
+
   onViewGraph(): void {
     const graphTab = this.theForm.get('GraphTab');
     this.submittedIGForm = true;
@@ -2268,6 +2409,8 @@ export class IndicatorLandingComponent
       profileSchedulePayload: this.scheduleProfilePayload,
       graphScheduleComponentState: this.graphScheduleReportComponent?.getStateForStorage(),
       profileScheduleComponentState: this.profileScheduleReportComponent?.getStateForStorage(),
+      profileNameHint: this.profileNameHint,
+      dvnFallbackIndicatorOID: this.dvnFallbackIndicatorOID,
     };
   }
   saveSelectAllFacilityStatusToStore() {
@@ -2282,14 +2425,18 @@ export class IndicatorLandingComponent
     return this.getDataToStore();
   }
 
-  private restoreFromStorageIfExists(restoreActiveTab = true): void {
+  private restoreFromStorageIfExists(restoreActiveTab = true, skipGraphIndicatorRestore = false): void {
     const stored = this.getStoredData();
     if (stored) {
-      this.assignDataFromStorage(stored, restoreActiveTab);
+      this.assignDataFromStorage(stored, restoreActiveTab, skipGraphIndicatorRestore);
     }
   }
 
-  protected assignDataFromStorage(storedData: IndicatorStorageEntity, restoreActiveTab = true): void {
+  protected assignDataFromStorage(
+    storedData: IndicatorStorageEntity,
+    restoreActiveTab = true,
+    skipGraphIndicatorRestore = false
+  ): void {
     if (!storedData?.theData) return;
 
     this.theData = storedData.theData;
@@ -2301,6 +2448,19 @@ export class IndicatorLandingComponent
     // is authoritative and already assigned in ngOnInit — otherwise the stale stored node clobbers it.
     if (restoreActiveTab && storedData.reportDataTransferNode) {
       this.reportDataTransferNode = storedData.reportDataTransferNode;
+    }
+    // Restore the Profile field's display-only DVN hand-off hint (no confirmed OID match was found)
+    // so it survives a pill switch instead of reverting to blank. ProfileTabComponent resolves only
+    // after this synchronous pass, so defer like the initial prefill does.
+    if (restoreActiveTab && storedData.profileNameHint) {
+      this.profileNameHint = storedData.profileNameHint;
+      this.dvnFallbackIndicatorOID = storedData.dvnFallbackIndicatorOID;
+      const profileCtrl = this.theForm.get('ProfileTab.profile');
+      profileCtrl?.clearValidators();
+      profileCtrl?.updateValueAndValidity({ emitEvent: false });
+      setTimeout(() => {
+        this.profileTabComponent?.setProfileNameHint(storedData.profileNameHint);
+      });
     }
     this.functionCode = storedData.functionCode;
     this.isSmartMenuCountUpdatedRIND = storedData.isSmartMenuCountUpdatedRIND ?? false;
@@ -2330,7 +2490,7 @@ export class IndicatorLandingComponent
     }
 
     const graphData = this.theData.graphData;
-    if (graphData) {
+    if (graphData && !skipGraphIndicatorRestore) {
       this.theForm.get('GraphTab')?.patchValue({ ...graphData }, { emitEvent: false });
 
       Object.assign(this.multiSelectData, {

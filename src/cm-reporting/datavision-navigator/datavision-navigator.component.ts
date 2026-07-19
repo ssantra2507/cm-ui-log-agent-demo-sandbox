@@ -509,11 +509,29 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         break;
       case 'indicator-profile':
         this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
-          state: { selectedNode: node, activeTab: 'ProfileTab' }
+          state: {
+            selectedNode: node,
+            activeTab: 'ProfileTab',
+            profileName: this.deriveProfileName(node),
+            indicatorOID: node.Indicator?.OID,
+            indicatorCode: node.Indicator?.Code,
+            indicatorName: node.Indicator?.Name,
+          }
         });
         break;
       case 'detail-profile':
-        this.toastService.genericToast('Notice', 'Detail Profile navigation not yet implemented', 'warning');
+        // Indicator Profile Viewer (Detail mode) report is not built yet; hand off to the
+        // existing Compile Indicator Profile screen, pre-filled, as an interim destination.
+        this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
+          state: {
+            selectedNode: node,
+            activeTab: 'ProfileTab',
+            profileName: this.deriveProfileName(node),
+            indicatorOID: node.Indicator?.OID,
+            indicatorCode: node.Indicator?.Code,
+            indicatorName: node.Indicator?.Name,
+          }
+        });
         break;
       case 'report-toolpack':
         this.navRouter.navigate(['/reporting/report-data-transfer', this.functionCode], {
@@ -607,6 +625,33 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
       if (found) return found;
     }
     return null;
+  }
+
+  /**
+   * Derive the profile title the same way the legacy Navigator does in DVNav.vb's ToRIND():
+   * strip the trailing "*" format marker, then for Profile ("P") or CME profile ("E") level
+   * nodes below the top level, prefix with the parent node's description ("Parent - Title").
+   */
+  private deriveProfileName(node: DatavisionNode): string {
+    let title = node.Description || '';
+    if (title.endsWith('*')) {
+      title = title.slice(0, -1);
+    }
+
+    const profileType = node.Level?.charAt(0)?.toUpperCase();
+    const isProfileOrCme = profileType === 'P' || profileType === 'E';
+    const isNotTopLevel = (node.NodeKey?.length ?? 0) > 3;
+
+    if (isProfileOrCme && isNotTopLevel) {
+      const parentKey = node.NodeKey.slice(0, -2);
+      const allNodes = this.sections().flatMap((s) => s.Nodes);
+      const parent = this.findNodeByKey(parentKey, allNodes);
+      if (parent?.Description) {
+        title = `${parent.Description} - ${title}`;
+      }
+    }
+
+    return title;
   }
     private triggerTreeUpdate(): void {
     this.sections.set([...this.sections()]);
