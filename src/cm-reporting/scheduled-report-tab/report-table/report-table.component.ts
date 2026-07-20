@@ -252,6 +252,7 @@ export class ReportTableComponent implements OnDestroy {
           break;
         case 'type':        va = a.reportType; vb = b.reportType; break;
         case 'recipient':   va = this.getRecipientsForRow(a)[0] ?? ''; vb = this.getRecipientsForRow(b)[0] ?? ''; break;
+        case 'message':     va = a.message; vb = b.message; break;
         default: return 0;
       }
       if (va instanceof Date && vb instanceof Date) {

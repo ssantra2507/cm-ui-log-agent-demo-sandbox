@@ -100,7 +100,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
   tableTotalCount = signal<number>(0);
   tablePageCount = signal<number>(0);
   tableCurrentPage = signal<number>(1);
-  readonly tablePageSize = 4;
+  tablePageSize = 4;
 
   scheduledForm: FormGroup = this.fb.group({
     dateRange: [''],
@@ -511,6 +511,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
   private loadPagedReports(page = 1): void {
     const range = this.getDateRange();
     const comp = this.mode === 'maintenance' ? 'No' : 'Yes';
+    this.tablePageSize = this.mode === 'maintenance' ? 5 : this.tablePageSize ;
     // Resolve the server UTC offset first (cached after the initial fetch) so the
     // compiled-datetime conversion in mapReports always uses a settled offset.
     this.subSink.sink = this.scheduledReportService
@@ -616,6 +617,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
         isSchedReportInFuture: r.isSchedReportInFuture,
         resultDataFile: r.resultDataFile,
         recipientList: r.recipientList,
+        message: r.message,
       };
     });
   }

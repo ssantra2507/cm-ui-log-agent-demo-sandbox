@@ -19,7 +19,18 @@
               <span class="border-space-between"></span>
             </th>
           }
-          <th class="position-relative" style="width:10%">
+          @if (isMaintenanceMode()) {
+            <th pSortableColumn="message" class="border-gap position-relative" style="width:18%">
+              Message
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField !== 'message',
+                'si-arrow-up':      sortField === 'message' && sortOrder === 1,
+                'si-arrow-down':    sortField === 'message' && sortOrder === -1
+              }"></i>
+              <span class="border-space-between"></span>
+            </th>
+          }
+          <th class="actions-col position-relative" style="width:10%">
             <span class="border-space-between"></span>
           </th>
         </tr>
@@ -55,7 +66,10 @@
             }
           </td>
           }
-          <td style="width:10%">
+          @if (isMaintenanceMode()) {
+          <td class="message-cell" style="width:18%">{{ report.message }}</td>
+          }
+          <td class="actions-col" style="width:10%">
             @if (isMaintenanceMode()) {
               <div class="d-flex">
                 <sympl-tertiary-button
@@ -130,7 +144,7 @@
 
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td [attr.colspan]="includeAllReports() ? 6 : 5" class="text-center">No scheduled reports found.</td>
+          <td [attr.colspan]="(includeAllReports() ? 6 : 5) + (isMaintenanceMode() ? 1 : 0)" class="text-center">No scheduled reports found.</td>
         </tr>
       </ng-template>
     </p-table>

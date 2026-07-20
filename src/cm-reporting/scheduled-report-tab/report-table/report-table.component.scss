@@ -11,6 +11,12 @@
   width: 100%;
 }
 
+// A long, single-line message widens the table past the container; scroll the
+// whole grid horizontally rather than wrapping the cell or pushing columns.
+.common-grid {
+  overflow-x: auto;
+}
+
 .table-loading {
   display: flex;
   justify-content: center;
@@ -137,6 +143,19 @@
   line-height: 20px;
   white-space: nowrap;
   text-align: left;
+}
+
+// Actions column — fixed width so a long message never resizes it.
+.actions-col {
+  width: 120px;
+  min-width: 120px;
+  white-space: nowrap;
+}
+
+// Message cell — single line; long text widens the table and the whole
+// grid scrolls horizontally (see .common-grid below).
+.message-cell {
+  white-space: nowrap;
 }
 
 // Text overflow for long cell values

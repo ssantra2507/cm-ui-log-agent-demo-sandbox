@@ -41,6 +41,7 @@ export interface ScheduledReport {
   isSchedReportInFuture: boolean;
   resultDataFile: string;
   recipientList: RecipientDetail[];
+  message: string;
 }
 
 /** One recipient picked in the schedule sidebar (mirrors RecipientMultiselectComponent.Recipient). */
@@ -344,6 +345,7 @@ export class ScheduledReportService {
       isSchedReportInFuture: r.IsSchedReportInFuture ?? false,
       resultDataFile: r.ResultDataFile || '',
       recipientList: r.RecipientList || [],
+      message: r.Message || '',
     }));
   }
 
