@@ -553,8 +553,7 @@ export class CMFunctionsTree {
   public static SystemRuleFunctionDefinition: CMModuleFunction = {
     IDEdit: MidasFunctions.SRF,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/system-management/',
-    // Cache specific nodes (hardcoded)
+    DefaultRoute: '/hcm-maintenance/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.SRF],
     GetPillKey: (functionCode: MidasFunctions) => {
@@ -662,7 +661,7 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
-public static CommonTemplateDefinition: CMModuleFunction = {
+  public static CommonTemplateDefinition: CMModuleFunction = {
     IDEdit: MidasFunctions.URET,
     FeatureLevel: FeatureLevel.System,
     DefaultRoute: '/hcm-maintenance/Common-definition',
@@ -720,6 +719,33 @@ public static CommonTemplateDefinition: CMModuleFunction = {
       return [baseRoute, functionCode];
     },
   };
+  public static IndicatorProfile: CMModuleFunction = {
+    IDEdit: MidasFunctions.RIND,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/indicators/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.RIND],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static IndicatorManual: CMModuleFunction = {
+    IDEdit: MidasFunctions.MIND,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/indicators/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.MIND],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
 
   public static UserDocumentProcessing: CMModuleFunction = {
     IDEdit: MidasFunctions.GRPT,
@@ -762,7 +788,7 @@ public static CommonTemplateDefinition: CMModuleFunction = {
     GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
       return [baseRoute, functionCode];
     },
-  }
+  };
   public static StandardReports: CMModuleFunction = {
     IDEdit: MidasFunctions.SR,
     FeatureLevel: FeatureLevel.System,
@@ -1161,6 +1187,16 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
+      FunctionCode: MidasFunctions.RIND,
+      DisplayName: 'Indicator Profile',
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      FunctionCode: MidasFunctions.MIND,
+      DisplayName: 'Manual Entry',
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
       DisplayName: 'Focus Definition',
       FunctionCode: MidasFunctions.FD,
       ClickAction: 'openFormDefinitionLookup',
@@ -1262,7 +1298,8 @@ export class CareManagementFunctions {
       DisplayName: 'HCM Maintenance',
       FunctionCode: MidasFunctions.URCES,
       ClickAction: 'openDefaultRouteFunction',
-      AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
+      AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF, MidasFunctions.URSD],
+      inDevelopmentStatus: EnvironmentType.Development
     },
     {
       DisplayName: 'Scheduled Report Maintenance',
@@ -1270,12 +1307,12 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'Datavision Navigator',
+      DisplayName: 'Navigator',
       FunctionCode: MidasFunctions.DVN,
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'Datavision SmartReport',
+      DisplayName: 'SmartReport',
       FunctionCode: MidasFunctions.DVR,
       ClickAction: 'openSmartReport',
     },
@@ -1535,9 +1572,9 @@ export class CareManagementFunctions {
         ],
         columnSection: 4,
       },
-       {
+      {
         FunctionCode: MidasFunctions.DVN,
-        DisplayName: 'Datavision',
+        DisplayName: 'DataVision',
         icon: 'si-file-bar-chart-2',
         SubMenus: [
           {
@@ -1637,7 +1674,7 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.URCES,
-            AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
+            AlternateFunctionCodes: [MidasFunctions.URET,MidasFunctions.URMDS, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
           },
         ],
       },
