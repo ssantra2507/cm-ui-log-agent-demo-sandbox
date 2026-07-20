@@ -22,13 +22,15 @@ import { FormlyBaseComponent } from '../formly-base.component';
       [templateItem]="templateItem"
       [parentArray]="[]"
       displayField="Name"
+      [filter]="props.filter || to.filter"
+      [filterParameter]="props.filterParameter || to.filterParameter"
+      [dictUserOID]="props.dictUserOID || to.dictUserOID"
     ></cm-dictionarymultr>
   `,
 })
 export class FormlyDictionaryMultrComponent extends FormlyBaseComponent implements AfterViewInit {
   @ViewChild('multr') multr: DictionaryMultRComponent;
 
-  private cdr = inject(ChangeDetectorRef);
   private appRef = inject(ApplicationRef);
   // dictKeyValue = 'Name' (first key), dictDisplaySuffix defaults to 'Name',
   // so dictDisplayValue = 'NameName'. Both keys must be present on every inserted group

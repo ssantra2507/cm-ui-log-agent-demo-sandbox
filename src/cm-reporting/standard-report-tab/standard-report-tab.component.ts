@@ -300,7 +300,14 @@ export class StandardReportTabComponent implements OnInit {
           fieldGroup: [
             this.labelTemplate(field),
             this.inputField({ key, type: 'cm-formly-dictionarymultr',
-              props: { label: field.label, required: field.mandatory, dictionary: field.dictionary },
+              props: {
+                label: field.label,
+                required: field.mandatory,
+                dictionary: field.dictionary,
+                filter: this.getDictFilter(field.dictionary) ?? undefined,
+                filterParameter: this.getDictFilterParameter(field.dictionary) ?? undefined,
+                dictUserOID: this.getDictNeedsUserOid(field.dictionary) ? this.userOid : undefined,
+              },
               data: { fieldID: key, fieldType: 'SelectMultipleFromLookup', inGrid: false, fieldWidth: 'auto', field: null, model: null } }),
           ],
         };
