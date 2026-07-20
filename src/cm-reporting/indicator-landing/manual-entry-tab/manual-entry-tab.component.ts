@@ -14,7 +14,7 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule, ReactiveFormsModule, UntypedFormGroup } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -27,16 +27,30 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
-import { DictItem } from 'projects/cm-midas-api/';
+import {
+  DictItem,
+  DictTerm,
+  IndicatorManual,
+  IndicatorManualProvider,
+  IndicatorManualService,
+  IndicatorManualSpecialty,
+  IndicatorValue,
+} from 'projects/cm-midas-api/';
 
-export interface MonthRow {
-  month: string;
-  value: string;
-}
+/**
+ * Kind of category grid. Mirrors the three dependent grids in the legacy
+ * IndicatorManual form (Service / Specialty / Provider).
+ */
+export type CategoryKind = 'Service' | 'Specialty' | 'Provider';
 
+/**
+ * A single category entry: the selected dictionary term plus its 12 month
+ * values. Maps 1:1 to IndicatorManualService / IndicatorManualSpecialty /
+ * IndicatorManualProvider (item -> Service/Specialty/Provider, values -> Values).
+ */
 export interface CategoryEntry {
-  item: DictItem;
-  months: MonthRow[];
+  item: DictTerm;
+  values: IndicatorValue[];
 }
 
 @Component({
@@ -75,12 +89,35 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
 
   public asterisksMessage = constantRDE?.asterisksMessage;
   public showDataEntry = false;
-  public activeDataTab: 'Totals' | 'Service' | 'Specialty' | 'Provider' = 'Totals';
-  private savedFormValues: { indicator: unknown; startMonth: unknown; facility: unknown; selectAllFacilitiesCheckBox: boolean } | null = null;
+  public activeDataTab: 'Totals' | CategoryKind = 'Totals';
+  private savedFormValues: {
+    indicator: unknown;
+    startMonth: unknown;
+    facility: unknown;
+    selectAllFacilitiesCheckBox: boolean;
+  } | null = null;
   private isConfirmDialogOpen = false;
   private suppressWarning = false;
 
-  public totalMonths: MonthRow[] = [];
+  /** Form-array names for the cm-dictionarymultr controls — must match the IndicatorManual model. */
+  public readonly serviceArrayName = 'Services';
+  public readonly specialtyArrayName = 'Specialties';
+  public readonly providerArrayName = 'Providers';
+
+  /** templateItem key must equal the model field name so dictKeyValue lines up (e.g. row.Service). */
+  public readonly serviceTemplate = { Service: '', ServiceName: '' };
+  public readonly specialtyTemplate = { Specialty: '', SpecialtyName: '' };
+  public readonly providerTemplate = { Provider: '', ProviderName: '' };
+
+  /** Seed arrays passed to each cm-dictionarymultr — populated on load of existing data. */
+  public serviceParentArray: Array<Record<string, unknown>> = [];
+  public specialtyParentArray: Array<Record<string, unknown>> = [];
+  public providerParentArray: Array<Record<string, unknown>> = [];
+
+  /** Totals grid — maps to IndicatorManual.Totals. */
+  public totalMonths: IndicatorValue[] = [];
+
+  /** Category value grids, keyed by the dictionary item OID — map to *.Values. */
   public serviceEntries: CategoryEntry[] = [];
   public specialtyEntries: CategoryEntry[] = [];
   public providerEntries: CategoryEntry[] = [];
@@ -88,6 +125,9 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   public selectedServiceIndex: number = -1;
   public selectedSpecialtyIndex: number = -1;
   public selectedProviderIndex: number = -1;
+
+  /** Tracks whether provider values changed — drives the "update from providers" prompt on save. */
+  public providerValuesChanged = false;
 
   baseDpConfig: Partial<BsDatepickerConfig> = {
     containerClass: 'theme-default',
@@ -179,7 +219,9 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.theForm.get('indicator')?.setValue(this.savedFormValues.indicator, { emitEvent: false });
     this.theForm.get('startMonth')?.setValue(this.savedFormValues.startMonth, { emitEvent: false });
     this.theForm.get('facility')?.setValue(this.savedFormValues.facility, { emitEvent: false });
-    this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(this.savedFormValues.selectAllFacilitiesCheckBox, { emitEvent: false });
+    this.theForm
+      .get('selectAllFacilitiesCheckBox')
+      ?.setValue(this.savedFormValues.selectAllFacilitiesCheckBox, { emitEvent: false });
     this.isConfirmDialogOpen = false;
     this.cd.markForCheck();
   }
@@ -190,7 +232,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
 
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
-        title: 'Clear Data Entry',
+        title: 'Update Will Remove Existing Data',
         message: 'This will clear the data entry section. Do you want to continue?',
         icon: MessageIcon.warning,
         responseButtons: [
@@ -250,70 +292,228 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     });
   }
 
-  selectDataTab(tab: 'Totals' | 'Service' | 'Specialty' | 'Provider'): void {
+  selectDataTab(tab: 'Totals' | CategoryKind): void {
     this.activeDataTab = tab;
   }
 
+  // ---------------------------------------------------------------------------
+  // cm-dictionarymultr integration
+  // ---------------------------------------------------------------------------
 
-  onServiceAdded(event: unknown): void {
-    const item = event as DictItem;
-    if (!item?.OID) return;
-    if (this.serviceEntries.some((e) => e.item.OID === item.OID)) return;
+  /**
+   * Reacts to changes in a category's cm-dictionarymultr form array. Keeps the
+   * value grids in sync with the selected dictionary rows: new rows get 12 empty
+   * months, and rows that were removed have their grid data dropped as well.
+   */
+  onCategoryChanged(kind: CategoryKind, faValue: unknown): void {
+    const rows = Array.isArray(faValue) ? (faValue as Array<Record<string, unknown>>) : [];
+    const items = rows.map((row) => row?.[kind] as DictTerm).filter((item): item is DictTerm => (item?.OID ?? 0) > 0);
 
-    this.serviceEntries.push({ item, months: this.generateEmptyMonths() });
-    this.selectedServiceIndex = this.serviceEntries.length - 1;
+    const existing = this.getEntries(kind);
+    const byOid = new Map<number, CategoryEntry>(existing.map((e) => [e.item.OID, e]));
+
+    // Rebuild in the order the multr presents rows, reusing prior values when the
+    // item is unchanged and creating a fresh 12-month grid for newly added items.
+    const seen = new Set<number>();
+    const next: CategoryEntry[] = [];
+    for (const item of items) {
+      if (seen.has(item.OID)) continue;
+      seen.add(item.OID);
+      next.push(byOid.get(item.OID) ?? { item, values: this.createIndicatorValues() });
+    }
+
+    const removed = existing.some((e) => !seen.has(e.item.OID));
+    if (removed && kind === 'Provider') {
+      this.providerValuesChanged = true;
+    }
+
+    this.setEntries(kind, next);
+    this.reconcileSelection(kind, next);
     this.dirty.emit(true);
     this.cd.markForCheck();
   }
 
-  onSpecialtyAdded(event: unknown): void {
-    const item = event as DictItem;
-    if (!item?.OID) return;
-    if (this.specialtyEntries.some((e) => e.item.OID === item.OID)) return;
+  /**
+   * Selects the value grid for the category row the user interacted with (click
+   * or focus). The row index is resolved from the DOM position of the row within
+   * the multr — the multr renders one `.multi-dict-item` per FormArray control in
+   * order, so its index lines up with the emitted FormArray value.
+   */
+  onCategoryRowSelect(kind: CategoryKind, event: Event): void {
+    const target = event.target as HTMLElement | null;
+    const rowEl = target?.closest('.multi-dict-item') as HTMLElement | null;
+    if (!rowEl?.parentElement) return;
 
-    this.specialtyEntries.push({ item, months: this.generateEmptyMonths() });
-    this.selectedSpecialtyIndex = this.specialtyEntries.length - 1;
+    const rowIndex = Array.prototype.indexOf.call(rowEl.parentElement.children, rowEl);
+    if (rowIndex < 0) return;
+
+    const faValue = this.getArrayValue(kind);
+    const item = faValue[rowIndex]?.[kind] as DictTerm | undefined;
+
+    // Clicking the trailing empty row (or any row without a selected item) clears
+    // the value grid so the right side shows the default empty grid.
+    if (!(item?.OID > 0)) {
+      if (this.getSelectedIndex(kind) !== -1) {
+        this.setSelectedIndex(kind, -1);
+        this.cd.markForCheck();
+      }
+      return;
+    }
+
+    const entryIndex = this.getEntries(kind).findIndex((e) => e.item.OID === item.OID);
+    if (entryIndex >= 0 && entryIndex !== this.getSelectedIndex(kind)) {
+      this.setSelectedIndex(kind, entryIndex);
+      this.cd.markForCheck();
+    }
+  }
+
+  onGridValueChange(kind?: CategoryKind): void {
+    if (kind === 'Provider') {
+      this.providerValuesChanged = true;
+    }
     this.dirty.emit(true);
+  }
+
+  /** Sanitizes a value cell to a decimal number (optional leading minus, single dot), matching the legacy grid. */
+  onValueInput(row: IndicatorValue, value: string, kind?: CategoryKind): void {
+    row.Value = this.sanitizeNumericString(value ?? '');
+    this.onGridValueChange(kind);
+  }
+
+  /**
+   * Blocks keystrokes that cannot form a positive or negative decimal number so
+   * letters/special characters never reach a value cell. Navigation, editing and
+   * shortcut keys are still allowed; the (ngModelChange) sanitizer remains the
+   * safety net for paste / IME input.
+   */
+  onValueKeydown(event: KeyboardEvent): void {
+    // Allow control/navigation keys and any keyboard shortcut (Ctrl/Cmd + key).
+    if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) {
+      return;
+    }
+    // Digits are always fine.
+    if (event.key >= '0' && event.key <= '9') {
+      return;
+    }
+    const input = event.target as HTMLInputElement;
+    const current = input?.value ?? '';
+    // A single leading minus is allowed only at the very start of the field.
+    if (event.key === '-') {
+      const atStart = (input?.selectionStart ?? 0) === 0;
+      if (atStart && !current.includes('-')) return;
+    }
+    // A single decimal point is allowed (the legacy value column accepts decimals).
+    if (event.key === '.' && !current.includes('.')) {
+      return;
+    }
+    event.preventDefault();
+  }
+
+  /**
+   * Reduces a string to a valid decimal number: an optional single leading minus,
+   * digits, and at most one decimal point. Everything else is stripped.
+   */
+  private sanitizeNumericString(value: string): string {
+    const negative = value.trimStart().startsWith('-');
+    // Strip anything that isn't a digit or a dot.
+    let cleaned = value.replace(/[^0-9.]/g, '');
+    // Collapse to a single decimal point (keep the first, drop the rest).
+    const firstDot = cleaned.indexOf('.');
+    if (firstDot !== -1) {
+      cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+    }
+    if (cleaned === '' || cleaned === '.') {
+      return negative ? '-' + cleaned : cleaned;
+    }
+    return (negative ? '-' : '') + cleaned;
+  }
+
+  get selectedServiceValues(): IndicatorValue[] {
+    return this.serviceEntries[this.selectedServiceIndex]?.values ?? [];
+  }
+
+  get selectedSpecialtyValues(): IndicatorValue[] {
+    return this.specialtyEntries[this.selectedSpecialtyIndex]?.values ?? [];
+  }
+
+  get selectedProviderValues(): IndicatorValue[] {
+    return this.providerEntries[this.selectedProviderIndex]?.values ?? [];
+  }
+
+  get selectedServiceName(): string {
+    return this.serviceEntries[this.selectedServiceIndex]?.item?.Name ?? '';
+  }
+
+  get selectedSpecialtyName(): string {
+    return this.specialtyEntries[this.selectedSpecialtyIndex]?.item?.Name ?? '';
+  }
+
+  get selectedProviderName(): string {
+    return this.providerEntries[this.selectedProviderIndex]?.item?.Name ?? '';
+  }
+
+  // ---------------------------------------------------------------------------
+  // Load / Save mapping (IndicatorManualGet / IndicatorManualSet)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Populates the grids from an IndicatorManual payload returned by
+   * IndicatorManualGet. Mirrors the legacy IndicatorFormDataLoad behavior.
+   */
+  applyLoadedData(model: IndicatorManual | null | undefined): void {
+    if (!model) return;
+
+    this.totalMonths = (model.Totals ?? []).map((v) => this.sanitizeLoadedValue(v));
+
+    this.serviceEntries = this.mapToEntries<IndicatorManualService>(model.Services ?? [], (s) => s.Service);
+    this.specialtyEntries = this.mapToEntries<IndicatorManualSpecialty>(model.Specialties ?? [], (s) => s.Specialty);
+    this.providerEntries = this.mapToEntries<IndicatorManualProvider>(model.Providers ?? [], (p) => p.Provider);
+
+    this.serviceParentArray = this.toParentArray('Service', this.serviceEntries);
+    this.specialtyParentArray = this.toParentArray('Specialty', this.specialtyEntries);
+    this.providerParentArray = this.toParentArray('Provider', this.providerEntries);
+
+    this.selectedServiceIndex = this.serviceEntries.length ? 0 : -1;
+    this.selectedSpecialtyIndex = this.specialtyEntries.length ? 0 : -1;
+    this.selectedProviderIndex = this.providerEntries.length ? 0 : -1;
+
+    // If no facility came back, treat it as "All facilities" (legacy parity).
+    const facility = this.theForm.get('facility')?.value as DictItem | null;
+    if (!(facility?.OID > 0)) {
+      this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
+    }
+
+    this.providerValuesChanged = false;
     this.cd.markForCheck();
   }
 
-  onProviderAdded(event: unknown): void {
-    const item = event as DictItem;
-    if (!item?.OID) return;
-    if (this.providerEntries.some((e) => e.item.OID === item.OID)) return;
+  /**
+   * Builds the IndicatorManual payload for IndicatorManualSet from the current
+   * form and grids. updateFromProviders lets the caller optionally roll provider
+   * values up into service/specialty totals (legacy FormDataSave behavior).
+   */
+  getModel(updateFromProviders = false): IndicatorManual {
+    const allFacilities = this.theForm.get('selectAllFacilitiesCheckBox')?.value as boolean;
+    const facility = this.theForm.get('facility')?.value as DictItem | null;
 
-    this.providerEntries.push({ item, months: this.generateEmptyMonths() });
-    this.selectedProviderIndex = this.providerEntries.length - 1;
-    this.dirty.emit(true);
-    this.cd.markForCheck();
+    return {
+      Indicator: this.theForm.get('indicator')?.value as DictTerm,
+      StartMonth: this.theForm.get('startMonth')?.value as string,
+      Facility: allFacilities ? null : facility,
+      Totals: this.totalMonths.map((v) => ({ ...v })),
+      Services: this.serviceEntries.map<IndicatorManualService>((e) => ({ Service: e.item, Values: e.values })),
+      Specialties: this.specialtyEntries.map<IndicatorManualSpecialty>((e) => ({
+        Specialty: e.item,
+        Values: e.values,
+      })),
+      Providers: this.providerEntries.map<IndicatorManualProvider>((e) => ({ Provider: e.item, Values: e.values })),
+      UpdateFromProviders: updateFromProviders,
+    };
   }
 
-  onGridValueChange(): void {
-    this.dirty.emit(true);
-  }
-
-  selectService(index: number): void {
-    this.selectedServiceIndex = index;
-  }
-
-  selectSpecialty(index: number): void {
-    this.selectedSpecialtyIndex = index;
-  }
-
-  selectProvider(index: number): void {
-    this.selectedProviderIndex = index;
-  }
-
-  get selectedServiceMonths(): MonthRow[] {
-    return this.serviceEntries[this.selectedServiceIndex]?.months ?? [];
-  }
-
-  get selectedSpecialtyMonths(): MonthRow[] {
-    return this.specialtyEntries[this.selectedSpecialtyIndex]?.months ?? [];
-  }
-
-  get selectedProviderMonths(): MonthRow[] {
-    return this.providerEntries[this.selectedProviderIndex]?.months ?? [];
+  /** True when the user changed any provider value — parent uses this to prompt for the totals rollup. */
+  hasProviderValueChanges(): boolean {
+    return this.providerValuesChanged;
   }
 
   resetDataEntry(suppress = false): void {
@@ -327,19 +527,28 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.serviceEntries = [];
     this.specialtyEntries = [];
     this.providerEntries = [];
+    this.serviceParentArray = [];
+    this.specialtyParentArray = [];
+    this.providerParentArray = [];
     this.selectedServiceIndex = -1;
     this.selectedSpecialtyIndex = -1;
     this.selectedProviderIndex = -1;
+    this.providerValuesChanged = false;
     if (suppress) {
       setTimeout(() => (this.suppressWarning = false));
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Helpers
+  // ---------------------------------------------------------------------------
+
   private generateMonthGrid(): void {
-    this.totalMonths = this.generateEmptyMonths();
+    this.totalMonths = this.createIndicatorValues();
   }
 
-  private generateEmptyMonths(): MonthRow[] {
+  /** Creates 12 empty month values starting at the form's startMonth (legacy CreateIndicatorValues). */
+  private createIndicatorValues(): IndicatorValue[] {
     const startMonthStr = this.theForm.get('startMonth')?.value as string;
     if (!startMonthStr) return [];
 
@@ -347,9 +556,9 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     let month = parseInt(parts[0], 10);
     let year = parseInt(parts[1], 10);
 
-    const rows: MonthRow[] = [];
+    const rows: IndicatorValue[] = [];
     for (let i = 0; i < 12; i++) {
-      rows.push({ month: `${month}/${year}`, value: '' });
+      rows.push({ Month: `${month}/${year}`, Value: '' });
       month++;
       if (month > 12) {
         month = 1;
@@ -357,5 +566,82 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
       }
     }
     return rows;
+  }
+
+  private mapToEntries<T>(list: T[], pick: (item: T) => DictTerm | undefined): CategoryEntry[] {
+    return list
+      .map((row) => ({ item: pick(row), values: this.pickValues(row) }))
+      .filter((e): e is CategoryEntry => (e.item?.OID ?? 0) > 0);
+  }
+
+  private pickValues(row: unknown): IndicatorValue[] {
+    const values = (row as { Values?: IndicatorValue[] })?.Values;
+    return (values ?? []).map((v) => this.sanitizeLoadedValue(v));
+  }
+
+  /**
+   * Normalizes a loaded value cell to a positive or negative decimal number, and
+   * coerces any present non-numeric value to '0' so the grids only ever show
+   * numbers. Blank stays blank (an untouched month).
+   */
+  private sanitizeLoadedValue(value: IndicatorValue): IndicatorValue {
+    const raw = String(value?.Value ?? '');
+    if (raw === '') return { ...value, Value: '' };
+
+    const clean = this.sanitizeNumericString(raw);
+    // A present value with no digits (e.g. 'abc', a lone '-', '.' or '-.') becomes 0.
+    const normalized = /[0-9]/.test(clean) ? clean : '0';
+    return { ...value, Value: normalized };
+  }
+
+  private toParentArray(kind: CategoryKind, entries: CategoryEntry[]): Array<Record<string, unknown>> {
+    return entries.map((e) => ({ [kind]: e.item, [`${kind}Name`]: e.item?.Name ?? '' }));
+  }
+
+  private getEntries(kind: CategoryKind): CategoryEntry[] {
+    if (kind === 'Service') return this.serviceEntries;
+    if (kind === 'Specialty') return this.specialtyEntries;
+    return this.providerEntries;
+  }
+
+  private setEntries(kind: CategoryKind, entries: CategoryEntry[]): void {
+    if (kind === 'Service') this.serviceEntries = entries;
+    else if (kind === 'Specialty') this.specialtyEntries = entries;
+    else this.providerEntries = entries;
+  }
+
+  private getSelectedIndex(kind: CategoryKind): number {
+    if (kind === 'Service') return this.selectedServiceIndex;
+    if (kind === 'Specialty') return this.selectedSpecialtyIndex;
+    return this.selectedProviderIndex;
+  }
+
+  private setSelectedIndex(kind: CategoryKind, index: number): void {
+    if (kind === 'Service') this.selectedServiceIndex = index;
+    else if (kind === 'Specialty') this.selectedSpecialtyIndex = index;
+    else this.selectedProviderIndex = index;
+  }
+
+  private getArrayValue(kind: CategoryKind): Array<Record<string, unknown>> {
+    const name =
+      kind === 'Service'
+        ? this.serviceArrayName
+        : kind === 'Specialty'
+        ? this.specialtyArrayName
+        : this.providerArrayName;
+    const fa = this.theForm.get(name) as UntypedFormArray | null;
+    return (fa?.value as Array<Record<string, unknown>>) ?? [];
+  }
+
+  /** Keeps the selected grid pointing at a valid entry after add/remove. */
+  private reconcileSelection(kind: CategoryKind, entries: CategoryEntry[]): void {
+    if (!entries.length) {
+      this.setSelectedIndex(kind, -1);
+      return;
+    }
+    const current = this.getSelectedIndex(kind);
+    if (current < 0 || current >= entries.length) {
+      this.setSelectedIndex(kind, entries.length - 1);
+    }
   }
 }

@@ -602,7 +602,7 @@ describe('ScheduleReportComponent', () => {
 
       component.resetState();
 
-      expect(component.recurrenceTab()).toBe('daily');
+      expect(component.recurrenceTab()).toBe('weekly');
       expect(component.daily()).toEqual({ type: 'every', every: 1 });
       expect(component.weekly()).toEqual({ every: 1, days: [] });
       expect(component.monthly()).toEqual({
@@ -621,9 +621,293 @@ describe('ScheduleReportComponent', () => {
         weekDay: 'Monday',
         weekMonth: 'January',
       });
-      expect(component.recurrenceEnd()).toEqual({ type: 'after', afterCount: 1 });
+      expect(component.recurrenceEnd()).toEqual({ type: 'after', afterCount: 10 });
       expect(component.endByDateCtrl.value).toBe('');
       expect(component.getLastDaysValue('1')).toBeNull();
+    });
+  });
+
+  describe('recurrence pattern handlers', () => {
+    it('onRecurrenceTabSelect maps tab names to the recurrenceTab signal and ignores unknown names', () => {
+      component.onRecurrenceTabSelect({ detail: { name: 'Monthly' } });
+      expect(component.recurrenceTab()).toBe('monthly');
+
+      component.onRecurrenceTabSelect({ detail: { name: 'Yearly' } });
+      expect(component.recurrenceTab()).toBe('yearly');
+
+      component.onRecurrenceTabSelect({ detail: { name: 'Unknown' } });
+      expect(component.recurrenceTab()).toBe('yearly');
+
+      component.onRecurrenceTabSelect({});
+      expect(component.recurrenceTab()).toBe('yearly');
+    });
+
+    it('onDailyEveryChange updates only for valid values >= 1', () => {
+      component.onDailyEveryChange(5);
+      expect(component.daily().every).toBe(5);
+
+      component.onDailyEveryChange(0);
+      expect(component.daily().every).toBe(5);
+
+      component.onDailyEveryChange(NaN);
+      expect(component.daily().every).toBe(5);
+    });
+
+    it('onWeeklyEveryChange updates only for valid values >= 1', () => {
+      component.onWeeklyEveryChange(3);
+      expect(component.weekly().every).toBe(3);
+
+      component.onWeeklyEveryChange(0);
+      expect(component.weekly().every).toBe(3);
+    });
+
+    it('toggleWeekDay adds then removes a day', () => {
+      component.toggleWeekDay('Monday');
+      expect(component.weekly().days).toEqual(['Monday']);
+
+      component.toggleWeekDay('Monday');
+      expect(component.weekly().days).toEqual([]);
+    });
+
+    it('onMonthlyDayChange, onMonthlyEveryChange, onMonthlyWeekEveryChange update only for valid values', () => {
+      component.onMonthlyDayChange(15);
+      expect(component.monthly().day).toBe(15);
+      component.onMonthlyDayChange(0);
+      expect(component.monthly().day).toBe(15);
+
+      component.onMonthlyEveryChange(6);
+      expect(component.monthly().every).toBe(6);
+      component.onMonthlyEveryChange(NaN);
+      expect(component.monthly().every).toBe(6);
+
+      component.onMonthlyWeekEveryChange(4);
+      expect(component.monthly().weekEvery).toBe(4);
+      component.onMonthlyWeekEveryChange(0);
+      expect(component.monthly().weekEvery).toBe(4);
+    });
+
+    it('onYearlyDayChange updates only for valid values >= 1', () => {
+      component.onYearlyDayChange(20);
+      expect(component.yearly().day).toBe(20);
+      component.onYearlyDayChange(0);
+      expect(component.yearly().day).toBe(20);
+    });
+
+    it('onEndAfterChange updates only for valid values >= 1', () => {
+      component.onEndAfterChange(25);
+      expect(component.recurrenceEnd().afterCount).toBe(25);
+      component.onEndAfterChange(0);
+      expect(component.recurrenceEnd().afterCount).toBe(25);
+    });
+
+    it('hasMissingRecurrenceFields blocks the Weekly tab when no day is selected', () => {
+      const hasMissing = (): boolean => (component as any).hasMissingRecurrenceFields();
+      component.onSetupRecurrenceChange(true);
+      component.recurrenceTab.set('weekly');
+      component.weekly.update((s) => ({ ...s, days: [] }));
+      expect(hasMissing()).toBeTrue();
+
+      component.weekly.update((s) => ({ ...s, days: ['Monday'] }));
+      expect(hasMissing()).toBeFalse();
+    });
+
+    it('onRelativeToSelectedDateChange clears monthlyRelative when turned off', () => {
+      component.monthlyRelative.set(true);
+      component.onRelativeToSelectedDateChange(false);
+      expect(component.relativeToSelectedDate()).toBeFalse();
+      expect(component.monthlyRelative()).toBeFalse();
+
+      component.onRelativeToSelectedDateChange(true);
+      expect(component.relativeToSelectedDate()).toBeTrue();
+    });
+
+    it('onSetupRecurrenceChange returns early when toggled off', () => {
+      component.onSetupRecurrenceChange(false);
+      expect(component.setupRecurrence()).toBeFalse();
+      expect(component.weekly().days).toEqual([]);
+      expect(component.endByDateCtrl.value).toBe('');
+    });
+
+    it('onSetupRecurrenceChange seeds start-date weekday and End-by date when empty', () => {
+      // 6/17/2026 is a Wednesday; +63 days = 8/19/2026
+      component.startDateCtrl.setValue('6/17/2026');
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.setupRecurrence()).toBeTrue();
+      expect(component.weekly().days).toEqual(['Wednesday']);
+      expect(component.endByDateCtrl.value).toBe('8/19/2026');
+    });
+
+    it('onSetupRecurrenceChange preserves already-populated weekday and End-by values', () => {
+      component.startDateCtrl.setValue('6/17/2026');
+      component.weekly.set({ every: 1, days: ['Friday'] });
+      component.endByDateCtrl.setValue('12/31/2026');
+
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.weekly().days).toEqual(['Friday']);
+      expect(component.endByDateCtrl.value).toBe('12/31/2026');
+    });
+
+    it('onSetupRecurrenceChange falls back to current date when start date is empty', () => {
+      component.startDateCtrl.setValue('');
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.weekly().days.length).toBe(1);
+      expect(component.endByDateCtrl.value).not.toBe('');
+    });
+
+    it('onSetupRecurrenceChange seeds Monthly/Yearly patterns from the start date on first open', () => {
+      // 6/17/2026 is a Wednesday; the 17th is the 3rd week -> "Third".
+      component.startDateCtrl.setValue('6/17/2026');
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.monthly()).toEqual({
+        type: 'day',
+        day: 17,
+        every: 1,
+        week: 'Third',
+        weekDay: 'Wednesday',
+        weekEvery: 1,
+      });
+      expect(component.yearly()).toEqual({
+        type: 'month',
+        month: 'June',
+        day: 17,
+        week: 'Third',
+        weekDay: 'Wednesday',
+        weekMonth: 'June',
+      });
+    });
+
+    it('onSetupRecurrenceChange maps a day in the last week of the month to "Last"', () => {
+      // 6/29/2026 -> ceil(29/7) = 5 -> collapses to "Last".
+      component.startDateCtrl.setValue('6/29/2026');
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.monthly().week).toBe('Last');
+      expect(component.yearly().week).toBe('Last');
+    });
+
+    it('onSetupRecurrenceChange does not reseed Monthly/Yearly when toggled off then on again', () => {
+      component.startDateCtrl.setValue('6/17/2026');
+      component.onSetupRecurrenceChange(true);
+
+      // User edits the monthly pattern, toggles the panel off, then back on.
+      component.monthly.update((s) => ({ ...s, day: 5, week: 'First' }));
+      component.onSetupRecurrenceChange(false);
+      component.startDateCtrl.setValue('8/22/2026'); // change start date too
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.monthly().day).toBe(5);
+      expect(component.monthly().week).toBe('First');
+    });
+
+    it('resetState re-arms the one-shot seed so a fresh open reseeds Monthly/Yearly', () => {
+      component.startDateCtrl.setValue('6/17/2026');
+      component.onSetupRecurrenceChange(true);
+      component.resetState();
+
+      component.startDateCtrl.setValue('8/22/2026'); // 8/22/2026 is a Saturday, 4th week
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.monthly().day).toBe(22);
+      expect(component.monthly().weekDay).toBe('Saturday');
+      expect(component.yearly().month).toBe('August');
+    });
+
+    it('restoreState suppresses reseeding so restored Monthly/Yearly patterns survive', () => {
+      component.restoreState({
+        setupRecurrence: true,
+        monthly: { type: 'weekday', day: 5, every: 2, week: 'Second', weekDay: 'Friday', weekEvery: 3 },
+      });
+      component.startDateCtrl.setValue('6/17/2026');
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.monthly()).toEqual({
+        type: 'weekday',
+        day: 5,
+        every: 2,
+        week: 'Second',
+        weekDay: 'Friday',
+        weekEvery: 3,
+      });
+    });
+
+    describe('auto-filling Start date/time on recurrence toggle', () => {
+      afterEach(() => {
+        jasmine.clock().uninstall();
+      });
+
+      it('fills blank Start date/time with the current date/time when toggled on', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2026, 5, 17, 14, 5)); // 6/17/2026 2:05 PM
+
+        component.onSetupRecurrenceChange(true);
+
+        expect(component.startDateCtrl.value).toBe('6/17/2026');
+        expect(component.startTimeCtrl.value).toBe('2:05 PM');
+      });
+
+      it('does not overwrite an already-populated Start date/time when toggled on', () => {
+        component.startDateCtrl.setValue('1/1/2027');
+        component.startTimeCtrl.setValue('9:00 AM');
+
+        component.onSetupRecurrenceChange(true);
+
+        expect(component.startDateCtrl.value).toBe('1/1/2027');
+        expect(component.startTimeCtrl.value).toBe('9:00 AM');
+      });
+
+      it('clears Start date/time when toggled off after being auto-filled', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2026, 5, 17, 14, 5));
+
+        component.onSetupRecurrenceChange(true);
+        component.onSetupRecurrenceChange(false);
+
+        expect(component.startDateCtrl.value).toBe('');
+        expect(component.startTimeCtrl.value).toBe('');
+      });
+
+      it('preserves a user-entered Start date/time when toggled off', () => {
+        component.startDateCtrl.setValue('1/1/2027');
+        component.startTimeCtrl.setValue('9:00 AM');
+
+        component.onSetupRecurrenceChange(true);
+        component.onSetupRecurrenceChange(false);
+
+        expect(component.startDateCtrl.value).toBe('1/1/2027');
+        expect(component.startTimeCtrl.value).toBe('9:00 AM');
+      });
+
+      it('stops treating an auto-filled value as auto-filled once the user edits it', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2026, 5, 17, 14, 5));
+
+        component.onSetupRecurrenceChange(true);
+        component.startDateCtrl.setValue('12/25/2026');
+        component.startTimeCtrl.setValue('11:30 PM');
+        component.onSetupRecurrenceChange(false);
+
+        expect(component.startDateCtrl.value).toBe('12/25/2026');
+        expect(component.startTimeCtrl.value).toBe('11:30 PM');
+      });
+
+      it('resetState clears the auto-filled tracking so a fresh open can auto-fill again', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2026, 5, 17, 14, 5));
+
+        component.onSetupRecurrenceChange(true);
+        component.resetState();
+
+        jasmine.clock().mockDate(new Date(2027, 0, 1, 8, 0)); // 1/1/2027 8:00 AM
+        component.onSetupRecurrenceChange(true);
+        component.onSetupRecurrenceChange(false);
+
+        expect(component.startDateCtrl.value).toBe('');
+        expect(component.startTimeCtrl.value).toBe('');
+      });
     });
   });
 
@@ -1696,9 +1980,49 @@ describe('ScheduleReportComponent', () => {
     });
   });
 
-  // ─── onScheduleGraph end-to-end sync into the cached payload ──────────────
-  // The apply + sync step moved from onScheduleSettings to onScheduleGraph (final submit),
-  // so the end-to-end date-settings sync is exercised through onScheduleGraph.
+  // ─── recurrenceFieldValue (cleared recurrence number fields stay empty) ────
+  // A cleared sympl-number-field emits null; the numeric signal keeps its last valid value,
+  // so this helper returns null (empty) while the field is flagged missing to stop a cleared
+  // field from repopulating on state restore.
+
+  describe('recurrenceFieldValue', () => {
+    it('returns the signal value when the field is not flagged missing', () => {
+      expect(component.recurrenceFieldValue('daily-every', 5)).toBe(5);
+    });
+
+    it('returns null when the field is flagged missing so a cleared field renders empty', () => {
+      component.onDailyEveryChange(null as any); // clearing emits null -> flags missing
+      expect(component.recurrenceFieldValue('daily-every', component.daily().every)).toBeNull();
+    });
+
+    it('returns null when the field is flagged missing regardless of the passed value', () => {
+      (component as any).setRecurrenceFieldMissing('end-after', true);
+      expect(component.recurrenceFieldValue('end-after', 3)).toBeNull();
+    });
+
+    it('returns the value again once a valid value is re-entered', () => {
+      component.onDailyEveryChange(null as any);
+      expect(component.recurrenceFieldValue('daily-every', component.daily().every)).toBeNull();
+
+      component.onDailyEveryChange(4); // re-enter a valid value clears the missing flag
+      expect(component.daily().every).toBe(4);
+      expect(component.recurrenceFieldValue('daily-every', component.daily().every)).toBe(4);
+    });
+
+    it('keeps a cleared field empty across a save/restore round-trip', () => {
+      component.onEndAfterChange(null as any); // user clears "End after"
+      const state = component.getStateForStorage();
+
+      const fresh = TestBed.createComponent(ScheduleReportComponent).componentInstance;
+      fresh.restoreState(state);
+
+      // recurrenceEnd.afterCount stays at its last valid value, but the field renders empty
+      // because the missing flag was persisted and restored.
+      expect(fresh.recurrenceFieldValue('end-after', fresh.recurrenceEnd().afterCount)).toBeNull();
+    });
+  });
+
+  // ─── onScheduleSettings end-to-end sync into the cached payload ───────────
 
   describe('onScheduleGraph syncs date settings into the cached payload', () => {
     it('reflects "Last N days" in the cached payload used to build the final schedule request', () => {

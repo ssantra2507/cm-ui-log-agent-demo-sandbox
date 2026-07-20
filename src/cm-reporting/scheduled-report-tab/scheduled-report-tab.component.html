@@ -132,6 +132,7 @@
   [currentPage]="tableCurrentPage()"
   [pageSize]="tablePageSize"
   [includeAllReports]="includeAllReports()"
+  [isMaintenanceMode]="isMaintenanceMode"
   (pageChange)="onTablePageChange($event)"
   (stateChanged)="onTableStateChanged($event)"
   (reportsDeleted)="onTableReportsDeleted($event)"

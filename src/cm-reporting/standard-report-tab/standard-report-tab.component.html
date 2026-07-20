@@ -50,94 +50,17 @@
     </div>
   }
 
-  <!-- Selection criteria — @if on formKey() forces full DOM teardown when form is replaced -->
-  @if (selectionCriteriaRows().length > 0 && formKey()) {
+  <!-- Selection criteria -->
+  @if (selectionCriteriaFields().length > 0) {
     <div class="col-lg-12 col-md-12 mt-3">
       <hr class="form-separator" />
     </div>
     <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
-
-    @for (row of selectionCriteriaRows(); track $index) {
-      <div class="row g-3 mb-2 align-items-end">
-        @for (field of row; track field.fieldId) {
-
-          <!-- Literal with label — text only, no input -->
-          @if (isLiteralWithLabel(field)) {
-            <div class="col-auto d-flex align-items-end pb-1">
-              <span class="fw-semibold">{{ field.label }}</span>
-            </div>
-          }
-
-          <!-- Date field -->
-          @if (isDateField(field)) {
-            <div class="col-lg-3 col-md-4">
-              <label class="form-label">
-                {{ field.label }}
-                @if (field.mandatory) { <span class="text-danger">*</span> }
-              </label>
-              <cm-date
-                [formControlName]="fkey(field.fieldId)"
-                cmclass="form-icon-field"
-              ></cm-date>
-            </div>
-          }
-
-          <!-- Single-select from list (no dictionary) → sympl-dropdown -->
-          @if (isSelectFromList(field)) {
-            <div class="col-lg-4 col-md-4">
-              <sympl-dropdown
-                lang="en"
-                [label]="field.label"
-                [required]="field.mandatory"
-                [value]="getDropdownValue(field.fieldId)"
-                [options]="field.selectItems"
-                (symplvalue)="onDropdownChange(field.fieldId, $event.detail)"
-              >
-              </sympl-dropdown>
-            </div>
-          }
-
-          <!-- Single dictionary lookup → cm-dictionary -->
-          @if (isSingleDict(field)) {
-            <div class="col-lg-4 col-md-4">
-              <label class="form-label">
-                {{ field.label }}
-                @if (field.mandatory) { <span class="text-danger">*</span> }
-              </label>
-              <cm-dictionary
-                [formControlName]="fkey(field.fieldId)"
-                [dictionary]="field.dictionary"
-                cmclass="form-icon-field"
-                [fieldLabelText]="field.label"
-              ></cm-dictionary>
-            </div>
-          }
-
-          <!-- Multi-select dictionary lookup → cm-dictionarymultr -->
-          @if (isMultiDict(field)) {
-            <div class="col-lg-4 col-md-4">
-              <label class="form-label">
-                {{ field.label }}
-                @if (field.mandatory) { <span class="text-danger">*</span> }
-              </label>
-              <div [formArrayName]="fkey(field.fieldId)">
-                <cm-dictionarymultr
-                  [fgName]="fkey(field.fieldId)"
-                  [dictionary]="field.dictionary"
-                  [templateItem]="{ value: '', valueName: '' }"
-                  [parentArray]="[]"
-                  displayField="Name"
-                  [filter]="getDictFilter(field.dictionary)"
-                  [filterParameter]="getDictFilterParameter(field.dictionary)"
-                  [dictUserOID]="getDictNeedsUserOid(field.dictionary) ? userOid : undefined"
-                ></cm-dictionarymultr>
-              </div>
-            </div>
-          }
-
-        }
-      </div>
-    }
+    <formly-form
+      [form]="criteriaForm"
+      [fields]="selectionCriteriaFields()"
+      [model]="criteriaModel">
+    </formly-form>
   }
 
   <!-- Output section -->
@@ -195,3 +118,19 @@
   }
 
 </form>
+
+<!-- Schedule Sidebar — position:fixed so it renders outside the tab visually -->
+<div
+  class="standard-schedule-sidebar"
+  [class.sidebar-visible]="showScheduleSidebar()"
+>
+  @if (showScheduleSidebar()) {
+    <schedule-report
+      scheduleType="standard-report"
+      [initialReportName]="selectedReportName()"
+      [reportDefinition]="emptyReportDefinition"
+      (closeSidebarEvent)="closeScheduleSidebar()"
+      (scheduled)="closeScheduleSidebar()"
+    ></schedule-report>
+  }
+</div>

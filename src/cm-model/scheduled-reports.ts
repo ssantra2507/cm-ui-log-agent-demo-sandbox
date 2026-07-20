@@ -32,6 +32,10 @@ export interface ReportItem {
   date: Date;
   scheduledStart: Date;
   processingStarted: Date | null;
+  /** Server-time compiled datetime — processingStarted (user) or scheduledStart (maintenance). */
+  compiledServerDate: Date | null;
+  /** compiledServerDate converted to the browser's local timezone (display value). */
+  compiledLocalDate: Date | null;
   reportType: string;
   recurrencePatternOID: string;
   reportStyle: number;
@@ -58,6 +62,10 @@ export interface SidebarReportDetail {
   recipientOID: string;
   scheduledStart: Date;
   processingStarted: Date | null;
+  /** Server-time compiled datetime — processingStarted (user) or scheduledStart (maintenance). */
+  compiledServerDate: Date | null;
+  /** compiledServerDate converted to the browser's local timezone (display value). */
+  compiledLocalDate: Date | null;
   reportType: string;
   recurrencePatternOID: string;
   reportStyle: number;
