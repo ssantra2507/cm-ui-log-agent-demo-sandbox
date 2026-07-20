@@ -186,16 +186,10 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   private buildFormlyFields(rows: SubReportField[][]): ExtendedFormlyFieldConfig[] {
-    return rows.map(row => {
-      const fieldConfigs = row.map(field => this.toFormlyField(field)).filter(f => Object.keys(f).length > 0);
-      if (fieldConfigs.length === 0) {
-        return {} as ExtendedFormlyFieldConfig;
-      }
-      return {
-        fieldGroupClassName: 'row g-3 mb-2 align-items-end',
-        fieldGroup: fieldConfigs.flatMap(cfg => cfg.fieldGroup || [cfg]),
-      };
-    });
+    return rows.map(row => ({
+      fieldGroupClassName: 'row g-3 mb-2 align-items-end',
+      fieldGroup: row.map(field => this.toFormlyField(field)),
+    }));
   }
 
   private labelTemplate(field: SubReportField): ExtendedFormlyFieldConfig {
