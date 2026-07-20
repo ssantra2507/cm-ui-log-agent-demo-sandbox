@@ -348,7 +348,7 @@
             [value]="setupRecurrence()"
             text-on="Set up recurrence"
             text-off="Set up recurrence"
-            (symplvalue)="setupRecurrence.set($event.detail)"
+            (symplvalue)="onSetupRecurrenceChange($event.detail)"
           ></sympl-toggle>
         </div>
       </div>
