@@ -1,0 +1,30 @@
+import { Component, OnInit, AfterViewInit } from '@angular/core';
+import { HelpService } from 'src/cm-help/service/help.service';
+
+@Component({
+  selector: 'crystal-viewer',
+  templateUrl: './crystal-viewer.component.html',
+  styleUrls: ['./crystal-viewer.component.scss'],
+})
+export class CrystalViewerComponent implements OnInit, AfterViewInit {
+  public readonly: boolean = true;
+
+  /** class constructor
+   * @param helpService is the instance of Help Service.
+   */
+  constructor(protected helpService: HelpService) {}
+
+  ngOnInit() {
+    const crystalViewerFrame = document.getElementById('crystalViewerFrame') as HTMLIFrameElement;
+    crystalViewerFrame.src = window.location.origin + '/CrystalReportsWeb/CrystalReportViewer.aspx';
+  }
+
+  ngAfterViewInit() {}
+
+  public close(): void {}
+
+  ngOnDestroy(): void {}
+  public loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('User_Reports');
+  }
+}
