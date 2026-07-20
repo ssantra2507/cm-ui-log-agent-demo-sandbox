@@ -135,7 +135,9 @@ export class ScheduleReportComponent {
   public selectionCriteriaRef = viewChild(ReportSelectionCriteriaComponent);
 
   public reportParameters = computed(() => this.reportDefinition()?.Parameters ?? []);
-  public isUserReport = computed(() => this.scheduleType() === 'user-report' || 'standard-report');
+  public isUserReport = computed(
+    () => this.scheduleType() === 'user-report' || this.scheduleType() === 'standard-report'
+  );
   public hasSelectionCriteria = computed(() => {
     const promptParams = this.reportParameters().some((p) => p.PromptForValues);
     if (promptParams) return true;
