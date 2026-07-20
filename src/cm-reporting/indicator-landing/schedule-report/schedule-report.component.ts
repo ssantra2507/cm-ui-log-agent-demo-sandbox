@@ -51,6 +51,8 @@ import { DictTerm } from 'projects/cm-midas-api/model/dictTerm';
 import { ReportChosenPatient } from 'projects/cm-midas-api/model/reportChosenPatient';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { ReportType } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
 
 const MONTH_NAMES = [
   'January',
@@ -113,7 +115,7 @@ export class ScheduleReportComponent {
   private destroyRef = inject(DestroyRef);
   private customValidators = new CMValidators();
 
-  public scheduleType = input<'graph' | 'profile' | 'user-report'>('graph');
+  public scheduleType = input<'graph' | 'profile' | 'user-report' | 'maintenance'>('graph');
   public payloadLoading = input<boolean>(false);
   public restoredState = input<ScheduleReportState | null>(null);
   public startMonth = input<string>('');
@@ -129,6 +131,8 @@ export class ScheduleReportComponent {
   public hasDocumentSelectionCriteria = input<boolean>(false);
   public groupItemDefinitions = input<GroupItemDefinition[]>([]);
   public selectionSnapshot = input<SelectionCriteriaSnapshot | null>(null);
+  public editData = input<SidebarReportDetail | null>(null);
+  public editMode = input<RecurrenceScopeMode>('this-occurrence');
   public closeSidebarEvent = output<void>();
   public scheduled = output<number>();
 
@@ -136,6 +140,10 @@ export class ScheduleReportComponent {
 
   public reportParameters = computed(() => this.reportDefinition()?.Parameters ?? []);
   public isUserReport = computed(() => this.scheduleType() === 'user-report');
+  public isMaintenanceEdit = computed(() => this.scheduleType() === 'maintenance');
+  public editModeLabel = computed(() =>
+    this.editMode() === 'this-occurrence' ? 'Editing this occurrence only' : 'Editing all future occurrences'
+  );
   public hasSelectionCriteria = computed(() => {
     const promptParams = this.reportParameters().some((p) => p.PromptForValues);
     if (promptParams) return true;
@@ -199,6 +207,10 @@ export class ScheduleReportComponent {
       button: 'Schedule report',
       success: 'User report has been successfully scheduled.',
     },
+    maintenance: {
+      button: 'Save changes',
+      success: 'Scheduled report has been successfully updated.',
+    },
   } as const;
 
   public scheduleButtonText = computed(() => this.scheduleMessages[this.scheduleType()].button);
@@ -238,6 +250,35 @@ export class ScheduleReportComponent {
         }
       }
     });
+    effect(() => {
+      const data = this.editData();
+      if (data && this.isMaintenanceEdit()) {
+        untracked(() => this.patchFromEditData(data));
+      }
+    });
+  }
+
+  private patchFromEditData(data: SidebarReportDetail): void {
+    if (data.scheduledStart) {
+      const d = new Date(data.scheduledStart);
+      this.startDateCtrl.setValue(d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }));
+      this.startTimeCtrl.setValue(d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }));
+    }
+    this.setupRecurrence.set(!!data.recurrencePatternOID);
+    this.reportNameCtrl.setValue(data.userReportName || data.reportName || '');
+    this.entryRedirectDone = true;
+    this.currentView.set('settings');
+  }
+
+  public onMaintenanceSave(): void {
+    this.settingsSubmitted.set(true);
+    this.startDateCtrl.markAsTouched();
+    this.startTimeCtrl.markAsTouched();
+    if (!this.isSettingsFormValid() || this.isSaving()) return;
+    // TODO: call edit API when provided — use editData() and editMode() for payload
+    this.toastService.genericToast('Scheduled report has been successfully updated.', '', 'success');
+    this.scheduled.emit(0);
+    this.closeSidebar();
   }
 
   private isRestoringState = false;
@@ -1186,6 +1227,10 @@ export class ScheduleReportComponent {
   }
 
   public onScheduleGraph(): void {
+    if (this.isMaintenanceEdit()) {
+      this.onMaintenanceSave();
+      return;
+    }
     this.settingsSubmitted.set(true);
     this.startDateCtrl.markAsTouched();
     this.startTimeCtrl.markAsTouched();

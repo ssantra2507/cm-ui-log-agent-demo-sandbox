@@ -16,6 +16,7 @@ import {
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { ClickOutsideDirective } from 'src/cm-core/directives/click-outside.directive';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
 
 interface RowEvent {
   key: number;
@@ -63,6 +64,8 @@ export class ReportTimelineComponent {
   readonly includeAllReports = input<boolean>(false);
   readonly reportsData = input<ReportItem[]>([]);
   @Output() reportDeleted = new EventEmitter<SidebarReportDetail>();
+  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode }>();
+  @Output() closeEditRequest = new EventEmitter<void>();
   @Output() stateChanged = new EventEmitter<TimelineStateSnapshot>();
 
   private lastClickedCellKey: string | null = null;

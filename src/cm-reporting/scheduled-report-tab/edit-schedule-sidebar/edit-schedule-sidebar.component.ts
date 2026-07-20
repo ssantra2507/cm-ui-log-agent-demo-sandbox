@@ -1,0 +1,25 @@
+import { Component, CUSTOM_ELEMENTS_SCHEMA, input, output } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
+import { ScheduleReportComponent } from '../../indicator-landing/schedule-report/schedule-report.component';
+import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+
+export interface EditScheduleData {
+  report: SidebarReportDetail;
+  editMode: RecurrenceScopeMode;
+}
+
+@Component({
+  selector: 'cm-edit-schedule-sidebar',
+  standalone: true,
+  imports: [CommonModule, ScheduleReportComponent],
+  providers: [ScheduleReportingService],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './edit-schedule-sidebar.component.html',
+  styleUrl: './edit-schedule-sidebar.component.scss',
+})
+export class EditScheduleSidebarComponent {
+  readonly data = input<EditScheduleData | null>(null);
+  readonly closed = output<void>();
+}

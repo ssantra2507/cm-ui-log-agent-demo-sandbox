@@ -143,8 +143,11 @@
     [isMaintenanceMode]="isMaintenanceMode"
     [reportData]="reports()"
     [dateRange]="loadedDateRange()"
+    [externalSidebarOpen]="externalSidebarOpen"
     (reportDeleted)="onReportDeleted($event)"
     (stateChanged)="onCalendarStateChanged($event)"
+    (editReportClicked)="onEditReport($event)"
+    (closeEditRequest)="closeEditRequest.emit()"
   ></app-report-calendar>
 } @if (viewMode === 'timeline'&& reportCount() > 0 ) {
 <cm-report-timeline
@@ -155,5 +158,7 @@
   [includeAllReports]="includeAllReports()"
   (reportDeleted)="onReportDeleted($event)"
   (stateChanged)="onTimelineStateChanged($event)"
+  (editReportClicked)="onEditReport($event)"
+  (closeEditRequest)="closeEditRequest.emit()"
 ></cm-report-timeline>
 }

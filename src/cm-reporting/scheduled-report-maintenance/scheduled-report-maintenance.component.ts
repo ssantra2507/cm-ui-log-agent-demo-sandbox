@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit, signal, ViewChild, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -11,6 +11,9 @@ import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 import { closePillEventData, OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
+import { EditScheduleSidebarComponent, EditScheduleData } from '../scheduled-report-tab/edit-schedule-sidebar/edit-schedule-sidebar.component';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
 
 export interface ScheduledReportMaintenancePillState extends PillEntity {
   functionCode: string;
@@ -20,7 +23,7 @@ export interface ScheduledReportMaintenancePillState extends PillEntity {
 @Component({
   selector: 'cm-scheduled-report-maintenance',
   standalone: true,
-  imports: [CommonModule, CmCoreModule, ScheduledReportTabComponent],
+  imports: [CommonModule, CmCoreModule, ScheduledReportTabComponent, EditScheduleSidebarComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './scheduled-report-maintenance.component.html',
   styleUrl: './scheduled-report-maintenance.component.scss',
@@ -35,6 +38,8 @@ export class ScheduledReportMaintenanceComponent
   private helpService = inject(HelpService);
 
   functionCode = signal<string>('');
+  showEditSidebar = signal(false);
+  editSidebarData = signal<EditScheduleData | null>(null);
   private cachedScheduledReportsState: ScheduledReportsState | null = null;
   private restoreTimerId: ReturnType<typeof setTimeout> | null = null;
 
@@ -104,6 +109,16 @@ export class ScheduledReportMaintenanceComponent
 
   loadHelpDocument(): void {
     this.helpService.loadHelpDocument('Scheduled_Report_Maintenance');
+  }
+
+  onEditReport(event: { report: SidebarReportDetail; editMode: RecurrenceScopeMode }): void {
+    this.editSidebarData.set({ report: event.report, editMode: event.editMode });
+    this.showEditSidebar.set(true);
+  }
+
+  closeEditSidebar(): void {
+    this.showEditSidebar.set(false);
+    this.editSidebarData.set(null);
   }
 
   onScheduledReportsStateChanged(state: ScheduledReportsState): void {

@@ -58,6 +58,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   @Output() reportsDeleted = new EventEmitter<string[]>();
   @Output() selectionCleared = new EventEmitter<void>();
   @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode }>();
+  @Output() sidebarOpened = new EventEmitter<void>();
   @ViewChild('sidebarBody') sidebarBody: ElementRef<HTMLDivElement> | undefined;
 
   showSidebar = false;
@@ -145,6 +146,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   }
 
   openSidebar(date: Date, allReports: ReportItem[], recipientName?: string, reportName?: string): void {
+    this.sidebarOpened.emit();
     this.lastFilterRecipientName = recipientName;
     this.lastFilterReportName = reportName;
     let dateReports: ReportItem[];

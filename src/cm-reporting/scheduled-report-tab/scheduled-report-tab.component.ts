@@ -32,6 +32,8 @@ import {
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
 import { ReportCalendarComponent } from './report-calendar/report-calendar.component';
 import { ReportTableComponent } from './report-table/report-table.component';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
 
 @Component({
   selector: 'cm-scheduled-report-tab',
@@ -56,8 +58,11 @@ export class ScheduledReportTabComponent implements OnInit {
 
   @Input() mode: 'user' | 'maintenance' = 'user';
   @Input() isMaintenanceMode: boolean = false;
+  @Input() externalSidebarOpen: boolean = false;
 
   @Output() stateChanged = new EventEmitter<ScheduledReportsState>();
+  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode }>();
+  @Output() closeEditRequest = new EventEmitter<void>();
 
   private cachedTimelineState: TimelineStateSnapshot | null = null;
   private cachedCalendarState: CalendarStateSnapshot | null = null;
@@ -181,6 +186,7 @@ export class ScheduledReportTabComponent implements OnInit {
   }
 
   onViewModeChange(mode: 'table' | 'calendar' | 'timeline'): void {
+    this.closeEditRequest.emit();
     const liveCalendar = this.reportCalendar?.getStateForStorage() ?? null;
     if (liveCalendar) this.cachedCalendarState = liveCalendar;
     const liveTimeline = this.reportTimeline?.getStateForStorage() ?? null;
@@ -263,7 +269,14 @@ export class ScheduledReportTabComponent implements OnInit {
     return false;
   }
 
+  onEditReport(event: { report: SidebarReportDetail; editMode: RecurrenceScopeMode }): void {
+    this.reportTimeline?.closeSidebar();
+    this.reportCalendar?.closeSidebar();
+    this.editReportClicked.emit(event);
+  }
+
   onLoadReport(): void {
+    this.closeEditRequest.emit();
     this.reportTimeline?.closeSidebar();
     this.reportCalendar?.closeSidebar();
     this.includeAllReports.set(!!this.scheduledForm.get('includeAllReports')?.value);
