@@ -18,14 +18,14 @@
           <th class="payerWidth-Cert border-gap">Care day</th>
         </tr>
       </ng-template>
-      <ng-template pTemplate="body" let-mcgGuidelines>
+      <ng-template pTemplate="body" let-mcgGuideline>
         <tr>
-          <td>{{ this.mcgGuidelines?.MillimanGuidelineCareDate }}</td>
-          <td>{{ this.mcgGuidelines?.MillimanGuideline?.Name }}</td>
-          <td>{{ this.mcgGuidelines?.MillimanGuidelineLOS }}</td>
-          <td>{{ this.mcgGuidelines?.MillimanGuidelineDocument?.Name }}</td>
-          <td>{{ this.mcgGuidelines?.MillimanGuidelineStatus?.Name }}</td>
-          <td>{{ this.mcgGuidelines?.MillimanGuidelineDay }}</td>
+          <td>{{ mcgGuideline?.MillimanGuidelineCareDate }}</td>
+          <td>{{ mcgGuideline?.MillimanGuideline?.Name }}</td>
+          <td>{{ mcgGuideline?.MillimanGuidelineLOS }}</td>
+          <td>{{ mcgGuideline?.MillimanGuidelineDocument?.Name }}</td>
+          <td>{{ mcgGuideline?.MillimanGuidelineStatus?.Name }}</td>
+          <td>{{ mcgGuideline?.MillimanGuidelineDay }}</td>
         </tr>
       </ng-template>
       <ng-template pTemplate="emptymessage" let-mcgGuidelines>
