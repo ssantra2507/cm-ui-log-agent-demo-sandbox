@@ -180,15 +180,22 @@ export class StandardReportTabComponent implements OnInit {
     document.body.classList.remove('timeline-sidebar-open');
   }
 
-  private fkey(fieldId: string): string {
+  /** Prefix fieldId so it's always a valid CSS selector (cm-dictionarymultr uses querySelector) */
+  fkey(fieldId: string): string {
     return 'f_' + fieldId;
   }
 
   private buildFormlyFields(rows: SubReportField[][]): ExtendedFormlyFieldConfig[] {
-    return rows.map(row => ({
-      fieldGroupClassName: 'row g-3 mb-2 align-items-end',
-      fieldGroup: row.map(field => this.toFormlyField(field)),
-    }));
+    return rows.map(row => {
+      const fieldConfigs = row.map(field => this.toFormlyField(field)).filter(f => Object.keys(f).length > 0);
+      if (fieldConfigs.length === 0) {
+        return {} as ExtendedFormlyFieldConfig;
+      }
+      return {
+        fieldGroupClassName: 'row g-3 mb-2 align-items-end',
+        fieldGroup: fieldConfigs.flatMap(cfg => cfg.fieldGroup || [cfg]),
+      };
+    });
   }
 
   private labelTemplate(field: SubReportField): ExtendedFormlyFieldConfig {
