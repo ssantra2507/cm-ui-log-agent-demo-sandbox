@@ -700,6 +700,17 @@ describe('ScheduleReportComponent', () => {
       expect(component.recurrenceEnd().afterCount).toBe(25);
     });
 
+    it('hasMissingRecurrenceFields blocks the Weekly tab when no day is selected', () => {
+      const hasMissing = (): boolean => (component as any).hasMissingRecurrenceFields();
+      component.onSetupRecurrenceChange(true);
+      component.recurrenceTab.set('weekly');
+      component.weekly.update((s) => ({ ...s, days: [] }));
+      expect(hasMissing()).toBeTrue();
+
+      component.weekly.update((s) => ({ ...s, days: ['Monday'] }));
+      expect(hasMissing()).toBeFalse();
+    });
+
     it('onRelativeToSelectedDateChange clears monthlyRelative when turned off', () => {
       component.monthlyRelative.set(true);
       component.onRelativeToSelectedDateChange(false);
@@ -1893,9 +1904,49 @@ describe('ScheduleReportComponent', () => {
     });
   });
 
-  // ─── onScheduleGraph end-to-end sync into the cached payload ──────────────
-  // The apply + sync step moved from onScheduleSettings to onScheduleGraph (final submit),
-  // so the end-to-end date-settings sync is exercised through onScheduleGraph.
+  // ─── recurrenceFieldValue (cleared recurrence number fields stay empty) ────
+  // A cleared sympl-number-field emits null; the numeric signal keeps its last valid value,
+  // so this helper returns null (empty) while the field is flagged missing to stop a cleared
+  // field from repopulating on state restore.
+
+  describe('recurrenceFieldValue', () => {
+    it('returns the signal value when the field is not flagged missing', () => {
+      expect(component.recurrenceFieldValue('daily-every', 5)).toBe(5);
+    });
+
+    it('returns null when the field is flagged missing so a cleared field renders empty', () => {
+      component.onDailyEveryChange(null as any); // clearing emits null -> flags missing
+      expect(component.recurrenceFieldValue('daily-every', component.daily().every)).toBeNull();
+    });
+
+    it('returns null when the field is flagged missing regardless of the passed value', () => {
+      (component as any).setRecurrenceFieldMissing('end-after', true);
+      expect(component.recurrenceFieldValue('end-after', 3)).toBeNull();
+    });
+
+    it('returns the value again once a valid value is re-entered', () => {
+      component.onDailyEveryChange(null as any);
+      expect(component.recurrenceFieldValue('daily-every', component.daily().every)).toBeNull();
+
+      component.onDailyEveryChange(4); // re-enter a valid value clears the missing flag
+      expect(component.daily().every).toBe(4);
+      expect(component.recurrenceFieldValue('daily-every', component.daily().every)).toBe(4);
+    });
+
+    it('keeps a cleared field empty across a save/restore round-trip', () => {
+      component.onEndAfterChange(null as any); // user clears "End after"
+      const state = component.getStateForStorage();
+
+      const fresh = TestBed.createComponent(ScheduleReportComponent).componentInstance;
+      fresh.restoreState(state);
+
+      // recurrenceEnd.afterCount stays at its last valid value, but the field renders empty
+      // because the missing flag was persisted and restored.
+      expect(fresh.recurrenceFieldValue('end-after', fresh.recurrenceEnd().afterCount)).toBeNull();
+    });
+  });
+
+  // ─── onScheduleSettings end-to-end sync into the cached payload ───────────
 
   describe('onScheduleGraph syncs date settings into the cached payload', () => {
     it('reflects "Last N days" in the cached payload used to build the final schedule request', () => {
