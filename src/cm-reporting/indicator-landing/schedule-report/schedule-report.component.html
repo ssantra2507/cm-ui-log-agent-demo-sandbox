@@ -4,7 +4,7 @@
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
       <h3 class="sidebar-title mb-0">
-        @if (scheduleType() === 'user-report') { Schedule report } @else { Schedule indicator
+        @if (scheduleType() === 'user-report' || 'standard-report') { Schedule report } @else { Schedule indicator
         {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
         }
       </h3>
@@ -279,7 +279,7 @@
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
       <h3 class="sidebar-title mb-0">
-        @if (scheduleType() === 'user-report') { Schedule report } @else { Schedule indicator
+        @if (scheduleType() === 'user-report' || 'standard-report') { Schedule report } @else { Schedule indicator
         {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
         }
       </h3>
@@ -348,7 +348,7 @@
             [value]="setupRecurrence()"
             text-on="Set up recurrence"
             text-off="Set up recurrence"
-            (symplvalue)="setupRecurrence.set($event.detail)"
+            (symplvalue)="onSetupRecurrenceChange($event.detail)"
           ></sympl-toggle>
         </div>
       </div>

@@ -118,3 +118,19 @@
   }
 
 </form>
+
+<!-- Schedule Sidebar — position:fixed so it renders outside the tab visually -->
+<div
+  class="standard-schedule-sidebar"
+  [class.sidebar-visible]="showScheduleSidebar()"
+>
+  @if (showScheduleSidebar()) {
+    <schedule-report
+      scheduleType="standard-report"
+      [initialReportName]="selectedReportName()"
+      [reportDefinition]="emptyReportDefinition"
+      (closeSidebarEvent)="closeScheduleSidebar()"
+      (scheduled)="closeScheduleSidebar()"
+    ></schedule-report>
+  }
+</div>

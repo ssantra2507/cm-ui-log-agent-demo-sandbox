@@ -155,6 +155,7 @@
                       class="form-control form-control-sm value-input"
                       [ngModel]="row.Value"
                       [ngModelOptions]="{ standalone: true }"
+                      (keydown)="onValueKeydown($event)"
                       (ngModelChange)="onValueInput(row, $event)"
                     />
                   </td>
@@ -216,6 +217,7 @@
                           class="form-control form-control-sm value-input"
                           [ngModel]="row.Value"
                           [ngModelOptions]="{ standalone: true }"
+                          (keydown)="onValueKeydown($event)"
                           (ngModelChange)="onValueInput(row, $event, 'Service')"
                         />
                       </td>
@@ -286,6 +288,7 @@
                           class="form-control form-control-sm value-input"
                           [ngModel]="row.Value"
                           [ngModelOptions]="{ standalone: true }"
+                          (keydown)="onValueKeydown($event)"
                           (ngModelChange)="onValueInput(row, $event, 'Specialty')"
                         />
                       </td>
@@ -356,6 +359,7 @@
                           class="form-control form-control-sm value-input"
                           [ngModel]="row.Value"
                           [ngModelOptions]="{ standalone: true }"
+                          (keydown)="onValueKeydown($event)"
                           (ngModelChange)="onValueInput(row, $event, 'Provider')"
                         />
                       </td>
