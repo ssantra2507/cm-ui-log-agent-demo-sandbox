@@ -700,6 +700,17 @@ describe('ScheduleReportComponent', () => {
       expect(component.recurrenceEnd().afterCount).toBe(25);
     });
 
+    it('hasMissingRecurrenceFields blocks the Weekly tab when no day is selected', () => {
+      const hasMissing = (): boolean => (component as any).hasMissingRecurrenceFields();
+      component.onSetupRecurrenceChange(true);
+      component.recurrenceTab.set('weekly');
+      component.weekly.update((s) => ({ ...s, days: [] }));
+      expect(hasMissing()).toBeTrue();
+
+      component.weekly.update((s) => ({ ...s, days: ['Monday'] }));
+      expect(hasMissing()).toBeFalse();
+    });
+
     it('onRelativeToSelectedDateChange clears monthlyRelative when turned off', () => {
       component.monthlyRelative.set(true);
       component.onRelativeToSelectedDateChange(false);

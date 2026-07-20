@@ -136,7 +136,9 @@ export class ScheduleReportComponent {
   public selectionCriteriaRef = viewChild(ReportSelectionCriteriaComponent);
 
   public reportParameters = computed(() => this.reportDefinition()?.Parameters ?? []);
-  public isUserReport = computed(() => this.scheduleType() === 'user-report' || 'standard-report');
+  public isUserReport = computed(
+    () => this.scheduleType() === 'user-report' || this.scheduleType() === 'standard-report'
+  );
   public hasSelectionCriteria = computed(() => {
     const promptParams = this.reportParameters().some((p) => p.PromptForValues);
     if (promptParams) return true;
@@ -228,16 +230,6 @@ export class ScheduleReportComponent {
     effect(() => {
       this.startDate();
       untracked(() => this.endByDateCtrl.updateValueAndValidity({ emitEvent: false }));
-    });
-    // Disable the "End by" date field unless its radio option is selected. Toggling the
-    // FormControl (rather than a [disabled] input) applies via ControlValueAccessor at the
-    // right time — the cm-date [disabled] setter no-ops on the initial pre-render pass.
-    effect(() => {
-      const endByActive = this.recurrenceEnd().type === 'by';
-      untracked(() => {
-        if (endByActive) this.endByDateCtrl.enable({ emitEvent: false });
-        else this.endByDateCtrl.disable({ emitEvent: false });
-      });
     });
     effect(() => {
       if (this.isUserReport()) {
@@ -384,7 +376,7 @@ export class ScheduleReportComponent {
     weekDay: string;
     weekMonth: string;
   }>({ type: 'month', month: 'January', day: 1, week: 'First', weekDay: 'Monday', weekMonth: 'January' });
-  public recurrenceEnd = signal<{ type: 'after' | 'by'; afterCount: number }>({ type: 'after', afterCount: 1 });
+  public recurrenceEnd = signal<{ type: 'after' | 'by'; afterCount: number }>({ type: 'after', afterCount: 10 });
   public endByDateCtrl = new FormControl<string>('', {
     nonNullable: true,
     validators: [Validators.required, this.endByWithinRangeValidator()],
@@ -696,7 +688,7 @@ export class ScheduleReportComponent {
       weekDay: 'Monday',
       weekMonth: 'January',
     });
-    this.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+    this.recurrenceEnd.set({ type: 'after', afterCount: 10 });
     this.recurrenceFieldMissingMap.set({});
     this.endByDateCtrl.reset('');
     this.currentView.set('general');
@@ -1329,9 +1321,11 @@ export class ScheduleReportComponent {
     return this.setupRecurrence() && this.recurrenceEnd().type === 'by' && this.endByDateCtrl.invalid;
   }
 
-  /** Mirrors hasMissingLastDays: blocks scheduling when any active recurrence number field is empty. */
+  /** Mirrors hasMissingLastDays: blocks scheduling when any active recurrence number field is empty,
+   * or the Weekly tab has no day selected (mirrors the template's "At least one day is required"). */
   private hasMissingRecurrenceFields(): boolean {
     if (!this.setupRecurrence()) return false;
+    if (this.recurrenceTab() === 'weekly' && this.weekly().days.length === 0) return true;
     return this.recurrenceFieldChecks.some((f) => this.isRecurrenceFieldMissing(f.key, f.active()));
   }
 
