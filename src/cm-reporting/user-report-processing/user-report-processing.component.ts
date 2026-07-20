@@ -1325,7 +1325,6 @@ export class UserReportProcessComponent
       });
       const paramsString = params.toString();
       const criteriaFields = this.cachedSelectionCriteriaFields?.map((field) => ({ key: field.key, type: field.type }));
-      debugger;
       const reportInstance =
         sessionStorage.getItem('crystalReportInstance') == undefined
           ? 1
@@ -1345,7 +1344,6 @@ export class UserReportProcessComponent
       });
       this.sessionStorage.setItem('user-report-parameters', parameters);
       this.router.navigate(['/reporting/crystalviewer'], { replaceUrl: true });
-      //debugger;
       //const url = `${baseHref}#/reporting/crystalviewer`;
       //window.open(url, '_blank');
       return;
