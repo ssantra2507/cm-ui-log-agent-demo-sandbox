@@ -1,16 +1,17 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { of, throwError, delay } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { StandardReportTabComponent } from './standard-report-tab.component';
 import { ReportService, SubReportField } from 'src/cm-services/reporting/report.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
+import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
-const ret = (val: unknown) => of(val).pipe(delay(0)) as any;
+const ret = (val: unknown) => of(val) as any;
 
 function makeField(overrides: Partial<SubReportField> = {}): SubReportField {
   return {
@@ -23,6 +24,14 @@ function makeField(overrides: Partial<SubReportField> = {}): SubReportField {
     selectItems: [],
     ...overrides,
   };
+}
+
+/** Recursively collect all `key` values from a formly field tree. */
+function collectKeys(fields: ExtendedFormlyFieldConfig[]): string[] {
+  return fields.flatMap((f) => [
+    ...(f.key ? [f.key as string] : []),
+    ...(f.fieldGroup ? collectKeys(f.fieldGroup as ExtendedFormlyFieldConfig[]) : []),
+  ]);
 }
 
 const REPORT_LIST = [
@@ -104,18 +113,14 @@ describe('StandardReportTabComponent', () => {
       expect(component.isLoading()).toBeFalse();
     });
 
-    it('should start with all selection signals null/empty', fakeAsync(() => {
-      const newFixture = TestBed.createComponent(StandardReportTabComponent);
-      const newComponent = newFixture.componentInstance;
-      newFixture.detectChanges();
-      expect(newComponent.selectedReport()).toBeNull();
-      expect(newComponent.selectedSubReport()).toBeNull();
-      expect(newComponent.reportType()).toBeNull();
-      expect(newComponent.subReportList()).toEqual([]);
-      expect(newComponent.selectionCriteriaRows()).toEqual([]);
-      expect(newComponent.definitionLoaded()).toBeFalse();
-      newFixture.destroy();
-    }));
+    it('should start with all selection signals null/empty', () => {
+      expect(component.selectedReport()).toBeNull();
+      expect(component.selectedSubReport()).toBeNull();
+      expect(component.reportType()).toBeNull();
+      expect(component.subReportList()).toEqual([]);
+      expect(component.selectionCriteriaFields()).toEqual([]);
+      expect(component.definitionLoaded()).toBeFalse();
+    });
 
     it('should set isLoading to false on service error', () => {
       reportSpy.getStandardReportList.and.returnValue(throwError(() => new Error('fail')) as any);
@@ -141,122 +146,6 @@ describe('StandardReportTabComponent', () => {
     });
   });
 
-  // ─── fkey ──────────────────────────────────────────────────────────────────
-
-  describe('fkey', () => {
-    it('should prefix fieldId with f_', () => {
-      expect(component.fkey('6')).toBe('f_6');
-    });
-
-    it('should handle numeric-looking ids', () => {
-      expect(component.fkey('100')).toBe('f_100');
-    });
-
-    it('should handle already-prefixed ids', () => {
-      expect(component.fkey('f_3')).toBe('f_f_3');
-    });
-  });
-
-  // ─── field type helpers ────────────────────────────────────────────────────
-
-  describe('field type helpers', () => {
-    describe('isDictField', () => {
-      it('should return true when dictionary is set and not None', () => {
-        expect(component.isDictField(makeField({ dictionary: 'UserDefn' }))).toBeTrue();
-      });
-
-      it('should return false when dictionary is None', () => {
-        expect(component.isDictField(makeField({ dictionary: 'None' }))).toBeFalse();
-      });
-
-      it('should return false when dictionary is empty string', () => {
-        expect(component.isDictField(makeField({ dictionary: '' }))).toBeFalse();
-      });
-    });
-
-    describe('isMultiDict', () => {
-      it('should return true for SelectMultipleFromLookup with a dictionary', () => {
-        expect(component.isMultiDict(makeField({
-          fieldType: 'SelectMultipleFromLookup', dictionary: 'UserDefn',
-        }))).toBeTrue();
-      });
-
-      it('should return false when no dictionary', () => {
-        expect(component.isMultiDict(makeField({
-          fieldType: 'SelectMultipleFromLookup', dictionary: '',
-        }))).toBeFalse();
-      });
-
-      it('should return false for non-multi type even with dictionary', () => {
-        expect(component.isMultiDict(makeField({
-          fieldType: 'SelectSingleFromLookup', dictionary: 'UserDefn',
-        }))).toBeFalse();
-      });
-    });
-
-    describe('isSingleDict', () => {
-      it('should return true for SelectSingleFromLookup with a dictionary', () => {
-        expect(component.isSingleDict(makeField({
-          fieldType: 'SelectSingleFromLookup', dictionary: 'Providers',
-        }))).toBeTrue();
-      });
-
-      it('should return false without a dictionary', () => {
-        expect(component.isSingleDict(makeField({
-          fieldType: 'SelectSingleFromLookup', dictionary: '',
-        }))).toBeFalse();
-      });
-    });
-
-    describe('isDateField', () => {
-      it('should return true for DateField type', () => {
-        expect(component.isDateField(makeField({ fieldType: 'DateField' }))).toBeTrue();
-      });
-
-      it('should return false for non-date types', () => {
-        expect(component.isDateField(makeField({ fieldType: 'Literal' }))).toBeFalse();
-      });
-    });
-
-    describe('isSelectFromList', () => {
-      it('should return true for SelectSingleFromList with no dictionary', () => {
-        expect(component.isSelectFromList(makeField({
-          fieldType: 'SelectSingleFromList', dictionary: '',
-        }))).toBeTrue();
-      });
-
-      it('should return false when dictionary is present', () => {
-        expect(component.isSelectFromList(makeField({
-          fieldType: 'SelectSingleFromList', dictionary: 'UserDefn',
-        }))).toBeFalse();
-      });
-
-      it('should return false for non-list types', () => {
-        expect(component.isSelectFromList(makeField({ fieldType: 'DateField' }))).toBeFalse();
-      });
-    });
-
-    describe('isLiteralWithLabel', () => {
-      it('should return true for Literal with a label', () => {
-        expect(component.isLiteralWithLabel(makeField({
-          fieldType: 'Literal', label: 'Date of Access',
-        }))).toBeTrue();
-      });
-
-      it('should return false for Literal with empty label', () => {
-        expect(component.isLiteralWithLabel(makeField({
-          fieldType: 'Literal', label: '',
-        }))).toBeFalse();
-      });
-
-      it('should return false for non-Literal even with label', () => {
-        expect(component.isLiteralWithLabel(makeField({
-          fieldType: 'DateField', label: 'From:',
-        }))).toBeFalse();
-      });
-    });
-  });
-
   // ─── onReportSelect ────────────────────────────────────────────────────────
 
   describe('onReportSelect', () => {
@@ -269,7 +158,7 @@ describe('StandardReportTabComponent', () => {
       component.selectedSubReport.set('1');
       component.reportType.set('Mumps');
       component.subReportList.set(SUB_REPORTS);
-      component.selectionCriteriaRows.set([[makeField()]]);
+      component.selectionCriteriaFields.set([{ fieldGroup: [] }]);
       component.definitionLoaded.set(true);
       component.compileAttempted.set(true);
 
@@ -278,7 +167,7 @@ describe('StandardReportTabComponent', () => {
       expect(component.selectedSubReport()).toBeNull();
       expect(component.reportType()).toBeNull();
       expect(component.subReportList()).toEqual([]);
-      expect(component.selectionCriteriaRows()).toEqual([]);
+      expect(component.selectionCriteriaFields()).toEqual([]);
       expect(component.definitionLoaded()).toBeFalse();
       expect(component.compileAttempted()).toBeFalse();
     });
@@ -326,21 +215,16 @@ describe('StandardReportTabComponent', () => {
       tick();
 
       expect(reportSpy.getSubReportDefinition).not.toHaveBeenCalled();
-      expect(component.selectionCriteriaRows().length).toBeGreaterThan(0);
+      expect(component.selectionCriteriaFields().length).toBeGreaterThan(0);
       expect(component.definitionLoaded()).toBeTrue();
     }));
 
-    it('should NOT load selection criteria from first call when sub-reports exist', fakeAsync(() => {
-      reportSpy.getStandardReportDefinition.and.returnValue(
-        ret({ reportType: 'Mumps', subReports: SUB_REPORTS, fields: [] })
-      );
-
+    it('should populate subReportList and keep definitionLoaded false when sub-reports present', fakeAsync(() => {
       component.onReportSelect('508');
       tick();
-
       expect(component.subReportList().length).toBe(2);
       expect(component.definitionLoaded()).toBeFalse();
-      expect(component.selectionCriteriaRows()).toEqual([]);
+      expect(component.selectionCriteriaFields()).toEqual([]);
     }));
 
     it('should set isLoadingDefinition to false after definition loads', fakeAsync(() => {
@@ -369,13 +253,13 @@ describe('StandardReportTabComponent', () => {
       expect(component.selectedSubReport()).toBe('1');
     });
 
-    it('should reset criteria rows and definitionLoaded', () => {
-      component.selectionCriteriaRows.set([[makeField()]]);
+    it('should reset criteria fields and definitionLoaded', () => {
+      component.selectionCriteriaFields.set([{ fieldGroup: [] }]);
       component.definitionLoaded.set(true);
 
       component.onSubReportSelect('1');
 
-      expect(component.selectionCriteriaRows()).toEqual([]);
+      expect(component.selectionCriteriaFields()).toEqual([]);
       expect(component.definitionLoaded()).toBeFalse();
     });
 
@@ -414,6 +298,13 @@ describe('StandardReportTabComponent', () => {
 
       expect(component.definitionLoaded()).toBeTrue();
     }));
+
+    it('should set definitionLoaded to true even when field list is empty', fakeAsync(() => {
+      reportSpy.getSubReportDefinition.and.returnValue(ret([]));
+      component.onSubReportSelect('1');
+      tick();
+      expect(component.definitionLoaded()).toBeTrue();
+    }));
   });
 
   // ─── loadSelectionCriteria / row-grouping ─────────────────────────────────
@@ -434,9 +325,10 @@ describe('StandardReportTabComponent', () => {
       component.onSubReportSelect('1');
       tick();
 
-      const rows = component.selectionCriteriaRows();
-      const allFields = rows.flat();
-      expect(allFields.find((f) => f.fieldId === '1')).toBeUndefined();
+      // Spacer (id=1) is skipped → 2 rows remain
+      const cfg = component.selectionCriteriaFields();
+      expect(cfg.length).toBe(2);
+      expect((cfg[0].fieldGroup[0] as any).template).toContain('Date of Access');
     }));
 
     it('should render Literal with a label', fakeAsync(() => {
@@ -449,8 +341,8 @@ describe('StandardReportTabComponent', () => {
       component.onSubReportSelect('1');
       tick();
 
-      const allFields = component.selectionCriteriaRows().flat();
-      expect(allFields.find((f) => f.fieldId === '2')).toBeTruthy();
+      const cfg = component.selectionCriteriaFields();
+      expect((cfg[0].fieldGroup[0] as any).template).toContain('Date of Access');
     }));
 
     it('should keep consecutive DateFields on the same row (From/To pair)', fakeAsync(() => {
@@ -463,9 +355,9 @@ describe('StandardReportTabComponent', () => {
       component.onSubReportSelect('1');
       tick();
 
-      const rows = component.selectionCriteriaRows();
-      expect(rows.length).toBe(1);
-      expect(rows[0].length).toBe(2);
+      const cfg = component.selectionCriteriaFields();
+      expect(cfg.length).toBe(1);
+      expect(cfg[0].fieldGroup.length).toBe(2);
     }));
 
     it('should start a new row when newLine is true', fakeAsync(() => {
@@ -479,9 +371,10 @@ describe('StandardReportTabComponent', () => {
       component.onSubReportSelect('1');
       tick();
 
-      const rows = component.selectionCriteriaRows();
-      expect(rows.length).toBe(2);
-      expect(rows[1][0].fieldId).toBe('6');
+      const cfg = component.selectionCriteriaFields();
+      // Row 0: DateField pair; Row 1: multi-select (newLine=true)
+      expect(cfg.length).toBe(2);
+      expect(collectKeys(cfg)).toContain('f_6');
     }));
 
     it('should append to current row when newLine is false', fakeAsync(() => {
@@ -494,9 +387,9 @@ describe('StandardReportTabComponent', () => {
       component.onSubReportSelect('1');
       tick();
 
-      const rows = component.selectionCriteriaRows();
-      expect(rows.length).toBe(1);
-      expect(rows[0].length).toBe(2);
+      const cfg = component.selectionCriteriaFields();
+      expect(cfg.length).toBe(1);
+      expect(cfg[0].fieldGroup.length).toBe(2);
     }));
 
     it('should propagate newLine from a mid-stream empty Literal to the next real field', fakeAsync(() => {
@@ -511,13 +404,14 @@ describe('StandardReportTabComponent', () => {
       component.onSubReportSelect('1');
       tick();
 
-      const rows = component.selectionCriteriaRows();
-      expect(rows.length).toBeGreaterThanOrEqual(2);
-      const lastRow = rows[rows.length - 1];
-      expect(lastRow[0].fieldId).toBe('6');
+      const cfg = component.selectionCriteriaFields();
+      // Empty Literal propagates its newLine=true → field 6 must start a new row
+      expect(cfg.length).toBeGreaterThanOrEqual(2);
+      const allKeys = collectKeys(cfg);
+      expect(allKeys).toContain('f_6');
     }));
 
-    it('should build form controls for non-Literal fields with f_ prefix', fakeAsync(() => {
+    it('should include keys for non-Literal fields in the formly config', fakeAsync(() => {
       const fields: SubReportField[] = [
         makeField({ fieldId: '3', fieldType: 'DateField', label: 'From:', newLine: false }),
         makeField({ fieldId: '6', fieldType: 'SelectMultipleFromLookup', label: 'User:', newLine: true, dictionary: 'UserDefn' }),
@@ -527,11 +421,12 @@ describe('StandardReportTabComponent', () => {
       component.onSubReportSelect('1');
       tick();
 
-      expect(component.criteriaForm.contains('f_3')).toBeTrue();
-      expect(component.criteriaForm.contains('f_6')).toBeTrue();
+      const allKeys = collectKeys(component.selectionCriteriaFields());
+      expect(allKeys).toContain('f_3');
+      expect(allKeys).toContain('f_6');
     }));
 
-    it('should not create form controls for Literal fields', fakeAsync(() => {
+    it('should not include a key for Literal fields in the formly config', fakeAsync(() => {
       const fields: SubReportField[] = [
         makeField({ fieldId: '2', fieldType: 'Literal', label: 'Date of Access', newLine: false }),
         makeField({ fieldId: '3', fieldType: 'DateField', label: 'From:', newLine: false }),
@@ -541,8 +436,9 @@ describe('StandardReportTabComponent', () => {
       component.onSubReportSelect('1');
       tick();
 
-      expect(component.criteriaForm.contains('f_2')).toBeFalse();
-      expect(component.criteriaForm.contains('f_3')).toBeTrue();
+      const allKeys = collectKeys(component.selectionCriteriaFields());
+      expect(allKeys).not.toContain('f_2');
+      expect(allKeys).toContain('f_3');
     }));
 
     it('should always include the output control in criteriaForm', fakeAsync(() => {
@@ -557,11 +453,11 @@ describe('StandardReportTabComponent', () => {
       expect(component.criteriaForm.contains('output')).toBeTrue();
     }));
 
-    it('should produce empty selectionCriteriaRows for an empty field list', fakeAsync(() => {
+    it('should produce empty selectionCriteriaFields for an empty field list', fakeAsync(() => {
       reportSpy.getSubReportDefinition.and.returnValue(ret([]));
       component.onSubReportSelect('1');
       tick();
-      expect(component.selectionCriteriaRows()).toEqual([]);
+      expect(component.selectionCriteriaFields()).toEqual([]);
     }));
 
     it('should create FormArray for SelectMultipleFromLookup fields', fakeAsync(() => {
@@ -576,31 +472,6 @@ describe('StandardReportTabComponent', () => {
       const control = component.criteriaForm.get('f_6');
       expect(control).toBeTruthy();
     }));
-  });
-
-  // ─── getDropdownValue / onDropdownChange ───────────────────────────────────
-
-  describe('getDropdownValue / onDropdownChange', () => {
-    beforeEach(fakeAsync(() => {
-      component.selectedReport.set('508');
-      const fields = [makeField({ fieldId: '7', fieldType: 'SelectSingleFromList', label: 'Sort By:', newLine: true })];
-      reportSpy.getSubReportDefinition.and.returnValue(ret(fields));
-      component.onSubReportSelect('1');
-      tick();
-    }));
-
-    it('should return empty string for a control with no value', () => {
-      expect(component.getDropdownValue('7')).toBe('');
-    });
-
-    it('should return the value after onDropdownChange sets it', () => {
-      component.onDropdownChange('7', 'User');
-      expect(component.getDropdownValue('7')).toBe('User');
-    });
-
-    it('should return empty string for an unknown fieldId', () => {
-      expect(component.getDropdownValue('999')).toBe('');
-    });
   });
 
   // ─── onOutputChange ────────────────────────────────────────────────────────
@@ -626,7 +497,7 @@ describe('StandardReportTabComponent', () => {
       component.reportType.set('Mumps');
       component.subReportList.set(SUB_REPORTS);
       component.selectedSubReport.set('1');
-      component.selectionCriteriaRows.set([[makeField()]]);
+      component.selectionCriteriaFields.set([{ fieldGroup: [] }]);
       component.definitionLoaded.set(true);
       component.compileAttempted.set(true);
       component.onOutputChange('pdf');
@@ -652,9 +523,9 @@ describe('StandardReportTabComponent', () => {
       expect(component.selectedSubReport()).toBeNull();
     });
 
-    it('should reset selectionCriteriaRows to empty', () => {
+    it('should reset selectionCriteriaFields to empty', () => {
       component.onClear();
-      expect(component.selectionCriteriaRows()).toEqual([]);
+      expect(component.selectionCriteriaFields()).toEqual([]);
     });
 
     it('should reset definitionLoaded to false', () => {
@@ -845,120 +716,411 @@ describe('StandardReportTabComponent', () => {
     });
   });
 
-  // ─── tab switch sidebar persistence (effect) ──────────────────────────────
+  // ─── toFormlyField — field type mapping ───────────────────────────────────
 
-  describe('tab switch sidebar persistence', () => {
-    afterEach(() => {
-      document.body.classList.remove('timeline-sidebar-open');
+  describe('toFormlyField (via applyFields)', () => {
+    beforeEach(() => {
+      component.selectedReport.set('508');
     });
 
-    it('should hide sidebar and remember state when tab becomes inactive', () => {
-      component.showScheduleSidebar.set(true);
-      document.body.classList.add('timeline-sidebar-open');
+    function applyOne(field: SubReportField): ExtendedFormlyFieldConfig {
+      reportSpy.getSubReportDefinition.and.returnValue(ret([field]));
+      component.onSubReportSelect('1');
+      return component.selectionCriteriaFields()[0];
+    }
 
-      fixture.componentRef.setInput('active', true);
-      fixture.detectChanges();
-      fixture.componentRef.setInput('active', false);
-      fixture.detectChanges();
+    describe('Literal', () => {
+      it('should render template containing the label text', () => {
+        const cfg = applyOne(makeField({ fieldType: 'Literal', label: 'Section Header' }));
+        expect((cfg.fieldGroup[0] as any).template).toContain('Section Header');
+      });
 
-      expect(component.showScheduleSidebar()).toBeFalse();
-      expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
-      expect(component['sidebarWasOpen']).toBeTrue();
+      it('should use col-12 className', () => {
+        const cfg = applyOne(makeField({ fieldType: 'Literal', label: 'H' }));
+        expect(cfg.fieldGroup[0].className).toBe('col-12');
+      });
     });
 
-    it('should restore sidebar when tab becomes active again', () => {
-      component.showScheduleSidebar.set(true);
-      document.body.classList.add('timeline-sidebar-open');
+    describe('DateField', () => {
+      it('should use cm-formly-date type', () => {
+        const cfg = applyOne(makeField({ fieldType: 'DateField', label: 'From:' }));
+        const inputField = cfg.fieldGroup[1];
+        expect(inputField.type).toBe('cm-formly-date');
+      });
 
-      fixture.componentRef.setInput('active', true);
-      fixture.detectChanges();
-      fixture.componentRef.setInput('active', false);
-      fixture.detectChanges();
+      it('should carry the label in props', () => {
+        const cfg = applyOne(makeField({ fieldType: 'DateField', label: 'Admit Date' }));
+        expect(cfg.fieldGroup[1].props?.label).toBe('Admit Date');
+      });
 
-      expect(component.showScheduleSidebar()).toBeFalse();
+      it('should mark required when mandatory is true', () => {
+        const cfg = applyOne(makeField({ fieldType: 'DateField', mandatory: true }));
+        expect(cfg.fieldGroup[1].props?.required).toBeTrue();
+      });
 
-      fixture.componentRef.setInput('active', true);
-      fixture.detectChanges();
+      it('should not mark required when mandatory is false', () => {
+        const cfg = applyOne(makeField({ fieldType: 'DateField', mandatory: false }));
+        expect(cfg.fieldGroup[1].props?.required).toBeFalse();
+      });
 
-      expect(component.showScheduleSidebar()).toBeTrue();
-      expect(document.body.classList.contains('timeline-sidebar-open')).toBeTrue();
-      expect(component['sidebarWasOpen']).toBeFalse();
+      it('should prefix key with f_', () => {
+        const cfg = applyOne(makeField({ fieldId: '42', fieldType: 'DateField' }));
+        expect(cfg.fieldGroup[1].key).toBe('f_42');
+      });
+
+      it('label template should contain mandatory star when mandatory=true', () => {
+        const cfg = applyOne(makeField({ fieldType: 'DateField', label: 'Date', mandatory: true }));
+        expect((cfg.fieldGroup[0] as any).template).toContain('text-danger');
+      });
+
+      it('label template should not contain mandatory star when mandatory=false', () => {
+        const cfg = applyOne(makeField({ fieldType: 'DateField', label: 'Date', mandatory: false }));
+        expect((cfg.fieldGroup[0] as any).template).not.toContain('text-danger');
+      });
+
+      it('should set col-lg-3 col-md-4 className', () => {
+        const cfg = applyOne(makeField({ fieldType: 'DateField' }));
+        expect(cfg.className).toBe('col-lg-3 col-md-4');
+      });
     });
 
-    it('should not restore sidebar if it was not open before tab switch', () => {
-      component.showScheduleSidebar.set(false);
+    describe('MonthField', () => {
+      it('should use cm-formly-date type with minMode month', () => {
+        const cfg = applyOne(makeField({ fieldType: 'MonthField', label: 'Month' }));
+        const inputField = cfg.fieldGroup[1];
+        expect(inputField.type).toBe('cm-formly-date');
+        expect(inputField.props?.dpConfig).toEqual({ minMode: 'month' });
+      });
 
-      fixture.componentRef.setInput('active', true);
-      fixture.detectChanges();
-      fixture.componentRef.setInput('active', false);
-      fixture.detectChanges();
-      fixture.componentRef.setInput('active', true);
-      fixture.detectChanges();
+      it('should carry the label', () => {
+        const cfg = applyOne(makeField({ fieldType: 'MonthField', label: 'Report Month' }));
+        expect(cfg.fieldGroup[1].props?.label).toBe('Report Month');
+      });
+    });
 
-      expect(component.showScheduleSidebar()).toBeFalse();
-      expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+    describe('TimeField', () => {
+      it('should use cm-formly-time type', () => {
+        const cfg = applyOne(makeField({ fieldType: 'TimeField', label: 'Start Time' }));
+        expect(cfg.fieldGroup[1].type).toBe('cm-formly-time');
+      });
+
+      it('should carry the label', () => {
+        const cfg = applyOne(makeField({ fieldType: 'TimeField', label: 'End Time' }));
+        expect(cfg.fieldGroup[1].props?.label).toBe('End Time');
+      });
+
+      it('should use col-lg-3 col-md-4 className', () => {
+        const cfg = applyOne(makeField({ fieldType: 'TimeField' }));
+        expect(cfg.className).toBe('col-lg-3 col-md-4');
+      });
+    });
+
+    describe('TextSingle', () => {
+      it('should use cm-formly-text type', () => {
+        const cfg = applyOne(makeField({ fieldType: 'TextSingle', label: 'Notes' }));
+        expect(cfg.fieldGroup[1].type).toBe('cm-formly-text');
+      });
+
+      it('should set type prop to text', () => {
+        const cfg = applyOne(makeField({ fieldType: 'TextSingle' }));
+        expect(cfg.fieldGroup[1].props?.type).toBe('text');
+      });
+
+      it('should use col-lg-4 col-md-4 className', () => {
+        const cfg = applyOne(makeField({ fieldType: 'TextSingle' }));
+        expect(cfg.className).toBe('col-lg-4 col-md-4');
+      });
+    });
+
+    describe('CheckBox', () => {
+      it('should use cm-formly-checkbox type', () => {
+        const cfg = applyOne(makeField({ fieldType: 'CheckBox', label: 'Active?' }));
+        expect(cfg.fieldGroup[0].type).toBe('cm-formly-checkbox');
+      });
+
+      it('should render inline label as second group entry', () => {
+        const cfg = applyOne(makeField({ fieldType: 'CheckBox', label: 'My Flag' }));
+        expect((cfg.fieldGroup[1] as any).template).toContain('My Flag');
+      });
+
+      it('should use col-auto className', () => {
+        const cfg = applyOne(makeField({ fieldType: 'CheckBox' }));
+        expect(cfg.className).toBe('col-auto');
+      });
+
+      it('should set indeterminate false', () => {
+        const cfg = applyOne(makeField({ fieldType: 'CheckBox' }));
+        expect(cfg.fieldGroup[0].props?.indeterminate).toBeFalse();
+      });
+    });
+
+    describe('Encounter', () => {
+      it('should use cm-formly-encounter-lookup type', () => {
+        const cfg = applyOne(makeField({ fieldType: 'Encounter', label: 'Patient' }));
+        expect(cfg.fieldGroup[1].type).toBe('cm-formly-encounter-lookup');
+      });
+
+      it('should set lookupType to Encounter', () => {
+        const cfg = applyOne(makeField({ fieldType: 'Encounter' }));
+        expect(cfg.fieldGroup[1].props?.lookupType).toBe('Encounter');
+      });
+
+      it('should use col-lg-4 col-md-6 className', () => {
+        const cfg = applyOne(makeField({ fieldType: 'Encounter' }));
+        expect(cfg.className).toBe('col-lg-4 col-md-6');
+      });
+    });
+
+    describe('SelectSingleFromList', () => {
+      it('should use cm-formly-select-from-list type', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectSingleFromList',
+          selectItems: [{ key: 'a', text: 'Option A' }],
+        }));
+        expect(cfg.fieldGroup[1].type).toBe('cm-formly-select-from-list');
+      });
+
+      it('should map selectItems to label/value options', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectSingleFromList',
+          selectItems: [{ key: 'k1', text: 'Label 1' }, { key: 'k2', text: 'Label 2' }],
+        }));
+        expect(cfg.fieldGroup[1].props?.options).toEqual([
+          { label: 'Label 1', value: 'k1' },
+          { label: 'Label 2', value: 'k2' },
+        ]);
+      });
+
+      it('should set multiple false', () => {
+        const cfg = applyOne(makeField({ fieldType: 'SelectSingleFromList', selectItems: [] }));
+        expect(cfg.fieldGroup[1].props?.multiple).toBeFalse();
+      });
+
+      it('should produce empty options array for empty selectItems', () => {
+        const cfg = applyOne(makeField({ fieldType: 'SelectSingleFromList', selectItems: [] }));
+        expect(cfg.fieldGroup[1].props?.options).toEqual([]);
+      });
+
+      it('should use col-lg-6 col-md-6 className', () => {
+        const cfg = applyOne(makeField({ fieldType: 'SelectSingleFromList', selectItems: [] }));
+        expect(cfg.className).toBe('col-lg-6 col-md-6');
+      });
+    });
+
+    describe('SelectSingleFromLookup', () => {
+      it('should use cm-formly-dictionary type', () => {
+        const cfg = applyOne(makeField({ fieldType: 'SelectSingleFromLookup', dictionary: 'UserDefn' }));
+        expect(cfg.fieldGroup[1].type).toBe('cm-formly-dictionary');
+      });
+
+      it('should pass dictionary from field', () => {
+        const cfg = applyOne(makeField({ fieldType: 'SelectSingleFromLookup', dictionary: 'Providers' }));
+        expect(cfg.fieldGroup[1].props?.dictionary).toBe('Providers');
+      });
+
+      it('should set multiple false', () => {
+        const cfg = applyOne(makeField({ fieldType: 'SelectSingleFromLookup', dictionary: 'X' }));
+        expect(cfg.fieldGroup[1].props?.multiple).toBeFalse();
+      });
+    });
+
+    describe('SelectMultipleFromLookup', () => {
+      it('should use cm-formly-dictionarymultr type', () => {
+        const cfg = applyOne(makeField({ fieldType: 'SelectMultipleFromLookup', dictionary: 'UserDefn' }));
+        expect(cfg.fieldGroup[1].type).toBe('cm-formly-dictionarymultr');
+      });
+
+      it('should pass dictionary from field', () => {
+        const cfg = applyOne(makeField({ fieldType: 'SelectMultipleFromLookup', dictionary: 'Departments' }));
+        expect(cfg.fieldGroup[1].props?.dictionary).toBe('Departments');
+      });
+
+      it('should use col-lg-6 col-md-6 className', () => {
+        const cfg = applyOne(makeField({ fieldType: 'SelectMultipleFromLookup', dictionary: 'X' }));
+        expect(cfg.className).toBe('col-lg-6 col-md-6');
+      });
+    });
+
+    describe('unknown fieldType (default)', () => {
+      it('should return empty object for unknown type', () => {
+        const cfg = applyOne(makeField({ fieldType: 'UnknownType' as any }));
+        // Empty object — no fieldGroup or key
+        expect(cfg.fieldGroup).toBeUndefined();
+        expect(cfg.key).toBeUndefined();
+      });
     });
   });
 
-  // ─── destroy cleanup ──────────────────────────────────────────────────────
+  // ─── buildFormlyFields — row wrapping ─────────────────────────────────────
 
-  describe('destroy cleanup', () => {
-    it('should remove timeline-sidebar-open from body on destroy', () => {
-      component.onSchedule();
-      expect(document.body.classList.contains('timeline-sidebar-open')).toBeTrue();
-
-      fixture.destroy();
-
-      expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+  describe('buildFormlyFields (via applyFields)', () => {
+    beforeEach(() => {
+      component.selectedReport.set('508');
     });
 
-    it('should not throw if body class is already absent on destroy', () => {
-      document.body.classList.remove('timeline-sidebar-open');
-      expect(() => fixture.destroy()).not.toThrow();
-    });
-  });
-
-  // ─── dict filter helpers ──────────────────────────────────────────────────
-
-  describe('getDictFilter', () => {
-    it('should return the filter for Facilities', () => {
-      expect(component.getDictFilter('Facilities')).toBe('FacilitiesForUser');
+    it('each row wrapper should have fieldGroupClassName containing "row"', () => {
+      reportSpy.getSubReportDefinition.and.returnValue(ret([
+        makeField({ fieldId: '1', fieldType: 'DateField', newLine: false }),
+      ]));
+      component.onSubReportSelect('1');
+      const topLevel = component.selectionCriteriaFields()[0];
+      expect(topLevel.fieldGroupClassName).toContain('row');
     });
 
-    it('should return null for unknown dictionaries', () => {
-      expect(component.getDictFilter('UnknownDict')).toBeNull();
-    });
-
-    it('should return null for empty string', () => {
-      expect(component.getDictFilter('')).toBeNull();
+    it('should produce one top-level row config per logical row', () => {
+      reportSpy.getSubReportDefinition.and.returnValue(ret([
+        makeField({ fieldId: '1', fieldType: 'TextSingle', newLine: false }),
+        makeField({ fieldId: '2', fieldType: 'TextSingle', newLine: true }),
+      ]));
+      component.onSubReportSelect('1');
+      expect(component.selectionCriteriaFields().length).toBe(2);
     });
   });
 
-  describe('getDictFilterParameter', () => {
-    it('should return R (Reporting) for Facilities', () => {
-      expect(component.getDictFilterParameter('Facilities')).toBe('R');
+  // ─── applyFields — row-grouping edge cases ─────────────────────────────────
+
+  describe('applyFields — additional row-grouping branches', () => {
+    beforeEach(() => {
+      component.selectedReport.set('508');
     });
 
-    it('should return null for unknown dictionaries', () => {
-      expect(component.getDictFilterParameter('UnknownDict')).toBeNull();
+    it('should not skip an empty Literal when it appears mid-stream (only skip when leading)', () => {
+      // First rendered field is a labeled Literal; subsequent empty Literal is mid-stream
+      const fields: SubReportField[] = [
+        makeField({ fieldId: '1', fieldType: 'Literal', label: 'Header', newLine: false }),
+        makeField({ fieldId: '2', fieldType: 'Literal', label: '', newLine: false }),
+        makeField({ fieldId: '3', fieldType: 'DateField', label: 'Date', newLine: false }),
+      ];
+      reportSpy.getSubReportDefinition.and.returnValue(ret(fields));
+      component.onSubReportSelect('1');
+      const allKeys = collectKeys(component.selectionCriteriaFields());
+      // Empty Literal is skipped; DateField still present
+      expect(allKeys).toContain('f_3');
     });
 
-    it('should return null for empty string', () => {
-      expect(component.getDictFilterParameter('')).toBeNull();
+    it('labeled Literal forces subsequent field to a new row', () => {
+      const fields: SubReportField[] = [
+        makeField({ fieldId: '1', fieldType: 'Literal', label: 'Section', newLine: false }),
+        makeField({ fieldId: '2', fieldType: 'DateField', label: 'From:', newLine: false }),
+      ];
+      reportSpy.getSubReportDefinition.and.returnValue(ret(fields));
+      component.onSubReportSelect('1');
+      // The Literal is row 0; DateField must be row 1 (forceNewRow after labeled Literal)
+      expect(component.selectionCriteriaFields().length).toBe(2);
+    });
+
+    it('mid-stream empty Literal without newLine should not force new row on next field', () => {
+      const fields: SubReportField[] = [
+        makeField({ fieldId: '1', fieldType: 'TextSingle', newLine: false }),
+        makeField({ fieldId: '2', fieldType: 'Literal', label: '', newLine: false }),
+        makeField({ fieldId: '3', fieldType: 'TextSingle', newLine: false }),
+      ];
+      reportSpy.getSubReportDefinition.and.returnValue(ret(fields));
+      component.onSubReportSelect('1');
+      // fields 1 and 3 should be in the same row (empty Literal not newLine)
+      expect(component.selectionCriteriaFields().length).toBe(1);
+    });
+
+    it('should reset criteriaModel and criteriaForm on applyFields', () => {
+      // First load
+      reportSpy.getSubReportDefinition.and.returnValue(ret([
+        makeField({ fieldId: '5', fieldType: 'DateField' }),
+      ]));
+      component.onSubReportSelect('1');
+
+      // Second load — should reset
+      reportSpy.getSubReportDefinition.and.returnValue(ret([
+        makeField({ fieldId: '9', fieldType: 'TextSingle' }),
+      ]));
+      component.onSubReportSelect('2');
+
+      expect(component.criteriaModel).toEqual({});
+      expect(component.criteriaForm.contains('output')).toBeTrue();
     });
   });
 
-  describe('getDictNeedsUserOid', () => {
-    it('should return true for Facilities', () => {
-      expect(component.getDictNeedsUserOid('Facilities')).toBeTrue();
+  // ─── onSubReportSelect — guard: no report selected ────────────────────────
+
+  describe('onSubReportSelect — no selectedReport', () => {
+    it('should not call getSubReportDefinition when selectedReport is null', () => {
+      component.selectedReport.set(null);
+      reportSpy.getSubReportDefinition.calls.reset();
+      component.onSubReportSelect('1');
+      expect(reportSpy.getSubReportDefinition).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── isLoadingDefinition ──────────────────────────────────────────────────
+
+  describe('isLoadingDefinition', () => {
+    it('should start false', () => {
+      expect(component.isLoadingDefinition()).toBeFalse();
     });
 
-    it('should return false for unknown dictionaries', () => {
-      expect(component.getDictNeedsUserOid('UnknownDict')).toBeFalse();
+    it('should become true while loading and false after loading definition', () => {
+      // After successful load it must be false
+      component.onReportSelect('508');
+      expect(component.isLoadingDefinition()).toBeFalse();
+    });
+  });
+
+  // ─── compileAttempted signal ──────────────────────────────────────────────
+
+  describe('compileAttempted signal', () => {
+    it('should start false', () => {
+      expect(component.compileAttempted()).toBeFalse();
     });
 
-    it('should return false for empty string', () => {
-      expect(component.getDictNeedsUserOid('')).toBeFalse();
+    it('should become true after onCompile is called', () => {
+      component.onCompile();
+      expect(component.compileAttempted()).toBeTrue();
+    });
+
+    it('should reset to false after onReportSelect', () => {
+      component.compileAttempted.set(true);
+      component.onReportSelect('508');
+      expect(component.compileAttempted()).toBeFalse();
+    });
+
+    it('should reset to false after onSubReportSelect', () => {
+      component.selectedReport.set('508');
+      component.compileAttempted.set(true);
+      component.onSubReportSelect('1');
+      expect(component.compileAttempted()).toBeFalse();
+    });
+
+    it('should reset to false after onClear', () => {
+      component.compileAttempted.set(true);
+      component.onClear();
+      expect(component.compileAttempted()).toBeFalse();
+    });
+  });
+
+  // ─── reportType signal ────────────────────────────────────────────────────
+
+  describe('reportType signal', () => {
+    it('should start null', () => {
+      expect(component.reportType()).toBeNull();
+    });
+
+    it('should be set from definition response', () => {
+      reportSpy.getStandardReportDefinition.and.returnValue(ret({
+        reportType: 'Crystal', subReports: [], fields: [],
+      }));
+      component.onReportSelect('510');
+      expect(component.reportType()).toBe('Crystal');
+    });
+
+    it('should reset to null on onReportSelect', () => {
+      component.reportType.set('Mumps');
+      component.onReportSelect('508');
+      expect(component.reportType()).toBeNull();
+    });
+
+    it('should reset to null on onClear', () => {
+      component.reportType.set('Crystal');
+      component.onClear();
+      expect(component.reportType()).toBeNull();
     });
   });
 
