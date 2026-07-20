@@ -387,7 +387,7 @@ export class ScheduleReportComponent {
   public recurrenceEnd = signal<{ type: 'after' | 'by'; afterCount: number }>({ type: 'after', afterCount: 1 });
   public endByDateCtrl = new FormControl<string>('', {
     nonNullable: true,
-    validators: [this.endByWithinRangeValidator()],
+    validators: [Validators.required, this.endByWithinRangeValidator()],
   });
   // sympl-number-field emits null when cleared. Track per-field emptiness, keyed by field name,
   // mirroring lastDaysMap/isLastDaysMissing so [errorMessage] can show "Required" + red border.
