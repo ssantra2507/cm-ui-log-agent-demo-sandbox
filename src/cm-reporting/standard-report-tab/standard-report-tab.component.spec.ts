@@ -253,7 +253,7 @@ describe('StandardReportTabComponent', () => {
       expect(component.selectedSubReport()).toBe('1');
     });
 
-    it('should reset criteria fields and definitionLoaded', fakeAsync(() => {
+    it('should reset criteria fields and definitionLoaded', () => {
       component.selectionCriteriaFields.set([{ fieldGroup: [] }]);
       component.definitionLoaded.set(true);
 
@@ -261,7 +261,7 @@ describe('StandardReportTabComponent', () => {
 
       expect(component.selectionCriteriaFields()).toEqual([]);
       expect(component.definitionLoaded()).toBeFalse();
-    }));
+    });
 
     it('should reset compileAttempted', () => {
       component.compileAttempted.set(true);
@@ -789,6 +789,8 @@ describe('StandardReportTabComponent', () => {
     });
   });
 
+  // ─── toFormlyField — field type mapping ───────────────────────────────────
+
   describe('toFormlyField (via applyFields)', () => {
     beforeEach(() => {
       component.selectedReport.set('508');
@@ -1192,6 +1194,14 @@ describe('StandardReportTabComponent', () => {
       component.reportType.set('Crystal');
       component.onClear();
       expect(component.reportType()).toBeNull();
+    });
+  });
+
+  // ─── userOid ──────────────────────────────────────────────────────────────
+
+  describe('userOid', () => {
+    it('should expose userOid from authentication service', () => {
+      expect(component.userOid).toBe(1829);
     });
   });
 
