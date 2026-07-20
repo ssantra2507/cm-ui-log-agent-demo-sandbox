@@ -553,7 +553,7 @@ export class CMFunctionsTree {
   public static SystemRuleFunctionDefinition: CMModuleFunction = {
     IDEdit: MidasFunctions.SRF,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/case-management/system-rule-definition',
+    DefaultRoute: '/case-management-settings/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.SRF],
     GetPillKey: (functionCode: MidasFunctions) => {

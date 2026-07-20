@@ -1,0 +1,37 @@
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+
+:host {
+  display: block;
+  overflow-x: hidden;
+}
+
+.HCM-Maintenance {
+  overflow-x: hidden;
+}
+
+.ind-scrollbar {
+  overflow-y: hidden;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  min-height: auto;
+  height: calc(100dvh - 7rem);
+}
+
+.accordion-border {
+  border-radius: 0.25rem;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.form-area {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 4px;
+  border: 1px solid var(--Border-subtle, #c0c7cf);
+  background: var(--Background-light, #fff);
+}
+
+:host-context(.sidebar-section-visible) .bottom-buttons.global-actions {
+  width: 100% !important;
+}

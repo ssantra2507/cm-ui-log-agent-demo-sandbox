@@ -1,15 +1,18 @@
 /* eslint-disable no-debugger */
 import {
   AfterContentInit,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   EventEmitter,
   Inject,
+  NgZone,
   OnDestroy,
   OnInit,
   Output,
   Renderer2,
   ViewChild,
+  inject,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -92,6 +95,33 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public showDocument: boolean = true;
   public documentDetails: DocumentObj;
+
+  public showSysRuleFunctions: boolean = false;
+  public sysRuleFunctionsDetails: import('src/cm-services/app/sidebar-comments.service').SysRuleFunctionsSidebarDetails | null = null;
+  public sysRuleFunctionsPage: number = 1;
+  public readonly sysRuleFunctionsPageSize: number = 5;
+
+  get sysRuleFunctionsTotal(): number {
+    return this.sysRuleFunctionsDetails?.functions?.length ?? 0;
+  }
+
+  get sysRuleFunctionsPagedRows(): import('src/cm-services/app/sidebar-comments.service').SysRuleFunctionRow[] {
+    const rows = this.sysRuleFunctionsDetails?.functions ?? [];
+    const start = (this.sysRuleFunctionsPage - 1) * this.sysRuleFunctionsPageSize;
+    return rows.slice(start, start + this.sysRuleFunctionsPageSize);
+  }
+
+  private sysRuleZone = inject(NgZone);
+  private sysRuleCdRef = inject(ChangeDetectorRef);
+
+  onSysRuleFunctionsPageChange(event: CustomEvent<{ page?: number; current?: number }>): void {
+    const detail = event?.detail ?? {};
+    const nextPage = detail.page ?? detail.current ?? 1;
+    this.sysRuleZone.run(() => {
+      this.sysRuleFunctionsPage = nextPage;
+      this.sysRuleCdRef.detectChanges();
+    });
+  }
   public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
   public commentsDetails: CommentsObj;
@@ -162,6 +192,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.registerSidebarComments();
     this.registerSidebarDocument();
     this.registerSidebarDashboards();
+    this.registerSidebarSysRuleFunctions();
     this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
     this.renderer.listen(window, 'resize', () => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
@@ -648,6 +679,27 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       )
       .subscribe();
   }
+  public registerSidebarSysRuleFunctions(): void {
+    this.subSink.sink = this.sidebarCommentStatus
+      .getSysRuleFunctionsSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.showSysRuleFunctions = status;
+          this.toggleSidebarVisibility(status);
+        }),
+        switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getSysRuleFunctionsDetails() : EMPTY)),
+        tap((details) => {
+          this.sysRuleFunctionsDetails = details;
+          this.sysRuleFunctionsPage = 1;
+        })
+      )
+      .subscribe();
+  }
+
+  closeSysRuleFunctionsSidebar() {
+    this.sidebarCommentStatus.setSysRuleFunctionsSidebarStatus(false);
+  }
+
   private toggleSidebarVisibility(show: boolean): void {
     const elem = this.document.body?.querySelector(show ? '.layout-container-div' : '.sidebar-section-visible');
     if (elem) {

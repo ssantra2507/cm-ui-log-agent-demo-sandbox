@@ -4,6 +4,17 @@ import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { CommentsObj, CrossTabObj, DocumentObj } from 'src/cm-model/sidebarComments';
 import { DictTerm } from 'projects/cm-midas-api';
 
+export interface SysRuleFunctionRow {
+  Function: string;
+  FunctionDictTerm?: DictTerm;
+  FocusOrReportName: string;
+}
+
+export interface SysRuleFunctionsSidebarDetails {
+  title: string;
+  functions: SysRuleFunctionRow[];
+}
+
 /** Selected item from sidebar (crosstab or provider) */
 export interface SelectedSidebarItem {
   Value: string;
@@ -43,6 +54,10 @@ export class SidebarCommentsService {
   showDocumentSidebar = new BehaviorSubject<boolean>(false);
 
   DocumentDetails = new Subject<DocumentObj | string>();
+
+  showSysRuleFunctionsSidebar = new BehaviorSubject<boolean>(false);
+
+  sysRuleFunctionsDetails = new BehaviorSubject<SysRuleFunctionsSidebarDetails | null>(null);
 
   showCrossTabSidebar = new BehaviorSubject<boolean>(false);
 
@@ -101,6 +116,22 @@ export class SidebarCommentsService {
 
   setDocumentDetails(commentsData): void {
     this.DocumentDetails.next(commentsData);
+  }
+
+  getSysRuleFunctionsSidebarStatus(): Observable<boolean> {
+    return this.showSysRuleFunctionsSidebar.asObservable();
+  }
+
+  setSysRuleFunctionsSidebarStatus(state: boolean): void {
+    this.showSysRuleFunctionsSidebar.next(state);
+  }
+
+  getSysRuleFunctionsDetails(): Observable<SysRuleFunctionsSidebarDetails | null> {
+    return this.sysRuleFunctionsDetails.asObservable();
+  }
+
+  setSysRuleFunctionsDetails(details: SysRuleFunctionsSidebarDetails | null): void {
+    this.sysRuleFunctionsDetails.next(details);
   }
 
   getCrossTabSidebarStatus(): Observable<boolean> {

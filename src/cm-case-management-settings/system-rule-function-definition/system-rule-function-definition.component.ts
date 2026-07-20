@@ -1,8 +1,19 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, NgZone, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { forkJoin } from 'rxjs';
+import {
+  DictTerm,
+  FunctionListItem,
+  HCMService,
+  SmarTrackWorklistFromRulesToFavorites,
+} from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { hasValue } from 'src/cm-core/classes/utilities';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { hasValue, Utilities } from 'src/cm-core/classes/utilities';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { SidebarCommentsService, SysRuleFunctionRow } from 'src/cm-services/app/sidebar-comments.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 
 @Component({
@@ -18,133 +29,174 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit {
 
   hasValue = hasValue;
 
-  private clipboard: Record<string, AbstractControl> = {};
+  systemRuleOptions: Array<{ key: string; text: string }> = [
+    { key: 'URE', text: 'HCM Concurrent Review' },
+    { key: 'URSE', text: 'HCM Support' },
+  ];
 
-  systemRuleOptions: Array<{ label: string; value: string | number }> = [];
-  facilityArray: { facility: object; facilityName: string }[] = [];
-  reviewCommentTemplate = { Comments: [''], Lines: [''] };
+  selectedFacilityIndex: number | null = null;
 
   public userOID: number;
-  public lookupID: string | number;
-  public filterParameter: string = 'R';
-  public _functionCode: string = 'SRF';
-  public _filter: string = 'FacilitiesForUser';
 
+  private ruleFavorites: SmarTrackWorklistFromRulesToFavorites | null = null;
+
+  private bsModalRef: BsModalRef<DictLookupComponent>;
   private authService = inject(AuthenticationService);
+  private hcmApiService = inject(HCMService);
+  private sidebarCommentsService = inject(SidebarCommentsService);
+  private ngZone = inject(NgZone);
+  private cdRef = inject(ChangeDetectorRef);
 
-  constructor(private fb: FormBuilder) {}
+  constructor(private fb: FormBuilder, private modalService: BsModalService) {}
 
   ngOnInit(): void {
     this.theForm = this.fb.group({
-      SystemRule: [null],
-      facilities: this.fb.array([]),
-      ReviewComment: this.fb.array([]),
+      SystemRule: ['URE'],
+      Facilities: this.fb.array([]),
     });
 
-    this.reviewCommentFormArray.push(this.fb.group({ ...this.reviewCommentTemplate }));
-
     this.userOID = this.authService.getUser()?.OID;
-    const midasUser = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
-    this.lookupID = midasUser?.SessionID;
+
+    this.loadRuleFavoritesAndReports();
   }
 
-  onSystemRuleChanged(event: { detail?: { value?: string | number } } | string | number): void {
-    const value = typeof event === 'object' ? event?.detail?.value : event;
-    this.theForm.get('SystemRule')?.setValue(value ?? null);
+  onSystemRuleChanged(event: CustomEvent<string | number> | string | number): void {
+    const value =
+      event && typeof event === 'object' && 'detail' in event
+        ? (event as CustomEvent<string | number>).detail
+        : (event as string | number);
+    this.ngZone.run(() => {
+      this.theForm.get('SystemRule')?.setValue(value ?? null);
+      this.cdRef.detectChanges();
+      this.loadRuleFavoritesAndReports();
+    });
   }
 
-  get reviewCommentFormArray(): FormArray {
-    return this.theForm.get('ReviewComment') as FormArray;
-  }
-
-  getReviewCommentControls(): AbstractControl[] {
-    return this.reviewCommentFormArray.controls;
-  }
-
-  canDeleteItem(index: number, item: AbstractControl): boolean {
-    if (!item) {
-      return false;
-    }
-    const fa = item.parent as FormArray;
-    if (hasValue(item) || fa.length > index + 1) {
-      return true;
-    }
-    if (fa.length - 2 >= 0 && !hasValue(fa.controls[fa.length - 2])) {
-      return true;
-    }
-    return false;
-  }
-
-  removeItem(index: number, item: AbstractControl, itemTemplate: {}): void {
-    const fa = item.parent as FormArray;
-    if (fa.length === 1) {
-      this.clearItem(item);
+  private loadRuleFavoritesAndReports(): void {
+    const systemRule = (this.theForm.get('SystemRule')?.value as string) ?? '';
+    if (!systemRule) {
       return;
     }
-    if (index === fa.length - 1 && !hasValue(item) && fa.length - 2 >= 0 && hasValue(fa.controls[fa.length - 2])) {
-      return;
-    }
-    fa.removeAt(index);
-    this.fillLastItem(fa, itemTemplate);
+    forkJoin({
+      rules: this.hcmApiService.sysRuleFunctionsGet(systemRule, false),
+      reports: this.hcmApiService.reportListGet('SRF'),
+    }).subscribe({
+      next: ({ rules }) => {
+        this.ruleFavorites = rules;
+        this.populateFacilitiesFromRules();
+      },
+    });
   }
 
-  insertItem(index: number, item: AbstractControl, itemTemplate: {}): void {
-    const fa = item.parent as FormArray;
-    fa.insert(index + 1, this.fb.group({ ...itemTemplate }));
-    this.clearItem(fa.controls[index + 1]);
+  private populateFacilitiesFromRules(): void {
+    const facilities: DictTerm[] = (this.ruleFavorites?.RuleFavorites ?? [])
+      .map((group) => group?.Facility)
+      .filter((f): f is DictTerm => !!f?.OID);
+
+    this.facilitiesArray.clear();
+    facilities.forEach((f) => this.facilitiesArray.push(this.fb.group({ Facility: [f] })));
+    this.selectedFacilityIndex = null;
   }
 
-  cutItem(index: number, item: AbstractControl, itemName: string, itemTemplate: {}): void {
-    if (!hasValue(item)) {
-      return;
-    }
-    const fa = item.parent as FormArray;
-    if (fa.length === 1) {
-      return;
-    }
-    this.clipboard[itemName] = fa.controls[index];
-    this.removeItem(index, item, itemTemplate);
+  get facilitiesArray(): FormArray {
+    return this.theForm.get('Facilities') as FormArray;
   }
 
-  copyItem(index: number, item: AbstractControl, itemName: string): void {
-    if (!hasValue(item)) {
-      return;
-    }
-    const fa = item.parent as FormArray;
-    this.clipboard[itemName] = fa.controls[index];
+  getFacilitiesControls(): AbstractControl[] {
+    return this.facilitiesArray.controls;
   }
 
-  pasteItem(index: number, item: AbstractControl, itemName: string, itemTemplate: {}): void {
-    const fa = item.parent as FormArray;
-    const fc = this.clipboard[itemName];
-    if (!fc) {
-      return;
-    }
-    const pasteGroup = this.fb.group({ ...fc.value });
-    if (hasValue(item)) {
-      fa.insert(index + 1, pasteGroup);
-    } else {
-      item.setValue(pasteGroup.value);
-    }
-    this.fillLastItem(fa, itemTemplate);
-  }
+  openAddFacilityLookup(): void {
+    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+      {
+        dictionary: DictionaryEnum.Facility,
+        lookuptitle: null,
+        fieldLabelText: 'Facility',
+        selectionMode: 'multiple',
+        searchSelectors: ['Code', 'Description'],
+        ignoreList: this.facilitiesArray.controls
+          .map((c) => (c.get('Facility').value as DictTerm)?.OID)
+          .filter((oid): oid is number => oid != null),
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
 
-  isClipboardEmpty(itemName: string): boolean {
-    return !this.clipboard || this.clipboard[itemName] == null;
-  }
-
-  private clearItem(item: AbstractControl): void {
-    const group = item as FormGroup;
-    Object.keys(group.controls).forEach((key) => {
-      if (!Array.isArray(group.get(key)?.value)) {
-        group.get(key)?.setValue('');
+    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+      const selected: DictTerm[] = this.bsModalRef.content?.selectedData ?? [];
+      selected.forEach((item) => this.addFacility(item));
+      if (selected.length) {
+        this.theForm.markAsDirty();
       }
     });
   }
 
-  private fillLastItem(fa: FormArray, itemTemplate: {}): void {
-    if (fa.length < 1 || hasValue(fa.controls[fa.length - 1])) {
-      fa.insert(fa.length, this.fb.group({ ...itemTemplate }));
+  selectFacility(index: number): void {
+    this.selectedFacilityIndex = index;
+    const facility = this.facilitiesArray.at(index)?.get('Facility').value as DictTerm;
+    if (!facility) {
+      return;
     }
+    this.showRuleFunctionsForFacility(facility);
+  }
+
+  private showRuleFunctionsForFacility(facility: DictTerm): void {
+    if (!this.ruleFavorites) {
+      this.loadRuleFavoritesAndReports();
+      return;
+    }
+    if (!this.authService.getSideBarState()) {
+      this.authService.setSideBarState(true, false);
+    }
+    const rows = this.buildRuleFunctionRows(this.ruleFavorites, facility);
+    this.sidebarCommentsService.setSysRuleFunctionsDetails({
+      title: `HCM Concurrent Review Rule Functions for ${facility.Name ?? ''}`,
+      functions: rows,
+    });
+    this.sidebarCommentsService.setSysRuleFunctionsSidebarStatus(true);
+  }
+
+  removeFacility(index: number): void {
+    this.facilitiesArray.removeAt(index);
+    if (this.selectedFacilityIndex === index) {
+      this.selectedFacilityIndex = null;
+      this.sidebarCommentsService.setSysRuleFunctionsSidebarStatus(false);
+    }
+    this.theForm.markAsDirty();
+  }
+
+
+  private buildRuleFunctionRows(
+    rules: SmarTrackWorklistFromRulesToFavorites,
+    facility: DictTerm
+  ): SysRuleFunctionRow[] {
+    const matchedGroup = rules?.RuleFavorites?.find((g) => g.Facility?.OID === facility.OID);
+    if (!matchedGroup) {
+      return [];
+    }
+    const items: FunctionListItem[] = matchedGroup.Items ?? [];
+
+    return items.map((item) => {
+      const functionName = item?._Function?.Name || item?.ButtonText || item?.FunctionMenuText || '';
+      const functionOID = item?._Function?.OID ?? item?.FunctionOID ?? 0;
+      const functionCode = item?._Function?.Code ?? item?.FunctionCode ?? '';
+      return {
+        Function: functionName,
+        FunctionDictTerm: { OID: functionOID, Name: functionName, Code: functionCode },
+        FocusOrReportName: item?.Focus?.Name ?? '',
+      };
+    });
+  }
+
+  private addFacility(item: DictTerm): void {
+    const alreadyAdded = this.facilitiesArray.controls.some(
+      (c) => (c.get('Facility').value as DictTerm)?.OID === item.OID
+    );
+    if (alreadyAdded) {
+      return;
+    }
+    this.facilitiesArray.push(this.fb.group({ Facility: [item] }));
   }
 }

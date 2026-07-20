@@ -14,7 +14,6 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { CriticalEventScanComponent } from '../critical-event-scan/critical-event-scan.component';
 import { CommentsTemplateDefinitionComponent } from '../comments-template-definition/comments-template-definition.component';
 import { ConcurrentReviewStaffAssignmentComponent } from '../concurrent-review-staff-assignment/concurrent-review-staff-assignment.component';
-import { SystemRuleFunctionDefinitionComponent } from '../system-rule-function-definition/system-rule-function-definition.component';
 import { ReviewCriteriaAssignmentComponent } from '../review-criteria-assignment/review-criteria-assignment.component';
 
 export interface HcmMaintenanceStorageEntity extends PillEntity {
@@ -33,11 +32,7 @@ export interface HcmMaintenanceStorageEntity extends PillEntity {
     CriticalEventScanComponent,
     CommentsTemplateDefinitionComponent,
     ConcurrentReviewStaffAssignmentComponent,
-    SystemRuleFunctionDefinitionComponent,
     ReviewCriteriaAssignmentComponent,
-    CommonModule,
-    AlloyFormsModule,
-    CriticalEventScanComponent,
   ],
 })
 export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorageEntity> implements OnInit, OnDestroy {
@@ -53,7 +48,6 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
     missingDataScan: false,
     reviewCriteriaAssignment: false,
     staffWorkAssignment: false,
-    systemRuleFunctionDefinition: false,
   };
 
   protected activeTab: string = '';
@@ -64,7 +58,6 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
     'Missing Data': 'URMDS' as MidasFunctions,
     'Staff Work Assignment': 'URSD' as MidasFunctions,
     'Review Criteria Assignment': 'CSA' as MidasFunctions,
-    'System Rule Function Definition': 'SRF' as MidasFunctions,
   };
 
   constructor(
@@ -116,22 +109,22 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
       false,
       false
     );
-    const systemRuleFunctionDefinitionAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
-      'SRF' as MidasFunctions,
-      true,
-      false,
-      false,
-      false
-    );
-
     this.tabAccess.criticalEventScan = criticalEventScanAccess;
     this.tabAccess.commentsTemplate = commentsTemplateAccess;
     this.tabAccess.missingDataScan = missingDataScanAccess;
     this.tabAccess.reviewCriteriaAssignment = reviewCriteriaAssignmentAccess;
     this.tabAccess.staffWorkAssignment = staffWorkAssignmentAccess;
-    this.tabAccess.systemRuleFunctionDefinition = systemRuleFunctionDefinitionAccess;
 
-    // Default to the first visible tab
+    // Prefer the tab matching the route's FunctionCode
+    const tabFromRoute = Object.keys(this.tabToFunctionCode).find(
+      (tab) => this.tabToFunctionCode[tab] === this.functionCode
+    );
+    if (tabFromRoute && this.hasTabAccess(tabFromRoute)) {
+      this.activeTab = tabFromRoute;
+      return;
+    }
+
+    // Otherwise default to the first visible tab
     if (criticalEventScanAccess) {
       this.activeTab = 'Critical Event Scan';
     } else if (commentsTemplateAccess) {
@@ -142,8 +135,23 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
       this.activeTab = 'Staff Work Assignment';
     } else if (reviewCriteriaAssignmentAccess) {
       this.activeTab = 'Review Criteria Assignment';
-    } else if (systemRuleFunctionDefinitionAccess) {
-      this.activeTab = 'System Rule Function Definition';
+    }
+  }
+
+  private hasTabAccess(tab: string): boolean {
+    switch (tab) {
+      case 'Critical Event Scan':
+        return this.tabAccess.criticalEventScan;
+      case 'Comments Template Definition':
+        return this.tabAccess.commentsTemplate;
+      case 'Missing Data':
+        return this.tabAccess.missingDataScan;
+      case 'Staff Work Assignment':
+        return this.tabAccess.staffWorkAssignment;
+      case 'Review Criteria Assignment':
+        return this.tabAccess.reviewCriteriaAssignment;
+      default:
+        return false;
     }
   }
 
