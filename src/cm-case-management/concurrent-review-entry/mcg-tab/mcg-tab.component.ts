@@ -62,6 +62,7 @@ export class MCGTabComponent
 
   finishedSubscriber: Subscription;
   getMCGSummarySub: Subscription;
+  private formValueSub: Subscription;
   mcgGuidelines: object[] = [];
 
   constructor(
@@ -92,6 +93,18 @@ export class MCGTabComponent
         (this.theData?.ConcurrentReviews[0]?.MillimanGuidelines ||
           this.theModel?.ConcurrentReviews[0]?.MillimanGuidelines) ??
         [];
+    }
+  }
+
+  ngAfterViewInit(): void {
+    super.ngAfterViewInit();
+
+    const formControl = this.theForm?.get('MillimanGuidelines');
+    if (formControl) {
+      this.formValueSub?.unsubscribe();
+      this.formValueSub = formControl.valueChanges.subscribe(() => {
+        this.mcgGuidelines = this.theForm?.get('MillimanGuidelines')?.value || [];
+      });
     }
   }
 
@@ -179,6 +192,9 @@ export class MCGTabComponent
     }
     if (this.finishedSubscriber) {
       this.finishedSubscriber.unsubscribe();
+    }
+    if (this.formValueSub) {
+      this.formValueSub.unsubscribe();
     }
   }
 }

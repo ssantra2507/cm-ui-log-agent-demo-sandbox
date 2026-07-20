@@ -64,6 +64,7 @@ export class InterqualMRSTabComponent
   @Input() formBuilder: FormBuilder;
   interQualMRS: object;
   private interQualMRSSub: Subscription;
+  private formValueSub: Subscription;
   interQualMRSData: object[] = [];
   /** lookup Grid view child used for the grid control */
   @ViewChild('interQualTable') interQualTable: Table;
@@ -98,6 +99,19 @@ export class InterqualMRSTabComponent
       let arrayData =
         this.theData?.ConcurrentReviews[0]?.InterQualMRS ?? this.theModel?.ConcurrentReviews[0]?.InterQualMRS ?? [];
       this.interQualMRSData = arrayData?.filter((row) => row?.INTERQUALREVIEWID !== '');
+    }
+  }
+
+  ngAfterViewInit(): void {
+    super.ngAfterViewInit();
+
+    const formArray = this.theForm?.get('InterQualMRS');
+    if (formArray) {
+      this.formValueSub?.unsubscribe();
+      this.formValueSub = formArray.valueChanges.subscribe(() => {
+        let arrayData = this.theForm?.get('InterQualMRS')?.value ?? [];
+        this.interQualMRSData = arrayData?.filter((row) => row?.INTERQUALREVIEWID !== '');
+      });
     }
   }
 
@@ -290,6 +304,9 @@ export class InterqualMRSTabComponent
     }
     if (this.finishedSubscriber) {
       this.finishedSubscriber.unsubscribe();
+    }
+    if (this.formValueSub) {
+      this.formValueSub.unsubscribe();
     }
   }
 }
