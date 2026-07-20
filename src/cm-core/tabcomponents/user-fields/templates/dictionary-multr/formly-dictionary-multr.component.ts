@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, inject, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, inject, ViewChild } from '@angular/core';
 import { ApplicationRef } from '@angular/core';
 import { ControlContainer, FormGroupDirective } from '@angular/forms';
 import { DictionaryMultRComponent } from 'src/cm-core/controls/dictionarymultr/dictionarymultr.component';
@@ -31,6 +31,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
 export class FormlyDictionaryMultrComponent extends FormlyBaseComponent implements AfterViewInit {
   @ViewChild('multr') multr: DictionaryMultRComponent;
 
+  private cdr = inject(ChangeDetectorRef);
   private appRef = inject(ApplicationRef);
   // dictKeyValue = 'Name' (first key), dictDisplaySuffix defaults to 'Name',
   // so dictDisplayValue = 'NameName'. Both keys must be present on every inserted group

@@ -50,7 +50,7 @@ const SUB_REPORTS = [
 
 // ─── suite ───────────────────────────────────────────────────────────────────
 
-fdescribe('StandardReportTabComponent', () => {
+describe('StandardReportTabComponent', () => {
   let component: StandardReportTabComponent;
   let fixture: ComponentFixture<StandardReportTabComponent>;
   let reportSpy: jasmine.SpyObj<ReportService>;
