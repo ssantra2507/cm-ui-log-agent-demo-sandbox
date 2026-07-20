@@ -833,6 +833,82 @@ describe('ScheduleReportComponent', () => {
         weekEvery: 3,
       });
     });
+
+    describe('auto-filling Start date/time on recurrence toggle', () => {
+      afterEach(() => {
+        jasmine.clock().uninstall();
+      });
+
+      it('fills blank Start date/time with the current date/time when toggled on', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2026, 5, 17, 14, 5)); // 6/17/2026 2:05 PM
+
+        component.onSetupRecurrenceChange(true);
+
+        expect(component.startDateCtrl.value).toBe('6/17/2026');
+        expect(component.startTimeCtrl.value).toBe('2:05 PM');
+      });
+
+      it('does not overwrite an already-populated Start date/time when toggled on', () => {
+        component.startDateCtrl.setValue('1/1/2027');
+        component.startTimeCtrl.setValue('9:00 AM');
+
+        component.onSetupRecurrenceChange(true);
+
+        expect(component.startDateCtrl.value).toBe('1/1/2027');
+        expect(component.startTimeCtrl.value).toBe('9:00 AM');
+      });
+
+      it('clears Start date/time when toggled off after being auto-filled', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2026, 5, 17, 14, 5));
+
+        component.onSetupRecurrenceChange(true);
+        component.onSetupRecurrenceChange(false);
+
+        expect(component.startDateCtrl.value).toBe('');
+        expect(component.startTimeCtrl.value).toBe('');
+      });
+
+      it('preserves a user-entered Start date/time when toggled off', () => {
+        component.startDateCtrl.setValue('1/1/2027');
+        component.startTimeCtrl.setValue('9:00 AM');
+
+        component.onSetupRecurrenceChange(true);
+        component.onSetupRecurrenceChange(false);
+
+        expect(component.startDateCtrl.value).toBe('1/1/2027');
+        expect(component.startTimeCtrl.value).toBe('9:00 AM');
+      });
+
+      it('stops treating an auto-filled value as auto-filled once the user edits it', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2026, 5, 17, 14, 5));
+
+        component.onSetupRecurrenceChange(true);
+        component.startDateCtrl.setValue('12/25/2026');
+        component.startTimeCtrl.setValue('11:30 PM');
+        component.onSetupRecurrenceChange(false);
+
+        expect(component.startDateCtrl.value).toBe('12/25/2026');
+        expect(component.startTimeCtrl.value).toBe('11:30 PM');
+      });
+
+      it('resetState clears the auto-filled tracking so a fresh open can auto-fill again', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2026, 5, 17, 14, 5));
+
+        component.onSetupRecurrenceChange(true);
+        component.resetState();
+
+        jasmine.clock().mockDate(new Date(2027, 0, 1, 8, 0)); // 1/1/2027 8:00 AM
+        component.onSetupRecurrenceChange(true);
+        component.onSetupRecurrenceChange(false);
+
+        expect(component.startDateCtrl.value).toBe('');
+        expect(component.startTimeCtrl.value).toBe('');
+      });
+    });
   });
 
   describe('radio button isolation', () => {

@@ -224,6 +224,14 @@ export class ScheduleReportComponent {
         });
       }
     });
+    // A manual edit to an auto-filled Start date/time turns it into a real user value, so
+    // toggling recurrence off afterward must no longer clear it.
+    this.startDateCtrl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.autoFilledStartDate = false;
+    });
+    this.startTimeCtrl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.autoFilledStartTime = false;
+    });
     // The "End by" 366-day cap is relative to the start date, so re-run its validator whenever
     // the start date changes (the datepicker maxDate updates via endByDpConfig, but a typed
     // end date already entered must be re-checked against the new start).
@@ -559,6 +567,10 @@ export class ScheduleReportComponent {
   // One-shot guard so seeding the recurrence defaults from the start date doesn't clobber a
   // returning user's choices when the panel is toggled off and back on.
   private recurrenceDefaultsSeeded = false;
+  // Tracks which of Start date/time were auto-filled by the recurrence toggle (vs. entered by
+  // the user) so toggling off only clears the ones we set.
+  private autoFilledStartDate = false;
+  private autoFilledStartTime = false;
 
   /** Seeds legacy SetDefaultValues behavior the first time the recurrence panel is opened:
    * pre-check the start date's weekday (SelectDaysOfWeek), default the Monthly/Yearly patterns
@@ -567,8 +579,27 @@ export class ScheduleReportComponent {
    * (guarded by recurrenceDefaultsSeeded) so a returning user's choices are preserved. */
   public onSetupRecurrenceChange(value: boolean): void {
     this.setupRecurrence.set(value);
-    if (!value) return;
-    const start = this.parseLooseDate(this.startDateCtrl.value) ?? new Date();
+    if (!value) {
+      if (this.autoFilledStartDate) {
+        this.startDateCtrl.setValue('');
+        this.autoFilledStartDate = false;
+      }
+      if (this.autoFilledStartTime) {
+        this.startTimeCtrl.setValue('');
+        this.autoFilledStartTime = false;
+      }
+      return;
+    }
+    const now = new Date();
+    if (!this.startDateCtrl.value) {
+      this.startDateCtrl.setValue(this.formatShortDate(now));
+      this.autoFilledStartDate = true;
+    }
+    if (!this.startTimeCtrl.value) {
+      this.startTimeCtrl.setValue(this.formatShortTime(now));
+      this.autoFilledStartTime = true;
+    }
+    const start = this.parseLooseDate(this.startDateCtrl.value) ?? now;
     if (this.weekly().days.length === 0) {
       this.weekly.update((s) => ({ ...s, days: [this.weekDays[start.getDay()]] }));
     }
@@ -669,6 +700,8 @@ export class ScheduleReportComponent {
     this.criteriaSubmitted.set(false);
     this.setupRecurrence.set(false);
     this.recurrenceDefaultsSeeded = false;
+    this.autoFilledStartDate = false;
+    this.autoFilledStartTime = false;
     this.relativeToSelectedDate.set(false);
     this.monthlyRelative.set(false);
     this.recipients.set([]);
@@ -1730,6 +1763,12 @@ export class ScheduleReportComponent {
 
   private formatShortDate(d: Date): string {
     return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
+  }
+
+  private formatShortTime(d: Date): string {
+    const hours = d.getHours() % 12 || 12;
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    return `${hours}:${minutes} ${d.getHours() >= 12 ? 'PM' : 'AM'}`;
   }
 
   private parseLooseDate(value: string): Date | null {
