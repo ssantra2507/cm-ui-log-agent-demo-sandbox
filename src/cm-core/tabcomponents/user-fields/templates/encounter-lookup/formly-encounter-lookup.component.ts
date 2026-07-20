@@ -61,7 +61,25 @@ export class FormlyEncounterLookupComponent extends FormlyBaseComponent implemen
       )
       .subscribe((details) => {
         this.displayName = details.Name || '';
-        this.formControl.setValue({ OID: details.OID, Name: details.Name, Code: '' });
+        // Standard-report M engine needs full patient context (PatientOID, EncounterOID,
+        // EpisodeOID) in the Report_ChosenPatient array — legacy FieldsGet (Utilities/
+        // FieldProcessingBaseForm.vb:1877) always sends both Values (name only) and
+        // ChosenPatients (real OIDs). Without EncounterOID/EpisodeOID, MUMPS reports like
+        // ACCESS LOG never terminate. Stash the context on the control value so the
+        // standard-report payload builder can pull it back out.
+        this.formControl.setValue({
+          OID: details.OID,
+          Name: details.Name,
+          Code: '',
+          _chosenPatient: {
+            PatientOID: details.OID ?? 0,
+            EncounterOID: details.SelectedEncounter?.OID ?? 0,
+            EpisodeOID: details.SelectedEpisodeOID ?? 0,
+            IsNonPatient: false,
+            NonPatientName: '',
+            SubOIDs: [],
+          },
+        });
         this.formControl.markAsDirty();
       });
   }
