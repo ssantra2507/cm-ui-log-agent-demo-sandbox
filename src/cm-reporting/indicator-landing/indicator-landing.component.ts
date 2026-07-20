@@ -1977,10 +1977,19 @@ export class IndicatorLandingComponent
     meTab.markAllAsTouched();
     meTab.updateValueAndValidity({ emitEvent: false });
 
+    // Inline errors are surfaced via submittedMEForm on the tab; stop here so the
+    // required-field messages render exactly like elsewhere in the application.
     if (!this.isManualEntryFormValid()) return;
 
-    // The grids are only meaningful once the user has entered values.
-    if (!this.manualEntryTabComponent?.showDataEntry) return;
+    // The grids can only be saved after the user has clicked "Enter values".
+    if (!this.manualEntryTabComponent?.showDataEntry) {
+      this.toastService.genericToast(
+        'Enter values required',
+        'Please click "Enter values" and enter the indicator values before saving.',
+        'warning'
+      );
+      return;
+    }
 
     // Legacy parity: if provider values changed, offer to roll them up into the
     // Service/Specialty totals before saving (IndicatorManual.UpdateFromProviders).
