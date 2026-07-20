@@ -349,7 +349,7 @@ export class ScheduleReportComponent {
   public monthlyRelative = signal(false);
   public recipients = signal<Recipient[]>([]);
 
-  public recurrenceTab = signal<'daily' | 'weekly' | 'monthly' | 'yearly'>('daily');
+  public recurrenceTab = signal<'daily' | 'weekly' | 'monthly' | 'yearly'>('weekly');
   public daily = signal<{ type: 'every' | 'weekday' | 'weekend'; every: number }>({ type: 'every', every: 1 });
   public weekly = signal<{ every: number; days: string[] }>({ every: 1, days: [] });
   public monthly = signal<{
@@ -368,7 +368,7 @@ export class ScheduleReportComponent {
     weekDay: string;
     weekMonth: string;
   }>({ type: 'month', month: 'January', day: 1, week: 'First', weekDay: 'Monday', weekMonth: 'January' });
-  public recurrenceEnd = signal<{ type: 'after' | 'by'; afterCount: number }>({ type: 'after', afterCount: 1 });
+  public recurrenceEnd = signal<{ type: 'after' | 'by'; afterCount: number }>({ type: 'after', afterCount: 10 });
   public endByDateCtrl = new FormControl<string>('', { nonNullable: true });
 
   readonly weekDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -536,6 +536,51 @@ export class ScheduleReportComponent {
     if (!isNaN(val) && val >= 1) this.yearly.update((s) => ({ ...s, day: val }));
   }
 
+  // One-shot guard so seeding the recurrence defaults from the start date doesn't clobber a
+  // returning user's choices when the panel is toggled off and back on.
+  private recurrenceDefaultsSeeded = false;
+
+  /** Seeds legacy SetDefaultValues behavior the first time the recurrence panel is opened:
+   * pre-check the start date's weekday (SelectDaysOfWeek), default the Monthly/Yearly patterns
+   * to the start date's day/month/Nth-weekday, and default the End-by date to start + 63 days.
+   * The weekly/end-by defaults only fill empty values; the Monthly/Yearly seed runs once
+   * (guarded by recurrenceDefaultsSeeded) so a returning user's choices are preserved. */
+  public onSetupRecurrenceChange(value: boolean): void {
+    this.setupRecurrence.set(value);
+    if (!value) return;
+    const start = this.parseLooseDate(this.startDateCtrl.value) ?? new Date();
+    if (this.weekly().days.length === 0) {
+      this.weekly.update((s) => ({ ...s, days: [this.weekDays[start.getDay()]] }));
+    }
+    if (!this.recurrenceDefaultsSeeded) {
+      this.recurrenceDefaultsSeeded = true;
+      const weekDay = this.weekDays[start.getDay()];
+      const week = this.nthWeekdayLabel(start);
+      const monthName = this.monthNames[start.getMonth()];
+      this.monthly.update((s) => ({ ...s, day: start.getDate(), week, weekDay }));
+      this.yearly.update((s) => ({
+        ...s,
+        month: monthName,
+        day: start.getDate(),
+        week,
+        weekDay,
+        weekMonth: monthName,
+      }));
+    }
+    if (!this.endByDateCtrl.value) {
+      const endBy = new Date(start);
+      endBy.setDate(endBy.getDate() + 63);
+      this.endByDateCtrl.setValue(this.formatShortDate(endBy));
+    }
+  }
+
+  /** Maps a date to its "Nth weekday of the month" label (First..Fourth, Last) — matches the
+   * Janus recurrence default where the 5th occurrence collapses to "Last". */
+  private nthWeekdayLabel(date: Date): string {
+    const occurrence = Math.ceil(date.getDate() / 7);
+    return this.monthlyWeekOptions[Math.min(occurrence, 5) - 1];
+  }
+
   public onRelativeToSelectedDateChange(value: boolean): void {
     this.relativeToSelectedDate.set(value);
     if (!value) this.monthlyRelative.set(false);
@@ -563,6 +608,7 @@ export class ScheduleReportComponent {
     this.settingsSubmitted.set(false);
     this.criteriaSubmitted.set(false);
     this.setupRecurrence.set(false);
+    this.recurrenceDefaultsSeeded = false;
     this.relativeToSelectedDate.set(false);
     this.monthlyRelative.set(false);
     this.recipients.set([]);
@@ -570,7 +616,7 @@ export class ScheduleReportComponent {
     this.enteredDateRange.set(null);
     this.capturedDateRangesMap.set(new Map());
     this.lastDaysMap.set({});
-    this.recurrenceTab.set('daily');
+    this.recurrenceTab.set('weekly');
     this.daily.set({ type: 'every', every: 1 });
     this.weekly.set({ every: 1, days: [] });
     this.monthly.set({ type: 'day', day: 1, every: 1, week: 'First', weekDay: 'Monday', weekEvery: 1 });
@@ -582,7 +628,7 @@ export class ScheduleReportComponent {
       weekDay: 'Monday',
       weekMonth: 'January',
     });
-    this.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+    this.recurrenceEnd.set({ type: 'after', afterCount: 10 });
     this.endByDateCtrl.reset('');
     this.currentView.set('general');
     this.entryRedirectDone = false;
@@ -638,6 +684,8 @@ export class ScheduleReportComponent {
     this.recipients.set(state.recipients ?? []);
     this.recipientsHaveBeenSet.set(state.recipientsInitialized ?? false);
     this.setupRecurrence.set(state.setupRecurrence ?? false);
+    // Restored state already carries the user's patterns, so don't reseed defaults over them.
+    this.recurrenceDefaultsSeeded = true;
     this.relativeToSelectedDate.set(state.relativeToSelectedDate ?? false);
     this.monthlyRelative.set(state.monthlyRelative ?? false);
     this.recurrenceTab.set(state.recurrenceTab ?? 'daily');
