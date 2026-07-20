@@ -101,6 +101,7 @@ export class MCGTabComponent
 
     const formControl = this.theForm?.get('MillimanGuidelines');
     if (formControl) {
+      this.formValueSub?.unsubscribe();
       this.formValueSub = formControl.valueChanges.subscribe(() => {
         this.mcgGuidelines = this.theForm?.get('MillimanGuidelines')?.value || [];
       });

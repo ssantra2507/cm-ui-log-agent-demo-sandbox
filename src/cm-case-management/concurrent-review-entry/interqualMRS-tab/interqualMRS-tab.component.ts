@@ -107,6 +107,7 @@ export class InterqualMRSTabComponent
 
     const formArray = this.theForm?.get('InterQualMRS');
     if (formArray) {
+      this.formValueSub?.unsubscribe();
       this.formValueSub = formArray.valueChanges.subscribe(() => {
         let arrayData = this.theForm?.get('InterQualMRS')?.value ?? [];
         this.interQualMRSData = arrayData?.filter((row) => row?.INTERQUALREVIEWID !== '');
