@@ -843,6 +843,8 @@ export class ConcurrentReviewEntryComponent
           this.submittedInvalid = false;
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.theForm?.markAsPristine();
+          this.child?.theForm?.markAsPristine();
+          this.seriesUserFields?.theForm?.markAsPristine();
         });
     }
   }
