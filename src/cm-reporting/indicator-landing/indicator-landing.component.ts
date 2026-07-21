@@ -149,6 +149,14 @@ export class IndicatorLandingComponent
   reportDataTransferNode?: DatavisionNode;
 
   /**
+   * Maps the active tab to the corresponding help document key.
+   */
+  private readonly helpDocumentMap: Record<string, string> = {
+    GraphTab: 'Indicators',
+    ProfileTab: 'Indicators_Profile',
+    ManualEntryTab: 'Manual_Entry',
+  };
+  /**
    * Returns initial empty state for profile type storage
    */
   private getInitialProfileTypeStorage() {
@@ -2581,8 +2589,7 @@ export class IndicatorLandingComponent
    * Loads Help Documentation
    */
   loadHelpDocument() {
-    const helperText =
-      this.activeTab === 'GraphTab' ? 'Indicators' : this.activeTab === 'ProfileTab' ? 'Indicators_Profile' : '';
+    const helperText = this.helpDocumentMap[this.activeTab] ?? '';
     this.helpService.loadHelpDocument(helperText);
   }
 

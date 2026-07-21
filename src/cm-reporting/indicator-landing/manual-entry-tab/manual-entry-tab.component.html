@@ -19,6 +19,7 @@
             filterParameter="IndicatorProfileDefnRuleType"
             (changed)="onIndicatorChange()"
             (cleared)="onIndicatorChange()"
+            maxToReturn="10000"
             [cmclass]="theForm.get('indicator')?.invalid && submitted ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
           <div>
@@ -86,6 +87,7 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
+            maxToReturn="10000"
           ></cm-dictionary>
           <div>
             @if (!theForm.get('selectAllFacilitiesCheckBox')?.value && theForm.get('facility')?.hasError('required') &&
