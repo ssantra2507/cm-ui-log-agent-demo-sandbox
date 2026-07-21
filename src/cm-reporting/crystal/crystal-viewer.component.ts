@@ -16,7 +16,8 @@ export class CrystalViewerComponent implements OnInit, AfterViewInit {
 
   ngOnInit() {
     const crystalViewerFrame = document.getElementById('crystalViewerFrame') as HTMLIFrameElement;
-    crystalViewerFrame.src = window.location.origin + '/CrystalReportsWeb/CrystalReportViewer.aspx';
+    const baseUrl = window.location.href.substring(0, window.location.href.indexOf('/CMAngular/#'));
+    crystalViewerFrame.src = baseUrl + '/CrystalReportsWeb/CrystalReportViewer.aspx';
   }
 
   ngAfterViewInit() {}
