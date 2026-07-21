@@ -8,6 +8,7 @@ import { SubSink } from 'subsink';
 import { switchMap, tap, catchError, map } from 'rxjs/operators';
 import { of, EMPTY, Observable } from 'rxjs';
 import { saveAs } from 'file-saver';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -327,15 +328,51 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       return;
     }
 
-    // Download file directly without XLSX processing to preserve original formatting
-    const fileName = dataFileName.toUpperCase().endsWith('.FIL')
-      ? dataFileName.substring(0, dataFileName.length - 4) + '.xls'
-      : dataFileName || `Report_${Date.now()}.xls`;
+    // Convert blob to text and parse for Utilities.exportToExcelFile
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const text = e.target?.result as string;
+        const lines = text.split('\n').filter((line) => line.trim());
+        const colHeaderIndex = lines.findIndex((line) => line.includes('\t'));
+        const metaLines = colHeaderIndex > 0 ? lines.slice(0, colHeaderIndex) : [];
+        const tabLines = colHeaderIndex >= 0 ? lines.slice(colHeaderIndex) : lines;
 
-    saveAs(blob, fileName);
-    this.progress.set(100);
-    this.isCompiling.set(false);
-    this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
+        // Determine column count from header line
+        const colCount = Math.max((tabLines[0] || '').split('\t').length, 7);
+        const blank = () => Object.fromEntries(Array.from({ length: colCount }, (_, i) => [`col${i}`, '']));
+        const metaRow = (line: string) => ({ col0: line.trim(), ...Object.fromEntries(Array.from({ length: colCount - 1 }, (_, i) => [`col${i + 1}`, ''])) });
+        const splitRow = (line: string) => Object.fromEntries(line.split('\t').map((c, i) => [`col${i}`, c.trim()]));
+
+        const excelData = [
+          blank(),                              // Row 1: blank at top
+          ...metaLines.map(metaRow),            // Indicator, Start/End, facility name(s) in col A only
+          blank(),                              // blank gap after last facility
+          ...tabLines.map(splitRow),            // Column headers + data rows (tab-split)
+        ];
+
+        const fileName = dataFileName.toUpperCase().endsWith('.FIL')
+          ? dataFileName.substring(0, dataFileName.length - 4) + '.xlsx'
+          : dataFileName || `Report_${Date.now()}.xlsx`;
+
+        Utilities.exportToExcelFile(excelData, fileName);
+
+        this.progress.set(100);
+        this.isCompiling.set(false);
+        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
+      } catch (error) {
+        console.error('Error processing Excel file:', error);
+        // Fallback: download blob as-is
+        const fileName = dataFileName.toUpperCase().endsWith('.FIL')
+          ? dataFileName.substring(0, dataFileName.length - 4) + '.xls'
+          : dataFileName || `Report_${Date.now()}.xls`;
+        saveAs(blob, fileName);
+        this.progress.set(100);
+        this.isCompiling.set(false);
+        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
+      }
+    };
+    reader.readAsText(blob);
   }
 
   private handleError(error: Error): Observable<never> {

@@ -691,9 +691,23 @@
               <cm-date
                 [formControl]="endByDateCtrl"
                 [dpConfig]="endByDpConfig()"
-                [cmclass]="endByDateCtrl.hasError('endByTooFar') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [cmclass]="
+                  recurrenceEnd().type === 'by' &&
+                  ((endByDateCtrl.invalid && settingsSubmitted()) ||
+                    endByDateCtrl.hasError('dateSyntax') ||
+                    endByDateCtrl.hasError('endByBeforeStart') ||
+                    endByDateCtrl.hasError('endByTooFar'))
+                    ? 'form-icon-field-invalid'
+                    : 'form-icon-field'
+                "
               ></cm-date>
-              @if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('endByTooFar')) {
+              @if (recurrenceEnd().type === 'by' && settingsSubmitted() && endByDateCtrl.hasError('required')) {
+              <span class="text-invalid pt-1 d-block mt-1">Required</span>
+              } @else if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('dateSyntax')) {
+              <span class="text-invalid pt-1 d-block mt-1">Invalid date</span>
+              } @else if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('endByBeforeStart')) {
+              <span class="text-invalid pt-1 d-block mt-1">End by cannot be before start date</span>
+              } @else if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('endByTooFar')) {
               <span class="text-invalid pt-1 d-block mt-1">Must be within 366 days of the start date</span>
               }
             </div>

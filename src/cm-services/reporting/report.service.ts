@@ -1,8 +1,17 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { delay, map, Observable, of, catchError } from 'rxjs';
-import { ReporTrackReport, ReportList, ReportListItem, ReporTrackService, StdReport, UserReportDefn } from 'projects/cm-midas-api';
+import {
+  ReporTrackReport,
+  ReportList,
+  ReportListItem,
+  ReporTrackService,
+  StdReport,
+  UserReportDefn,
+  EnvironmentType,
+} from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 
 export interface StandardReportDefinition {
   reportType: string;
@@ -33,6 +42,7 @@ interface ReportListWithCode extends Omit<ReportList, 'Reports'> {
   providedIn: 'root',
 })
 export class ReportService {
+  public authService = inject(AuthenticationService);
   constructor(private http: HttpClient, private reporTrackService: ReporTrackService) {}
   useMockData = true; // Set to false to use real API
   getReportDefinition(reportOID: string): Observable<ReporTrackReport> {
@@ -47,8 +57,10 @@ export class ReportService {
     return this.reporTrackService.getUserProccessingReports().pipe(
       map((response) => {
         // Define allowed report types
-        const allowedReportTypes = ['ReporTrack Document', 'ReporTrack Report', 'ReporTrack Group'];
-
+        let allowedReportTypes = ['ReporTrack Document', 'ReporTrack Report', 'ReporTrack Group'];
+        if (this.authService.getEnvironmentType() !== EnvironmentType.Production) {
+          allowedReportTypes.push('Crystal');
+        }
         // Filter reports by allowed report types (case-insensitive)
         const filteredReports =
           response.Reports?.filter((item) => {
@@ -158,7 +170,7 @@ export class ReportService {
           ? (Object.keys(DictionaryEnum) as (keyof typeof DictionaryEnum)[]).find(
               (k) => DictionaryEnum[k] === rawDict
             ) ?? rawDict
-          : (rawDict ?? '');
+          : rawDict ?? '';
       return {
         fieldId: String(f.FieldID ?? ''),
         fieldType: (f.FieldType as string) ?? '',
