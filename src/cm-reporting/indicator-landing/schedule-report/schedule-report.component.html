@@ -4,7 +4,7 @@
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
       <h3 class="sidebar-title mb-0">
-        @if (scheduleType() === 'user-report' || 'standard-report') { Schedule report } @else { Schedule indicator
+        @if (scheduleType() === 'user-report' || scheduleType() === 'standard-report') { Schedule report } @else { Schedule indicator
         {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
         }
       </h3>
@@ -279,7 +279,7 @@
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
       <h3 class="sidebar-title mb-0">
-        @if (scheduleType() === 'user-report' || 'standard-report') { Schedule report } @else { Schedule indicator
+        @if (scheduleType() === 'user-report' || scheduleType() === 'standard-report') { Schedule report } @else { Schedule indicator
         {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
         }
       </h3>
@@ -378,7 +378,7 @@
         <sympl-tabs
           has-separator="true"
           has-extended-separator="false"
-          (selectedTabWithInfo)="onRecurrenceTabSelect($event)"
+          (selectedTabWithInfo)="$event.stopPropagation(); onRecurrenceTabSelect($event)"
         >
           <sympl-tab name="Daily" [selected]="recurrenceTab() === 'daily'">
             <div class="recurrence-tab-content">

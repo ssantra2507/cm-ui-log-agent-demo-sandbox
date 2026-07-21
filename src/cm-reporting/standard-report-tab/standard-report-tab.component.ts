@@ -23,6 +23,7 @@ import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { ReportService, SubReportField } from 'src/cm-services/reporting/report.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
 
 @Component({
@@ -37,6 +38,7 @@ import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/sche
 export class StandardReportTabComponent implements OnInit {
   private reportService = inject(ReportService);
   private authService = inject(AuthenticationService);
+  private sidebarService = inject(SidebarCommentsService);
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
@@ -82,12 +84,22 @@ export class StandardReportTabComponent implements OnInit {
         this.sidebarWasOpen = true;
         this.showScheduleSidebar.set(false);
         document.body.classList.remove('timeline-sidebar-open');
+        this.sidebarService.setScheduleSidebarStatus(false);
       } else if (isActive && this.sidebarWasOpen) {
         this.sidebarWasOpen = false;
         this.showScheduleSidebar.set(true);
         document.body.classList.add('timeline-sidebar-open');
+        this.sidebarService.setScheduleSidebarStatus(true);
       }
     });
+
+    this.sidebarService.scheduleCloseRequest$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.showScheduleSidebar()) {
+          this.closeScheduleSidebar();
+        }
+      });
 
     this.destroyRef.onDestroy(() => {
       document.body.classList.remove('timeline-sidebar-open');
@@ -170,14 +182,20 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   onSchedule(): void {
+    this.compileAttempted.set(true);
+    if (!this.selectedReport() || !this.definitionLoaded()) return;
+    if (this.subReportList().length > 0 && !this.selectedSubReport()) return;
+    if (!this.criteriaForm.get('output')?.value) return;
     this.showScheduleSidebar.set(true);
     document.body.classList.add('timeline-sidebar-open');
+    this.sidebarService.setScheduleSidebarStatus(true);
     this.schedule.emit();
   }
 
   closeScheduleSidebar(): void {
     this.showScheduleSidebar.set(false);
     document.body.classList.remove('timeline-sidebar-open');
+    this.sidebarService.setScheduleSidebarStatus(false);
   }
 
   /** Prefix fieldId so it's always a valid CSS selector (cm-dictionarymultr uses querySelector) */

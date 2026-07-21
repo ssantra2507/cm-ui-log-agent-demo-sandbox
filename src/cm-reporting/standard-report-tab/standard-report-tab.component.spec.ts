@@ -5,6 +5,7 @@ import { of, throwError, Subject } from 'rxjs';
 import { StandardReportTabComponent } from './standard-report-tab.component';
 import { ReportService, SubReportField } from 'src/cm-services/reporting/report.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
@@ -54,6 +55,8 @@ describe('StandardReportTabComponent', () => {
   let component: StandardReportTabComponent;
   let fixture: ComponentFixture<StandardReportTabComponent>;
   let reportSpy: jasmine.SpyObj<ReportService>;
+  let scheduleCloseRequestSubject: Subject<void>;
+  let sidebarServiceSpy: any;
 
   beforeEach(async () => {
     reportSpy = jasmine.createSpyObj('ReportService', [
@@ -69,6 +72,12 @@ describe('StandardReportTabComponent', () => {
     authServiceSpy.getUser.and.returnValue({ OID: 1829, Code: 'TEST' } as any);
     authServiceSpy.getSessionId.and.returnValue(11289);
     authServiceSpy.Config = { DictLookupMaxToReturn: 1000, DictLookupDefaultPageSize: 50 } as any;
+
+    scheduleCloseRequestSubject = new Subject<void>();
+    sidebarServiceSpy = {
+      setScheduleSidebarStatus: jasmine.createSpy('setScheduleSidebarStatus'),
+      scheduleCloseRequest$: scheduleCloseRequestSubject.asObservable(),
+    };
 
     const openItemsServiceSpy = jasmine.createSpyObj('OpenitemsService', ['getOpenItems']);
     const lockingServiceSpy = jasmine.createSpyObj('LockingService', ['isLocked']);
@@ -90,6 +99,7 @@ describe('StandardReportTabComponent', () => {
       providers: [
         { provide: ReportService, useValue: reportSpy },
         { provide: AuthenticationService, useValue: authServiceSpy },
+        { provide: SidebarCommentsService, useValue: sidebarServiceSpy },
         { provide: OpenitemsService, useValue: openItemsServiceSpy },
         { provide: LockingService, useValue: lockingServiceSpy },
         { provide: ScheduleReportingService, useValue: scheduleReportingServiceSpy },
@@ -666,7 +676,51 @@ describe('StandardReportTabComponent', () => {
   // ─── onSchedule ───────────────────────────────────────────────────────────
 
   describe('onSchedule', () => {
-    it('should set showScheduleSidebar to true', () => {
+    beforeEach(() => {
+      component.selectedReport.set('508');
+      component.definitionLoaded.set(true);
+      component.subReportList.set([]);
+      component.onOutputChange('gen');
+    });
+
+    it('should set compileAttempted to true', () => {
+      component.onSchedule();
+      expect(component.compileAttempted()).toBeTrue();
+    });
+
+    it('should not open sidebar when no report is selected', () => {
+      component.selectedReport.set(null);
+      component.onSchedule();
+      expect(component.showScheduleSidebar()).toBeFalse();
+    });
+
+    it('should not open sidebar when definition is not loaded', () => {
+      component.definitionLoaded.set(false);
+      component.onSchedule();
+      expect(component.showScheduleSidebar()).toBeFalse();
+    });
+
+    it('should not open sidebar when sub-reports exist but none is selected', () => {
+      component.subReportList.set(SUB_REPORTS);
+      component.selectedSubReport.set(null);
+      component.onSchedule();
+      expect(component.showScheduleSidebar()).toBeFalse();
+    });
+
+    it('should open sidebar when sub-reports exist and one is selected', () => {
+      component.subReportList.set(SUB_REPORTS);
+      component.selectedSubReport.set('1');
+      component.onSchedule();
+      expect(component.showScheduleSidebar()).toBeTrue();
+    });
+
+    it('should not open sidebar when output is not selected', () => {
+      component.criteriaForm.get('output')?.setValue(null);
+      component.onSchedule();
+      expect(component.showScheduleSidebar()).toBeFalse();
+    });
+
+    it('should set showScheduleSidebar to true when all mandatory fields are filled', () => {
       component.onSchedule();
       expect(component.showScheduleSidebar()).toBeTrue();
     });
@@ -676,11 +730,24 @@ describe('StandardReportTabComponent', () => {
       expect(document.body.classList.contains('timeline-sidebar-open')).toBeTrue();
     });
 
+    it('should call setScheduleSidebarStatus with true', () => {
+      component.onSchedule();
+      expect(sidebarServiceSpy.setScheduleSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
     it('should emit the schedule output event', () => {
       let emitted = false;
       component.schedule.subscribe(() => (emitted = true));
       component.onSchedule();
       expect(emitted).toBeTrue();
+    });
+
+    it('should not emit schedule event when validation fails', () => {
+      component.selectedReport.set(null);
+      let emitted = false;
+      component.schedule.subscribe(() => (emitted = true));
+      component.onSchedule();
+      expect(emitted).toBeFalse();
     });
   });
 
@@ -700,6 +767,75 @@ describe('StandardReportTabComponent', () => {
     it('should remove timeline-sidebar-open class from body', () => {
       component.closeScheduleSidebar();
       expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+    });
+
+    it('should call setScheduleSidebarStatus with false', () => {
+      component.closeScheduleSidebar();
+      expect(sidebarServiceSpy.setScheduleSidebarStatus).toHaveBeenCalledWith(false);
+    });
+  });
+
+  // ─── scheduleCloseRequest$ subscription ─────────────────────────────────
+
+  describe('scheduleCloseRequest$ subscription', () => {
+    it('should call closeScheduleSidebar when scheduleCloseRequest$ emits and sidebar is open', () => {
+      component.showScheduleSidebar.set(true);
+      document.body.classList.add('timeline-sidebar-open');
+
+      scheduleCloseRequestSubject.next();
+
+      expect(component.showScheduleSidebar()).toBeFalse();
+      expect(sidebarServiceSpy.setScheduleSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should NOT call closeScheduleSidebar when scheduleCloseRequest$ emits and sidebar is closed', () => {
+      component.showScheduleSidebar.set(false);
+      sidebarServiceSpy.setScheduleSidebarStatus.calls.reset();
+
+      scheduleCloseRequestSubject.next();
+
+      expect(component.showScheduleSidebar()).toBeFalse();
+      expect(sidebarServiceSpy.setScheduleSidebarStatus).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── getDictFilter / getDictFilterParameter / getDictNeedsUserOid ───────
+
+  describe('dictionary helpers', () => {
+    it('getDictFilter should return filter for known dictionary', () => {
+      expect(component.getDictFilter('Facilities')).toBe('FacilitiesForUser');
+    });
+
+    it('getDictFilter should return null for unknown dictionary', () => {
+      expect(component.getDictFilter('Unknown')).toBeNull();
+    });
+
+    it('getDictFilterParameter should return filterParameter for known dictionary', () => {
+      expect(component.getDictFilterParameter('Facilities')).toBe('R');
+    });
+
+    it('getDictFilterParameter should return null for unknown dictionary', () => {
+      expect(component.getDictFilterParameter('Unknown')).toBeNull();
+    });
+
+    it('getDictNeedsUserOid should return true for known dictionary', () => {
+      expect(component.getDictNeedsUserOid('Facilities')).toBeTrue();
+    });
+
+    it('getDictNeedsUserOid should return false for unknown dictionary', () => {
+      expect(component.getDictNeedsUserOid('UserDefn')).toBeFalse();
+    });
+  });
+
+  // ─── fkey ─────────────────────────────────────────────────────────────────
+
+  describe('fkey', () => {
+    it('should prefix fieldId with f_', () => {
+      expect(component.fkey('42')).toBe('f_42');
+    });
+
+    it('should handle empty string', () => {
+      expect(component.fkey('')).toBe('f_');
     });
   });
 
@@ -806,12 +942,14 @@ describe('StandardReportTabComponent', () => {
 
       fixture.componentRef.setInput('active', true);
       fixture.detectChanges();
+      sidebarServiceSpy.setScheduleSidebarStatus.calls.reset();
       fixture.componentRef.setInput('active', false);
       fixture.detectChanges();
 
       expect(component.showScheduleSidebar()).toBeFalse();
       expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
       expect(component['sidebarWasOpen']).toBeTrue();
+      expect(sidebarServiceSpy.setScheduleSidebarStatus).toHaveBeenCalledWith(false);
     });
 
     it('should restore sidebar when tab becomes active again', () => {
@@ -825,12 +963,14 @@ describe('StandardReportTabComponent', () => {
 
       expect(component.showScheduleSidebar()).toBeFalse();
 
+      sidebarServiceSpy.setScheduleSidebarStatus.calls.reset();
       fixture.componentRef.setInput('active', true);
       fixture.detectChanges();
 
       expect(component.showScheduleSidebar()).toBeTrue();
       expect(document.body.classList.contains('timeline-sidebar-open')).toBeTrue();
       expect(component['sidebarWasOpen']).toBeFalse();
+      expect(sidebarServiceSpy.setScheduleSidebarStatus).toHaveBeenCalledWith(true);
     });
 
     it('should not restore sidebar if it was not open before tab switch', () => {
