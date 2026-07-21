@@ -67,9 +67,6 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
     private standardReportService: StandardReportService
   ) {}
 
-  /** True when this compile flow is a Standard Report (M/MUMPS text → PDF), not a ReporTrack report.
-   *  Keyed off the explicit `kind` query param — NOT `output`. `output=standard` is just the
-   *  "Standard Window" output device available to ReporTrack reports and must not route them here. */
   private get isStandardReport(): boolean {
     return this.kind === 'standard';
   }
@@ -111,8 +108,6 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
   private startCompilation(compileData: any): void {
     this.statusMessage = 'Starting report compilation...';
 
-    // Standard reports run through a distinct WebAPI pipeline (StandardReportController)
-    // that renders M/MUMPS text to PDF. ReporTrack tabular reports use the ReporTrack pipeline.
     const compile$: Observable<string | null> = this.isStandardReport
       ? this.standardReportService.compile(compileData).pipe(
           catchError(() => {
