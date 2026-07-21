@@ -2078,7 +2078,8 @@ export class IndicatorLandingComponent
         this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
         // Reload the latest persisted values (IndicatorManualGet) so the screen
         // reflects any server-side rollup from UpdateFromProviders. Legacy parity.
-        this.loadManualEntryData();
+        // markPristineAfter keeps the reloaded data pristine/not-dirty.
+        this.loadManualEntryData(true);
       },
       error: () => {
         this.spinner.hide();
@@ -2132,7 +2133,7 @@ export class IndicatorLandingComponent
    * manual entry tab to populate the Totals/Service/Specialty/Provider grids.
    * Mirrors the legacy IndicatorFormDataLoad flow.
    */
-  private loadManualEntryData(): void {
+  private loadManualEntryData(markPristineAfter = false): void {
     const meTab = this.theForm.get('ManualEntryTab');
     if (!meTab) return;
 
@@ -2150,6 +2151,17 @@ export class IndicatorLandingComponent
       next: (model: IndicatorManual) => {
         this.spinner.hide();
         this.manualEntryTabComponent?.applyLoadedData(model);
+        // After a save-reload, re-assert the pristine/clean state once the multr
+        // rebuild's async form-control changes settle, so the freshly loaded data
+        // is not treated as unsaved. Later user edits re-dirty the form normally.
+        if (markPristineAfter) {
+          setTimeout(() => {
+            meTab.markAsPristine();
+            meTab.markAsUntouched();
+            this.manualEntrySaved = true;
+            this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+          });
+        }
       },
       error: () => {
         this.spinner.hide();

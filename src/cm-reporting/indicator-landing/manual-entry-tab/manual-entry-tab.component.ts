@@ -100,6 +100,13 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   } | null = null;
   private isConfirmDialogOpen = false;
   private suppressWarning = false;
+  /**
+   * Suppresses dirty emissions while grids are (re)built programmatically — e.g.
+   * the multr rebuild triggered by applyLoadedData after a save/reload. Without
+   * this, the multr's (changed) event and the form-array registration would
+   * re-mark the just-cleaned form dirty. User-driven edits after load re-dirty.
+   */
+  private suppressDirty = false;
 
   /** Form-array names for the cm-dictionarymultr controls — must match the IndicatorManual model. */
   public readonly serviceArrayName = 'Services';
@@ -169,10 +176,17 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
       });
 
     this.theForm.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      if (this.theForm.dirty && !this.suppressWarning) {
+      if (this.theForm.dirty && !this.suppressWarning && !this.suppressDirty) {
         this.dirty.emit(true);
       }
     });
+  }
+
+  /** Emits the dirty event unless a programmatic (re)build is in progress. */
+  private emitDirty(): void {
+    if (!this.suppressDirty) {
+      this.dirty.emit(true);
+    }
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -339,10 +353,23 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
       this.providerValuesChanged = true;
     }
 
+    // Only a genuine change in the item set is dirtying. When the multr is merely
+    // recreated (e.g. switching sub-tabs), it re-emits (changed) with the same
+    // items — that must not mark the form dirty.
+    const changed = this.itemsDiffer(existing, next);
+
     this.setEntries(kind, next);
     this.reconcileSelection(kind, next);
-    this.dirty.emit(true);
+    if (changed) {
+      this.emitDirty();
+    }
     this.cd.markForCheck();
+  }
+
+  /** True when two entry lists differ by item OID or order (ignoring value edits). */
+  private itemsDiffer(a: CategoryEntry[], b: CategoryEntry[]): boolean {
+    if (a.length !== b.length) return true;
+    return a.some((entry, i) => entry.item.OID !== b[i].item.OID);
   }
 
   /**
@@ -383,7 +410,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     if (kind === 'Provider') {
       this.providerValuesChanged = true;
     }
-    this.dirty.emit(true);
+    this.emitDirty();
   }
 
   /** Sanitizes a value cell to a decimal number (optional leading minus, single dot), matching the legacy grid. */
@@ -475,6 +502,13 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   applyLoadedData(model: IndicatorManual | null | undefined): void {
     if (!model) return;
 
+    // Suppress dirty emissions while the grids/multrs rebuild from loaded data,
+    // so a load/reload leaves the form pristine. The multr rebuild is async
+    // (its (changed) fires after ngOnChanges), so the flag is released on the
+    // next tick — after those programmatic events settle. Genuine user edits
+    // afterwards re-mark the form dirty as usual.
+    this.suppressDirty = true;
+
     this.totalMonths = (model.Totals ?? []).map((v) => this.sanitizeLoadedValue(v));
 
     this.serviceEntries = this.mapToEntries<IndicatorManualService>(model.Services ?? [], (s) => s.Service);
@@ -508,6 +542,9 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     // Freshly loaded (or reloaded after save) data is the clean baseline.
     this.markGridsClean();
     this.cd.markForCheck();
+
+    // Release the guard after the multr rebuild's async (changed) events settle.
+    setTimeout(() => (this.suppressDirty = false));
   }
 
   /**

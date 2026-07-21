@@ -991,4 +991,87 @@ describe('ManualEntryTabComponent', () => {
       expect(component.isDataEntryDirty()).toBeFalse();
     });
   });
+
+  // ---------------------------
+  // dirty suppression during load
+  // ---------------------------
+
+  describe('dirty emission around applyLoadedData', () => {
+    it('should not emit dirty while loading data', fakeAsync(() => {
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+
+      component.applyLoadedData({
+        Totals: [{ Month: '1/2026', Value: '3' }],
+        Services: [{ Service: { OID: 1, Name: 'S', Code: 'S' }, Values: [{ Month: '1/2026', Value: '2' }] }],
+        Specialties: [],
+        Providers: [],
+      });
+      tick();
+
+      expect(dirtySpy).not.toHaveBeenCalled();
+    }));
+
+    it('should emit dirty for a genuine edit after load settles', fakeAsync(() => {
+      setValidForm();
+      component.onEnterValues();
+      component.applyLoadedData({
+        Totals: component.totalMonths.map((v) => ({ ...v })),
+        Services: [],
+        Specialties: [],
+        Providers: [],
+      });
+      tick();
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+      component.onValueInput(component.totalMonths[0], '9');
+
+      expect(dirtySpy).toHaveBeenCalled();
+    }));
+
+    it('should NOT emit dirty when the multr re-emits the same items (tab switch)', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+
+      // Simulate the multr being recreated on tab switch: it re-emits the same items.
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+
+      expect(dirtySpy).not.toHaveBeenCalled();
+    });
+
+    it('should emit dirty when an item is added', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+      component.onCategoryChanged(
+        'Service',
+        multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }, { OID: 2, Name: 'S2', Code: 'S2' }])
+      );
+
+      expect(dirtySpy).toHaveBeenCalled();
+    });
+
+    it('should emit dirty when an item is removed', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onCategoryChanged(
+        'Service',
+        multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }, { OID: 2, Name: 'S2', Code: 'S2' }])
+      );
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+
+      expect(dirtySpy).toHaveBeenCalled();
+    });
+  });
 });
