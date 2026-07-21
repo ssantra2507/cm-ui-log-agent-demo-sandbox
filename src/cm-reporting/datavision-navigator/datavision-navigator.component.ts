@@ -491,10 +491,14 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         this.toastService.genericToast('Notice', 'Detail Profile navigation not yet implemented', 'warning');
         break;
       case 'report-toolpack':
-        this.toastService.genericToast('Notice', 'Report Toolpack navigation not yet implemented', 'warning');
+        this.navRouter.navigate(['/reporting/report-data-transfer', this.functionCode], {
+          state: { selectedNode: node, isMacro: true }
+        });
         break;
-      case 'data-transfer':
-        this.toastService.genericToast('Notice', 'Data Transfer navigation not yet implemented', 'warning');
+      case 'report-data-transfer':
+        this.navRouter.navigate(['/reporting/report-data-transfer', this.functionCode], {
+          state: { selectedNode: node, isMacro: false }
+        });
         break;
       case 'comparative-reports':
         this.toastService.genericToast('Notice', 'Comparative Reports navigation not yet implemented', 'warning');
@@ -589,6 +593,6 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
    * Loads Help Documentation
    */
   loadHelpDocument() {
-    this.helpService.loadHelpDocument('Lookup_FocusLookup');
+    this.helpService.loadHelpDocument('DataVision_Navigator');
   }
 }

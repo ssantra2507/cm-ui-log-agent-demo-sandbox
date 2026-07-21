@@ -225,7 +225,6 @@ export class MenuService {
           delete jsonArray[i].SubMenus;
         }
       }
-      // If user does not have access to primary menu function (which should equal one of the sub-menu functions for tracking purposes)...
       if (
         !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
           jsonArray[i].FunctionCode,
@@ -255,7 +254,7 @@ export class MenuService {
           i--;
         }
       }
-    }
+  }
   }
 
   /**
@@ -263,7 +262,7 @@ export class MenuService {
    * @param selectedMenuItem
    * @returns Boolean
    */
-  public checkFooterTabsItem(selectedMenuItem) {
+  public checkFooterTabsItem(selectedMenuItem: CMFunction): boolean {
     let isNewTabItem = true;
     const footerTabItems = this.openitemsService?.getItemList();
     const excludeList = ['RDEDR', 'RDEDRI', 'RDEEHE', 'RDEEHEI', 'RDEDP', 'RDEDPI', 'ESD', 'ESDI', 'FD', 'FDI'];

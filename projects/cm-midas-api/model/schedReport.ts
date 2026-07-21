@@ -10,6 +10,7 @@
  * Do not edit the class manually.
  */
 import { DictTerm } from './dictTerm';
+import { RecipientDetail } from './recipientDetail';
 import { ReportReportAccess } from './reportReportAccess';
 
 export interface SchedReport { 
@@ -32,4 +33,5 @@ export interface SchedReport {
     ReportGroupComplete?: boolean;
     ReportGroupIdentifier?: string;
     IsSchedReportInFuture?: boolean;
+    RecipientList?: Array<RecipientDetail>;
 }
