@@ -37,6 +37,7 @@ import {
   IndicatorManualSpecialty,
   IndicatorValue,
 } from 'projects/cm-midas-api/';
+import { ManualEntryData } from 'src/cm-model/indicator';
 
 /**
  * Kind of category grid. Mirrors the three dependent grids in the legacy
@@ -515,6 +516,81 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   /** True when the user changed any provider value — parent uses this to prompt for the totals rollup. */
   hasProviderValueChanges(): boolean {
     return this.providerValuesChanged;
+  }
+
+  /**
+   * Serializes the full manual-entry state (header criteria + data-entry grids) so
+   * the parent can persist it in the pill store and survive tab/module navigation.
+   */
+  getStateForStorage(): ManualEntryData {
+    return {
+      indicator: this.theForm.get('indicator')?.value,
+      startMonth: this.theForm.get('startMonth')?.value,
+      facility: this.theForm.get('facility')?.value,
+      selectAllFacilitiesCheckBox: this.theForm.get('selectAllFacilitiesCheckBox')?.value ?? false,
+      showDataEntry: this.showDataEntry,
+      activeDataTab: this.activeDataTab,
+      totalMonths: this.totalMonths.map((v) => ({ ...v })),
+      serviceEntries: this.cloneEntries(this.serviceEntries),
+      specialtyEntries: this.cloneEntries(this.specialtyEntries),
+      providerEntries: this.cloneEntries(this.providerEntries),
+      selectedServiceIndex: this.selectedServiceIndex,
+      selectedSpecialtyIndex: this.selectedSpecialtyIndex,
+      selectedProviderIndex: this.selectedProviderIndex,
+      providerValuesChanged: this.providerValuesChanged,
+      submittedMEForm: this.submitted,
+    };
+  }
+
+  /**
+   * Restores manual-entry state produced by getStateForStorage() after the
+   * component is recreated (tab switch / return to module). Patches the header
+   * form and rebuilds the grids and cm-dictionarymultr seed arrays.
+   */
+  applyStoredState(state: ManualEntryData | null | undefined): void {
+    if (!state) return;
+
+    this.theForm.patchValue(
+      {
+        indicator: state.indicator ?? '',
+        startMonth: state.startMonth ?? '',
+        facility: state.facility ?? '',
+        selectAllFacilitiesCheckBox: state.selectAllFacilitiesCheckBox ?? false,
+      },
+      { emitEvent: false }
+    );
+
+    this.showDataEntry = state.showDataEntry ?? false;
+    this.activeDataTab = state.activeDataTab ?? 'Totals';
+    this.submitted = state.submittedMEForm ?? false;
+    this.providerValuesChanged = state.providerValuesChanged ?? false;
+
+    this.totalMonths = (state.totalMonths ?? []).map((v: IndicatorValue) => ({ ...v }));
+    this.serviceEntries = this.cloneEntries(state.serviceEntries ?? []);
+    this.specialtyEntries = this.cloneEntries(state.specialtyEntries ?? []);
+    this.providerEntries = this.cloneEntries(state.providerEntries ?? []);
+
+    this.serviceParentArray = this.toParentArray('Service', this.serviceEntries);
+    this.specialtyParentArray = this.toParentArray('Specialty', this.specialtyEntries);
+    this.providerParentArray = this.toParentArray('Provider', this.providerEntries);
+
+    this.selectedServiceIndex = this.clampIndex(state.selectedServiceIndex, this.serviceEntries.length);
+    this.selectedSpecialtyIndex = this.clampIndex(state.selectedSpecialtyIndex, this.specialtyEntries.length);
+    this.selectedProviderIndex = this.clampIndex(state.selectedProviderIndex, this.providerEntries.length);
+
+    this.cd.markForCheck();
+  }
+
+  /** Deep-copies category entries so stored state never shares references with the live grids. */
+  private cloneEntries(entries: CategoryEntry[]): CategoryEntry[] {
+    return (entries ?? []).map((e) => ({ item: { ...e.item }, values: (e.values ?? []).map((v) => ({ ...v })) }));
+  }
+
+  /** Keeps a restored selection index within the current entry bounds. */
+  private clampIndex(index: number | undefined, length: number): number {
+    if (length <= 0) return -1;
+    if (index == null || index < 0 || index >= length) return length ? 0 : -1;
+    return index;
   }
 
   resetDataEntry(suppress = false): void {

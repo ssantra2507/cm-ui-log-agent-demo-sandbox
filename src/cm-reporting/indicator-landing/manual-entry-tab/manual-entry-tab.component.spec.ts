@@ -833,4 +833,81 @@ describe('ManualEntryTabComponent', () => {
       expect(component.serviceEntries[0]?.values.length ?? 0).toBe(0);
     });
   });
+
+  // ---------------------------
+  // State persistence (getStateForStorage / applyStoredState)
+  // ---------------------------
+
+  describe('state persistence', () => {
+    beforeEach(() => {
+      setValidForm();
+      component.onEnterValues();
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'Cardiology', Code: 'CAR' }]));
+      component.selectedServiceIndex = 0;
+      component.selectedServiceValues[0].Value = '9';
+      component.selectDataTab('Service');
+    });
+
+    it('should capture the full manual-entry state', () => {
+      const state = component.getStateForStorage();
+      expect(state.showDataEntry).toBeTrue();
+      expect(state.activeDataTab).toBe('Service');
+      expect(state.totalMonths?.length).toBe(12);
+      expect(state.serviceEntries?.length).toBe(1);
+      expect(state.serviceEntries?.[0].item.Name).toBe('Cardiology');
+      expect(state.serviceEntries?.[0].values[0].Value).toBe('9');
+    });
+
+    it('should not share references between captured state and live grids', () => {
+      const state = component.getStateForStorage();
+      state.serviceEntries[0].values[0].Value = 'mutated';
+      expect(component.serviceEntries[0].values[0].Value).toBe('9');
+    });
+
+    it('should restore state onto a fresh component', () => {
+      const state = component.getStateForStorage();
+
+      // Simulate recreation: reset everything, then restore.
+      component.resetDataEntry();
+      expect(component.showDataEntry).toBeFalse();
+      expect(component.serviceEntries.length).toBe(0);
+
+      component.applyStoredState(state);
+      expect(component.showDataEntry).toBeTrue();
+      expect(component.activeDataTab).toBe('Service');
+      expect(component.serviceEntries.length).toBe(1);
+      expect(component.serviceEntries[0].item.Name).toBe('Cardiology');
+      expect(component.selectedServiceValues[0].Value).toBe('9');
+      expect(component.serviceParentArray.length).toBe(1);
+    });
+
+    it('should restore header criteria into the form', () => {
+      const state = component.getStateForStorage();
+      component.theForm.reset();
+      component.applyStoredState(state);
+      expect(component.theForm.get('indicator')?.value?.OID).toBe(1);
+      expect(component.theForm.get('startMonth')?.value).toBe('1/2026');
+    });
+
+    it('should no-op when restoring null/undefined state', () => {
+      component.applyStoredState(null);
+      component.applyStoredState(undefined);
+      expect(component.showDataEntry).toBeTrue();
+    });
+
+    it('should clamp an out-of-range selected index on restore', () => {
+      const state = component.getStateForStorage();
+      state.selectedServiceIndex = 99;
+      component.applyStoredState(state);
+      expect(component.selectedServiceIndex).toBe(0);
+    });
+
+    it('should reset selection to -1 when a category has no entries', () => {
+      const state = component.getStateForStorage();
+      state.serviceEntries = [];
+      state.selectedServiceIndex = 5;
+      component.applyStoredState(state);
+      expect(component.selectedServiceIndex).toBe(-1);
+    });
+  });
 });

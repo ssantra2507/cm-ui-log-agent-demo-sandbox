@@ -654,6 +654,15 @@ export class IndicatorLandingComponent
       const stored = this.getStoredData?.();
       const graphData = stored?.theData?.graphData;
 
+      // Restore the Manual Entry tab (header + data-entry grids) after the child
+      // ViewChild is available, so its state survives tab/module navigation.
+      const manualEntryData = stored?.theData?.manualEntryData ?? this.theData?.manualEntryData;
+      if (manualEntryData && this.manualEntryTabComponent) {
+        this.manualEntryTabComponent.applyStoredState(manualEntryData);
+        this.submittedMEForm = manualEntryData.submittedMEForm ?? false;
+        this.manualEntrySaved = manualEntryData.manualEntrySaved ?? false;
+      }
+
       if (graphData) {
         // Validate option keys
         const validKeys = new Set(this.trendOptions.map((o) => o.key));
@@ -1815,7 +1824,9 @@ export class IndicatorLandingComponent
   ngDoCheck(): void {}
 
   closeForm(): void {
-    if (this.activeTab === 'ManualEntryTab' && this.isManualEntryDirty()) {
+    // Check for unsaved Manual Entry changes regardless of which tab is active —
+    // closing/navigating away from any tab must surface the warning.
+    if (this.isManualEntryDirty()) {
       this.showCancelWarning();
       return;
     }
@@ -1827,9 +1838,12 @@ export class IndicatorLandingComponent
     // the data-entry grids are still shown, there is nothing to discard.
     if (this.manualEntrySaved) return false;
 
+    // Only consider Manual-Entry-specific signals so this can be checked from any
+    // tab without false positives from Graph/Profile changes (which share the
+    // pill-level isDirty flag): the ManualEntryTab form group's own controls, and
+    // whether a data-entry session (grids) is currently open with entered values.
     const meTab = this.theForm.get('ManualEntryTab');
-    const pillDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean;
-    return (meTab?.dirty || this.manualEntryTabComponent?.showDataEntry || pillDirty) ?? false;
+    return (meTab?.dirty || this.manualEntryTabComponent?.showDataEntry) ?? false;
   }
 
   private showCancelWarning(): void {
@@ -2358,6 +2372,17 @@ export class IndicatorLandingComponent
         Provider: { ...this.profileTypeStorage.Provider },
         'Provider Group': { ...this.profileTypeStorage['Provider Group'] },
       },
+      // Preserve the Manual Entry tab (header + data-entry grids) across tab/module
+      // navigation. Prefer the live child's state; fall back to the last stored
+      // snapshot when the child isn't currently instantiated. The parent-owned
+      // submitted/saved flags are merged on top of the child snapshot.
+      manualEntryData: this.manualEntryTabComponent
+        ? {
+            ...this.manualEntryTabComponent.getStateForStorage(),
+            submittedMEForm: this.submittedMEForm,
+            manualEntrySaved: this.manualEntrySaved,
+          }
+        : this.theData?.manualEntryData,
     };
   }
 
