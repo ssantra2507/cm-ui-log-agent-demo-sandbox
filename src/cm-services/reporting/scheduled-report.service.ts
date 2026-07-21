@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { Observable, of } from 'rxjs';
+import { catchError, map, shareReplay } from 'rxjs/operators';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { SchedReportsRequest } from 'projects/cm-midas-api/model/schedReportsRequest';
@@ -74,10 +74,49 @@ export interface ScheduleReportRequest {
 export class ScheduledReportService {
   useMockData = false;
 
+  /** Browser UTC offset in hours (e.g. -5 for EST). Negated because getTimezoneOffset() is inverted. */
+  private readonly clientUtcOffset = -new Date().getTimezoneOffset() / 60;
+
+  /** Cached server UTC offset (hours). Fetched once and shared across all callers. */
+  private serverUtcOffset$?: Observable<number | null>;
+
   constructor(
     private scheduleReportingService: ScheduleReportingService,
     private commonPropertiesService: CommonPropertiesService
   ) {}
+
+  /**
+   * Server's UTC offset in hours (from Caché), fetched once and cached.
+   * Emits null when the offset can't be resolved (falls back to no conversion).
+   */
+  getServerUtcOffset(): Observable<number | null> {
+    if (!this.serverUtcOffset$) {
+      this.serverUtcOffset$ = this.scheduleReportingService.serverTimeGet().pipe(
+        map((offsetStr) => {
+          const parsed = parseFloat(offsetStr);
+          return Number.isNaN(parsed) ? null : parsed;
+        }),
+        catchError(() => of(null)),
+        shareReplay(1)
+      );
+    }
+    return this.serverUtcOffset$;
+  }
+
+  /**
+   * Convert a server-time datetime to the browser's local timezone.
+   * The stored Date's wall-clock fields represent server time; we shift by the
+   * difference between the server and client UTC offsets. When the offset is
+   * unknown or identical, the original date is returned unchanged.
+   */
+  convertServerTimeToLocal(serverDate: Date | null, serverUtcOffset: number | null): Date | null {
+    if (!serverDate) return null;
+    if (serverUtcOffset === null || serverUtcOffset === this.clientUtcOffset) {
+      return new Date(serverDate.getTime());
+    }
+    const shiftMs = (this.clientUtcOffset - serverUtcOffset) * 3600000;
+    return new Date(serverDate.getTime() + shiftMs);
+  }
 
   getScheduledReportsPaged(
     includeAllReports = false,

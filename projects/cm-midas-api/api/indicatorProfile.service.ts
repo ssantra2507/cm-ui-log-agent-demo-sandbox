@@ -1560,4 +1560,246 @@ export class IndicatorProfileService {
         );
     }
 
+    /**
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public reportTestForCases(body?: object, observe?: 'body', reportProgress?: boolean): Observable<object>;
+    public reportTestForCases(body?: object, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<object>>;
+    public reportTestForCases(body?: object, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<object>>;
+    public reportTestForCases(body?: object, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(['application/json']);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<object>('post', `${this.basePath}/api/IndicatorProfile/ReportTestForCases`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public reportDataTsfr(body?: object, observe?: 'body', reportProgress?: boolean): Observable<object>;
+    public reportDataTsfr(body?: object, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<object>>;
+    public reportDataTsfr(body?: object, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<object>>;
+    public reportDataTsfr(body?: object, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(['application/json']);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<object>('post', `${this.basePath}/api/IndicatorProfile/ReportDataTsfr`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * @param ReportID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public reportCheckStatus(ReportID?: number, observe?: 'body', reportProgress?: boolean): Observable<object>;
+    public reportCheckStatus(ReportID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<object>>;
+    public reportCheckStatus(ReportID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<object>>;
+    public reportCheckStatus(ReportID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+
+        let headers = this.defaultHeaders;
+
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        return this.httpClient.request<object>('get', `${this.basePath}/api/IndicatorProfile/ReportCheckStatus/${encodeURIComponent(String(ReportID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public fileGetFromDisk(body?: object, observe?: 'body', reportProgress?: boolean): Observable<object>;
+    public fileGetFromDisk(body?: object, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<object>>;
+    public fileGetFromDisk(body?: object, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<object>>;
+    public fileGetFromDisk(body?: object, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(['application/json']);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<object>('post', `${this.basePath}/api/IndicatorProfile/FileGetFromDisk`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public fileInfoGet(body?: object, observe?: 'body', reportProgress?: boolean): Observable<object>;
+    public fileInfoGet(body?: object, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<object>>;
+    public fileInfoGet(body?: object, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<object>>;
+    public fileInfoGet(body?: object, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(['application/json']);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<object>('post', `${this.basePath}/api/IndicatorProfile/FileInfoGet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getExcelFieldInfo(observe?: 'body', reportProgress?: boolean): Observable<object>;
+    public getExcelFieldInfo(observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<object>>;
+    public getExcelFieldInfo(observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<object>>;
+    public getExcelFieldInfo(observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        return this.httpClient.request<object>('get', `${this.basePath}/api/IndicatorProfile/ReportExcelFieldInfo`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
 }

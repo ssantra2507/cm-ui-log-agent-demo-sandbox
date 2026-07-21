@@ -103,8 +103,20 @@ describe('ScheduledReportTabComponent', () => {
   }
 
   beforeEach(async () => {
-    mockScheduledReportService = jasmine.createSpyObj('ScheduledReportService', ['getScheduledReportsPaged']);
+    mockScheduledReportService = jasmine.createSpyObj('ScheduledReportService', [
+      'getScheduledReportsPaged',
+      'getScheduledReports',
+      'getServerUtcOffset',
+      'convertServerTimeToLocal',
+    ]);
     mockScheduledReportService.getScheduledReportsPaged.and.returnValue(of({ reports: mockReports, totalCount: mockReports.length, pageCount: 1 }));
+    mockScheduledReportService.getScheduledReports.and.returnValue(of(mockReports));
+    // Server UTC offset resolves synchronously (via `of`) so mapReports always sees a settled offset.
+    mockScheduledReportService.getServerUtcOffset.and.returnValue(of(-5));
+    // Identity conversion keeps existing date assertions intact while letting us assert the offset arg.
+    mockScheduledReportService.convertServerTimeToLocal.and.callFake(
+      (serverDate: Date | null) => (serverDate ? new Date(serverDate.getTime()) : null)
+    );
 
     mockAuthService = jasmine.createSpyObj('AuthenticationService', ['hasFunctionOrWorklistFunctionSecurity']);
     // Default: user has RSMGR access (in AuthFunctionsObj)
@@ -270,6 +282,82 @@ describe('ScheduledReportTabComponent', () => {
         jasmine.any(Date),
         'Yes'
       );
+    });
+  });
+
+  describe('compiled datetime conversion (server UTC offset)', () => {
+    it('should prime the server UTC offset on init', () => {
+      expect(mockScheduledReportService.getServerUtcOffset).toHaveBeenCalled();
+    });
+
+    it('should resolve the offset before fetching the paged reports', () => {
+      const callOrder: string[] = [];
+      mockScheduledReportService.getServerUtcOffset.and.callFake(() => {
+        callOrder.push('offset');
+        return of(-5);
+      });
+      mockScheduledReportService.getScheduledReportsPaged.and.callFake(() => {
+        callOrder.push('paged');
+        return of({ reports: mockReports, totalCount: mockReports.length, pageCount: 1 });
+      });
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      // The offset emission must precede the paged fetch so mapReports sees a settled offset.
+      expect(callOrder.indexOf('offset')).toBeLessThan(callOrder.indexOf('paged'));
+    });
+
+    it('should resolve the offset before fetching all reports', () => {
+      const callOrder: string[] = [];
+      mockScheduledReportService.getServerUtcOffset.and.callFake(() => {
+        callOrder.push('offset');
+        return of(-5);
+      });
+      mockScheduledReportService.getScheduledReports.and.callFake(() => {
+        callOrder.push('all');
+        return of(mockReports);
+      });
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      expect(callOrder.indexOf('offset')).toBeLessThan(callOrder.indexOf('all'));
+    });
+
+    it('should convert processingStarted using the resolved offset in user mode', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      // Alice's report has a non-null processingStarted → used as the server compiled date.
+      expect(mockScheduledReportService.convertServerTimeToLocal).toHaveBeenCalledWith(
+        new Date('2025-03-05T08:00:00'),
+        -5
+      );
+    });
+
+    it('should populate compiledServerDate from processingStarted in user mode', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      const alice = component.tableReports().find((r) => r.recipientName === 'Alice Johnson');
+      expect(alice?.compiledServerDate).toEqual(new Date('2025-03-05T08:00:00'));
+    });
+
+    it('should populate compiledLocalDate from the conversion result', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      const alice = component.tableReports().find((r) => r.recipientName === 'Alice Johnson');
+      expect(alice?.compiledLocalDate).toEqual(new Date('2025-03-05T08:00:00'));
+    });
+
+    it('should leave compiledServerDate null when processingStarted is null in user mode', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      const john = component.tableReports().find((r) => r.oid === '1001');
+      expect(john?.compiledServerDate).toBeNull();
+      expect(john?.compiledLocalDate).toBeNull();
+    });
+
+    it('should fall back to scheduledStart for the date field when no compiled date', () => {
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
+      const john = component.tableReports().find((r) => r.oid === '1001');
+      expect(john?.date).toEqual(john?.scheduledStart);
     });
   });
 
@@ -1305,6 +1393,8 @@ describe('ScheduledReportTabComponent', () => {
       date: new Date('2026-01-01'),
       scheduledStart: new Date('2026-01-01'),
       processingStarted: null,
+      compiledServerDate: null,
+      compiledLocalDate: null,
       reportType: 'Standard',
       recurrencePatternOID: 'rp-1',
       reportStyle: 0,
@@ -1326,22 +1416,28 @@ describe('ScheduledReportTabComponent', () => {
       dateRangeLabel: '01/01/2026 – 01/07/2026',
       viewMode: 'table',
       reports: [makeReport('r-1'), makeReport('r-2')],
-      reportCount: 2,
+      reportCount: 10,
       timeline: null,
       calendar: null,
       table: { currentPage: 2, pageSize: 4, sortColumn: 'reportName', sortAsc: false },
       ...overrides,
     });
 
-    it('populates tableReports from restored reports when table state is present', () => {
-      component.restoreState(baseState());
-      expect(component.tableReports().length).toBe(2);
-      expect(component.tableReports()[0].oid).toBe('r-1');
+    it('re-fetches the correct page from the API on restore', () => {
+      mockScheduledReportService.getScheduledReportsPaged.calls.reset();
+      component.restoreState(baseState({ table: { currentPage: 3, pageSize: 4, sortColumn: 'reportName', sortAsc: true } }));
+      expect(mockScheduledReportService.getScheduledReportsPaged).toHaveBeenCalled();
+      // getScheduledReportsPaged(includeAllReports, startDate, endDate, page, pageSize, comp)
+      const args = mockScheduledReportService.getScheduledReportsPaged.calls.mostRecent().args;
+      expect(args[3]).toBe(3);
     });
 
-    it('sets tableTotalCount from reportCount when table state is present', () => {
+    it('sets tableTotalCount from the paged refetch when table state is present', () => {
+      mockScheduledReportService.getScheduledReportsPaged.and.returnValue(
+        of({ reports: mockReports, totalCount: 10, pageCount: 3 })
+      );
       component.restoreState(baseState());
-      expect(component.tableTotalCount()).toBe(2);
+      expect(component.tableTotalCount()).toBe(10);
     });
 
     it('sets tableCurrentPage from table.currentPage', () => {
@@ -1349,15 +1445,18 @@ describe('ScheduledReportTabComponent', () => {
       expect(component.tableCurrentPage()).toBe(2);
     });
 
-    it('sets tablePageCount from reportCount / tablePageSize', () => {
+    it('sets tablePageCount from the paged refetch pageCount', () => {
+      mockScheduledReportService.getScheduledReportsPaged.and.returnValue(
+        of({ reports: mockReports, totalCount: 8, pageCount: 2 })
+      );
       component.restoreState(baseState({ reportCount: 8 }));
-      expect(component.tablePageCount()).toBe(Math.ceil(8 / component.tablePageSize));
+      expect(component.tablePageCount()).toBe(2);
     });
 
-    it('does not touch tableReports when table state is null', () => {
-      component.tableReports.set([makeReport('existing')]);
+    it('does not trigger paged API call when table state is null', () => {
+      mockScheduledReportService.getScheduledReportsPaged.calls.reset();
       component.restoreState(baseState({ table: null }));
-      expect(component.tableReports()[0].oid).toBe('existing');
+      expect(mockScheduledReportService.getScheduledReportsPaged).not.toHaveBeenCalled();
     });
 
     it('does not touch tableTotalCount when table state is null', () => {
@@ -1372,14 +1471,34 @@ describe('ScheduledReportTabComponent', () => {
       expect(component.tableCurrentPage()).toBe(5);
     });
 
-    it('rounds tablePageCount up for non-divisible totals', () => {
+    it('adopts the pageCount returned by the paged refetch', () => {
+      mockScheduledReportService.getScheduledReportsPaged.and.returnValue(
+        of({ reports: mockReports, totalCount: 5, pageCount: 2 })
+      );
       component.restoreState(baseState({ reportCount: 5 }));
-      expect(component.tablePageCount()).toBe(Math.ceil(5 / component.tablePageSize));
+      expect(component.tablePageCount()).toBe(2);
     });
 
-    it('sets tablePageCount to 0 when reportCount is 0', () => {
+    it('sets tablePageCount to 0 when the paged refetch returns no pages', () => {
+      mockScheduledReportService.getScheduledReportsPaged.and.returnValue(
+        of({ reports: [], totalCount: 0, pageCount: 0 })
+      );
       component.restoreState(baseState({ reportCount: 0 }));
       expect(component.tablePageCount()).toBe(0);
+    });
+
+    it('re-fetches the paged table data even when viewMode is timeline if table state is present', () => {
+      spyOn<any>(component, 'tryRestoreChildState');
+      mockScheduledReportService.getScheduledReportsPaged.calls.reset();
+      component.restoreState(baseState({ viewMode: 'timeline' }));
+      expect(mockScheduledReportService.getScheduledReportsPaged).toHaveBeenCalled();
+    });
+
+    it('re-fetches the paged table data even when viewMode is calendar if table state is present', () => {
+      spyOn<any>(component, 'tryRestoreChildState');
+      mockScheduledReportService.getScheduledReportsPaged.calls.reset();
+      component.restoreState(baseState({ viewMode: 'calendar' }));
+      expect(mockScheduledReportService.getScheduledReportsPaged).toHaveBeenCalled();
     });
   });
 
@@ -1803,6 +1922,24 @@ describe('ScheduledReportTabComponent', () => {
         jasmine.any(Date),
         'No'
       );
+    });
+
+    it('should convert scheduledStart (not processingStarted) as the compiled date in maintenance mode', () => {
+      mockScheduledReportService.convertServerTimeToLocal.calls.reset();
+      maintenanceComponent.scheduledDateRange.set('Next 7 days');
+      maintenanceComponent.onLoadReport();
+      // Maintenance reports are future-scheduled: scheduledStart is the server compiled time.
+      expect(mockScheduledReportService.convertServerTimeToLocal).toHaveBeenCalledWith(
+        new Date('2025-03-01'),
+        -5
+      );
+    });
+
+    it('should populate compiledServerDate from scheduledStart in maintenance mode', () => {
+      maintenanceComponent.scheduledDateRange.set('Next 7 days');
+      maintenanceComponent.onLoadReport();
+      const first = maintenanceComponent.tableReports().find((r) => r.oid === '1001');
+      expect(first?.compiledServerDate).toEqual(new Date('2025-03-01'));
     });
 
     it('should compute dateRangeDates for "Next 7 days"', () => {

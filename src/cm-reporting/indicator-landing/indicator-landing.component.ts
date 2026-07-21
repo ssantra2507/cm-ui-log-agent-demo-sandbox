@@ -31,6 +31,7 @@ import {
   Dictionary,
   DictItem,
   DictLookupParameters,
+  IndicatorManual,
   IndicatorProfileService,
   MidasFunctions,
   SmarTrackCompileCrossTabs,
@@ -133,6 +134,8 @@ export class IndicatorLandingComponent
   submittedIGForm = false;
   submittedIPForm = false;
   submittedMEForm = false;
+  /** True once the manual entry has been saved with no changes since — suppresses the discard prompt. */
+  private manualEntrySaved = false;
   facilityList = [];
   public multiSelectData = {
     indicators: [],
@@ -151,6 +154,14 @@ export class IndicatorLandingComponent
   /** Rate-level Indicator.OID from a DVN hand-off when no confirmed IndicatorProfiles record was resolved - used as a fallback source for the Indicators list so "View profile" still shows the rate's N/D data; persisted so it survives pill switches. */
   private dvnFallbackIndicatorOID?: number;
 
+  /**
+   * Maps the active tab to the corresponding help document key.
+   */
+  private readonly helpDocumentMap: Record<string, string> = {
+    GraphTab: 'Indicators',
+    ProfileTab: 'Indicators_Profile',
+    ManualEntryTab: 'Manual_Entry',
+  };
   /**
    * Returns initial empty state for profile type storage
    */
@@ -1840,6 +1851,10 @@ export class IndicatorLandingComponent
   }
 
   private isManualEntryDirty(): boolean {
+    // A successful save with no subsequent change is a clean state — even though
+    // the data-entry grids are still shown, there is nothing to discard.
+    if (this.manualEntrySaved) return false;
+
     const meTab = this.theForm.get('ManualEntryTab');
     const pillDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean;
     return (meTab?.dirty || this.manualEntryTabComponent?.showDataEntry || pillDirty) ?? false;
@@ -2117,9 +2132,73 @@ export class IndicatorLandingComponent
     meTab.markAllAsTouched();
     meTab.updateValueAndValidity({ emitEvent: false });
 
+    // Inline errors are surfaced via submittedMEForm on the tab; stop here so the
+    // required-field messages render exactly like elsewhere in the application.
     if (!this.isManualEntryFormValid()) return;
 
-    // TODO: implement save action
+    // The grids can only be saved after the user has clicked "Enter values".
+    if (!this.manualEntryTabComponent?.showDataEntry) {
+      this.toastService.genericToast(
+        'Enter values required',
+        'Please click "Enter values" and enter the indicator values before saving.',
+        'warning'
+      );
+      return;
+    }
+
+    // Legacy parity: if provider values changed, offer to roll them up into the
+    // Service/Specialty totals before saving (IndicatorManual.UpdateFromProviders).
+    if (this.manualEntryTabComponent.hasProviderValueChanges()) {
+      this.confirmUpdateFromProviders();
+    } else {
+      this.saveManualEntry(false);
+    }
+  }
+
+  private confirmUpdateFromProviders(): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Update Values',
+        message:
+          'Would you like to update the Service and Specialty values from the Provider values? ' +
+          'This will replace the existing totals for Service and Specialty if you select Yes.',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const ref: BsModalRef<MessageComponent> = this.modalService.show(MessageComponent, modalOptions);
+    const subscription = ref.onHidden?.subscribe(() => {
+      this.saveManualEntry(ref?.content?.value === 'Yes');
+      subscription?.unsubscribe();
+    });
+  }
+
+  private saveManualEntry(updateFromProviders: boolean): void {
+    const model: IndicatorManual = this.manualEntryTabComponent.getModel(updateFromProviders);
+
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.subSink.sink = this.indicatorService.indicatorManualSet(model).subscribe({
+      next: () => {
+        this.spinner.hide();
+        this.toastService.genericToast('Saved', 'Indicator values saved successfully.', 'success');
+        const meTab = this.theForm.get('ManualEntryTab');
+        meTab?.markAsPristine();
+        meTab?.markAsUntouched();
+        // Clean, saved state: no unsaved changes and no lingering inline errors.
+        this.submittedMEForm = false;
+        this.manualEntrySaved = true;
+        this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+      },
+      error: () => {
+        this.spinner.hide();
+        this.toastService.genericToast('Error', 'Failed to save data', 'error');
+      },
+    });
   }
 
   isManualEntryFormValid(): boolean {
@@ -2139,10 +2218,46 @@ export class IndicatorLandingComponent
   }
 
   onManualEntryEnterValues(): void {
+    // Entering values opens a fresh, unsaved data-entry session.
+    this.manualEntrySaved = false;
     this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+    this.loadManualEntryData();
+  }
+
+  /**
+   * Loads any existing manually-entered indicator values for the selected
+   * indicator/start month/facility (IndicatorManualGet) and hands them to the
+   * manual entry tab to populate the Totals/Service/Specialty/Provider grids.
+   * Mirrors the legacy IndicatorFormDataLoad flow.
+   */
+  private loadManualEntryData(): void {
+    const meTab = this.theForm.get('ManualEntryTab');
+    if (!meTab) return;
+
+    const indicator = meTab.get('indicator')?.value as DictItem | null;
+    const startMonth = meTab.get('startMonth')?.value as string;
+    const allFacilities = meTab.get('selectAllFacilitiesCheckBox')?.value as boolean;
+    const facility = meTab.get('facility')?.value as DictItem | null;
+
+    const indOID = indicator?.OID ?? 0;
+    const facOID = allFacilities ? 0 : facility?.OID ?? 0;
+    if (!(indOID > 0) || !startMonth) return;
+
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.subSink.sink = this.indicatorService.indicatorManualGet(indOID, startMonth, facOID).subscribe({
+      next: (model: IndicatorManual) => {
+        this.spinner.hide();
+        this.manualEntryTabComponent?.applyLoadedData(model);
+      },
+      error: () => {
+        this.spinner.hide();
+      },
+    });
   }
 
   onManualEntryDirty(): void {
+    // Any change after a save re-arms the unsaved-changes / discard prompt.
+    this.manualEntrySaved = false;
     this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
   }
 
@@ -2164,6 +2279,8 @@ export class IndicatorLandingComponent
     });
     meTab.markAsUntouched();
     meTab.markAsPristine();
+    // Cleared back to defaults — nothing to discard.
+    this.manualEntrySaved = true;
     this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
   }
 
@@ -2657,8 +2774,7 @@ export class IndicatorLandingComponent
    * Loads Help Documentation
    */
   loadHelpDocument() {
-    const helperText =
-      this.activeTab === 'GraphTab' ? 'Indicators' : this.activeTab === 'ProfileTab' ? 'Indicators_Profile' : '';
+    const helperText = this.helpDocumentMap[this.activeTab] ?? '';
     this.helpService.loadHelpDocument(helperText);
   }
 

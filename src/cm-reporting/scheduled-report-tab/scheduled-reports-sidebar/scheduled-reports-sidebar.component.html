@@ -29,11 +29,11 @@
             <div class="report-card-timestamps">
               <div class="timestamp-row">
                 <span class="timestamp-label">Compiled</span>
-                <span class="timestamp-value">{{ report?.scheduledStart | date : 'MM/dd/yyyy hh:mm a' }}</span>
+                <span class="timestamp-value">{{ report?.compiledLocalDate | date : 'MM/dd/yyyy hh:mm a' }}</span>
               </div>
               <div class="timestamp-row">
                 <span class="timestamp-label">Server</span>
-                <span class="timestamp-value">{{ report?.processingStarted | date : 'MM/dd/yyyy hh:mm a' }}</span>
+                <span class="timestamp-value">{{ report?.compiledServerDate | date : 'MM/dd/yyyy hh:mm a' }}</span>
               </div>
               @if (report?.Message) {
               <div class="timestamp-row">
@@ -50,69 +50,30 @@
           <div class="report-card-actions">
             @if (isMaintenanceMode) {
               <sympl-tertiary-button
-                icon="si-pencil"
-                text="Edit"
-                size="sm"
-                class="pr-3"
-                (click)="editReport(report)"
-              ></sympl-tertiary-button>
-              <sympl-tertiary-button
                 icon="si-trash-2"
                 text="Delete"
                 size="sm"
+                class="pr-3"
                 (click)="confirmDelete(report)"
               ></sympl-tertiary-button>
+              <sympl-tertiary-button
+                icon="si-pencil"
+                text="Edit"
+                size="sm"
+                (click)="editReport(report)"
+              ></sympl-tertiary-button>
             } @else {
-              <sympl-quick-menu
-                [items]="reportMenuItemsCache.get(report.oid)"
-                directional-hint="bottom-end"
-                (selected)="onReportMenu($event, report)"
-                (menuOpen)="portalMenu($event)"
-                (menuClose)="unportalMenu($event)"
-              ></sympl-quick-menu>
+              <cm-report-quick-menu
+                [menuItems]="reportMenuItemsCache.get(report.oid)"
+                [showDelimiter]="activeDelimiterReport === report"
+                (menuSelected)="onReportMenu($event, report)"
+                (menuOpened)="portalMenu($event)"
+                (menuClosed)="unportalMenu($event)"
+                (delimiterCancelled)="cancelDelimiter()"
+                (textDownload)="downloadTextWithDelimiter($event, report)"
+              ></cm-report-quick-menu>
             }
           </div>
-
-          @if (activeDelimiterReport === report) {
-          <div class="delimiter-section">
-            <sympl-radio-group
-              [label]="'Delimiter'"
-              required
-              [options]="delimiterOptions"
-              [value]="selectedDelimiter"
-              inline="false"
-              class="vertical-radio-group"
-              (symplvalue)="onDelimiterChange($event)"
-            ></sympl-radio-group>
-            @if (isOtherDelimiter) {
-            <div class="custom-delimiter-section">
-              <input
-                type="text"
-                class="form-control"
-                maxlength="5"
-                placeholder="Enter custom delimiter"
-                [value]="customDelimiter"
-                (input)="customDelimiter = $any($event.target).value"
-              />
-            </div>
-            }
-            <div class="delimiter-actions">
-              <sympl-secondary-button
-                type="button"
-                text="Cancel"
-                size="sm"
-                (click)="cancelDelimiter()"
-              ></sympl-secondary-button>
-              <sympl-primary-button
-                type="button"
-                text="Save as text file"
-                size="sm"
-                [disabled]="!isDelimiterValid"
-                (click)="downloadText()"
-              ></sympl-primary-button>
-            </div>
-          </div>
-          }
         </div>
         }
       </div>

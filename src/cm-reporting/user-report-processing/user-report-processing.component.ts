@@ -458,6 +458,14 @@ export class UserReportProcessComponent
         }
       });
     } else if (tab === 'Standard reports') {
+      if (this.showScheduleSidebar()) {
+        this.tabSwitchSidebarState = {
+          snapshot: this.userScheduleReport?.buildCriteriaSnapshot() ?? this.scheduleSnapshot(),
+          groupDefs: this.scheduleGroupDefinitions(),
+          componentState: this.userScheduleReport?.getStateForStorage() ?? null,
+        };
+        this.closeScheduleSidebar();
+      }
       this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Standard reports');
       this.openItemsService.setItemDescription(this.footerItemIndex, '');
       this.rewriteURL('SR' as MidasFunctions);

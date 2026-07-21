@@ -13,11 +13,12 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
-import { ReportItem, SidebarReportDetail, SidebarStateSnapshot } from 'src/cm-model/scheduled-reports';
-import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
-import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
-import { SchedReportGroupItem } from 'projects/cm-midas-api/model/schedReportGroupItem';
+import { CoreService as ApiCoreService } from 'projects/cm-midas-api';
 import { MidasFunctions, SmarTrackCompileInput, SmarTrackCompileProfileType } from 'projects/cm-midas-api';
+import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { SchedReportGroupItem } from 'projects/cm-midas-api/model/schedReportGroupItem';
+import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
+import { ReportItem, SidebarReportDetail, SidebarStateSnapshot } from 'src/cm-model/scheduled-reports';
 import {
   MessageComponent,
   MessageIcon,
@@ -33,18 +34,16 @@ import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
-import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { RecipientSelectionModalComponent } from '../recipient-selection-modal/recipient-selection-modal.component';
-
-type DelimiterKey = 'comma' | 'tab' | 'space' | 'other';
+import { ReportQuickMenuComponent } from '../report-quick-menu/report-quick-menu.component';
 
 @Component({
   selector: 'cm-scheduled-reports-sidebar',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ReportQuickMenuComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  providers: [ScheduleReportingService],
+  providers: [ScheduleReportingService, ApiCoreService],
   templateUrl: './scheduled-reports-sidebar.component.html',
   styleUrl: './scheduled-reports-sidebar.component.scss',
 })
@@ -87,23 +86,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     this.reportMenuItemsCache = new Map(this.sidebarReports.map((r) => [r.oid, this.buildMenuItems(r)]));
   }
 
-  delimiterOptions: ISymplRadioGroupOption[] = [
-    { key: 'comma', text: 'Comma' },
-    { key: 'tab', text: 'Tab' },
-    { key: 'space', text: 'Space' },
-    { key: 'other', text: 'Other' },
-  ];
-
   activeDelimiterReport: SidebarReportDetail | null = null;
-  selectedDelimiter: DelimiterKey = 'tab';
-  customDelimiter = '';
-
-  get isOtherDelimiter(): boolean {
-    return this.selectedDelimiter === 'other';
-  }
-  get isDelimiterValid(): boolean {
-    return this.selectedDelimiter !== 'other' || this.customDelimiter.trim().length > 0;
-  }
 
   private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
   private messageRef: BsModalRef<MessageComponent> | null = null;
@@ -309,48 +292,21 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       window.open(url, '_blank');
     } else if (key === 'ExportText') {
       this.activeDelimiterReport = report;
-      this.selectedDelimiter = 'tab';
-      this.customDelimiter = '';
     }
-  }
-
-  onDelimiterChange(event: CustomEvent<string>): void {
-    this.selectedDelimiter = event.detail as DelimiterKey;
-    if (this.selectedDelimiter !== 'other') this.customDelimiter = '';
   }
 
   cancelDelimiter(): void {
     this.activeDelimiterReport = null;
-    this.customDelimiter = '';
   }
 
-  downloadText(): void {
-    if (!this.isDelimiterValid || !this.activeDelimiterReport) return;
-    const report = this.activeDelimiterReport;
+  downloadTextWithDelimiter(delimiter: string, report: SidebarReportDetail): void {
     const reportName = report?.userReportName || report?.reportName || 'Report';
-    const delim = this.resolvedDelimiter();
     const baseHref = window.location.href.split('#')[0];
     const url = `${baseHref}#/sched-report-download?schedOid=${encodeURIComponent(
       report.oid
-    )}&format=text&delimiter=${encodeURIComponent(delim)}&name=${encodeURIComponent(reportName)}`;
+    )}&format=text&delimiter=${encodeURIComponent(delimiter)}&name=${encodeURIComponent(reportName)}`;
     window.open(url, '_blank');
     this.activeDelimiterReport = null;
-    this.customDelimiter = '';
-  }
-
-  private resolvedDelimiter(): string {
-    switch (this.selectedDelimiter) {
-      case 'comma':
-        return ',';
-      case 'tab':
-        return '\t';
-      case 'space':
-        return ' ';
-      case 'other':
-        return this.customDelimiter;
-      default:
-        return '\t';
-    }
   }
 
   portalMenu(event: Event): void {
@@ -666,7 +622,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       initialState: {
         modalData: {
           reportName,
-          reportDate: report.scheduledStart,
+          reportDate: report.compiledLocalDate ?? report.scheduledStart,
           recipients,
         },
       },
@@ -685,8 +641,9 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
   private showDeleteConfirmation(report: SidebarReportDetail, oidsToDelete: string[]): void {
     const reportName = report?.reportName || report?.userReportName;
-    const reportDate = report.scheduledStart
-      ? new Date(report.scheduledStart).toLocaleString('en-US', {
+    const compiledDate = report.compiledLocalDate ?? report.scheduledStart;
+    const reportDate = compiledDate
+      ? new Date(compiledDate).toLocaleString('en-US', {
           month: '2-digit',
           day: '2-digit',
           year: 'numeric',
@@ -1059,6 +1016,8 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
           recipientOID: r.recipientOID,
           scheduledStart: r.scheduledStart,
           processingStarted: r.processingStarted,
+          compiledServerDate: r.compiledServerDate,
+          compiledLocalDate: r.compiledLocalDate,
           reportType: r.reportType,
           recurrencePatternOID: r.recurrencePatternOID,
           reportStyle: r.reportStyle,
