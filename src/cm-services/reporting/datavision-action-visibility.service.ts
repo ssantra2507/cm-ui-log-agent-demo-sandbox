@@ -64,7 +64,7 @@ export class DatavisionActionVisibilityService {
       actions.push(DATAVISION_ACTION_BUTTONS['indicator-graph']);
       actions.push(DATAVISION_ACTION_BUTTONS['report-toolpack']);
       actions.push(DATAVISION_ACTION_BUTTONS['report-data-transfer']);
-    } else if (level === 'USERSELECTABLE' || level === 'USER SELECTABLE' || level === 'U') {
+    } else if (level === 'USERSELECTABLE' || level === 'USER SELECTABLE' || level === 'U' || level === 'UNKNOWN') {
       actions.push(DATAVISION_ACTION_BUTTONS['indicator-graph']);
       actions.push(DATAVISION_ACTION_BUTTONS['report-toolpack']);
       actions.push(DATAVISION_ACTION_BUTTONS['report-data-transfer']);
