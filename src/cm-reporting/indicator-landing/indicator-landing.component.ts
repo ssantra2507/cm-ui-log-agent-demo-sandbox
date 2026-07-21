@@ -2066,6 +2066,9 @@ export class IndicatorLandingComponent
         this.submittedMEForm = false;
         this.manualEntrySaved = true;
         this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+        // Reload the latest persisted values (IndicatorManualGet) so the screen
+        // reflects any server-side rollup from UpdateFromProviders. Legacy parity.
+        this.loadManualEntryData();
       },
       error: () => {
         this.spinner.hide();

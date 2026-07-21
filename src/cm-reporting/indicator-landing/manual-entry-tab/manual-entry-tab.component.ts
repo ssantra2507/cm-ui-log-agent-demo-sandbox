@@ -471,6 +471,15 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.specialtyEntries = this.mapToEntries<IndicatorManualSpecialty>(model.Specialties ?? [], (s) => s.Specialty);
     this.providerEntries = this.mapToEntries<IndicatorManualProvider>(model.Providers ?? [], (p) => p.Provider);
 
+    // Clear the FormArrays the multr registered on a prior render. With
+    // loadfromform=true the multr rebuilds from the form control when it has
+    // data; clearing them forces it to fall back to the fresh parentArray below,
+    // so a reload after save renders the latest server data instead of stale rows.
+    this.resetCategoryFormArray(this.serviceArrayName);
+    this.resetCategoryFormArray(this.specialtyArrayName);
+    this.resetCategoryFormArray(this.providerArrayName);
+
+    // New array references trigger the multr's ngOnChanges → buildControl rebuild.
     this.serviceParentArray = this.toParentArray('Service', this.serviceEntries);
     this.specialtyParentArray = this.toParentArray('Specialty', this.specialtyEntries);
     this.providerParentArray = this.toParentArray('Provider', this.providerEntries);
@@ -697,6 +706,14 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     if (kind === 'Service') this.selectedServiceIndex = index;
     else if (kind === 'Specialty') this.selectedSpecialtyIndex = index;
     else this.selectedProviderIndex = index;
+  }
+
+  /** Empties the category FormArray the multr registered so a reload rebuilds from fresh parentArray. */
+  private resetCategoryFormArray(name: string): void {
+    const fa = this.theForm.get(name) as UntypedFormArray | null;
+    if (fa) {
+      fa.clear({ emitEvent: false });
+    }
   }
 
   private getArrayValue(kind: CategoryKind): Array<Record<string, unknown>> {
