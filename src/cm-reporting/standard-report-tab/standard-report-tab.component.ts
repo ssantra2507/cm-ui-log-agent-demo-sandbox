@@ -24,6 +24,7 @@ import { BaseField, DictTerm, ReportChosenPatient, StdReport } from 'projects/cm
 import { ReportService, SubReportField } from 'src/cm-services/reporting/report.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
 
 export interface StandardReportCompilePayload {
@@ -45,6 +46,7 @@ export interface StandardReportCompilePayload {
 export class StandardReportTabComponent implements OnInit {
   private reportService = inject(ReportService);
   private authService = inject(AuthenticationService);
+  private sidebarService = inject(SidebarCommentsService);
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
@@ -94,10 +96,18 @@ export class StandardReportTabComponent implements OnInit {
         this.sidebarWasOpen = true;
         this.showScheduleSidebar.set(false);
         document.body.classList.remove('timeline-sidebar-open');
+        this.sidebarService.setScheduleSidebarStatus(false);
       } else if (isActive && this.sidebarWasOpen) {
         this.sidebarWasOpen = false;
         this.showScheduleSidebar.set(true);
         document.body.classList.add('timeline-sidebar-open');
+        this.sidebarService.setScheduleSidebarStatus(true);
+      }
+    });
+
+    this.sidebarService.scheduleCloseRequest$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.showScheduleSidebar()) {
+        this.closeScheduleSidebar();
       }
     });
 
@@ -329,14 +339,20 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   onSchedule(): void {
+    this.compileAttempted.set(true);
+    if (!this.selectedReport() || !this.definitionLoaded()) return;
+    if (this.subReportList().length > 0 && !this.selectedSubReport()) return;
+    if (!this.criteriaForm.get('output')?.value) return;
     this.showScheduleSidebar.set(true);
     document.body.classList.add('timeline-sidebar-open');
+    this.sidebarService.setScheduleSidebarStatus(true);
     this.schedule.emit();
   }
 
   closeScheduleSidebar(): void {
     this.showScheduleSidebar.set(false);
     document.body.classList.remove('timeline-sidebar-open');
+    this.sidebarService.setScheduleSidebarStatus(false);
   }
 
   /** Prefix fieldId so it's always a valid CSS selector (cm-dictionarymultr uses querySelector) */
@@ -560,7 +576,14 @@ export class StandardReportTabComponent implements OnInit {
             this.inputField({
               key,
               type: 'cm-formly-dictionarymultr',
-              props: { label: field.label, required: field.mandatory, dictionary: field.dictionary },
+              props: {
+                label: field.label,
+                required: field.mandatory,
+                dictionary: field.dictionary,
+                filter: this.getDictFilter(field.dictionary) ?? undefined,
+                filterParameter: this.getDictFilterParameter(field.dictionary) ?? undefined,
+                dictUserOID: this.getDictNeedsUserOid(field.dictionary) ? this.userOid : undefined,
+              },
               data: {
                 fieldID: key,
                 fieldType: 'SelectMultipleFromLookup',

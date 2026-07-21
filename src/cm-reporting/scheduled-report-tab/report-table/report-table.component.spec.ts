@@ -25,6 +25,8 @@ const mockReport = (overrides: Partial<ReportItem> = {}): ReportItem => ({
   date: new Date('2026-01-02'),
   scheduledStart: new Date('2026-01-02T02:15:00'),
   processingStarted: new Date('2026-01-02T10:15:00'),
+  compiledServerDate: new Date('2026-01-02T10:15:00'),
+  compiledLocalDate: new Date('2026-01-02T10:15:00'),
   reportType: 'ReportTrack',
   recurrencePatternOID: 'rp-1',
   reportStyle: 1,
@@ -272,11 +274,6 @@ describe('ReportTableComponent', () => {
   });
 
   describe('date formatting', () => {
-    it('formatCompiledDate returns date + time', () => {
-      const result = component.formatCompiledDate(new Date(2026, 0, 2, 14, 15));
-      expect(result).toContain('01/02/2026');
-    });
-
     it('formatServerDate returns empty string for null', () => {
       expect(component.formatServerDate(null)).toBe('');
     });

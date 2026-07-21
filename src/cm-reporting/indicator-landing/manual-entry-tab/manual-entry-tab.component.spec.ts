@@ -622,6 +622,24 @@ describe('ManualEntryTabComponent', () => {
       expect(row.Value).toBe('45');
     });
 
+    it('should keep a single decimal point', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, '12.5');
+      expect(row.Value).toBe('12.5');
+    });
+
+    it('should keep only the first decimal point', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, '1.2.3');
+      expect(row.Value).toBe('1.23');
+    });
+
+    it('should support negative decimals', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, '-3.75');
+      expect(row.Value).toBe('-3.75');
+    });
+
     it('should flag provider value changes when kind is Provider', () => {
       const row = { Month: '1/2026', Value: '' };
       component.onValueInput(row, '5', 'Provider');
@@ -677,6 +695,18 @@ describe('ManualEntryTabComponent', () => {
 
     it('should block a second minus', () => {
       const event = keyEvent({ key: '-', target: { value: '-5', selectionStart: 0 } });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).toHaveBeenCalled();
+    });
+
+    it('should allow a single decimal point', () => {
+      const event = keyEvent({ key: '.', target: { value: '12', selectionStart: 2 } });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('should block a second decimal point', () => {
+      const event = keyEvent({ key: '.', target: { value: '1.2', selectionStart: 3 } });
       component.onValueKeydown(event);
       expect(event.preventDefault).toHaveBeenCalled();
     });
@@ -749,16 +779,18 @@ describe('ManualEntryTabComponent', () => {
           { Month: '2/2026', Value: '1a2' },
           { Month: '3/2026', Value: '' },
           { Month: '4/2026', Value: '-8' },
+          { Month: '5/2026', Value: '3.75' },
         ],
         Services: [{ Service: { OID: 1, Name: 'S', Code: 'S' }, Values: [{ Month: '1/2026', Value: '$$' }] }],
         Specialties: [],
         Providers: [],
       });
-      // Non-numeric -> '0', partially-numeric keeps digits, blank stays blank, negative preserved.
+      // Non-numeric -> '0', partially-numeric keeps digits, blank stays blank, negative & decimal preserved.
       expect(component.totalMonths[0].Value).toBe('0');
       expect(component.totalMonths[1].Value).toBe('12');
       expect(component.totalMonths[2].Value).toBe('');
       expect(component.totalMonths[3].Value).toBe('-8');
+      expect(component.totalMonths[4].Value).toBe('3.75');
       expect(component.serviceEntries[0].values[0].Value).toBe('0');
     });
 

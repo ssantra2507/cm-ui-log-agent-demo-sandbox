@@ -7,7 +7,7 @@ export interface ActionButton {
 export const DATAVISION_ACTION_BUTTONS: Record<string, ActionButton> = {
   'indicator-graph': { id: 'indicator-graph', label: 'Indicator graph', icon: 'si-bar-chart-3' },
   'report-toolpack': { id: 'report-toolpack', label: 'Report tool pack', icon: 'si-package' },
-  'report-data-transfer': { id: 'report-data-transfer', label: 'Data transfer (Excel)', icon: 'si-file-spreadsheet' },
+  'report-data-transfer': { id: 'report-data-transfer', label: 'Report data transfer (Excel)', icon: 'si-file-spreadsheet' },
   'comparative-reports': { id: 'comparative-reports', label: 'Comparative reports', icon: 'si-file-bar-chart-2' },
   'measure-definition': { id: 'measure-definition', label: 'Measure definitions (PDF)', icon: 'si-file-bar-chart' },
   'indicator-profile': { id: 'indicator-profile', label: 'Indicator profile', icon: 'si-clipboard-edit' },

@@ -1,6 +1,6 @@
 /// <reference types="jasmine" />
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ScheduledReportService } from './scheduled-report.service';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
@@ -16,6 +16,7 @@ describe('ScheduledReportService', () => {
       'schedReportOpen',
       'schedReportExportExcel',
       'schedReportExportText',
+      'serverTimeGet',
     ]);
     mockCommonPropertiesService = jasmine.createSpyObj('CommonPropertiesService', ['getMidasUser']);
 
@@ -52,6 +53,77 @@ describe('ScheduledReportService', () => {
       mockScheduleReportingService.schedReportOpen.and.returnValue(of(new Blob()) as any);
       service.openSchedReport('123||456').subscribe();
       expect(mockScheduleReportingService.schedReportOpen).toHaveBeenCalledWith('123||456');
+    });
+  });
+
+  // ─── getServerUtcOffset ────────────────────────────────────────────────────
+
+  describe('getServerUtcOffset', () => {
+    it('should parse the numeric offset returned by serverTimeGet', () => {
+      mockScheduleReportingService.serverTimeGet.and.returnValue(of('-5') as any);
+
+      let offset: number | null | undefined;
+      service.getServerUtcOffset().subscribe((o) => (offset = o));
+      expect(offset).toBe(-5);
+    });
+
+    it('should return null when the offset string is not a number', () => {
+      mockScheduleReportingService.serverTimeGet.and.returnValue(of('not-a-number') as any);
+
+      let offset: number | null | undefined;
+      service.getServerUtcOffset().subscribe((o) => (offset = o));
+      expect(offset).toBeNull();
+    });
+
+    it('should return null when serverTimeGet errors', () => {
+      mockScheduleReportingService.serverTimeGet.and.returnValue(
+        throwError(() => new Error('server error')) as any
+      );
+
+      let offset: number | null | undefined;
+      service.getServerUtcOffset().subscribe((o) => (offset = o));
+      expect(offset).toBeNull();
+    });
+
+    it('should fetch serverTimeGet only once across multiple subscribers (cached/shareReplay)', () => {
+      mockScheduleReportingService.serverTimeGet.and.returnValue(of('-5') as any);
+
+      service.getServerUtcOffset().subscribe();
+      service.getServerUtcOffset().subscribe();
+      expect(mockScheduleReportingService.serverTimeGet).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // ─── convertServerTimeToLocal ──────────────────────────────────────────────
+
+  describe('convertServerTimeToLocal', () => {
+    // The service derives clientUtcOffset from the test runner's timezone; read it back
+    // so assertions are stable regardless of where the suite runs.
+    const clientOffset = () => (service as unknown as { clientUtcOffset: number }).clientUtcOffset;
+
+    it('should return null for a null server date', () => {
+      expect(service.convertServerTimeToLocal(null, -5)).toBeNull();
+    });
+
+    it('should return an equal-time copy when the server offset is null', () => {
+      const d = new Date('2025-03-05T08:00:00');
+      const result = service.convertServerTimeToLocal(d, null);
+      expect(result).not.toBe(d);
+      expect(result!.getTime()).toBe(d.getTime());
+    });
+
+    it('should return an equal-time copy when server and client offsets match', () => {
+      const d = new Date('2025-03-05T08:00:00');
+      const result = service.convertServerTimeToLocal(d, clientOffset());
+      expect(result!.getTime()).toBe(d.getTime());
+    });
+
+    it('should shift by the difference between client and server offsets', () => {
+      const d = new Date('2025-03-05T08:00:00');
+      const serverOffset = clientOffset() - 2; // server is 2h behind the client
+      const result = service.convertServerTimeToLocal(d, serverOffset);
+      // shift = (client - server) * 3600000 = +2h
+      expect(result!.getTime()).toBe(d.getTime() + 2 * 3600000);
     });
   });
 

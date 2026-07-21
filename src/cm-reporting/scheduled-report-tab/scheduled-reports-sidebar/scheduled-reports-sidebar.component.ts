@@ -622,7 +622,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       initialState: {
         modalData: {
           reportName,
-          reportDate: report.scheduledStart,
+          reportDate: report.compiledLocalDate ?? report.scheduledStart,
           recipients,
         },
       },
@@ -641,8 +641,9 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
   private showDeleteConfirmation(report: SidebarReportDetail, oidsToDelete: string[]): void {
     const reportName = report?.reportName || report?.userReportName;
-    const reportDate = report.scheduledStart
-      ? new Date(report.scheduledStart).toLocaleString('en-US', {
+    const compiledDate = report.compiledLocalDate ?? report.scheduledStart;
+    const reportDate = compiledDate
+      ? new Date(compiledDate).toLocaleString('en-US', {
           month: '2-digit',
           day: '2-digit',
           year: 'numeric',
@@ -1015,6 +1016,8 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
           recipientOID: r.recipientOID,
           scheduledStart: r.scheduledStart,
           processingStarted: r.processingStarted,
+          compiledServerDate: r.compiledServerDate,
+          compiledLocalDate: r.compiledLocalDate,
           reportType: r.reportType,
           recurrencePatternOID: r.recurrencePatternOID,
           reportStyle: r.reportStyle,

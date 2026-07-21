@@ -700,6 +700,17 @@ describe('ScheduleReportComponent', () => {
       expect(component.recurrenceEnd().afterCount).toBe(25);
     });
 
+    it('hasMissingRecurrenceFields blocks the Weekly tab when no day is selected', () => {
+      const hasMissing = (): boolean => (component as any).hasMissingRecurrenceFields();
+      component.onSetupRecurrenceChange(true);
+      component.recurrenceTab.set('weekly');
+      component.weekly.update((s) => ({ ...s, days: [] }));
+      expect(hasMissing()).toBeTrue();
+
+      component.weekly.update((s) => ({ ...s, days: ['Monday'] }));
+      expect(hasMissing()).toBeFalse();
+    });
+
     it('onRelativeToSelectedDateChange clears monthlyRelative when turned off', () => {
       component.monthlyRelative.set(true);
       component.onRelativeToSelectedDateChange(false);
@@ -820,6 +831,82 @@ describe('ScheduleReportComponent', () => {
         week: 'Second',
         weekDay: 'Friday',
         weekEvery: 3,
+      });
+    });
+
+    describe('auto-filling Start date/time on recurrence toggle', () => {
+      afterEach(() => {
+        jasmine.clock().uninstall();
+      });
+
+      it('fills blank Start date/time with the current date/time when toggled on', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2026, 5, 17, 14, 5)); // 6/17/2026 2:05 PM
+
+        component.onSetupRecurrenceChange(true);
+
+        expect(component.startDateCtrl.value).toBe('6/17/2026');
+        expect(component.startTimeCtrl.value).toBe('2:05 PM');
+      });
+
+      it('does not overwrite an already-populated Start date/time when toggled on', () => {
+        component.startDateCtrl.setValue('1/1/2027');
+        component.startTimeCtrl.setValue('9:00 AM');
+
+        component.onSetupRecurrenceChange(true);
+
+        expect(component.startDateCtrl.value).toBe('1/1/2027');
+        expect(component.startTimeCtrl.value).toBe('9:00 AM');
+      });
+
+      it('clears Start date/time when toggled off after being auto-filled', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2026, 5, 17, 14, 5));
+
+        component.onSetupRecurrenceChange(true);
+        component.onSetupRecurrenceChange(false);
+
+        expect(component.startDateCtrl.value).toBe('');
+        expect(component.startTimeCtrl.value).toBe('');
+      });
+
+      it('preserves a user-entered Start date/time when toggled off', () => {
+        component.startDateCtrl.setValue('1/1/2027');
+        component.startTimeCtrl.setValue('9:00 AM');
+
+        component.onSetupRecurrenceChange(true);
+        component.onSetupRecurrenceChange(false);
+
+        expect(component.startDateCtrl.value).toBe('1/1/2027');
+        expect(component.startTimeCtrl.value).toBe('9:00 AM');
+      });
+
+      it('stops treating an auto-filled value as auto-filled once the user edits it', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2026, 5, 17, 14, 5));
+
+        component.onSetupRecurrenceChange(true);
+        component.startDateCtrl.setValue('12/25/2026');
+        component.startTimeCtrl.setValue('11:30 PM');
+        component.onSetupRecurrenceChange(false);
+
+        expect(component.startDateCtrl.value).toBe('12/25/2026');
+        expect(component.startTimeCtrl.value).toBe('11:30 PM');
+      });
+
+      it('resetState clears the auto-filled tracking so a fresh open can auto-fill again', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2026, 5, 17, 14, 5));
+
+        component.onSetupRecurrenceChange(true);
+        component.resetState();
+
+        jasmine.clock().mockDate(new Date(2027, 0, 1, 8, 0)); // 1/1/2027 8:00 AM
+        component.onSetupRecurrenceChange(true);
+        component.onSetupRecurrenceChange(false);
+
+        expect(component.startDateCtrl.value).toBe('');
+        expect(component.startTimeCtrl.value).toBe('');
       });
     });
   });
@@ -1893,9 +1980,49 @@ describe('ScheduleReportComponent', () => {
     });
   });
 
-  // ─── onScheduleGraph end-to-end sync into the cached payload ──────────────
-  // The apply + sync step moved from onScheduleSettings to onScheduleGraph (final submit),
-  // so the end-to-end date-settings sync is exercised through onScheduleGraph.
+  // ─── recurrenceFieldValue (cleared recurrence number fields stay empty) ────
+  // A cleared sympl-number-field emits null; the numeric signal keeps its last valid value,
+  // so this helper returns null (empty) while the field is flagged missing to stop a cleared
+  // field from repopulating on state restore.
+
+  describe('recurrenceFieldValue', () => {
+    it('returns the signal value when the field is not flagged missing', () => {
+      expect(component.recurrenceFieldValue('daily-every', 5)).toBe(5);
+    });
+
+    it('returns null when the field is flagged missing so a cleared field renders empty', () => {
+      component.onDailyEveryChange(null as any); // clearing emits null -> flags missing
+      expect(component.recurrenceFieldValue('daily-every', component.daily().every)).toBeNull();
+    });
+
+    it('returns null when the field is flagged missing regardless of the passed value', () => {
+      (component as any).setRecurrenceFieldMissing('end-after', true);
+      expect(component.recurrenceFieldValue('end-after', 3)).toBeNull();
+    });
+
+    it('returns the value again once a valid value is re-entered', () => {
+      component.onDailyEveryChange(null as any);
+      expect(component.recurrenceFieldValue('daily-every', component.daily().every)).toBeNull();
+
+      component.onDailyEveryChange(4); // re-enter a valid value clears the missing flag
+      expect(component.daily().every).toBe(4);
+      expect(component.recurrenceFieldValue('daily-every', component.daily().every)).toBe(4);
+    });
+
+    it('keeps a cleared field empty across a save/restore round-trip', () => {
+      component.onEndAfterChange(null as any); // user clears "End after"
+      const state = component.getStateForStorage();
+
+      const fresh = TestBed.createComponent(ScheduleReportComponent).componentInstance;
+      fresh.restoreState(state);
+
+      // recurrenceEnd.afterCount stays at its last valid value, but the field renders empty
+      // because the missing flag was persisted and restored.
+      expect(fresh.recurrenceFieldValue('end-after', fresh.recurrenceEnd().afterCount)).toBeNull();
+    });
+  });
+
+  // ─── onScheduleSettings end-to-end sync into the cached payload ───────────
 
   describe('onScheduleGraph syncs date settings into the cached payload', () => {
     it('reflects "Last N days" in the cached payload used to build the final schedule request', () => {
