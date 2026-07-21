@@ -179,7 +179,7 @@
                 <div class="category-list-header">
                   <strong>Services</strong>
                 </div>
-                <div class="category-multr-body">
+                <div class="category-multr-body" [formArrayName]="serviceArrayName">
                   <cm-dictionarymultr
                     dictionary="Services"
                     container="body"
@@ -258,7 +258,7 @@
                 <div class="category-list-header">
                   <strong>Specialties</strong>
                 </div>
-                <div class="category-multr-body">
+                <div class="category-multr-body" [formArrayName]="specialtyArrayName">
                   <cm-dictionarymultr
                     dictionary="Specialties"
                     container="body"
@@ -337,7 +337,7 @@
                 <div class="category-list-header">
                   <strong>Providers</strong>
                 </div>
-                <div class="category-multr-body">
+                <div class="category-multr-body" [formArrayName]="providerArrayName">
                   <cm-dictionarymultr
                     dictionary="Providers"
                     container="body"
