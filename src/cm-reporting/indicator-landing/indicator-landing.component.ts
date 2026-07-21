@@ -1961,56 +1961,45 @@ export class IndicatorLandingComponent
     // selectedNode.Indicator is undefined for container nodes, so this is the only source for them.
     this.dvnFallbackIndicatorOID = handOffIndicatorOID || selectedNode.Indicator?.OID;
 
-    const profileType = this.deriveProfileTypeFromNode(selectedNode);
+    const profileType = this.deriveProfileTypeFromNode();
     this.theForm.get('ProfileTab.profileType')?.setValue(profileType, { emitEvent: false });
 
     const profileName = derivedProfileName || selectedNode.Indicator?.Name || selectedNode.Description;
 
     // ProfileTabComponent is only resolved once its pane has rendered (after this synchronous
     // ngOnInit pass), so defer setting its selection state and the Profile field's display text.
- 
+
       this.profileTabComponent.selectedProfile = profileType;
       if (profileName) {
            this.profileTabComponent.setProfileNameHint(profileName);
       }
-    
 
     if (!profileName) return;
 
-   
     this.subSink.sink = this.dictionaryService
       .getDictionary(DictionaryEnum.IndicatorProfiles as Dictionary, { Input: profileName, SearchColumn: 'Description' }, false)
       .subscribe({
         next: (response) => {
           const matches: DictItem[] = response?.Results?.Dict ?? [];
-        
           const exactMatch = matches.find((m) => m?.Name?.trim().toLowerCase() === profileName.trim().toLowerCase());
           const resolved = exactMatch || (matches.length === 1 ? matches[0] : undefined);
 
           if (resolved?.OID) {
-            // No emitEvent:false here - the Profile field's DictionaryComponent only refreshes its
-            // visible text via writeValue(), which Angular invokes in response to valueChanges.
             this.theForm.get('ProfileTab.profile')?.setValue(resolved);
             if (this.profileTabComponent) {
               this.profileTabComponent.profileChange({ Code: resolved.Code, Name: resolved.Name, OID: resolved.OID });
             }
             this.toastService.genericToast('Notice', `Profile "${resolved.Name}" was pre-filled from DataVision Navigator.`, 'success');
           } else {
-             // No confirmed IndicatorProfiles record to bind the OID to - drop the required
-            // validator on this DVN hand-off so "View profile" isn't blocked by the hint-only value.
             const profileCtrl = this.theForm.get('ProfileTab.profile');
             profileCtrl?.clearValidators();
             profileCtrl?.updateValueAndValidity({ emitEvent: false });
             // Persist the hint text itself (not just the OID-less form value) so it survives a pill switch.
             this.profileNameHint = profileName;
-            // No IndicatorProfiles record to compile against - dvnFallbackIndicatorOID was already set
-            // above from the hand-off OID (or the node's own Indicator.OID) so "View profile" still pulls
-            // the rate's N/D indicator set via smarTrackCompileIndicatorsGet.
-           
           }
         },
-        error: (err) => {
-         
+        error: () => {
+          this.toastService.genericToast('Notice', `Select "${profileName}" in the Profile field to complete the hand-off.`, 'warning');
         },
       });
   }
@@ -2019,7 +2008,7 @@ export class IndicatorLandingComponent
    * DataVision Navigator nodes do not carry a profile-type breakdown (Service/Specialty/etc.),
    * so the hand-off always lands on "Total" and lets the user refine from there.
    */
-  private deriveProfileTypeFromNode(_selectedNode: DatavisionNode): string {
+  private deriveProfileTypeFromNode(): string {
     return 'Total';
   }
 
