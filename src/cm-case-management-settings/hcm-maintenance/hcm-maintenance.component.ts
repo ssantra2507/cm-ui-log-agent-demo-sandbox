@@ -152,7 +152,7 @@ export class HcmMaintenanceComponent extends OpenComponent<HcmMaintenanceStorage
 
     this.setTabAccess();
 
-    const moduleFunction = CMFunctionsTree.HcmMaintenance;
+    const moduleFunction = CMFunctionsTree.caseManagementSettings;
     const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
     const routeParams = moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode, 0);
 

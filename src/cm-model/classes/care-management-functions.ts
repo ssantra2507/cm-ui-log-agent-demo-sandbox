@@ -539,7 +539,7 @@ export class CMFunctionsTree {
   public static ReviewCriteriaAssignment: CMModuleFunction = {
     IDEdit: MidasFunctions.CSA,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/system-management/',
+    DefaultRoute: 'case-management-settings/reviewCriteriaAssignment',
     // Cache specific nodes (hardcoded)
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.CSA],
@@ -553,7 +553,7 @@ export class CMFunctionsTree {
   public static SystemRuleFunctionDefinition: CMModuleFunction = {
     IDEdit: MidasFunctions.SRF,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/hcm-maintenance/',
+    DefaultRoute: '/case-management/system-rule-definition',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.SRF],
     GetPillKey: (functionCode: MidasFunctions) => {
@@ -648,12 +648,12 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
-  public static HcmMaintenance: CMModuleFunction = {
-    IDEdit: MidasFunctions.URCES,
+  public static caseManagementSettings: CMModuleFunction = {
+    IDEdit: MidasFunctions.URSD,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/hcm-maintenance/',
+    DefaultRoute: '/case-management/',
     MidFMNumber: 1,
-    GlobalReference: [MidasFunctions.URCES],
+    GlobalReference: [MidasFunctions.URSD],
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
@@ -664,7 +664,7 @@ export class CMFunctionsTree {
   public static CommonTemplateDefinition: CMModuleFunction = {
     IDEdit: MidasFunctions.URET,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/hcm-maintenance/Common-definition',
+    DefaultRoute: '/case-management-settings/Common-definition',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.URET],
     GetPillKey: (functionCode: MidasFunctions) => {
@@ -1248,28 +1248,24 @@ export class CareManagementFunctions {
       inDevelopmentStatus: EnvironmentType.Development,
     },
     {
-      DisplayName: 'Criteria Review Assignment',
+      DisplayName: 'Review Criteria Assignment',
       FunctionCode: MidasFunctions.CSA,
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Rule Function Definition',
       FunctionCode: MidasFunctions.SRF,
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Assign Concurrent Reviews',
       FunctionCode: MidasFunctions.URS,
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
-      DisplayName: 'Define Concurrent Review Assignments',
+      DisplayName: 'CR Staff Review Assignment',
       FunctionCode: MidasFunctions.URSD,
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Reassign Pending Concurrent Reviews',
@@ -1295,11 +1291,11 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'HCM Maintenance',
+      DisplayName: 'Case Management Settings',
       FunctionCode: MidasFunctions.URCES,
       ClickAction: 'openDefaultRouteFunction',
-      AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF, MidasFunctions.URSD],
-      inDevelopmentStatus: EnvironmentType.Development
+      // AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF, MidasFunctions.URSD],
+      // inDevelopmentStatus: EnvironmentType.Development
     },
     {
       DisplayName: 'Scheduled Report Maintenance',
@@ -1627,7 +1623,7 @@ export class CareManagementFunctions {
       },
       {
         FunctionCode: MidasFunctions.CSA,
-        DisplayName: 'Hospital Case Management',
+        DisplayName: 'Case Management Settings',
         icon: 'si-briefcase',
         SubMenus: [
           {
@@ -1663,18 +1659,6 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.RSMAI,
-          },
-        ],
-      },
-      {
-        FunctionCode: MidasFunctions.URCES,
-        DisplayName: 'HCM Maintenance',
-        icon: 'si-settings',
-        AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.URCES,
-            AlternateFunctionCodes: [MidasFunctions.URET,MidasFunctions.URMDS, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
           },
         ],
       },
