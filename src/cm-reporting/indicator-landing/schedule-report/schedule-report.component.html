@@ -4,7 +4,7 @@
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
       <h3 class="sidebar-title mb-0">
-        @if (scheduleType() === 'user-report' || 'standard-report') { Schedule report } @else { Schedule indicator
+        @if (isUserReport()) { Schedule report } @else { Schedule indicator
         {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
         }
       </h3>
@@ -279,11 +279,9 @@
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
       <h3 class="sidebar-title mb-0">
-        @if (isMaintenanceEdit()) { Edit Schedule } @else if (scheduleType() === 'user-report') { Schedule report }
-        @else { Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }} } @if (scheduleType() ===
-        'user-report' || 'standard-report') { Schedule report } @else { Schedule indicator
-        {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
-        }
+        @if (isMaintenanceEdit()) { Edit Schedule }
+        @else if (isUserReport()) { Schedule report }
+        @else { Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }} }
       </h3>
       <div class="d-flex align-items-center gap-2">
         @if (isMaintenanceEdit()) {
@@ -391,7 +389,7 @@
         <sympl-tabs
           has-separator="true"
           has-extended-separator="false"
-          (selectedTabWithInfo)="onRecurrenceTabSelect($event)"
+          (selectedTabWithInfo)="$event.stopPropagation(); onRecurrenceTabSelect($event)"
         >
           <sympl-tab name="Daily" [selected]="recurrenceTab() === 'daily'">
             <div class="recurrence-tab-content">
@@ -479,7 +477,7 @@
                 }
               </div>
               @if (settingsSubmitted() && weekly().days.length === 0) {
-              <span class="text-invalid pt-1 d-block mt-1">At least one day is required</span>
+              <span class="text-invalid pt-1 d-block mt-1">Select at least one day, while choosing weekly</span>
               }
             </div>
           </sympl-tab>
