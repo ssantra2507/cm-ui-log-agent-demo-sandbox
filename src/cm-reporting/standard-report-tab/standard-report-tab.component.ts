@@ -30,7 +30,7 @@ export interface StandardReportCompilePayload {
   stdReport: StdReport;
   reportName: string;
   userReportName: string;
-  output: 'gen' | 'pdf' | 'excel' | 'text' | string;
+  output: 'gen' | 'pdf' | string;
 }
 
 @Component({
@@ -109,8 +109,6 @@ export class StandardReportTabComponent implements OnInit {
   readonly outputOptions: ISymplDropdownOption[] = [
     { key: 'gen', text: 'Generate report' },
     { key: 'pdf', text: 'Save as PDF' },
-    { key: 'excel', text: 'Save as Excel' },
-    { key: 'text', text: 'Save as text file' },
   ];
 
   criteriaForm: FormGroup = this.fb.group({ output: [null] });
