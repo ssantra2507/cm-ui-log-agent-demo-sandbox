@@ -17,7 +17,7 @@
         display: block;
         width: 30%;
         opacity: 1;
-        overflow: hidden;
+        overflow: visible;
         animation: sidebarFadeIn 0.3s ease;
 
         schedule-report {
@@ -26,6 +26,10 @@
             left: 0;
             right: 0;
             bottom: 0;
+
+            ::ng-deep .sidebar-footer .footer-actions {
+                padding-bottom: 1rem;
+            }
         }
     }
 
