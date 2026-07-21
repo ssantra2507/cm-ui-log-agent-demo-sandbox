@@ -387,7 +387,7 @@ export class ScheduleReportComponent {
   public recurrenceEnd = signal<{ type: 'after' | 'by'; afterCount: number }>({ type: 'after', afterCount: 10 });
   public endByDateCtrl = new FormControl<string>('', {
     nonNullable: true,
-    validators: [Validators.required, this.endByWithinRangeValidator()],
+    validators: [Validators.required, this.customValidators.dateSyntaxValidator(), this.endByWithinRangeValidator()],
   });
   // sympl-number-field emits null when cleared. Track per-field emptiness, keyed by field name,
   // mirroring lastDaysMap/isLastDaysMissing so [errorMessage] can show "Required" + red border.
@@ -668,13 +668,15 @@ export class ScheduleReportComponent {
     return { ...this.baseDpConfig, maxDate };
   });
 
-  /** Rejects an "End by" date more than 366 days after the start date. The datepicker's maxDate
-   * only blocks the calendar popup — a typed value bypasses it, so validate the control too. */
+  /** Rejects an "End by" date earlier than the start date, or more than 366 days after it.
+   * The datepicker's maxDate only blocks the calendar popup — a typed value bypasses it, so
+   * validate the control too. */
   private endByWithinRangeValidator(): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
       const end = this.parseLooseDate(control.value);
       const start = this.parseLooseDate(this.startDateCtrl.value);
       if (!end || !start) return null;
+      if (end < start) return { endByBeforeStart: true };
       const maxDate = new Date(start);
       maxDate.setDate(maxDate.getDate() + 366);
       return end > maxDate ? { endByTooFar: true } : null;

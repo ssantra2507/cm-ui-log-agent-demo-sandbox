@@ -276,6 +276,12 @@ export interface ProfileTableRow {
   isFirstCrossTabChild: boolean;
   facilityRowSpan: number;
   showFacilityName?: boolean;
+  /** True for a Numerator/Denominator row grouped under its parent rate row (indicator name ends in "(N)"/"(D)"). */
+  isNDChild?: boolean;
+  /** First N/D row directly following its parent — top of the group connector. */
+  isFirstNDChild?: boolean;
+  /** Last N/D row in the group — bottom of the group connector. */
+  isLastNDChild?: boolean;
   benchMark?: string;
   values: Record<string, string>;
   color?: string;
