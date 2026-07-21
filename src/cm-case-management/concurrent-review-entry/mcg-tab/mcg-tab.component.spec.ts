@@ -480,6 +480,73 @@ describe('MCGTabComponent', () => {
     });
   });
 
+  describe('guidelines grid rendering', () => {
+    // Regression guard: the grid cells must bind to the per-row template variable,
+    // NOT the component's `mcgGuidelines` array. A `this.mcgGuidelines` prefix in the
+    // <td> bindings resolves to the whole array (no MillimanGuideline props) and renders
+    // every cell blank even though the data is present.
+    const sampleGuidelines = [
+      {
+        MillimanGuideline: { OID: 0, Name: 'Sepsis and Other Febrile Illness MCM' },
+        MillimanGuidelineCode: 'M-160-RF',
+        MillimanGuidelineDocument: { OID: 0, Name: 'Clinical Indications for Admission to Inpatient Care' },
+        MillimanGuidelineLOS: '4 (DS)',
+        MillimanGuidelineStatus: { OID: 0, Name: 'No Indications Apply' },
+        MillimanGuidelineCareDate: '7/12/2026',
+        MillimanGuidelineDay: '1',
+      },
+      {
+        MillimanGuideline: { OID: 0, Name: 'Sepsis and Other Febrile Illness MCM' },
+        MillimanGuidelineCode: 'M-160-RF',
+        MillimanGuidelineDocument: { OID: 0, Name: 'Extended Stay' },
+        MillimanGuidelineLOS: '4 (DS)',
+        MillimanGuidelineStatus: { OID: 0, Name: 'Selections Made' },
+        MillimanGuidelineCareDate: '7/13/2026',
+        MillimanGuidelineDay: '2',
+      },
+    ];
+
+    const getBodyRows = (): HTMLTableRowElement[] =>
+      Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('p-table tbody tr')
+      ) as HTMLTableRowElement[];
+
+    it('should render one row per guideline with all field values populated', () => {
+      component.mcgGuidelines = sampleGuidelines;
+      fixture.detectChanges();
+
+      const rows = getBodyRows();
+      expect(rows.length).toBe(2);
+
+      const firstCells = Array.from(rows[0].querySelectorAll('td')).map((c) => c.textContent.trim());
+      // [Care date, Guideline, GLOS, Document, Status, Care day]
+      expect(firstCells[0]).toBe('7/12/2026');
+      expect(firstCells[1]).toBe('Sepsis and Other Febrile Illness MCM');
+      expect(firstCells[2]).toBe('4 (DS)');
+      expect(firstCells[3]).toBe('Clinical Indications for Admission to Inpatient Care');
+      expect(firstCells[4]).toBe('No Indications Apply');
+      expect(firstCells[5]).toBe('1');
+    });
+
+    it('should render the Document and Status columns distinctly for each row', () => {
+      component.mcgGuidelines = sampleGuidelines;
+      fixture.detectChanges();
+
+      const rows = getBodyRows();
+      const secondCells = Array.from(rows[1].querySelectorAll('td')).map((c) => c.textContent.trim());
+      expect(secondCells[3]).toBe('Extended Stay');
+      expect(secondCells[4]).toBe('Selections Made');
+    });
+
+    it('should show the empty message when there are no guidelines', () => {
+      component.mcgGuidelines = [];
+      fixture.detectChanges();
+
+      const text = (fixture.nativeElement as HTMLElement).textContent;
+      expect(text).toContain('There are no available guidelines.');
+    });
+  });
+
   describe('getButtonText', () => {
     it('should return "Edit review" when ismcgEditReview returns true', () => {
       spyOn(component, 'ismcgEditReview').and.returnValue(true);
