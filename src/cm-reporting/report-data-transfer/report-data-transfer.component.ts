@@ -120,7 +120,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       this.isMacroMode.set(false);
       this.pageTitle.set('Report Data Transfer');
       // Pre-fill (and lock) the indicator. Prefer the host-provided node (survives pill switches),
-      // fall back to router state on the very first navigation.
+      // fall back to router state on the very first navigation. Now that form is initialized, we can safely prefill.
       this.prefillIndicator(this.selectedNode ?? (history.state?.selectedNode as DatavisionNode));
       return;
     }
@@ -131,7 +131,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     const hasRouterState = 'isMacro' in (history.state || {});
 
     this.isMacroMode.set(isMacroFromRouter);
-    this.pageTitle.set(isMacroFromRouter ? 'Report Toolpack' : 'Report Data Transfer');
+    this.pageTitle.set(isMacroFromRouter ? 'Report Tool Pack' : 'Report Data Transfer');
 
     // footerItemIndex (needed by getStoredData) is only set once initializePill() runs
     this.initializePill();
@@ -148,7 +148,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     const stored = this.getStoredData();
     if (stored && stored.isMacroMode !== undefined && stored.isMacroMode !== null) {
       this.isMacroMode.set(stored.isMacroMode);
-      this.pageTitle.set(stored.isMacroMode ? 'Report Toolpack' : 'Report Data Transfer');
+      this.pageTitle.set(stored.isMacroMode ? 'Report Tool Pack' : 'Report Data Transfer');
     }
     if (stored?.formData) {
       this.reportForm.patchValue(stored.formData);
@@ -170,6 +170,9 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   }
 
   private prefillIndicator(selectedNode: DatavisionNode | undefined): void {
+    if (!this.reportForm) {
+      return;
+    }
     // Levels that carry a concrete indicator (matches DatavisionActionVisibilityService where the report buttons appear)
     const indicatorLevels = ['RATE', 'R', 'INDICATOR', 'I', 'USERSELECTABLE', 'USER SELECTABLE', 'U', 'INTERMEDIATE'];
     const level = selectedNode?.Level?.toUpperCase()?.trim() || '';
@@ -184,7 +187,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   private initializePill(): void {
     const isMacro = this.isMacroMode();
     const pillMode = isMacro ? 'RTK' : 'RDT';
-    const pillTitle = isMacro ? 'Report Toolpack' : 'Report Data Transfer';
+    const pillTitle = isMacro ? 'Report Tool Pack' : 'Report Data Transfer';
     this.getOrInitializePill({
       Name: pillTitle,
       Description: pillTitle,
