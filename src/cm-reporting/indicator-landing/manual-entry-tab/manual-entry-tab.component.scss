@@ -107,14 +107,21 @@
     border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
   }
 
+  // Center the Month column so month/year reads centered within the row.
+  .month-cell {
+    text-align: center;
+  }
+
   .value-input {
     width: 80px;
     padding: 2px 6px;
     font-size: var(--alloy-alias-type-bodymd-size, 0.8125rem);
   }
 
-  .disabled-row {
-    opacity: 0.5;
+  // Placeholder row shown when no category item is selected — plain empty cells
+  // (no input box) that keep the same row height as populated rows.
+  .empty-row td {
+    height: calc(var(--alloy-alias-type-bodymd-line-height, 1.25rem) + 4px);
   }
 }
 
@@ -150,4 +157,8 @@
       margin-bottom: 0;
     }
   }
+}
+.me_border-style {
+  border-color: var(--alloy-comp-color-table-border-light);
+  border-width: 1px;
 }

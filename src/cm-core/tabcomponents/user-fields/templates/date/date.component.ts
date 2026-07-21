@@ -19,6 +19,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             "
             (changed)="onChange()"
             [disabled]="to.disabled || this.fieldData.isInquiry"
+            [dpConfig]="to.dpConfig || {}"
           ></cm-date>
           @if (formControl.status === 'INVALID' && !this.fieldData.inGrid && !clikedsaveForm) {
           <span class="text-invalid">

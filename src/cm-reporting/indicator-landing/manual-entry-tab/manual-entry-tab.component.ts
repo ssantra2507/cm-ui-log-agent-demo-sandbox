@@ -374,14 +374,14 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.dirty.emit(true);
   }
 
-  /** Sanitizes a value cell to a whole number (optional leading minus), consistent with existing fields. */
+  /** Sanitizes a value cell to a decimal number (optional leading minus, single dot), matching the legacy grid. */
   onValueInput(row: IndicatorValue, value: string, kind?: CategoryKind): void {
     row.Value = this.sanitizeNumericString(value ?? '');
     this.onGridValueChange(kind);
   }
 
   /**
-   * Blocks keystrokes that cannot form a positive or negative whole number so
+   * Blocks keystrokes that cannot form a positive or negative decimal number so
    * letters/special characters never reach a value cell. Navigation, editing and
    * shortcut keys are still allowed; the (ngModelChange) sanitizer remains the
    * safety net for paste / IME input.
@@ -395,25 +395,37 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     if (event.key >= '0' && event.key <= '9') {
       return;
     }
+    const input = event.target as HTMLInputElement;
+    const current = input?.value ?? '';
     // A single leading minus is allowed only at the very start of the field.
     if (event.key === '-') {
-      const input = event.target as HTMLInputElement;
       const atStart = (input?.selectionStart ?? 0) === 0;
-      const hasMinus = (input?.value ?? '').includes('-');
-      if (atStart && !hasMinus) return;
+      if (atStart && !current.includes('-')) return;
+    }
+    // A single decimal point is allowed (the legacy value column accepts decimals).
+    if (event.key === '.' && !current.includes('.')) {
+      return;
     }
     event.preventDefault();
   }
 
   /**
-   * Reduces a string to a valid whole number: an optional single leading minus
-   * followed by digits. Everything else is stripped.
+   * Reduces a string to a valid decimal number: an optional single leading minus,
+   * digits, and at most one decimal point. Everything else is stripped.
    */
   private sanitizeNumericString(value: string): string {
     const negative = value.trimStart().startsWith('-');
-    const digits = value.replace(/[^0-9]/g, '');
-    if (digits === '') return negative ? '-' : '';
-    return (negative ? '-' : '') + digits;
+    // Strip anything that isn't a digit or a dot.
+    let cleaned = value.replace(/[^0-9.]/g, '');
+    // Collapse to a single decimal point (keep the first, drop the rest).
+    const firstDot = cleaned.indexOf('.');
+    if (firstDot !== -1) {
+      cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+    }
+    if (cleaned === '' || cleaned === '.') {
+      return negative ? '-' + cleaned : cleaned;
+    }
+    return (negative ? '-' : '') + cleaned;
   }
 
   get selectedServiceValues(): IndicatorValue[] {
@@ -568,7 +580,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   }
 
   /**
-   * Normalizes a loaded value cell to a positive or negative whole number, and
+   * Normalizes a loaded value cell to a positive or negative decimal number, and
    * coerces any present non-numeric value to '0' so the grids only ever show
    * numbers. Blank stays blank (an untouched month).
    */
@@ -577,8 +589,8 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     if (raw === '') return { ...value, Value: '' };
 
     const clean = this.sanitizeNumericString(raw);
-    // A present value that yields no digits (e.g. 'abc' or a lone '-') becomes 0.
-    const normalized = clean === '' || clean === '-' ? '0' : clean;
+    // A present value with no digits (e.g. 'abc', a lone '-', '.' or '-.') becomes 0.
+    const normalized = /[0-9]/.test(clean) ? clean : '0';
     return { ...value, Value: normalized };
   }
 
