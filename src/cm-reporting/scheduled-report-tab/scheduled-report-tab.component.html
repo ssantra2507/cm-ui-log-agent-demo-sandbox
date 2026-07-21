@@ -133,9 +133,11 @@
   [pageSize]="tablePageSize"
   [includeAllReports]="includeAllReports()"
   [isMaintenanceMode]="isMaintenanceMode"
+  [allReports]="reports()"
   (pageChange)="onTablePageChange($event)"
   (stateChanged)="onTableStateChanged($event)"
   (reportsDeleted)="onTableReportsDeleted($event)"
+  (editReportClicked)="onEditReport($event)"
 ></cm-report-table>
 }
 @if (viewMode === 'calendar' && reportCount() > 0) {

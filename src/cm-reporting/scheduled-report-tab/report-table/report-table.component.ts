@@ -15,7 +15,8 @@ import { CommonModule } from '@angular/common';
 import { Table, TableModule } from 'primeng/table';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
-import { ReportItem, TableStateSnapshot } from 'src/cm-model/scheduled-reports';
+import { ReportItem, SidebarReportDetail, TableStateSnapshot } from 'src/cm-model/scheduled-reports';
+import { RecurrenceScopeModalComponent, RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
 import {
@@ -55,10 +56,12 @@ export class ReportTableComponent implements OnDestroy {
   readonly includeAllReports = input<boolean>(false);
   /** Show edit/delete buttons instead of quick-menu when in maintenance mode. */
   readonly isMaintenanceMode = input<boolean>(false);
+  readonly allReports = input<ReportItem[]>([]);
 
   @Output() pageChange = new EventEmitter<number>();
   @Output() stateChanged = new EventEmitter<TableStateSnapshot>();
   @Output() reportsDeleted = new EventEmitter<string[]>();
+  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode }>();
 
   private scheduleReportingService = inject(ScheduleReportingService);
   private modalService = inject(BsModalService);
@@ -337,12 +340,62 @@ export class ReportTableComponent implements OnDestroy {
     );
   }
 
-  /**
-   * Edit report in maintenance mode — navigates to edit screen.
-   */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   editReport(report: ReportItem): void {
-    // TODO: Implement edit functionality
+    const sidebarReport = this.toSidebarReportDetail(report);
+    if (!this.hasMultipleOccurrences(report)) {
+      this.editReportClicked.emit({ report: sidebarReport, editMode: 'this-occurrence' });
+      return;
+    }
+    const modalRef = this.modalService.show(RecurrenceScopeModalComponent, {
+      class: 'recurrence-scope-modal',
+      backdrop: true,
+      keyboard: true,
+      initialState: {
+        modalData: {
+          titleLabel: 'Edit scheduled report',
+          itemName: report.userReportName || report.reportName,
+          thisOccurrenceLabel: 'This occurrence only',
+          thisOccurrenceDescription: 'Edit this single scheduled report. Future occurrences will remain unchanged.',
+          allFutureLabel: 'All future occurrences',
+          allFutureDescription: 'Edit the schedule settings. All future occurrences will be updated.',
+        },
+      },
+    });
+    const sub = modalRef.content!.continueClicked.subscribe((mode: RecurrenceScopeMode) => {
+      sub.unsubscribe();
+      this.editReportClicked.emit({ report: sidebarReport, editMode: mode });
+    });
+  }
+
+  private hasMultipleOccurrences(report: ReportItem): boolean {
+    if (!report.recurrencePatternOID) return false;
+    return this.allReports().filter(
+      r => r.recurrencePatternOID === report.recurrencePatternOID && r.recipientOID === report.recipientOID
+    ).length > 1;
+  }
+
+  private toSidebarReportDetail(report: ReportItem): SidebarReportDetail {
+    return {
+      oid: report.oid,
+      items: [],
+      reportName: report.reportName,
+      userReportName: report.userReportName,
+      recipientName: report.recipientName,
+      recipientOID: report.recipientOID,
+      scheduledStart: report.scheduledStart,
+      processingStarted: report.processingStarted,
+      compiledServerDate: null,
+      compiledLocalDate: null,
+      reportType: report.reportType,
+      recurrencePatternOID: report.recurrencePatternOID,
+      reportStyle: report.reportStyle,
+      compress: report.compress,
+      lockID: report.lockID,
+      reportGroupComplete: report.reportGroupComplete,
+      reportGroupIdentifier: report.reportGroupIdentifier,
+      isSchedReportInFuture: report.isSchedReportInFuture,
+      resultDataFile: report.resultDataFile,
+    };
   }
 
   /**
