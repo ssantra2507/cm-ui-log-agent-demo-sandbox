@@ -79,7 +79,7 @@ import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ProfileViewContext, ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
-import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
+import { IndicatorEntity, ManualEntryData, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
 import { DatavisionNode } from 'src/cm-model/datavision-navigator';
 import { ReportDataTransferComponent } from '../report-data-transfer/report-data-transfer.component';
 import { ScheduleReportComponent } from './schedule-report/schedule-report.component';
@@ -136,6 +136,8 @@ export class IndicatorLandingComponent
   submittedMEForm = false;
   /** True once the manual entry has been saved with no changes since — suppresses the discard prompt. */
   private manualEntrySaved = false;
+  /** Manual Entry state awaiting restore when the child ViewChild wasn't ready yet. */
+  private pendingManualEntryRestore: ManualEntryData | null = null;
   facilityList = [];
   public multiSelectData = {
     indicators: [],
@@ -560,6 +562,7 @@ export class IndicatorLandingComponent
       case 'manual entry':
         this.activeTab = 'ManualEntryTab';
         this.updateMyFooter({ description: 'Manual Entry' });
+        this.applyPendingManualEntryRestore();
         if (!this.isSmartMenuCountUpdatedMIND) {
           this.accessLog.Action = AccessLogAction.None;
           this.accessLog.FunctionCode = 'MIND';
@@ -654,13 +657,19 @@ export class IndicatorLandingComponent
       const stored = this.getStoredData?.();
       const graphData = stored?.theData?.graphData;
 
-      // Restore the Manual Entry tab (header + data-entry grids) after the child
-      // ViewChild is available, so its state survives tab/module navigation.
+      // Restore the Manual Entry tab (header + data-entry grids) so its state
+      // survives tab/module navigation. If the child ViewChild isn't instantiated
+      // yet (e.g. returning with a different active tab), defer the restore and
+      // apply it when the Manual Entry tab is first activated.
       const manualEntryData = stored?.theData?.manualEntryData ?? this.theData?.manualEntryData;
-      if (manualEntryData && this.manualEntryTabComponent) {
-        this.manualEntryTabComponent.applyStoredState(manualEntryData);
+      if (manualEntryData) {
         this.submittedMEForm = manualEntryData.submittedMEForm ?? false;
         this.manualEntrySaved = manualEntryData.manualEntrySaved ?? false;
+        if (this.manualEntryTabComponent) {
+          this.manualEntryTabComponent.applyStoredState(manualEntryData);
+        } else {
+          this.pendingManualEntryRestore = manualEntryData;
+        }
       }
 
       if (graphData) {
@@ -1834,16 +1843,17 @@ export class IndicatorLandingComponent
   }
 
   private isManualEntryDirty(): boolean {
-    // A successful save with no subsequent change is a clean state — even though
-    // the data-entry grids are still shown, there is nothing to discard.
-    if (this.manualEntrySaved) return false;
-
-    // Only consider Manual-Entry-specific signals so this can be checked from any
-    // tab without false positives from Graph/Profile changes (which share the
-    // pill-level isDirty flag): the ManualEntryTab form group's own controls, and
-    // whether a data-entry session (grids) is currently open with entered values.
+    // Manual-Entry-specific signals only, so this can be checked from any tab
+    // without false positives from Graph/Profile (which share the pill isDirty flag):
+    //  - the ManualEntryTab header form group's own controls, and
+    //  - the data-entry grids, via a snapshot comparison against the last clean
+    //    baseline (open-but-untouched or saved sessions compare equal → not dirty,
+    //    edits after a save compare unequal → dirty). This keeps the check correct
+    //    regardless of the manualEntrySaved flag timing.
     const meTab = this.theForm.get('ManualEntryTab');
-    return (meTab?.dirty || this.manualEntryTabComponent?.showDataEntry) ?? false;
+    const headerDirty = meTab?.dirty ?? false;
+    const gridsDirty = this.manualEntryTabComponent?.isDataEntryDirty() ?? false;
+    return headerDirty || gridsDirty;
   }
 
   private showCancelWarning(): void {
@@ -2091,6 +2101,22 @@ export class IndicatorLandingComponent
     const hasFacility = allFacilities || facility?.OID > 0;
 
     return hasIndicator && hasStartMonth && hasFacility;
+  }
+
+  /**
+   * Applies a Manual Entry state restore that was deferred because the child
+   * ViewChild wasn't ready at ngAfterViewInit (e.g. returning with a different
+   * active tab). Runs on the next tick so the tab's child has instantiated.
+   */
+  private applyPendingManualEntryRestore(): void {
+    if (!this.pendingManualEntryRestore) return;
+    setTimeout(() => {
+      if (this.pendingManualEntryRestore && this.manualEntryTabComponent) {
+        this.manualEntryTabComponent.applyStoredState(this.pendingManualEntryRestore);
+        this.pendingManualEntryRestore = null;
+        this.cd.detectChanges();
+      }
+    }, 0);
   }
 
   onManualEntryEnterValues(): void {

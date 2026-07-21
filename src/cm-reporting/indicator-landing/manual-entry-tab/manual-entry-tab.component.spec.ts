@@ -910,4 +910,85 @@ describe('ManualEntryTabComponent', () => {
       expect(component.selectedServiceIndex).toBe(-1);
     });
   });
+
+  // ---------------------------
+  // isDataEntryDirty (snapshot-based dirty tracking)
+  // ---------------------------
+
+  describe('isDataEntryDirty', () => {
+    it('should be false when no data-entry session is open', () => {
+      expect(component.showDataEntry).toBeFalse();
+      expect(component.isDataEntryDirty()).toBeFalse();
+    });
+
+    it('should be false for a freshly opened session with no values entered', () => {
+      setValidForm();
+      component.onEnterValues();
+      expect(component.showDataEntry).toBeTrue();
+      expect(component.isDataEntryDirty()).toBeFalse();
+    });
+
+    it('should be true after a total value is entered', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onValueInput(component.totalMonths[0], '5');
+      expect(component.isDataEntryDirty()).toBeTrue();
+    });
+
+    it('should be true after adding a category item', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+      expect(component.isDataEntryDirty()).toBeTrue();
+    });
+
+    it('should be clean again after data is (re)loaded', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onValueInput(component.totalMonths[0], '5');
+      expect(component.isDataEntryDirty()).toBeTrue();
+
+      // Simulate a save-reload with the same data returned by the API.
+      component.applyLoadedData({
+        Totals: component.totalMonths.map((v) => ({ ...v })),
+        Services: [],
+        Specialties: [],
+        Providers: [],
+      });
+      expect(component.isDataEntryDirty()).toBeFalse();
+    });
+
+    it('should be dirty again if edited after a reload', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.applyLoadedData({ Totals: component.totalMonths.map((v) => ({ ...v })), Services: [], Specialties: [], Providers: [] });
+      expect(component.isDataEntryDirty()).toBeFalse();
+
+      component.onValueInput(component.totalMonths[0], '9');
+      expect(component.isDataEntryDirty()).toBeTrue();
+    });
+
+    it('should round-trip dirtiness across persistence when dirty', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onValueInput(component.totalMonths[0], '7');
+      const state = component.getStateForStorage();
+
+      component.resetDataEntry();
+      expect(component.isDataEntryDirty()).toBeFalse();
+
+      component.applyStoredState(state);
+      expect(component.isDataEntryDirty()).toBeTrue();
+    });
+
+    it('should round-trip cleanliness across persistence when untouched', () => {
+      setValidForm();
+      component.onEnterValues();
+      const state = component.getStateForStorage();
+
+      component.resetDataEntry();
+      component.applyStoredState(state);
+      expect(component.isDataEntryDirty()).toBeFalse();
+    });
+  });
 });

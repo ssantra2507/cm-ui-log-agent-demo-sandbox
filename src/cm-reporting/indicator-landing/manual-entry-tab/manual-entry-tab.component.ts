@@ -131,6 +131,14 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   /** Tracks whether provider values changed — drives the "update from providers" prompt on save. */
   public providerValuesChanged = false;
 
+  /**
+   * Serialized snapshot of the data-entry grids at the last clean point (fresh
+   * session, load, save-reload, or reset). isDataEntryDirty() compares the live
+   * grids against this so dirtiness reflects actual data — not just whether the
+   * data-entry section is open. Null means no data-entry session is active.
+   */
+  private cleanGridSnapshot: string | null = null;
+
   baseDpConfig: Partial<BsDatepickerConfig> = {
     containerClass: 'theme-default',
     showWeekNumbers: false,
@@ -284,6 +292,8 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.showDataEntry = true;
     this.activeDataTab = 'Totals';
     this.saveCurrentFormValues();
+    // Fresh session: empty grids are the clean baseline until data is entered/loaded.
+    this.markGridsClean();
     this.cd.markForCheck();
 
     this.enterValues.emit({
@@ -495,6 +505,8 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     }
 
     this.providerValuesChanged = false;
+    // Freshly loaded (or reloaded after save) data is the clean baseline.
+    this.markGridsClean();
     this.cd.markForCheck();
   }
 
@@ -528,6 +540,33 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   }
 
   /**
+   * True when the open data-entry session has real unsaved changes: the grids
+   * differ from the last clean snapshot. Returns false when no session is open
+   * or when an opened session was left untouched (no values entered) — so closing
+   * an empty session does not trigger a spurious discard warning.
+   */
+  isDataEntryDirty(): boolean {
+    if (!this.showDataEntry) return false;
+    if (this.cleanGridSnapshot === null) return false;
+    return this.snapshotGrids() !== this.cleanGridSnapshot;
+  }
+
+  /** Serializes the grid data used for dirty comparison (totals + category values). */
+  private snapshotGrids(): string {
+    return JSON.stringify({
+      totals: this.totalMonths,
+      services: this.serviceEntries,
+      specialties: this.specialtyEntries,
+      providers: this.providerEntries,
+    });
+  }
+
+  /** Marks the current grids as the clean baseline (called at load / save-reload / fresh session). */
+  private markGridsClean(): void {
+    this.cleanGridSnapshot = this.showDataEntry ? this.snapshotGrids() : null;
+  }
+
+  /**
    * Serializes the full manual-entry state (header criteria + data-entry grids) so
    * the parent can persist it in the pill store and survive tab/module navigation.
    */
@@ -548,6 +587,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
       selectedProviderIndex: this.selectedProviderIndex,
       providerValuesChanged: this.providerValuesChanged,
       submittedMEForm: this.submitted,
+      cleanGridSnapshot: this.cleanGridSnapshot,
     };
   }
 
@@ -587,6 +627,10 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.selectedSpecialtyIndex = this.clampIndex(state.selectedSpecialtyIndex, this.specialtyEntries.length);
     this.selectedProviderIndex = this.clampIndex(state.selectedProviderIndex, this.providerEntries.length);
 
+    // Restore the clean baseline so dirtiness round-trips across navigation:
+    // if the session had unsaved edits before leaving, it stays dirty on return.
+    this.cleanGridSnapshot = this.showDataEntry ? state.cleanGridSnapshot ?? null : null;
+
     this.cd.markForCheck();
   }
 
@@ -620,6 +664,8 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.selectedSpecialtyIndex = -1;
     this.selectedProviderIndex = -1;
     this.providerValuesChanged = false;
+    // No session open — nothing to compare against.
+    this.cleanGridSnapshot = null;
     if (suppress) {
       setTimeout(() => (this.suppressWarning = false));
     }

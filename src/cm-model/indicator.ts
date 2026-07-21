@@ -32,6 +32,8 @@ export interface ManualEntryData {
 
   submittedMEForm?: boolean;
   manualEntrySaved?: boolean;
+  /** Serialized clean grid baseline for dirty comparison; round-trips dirtiness across navigation. */
+  cleanGridSnapshot?: string | null;
 }
 
 export interface GraphTabPlaceholderMap {
