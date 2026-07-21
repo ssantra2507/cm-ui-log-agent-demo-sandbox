@@ -356,6 +356,74 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
   }
 
+  /**
+   * Navigate to Profile tab, fetching Rate-level indicator if needed
+   * For container nodes (Profile, ExtendedTopic) with no direct indicator,
+   * load children and use the first Rate's indicator as a fallback
+   */
+  private navigateToProfile(node: DatavisionNode): void {
+    // If node has a direct indicator (Rate or Indicator level), navigate immediately
+    if (node.Indicator?.OID) {
+      this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
+        state: {
+          selectedNode: node,
+          activeTab: 'ProfileTab',
+          profileName: this.deriveProfileName(node),
+          indicatorOID: node.Indicator.OID,
+          indicatorCode: node.Indicator.Code,
+          indicatorName: node.Indicator.Name,
+        }
+      });
+      return;
+    }
+
+    // Container node with no direct indicator - load children to find a Rate's indicator
+    const childrenMap = this.nodeChildrenMap();
+    const cachedChildren = childrenMap.get(node.NodeKey);
+
+    if (cachedChildren?.length) {
+      // Children already loaded, use them
+      const rateIndicator = this.findFirstRateIndicator(cachedChildren);
+      this.navigateWithIndicator(node, rateIndicator);
+      return;
+    }
+
+    // Load children from API
+    this.subSink.sink = this.datavisionService.getChildNodes(node.NodeKey).subscribe({
+      next: (children) => {
+        const rateIndicator = this.findFirstRateIndicator(children);
+        this.navigateWithIndicator(node, rateIndicator);
+      },
+      error: () => {
+        // No children available - navigate with container node only
+        this.navigateWithIndicator(node, undefined);
+      }
+    });
+  }
+
+  private findFirstRateIndicator(nodes: DatavisionNode[]): DatavisionNode['Indicator'] | undefined {
+    for (const node of nodes) {
+      if (node.Indicator?.OID) {
+        return node.Indicator;
+      }
+    }
+    return undefined;
+  }
+
+  private navigateWithIndicator(node: DatavisionNode, rateIndicator?: DatavisionNode['Indicator']): void {
+    const indicator = rateIndicator || node.Indicator;
+    this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
+      state: {
+        selectedNode: node,
+        activeTab: 'ProfileTab',
+        profileName: this.deriveProfileName(node),
+        indicatorOID: indicator?.OID,
+        indicatorCode: indicator?.Code,
+        indicatorName: indicator?.Name,
+      }
+    });
+  }
+
   // Override to return the previous pill route when DataVision Navigator is closed.
   public getReturnRoute(): string {
     return super.getReturnRoute();
@@ -508,30 +576,12 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         });
         break;
       case 'indicator-profile':
-        this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
-          state: {
-            selectedNode: node,
-            activeTab: 'ProfileTab',
-            profileName: this.deriveProfileName(node),
-            indicatorOID: node.Indicator?.OID,
-            indicatorCode: node.Indicator?.Code,
-            indicatorName: node.Indicator?.Name,
-          }
-        });
+        this.navigateToProfile(node);
         break;
       case 'detail-profile':
         // Indicator Profile Viewer (Detail mode) report is not built yet; hand off to the
         // existing Compile Indicator Profile screen, pre-filled, as an interim destination.
-        this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
-          state: {
-            selectedNode: node,
-            activeTab: 'ProfileTab',
-            profileName: this.deriveProfileName(node),
-            indicatorOID: node.Indicator?.OID,
-            indicatorCode: node.Indicator?.Code,
-            indicatorName: node.Indicator?.Name,
-          }
-        });
+        this.navigateToProfile(node);
         break;
       case 'report-toolpack':
         this.navRouter.navigate(['/reporting/report-data-transfer', this.functionCode], {
