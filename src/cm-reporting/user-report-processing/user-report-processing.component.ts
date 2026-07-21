@@ -67,7 +67,7 @@ import {
   StandardReportCompilePayload,
   StandardReportTabComponent,
 } from 'src/cm-reporting/standard-report-tab/standard-report-tab.component';
-import { StandardReportCompileRequest } from 'src/cm-services/reporting/standard-report.service';
+import { StandardReportCompileRequest } from 'projects/cm-midas-api/model/standardReportCompileRequest';
 import {
   GroupItemDefinition,
   SelectionCriteriaSnapshot,

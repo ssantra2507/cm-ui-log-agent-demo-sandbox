@@ -9,7 +9,7 @@ import { ReporTrackService, DocumentViewerService } from 'projects/cm-midas-api'
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
-import { StandardReportService } from 'src/cm-services/reporting/standard-report.service';
+import { StandardReportService } from 'projects/cm-midas-api/api/standardReport.service';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import {
@@ -109,7 +109,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
     this.statusMessage = 'Starting report compilation...';
 
     const compile$: Observable<string | null> = this.isStandardReport
-      ? this.standardReportService.compile(compileData).pipe(
+      ? this.standardReportService.apiStandardReportCompilePost(compileData).pipe(
           catchError(() => {
             this.showError('Failed to compile report');
             return of(null);
@@ -193,7 +193,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
 
   private retrieveCompiledOutput(): void {
     const result$: Observable<string[] | null> = this.isStandardReport
-      ? this.standardReportService.getCompileResult(this.userId, this.jobID)
+      ? this.standardReportService.apiStandardReportCompileresultUserIdJobIdGet(this.userId, this.jobID)
       : this.reporTrackService.apiReporTrackGetCompileReportResultGet(this.userId, this.jobID);
 
     result$
