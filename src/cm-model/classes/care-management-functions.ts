@@ -1251,19 +1251,16 @@ export class CareManagementFunctions {
       DisplayName: 'Review Criteria Assignment',
       FunctionCode: MidasFunctions.CSA,
       ClickAction: 'openDefaultRouteFunction',
-      
     },
     {
       DisplayName: 'Rule Function Definition',
       FunctionCode: MidasFunctions.SRF,
       ClickAction: 'openDefaultRouteFunction',
-      
     },
     {
       DisplayName: 'Assign Concurrent Reviews',
       FunctionCode: MidasFunctions.URS,
       ClickAction: 'openDefaultRouteFunction',
-      
     },
     {
       DisplayName: 'CR Staff Review Assignment',

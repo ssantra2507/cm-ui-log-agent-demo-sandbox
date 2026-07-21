@@ -201,7 +201,7 @@ export class ReviewCriteriaAssignmentComponent
     return hasValue(item);
   }
 
-  removeItem(index: number, item: AbstractControl, _itemTemplate: {}): void {
+  removeItem(index: number, item: AbstractControl): void {
     const fa = item.parent as FormArray;
     fa.removeAt(index);
     this.criteriaByRow.delete(item);
@@ -213,12 +213,12 @@ export class ReviewCriteriaAssignmentComponent
     this.theForm.markAsDirty();
   }
 
-  cutItem(index: number, item: AbstractControl, itemTemplate: {}): void {
+  cutItem(index: number, item: AbstractControl): void {
     if (!hasValue(item)) {
       return;
     }
     this.clipboard = item;
-    this.removeItem(index, item, itemTemplate);
+    this.removeItem(index, item);
   }
 
   copyItem(index: number, item: AbstractControl): void {
@@ -228,7 +228,7 @@ export class ReviewCriteriaAssignmentComponent
     this.clipboard = item;
   }
 
-  pasteItem(index: number, item: AbstractControl, _itemTemplate: {}): void {
+  pasteItem(index: number, item: AbstractControl): void {
     if (!this.clipboard) {
       return;
     }
@@ -342,10 +342,11 @@ export class ReviewCriteriaAssignmentComponent
       return;
     }
 
-    forkJoin(calls).subscribe((results: any[]) => {
-      const failed = results.find((r) => r?.error);
+    forkJoin(calls).subscribe((results: (string | { error: unknown })[]) => {
+      const failed = results.find((r): r is { error: unknown } => typeof r === 'object' && r !== null && 'error' in r);
       if (failed) {
-        this.toastService.ErrorToast('Unable to save', failed.error?.message ?? 'An error occurred');
+        const err = failed.error as { message?: string } | undefined;
+        this.toastService.ErrorToast('Unable to save', err?.message ?? 'An error occurred');
         return;
       }
       this.facilitiesFormArray.controls.forEach((row) => this.criteriaByRow.get(row)?.markAsPristine());
