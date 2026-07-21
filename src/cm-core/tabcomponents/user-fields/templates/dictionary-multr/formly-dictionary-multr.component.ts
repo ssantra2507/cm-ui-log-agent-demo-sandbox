@@ -22,6 +22,9 @@ import { FormlyBaseComponent } from '../formly-base.component';
       [templateItem]="templateItem"
       [parentArray]="[]"
       displayField="Name"
+      [filter]="props.filter || to.filter"
+      [filterParameter]="props.filterParameter || to.filterParameter"
+      [dictUserOID]="props.dictUserOID || to.dictUserOID"
     ></cm-dictionarymultr>
   `,
 })
