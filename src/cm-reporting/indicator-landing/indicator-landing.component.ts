@@ -134,6 +134,8 @@ export class IndicatorLandingComponent
   submittedIGForm = false;
   submittedIPForm = false;
   submittedMEForm = false;
+  /** True once the manual entry has been saved with no changes since — suppresses the discard prompt. */
+  private manualEntrySaved = false;
   facilityList = [];
   public multiSelectData = {
     indicators: [],
@@ -1813,6 +1815,10 @@ export class IndicatorLandingComponent
   }
 
   private isManualEntryDirty(): boolean {
+    // A successful save with no subsequent change is a clean state — even though
+    // the data-entry grids are still shown, there is nothing to discard.
+    if (this.manualEntrySaved) return false;
+
     const meTab = this.theForm.get('ManualEntryTab');
     const pillDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean;
     return (meTab?.dirty || this.manualEntryTabComponent?.showDataEntry || pillDirty) ?? false;
@@ -1977,10 +1983,19 @@ export class IndicatorLandingComponent
     meTab.markAllAsTouched();
     meTab.updateValueAndValidity({ emitEvent: false });
 
+    // Inline errors are surfaced via submittedMEForm on the tab; stop here so the
+    // required-field messages render exactly like elsewhere in the application.
     if (!this.isManualEntryFormValid()) return;
 
-    // The grids are only meaningful once the user has entered values.
-    if (!this.manualEntryTabComponent?.showDataEntry) return;
+    // The grids can only be saved after the user has clicked "Enter values".
+    if (!this.manualEntryTabComponent?.showDataEntry) {
+      this.toastService.genericToast(
+        'Enter values required',
+        'Please click "Enter values" and enter the indicator values before saving.',
+        'warning'
+      );
+      return;
+    }
 
     // Legacy parity: if provider values changed, offer to roll them up into the
     // Service/Specialty totals before saving (IndicatorManual.UpdateFromProviders).
@@ -2024,6 +2039,10 @@ export class IndicatorLandingComponent
         this.toastService.genericToast('Saved', 'Indicator values saved successfully.', 'success');
         const meTab = this.theForm.get('ManualEntryTab');
         meTab?.markAsPristine();
+        meTab?.markAsUntouched();
+        // Clean, saved state: no unsaved changes and no lingering inline errors.
+        this.submittedMEForm = false;
+        this.manualEntrySaved = true;
         this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
       },
       error: () => {
@@ -2050,6 +2069,8 @@ export class IndicatorLandingComponent
   }
 
   onManualEntryEnterValues(): void {
+    // Entering values opens a fresh, unsaved data-entry session.
+    this.manualEntrySaved = false;
     this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
     this.loadManualEntryData();
   }
@@ -2086,6 +2107,8 @@ export class IndicatorLandingComponent
   }
 
   onManualEntryDirty(): void {
+    // Any change after a save re-arms the unsaved-changes / discard prompt.
+    this.manualEntrySaved = false;
     this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
   }
 
@@ -2107,6 +2130,8 @@ export class IndicatorLandingComponent
     });
     meTab.markAsUntouched();
     meTab.markAsPristine();
+    // Cleared back to defaults — nothing to discard.
+    this.manualEntrySaved = true;
     this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
   }
 
