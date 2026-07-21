@@ -99,7 +99,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public showSysRuleFunctions: boolean = false;
   public sysRuleFunctionsDetails: import('src/cm-services/app/sidebar-comments.service').SysRuleFunctionsSidebarDetails | null = null;
   public sysRuleFunctionsPage: number = 1;
-  public readonly sysRuleFunctionsPageSize: number = 5;
+  public readonly sysRuleFunctionsPageSize: number = 10;
+  lookupID: number;
 
   get sysRuleFunctionsTotal(): number {
     return this.sysRuleFunctionsDetails?.functions?.length ?? 0;
@@ -147,6 +148,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   // eslint-disable-next-line no-undef
   @ViewChild('listDashboards') listRefDashboards!: ElementRef<HTMLSymplListElement>;
+  // sysRuleFunctionsPage: number;
 
   /** Constructor for Sidebar Component
    * @param authenticationService is the authentication service
@@ -696,9 +698,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       .subscribe();
   }
 
-  closeSysRuleFunctionsSidebar() {
-    this.sidebarCommentStatus.setSysRuleFunctionsSidebarStatus(false);
-  }
+  // closeSysRuleFunctionsSidebar() {
+  //   this.sidebarCommentStatus.setSysRuleFunctionsSidebarStatus(false);
+  // }
 
   private toggleSidebarVisibility(show: boolean): void {
     const elem = this.document.body?.querySelector(show ? '.layout-container-div' : '.sidebar-section-visible');
@@ -752,4 +754,24 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   checkRSSFeedEnabled() {
     return this.homeService.sidebarRSSFeedOn;
   }
+
+  addSysRuleFunctionRow(): void {
+    this.sysRuleFunctionsDetails ??= {
+      title: 'Rule Functions',
+      functions: [],
+    };
+  
+    // Add at beginning
+    this.sysRuleFunctionsDetails.functions.unshift({
+      Function: '',
+      FunctionDictTerm: {} as DictTerm,
+      FocusOrReportName: '',
+    });
+  
+    // Always show first page since new row is inserted at the top
+    this.sysRuleFunctionsPage = 1;
+  
+    this.sysRuleCdRef.detectChanges();
+  }
+  
 }
