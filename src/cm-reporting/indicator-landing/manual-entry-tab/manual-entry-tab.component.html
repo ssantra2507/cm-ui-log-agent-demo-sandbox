@@ -1,0 +1,415 @@
+<form [formGroup]="theForm">
+  <div class="general-container">
+    <p class="required pt-1 pb-3 asterisk-text">
+      {{ asterisksMessage }}
+    </p>
+
+    <!-- Row 1: Indicator + Start month -->
+    <div class="row g-3">
+      <div class="col-lg-6 col-md-6 col-sm-12">
+        <div class="form-icon-wrapper">
+          <label class="pb-1 required">Indicator</label>
+          <cm-dictionary
+            dictionary="SmarTrackRules"
+            container="body"
+            fieldLabelText="Indicator"
+            formControlName="indicator"
+            filter="IndicatorProfileDefnRuleType"
+            [functionCode]="functionCode"
+            filterParameter="IndicatorProfileDefnRuleType"
+            (changed)="onIndicatorChange()"
+            (cleared)="onIndicatorChange()"
+            maxToReturn="1000000"
+            [cmclass]="theForm.get('indicator')?.invalid && submitted ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-dictionary>
+          <div>
+            @if (theForm.get('indicator')?.hasError('required') && submitted) {
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-3 col-md-6 col-sm-12">
+        <div class="form-icon-wrapper">
+          <label class="pb-1 required">Start month</label>
+          <cm-date
+            formControlName="startMonth"
+            [dpConfig]="monthYearConfig"
+            [cmclass]="theForm.get('startMonth')?.invalid && submitted ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-date>
+          <div>
+            @if (theForm.get('startMonth')?.hasError('required') && submitted) {
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
+            } @if (theForm.get('startMonth')?.hasError('invalidDate')) {
+            <span class="text-invalid"> Invalid date </span>
+            } @if (theForm.get('startMonth')?.hasError('yearTooHigh')) {
+            <span class="text-invalid">Must be before 2700</span>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Facility (with All Facilities checkbox) + Enter Values button -->
+    <div class="row g-3 pt-2">
+      <div class="col-lg-6 col-md-6 col-sm-12">
+        <div class="form-icon-wrapper">
+          <div class="d-flex align-items-center justify-content-between mb-1">
+            <label class="pb-1" [class.required]="!theForm.get('selectAllFacilitiesCheckBox')?.value">Facility</label>
+            <div class="form-check d-flex align-items-center gap-1">
+              <input
+                id="manualEntrySelectAllFacilities"
+                type="checkbox"
+                class="form-check-input"
+                formControlName="selectAllFacilitiesCheckBox"
+                (input)="onSelectAllFacilitiesChange($event)"
+              />
+              <label class="form-check-label facility-label" for="manualEntrySelectAllFacilities">
+                All facilities
+              </label>
+            </div>
+          </div>
+          <cm-dictionary
+            dictionary="Facility"
+            container="body"
+            fieldLabelText="Facility"
+            formControlName="facility"
+            [dictUserOID]="userOID"
+            [dictLookupID]="lookupID"
+            [filterParameter]="filterParameter"
+            [filter]="_filter"
+            [functionCode]="_functionCode"
+            (changed)="onFacilityChange($event)"
+            (cleared)="onFacilityChange($event)"
+            [cmclass]="
+              !theForm.get('selectAllFacilitiesCheckBox')?.value && theForm.get('facility')?.invalid && submitted
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            maxToReturn="100000"
+          ></cm-dictionary>
+          <div>
+            @if (!theForm.get('selectAllFacilitiesCheckBox')?.value && theForm.get('facility')?.hasError('required') &&
+            submitted) {
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-3 col-md-6 col-sm-12 enter-values-btn">
+        <sympl-primary-button
+          type="button"
+          text="Enter values"
+          [disabled]="!isFormValid() || showDataEntry"
+          (click)="onEnterValues()"
+        ></sympl-primary-button>
+      </div>
+    </div>
+
+    <!-- Data Entry Section (shown after Enter Values) -->
+    @if (showDataEntry) {
+    <div class="data-entry-section mt-3">
+      <!-- Sub Tabs Navigation -->
+      <ul class="nav nav-pills data-entry-nav">
+        <li class="nav-item midastab">
+          <a class="nav-link" [class.active]="activeDataTab === 'Totals'" (click)="selectDataTab('Totals')">Totals</a>
+        </li>
+        <li class="nav-item midastab">
+          <a class="nav-link" [class.active]="activeDataTab === 'Service'" (click)="selectDataTab('Service')"
+            >Service</a
+          >
+        </li>
+        <li class="nav-item midastab">
+          <a class="nav-link" [class.active]="activeDataTab === 'Specialty'" (click)="selectDataTab('Specialty')"
+            >Specialty</a
+          >
+        </li>
+        <li class="nav-item midastab">
+          <a class="nav-link" [class.active]="activeDataTab === 'Provider'" (click)="selectDataTab('Provider')"
+            >Provider</a
+          >
+        </li>
+      </ul>
+
+      <!-- Tab Content -->
+      <div class="data-entry-tab-content">
+        <!-- Totals Tab -->
+        @if (activeDataTab === 'Totals') {
+        <div class="tab-content-area pt-2">
+          <div class="month-grid-container">
+            <table class="table table-bordered table-sm month-value-table">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of totalMonths; track row.Month) {
+                <tr>
+                  <td class="month-cell">{{ row.Month }}</td>
+                  <td>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      class="form-control form-control-sm value-input"
+                      [ngModel]="row.Value"
+                      [ngModelOptions]="{ standalone: true }"
+                      (keydown)="onValueKeydown($event)"
+                      (ngModelChange)="onValueInput(row, $event)"
+                    />
+                  </td>
+                </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+        }
+
+        <!-- Service Tab -->
+        @if (activeDataTab === 'Service') {
+        <div class="tab-content-area pt-2">
+          <div class="row">
+            <!-- Service list -->
+            <div class="col-lg-5 col-md-5 col-sm-12">
+              <div class="category-list-container">
+                <div class="category-list-header">
+                  <strong>Service</strong>
+                </div>
+                <div class="category-multr-body" [formArrayName]="serviceArrayName">
+                  <cm-dictionarymultr
+                    dictionary="Services"
+                    container="body"
+                    fieldLabelText="Service"
+                    [fgName]="serviceArrayName"
+                    [templateItem]="serviceTemplate"
+                    [parentArray]="serviceParentArray"
+                    [loadfromform]="true"
+                    (changed)="onCategoryChanged('Service', $event)"
+                    (focusin)="onCategoryRowSelect('Service', $event)"
+                    (click)="onCategoryRowSelect('Service', $event)"
+                  ></cm-dictionarymultr>
+                </div>
+              </div>
+            </div>
+            <!-- Month/Value grid for selected service -->
+            <div class="col-lg-7 col-md-7 col-sm-12">
+              <div class="month-grid-container">
+                <table class="table table-bordered table-sm month-value-table">
+                  <thead>
+                    <tr>
+                      <th
+                        colspan="2"
+                        class="me_border-style category-values-caption"
+                        [tooltip]="selectedServiceName || 'Values'"
+                        appLongPress
+                        [adaptivePosition]="false"
+                        placement="top"
+                        container="body"
+                      >
+                        {{ selectedServiceName || 'Values' }}
+                      </th>
+                    </tr>
+                    <tr>
+                      <th>Month</th>
+                      <th>Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @if (selectedServiceIndex >= 0 && selectedServiceValues.length) { @for (row of
+                    selectedServiceValues; track row.Month) {
+                    <tr>
+                      <td class="month-cell">{{ row.Month }}</td>
+                      <td>
+                        <input
+                          type="text"
+                          inputmode="decimal"
+                          class="form-control form-control-sm value-input"
+                          [ngModel]="row.Value"
+                          [ngModelOptions]="{ standalone: true }"
+                          (keydown)="onValueKeydown($event)"
+                          (ngModelChange)="onValueInput(row, $event, 'Service')"
+                        />
+                      </td>
+                    </tr>
+                    } } @else {
+                    <tr class="empty-row">
+                      <td class="month-cell">&nbsp;</td>
+                      <td>&nbsp;</td>
+                    </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        }
+
+        <!-- Specialty Tab -->
+        @if (activeDataTab === 'Specialty') {
+        <div class="tab-content-area pt-2">
+          <div class="row">
+            <!-- Specialty list -->
+            <div class="col-lg-5 col-md-5 col-sm-12">
+              <div class="category-list-container">
+                <div class="category-list-header">
+                  <strong>Specialty</strong>
+                </div>
+                <div class="category-multr-body" [formArrayName]="specialtyArrayName">
+                  <cm-dictionarymultr
+                    dictionary="Specialties"
+                    container="body"
+                    fieldLabelText="Specialty"
+                    [fgName]="specialtyArrayName"
+                    [templateItem]="specialtyTemplate"
+                    [parentArray]="specialtyParentArray"
+                    [loadfromform]="true"
+                    (changed)="onCategoryChanged('Specialty', $event)"
+                    (focusin)="onCategoryRowSelect('Specialty', $event)"
+                    (click)="onCategoryRowSelect('Specialty', $event)"
+                  ></cm-dictionarymultr>
+                </div>
+              </div>
+            </div>
+            <!-- Month/Value grid for selected specialty -->
+            <div class="col-lg-7 col-md-7 col-sm-12">
+              <div class="month-grid-container">
+                <table class="table table-bordered table-sm month-value-table">
+                  <thead>
+                    <tr>
+                      <th
+                        colspan="2"
+                        class="me_border-style category-values-caption"
+                        [tooltip]="selectedSpecialtyName || 'Values'"
+                        appLongPress
+                        [adaptivePosition]="false"
+                        placement="top"
+                        container="body"
+                      >
+                        {{ selectedSpecialtyName || 'Values' }}
+                      </th>
+                    </tr>
+                    <tr>
+                      <th>Month</th>
+                      <th>Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @if (selectedSpecialtyIndex >= 0 && selectedSpecialtyValues.length) { @for (row of
+                    selectedSpecialtyValues; track row.Month) {
+                    <tr>
+                      <td class="month-cell">{{ row.Month }}</td>
+                      <td>
+                        <input
+                          type="text"
+                          inputmode="decimal"
+                          class="form-control form-control-sm value-input"
+                          [ngModel]="row.Value"
+                          [ngModelOptions]="{ standalone: true }"
+                          (keydown)="onValueKeydown($event)"
+                          (ngModelChange)="onValueInput(row, $event, 'Specialty')"
+                        />
+                      </td>
+                    </tr>
+                    } } @else {
+                    <tr class="empty-row">
+                      <td class="month-cell">&nbsp;</td>
+                      <td>&nbsp;</td>
+                    </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        }
+
+        <!-- Provider Tab -->
+        @if (activeDataTab === 'Provider') {
+        <div class="tab-content-area pt-2">
+          <div class="row">
+            <!-- Provider list -->
+            <div class="col-lg-5 col-md-5 col-sm-12">
+              <div class="category-list-container">
+                <div class="category-list-header">
+                  <strong>Provider</strong>
+                </div>
+                <div class="category-multr-body" [formArrayName]="providerArrayName">
+                  <cm-dictionarymultr
+                    dictionary="Providers"
+                    container="body"
+                    fieldLabelText="Provider"
+                    [fgName]="providerArrayName"
+                    [templateItem]="providerTemplate"
+                    [parentArray]="providerParentArray"
+                    [loadfromform]="true"
+                    (changed)="onCategoryChanged('Provider', $event)"
+                    (focusin)="onCategoryRowSelect('Provider', $event)"
+                    (click)="onCategoryRowSelect('Provider', $event)"
+                  ></cm-dictionarymultr>
+                </div>
+              </div>
+            </div>
+            <!-- Month/Value grid for selected provider -->
+            <div class="col-lg-7 col-md-7 col-sm-12">
+              <div class="month-grid-container">
+                <table class="table table-bordered table-sm month-value-table">
+                  <thead>
+                    <tr>
+                      <th
+                        colspan="2"
+                        class="me_border-style category-values-caption"
+                        [tooltip]="selectedProviderName || 'Values'"
+                        appLongPress
+                        [adaptivePosition]="false"
+                        placement="top"
+                        container="body"
+                      >
+                        {{ selectedProviderName || 'Values' }}
+                      </th>
+                    </tr>
+                    <tr>
+                      <th>Month</th>
+                      <th>Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @if (selectedProviderIndex >= 0 && selectedProviderValues.length) { @for (row of
+                    selectedProviderValues; track row.Month) {
+                    <tr>
+                      <td class="month-cell">{{ row.Month }}</td>
+                      <td>
+                        <input
+                          type="text"
+                          inputmode="decimal"
+                          class="form-control form-control-sm value-input"
+                          [ngModel]="row.Value"
+                          [ngModelOptions]="{ standalone: true }"
+                          (keydown)="onValueKeydown($event)"
+                          (ngModelChange)="onValueInput(row, $event, 'Provider')"
+                        />
+                      </td>
+                    </tr>
+                    } } @else {
+                    <tr class="empty-row">
+                      <td class="month-cell">&nbsp;</td>
+                      <td>&nbsp;</td>
+                    </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        }
+      </div>
+    </div>
+    }
+  </div>
+</form>

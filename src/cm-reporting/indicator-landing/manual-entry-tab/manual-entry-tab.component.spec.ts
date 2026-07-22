@@ -1,0 +1,1077 @@
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import {
+  ReactiveFormsModule,
+  UntypedFormArray,
+  UntypedFormGroup,
+  UntypedFormControl,
+  Validators,
+} from '@angular/forms';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { of, Subject } from 'rxjs';
+import { ManualEntryTabComponent } from './manual-entry-tab.component';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { CoreService, DictionaryService } from 'src/cm-services/public-api';
+
+describe('ManualEntryTabComponent', () => {
+  let component: ManualEntryTabComponent;
+  let fixture: ComponentFixture<ManualEntryTabComponent>;
+  let modalServiceMock: jasmine.SpyObj<BsModalService>;
+  let onHiddenSubject: Subject<void>;
+
+  function createForm(): UntypedFormGroup {
+    return new UntypedFormGroup({
+      indicator: new UntypedFormControl('', Validators.required),
+      startMonth: new UntypedFormControl('1/2026', Validators.required),
+      facility: new UntypedFormControl(''),
+      selectAllFacilitiesCheckBox: new UntypedFormControl(false),
+    });
+  }
+
+  function setValidForm(): void {
+    component.theForm.patchValue({
+      indicator: { OID: 1, Name: 'Test Indicator', Code: 'TI' },
+      startMonth: '1/2026',
+      facility: { OID: 10, Name: 'Test Facility', Code: 'TF' },
+      selectAllFacilitiesCheckBox: false,
+    });
+  }
+
+  beforeEach(async () => {
+    onHiddenSubject = new Subject<void>();
+    modalServiceMock = jasmine.createSpyObj('BsModalService', ['show']);
+    modalServiceMock.show.and.returnValue({
+      onHidden: onHiddenSubject.asObservable(),
+      content: { value: '' },
+    } as unknown as BsModalRef);
+
+    await TestBed.configureTestingModule({
+      imports: [ManualEntryTabComponent, ReactiveFormsModule],
+      providers: [
+        { provide: AuthenticationService, useValue: { getUser: () => ({ OID: 1 }) } },
+        { provide: BsModalService, useValue: modalServiceMock },
+        { provide: DictionaryService, useValue: { getDictionary: () => of({}) } },
+        { provide: CoreService, useValue: {} },
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+    })
+      .overrideProvider(BsModalService, { useValue: modalServiceMock })
+      .compileComponents();
+
+    fixture = TestBed.createComponent(ManualEntryTabComponent);
+    component = fixture.componentInstance;
+    component.theForm = createForm();
+    fixture.detectChanges();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+
+  // ---------------------------
+  // isFormValid
+  // ---------------------------
+
+  describe('isFormValid', () => {
+    it('should return false when indicator is missing', () => {
+      component.theForm.patchValue({
+        indicator: null,
+        startMonth: '1/2026',
+        selectAllFacilitiesCheckBox: true,
+      });
+      expect(component.isFormValid()).toBeFalse();
+    });
+
+    it('should return false when startMonth is empty', () => {
+      component.theForm.patchValue({
+        indicator: { OID: 1, Name: 'Test', Code: 'T' },
+        startMonth: '',
+        selectAllFacilitiesCheckBox: true,
+      });
+      expect(component.isFormValid()).toBeFalse();
+    });
+
+    it('should return false when facility missing and allFacilities unchecked', () => {
+      component.theForm.patchValue({
+        indicator: { OID: 1, Name: 'Test', Code: 'T' },
+        startMonth: '1/2026',
+        facility: null,
+        selectAllFacilitiesCheckBox: false,
+      });
+      expect(component.isFormValid()).toBeFalse();
+    });
+
+    it('should return true when allFacilities is checked', () => {
+      component.theForm.patchValue({
+        indicator: { OID: 1, Name: 'Test', Code: 'T' },
+        startMonth: '1/2026',
+        selectAllFacilitiesCheckBox: true,
+      });
+      expect(component.isFormValid()).toBeTrue();
+    });
+
+    it('should return true when facility is selected', () => {
+      setValidForm();
+      expect(component.isFormValid()).toBeTrue();
+    });
+  });
+
+  // ---------------------------
+  // onEnterValues
+  // ---------------------------
+
+  describe('onEnterValues', () => {
+    it('should set submitted to true', () => {
+      component.onEnterValues();
+      expect(component.submitted).toBeTrue();
+    });
+
+    it('should not show data entry when form is invalid', () => {
+      component.theForm.patchValue({ indicator: null, startMonth: '' });
+      component.onEnterValues();
+      expect(component.showDataEntry).toBeFalse();
+    });
+
+    it('should show data entry when form is valid', () => {
+      setValidForm();
+      component.onEnterValues();
+      expect(component.showDataEntry).toBeTrue();
+    });
+
+    it('should set activeDataTab to Totals', () => {
+      setValidForm();
+      component.onEnterValues();
+      expect(component.activeDataTab).toBe('Totals');
+    });
+
+    it('should generate 12 months for totalMonths', () => {
+      setValidForm();
+      component.onEnterValues();
+      expect(component.totalMonths.length).toBe(12);
+    });
+
+    it('should generate months starting from startMonth value', () => {
+      setValidForm();
+      component.theForm.patchValue({ startMonth: '6/2025' });
+      component.onEnterValues();
+      expect(component.totalMonths[0].Month).toBe('6/2025');
+      expect(component.totalMonths[11].Month).toBe('5/2026');
+    });
+
+    it('should emit enterValues event', () => {
+      setValidForm();
+      spyOn(component.enterValues, 'emit');
+      component.onEnterValues();
+      expect(component.enterValues.emit).toHaveBeenCalled();
+    });
+
+    it('should emit facility as null when allFacilities is checked', () => {
+      component.theForm.patchValue({
+        indicator: { OID: 1, Name: 'Test', Code: 'T' },
+        startMonth: '1/2026',
+        facility: { OID: 10, Name: 'Fac', Code: 'F' },
+        selectAllFacilitiesCheckBox: true,
+      });
+      spyOn(component.enterValues, 'emit');
+      component.onEnterValues();
+      const emitted = (component.enterValues.emit as jasmine.Spy).calls.mostRecent().args[0];
+      expect(emitted.facility).toBeNull();
+      expect(emitted.allFacilities).toBeTrue();
+    });
+  });
+
+  // ---------------------------
+  // selectDataTab
+  // ---------------------------
+
+  describe('selectDataTab', () => {
+    it('should change activeDataTab', () => {
+      component.selectDataTab('Service');
+      expect(component.activeDataTab).toBe('Service');
+    });
+
+    it('should switch to Specialty tab', () => {
+      component.selectDataTab('Specialty');
+      expect(component.activeDataTab).toBe('Specialty');
+    });
+
+    it('should switch to Provider tab', () => {
+      component.selectDataTab('Provider');
+      expect(component.activeDataTab).toBe('Provider');
+    });
+  });
+
+  // ---------------------------
+  // onFacilityChange
+  // ---------------------------
+
+  describe('onFacilityChange', () => {
+    it('should uncheck allFacilities when facility has OID', () => {
+      component.theForm.patchValue({ selectAllFacilitiesCheckBox: true });
+      component.onFacilityChange({ OID: 5, Name: 'Fac', Code: 'F' });
+      expect(component.theForm.get('selectAllFacilitiesCheckBox')?.value).toBeFalse();
+    });
+
+    it('should not uncheck allFacilities when event has no OID', () => {
+      component.theForm.patchValue({ selectAllFacilitiesCheckBox: true });
+      component.onFacilityChange({ OID: 0, Name: '', Code: '' });
+      expect(component.theForm.get('selectAllFacilitiesCheckBox')?.value).toBeTrue();
+    });
+
+    it('should show confirmation when data entry is active', () => {
+      setValidForm();
+      component.onEnterValues();
+      modalServiceMock.show.calls.reset();
+      component.onFacilityChange({ OID: 5, Name: 'New', Code: 'N' });
+      expect(modalServiceMock.show).toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------
+  // onSelectAllFacilitiesChange
+  // ---------------------------
+
+  describe('onSelectAllFacilitiesChange', () => {
+    it('should clear facility when checked', () => {
+      component.theForm.get('facility')?.setValue({ OID: 5, Name: 'F', Code: 'F' }, { emitEvent: false });
+      const event = { target: { checked: true } } as unknown as Event;
+      component.onSelectAllFacilitiesChange(event);
+      const facilityValue = component.theForm.get('facility')?.value;
+      const isCleared = facilityValue === null || (facilityValue?.OID === 0 && facilityValue?.Name === '');
+      expect(isCleared).toBeTrue();
+    });
+
+    it('should set checkbox to false when unchecked', () => {
+      component.theForm.patchValue({ selectAllFacilitiesCheckBox: true });
+      const event = { target: { checked: false } } as unknown as Event;
+      component.onSelectAllFacilitiesChange(event);
+      expect(component.theForm.get('selectAllFacilitiesCheckBox')?.value).toBeFalse();
+    });
+
+    it('should show confirmation when data entry is active', () => {
+      setValidForm();
+      component.onEnterValues();
+      modalServiceMock.show.calls.reset();
+      const event = { target: { checked: true } } as unknown as Event;
+      component.onSelectAllFacilitiesChange(event);
+      expect(modalServiceMock.show).toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------
+  // ngOnChanges - disableAllFacilityCheck (indicatorsMaintSingleFac)
+  // ---------------------------
+
+  describe('ngOnChanges - disableAllFacilityCheck', () => {
+    it('should disable selectAllFacilitiesCheckBox when disableAllFacilityCheck becomes true', () => {
+      component.ngOnChanges({
+        disableAllFacilityCheck: {
+          currentValue: true,
+          previousValue: false,
+          firstChange: false,
+          isFirstChange: () => false,
+        },
+      });
+      expect(component.theForm.get('selectAllFacilitiesCheckBox')?.disabled).toBeTrue();
+    });
+
+    it('should enable selectAllFacilitiesCheckBox when disableAllFacilityCheck becomes false', () => {
+      component.theForm.get('selectAllFacilitiesCheckBox')?.disable();
+      component.ngOnChanges({
+        disableAllFacilityCheck: {
+          currentValue: false,
+          previousValue: true,
+          firstChange: false,
+          isFirstChange: () => false,
+        },
+      });
+      expect(component.theForm.get('selectAllFacilitiesCheckBox')?.enabled).toBeTrue();
+    });
+
+    it('should do nothing when disableAllFacilityCheck is not in changes', () => {
+      const control = component.theForm.get('selectAllFacilitiesCheckBox');
+      const initial = control?.disabled;
+      component.ngOnChanges({});
+      expect(control?.disabled).toBe(initial);
+    });
+  });
+
+  // ---------------------------
+  // onIndicatorChange
+  // ---------------------------
+
+  describe('onIndicatorChange', () => {
+    it('should not show confirmation when data entry is not active', () => {
+      component.onIndicatorChange();
+      expect(modalServiceMock.show).not.toHaveBeenCalled();
+    });
+
+    it('should show confirmation when data entry is active', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onIndicatorChange();
+      expect(modalServiceMock.show).toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------
+  // confirmClearDataEntry (via field change)
+  // ---------------------------
+
+  describe('confirmClearDataEntry', () => {
+    beforeEach(() => {
+      setValidForm();
+      component.onEnterValues();
+      modalServiceMock.show.calls.reset();
+    });
+
+    it('should reset data entry when user clicks OK', () => {
+      component.onIndicatorChange();
+      (modalServiceMock.show.calls.mostRecent().returnValue as any).content.value = 'OK';
+      onHiddenSubject.next();
+      expect(component.showDataEntry).toBeFalse();
+      expect(component.totalMonths.length).toBe(0);
+    });
+
+    it('should restore form values when user clicks Cancel', () => {
+      const savedIndicator = component.theForm.get('indicator')?.value;
+      component.theForm.patchValue({ indicator: { OID: 99, Name: 'Changed', Code: 'C' } }, { emitEvent: false });
+      component.onIndicatorChange();
+      (modalServiceMock.show.calls.mostRecent().returnValue as any).content.value = 'Cancel';
+      onHiddenSubject.next();
+      expect(component.showDataEntry).toBeTrue();
+      expect(component.theForm.get('indicator')?.value).toEqual(savedIndicator);
+    });
+
+    it('should not open multiple dialogs', () => {
+      component.onIndicatorChange();
+      component.onIndicatorChange();
+      expect(modalServiceMock.show).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // ---------------------------
+  // startMonth valueChanges triggers confirmation
+  // ---------------------------
+
+  describe('startMonth valueChanges', () => {
+    it('should show confirmation when startMonth changes while data entry is active', () => {
+      setValidForm();
+      component.onEnterValues();
+      modalServiceMock.show.calls.reset();
+      component.theForm.get('startMonth')?.setValue('3/2026');
+      expect(modalServiceMock.show).toHaveBeenCalled();
+    });
+
+    it('should not show confirmation when suppressWarning is true', fakeAsync(() => {
+      setValidForm();
+      component.onEnterValues();
+      modalServiceMock.show.calls.reset();
+      component.resetDataEntry(true);
+      component.showDataEntry = true;
+      component.theForm.get('startMonth')?.setValue('5/2026');
+      expect(modalServiceMock.show).not.toHaveBeenCalled();
+      tick();
+    }));
+  });
+
+  // ---------------------------
+  // resetDataEntry
+  // ---------------------------
+
+  describe('resetDataEntry', () => {
+    beforeEach(() => {
+      setValidForm();
+      component.onEnterValues();
+      component.serviceEntries = [{ item: { OID: 1, Name: 'S', Code: 'S' } as any, values: [] }];
+      component.selectedServiceIndex = 0;
+    });
+
+    it('should hide data entry section', () => {
+      component.resetDataEntry();
+      expect(component.showDataEntry).toBeFalse();
+    });
+
+    it('should clear all entries', () => {
+      component.resetDataEntry();
+      expect(component.totalMonths.length).toBe(0);
+      expect(component.serviceEntries.length).toBe(0);
+      expect(component.specialtyEntries.length).toBe(0);
+      expect(component.providerEntries.length).toBe(0);
+    });
+
+    it('should reset selection indices', () => {
+      component.resetDataEntry();
+      expect(component.selectedServiceIndex).toBe(-1);
+      expect(component.selectedSpecialtyIndex).toBe(-1);
+      expect(component.selectedProviderIndex).toBe(-1);
+    });
+
+    it('should reset submitted flag', () => {
+      component.submitted = true;
+      component.resetDataEntry();
+      expect(component.submitted).toBeFalse();
+    });
+
+    it('should suppress warning when suppress param is true', fakeAsync(() => {
+      component.resetDataEntry(true);
+      component.showDataEntry = true;
+      component.theForm.get('startMonth')?.setValue('9/2025');
+      expect(modalServiceMock.show).not.toHaveBeenCalled();
+      tick();
+    }));
+
+    it('should re-enable warning after suppress timeout', fakeAsync(() => {
+      component.resetDataEntry(true);
+      tick();
+      component.showDataEntry = true;
+      component.theForm.get('startMonth')?.setValue('9/2025');
+      expect(modalServiceMock.show).toHaveBeenCalled();
+    }));
+  });
+
+  // ---------------------------
+  // onCategoryChanged (cm-dictionarymultr driven)
+  // ---------------------------
+
+  /** Builds the form-array style value emitted by cm-dictionarymultr for a category. */
+  function multrValue(kind: 'Service' | 'Specialty' | 'Provider', items: any[]): any[] {
+    return items.map((item) => ({ [kind]: item, [`${kind}Name`]: item?.Name ?? '' }));
+  }
+
+  describe('onCategoryChanged - Service', () => {
+    beforeEach(() => {
+      setValidForm();
+      component.onEnterValues();
+    });
+
+    it('should add service entry', () => {
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'Cardiology', Code: 'CAR' }]));
+      expect(component.serviceEntries.length).toBe(1);
+      expect(component.serviceEntries[0].item.Name).toBe('Cardiology');
+    });
+
+    it('should generate 12 months for added service', () => {
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+      expect(component.serviceEntries[0].values.length).toBe(12);
+    });
+
+    it('should select the last added entry', () => {
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+      expect(component.selectedServiceIndex).toBe(0);
+    });
+
+    it('should not add duplicate service', () => {
+      const items = [
+        { OID: 1, Name: 'S', Code: 'S' },
+        { OID: 1, Name: 'S', Code: 'S' },
+      ];
+      component.onCategoryChanged('Service', multrValue('Service', items));
+      expect(component.serviceEntries.length).toBe(1);
+    });
+
+    it('should ignore rows without an OID', () => {
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 0, Name: '', Code: '' }]));
+      expect(component.serviceEntries.length).toBe(0);
+    });
+
+    it('should preserve existing values when the same item remains', () => {
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+      component.serviceEntries[0].values[0].Value = '42';
+      component.onCategoryChanged(
+        'Service',
+        multrValue('Service', [
+          { OID: 1, Name: 'S', Code: 'S' },
+          { OID: 2, Name: 'S2', Code: 'S2' },
+        ])
+      );
+      expect(component.serviceEntries.length).toBe(2);
+      expect(component.serviceEntries[0].values[0].Value).toBe('42');
+    });
+
+    it('should drop grid data for a removed service row', () => {
+      component.onCategoryChanged(
+        'Service',
+        multrValue('Service', [
+          { OID: 1, Name: 'S', Code: 'S' },
+          { OID: 2, Name: 'S2', Code: 'S2' },
+        ])
+      );
+      expect(component.serviceEntries.length).toBe(2);
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 2, Name: 'S2', Code: 'S2' }]));
+      expect(component.serviceEntries.length).toBe(1);
+      expect(component.serviceEntries[0].item.OID).toBe(2);
+    });
+  });
+
+  describe('onCategoryChanged - Provider', () => {
+    beforeEach(() => {
+      setValidForm();
+      component.onEnterValues();
+    });
+
+    it('should add provider entry', () => {
+      component.onCategoryChanged('Provider', multrValue('Provider', [{ OID: 3, Name: 'Dr Smith', Code: 'DS' }]));
+      expect(component.providerEntries.length).toBe(1);
+    });
+
+    it('should flag provider value changes when a provider row is removed', () => {
+      component.onCategoryChanged(
+        'Provider',
+        multrValue('Provider', [
+          { OID: 3, Name: 'P', Code: 'P' },
+          { OID: 4, Name: 'P2', Code: 'P2' },
+        ])
+      );
+      expect(component.hasProviderValueChanges()).toBeFalse();
+      component.onCategoryChanged('Provider', multrValue('Provider', [{ OID: 3, Name: 'P', Code: 'P' }]));
+      expect(component.hasProviderValueChanges()).toBeTrue();
+    });
+  });
+
+  // ---------------------------
+  // onCategoryRowSelect (per-row grid switching)
+  // ---------------------------
+
+  describe('onCategoryRowSelect', () => {
+    /** Builds a DOM structure mirroring the multr rows and registers a matching FormArray. */
+    function setupRows(kind: 'Service' | 'Specialty' | 'Provider', items: any[]): HTMLElement[] {
+      const arrayName = kind === 'Service' ? 'Services' : kind === 'Specialty' ? 'Specialties' : 'Providers';
+      component.onCategoryChanged(kind, multrValue(kind, items));
+      // Register the FormArray value the handler reads from.
+      const fa = new UntypedFormArray(items.map((item) => new UntypedFormControl({ [kind]: item })));
+      component.theForm.setControl(arrayName, fa);
+
+      const parent = document.createElement('div');
+      const rows = items.map(() => {
+        const row = document.createElement('div');
+        row.className = 'multi-dict-item';
+        const input = document.createElement('input');
+        row.appendChild(input);
+        parent.appendChild(row);
+        return row;
+      });
+      return rows;
+    }
+
+    it('should select the entry for the clicked service row', () => {
+      const rows = setupRows('Service', [
+        { OID: 1, Name: 'S1', Code: 'S1' },
+        { OID: 2, Name: 'S2', Code: 'S2' },
+      ]);
+      const input = rows[1].querySelector('input') as HTMLInputElement;
+      component.onCategoryRowSelect('Service', { target: input } as unknown as Event);
+      expect(component.selectedServiceIndex).toBe(1);
+      expect(component.selectedServiceName).toBe('S2');
+    });
+
+    it('should populate the grid values for the selected row', () => {
+      const rows = setupRows('Provider', [
+        { OID: 3, Name: 'P1', Code: 'P1' },
+        { OID: 4, Name: 'P2', Code: 'P2' },
+      ]);
+      component.providerEntries[0].values[0].Value = '11';
+      component.providerEntries[1].values[0].Value = '22';
+      const input = rows[0].querySelector('input') as HTMLInputElement;
+      component.onCategoryRowSelect('Provider', { target: input } as unknown as Event);
+      expect(component.selectedProviderValues[0].Value).toBe('11');
+    });
+
+    it('should clear the grid when an empty row is clicked', () => {
+      // Two real rows, then simulate clicking a trailing empty row.
+      const rows = setupRows('Service', [
+        { OID: 1, Name: 'S1', Code: 'S1' },
+        { OID: 2, Name: 'S2', Code: 'S2' },
+      ]);
+      component.selectedServiceIndex = 1;
+      // Append an empty row to the DOM and the backing FormArray.
+      const parent = rows[0].parentElement as HTMLElement;
+      const emptyRow = document.createElement('div');
+      emptyRow.className = 'multi-dict-item';
+      const emptyInput = document.createElement('input');
+      emptyRow.appendChild(emptyInput);
+      parent.appendChild(emptyRow);
+      (component.theForm.get('Services') as UntypedFormArray).push(new UntypedFormControl({ Service: '' }));
+
+      component.onCategoryRowSelect('Service', { target: emptyInput } as unknown as Event);
+      expect(component.selectedServiceIndex).toBe(-1);
+      expect(component.selectedServiceValues).toEqual([]);
+    });
+  });
+
+  // ---------------------------
+  // Value input sanitization
+  // ---------------------------
+
+  describe('onValueInput', () => {
+    it('should strip non-numeric characters', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, '12a3b');
+      expect(row.Value).toBe('123');
+    });
+
+    it('should keep a leading minus for negative numbers', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, '-45');
+      expect(row.Value).toBe('-45');
+    });
+
+    it('should drop a minus that is not leading', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, '4-5');
+      expect(row.Value).toBe('45');
+    });
+
+    it('should keep a single decimal point', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, '12.5');
+      expect(row.Value).toBe('12.5');
+    });
+
+    it('should keep only the first decimal point', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, '1.2.3');
+      expect(row.Value).toBe('1.23');
+    });
+
+    it('should support negative decimals', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, '-3.75');
+      expect(row.Value).toBe('-3.75');
+    });
+
+    it('should flag provider value changes when kind is Provider', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, '5', 'Provider');
+      expect(component.hasProviderValueChanges()).toBeTrue();
+    });
+  });
+
+  // ---------------------------
+  // onValueKeydown (block non-numeric keys)
+  // ---------------------------
+
+  describe('onValueKeydown', () => {
+    function keyEvent(init: {
+      key: string;
+      ctrlKey?: boolean;
+      metaKey?: boolean;
+      altKey?: boolean;
+      target?: { value: string; selectionStart: number };
+    }): KeyboardEvent {
+      const event = { preventDefault: jasmine.createSpy('preventDefault'), ...init } as unknown as KeyboardEvent;
+      return event;
+    }
+
+    it('should allow digit keys', () => {
+      const event = keyEvent({ key: '7' });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('should block alphabetic keys', () => {
+      const event = keyEvent({ key: 'a' });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).toHaveBeenCalled();
+    });
+
+    it('should block special characters', () => {
+      const event = keyEvent({ key: '$' });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).toHaveBeenCalled();
+    });
+
+    it('should allow a leading minus at the start of an empty field', () => {
+      const event = keyEvent({ key: '-', target: { value: '', selectionStart: 0 } });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('should block a minus that is not at the start', () => {
+      const event = keyEvent({ key: '-', target: { value: '12', selectionStart: 2 } });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).toHaveBeenCalled();
+    });
+
+    it('should block a second minus', () => {
+      const event = keyEvent({ key: '-', target: { value: '-5', selectionStart: 0 } });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).toHaveBeenCalled();
+    });
+
+    it('should allow a single decimal point', () => {
+      const event = keyEvent({ key: '.', target: { value: '12', selectionStart: 2 } });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('should block a second decimal point', () => {
+      const event = keyEvent({ key: '.', target: { value: '1.2', selectionStart: 3 } });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).toHaveBeenCalled();
+    });
+
+    it('should allow navigation/editing keys', () => {
+      const event = keyEvent({ key: 'Backspace' });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('should allow keyboard shortcuts (Ctrl/Cmd)', () => {
+      const event = keyEvent({ key: 'v', ctrlKey: true });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------
+  // selected value getters
+  // ---------------------------
+
+  describe('selected value getters', () => {
+    beforeEach(() => {
+      setValidForm();
+      component.onEnterValues();
+    });
+
+    it('should return empty array when no service selected', () => {
+      expect(component.selectedServiceValues).toEqual([]);
+    });
+
+    it('should return values for the selected service', () => {
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+      expect(component.selectedServiceValues.length).toBe(12);
+    });
+
+    it('should return the selected service name', () => {
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'Cardiology', Code: 'C' }]));
+      expect(component.selectedServiceName).toBe('Cardiology');
+    });
+  });
+
+  // ---------------------------
+  // Load / Save mapping
+  // ---------------------------
+
+  describe('applyLoadedData / getModel', () => {
+    beforeEach(() => {
+      setValidForm();
+      component.onEnterValues();
+    });
+
+    it('should populate grids from an IndicatorManual payload', () => {
+      component.applyLoadedData({
+        Totals: [{ Month: '1/2026', Value: '10' }],
+        Services: [{ Service: { OID: 1, Name: 'S', Code: 'S' }, Values: [{ Month: '1/2026', Value: '5' }] }],
+        Specialties: [],
+        Providers: [{ Provider: { OID: 3, Name: 'P', Code: 'P' }, Values: [{ Month: '1/2026', Value: '7' }] }],
+      });
+      expect(component.totalMonths.length).toBe(1);
+      expect(component.serviceEntries.length).toBe(1);
+      expect(component.serviceEntries[0].values[0].Value).toBe('5');
+      expect(component.providerEntries.length).toBe(1);
+    });
+
+    it('should replace non-numeric loaded values with 0 and keep negatives', () => {
+      component.applyLoadedData({
+        Totals: [
+          { Month: '1/2026', Value: 'abc' },
+          { Month: '2/2026', Value: '1a2' },
+          { Month: '3/2026', Value: '' },
+          { Month: '4/2026', Value: '-8' },
+          { Month: '5/2026', Value: '3.75' },
+        ],
+        Services: [{ Service: { OID: 1, Name: 'S', Code: 'S' }, Values: [{ Month: '1/2026', Value: '$$' }] }],
+        Specialties: [],
+        Providers: [],
+      });
+      // Non-numeric -> '0', partially-numeric keeps digits, blank stays blank, negative & decimal preserved.
+      expect(component.totalMonths[0].Value).toBe('0');
+      expect(component.totalMonths[1].Value).toBe('12');
+      expect(component.totalMonths[2].Value).toBe('');
+      expect(component.totalMonths[3].Value).toBe('-8');
+      expect(component.totalMonths[4].Value).toBe('3.75');
+      expect(component.serviceEntries[0].values[0].Value).toBe('0');
+    });
+
+    it('should build an IndicatorManual model from the grids', () => {
+      component.applyLoadedData({
+        Totals: [{ Month: '1/2026', Value: '10' }],
+        Services: [{ Service: { OID: 1, Name: 'S', Code: 'S' }, Values: [{ Month: '1/2026', Value: '5' }] }],
+        Specialties: [],
+        Providers: [],
+      });
+      const model = component.getModel(true);
+      expect(model.Totals?.length).toBe(1);
+      expect(model.Services?.length).toBe(1);
+      expect(model.Services?.[0].Service?.OID).toBe(1);
+      expect(model.UpdateFromProviders).toBeTrue();
+    });
+  });
+
+  // ---------------------------
+  // Month generation edge cases
+  // ---------------------------
+
+  describe('month generation', () => {
+    it('should wrap year correctly when starting from month 10', () => {
+      component.theForm.patchValue({
+        indicator: { OID: 1, Name: 'T', Code: 'T' },
+        startMonth: '10/2025',
+        selectAllFacilitiesCheckBox: true,
+      });
+      component.onEnterValues();
+      expect(component.totalMonths[0].Month).toBe('10/2025');
+      expect(component.totalMonths[3].Month).toBe('1/2026');
+      expect(component.totalMonths[11].Month).toBe('9/2026');
+    });
+
+    it('should return empty months when startMonth is empty', () => {
+      setValidForm();
+      component.theForm.patchValue({ startMonth: '' });
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+      expect(component.serviceEntries[0]?.values.length ?? 0).toBe(0);
+    });
+  });
+
+  // ---------------------------
+  // State persistence (getStateForStorage / applyStoredState)
+  // ---------------------------
+
+  describe('state persistence', () => {
+    beforeEach(() => {
+      setValidForm();
+      component.onEnterValues();
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'Cardiology', Code: 'CAR' }]));
+      component.selectedServiceIndex = 0;
+      component.selectedServiceValues[0].Value = '9';
+      component.selectDataTab('Service');
+    });
+
+    it('should capture the full manual-entry state', () => {
+      const state = component.getStateForStorage();
+      expect(state.showDataEntry).toBeTrue();
+      expect(state.activeDataTab).toBe('Service');
+      expect(state.totalMonths?.length).toBe(12);
+      expect(state.serviceEntries?.length).toBe(1);
+      expect(state.serviceEntries?.[0].item.Name).toBe('Cardiology');
+      expect(state.serviceEntries?.[0].values[0].Value).toBe('9');
+    });
+
+    it('should not share references between captured state and live grids', () => {
+      const state = component.getStateForStorage();
+      state.serviceEntries[0].values[0].Value = 'mutated';
+      expect(component.serviceEntries[0].values[0].Value).toBe('9');
+    });
+
+    it('should restore state onto a fresh component', () => {
+      const state = component.getStateForStorage();
+
+      // Simulate recreation: reset everything, then restore.
+      component.resetDataEntry();
+      expect(component.showDataEntry).toBeFalse();
+      expect(component.serviceEntries.length).toBe(0);
+
+      component.applyStoredState(state);
+      expect(component.showDataEntry).toBeTrue();
+      expect(component.activeDataTab).toBe('Service');
+      expect(component.serviceEntries.length).toBe(1);
+      expect(component.serviceEntries[0].item.Name).toBe('Cardiology');
+      expect(component.selectedServiceValues[0].Value).toBe('9');
+      expect(component.serviceParentArray.length).toBe(1);
+    });
+
+    it('should restore header criteria into the form', () => {
+      const state = component.getStateForStorage();
+      component.theForm.reset();
+      component.applyStoredState(state);
+      expect(component.theForm.get('indicator')?.value?.OID).toBe(1);
+      expect(component.theForm.get('startMonth')?.value).toBe('1/2026');
+    });
+
+    it('should no-op when restoring null/undefined state', () => {
+      component.applyStoredState(null);
+      component.applyStoredState(undefined);
+      expect(component.showDataEntry).toBeTrue();
+    });
+
+    it('should clamp an out-of-range selected index on restore', () => {
+      const state = component.getStateForStorage();
+      state.selectedServiceIndex = 99;
+      component.applyStoredState(state);
+      expect(component.selectedServiceIndex).toBe(0);
+    });
+
+    it('should reset selection to -1 when a category has no entries', () => {
+      const state = component.getStateForStorage();
+      state.serviceEntries = [];
+      state.selectedServiceIndex = 5;
+      component.applyStoredState(state);
+      expect(component.selectedServiceIndex).toBe(-1);
+    });
+  });
+
+  // ---------------------------
+  // isDataEntryDirty (snapshot-based dirty tracking)
+  // ---------------------------
+
+  describe('isDataEntryDirty', () => {
+    it('should be false when no data-entry session is open', () => {
+      expect(component.showDataEntry).toBeFalse();
+      expect(component.isDataEntryDirty()).toBeFalse();
+    });
+
+    it('should be false for a freshly opened session with no values entered', () => {
+      setValidForm();
+      component.onEnterValues();
+      expect(component.showDataEntry).toBeTrue();
+      expect(component.isDataEntryDirty()).toBeFalse();
+    });
+
+    it('should be true after a total value is entered', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onValueInput(component.totalMonths[0], '5');
+      expect(component.isDataEntryDirty()).toBeTrue();
+    });
+
+    it('should be true after adding a category item', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+      expect(component.isDataEntryDirty()).toBeTrue();
+    });
+
+    it('should be clean again after data is (re)loaded', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onValueInput(component.totalMonths[0], '5');
+      expect(component.isDataEntryDirty()).toBeTrue();
+
+      // Simulate a save-reload with the same data returned by the API.
+      component.applyLoadedData({
+        Totals: component.totalMonths.map((v) => ({ ...v })),
+        Services: [],
+        Specialties: [],
+        Providers: [],
+      });
+      expect(component.isDataEntryDirty()).toBeFalse();
+    });
+
+    it('should be dirty again if edited after a reload', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.applyLoadedData({ Totals: component.totalMonths.map((v) => ({ ...v })), Services: [], Specialties: [], Providers: [] });
+      expect(component.isDataEntryDirty()).toBeFalse();
+
+      component.onValueInput(component.totalMonths[0], '9');
+      expect(component.isDataEntryDirty()).toBeTrue();
+    });
+
+    it('should round-trip dirtiness across persistence when dirty', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onValueInput(component.totalMonths[0], '7');
+      const state = component.getStateForStorage();
+
+      component.resetDataEntry();
+      expect(component.isDataEntryDirty()).toBeFalse();
+
+      component.applyStoredState(state);
+      expect(component.isDataEntryDirty()).toBeTrue();
+    });
+
+    it('should round-trip cleanliness across persistence when untouched', () => {
+      setValidForm();
+      component.onEnterValues();
+      const state = component.getStateForStorage();
+
+      component.resetDataEntry();
+      component.applyStoredState(state);
+      expect(component.isDataEntryDirty()).toBeFalse();
+    });
+  });
+
+  // ---------------------------
+  // dirty suppression during load
+  // ---------------------------
+
+  describe('dirty emission around applyLoadedData', () => {
+    it('should not emit dirty while loading data', fakeAsync(() => {
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+
+      component.applyLoadedData({
+        Totals: [{ Month: '1/2026', Value: '3' }],
+        Services: [{ Service: { OID: 1, Name: 'S', Code: 'S' }, Values: [{ Month: '1/2026', Value: '2' }] }],
+        Specialties: [],
+        Providers: [],
+      });
+      tick();
+
+      expect(dirtySpy).not.toHaveBeenCalled();
+    }));
+
+    it('should emit dirty for a genuine edit after load settles', fakeAsync(() => {
+      setValidForm();
+      component.onEnterValues();
+      component.applyLoadedData({
+        Totals: component.totalMonths.map((v) => ({ ...v })),
+        Services: [],
+        Specialties: [],
+        Providers: [],
+      });
+      tick();
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+      component.onValueInput(component.totalMonths[0], '9');
+
+      expect(dirtySpy).toHaveBeenCalled();
+    }));
+
+    it('should NOT emit dirty when the multr re-emits the same items (tab switch)', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+
+      // Simulate the multr being recreated on tab switch: it re-emits the same items.
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+
+      expect(dirtySpy).not.toHaveBeenCalled();
+    });
+
+    it('should emit dirty when an item is added', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+      component.onCategoryChanged(
+        'Service',
+        multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }, { OID: 2, Name: 'S2', Code: 'S2' }])
+      );
+
+      expect(dirtySpy).toHaveBeenCalled();
+    });
+
+    it('should emit dirty when an item is removed', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onCategoryChanged(
+        'Service',
+        multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }, { OID: 2, Name: 'S2', Code: 'S2' }])
+      );
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+
+      expect(dirtySpy).toHaveBeenCalled();
+    });
+  });
+});

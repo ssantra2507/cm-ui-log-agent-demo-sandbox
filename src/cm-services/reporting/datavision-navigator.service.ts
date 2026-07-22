@@ -80,8 +80,6 @@ export class DatavisionNavigatorService {
 
     const nodes = response.Nodes as DatavisionRawNode[];
     return nodes.map((node: DatavisionRawNode): DatavisionNode => {
-      // Map Anchor (API field) to Indicator.Code if not already present
-      const indicatorCode = node.Indicator?.Code || node.Anchor;
       return {
         Description: node.Description || '',
         NodeKey: node.NodeKey || '',
@@ -89,10 +87,13 @@ export class DatavisionNavigatorService {
         HasChildren: node.HasChildren || false,
         DocumentCode: node.DocumentCode,
         DocumentName: node.DocumentName,
-        Indicator: indicatorCode || node.Indicator ? {
-          Code: indicatorCode || '',
-          Name: node.Indicator?.Name || '',
-          OID: node.Indicator?.OID || 0
+        Anchor: node.Anchor,
+        // Only include Indicator if the API returned it with a non-zero OID
+        // Container nodes (Profile, ExtendedTopic) have no Indicator
+        Indicator: node.Indicator?.OID ? {
+          Code: node.Indicator.Code || '',
+          Name: node.Indicator.Name || '',
+          OID: node.Indicator.OID
         } : undefined,
         children: []
       };

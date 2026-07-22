@@ -4,7 +4,7 @@
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
       <h3 class="sidebar-title mb-0">
-        @if (scheduleType() === 'user-report') { Schedule report } @else { Schedule indicator
+        @if (isUserReport()) { Schedule report } @else { Schedule indicator
         {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
         }
       </h3>
@@ -56,7 +56,7 @@
         <!-- Document group: one section per report with its own date settings -->
         @for (group of groupDateParams(); track group.reportOID) {
         <div class="group-date-section mb-3">
-          <p class="group-report-name mb-2">{{ group.reportName }}</p>
+          <p class="group-report-name mb-2">Date Parameters - {{ group.reportName }}</p>
           @for (param of group.params; track paramKey(param)) {
           <sympl-accordion class="mb-2">
             <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first">
@@ -279,18 +279,29 @@
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
       <h3 class="sidebar-title mb-0">
-        @if (scheduleType() === 'user-report') { Schedule report } @else { Schedule indicator
-        {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
-        }
+        @if (isMaintenanceEdit()) { Edit Schedule }
+        @else if (isUserReport()) { Schedule report }
+        @else { Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }} }
       </h3>
-      <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
+      <div class="d-flex align-items-center gap-2">
+        @if (isMaintenanceEdit()) {
+        <i class="si si-help-circle cursor-pointer help-icon"></i>
+        }
+        <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
+      </div>
     </div>
+    @if (isMaintenanceEdit()) {
+    <p class="maintenance-report-name mb-0">{{ editData()?.userReportName || editData()?.reportName }}</p>
+    <p class="maintenance-edit-mode mb-0">{{ editModeLabel() }}</p>
+    }
     <sympl-separator type="horizontal"></sympl-separator>
   </div>
 
   <div class="sidebar-content">
     <div class="sidebar-body">
+      @if (!isMaintenanceEdit()) {
       <p class="report-name-title">{{ reportName() }}</p>
+      }
       <!-- Date and Time Row -->
       <div class="row g-3 mb-3">
         <!-- Start Date -->
@@ -348,7 +359,7 @@
             [value]="setupRecurrence()"
             text-on="Set up recurrence"
             text-off="Set up recurrence"
-            (symplvalue)="setupRecurrence.set($event.detail)"
+            (symplvalue)="onSetupRecurrenceChange($event.detail)"
           ></sympl-toggle>
         </div>
       </div>
@@ -356,7 +367,8 @@
       <!-- Recurrence panel -->
       @if (setupRecurrence()) {
       <div class="recurrence-panel mb-4">
-        <!-- Relative to selected date / Monthly -->
+        <!-- Relative to selected date / Monthly (user reports only) -->
+        @if (isUserReport()) {
         <div class="d-flex align-items-center gap-3 mb-3 recurrence-checkbox-row">
           <sympl-check-box
             label="Relative to selected date"
@@ -370,13 +382,14 @@
             (symplvalue)="monthlyRelative.set($event.detail)"
           ></sympl-check-box>
         </div>
+        }
 
         <!-- Recurrence pattern -->
         <p class="recurrence-section-title">Recurrence pattern</p>
         <sympl-tabs
-          has-separator="false"
+          has-separator="true"
           has-extended-separator="false"
-          (selectedTabWithInfo)="onRecurrenceTabSelect($event)"
+          (selectedTabWithInfo)="$event.stopPropagation(); onRecurrenceTabSelect($event)"
         >
           <sympl-tab name="Daily" [selected]="recurrenceTab() === 'daily'">
             <div class="recurrence-tab-content">
@@ -394,11 +407,15 @@
                     Every
                     <div class="recurrence-number-field">
                       <sympl-number-field
-                        [value]="daily().every"
+                        [value]="recurrenceFieldValue('daily-every', daily().every)"
                         [min]="1"
                         [max]="999"
                         [required]="true"
-                        [disabled]="daily().type !== 'every'"
+                        [errorMessage]="
+                          isRecurrenceFieldMissing('daily-every', daily().type === 'every') && settingsSubmitted()
+                            ? 'Required'
+                            : ''
+                        "
                         (symplvalue)="onDailyEveryChange($event.detail)"
                       ></sympl-number-field>
                     </div>
@@ -432,14 +449,17 @@
           </sympl-tab>
           <sympl-tab name="Weekly" [selected]="recurrenceTab() === 'weekly'">
             <div class="recurrence-tab-content">
-              <div class="d-flex align-items-center gap-2 mb-3">
+              <div class="d-flex align-items-center gap-2 mb-3 recurrence-inline-text">
                 Every
                 <div class="recurrence-number-field">
                   <sympl-number-field
-                    [value]="weekly().every"
+                    [value]="recurrenceFieldValue('weekly-every', weekly().every)"
                     [min]="1"
-                    [max]="99"
+                    [max]="999"
                     [required]="true"
+                    [errorMessage]="
+                      isRecurrenceFieldMissing('weekly-every', true) && settingsSubmitted() ? 'Required' : ''
+                    "
                     (symplvalue)="onWeeklyEveryChange($event.detail)"
                   ></sympl-number-field>
                 </div>
@@ -456,6 +476,9 @@
                 </div>
                 }
               </div>
+              @if (settingsSubmitted() && weekly().days.length === 0) {
+              <span class="text-invalid pt-1 d-block mt-1">Select at least one day, while choosing weekly</span>
+              }
             </div>
           </sympl-tab>
           <sympl-tab name="Monthly" [selected]="recurrenceTab() === 'monthly'">
@@ -474,22 +497,30 @@
                     Day
                     <div class="recurrence-number-field">
                       <sympl-number-field
-                        [value]="monthly().day"
+                        [value]="recurrenceFieldValue('monthly-day', monthly().day)"
                         [min]="1"
                         [max]="31"
                         [required]="true"
-                        [disabled]="monthly().type !== 'day'"
+                        [errorMessage]="
+                          isRecurrenceFieldMissing('monthly-day', monthly().type === 'day') && settingsSubmitted()
+                            ? 'Required'
+                            : ''
+                        "
                         (symplvalue)="onMonthlyDayChange($event.detail)"
                       ></sympl-number-field>
                     </div>
                     of every
                     <div class="recurrence-number-field">
                       <sympl-number-field
-                        [value]="monthly().every"
+                        [value]="recurrenceFieldValue('monthly-every', monthly().every)"
                         [min]="1"
                         [max]="99"
                         [required]="true"
-                        [disabled]="monthly().type !== 'day'"
+                        [errorMessage]="
+                          isRecurrenceFieldMissing('monthly-every', monthly().type === 'day') && settingsSubmitted()
+                            ? 'Required'
+                            : ''
+                        "
                         (symplvalue)="onMonthlyEveryChange($event.detail)"
                       ></sympl-number-field>
                     </div>
@@ -510,7 +541,6 @@
                       <sympl-dropdown
                         [options]="monthlyWeekDropdownOptions"
                         [value]="monthly().week"
-                        [disabled]="monthly().type !== 'weekday'"
                         (symplvalue)="monthly.update(s => ({...s, week: $any($event.detail)}))"
                       ></sympl-dropdown>
                     </div>
@@ -518,18 +548,22 @@
                       <sympl-dropdown
                         [options]="weekDayDropdownOptions"
                         [value]="monthly().weekDay"
-                        [disabled]="monthly().type !== 'weekday'"
                         (symplvalue)="monthly.update(s => ({...s, weekDay: $any($event.detail)}))"
                       ></sympl-dropdown>
                     </div>
                     of every
                     <div class="recurrence-number-field">
                       <sympl-number-field
-                        [value]="monthly().weekEvery"
+                        [value]="recurrenceFieldValue('monthly-weekEvery', monthly().weekEvery)"
                         [min]="1"
-                        [max]="99"
+                        [max]="999"
                         [required]="true"
-                        [disabled]="monthly().type !== 'weekday'"
+                        [errorMessage]="
+                          isRecurrenceFieldMissing('monthly-weekEvery', monthly().type === 'weekday') &&
+                          settingsSubmitted()
+                            ? 'Required'
+                            : ''
+                        "
                         (symplvalue)="onMonthlyWeekEveryChange($event.detail)"
                       ></sympl-number-field>
                     </div>
@@ -557,17 +591,20 @@
                       <sympl-dropdown
                         [options]="monthNameDropdownOptions"
                         [value]="yearly().month"
-                        [disabled]="yearly().type !== 'month'"
                         (symplvalue)="yearly.update(s => ({...s, month: $any($event.detail)}))"
                       ></sympl-dropdown>
                     </div>
                     <div class="recurrence-number-field">
                       <sympl-number-field
-                        [value]="yearly().day"
+                        [value]="recurrenceFieldValue('yearly-day', yearly().day)"
                         [min]="1"
                         [max]="31"
                         [required]="true"
-                        [disabled]="yearly().type !== 'month'"
+                        [errorMessage]="
+                          isRecurrenceFieldMissing('yearly-day', yearly().type === 'month') && settingsSubmitted()
+                            ? 'Required'
+                            : ''
+                        "
                         (symplvalue)="onYearlyDayChange($event.detail)"
                       ></sympl-number-field>
                     </div>
@@ -587,7 +624,6 @@
                       <sympl-dropdown
                         [options]="monthlyWeekDropdownOptions"
                         [value]="yearly().week"
-                        [disabled]="yearly().type !== 'weekday'"
                         (symplvalue)="yearly.update(s => ({...s, week: $any($event.detail)}))"
                       ></sympl-dropdown>
                     </div>
@@ -595,7 +631,6 @@
                       <sympl-dropdown
                         [options]="weekDayDropdownOptions"
                         [value]="yearly().weekDay"
-                        [disabled]="yearly().type !== 'weekday'"
                         (symplvalue)="yearly.update(s => ({...s, weekDay: $any($event.detail)}))"
                       ></sympl-dropdown>
                     </div>
@@ -604,7 +639,6 @@
                       <sympl-dropdown
                         [options]="monthNameDropdownOptions"
                         [value]="yearly().weekMonth"
-                        [disabled]="yearly().type !== 'weekday'"
                         (symplvalue)="yearly.update(s => ({...s, weekMonth: $any($event.detail)}))"
                       ></sympl-dropdown>
                     </div>
@@ -630,11 +664,15 @@
             <label class="radio-text mb-0 Labelwidth" for="end-after">End after</label>
             <sympl-number-field
               class="ms-2"
-              [value]="recurrenceEnd().afterCount"
+              [value]="recurrenceFieldValue('end-after', recurrenceEnd().afterCount)"
               [min]="1"
-              [max]="999"
+              [max]="99"
               [required]="true"
-              [disabled]="recurrenceEnd().type !== 'after'"
+              [errorMessage]="
+                isRecurrenceFieldMissing('end-after', recurrenceEnd().type === 'after') && settingsSubmitted()
+                  ? 'Required'
+                  : ''
+              "
               (symplvalue)="onEndAfterChange($event.detail)"
             ></sympl-number-field>
             <span class="radio-text ms-2">occurrence(s)</span>
@@ -650,7 +688,28 @@
             />
             <label class="radio-text mb-0" for="end-by">End by</label>
             <div class="ms-2 form-icon-wrapper recurrence-date-picker">
-              <cm-date [formControl]="endByDateCtrl" [dpConfig]="baseDpConfig" [cmclass]="'form-icon-field'"></cm-date>
+              <cm-date
+                [formControl]="endByDateCtrl"
+                [dpConfig]="endByDpConfig()"
+                [cmclass]="
+                  recurrenceEnd().type === 'by' &&
+                  ((endByDateCtrl.invalid && settingsSubmitted()) ||
+                    endByDateCtrl.hasError('dateSyntax') ||
+                    endByDateCtrl.hasError('endByBeforeStart') ||
+                    endByDateCtrl.hasError('endByTooFar'))
+                    ? 'form-icon-field-invalid'
+                    : 'form-icon-field'
+                "
+              ></cm-date>
+              @if (recurrenceEnd().type === 'by' && settingsSubmitted() && endByDateCtrl.hasError('required')) {
+              <span class="text-invalid pt-1 d-block mt-1">Required</span>
+              } @else if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('dateSyntax')) {
+              <span class="text-invalid pt-1 d-block mt-1">Invalid date</span>
+              } @else if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('endByBeforeStart')) {
+              <span class="text-invalid pt-1 d-block mt-1">End by cannot be before start date</span>
+              } @else if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('endByTooFar')) {
+              <span class="text-invalid pt-1 d-block mt-1">Must be within 366 days of the start date</span>
+              }
             </div>
           </div>
         </div>

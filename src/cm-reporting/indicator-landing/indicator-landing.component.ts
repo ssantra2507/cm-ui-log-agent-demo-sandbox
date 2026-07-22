@@ -31,6 +31,7 @@ import {
   Dictionary,
   DictItem,
   DictLookupParameters,
+  IndicatorManual,
   IndicatorProfileService,
   MidasFunctions,
   SmarTrackCompileCrossTabs,
@@ -42,8 +43,16 @@ import {
 } from 'projects/cm-midas-api/';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
-import { ActivatedRoute, Router } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { ActivatedRoute, Router, NavigationEnd } from '@angular/router';
+import { filter } from 'rxjs/operators';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import {
   AccessLogService,
   AuthenticationService,
@@ -70,13 +79,16 @@ import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ProfileViewContext, ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
-import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
+import { IndicatorEntity, ManualEntryData, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
+import { DatavisionNode } from 'src/cm-model/datavision-navigator';
+import { ReportDataTransferComponent } from '../report-data-transfer/report-data-transfer.component';
 import { ScheduleReportComponent } from './schedule-report/schedule-report.component';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 import { CrosstabSidebarComponent } from './crosstab-sidebar/crosstab-sidebar.component';
+import { ManualEntryTabComponent } from './manual-entry-tab/manual-entry-tab.component';
 
-type TabKey = 'GraphTab' | 'ProfileTab';
+type TabKey = 'GraphTab' | 'ProfileTab' | 'ReportDataTransferTab';
 type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'providerGroup';
 
 @Component({
@@ -91,6 +103,8 @@ type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'provide
     IndicatorGraphComponent,
     ProfileTabComponent,
     CrosstabSidebarComponent,
+    ManualEntryTabComponent,
+    ReportDataTransferComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './indicator-landing.component.html',
@@ -102,11 +116,14 @@ export class IndicatorLandingComponent
 {
   @ViewChild(CrosstabSidebarComponent) crosstabSidebarComponent: CrosstabSidebarComponent;
   @ViewChild(ProfileTabComponent) profileTabComponent: ProfileTabComponent;
+  @ViewChild(ManualEntryTabComponent) manualEntryTabComponent: ManualEntryTabComponent;
+  @ViewChild(ReportDataTransferComponent) reportDataTransferComponent: ReportDataTransferComponent;
   @ViewChild('graphScheduleReport') graphScheduleReportComponent: ScheduleReportComponent;
   @ViewChild('profileScheduleReport') profileScheduleReportComponent: ScheduleReportComponent;
 
   private indicatorService = inject(IndicatorProfileService);
-  public isSmartMenuCountUpdated = false;
+  public isSmartMenuCountUpdatedRIND = false;
+  public isSmartMenuCountUpdatedMIND = false;
   public iSmartBtnCount = 0;
   public disableAllFacilityCheck: boolean = false;
   public restrictionData = {
@@ -116,6 +133,11 @@ export class IndicatorLandingComponent
 
   submittedIGForm = false;
   submittedIPForm = false;
+  submittedMEForm = false;
+  /** True once the manual entry has been saved with no changes since — suppresses the discard prompt. */
+  private manualEntrySaved = false;
+  /** Manual Entry state awaiting restore when the child ViewChild wasn't ready yet. */
+  private pendingManualEntryRestore: ManualEntryData | null = null;
   facilityList = [];
   public multiSelectData = {
     indicators: [],
@@ -127,7 +149,21 @@ export class IndicatorLandingComponent
     providerGroups: [],
   };
   userOID: number;
+  /** DataVision node passed to the embedded Report Data Transfer tab; persisted so it survives pill switches. */
+  reportDataTransferNode?: DatavisionNode;
+  /** Display-only Profile field text from a DVN hand-off when no confirmed IndicatorProfiles record was resolved; persisted so it survives pill switches. */
+  private profileNameHint?: string;
+  /** Rate-level Indicator.OID from a DVN hand-off when no confirmed IndicatorProfiles record was resolved - used as a fallback source for the Indicators list so "View profile" still shows the rate's N/D data; persisted so it survives pill switches. */
+  private dvnFallbackIndicatorOID?: number;
 
+  /**
+   * Maps the active tab to the corresponding help document key.
+   */
+  private readonly helpDocumentMap: Record<string, string> = {
+    GraphTab: 'Indicators',
+    ProfileTab: 'Indicators_Profile',
+    ManualEntryTab: 'Manual_Entry',
+  };
   /**
    * Returns initial empty state for profile type storage
    */
@@ -203,12 +239,14 @@ export class IndicatorLandingComponent
       service: new BehaviorSubject<string>(''),
       providerGroup: new BehaviorSubject<string>(''),
     },
+    ReportDataTransferTab: {},
   };
 
   // Count cache for all types
   allCountCacheMap: Record<TabKey, Partial<Record<DictItemType, number>>> = {
     GraphTab: {},
     ProfileTab: {},
+    ReportDataTransferTab: {},
   };
 
   // Counting flags for all types
@@ -266,7 +304,7 @@ export class IndicatorLandingComponent
     });
   }
 
-  activeTab: TabKey | 'ManualEntryTab' | null = 'GraphTab';
+  activeTab: TabKey | 'ManualEntryTab' | 'ReportDataTransferTab' | null = 'GraphTab';
 
   title: string = 'Indicator';
 
@@ -287,6 +325,8 @@ export class IndicatorLandingComponent
     graphs: false,
     profiles: false,
     manualEntry: false,
+    reportDataTransfer: false,
+    isScheduleButtonHidden: false,
   };
 
   public showCrossTabSidebar = signal(false);
@@ -404,7 +444,37 @@ export class IndicatorLandingComponent
     this.tabAccess.graphs = this.getIndicatorTabAccess('GIND');
     this.tabAccess.profiles = this.getIndicatorTabAccess('RIND');
     this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
-    this.setActiveTab();
+    this.tabAccess.reportDataTransfer = this.getIndicatorTabAccess('QIND');
+    this.tabAccess.isScheduleButtonHidden = this.getIndicatorTabAccess('RSMAI');
+
+    // Check router state for activeTab override (explicit navigation, e.g. from DataVision Navigator)
+    const routerState = history.state;
+    const hasRouterTabOverride =
+      !!routerState?.activeTab &&
+      ['GraphTab', 'ProfileTab', 'ManualEntryTab', 'ReportDataTransferTab'].includes(routerState.activeTab);
+
+    if (hasRouterTabOverride) {
+      this.activeTab = routerState.activeTab;
+      this.updateMyFooter({ description: this.getTabDescription(routerState.activeTab) });
+      // Capture the DataVision node for the embedded Report Data Transfer tab (used to pre-fill/lock the indicator)
+      if (routerState.activeTab === 'ReportDataTransferTab' && routerState.selectedNode) {
+        this.reportDataTransferNode = routerState.selectedNode as DatavisionNode;
+      }
+      // Pre-fill Indicator (Graph) or Profile + Profile Type (Profile) from the DataVision node
+      if (routerState.activeTab === 'GraphTab' && routerState.selectedNode) {
+        this.prefillGraphIndicator(routerState.selectedNode as DatavisionNode);
+      }
+      if (routerState.activeTab === 'ProfileTab' && routerState.selectedNode) {
+        // Pass the indicator OID from DVN hand-off (e.g., Rate's indicator for Profile containers)
+        this.prefillProfile(
+          routerState.selectedNode as DatavisionNode,
+          routerState.profileName as string,
+          routerState.indicatorOID as number
+        );
+      }
+    } else {
+      this.setActiveTab();
+    }
 
     // Subscribe to crosstab sidebar visibility
     this.subSink.sink = this.sidebarService.getCrossTabSidebarStatus().subscribe((status) => {
@@ -417,10 +487,47 @@ export class IndicatorLandingComponent
 
     this.sidebarService.setGraphScheduleSidebarStatus(false);
     this.sidebarService.setProfileScheduleSidebarStatus(false);
-    this.restoreFromStorageIfExists();
+    // Don't let stored tab state clobber an explicit router-state tab request
+    const skipGraphIndicatorRestore =
+      hasRouterTabOverride && routerState.activeTab === 'GraphTab' && !!routerState.selectedNode;
+    this.restoreFromStorageIfExists(!hasRouterTabOverride, skipGraphIndicatorRestore);
     this.indicatorsMaintSingleFac();
     this.getSiteParameters();
     this.userOID = this.authservice.getUser().OID;
+
+    // Listen for router navigation to re-capture Report Data Transfer node when returning from DataVision
+    this.subSink.sink = this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
+      const updatedRouterState = history.state;
+      if (updatedRouterState?.activeTab === 'ReportDataTransferTab') {
+        // Update the active tab to Report Data Transfer
+        this.activeTab = 'ReportDataTransferTab';
+        this.updateMyFooter({ description: this.getTabDescription('ReportDataTransferTab') });
+
+        // Always update the node if provided
+        if (updatedRouterState?.selectedNode) {
+          this.reportDataTransferNode = updatedRouterState.selectedNode as DatavisionNode;
+        }
+
+        this.cd.markForCheck(); // Trigger change detection for OnPush strategy
+      }
+      if (updatedRouterState?.activeTab === 'GraphTab' && updatedRouterState?.selectedNode) {
+        this.activeTab = 'GraphTab';
+        this.updateMyFooter({ description: this.getTabDescription('GraphTab') });
+        this.prefillGraphIndicator(updatedRouterState.selectedNode as DatavisionNode);
+        this.cd.markForCheck();
+      }
+      if (updatedRouterState?.activeTab === 'ProfileTab' && updatedRouterState?.selectedNode) {
+        this.activeTab = 'ProfileTab';
+        this.updateMyFooter({ description: this.getTabDescription('ProfileTab') });
+        // Pass the indicator OID from DVN hand-off (e.g., Rate's indicator for Profile containers)
+        this.prefillProfile(
+          updatedRouterState.selectedNode as DatavisionNode,
+          updatedRouterState.profileName as string,
+          updatedRouterState.indicatorOID as number
+        );
+        this.cd.markForCheck();
+      }
+    });
     let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
     this.lookupID = responseType?.SessionID;
 
@@ -437,15 +544,34 @@ export class IndicatorLandingComponent
     return this.commonPropertiesService.getMidasUser().AuthFunctionsObj[funCode] >= 0;
   }
 
+  private getTabDescription(tabKey: string): string {
+    switch (tabKey) {
+      case 'GraphTab':
+        return 'Graph';
+      case 'ProfileTab':
+        return 'Profile';
+      case 'ManualEntryTab':
+        return 'Manual Entry';
+      case 'ReportDataTransferTab':
+        return 'Report Data Transfer';
+      default:
+        return '';
+    }
+  }
+
   setActiveTab() {
     if (this.tabAccess.graphs) {
       this.activeTab = 'GraphTab';
       this.updateMyFooter({ description: 'Graph' });
     } else if (this.tabAccess.manualEntry) {
       this.activeTab = 'ManualEntryTab';
+      this.updateMyFooter({ description: 'Manual Entry' });
     } else if (this.tabAccess.profiles) {
       this.activeTab = 'ProfileTab';
       this.updateMyFooter({ description: 'Profile' });
+    } else if (this.tabAccess.reportDataTransfer) {
+      this.activeTab = 'ReportDataTransferTab';
+      this.updateMyFooter({ description: 'Report Data Transfer' });
     } else {
       this.activeTab = null;
     }
@@ -462,7 +588,7 @@ export class IndicatorLandingComponent
       case 'profile': {
         this.activeTab = 'ProfileTab';
         this.updateMyFooter({ description: 'Profile' });
-        if (!this.isSmartMenuCountUpdated) {
+        if (!this.isSmartMenuCountUpdatedRIND) {
           this.accessLog.Action = AccessLogAction.None;
           this.accessLog.FunctionCode = 'RIND';
           this.accessLogAdd(AccessLogAction.None, this.accessLog, 'RIND', this.theData);
@@ -470,6 +596,21 @@ export class IndicatorLandingComponent
         }
         break;
       }
+      case 'manual entry':
+        this.activeTab = 'ManualEntryTab';
+        this.updateMyFooter({ description: 'Manual Entry' });
+        this.applyPendingManualEntryRestore();
+        if (!this.isSmartMenuCountUpdatedMIND) {
+          this.accessLog.Action = AccessLogAction.None;
+          this.accessLog.FunctionCode = 'MIND';
+          this.accessLogAdd(AccessLogAction.None, this.accessLog, 'MIND', this.theData);
+          this.SmartMenuUpdateCount('MIND');
+        }
+        break;
+      case 'report data transfer':
+        this.activeTab = 'ReportDataTransferTab';
+        this.updateMyFooter({ description: 'Report Data Transfer' });
+        break;
       default:
         this.activeTab = null;
     }
@@ -552,6 +693,21 @@ export class IndicatorLandingComponent
     setTimeout(() => {
       const stored = this.getStoredData?.();
       const graphData = stored?.theData?.graphData;
+
+      // Restore the Manual Entry tab (header + data-entry grids) so its state
+      // survives tab/module navigation. If the child ViewChild isn't instantiated
+      // yet (e.g. returning with a different active tab), defer the restore and
+      // apply it when the Manual Entry tab is first activated.
+      const manualEntryData = stored?.theData?.manualEntryData ?? this.theData?.manualEntryData;
+      if (manualEntryData) {
+        this.submittedMEForm = manualEntryData.submittedMEForm ?? false;
+        this.manualEntrySaved = manualEntryData.manualEntrySaved ?? false;
+        if (this.manualEntryTabComponent) {
+          this.manualEntryTabComponent.applyStoredState(manualEntryData);
+        } else {
+          this.pendingManualEntryRestore = manualEntryData;
+        }
+      }
 
       if (graphData) {
         // Validate option keys
@@ -711,9 +867,23 @@ export class IndicatorLandingComponent
       }
     );
 
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+    const defaultStartMonth = `${sixMonthsAgo.getMonth() + 1}/${sixMonthsAgo.getFullYear()}`;
+    const manualEntryTab = this.fb.group({
+      indicator: ['', [Validators.required, this.customValidators.dictionaryRequiredValidator()]],
+      startMonth: [
+        defaultStartMonth,
+        [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')],
+      ],
+      selectAllFacilitiesCheckBox: [false],
+      facility: ['', [Validators.required, this.customValidators.dictionaryRequiredValidator()]],
+    });
+
     return this.fb.group({
       GraphTab: graphTab,
       ProfileTab: profileTab,
+      ManualEntryTab: manualEntryTab,
     });
   }
 
@@ -756,9 +926,11 @@ export class IndicatorLandingComponent
       Facilities: this.extractFacilities(profile.facilities),
     };
 
-    const indicators$ = profileOID
-      ? this.indicatorService.smarTrackCompileIndicatorsGet(profileOID)
-      : of({ Indicators: [], TargetValue: false } as SmarTrackCompileIndicators);
+    // Resolve indicators: prefer confirmed profile OID, then fall back to rate indicator OID if available.
+    // When neither exists (DVN hand-off hint-only case with no indicator data in the tree), pass 0
+    // and let the server resolve the indicator set from the profile context (as the legacy app does).
+    const indicatorsLookupOID = profileOID || this.dvnFallbackIndicatorOID || 0;
+    const indicators$ = this.indicatorService.smarTrackCompileIndicatorsGet(indicatorsLookupOID);
 
     const editedCrossTabs = this.crosstabSidebarComponent?.isDataReady
       ? this.crosstabSidebarComponent.getSelectedCrossTabsForAPI()
@@ -889,20 +1061,15 @@ export class IndicatorLandingComponent
     const selectAllFacilitiesChecked = profile.selectAllFacilitiesCheckBox === true;
     const profileOID = this.profileTabComponent?.selectedProfileOID;
 
-    if (!profileOID) {
-      this.scheduleProfilePayload = null;
-      return;
-    }
-
     const facilitiesPayload = {
       AllFacilities: selectAllFacilitiesChecked,
       Facilities: this.extractFacilities(profile.facilities),
     };
 
-    // Get indicators from profile OID (same as viewProfile)
-    const indicators$ = profileOID
-      ? this.indicatorService.smarTrackCompileIndicatorsGet(profileOID)
-      : of({ Indicators: [], TargetValue: false } as SmarTrackCompileIndicators);
+    // Get indicators from profile OID or fallback to rate indicator OID (same pattern as viewProfile)
+    // When neither exists (DVN hand-off hint-only case), pass 0 and let the server resolve from profile context
+    const indicatorsLookupOID = profileOID || this.dvnFallbackIndicatorOID || 0;
+    const indicators$ = this.indicatorService.smarTrackCompileIndicatorsGet(indicatorsLookupOID);
 
     // Get crossTabs from sidebar (same as viewProfile)
     const editedCrossTabs = this.crosstabSidebarComponent?.isDataReady
@@ -932,7 +1099,7 @@ export class IndicatorLandingComponent
             ByFiscalYear: profile.referenceByFiscalYear,
             NoofComparisonPeriods: profile.numberOfComparisonYears || 0,
             ProfileType: this.profileTypeMap[profileType] || SmarTrackCompileProfileType.Total,
-            Profile: { OID: profileOID, Name: profile.profile?.Name, Code: profile.profile?.Code },
+            Profile: { OID: profileOID || 0, Name: profile.profile?.Name, Code: profile.profile?.Code },
             Facilities: facilitiesPayload,
             Indicators: indicators,
             CrossTabs: crossTabs,
@@ -1052,12 +1219,13 @@ export class IndicatorLandingComponent
     // Duplicate entries block the sidebar, but only for arrays shown for the current profile
     // type — a stale duplicate on a hidden array (e.g. services after switching to Total) must not.
     // Provider also shows the default specialty/services selectors, so include those too.
-    const typeArrays = {
-      Service: ['services'],
-      Specialty: ['specialty'],
-      Provider: ['provider', 'specialty', 'services'],
-      'Provider Group': ['providerGroups'],
-    }[profileType ?? ''] ?? [];
+    const typeArrays =
+      {
+        Service: ['services'],
+        Specialty: ['specialty'],
+        Provider: ['provider', 'specialty', 'services'],
+        'Provider Group': ['providerGroups'],
+      }[profileType ?? ''] ?? [];
     if (['facilities', ...typeArrays].some((name) => profileTab.get(name)?.hasError('duplicates'))) {
       return false;
     }
@@ -1699,6 +1867,61 @@ export class IndicatorLandingComponent
   ngDoCheck(): void {}
 
   closeForm(): void {
+    // Check for unsaved Manual Entry changes regardless of which tab is active —
+    // closing/navigating away from any tab must surface the warning.
+    if (this.isManualEntryDirty()) {
+      this.showCancelWarning();
+      return;
+    }
+    this.performClose();
+  }
+
+  private isManualEntryDirty(): boolean {
+    // Manual-Entry-specific signals only, so this can be checked from any tab
+    // without false positives from Graph/Profile (which share the pill isDirty flag):
+    //  - the ManualEntryTab header form group's own controls, and
+    //  - the data-entry grids, via a snapshot comparison against the last clean
+    //    baseline (open-but-untouched or saved sessions compare equal → not dirty,
+    //    edits after a save compare unequal → dirty). This keeps the check correct
+    //    regardless of the manualEntrySaved flag timing.
+    const meTab = this.theForm.get('ManualEntryTab');
+    const headerDirty = meTab?.dirty ?? false;
+    const gridsDirty = this.manualEntryTabComponent?.isDataEntryDirty() ?? false;
+    return headerDirty || gridsDirty;
+  }
+
+  private showCancelWarning(): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Unsaved Changes',
+        message: 'Would you like to discard your changes before closing this page?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          {
+            text: 'Discard Changes',
+            value: 'Discard',
+            buttonType: MessageButtonType.primary,
+            action: MessageAction.save,
+          },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const ref: BsModalRef<MessageComponent> = this.modalService.show(MessageComponent, modalOptions);
+
+    const subscription = ref.onHidden?.subscribe(() => {
+      if (ref?.content?.value === 'Discard') {
+        this.manualEntryTabComponent?.resetDataEntry(true);
+        this.clearManualEntryForm();
+        this.performClose();
+      }
+      subscription?.unsubscribe();
+    });
+  }
+
+  private performClose(): void {
     this.pageCleanup = true;
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
@@ -1731,6 +1954,104 @@ export class IndicatorLandingComponent
       Name: String(source.Name),
       Code: String(source.Code),
     };
+  }
+
+  /** Pre-fill the Graph tab's Indicator lookup from a DataVision Navigator node hand-off. */
+  private prefillGraphIndicator(selectedNode: DatavisionNode): void {
+    if (!selectedNode?.Indicator?.OID) return;
+
+    const indicators = this.theForm.get('GraphTab.indicators') as FormArray;
+    const dictItem: DictItem = {
+      OID: selectedNode.Indicator.OID,
+      Name: selectedNode.Indicator.Name || selectedNode.Description || '',
+      Code: selectedNode.Indicator.Code || '',
+    };
+    indicators.at(0)?.patchValue({ SmarTrackRules: dictItem }, { emitEvent: false });
+    Object.assign(this.multiSelectData, { indicators: [{ SmarTrackRules: dictItem }] });
+  }
+
+  /**
+   * Pre-fill the Profile tab's Profile type from a DataVision Navigator node hand-off.
+   * The DVN node's Indicator.OID (when present) belongs to the Indicator dictionary, not the
+   * IndicatorProfiles dictionary the Profile field is bound to, so it cannot be used to set the
+   * Profile control's value directly - doing so would silently point the field at the wrong record.
+   * Instead, the derived name is looked up against the IndicatorProfiles dictionary to find the
+   * matching record's real OID; if no unique match is found, only the name is shown as a
+   * display-only hint (via ProfileTabComponent.setProfileNameHint) and the user must pick it via lookup.
+   */
+  private prefillProfile(
+    selectedNode: DatavisionNode,
+    derivedProfileName?: string,
+    handOffIndicatorOID?: number
+  ): void {
+    if (!selectedNode) return;
+
+    this.profileNameHint = undefined;
+    // Prefer the indicator OID handed off explicitly (e.g. a Profile container's first Rate child);
+    // selectedNode.Indicator is undefined for container nodes, so this is the only source for them.
+    this.dvnFallbackIndicatorOID = handOffIndicatorOID || selectedNode.Indicator?.OID;
+
+    const profileType = this.deriveProfileTypeFromNode();
+    this.theForm.get('ProfileTab.profileType')?.setValue(profileType, { emitEvent: false });
+
+    const profileName = derivedProfileName || selectedNode.Indicator?.Name || selectedNode.Description;
+
+    // ProfileTabComponent is only resolved once its pane has rendered (after this synchronous
+    // ngOnInit pass), so defer setting its selection state and the Profile field's display text.
+
+    this.profileTabComponent.selectedProfile = profileType;
+    if (profileName) {
+      this.profileTabComponent.setProfileNameHint(profileName);
+    }
+
+    if (!profileName) return;
+
+    this.subSink.sink = this.dictionaryService
+      .getDictionary(
+        DictionaryEnum.IndicatorProfiles as Dictionary,
+        { Input: profileName, SearchColumn: 'Description' },
+        false
+      )
+      .subscribe({
+        next: (response) => {
+          const matches: DictItem[] = response?.Results?.Dict ?? [];
+          const exactMatch = matches.find((m) => m?.Name?.trim().toLowerCase() === profileName.trim().toLowerCase());
+          const resolved = exactMatch || (matches.length === 1 ? matches[0] : undefined);
+
+          if (resolved?.OID) {
+            this.theForm.get('ProfileTab.profile')?.setValue(resolved);
+            if (this.profileTabComponent) {
+              this.profileTabComponent.profileChange({ Code: resolved.Code, Name: resolved.Name, OID: resolved.OID });
+            }
+            this.toastService.genericToast(
+              'Notice',
+              `Profile "${resolved.Name}" was pre-filled from DataVision Navigator.`,
+              'success'
+            );
+          } else {
+            const profileCtrl = this.theForm.get('ProfileTab.profile');
+            profileCtrl?.clearValidators();
+            profileCtrl?.updateValueAndValidity({ emitEvent: false });
+            // Persist the hint text itself (not just the OID-less form value) so it survives a pill switch.
+            this.profileNameHint = profileName;
+          }
+        },
+        error: () => {
+          this.toastService.genericToast(
+            'Notice',
+            `Select "${profileName}" in the Profile field to complete the hand-off.`,
+            'warning'
+          );
+        },
+      });
+  }
+
+  /**
+   * DataVision Navigator nodes do not carry a profile-type breakdown (Service/Specialty/etc.),
+   * so the hand-off always lands on "Total" and lets the user refine from there.
+   */
+  private deriveProfileTypeFromNode(): string {
+    return 'Total';
   }
 
   onViewGraph(): void {
@@ -1816,6 +2137,197 @@ export class IndicatorLandingComponent
       this.dashboardService.graphPayload$.next(buildPayload);
       this.router.navigate([pillParams.Route]);
     });
+  }
+
+  onManualEntrySave(): void {
+    this.submittedMEForm = true;
+    const meTab = this.theForm.get('ManualEntryTab');
+    if (!meTab) return;
+
+    meTab.markAllAsTouched();
+    meTab.updateValueAndValidity({ emitEvent: false });
+
+    // Inline errors are surfaced via submittedMEForm on the tab; stop here so the
+    // required-field messages render exactly like elsewhere in the application.
+    if (!this.isManualEntryFormValid()) return;
+
+    // The grids can only be saved after the user has clicked "Enter values".
+    if (!this.manualEntryTabComponent?.showDataEntry) {
+      this.toastService.genericToast(
+        'Enter values required',
+        'Please click "Enter values" and enter the indicator values before saving.',
+        'warning'
+      );
+      return;
+    }
+
+    // Legacy parity: if provider values changed, offer to roll them up into the
+    // Service/Specialty totals before saving (IndicatorManual.UpdateFromProviders).
+    if (this.manualEntryTabComponent.hasProviderValueChanges()) {
+      this.confirmUpdateFromProviders();
+    } else {
+      this.saveManualEntry(false);
+    }
+  }
+
+  private confirmUpdateFromProviders(): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Update Values',
+        message:
+          'Would you like to update the Service and Specialty values from the Provider values? ' +
+          'This will replace the existing totals for Service and Specialty if you select Yes.',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const ref: BsModalRef<MessageComponent> = this.modalService.show(MessageComponent, modalOptions);
+    const subscription = ref.onHidden?.subscribe(() => {
+      this.saveManualEntry(ref?.content?.value === 'Yes');
+      subscription?.unsubscribe();
+    });
+  }
+
+  private saveManualEntry(updateFromProviders: boolean): void {
+    const model: IndicatorManual = this.manualEntryTabComponent.getModel(updateFromProviders);
+
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.subSink.sink = this.indicatorService.indicatorManualSet(model).subscribe({
+      next: () => {
+        this.spinner.hide();
+        this.toastService.genericToast('Saved', 'Indicator values saved successfully.', 'success');
+        const meTab = this.theForm.get('ManualEntryTab');
+        meTab?.markAsPristine();
+        meTab?.markAsUntouched();
+        // Clean, saved state: no unsaved changes and no lingering inline errors.
+        this.submittedMEForm = false;
+        this.manualEntrySaved = true;
+        this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+        // Reload the latest persisted values (IndicatorManualGet) so the screen
+        // reflects any server-side rollup from UpdateFromProviders. Legacy parity.
+        // markPristineAfter keeps the reloaded data pristine/not-dirty.
+        this.loadManualEntryData(true);
+      },
+      error: () => {
+        this.spinner.hide();
+        this.toastService.genericToast('Error', 'Failed to save data', 'error');
+      },
+    });
+  }
+
+  isManualEntryFormValid(): boolean {
+    const meTab = this.theForm.get('ManualEntryTab');
+    if (!meTab) return false;
+
+    const indicator = meTab.get('indicator')?.value;
+    const startMonth = meTab.get('startMonth')?.value;
+    const allFacilities = meTab.get('selectAllFacilitiesCheckBox')?.value;
+    const facility = meTab.get('facility')?.value;
+
+    const hasIndicator = indicator?.OID > 0;
+    const hasStartMonth = !!startMonth && !meTab.get('startMonth')?.invalid;
+    const hasFacility = allFacilities || facility?.OID > 0;
+
+    return hasIndicator && hasStartMonth && hasFacility;
+  }
+
+  /**
+   * Applies a Manual Entry state restore that was deferred because the child
+   * ViewChild wasn't ready at ngAfterViewInit (e.g. returning with a different
+   * active tab). Runs on the next tick so the tab's child has instantiated.
+   */
+  private applyPendingManualEntryRestore(): void {
+    if (!this.pendingManualEntryRestore) return;
+    setTimeout(() => {
+      if (this.pendingManualEntryRestore && this.manualEntryTabComponent) {
+        this.manualEntryTabComponent.applyStoredState(this.pendingManualEntryRestore);
+        this.pendingManualEntryRestore = null;
+        this.cd.detectChanges();
+      }
+    }, 0);
+  }
+
+  onManualEntryEnterValues(): void {
+    // Entering values opens a fresh, unsaved data-entry session.
+    this.manualEntrySaved = false;
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+    this.loadManualEntryData();
+  }
+
+  /**
+   * Loads any existing manually-entered indicator values for the selected
+   * indicator/start month/facility (IndicatorManualGet) and hands them to the
+   * manual entry tab to populate the Totals/Service/Specialty/Provider grids.
+   * Mirrors the legacy IndicatorFormDataLoad flow.
+   */
+  private loadManualEntryData(markPristineAfter = false): void {
+    const meTab = this.theForm.get('ManualEntryTab');
+    if (!meTab) return;
+
+    const indicator = meTab.get('indicator')?.value as DictItem | null;
+    const startMonth = meTab.get('startMonth')?.value as string;
+    const allFacilities = meTab.get('selectAllFacilitiesCheckBox')?.value as boolean;
+    const facility = meTab.get('facility')?.value as DictItem | null;
+
+    const indOID = indicator?.OID ?? 0;
+    const facOID = allFacilities ? 0 : facility?.OID ?? 0;
+    if (!(indOID > 0) || !startMonth) return;
+
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.subSink.sink = this.indicatorService.indicatorManualGet(indOID, startMonth, facOID).subscribe({
+      next: (model: IndicatorManual) => {
+        this.spinner.hide();
+        this.manualEntryTabComponent?.applyLoadedData(model);
+        // After a save-reload, re-assert the pristine/clean state once the multr
+        // rebuild's async form-control changes settle, so the freshly loaded data
+        // is not treated as unsaved. Later user edits re-dirty the form normally.
+        if (markPristineAfter) {
+          setTimeout(() => {
+            meTab.markAsPristine();
+            meTab.markAsUntouched();
+            this.manualEntrySaved = true;
+            this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+          });
+        }
+      },
+      error: () => {
+        this.spinner.hide();
+      },
+    });
+  }
+
+  onManualEntryDirty(): void {
+    // Any change after a save re-arms the unsaved-changes / discard prompt.
+    this.manualEntrySaved = false;
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+  }
+
+  clearManualEntryForm(): void {
+    const meTab = this.theForm.get('ManualEntryTab');
+    if (!meTab) return;
+
+    this.submittedMEForm = false;
+    this.manualEntryTabComponent?.resetDataEntry(true);
+
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+    const defaultStartMonth = `${sixMonthsAgo.getMonth() + 1}/${sixMonthsAgo.getFullYear()}`;
+    meTab.patchValue({
+      indicator: '',
+      startMonth: defaultStartMonth,
+      selectAllFacilitiesCheckBox: false,
+      facility: '',
+    });
+    meTab.markAsUntouched();
+    meTab.markAsPristine();
+    // Cleared back to defaults — nothing to discard.
+    this.manualEntrySaved = true;
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
   }
 
   cleanUpForm(): void {
@@ -2033,6 +2545,17 @@ export class IndicatorLandingComponent
         Provider: { ...this.profileTypeStorage.Provider },
         'Provider Group': { ...this.profileTypeStorage['Provider Group'] },
       },
+      // Preserve the Manual Entry tab (header + data-entry grids) across tab/module
+      // navigation. Prefer the live child's state; fall back to the last stored
+      // snapshot when the child isn't currently instantiated. The parent-owned
+      // submitted/saved flags are merged on top of the child snapshot.
+      manualEntryData: this.manualEntryTabComponent
+        ? {
+            ...this.manualEntryTabComponent.getStateForStorage(),
+            submittedMEForm: this.submittedMEForm,
+            manualEntrySaved: this.manualEntrySaved,
+          }
+        : this.theData?.manualEntryData,
     };
   }
 
@@ -2046,7 +2569,9 @@ export class IndicatorLandingComponent
         mbHasSecurityForAllFacilities: this.restrictionData.mbHasSecurityForAllFacilities,
       },
       activeTab: this.activeTab,
-      isSmartMenuCountUpdated: this.isSmartMenuCountUpdated,
+      isSmartMenuCountUpdatedRIND: this.isSmartMenuCountUpdatedRIND,
+      isSmartMenuCountUpdatedMIND: this.isSmartMenuCountUpdatedMIND,
+      reportDataTransferNode: this.reportDataTransferNode,
       spHasValue: this.spHasValue,
       siteParametersLoaded: this.siteParametersLoaded,
       facilityRestrictionsLoaded: this.facilityRestrictionsLoaded,
@@ -2058,6 +2583,8 @@ export class IndicatorLandingComponent
       profileSchedulePayload: this.scheduleProfilePayload,
       graphScheduleComponentState: this.graphScheduleReportComponent?.getStateForStorage(),
       profileScheduleComponentState: this.profileScheduleReportComponent?.getStateForStorage(),
+      profileNameHint: this.profileNameHint,
+      dvnFallbackIndicatorOID: this.dvnFallbackIndicatorOID,
     };
   }
   saveSelectAllFacilityStatusToStore() {
@@ -2072,21 +2599,46 @@ export class IndicatorLandingComponent
     return this.getDataToStore();
   }
 
-  private restoreFromStorageIfExists(): void {
+  private restoreFromStorageIfExists(restoreActiveTab = true, skipGraphIndicatorRestore = false): void {
     const stored = this.getStoredData();
     if (stored) {
-      this.assignDataFromStorage(stored);
+      this.assignDataFromStorage(stored, restoreActiveTab, skipGraphIndicatorRestore);
     }
   }
 
-  protected assignDataFromStorage(storedData: IndicatorStorageEntity): void {
+  protected assignDataFromStorage(
+    storedData: IndicatorStorageEntity,
+    restoreActiveTab = true,
+    skipGraphIndicatorRestore = false
+  ): void {
     if (!storedData?.theData) return;
 
     this.theData = storedData.theData;
-    this.activeTab = storedData.activeTab;
+    if (restoreActiveTab) {
+      this.activeTab = storedData.activeTab;
+    }
+    // Restore the DataVision node so the embedded Report Data Transfer tab keeps its pre-filled indicator.
+    // Skip when a fresh router-state override is present (restoreActiveTab === false): the router node
+    // is authoritative and already assigned in ngOnInit — otherwise the stale stored node clobbers it.
+    if (restoreActiveTab && storedData.reportDataTransferNode) {
+      this.reportDataTransferNode = storedData.reportDataTransferNode;
+    }
+    // Restore the Profile field's display-only DVN hand-off hint (no confirmed OID match was found)
+    // so it survives a pill switch instead of reverting to blank. ProfileTabComponent resolves only
+    // after this synchronous pass, so defer like the initial prefill does.
+    if (restoreActiveTab && storedData.profileNameHint) {
+      this.profileNameHint = storedData.profileNameHint;
+      this.dvnFallbackIndicatorOID = storedData.dvnFallbackIndicatorOID;
+      const profileCtrl = this.theForm.get('ProfileTab.profile');
+      profileCtrl?.clearValidators();
+      profileCtrl?.updateValueAndValidity({ emitEvent: false });
+      setTimeout(() => {
+        this.profileTabComponent?.setProfileNameHint(storedData.profileNameHint);
+      });
+    }
     this.functionCode = storedData.functionCode;
-    this.isSmartMenuCountUpdated = storedData.isSmartMenuCountUpdated ?? false;
-
+    this.isSmartMenuCountUpdatedRIND = storedData.isSmartMenuCountUpdatedRIND ?? false;
+    this.isSmartMenuCountUpdatedMIND = storedData.isSmartMenuCountUpdatedMIND ?? false;
     if (storedData.spHasValue !== undefined) {
       this.spHasValue = storedData.spHasValue;
       this.siteParametersLoaded = storedData.siteParametersLoaded ?? true;
@@ -2107,14 +2659,12 @@ export class IndicatorLandingComponent
       }
     }
 
-    if (this.activeTab === 'GraphTab') {
-      this.updateMyFooter({ description: 'Graph' });
-    } else if (this.activeTab === 'ProfileTab') {
-      this.updateMyFooter({ description: 'Profile' });
+    if (this.activeTab) {
+      this.updateMyFooter({ description: this.getTabDescription(this.activeTab) });
     }
 
     const graphData = this.theData.graphData;
-    if (graphData) {
+    if (graphData && !skipGraphIndicatorRestore) {
       this.theForm.get('GraphTab')?.patchValue({ ...graphData }, { emitEvent: false });
 
       Object.assign(this.multiSelectData, {
@@ -2281,8 +2831,7 @@ export class IndicatorLandingComponent
    * Loads Help Documentation
    */
   loadHelpDocument() {
-    const helperText =
-      this.activeTab === 'GraphTab' ? 'Indicators' : this.activeTab === 'ProfileTab' ? 'Indicators_Profile' : '';
+    const helperText = this.helpDocumentMap[this.activeTab] ?? '';
     this.helpService.loadHelpDocument(helperText);
   }
 
@@ -2295,7 +2844,11 @@ export class IndicatorLandingComponent
   private SmartMenuUpdateCount(funCode: MidasFunctions): void {
     this.subSink.sink = this.indicatorService.smartMenuUpdateCount(funCode).subscribe({
       next: (res) => {
-        this.isSmartMenuCountUpdated = true;
+        if (funCode === 'MIND') {
+          this.isSmartMenuCountUpdatedMIND = true;
+        } else if (funCode === 'RIND') {
+          this.isSmartMenuCountUpdatedRIND = true;
+        }
         this.iSmartBtnCount = res;
       },
       error: (err) => {
@@ -2368,5 +2921,9 @@ export class IndicatorLandingComponent
     const profileTab = this.theForm.get('ProfileTab');
     profileTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
     profileTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
+
+    const manualEntryTab = this.theForm.get('ManualEntryTab');
+    manualEntryTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
+    manualEntryTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
   }
 }

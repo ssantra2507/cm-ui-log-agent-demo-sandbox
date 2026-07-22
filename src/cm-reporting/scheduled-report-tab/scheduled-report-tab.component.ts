@@ -6,12 +6,14 @@ import {
   EventEmitter,
   inject,
   Input,
+  OnDestroy,
   OnInit,
   Output,
   signal,
   ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { switchMap, tap } from 'rxjs/operators';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
@@ -20,7 +22,10 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
-import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
+import { ScheduledReportService, ScheduledReport } from 'src/cm-services/reporting/scheduled-report.service';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import {
   ReportItem,
   DateRange,
@@ -28,7 +33,9 @@ import {
   TimelineStateSnapshot,
   CalendarStateSnapshot,
   TableStateSnapshot,
+  SidebarReportDetail,
 } from 'src/cm-model/scheduled-reports';
+import { SubSink } from 'subsink';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
 import { ReportCalendarComponent } from './report-calendar/report-calendar.component';
 import { ReportTableComponent } from './report-table/report-table.component';
@@ -49,15 +56,18 @@ import { ReportTableComponent } from './report-table/report-table.component';
   templateUrl: './scheduled-report-tab.component.html',
   styleUrl: './scheduled-report-tab.component.scss',
 })
-export class ScheduledReportTabComponent implements OnInit {
+export class ScheduledReportTabComponent implements OnInit,OnDestroy {
   @ViewChild('reportTimeline') reportTimeline!: ReportTimelineComponent;
   @ViewChild('reportCalendar') reportCalendar!: ReportCalendarComponent;
   @ViewChild('reportTable') reportTable!: ReportTableComponent;
-
+  public subSink = new SubSink();
   @Input() mode: 'user' | 'maintenance' = 'user';
   @Input() isMaintenanceMode: boolean = false;
+  @Input() externalSidebarOpen: boolean = false;
 
   @Output() stateChanged = new EventEmitter<ScheduledReportsState>();
+  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }>();
+  @Output() closeEditRequest = new EventEmitter<void>();
 
   private cachedTimelineState: TimelineStateSnapshot | null = null;
   private cachedCalendarState: CalendarStateSnapshot | null = null;
@@ -142,6 +152,9 @@ export class ScheduledReportTabComponent implements OnInit {
 
   viewMode: 'table' | 'calendar' | 'timeline' | '' = '';
 
+  /** Server UTC offset (hours) used to convert server compiled times to local. Null until resolved. */
+  private serverUtcOffset: number | null = null;
+
   ngOnInit(): void {
     // Sync mode and isMaintenanceMode - if mode is set, it takes precedence
     if (this.mode === 'maintenance') {
@@ -181,12 +194,13 @@ export class ScheduledReportTabComponent implements OnInit {
   }
 
   onViewModeChange(mode: 'table' | 'calendar' | 'timeline'): void {
+    this.closeEditRequest.emit();
     const liveCalendar = this.reportCalendar?.getStateForStorage() ?? null;
     if (liveCalendar) this.cachedCalendarState = liveCalendar;
     const liveTimeline = this.reportTimeline?.getStateForStorage() ?? null;
     if (liveTimeline) this.cachedTimelineState = liveTimeline;
     this.viewMode = mode;
-    this.tryRestoreChildState();
+    this.tryRestoreChildState(); // no lazy fetch needed — both APIs fire on Load Reports
   }
 
   onScheduledDateRangeChange(value: string): void {
@@ -263,7 +277,14 @@ export class ScheduledReportTabComponent implements OnInit {
     return false;
   }
 
+  onEditReport(event: { report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }): void {
+    this.reportTimeline?.closeSidebar();
+    this.reportCalendar?.closeSidebar();
+    this.editReportClicked.emit(event);
+  }
+
   onLoadReport(): void {
+    this.closeEditRequest.emit();
     this.reportTimeline?.closeSidebar();
     this.reportCalendar?.closeSidebar();
     this.includeAllReports.set(!!this.scheduledForm.get('includeAllReports')?.value);
@@ -283,7 +304,8 @@ export class ScheduledReportTabComponent implements OnInit {
     }
     this.dateRangeLabel.set(this.computeDateRangeLabel());
     this.loadedDateRange.set(this.dateRangeDates());
-    this.loadScheduledReports();
+    this.loadPagedReports();
+    this.loadAllReports();
   }
 
   private computeDateRangeLabel(): string {
@@ -438,16 +460,17 @@ export class ScheduledReportTabComponent implements OnInit {
       date: new Date(r.date),
       scheduledStart: new Date(r.scheduledStart),
       processingStarted: r.processingStarted ? new Date(r.processingStarted) : null,
+      compiledServerDate: r.compiledServerDate ? new Date(r.compiledServerDate) : null,
+      compiledLocalDate: r.compiledLocalDate ? new Date(r.compiledLocalDate) : null,
     }));
     this.reports.set(restoredReports);
 
-    // Restore table-specific signals so the table view renders correctly on pill return.
-    // tableReports holds the current page slice; currentPage/totalCount/pageCount drive the paginator.
+    // state.reports is the full unpaged dataset written by loadAllReports (calendar/timeline).
+    // tableReports holds only the current page slice from the paged API — never a subset of
+    // state.reports. Re-fetch the correct page from the API to populate the table on restore;
+    // loadPagedReports sets tableCurrentPage/tableTotalCount/tablePageCount from the response.
     if (state.table) {
-      this.tableReports.set(restoredReports);
-      this.tableTotalCount.set(state.reportCount);
-      this.tableCurrentPage.set(state.table.currentPage);
-      this.tablePageCount.set(Math.ceil(state.reportCount / this.tablePageSize));
+      this.loadPagedReports(state.table.currentPage);
     }
 
     this.cachedTimelineState = state.timeline;
@@ -481,7 +504,7 @@ export class ScheduledReportTabComponent implements OnInit {
 
   onTablePageChange(page: number): void {
     this.tableCurrentPage.set(page);
-    this.loadScheduledReports(page);
+    this.loadPagedReports(page);
   }
 
   /**
@@ -489,8 +512,6 @@ export class ScheduledReportTabComponent implements OnInit {
    * (current page > new page count), drop back to the previous page.
    */
   onTableReportsDeleted(deletedOids: string[]): void {
-    // Optimistically strip deleted rows from the shared `reports` list so calendar/timeline
-    // views also stay in sync if the user switches immediately.
     if (deletedOids.length) {
       this.reports.update((list) => list.filter((r) => !deletedOids.includes(r.oid)));
     }
@@ -498,54 +519,119 @@ export class ScheduledReportTabComponent implements OnInit {
     const remainingOnPage = this.tableReports().filter((r) => !deletedOids.includes(r.oid)).length;
     const targetPage = remainingOnPage === 0 && currentPage > 1 ? currentPage - 1 : currentPage;
     this.tableCurrentPage.set(targetPage);
-    this.loadScheduledReports(targetPage);
+    this.loadPagedReports(targetPage);
   }
 
-  private loadScheduledReports(page = 1): void {
+  /** Fetches a single page of reports for the table view. */
+  private loadPagedReports(page = 1): void {
     const range = this.getDateRange();
     const comp = this.mode === 'maintenance' ? 'No' : 'Yes';
-    this.scheduledReportService
-      .getScheduledReportsPaged(this.includeAllReports(), range?.start, range?.end, page, this.tablePageSize, comp)
+    // Resolve the server UTC offset first (cached after the initial fetch) so the
+    // compiled-datetime conversion in mapReports always uses a settled offset.
+    this.subSink.sink = this.scheduledReportService
+      .getServerUtcOffset()
+      .pipe(
+        tap((offset) => {
+          this.serverUtcOffset = offset;
+        }),
+        switchMap(() =>
+          this.scheduledReportService.getScheduledReportsPaged(
+            this.includeAllReports(),
+            range?.start,
+            range?.end,
+            page,
+            this.tablePageSize,
+            comp
+          )
+        )
+      )
       .subscribe({
         next: ({ reports, totalCount, pageCount }) => {
-          const recipientIdMap = new Map<string, number>();
-          let nextId = 1;
-          const mapped: ReportItem[] = reports.map((r) => {
-            if (!recipientIdMap.has(r.recipientOID)) recipientIdMap.set(r.recipientOID, nextId++);
-            return {
-              oid: r.oid,
-              recipientId: recipientIdMap.get(r.recipientOID) ?? 0,
-              recipientName: r.recipientName,
-              recipientOID: r.recipientOID,
-              reportName: r.reportName,
-              userReportName: r.userReportName,
-              date: r.scheduledStart,
-              scheduledStart: r.scheduledStart,
-              processingStarted: r.processingStarted,
-              reportType: r.reportType,
-              recurrencePatternOID: r.recurrencePatternOID,
-              reportStyle: r.reportStyle,
-              compress: r.compress,
-              lockID: r.lockID,
-              reportGroupComplete: r.reportGroupComplete,
-              reportGroupIdentifier: r.reportGroupIdentifier,
-              isSchedReportInFuture: r.isSchedReportInFuture,
-              resultDataFile: r.resultDataFile,
-              recipientList: r.recipientList,
-            };
-          });
-          // reportCount drives the banner and @if guard — use totalCount from API
+          const mapped = this.mapReports(reports);
           this.reportCount.set(totalCount);
-          this.reports.set(mapped);
-          // Table-specific signals
           this.tableReports.set(mapped);
           this.tableTotalCount.set(totalCount);
           this.tablePageCount.set(pageCount);
           this.tableCurrentPage.set(page);
         },
         error: (err) => {
-          console.error('Failed to load scheduled reports:', err);
+          console.error('Failed to load scheduled reports (paged):', err);
         },
       });
+  }
+
+  /** Fetches all reports (no pagination) for calendar and timeline views. */
+  private loadAllReports(): void {
+    const range = this.getDateRange();
+    const comp = this.mode === 'maintenance' ? 'No' : 'Yes';
+    // Resolve the server UTC offset first (cached after the initial fetch) so the
+    // compiled-datetime conversion in mapReports always uses a settled offset.
+    this.subSink.sink = this.scheduledReportService
+      .getServerUtcOffset()
+      .pipe(
+        tap((offset) => {
+          this.serverUtcOffset = offset;
+        }),
+        switchMap(() =>
+          this.scheduledReportService.getScheduledReports(
+            this.includeAllReports(),
+            range?.start,
+            range?.end,
+            comp
+          )
+        )
+      )
+      .subscribe({
+        next: (reports) => {
+          this.reports.set(this.mapReports(reports));
+        },
+        error: (err) => {
+          console.error('Failed to load scheduled reports (all):', err);
+        },
+      });
+  }
+
+    ngOnDestroy(): void {
+    this.subSink.unsubscribe();
+  }
+
+  private mapReports(reports: ScheduledReport[]): ReportItem[] {
+    const recipientIdMap = new Map<string, number>();
+    let nextId = 1;
+    return reports.map((r) => {
+      if (!recipientIdMap.has(r.recipientOID)) recipientIdMap.set(r.recipientOID, nextId++);
+      // Compiled datetime source is server time: processingStarted for user reports,
+      // scheduledStart for maintenance (future) reports. Convert to local for display/grouping.
+      const compiledServerDate =
+        this.mode === 'maintenance' ? r.scheduledStart : r.processingStarted;
+      const compiledLocalDate = this.scheduledReportService.convertServerTimeToLocal(
+        compiledServerDate,
+        this.serverUtcOffset
+      );
+      return {
+        oid: r.oid,
+        recipientId: recipientIdMap.get(r.recipientOID) ?? 0,
+        recipientName: r.recipientName,
+        recipientOID: r.recipientOID,
+        reportName: r.reportName,
+        userReportName: r.userReportName,
+        // date drives calendar/timeline day-bucketing — use the local compiled datetime.
+        date: compiledLocalDate ?? r.scheduledStart,
+        scheduledStart: r.scheduledStart,
+        processingStarted: r.processingStarted,
+        compiledServerDate,
+        compiledLocalDate,
+        reportType: r.reportType,
+        recurrencePatternOID: r.recurrencePatternOID,
+        reportStyle: r.reportStyle,
+        compress: r.compress,
+        lockID: r.lockID,
+        reportGroupComplete: r.reportGroupComplete,
+        reportGroupIdentifier: r.reportGroupIdentifier,
+        isSchedReportInFuture: r.isSchedReportInFuture,
+        resultDataFile: r.resultDataFile,
+        recipientList: r.recipientList,
+      };
+    });
   }
 }

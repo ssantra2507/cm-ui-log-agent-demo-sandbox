@@ -1,13 +1,14 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ChangeDetectionStrategy, inject, ViewChild, ElementRef, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { signal, computed } from '@angular/core';
 import { SubSink } from 'subsink';
-import { switchMap, of, Observable } from 'rxjs';
+import { switchMap, of, Observable, EMPTY, forkJoin, map } from 'rxjs';
+import { AuthenticationService, CoreService, HomeService } from 'src/cm-services/public-api';
 
 import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
-import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { OpenitemsService, closePillEventData } from 'src/cm-services/app/openitems.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -37,6 +38,9 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   private datavisionService = inject(DatavisionNavigatorService);
   private toastService = inject(ToastNotificationService);
   private cdr = inject(ChangeDetectorRef);
+  private authenticationService = inject(AuthenticationService);
+  private coreService = inject(CoreService);
+  private homeService = inject(HomeService);
 
   protected subSink = new SubSink();
 
@@ -51,6 +55,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   nodeLoadingKeys = signal<Set<string>>(new Set());
   nodeLoadErrors = signal<Map<string, string>>(new Map());
   searchTerm = signal<string>('');
+  lastSearchedTerm = signal<string>('');
   searchResults: Array<{ sKey: string; displayText: string }> = [];
   private lastFoundNode: DatavisionNode | null = null;
   hasLoadingError = signal(false);
@@ -90,6 +95,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
 
     this.clearAllHighlights();
     this.selectedNode.set(null);
+    this.lastSearchedTerm.set(searchValue);
     this.resetSearchState();
 
     this.subSink.sink = this.datavisionService.findNodeByIndicatorCode('N', searchValue).subscribe({
@@ -350,6 +356,79 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
   }
 
+  /**
+   * Navigate to Profile tab, fetching Rate-level indicator if needed
+   * For container nodes (Profile, ExtendedTopic) with no direct indicator,
+   * load children and use the first Rate's indicator as a fallback
+   */
+  private navigateToProfile(node: DatavisionNode): void {
+    // If node has a direct indicator (Rate or Indicator level), navigate immediately
+    if (node.Indicator?.OID) {
+      this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
+        state: {
+          selectedNode: node,
+          activeTab: 'ProfileTab',
+          profileName: this.deriveProfileName(node),
+          indicatorOID: node.Indicator.OID,
+          indicatorCode: node.Indicator.Code,
+          indicatorName: node.Indicator.Name,
+        }
+      });
+      return;
+    }
+
+    // Container node with no direct indicator - load children to find a Rate's indicator
+    const childrenMap = this.nodeChildrenMap();
+    const cachedChildren = childrenMap.get(node.NodeKey);
+
+    if (cachedChildren?.length) {
+      // Children already loaded, use them
+      const rateIndicator = this.findFirstRateIndicator(cachedChildren);
+      this.navigateWithIndicator(node, rateIndicator);
+      return;
+    }
+
+    // Load children from API
+    this.subSink.sink = this.datavisionService.getChildNodes(node.NodeKey).subscribe({
+      next: (children) => {
+        const rateIndicator = this.findFirstRateIndicator(children);
+        this.navigateWithIndicator(node, rateIndicator);
+      },
+      error: () => {
+        // No children available - navigate with container node only
+        this.navigateWithIndicator(node, undefined);
+      }
+    });
+  }
+
+  private findFirstRateIndicator(nodes: DatavisionNode[]): DatavisionNode['Indicator'] | undefined {
+    for (const node of nodes) {
+      if (node.Indicator?.OID) {
+        return node.Indicator;
+      }
+    }
+    return undefined;
+  }
+
+  private navigateWithIndicator(node: DatavisionNode, rateIndicator?: DatavisionNode['Indicator']): void {
+    const indicator = rateIndicator || node.Indicator;
+    this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
+      state: {
+        selectedNode: node,
+        activeTab: 'ProfileTab',
+        profileName: this.deriveProfileName(node),
+        indicatorOID: indicator?.OID,
+        indicatorCode: indicator?.Code,
+        indicatorName: indicator?.Name,
+      }
+    });
+  }
+
+  // Override to return the previous pill route when DataVision Navigator is closed.
+  public getReturnRoute(): string {
+    return super.getReturnRoute();
+  }
+
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as string || 'RSPRE';
 
@@ -366,11 +445,22 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
       const storedState = this.getStoredData();
       if (storedState) {
         this.restoreState(storedState);
+        this.subscribeToPillClose();
         return;
       }
     }
 
+    this.subscribeToPillClose();
     this.loadTopLevelNodes();
+  }
+
+  private subscribeToPillClose(): void {
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
+      if (event?.id === this.footerItemIndex) {
+        this.purgeSelf();
+        this.navRouter.navigate([this.getReturnRoute()]);
+      }
+    });
   }
 
   loadTopLevelNodes(): void {
@@ -381,11 +471,6 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         this.isLoading.set(false);
         if (sections && sections.length > 0) {
           this.sections.set(sections);
-          this.toastService.genericToast(
-            'Success',
-            `Loaded ${sections.length} navigation section(s)`,
-            'success'
-          );
         } else {
           this.hasLoadingError.set(true);
           this.toastService.genericToast(
@@ -438,12 +523,20 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
           childrenMap.set(node.NodeKey, children);
           this.nodeChildrenMap.set(childrenMap);
         } else {
-          this.setNodeError(node.NodeKey, 'Unable to load children');
+          this.toastService.genericToast(
+            'No Data',
+            'No data available for this item. Please try again later.',
+            'warning'
+          );
         }
       },
       error: () => {
         this.setNodeLoading(node.NodeKey, false);
-        this.setNodeError(node.NodeKey, 'Unable to load children');
+        this.toastService.genericToast(
+          'No Data',
+          'No data available for this item. Please try again later.',
+          'warning'
+        );
       }
     });
   }
@@ -478,17 +571,17 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
 
     switch (action) {
       case 'indicator-graph':
-        this.navRouter.navigate(['/reporting/indicators', this.functionCode], {
-          state: { selectedNode: node }
+        this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
+          state: { selectedNode: node, activeTab: 'GraphTab' }
         });
         break;
       case 'indicator-profile':
-        this.navRouter.navigate(['/reporting/indicators', this.functionCode], {
-          state: { selectedNode: node }
-        });
+        this.navigateToProfile(node);
         break;
       case 'detail-profile':
-        this.toastService.genericToast('Notice', 'Detail Profile navigation not yet implemented', 'warning');
+        // Indicator Profile Viewer (Detail mode) report is not built yet; hand off to the
+        // existing Compile Indicator Profile screen, pre-filled, as an interim destination.
+        this.navigateToProfile(node);
         break;
       case 'report-toolpack':
         this.navRouter.navigate(['/reporting/report-data-transfer', this.functionCode], {
@@ -496,22 +589,25 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         });
         break;
       case 'report-data-transfer':
-        this.navRouter.navigate(['/reporting/report-data-transfer', this.functionCode], {
-          state: { selectedNode: node, isMacro: false }
+        // Reuse the existing Indicator pill (keyed by GIND) instead of opening a new DVN-keyed pill
+        this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
+          state: { selectedNode: node, activeTab: 'ReportDataTransferTab', isMacro: false }
         });
         break;
       case 'comparative-reports':
-        this.toastService.genericToast('Notice', 'Comparative Reports navigation not yet implemented', 'warning');
+        this.openComparativeReport(node);
         break;
       case 'radar-graph':
-        this.toastService.genericToast('Notice', 'Radar Graph navigation not yet implemented', 'warning');
+        this.openRadarGraph(node);
         break;
       case 'zynx-database':
-        this.toastService.genericToast('Notice', 'Zynx Database navigation not yet implemented', 'warning');
+        this.openZynxDatabase(node);
         break;
       case 'measure-definition':
         if (node.DocumentName) {
-          this.toastService.genericToast('Notice', `Opening document: ${node.DocumentName}`, 'warning');
+          this.openMeasureDefinition(node.DocumentName, this.deriveIndCode(node));
+        } else {
+          this.toastService.genericToast('Notice', 'Measure Definition is not available for this item', 'warning');
         }
         break;
     }
@@ -580,10 +676,244 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     }
     return null;
   }
+
+  /**
+   * Derive the profile title the same way the legacy Navigator does in DVNav.vb's ToRIND():
+   * strip the trailing "*" format marker, then for Profile ("P") or CME profile ("E") level
+   * nodes below the top level, prefix with the parent node's description ("Parent - Title").
+   */
+  private deriveProfileName(node: DatavisionNode): string {
+    let title = node.Description || '';
+    if (title.endsWith('*')) {
+      title = title.slice(0, -1);
+    }
+
+    const profileType = node.Level?.charAt(0)?.toUpperCase();
+    const isProfileOrCme = profileType === 'P' || profileType === 'E';
+    const isNotTopLevel = (node.NodeKey?.length ?? 0) > 3;
+
+    if (isProfileOrCme && isNotTopLevel) {
+      const parentKey = node.NodeKey.slice(0, -2);
+      const allNodes = this.sections().flatMap((s) => s.Nodes);
+      const parent = this.findNodeByKey(parentKey, allNodes);
+      if (parent?.Description) {
+        title = `${parent.Description} - ${title}`;
+      }
+    }
+
+    return title;
+  }
     private triggerTreeUpdate(): void {
     this.sections.set([...this.sections()]);
   }
 
+
+  private openMeasureDefinition(documentName: string, indicatorCode: string): void {
+    const user = this.authenticationService.getUser();
+    if (!user) return;
+
+    this.subSink.sink = this.buildMeasureDefinitionUrl(documentName, indicatorCode, user).subscribe({
+      next: (url: string) => {
+        if (url) {
+          window.open(url, '_blank');
+        }
+      },
+      error: () => {
+        this.toastService.genericToast('Error', 'Failed to open measure definition', 'error');
+      },
+    });
+  }
+
+  private openComparativeReport(node: DatavisionNode): void {
+    this.subSink.sink = this.buildComparativeReportUrl(node).subscribe({
+      next: (url) => {
+        if (url) {
+          window.open(url, '_blank');
+        }
+      },
+      error: () => {
+        this.toastService.genericToast('Error', 'Failed to open comparative report', 'error');
+      },
+    });
+  }
+
+  private buildComparativeReportUrl(node: DatavisionNode): Observable<string> {
+    const codeType = this.deriveCodeType(node.Level);
+    const codeDest = this.deriveIndCode(node);
+
+    if (!codeType || !codeDest) {
+      this.toastService.genericToast('Notice', 'Comparative Reports are not available for this item', 'warning');
+      return EMPTY;
+    }
+
+    return this.coreService.getSiteParameter('DV-WEB SERVER NAME').pipe(
+      map((dvServer) => {
+        if (!dvServer) {
+          this.toastService.genericToast('Configuration', 'Comparative Reports are not configured for this site', 'warning');
+          return '';
+        }
+        const encodedCode = encodeURIComponent(codeDest);
+        return (
+          `${dvServer}?Site=Midas` +
+          `&IndCode=${encodedCode}` +
+          `&Option=External` +
+          `&CodeType=${codeType}`
+        );
+      })
+    );
+  }
+
+  private deriveCodeType(level: string): string {
+    if (!level) return '';
+    return level.substring(0, 1).toUpperCase();
+  }
+
+  private deriveIndCode(node: DatavisionNode): string {
+    const codeType = this.deriveCodeType(node.Level);
+
+    // Clinical Topic: CT:{NodeKey}
+    if (codeType === 'C') {
+      const keyParts = node.NodeKey?.split('N') || [];
+      return keyParts.length > 1 ? `CT:${keyParts[1]}` : '';
+    }
+
+    // Profile/Rate with indicator code: Indicator.Code
+    if (node.Indicator?.Code) {
+      return node.Indicator.Code;
+    }
+
+    // Profile/Rate without indicator: Anchor
+    if (node.Anchor) {
+      return node.Anchor;
+    }
+
+    return '';
+  }
+
+  private openZynxDatabase(node: DatavisionNode): void {
+    if (!node.Anchor) {
+      this.toastService.genericToast('Notice', 'Zynx Database is not available for this item', 'warning');
+      return;
+    }
+
+    this.subSink.sink = this.buildZynxDatabaseUrl(node).subscribe({
+      next: (url) => {
+        if (url) {
+          window.open(url, '_blank');
+        }
+      },
+      error: () => {
+        this.toastService.genericToast('Error', 'Failed to open Zynx Database', 'error');
+      },
+    });
+  }
+
+  private buildZynxDatabaseUrl(node: DatavisionNode): Observable<string> {
+    const anchor = node.Anchor;
+    return this.coreService.getSiteParameter('DV-WEB SERVER NAME').pipe(
+      map((dvServer) => {
+        if (!dvServer) {
+          this.toastService.genericToast('Configuration', 'Zynx Database is not configured for this site', 'warning');
+          return '';
+        }
+        const encodedAnchor = encodeURIComponent(anchor);
+        return `${dvServer}?Site=Zynx&cndID=${encodedAnchor}`;
+      })
+    );
+  }
+
+  private openRadarGraph(node: DatavisionNode): void {
+    if (!this.isCMEIndicator(node)) {
+      this.toastService.genericToast('Notice', 'Radar Graph is only available for CME indicators', 'warning');
+      return;
+    }
+
+    this.subSink.sink = this.buildRadarGraphUrl(node).subscribe({
+      next: (url) => {
+        if (url) {
+          window.open(url, '_blank');
+        }
+      },
+      error: () => {
+        this.toastService.genericToast('Error', 'Failed to open Radar Graph', 'error');
+      },
+    });
+  }
+
+  private buildRadarGraphUrl(node: DatavisionNode): Observable<string> {
+    const codeType = this.deriveCodeType(node.Level);
+    const codeDest = this.deriveIndCode(node);
+
+    if (!codeType || !codeDest) {
+      this.toastService.genericToast('Notice', 'Radar Graph is not available for this item', 'warning');
+      return EMPTY;
+    }
+
+    return this.coreService.getSiteParameter('DV-WEB SERVER NAME').pipe(
+      map((dvServer) => {
+        if (!dvServer) {
+          this.toastService.genericToast('Configuration', 'Radar Graph is not configured for this site', 'warning');
+          return '';
+        }
+        const encodedCode = encodeURIComponent(codeDest);
+        return (
+          `${dvServer}?Site=Midas` +
+          `&IndCode=${encodedCode}` +
+          `&Option=External` +
+          `&CodeType=${codeType}`
+        );
+      })
+    );
+  }
+
+  private isCMEIndicator(node: DatavisionNode): boolean {
+    if (!node.Indicator?.Code) return false;
+    return node.Indicator.Code.substring(0, 3).toUpperCase() === 'CME';
+  }
+
+  private buildMeasureDefinitionUrl(
+    documentName: string,
+    indicatorCode: string,
+    user: { Code?: string; Preferences?: { ClientsOnlyUsername?: string } }
+  ): Observable<string> {
+    return this.coreService.getSiteParameter('DV-WEB SERVER NAME').pipe(
+      switchMap((dvServer) => {
+        if (!dvServer) {
+          this.toastService.genericToast('Configuration', 'Measure Definition is not configured for this site', 'warning');
+          return EMPTY;
+        }
+        const today = formatDate(new Date(), 'MM/dd/yyyy', 'en');
+        return forkJoin({
+          systemInfo: this.homeService.getSystemInfo(),
+          token: this.authenticationService.encryptString(today),
+        }).pipe(map((result) => ({ ...result, dvServer })));
+      }),
+      map(({ dvServer, systemInfo, token }) => {
+        const cowUsername = user?.Preferences?.ClientsOnlyUsername || '';
+        const cleanToken = token.replace(/[+&]/g, '');
+        const resolvedDest = this.resolveCMECode(indicatorCode);
+        return (
+          `${dvServer}?Site=Document` +
+          `&file=${documentName}` +
+          `&Option=Doc` +
+          `&Dest=${resolvedDest}` +
+          `&Mid=${user.Code || ''}` +
+          `&Wid=${cowUsername || ''}` +
+          `&Token=${cleanToken}` +
+          `&SiteCode=${systemInfo?.SiteCode || ''}` +
+          `&NS=${systemInfo?.Namespace || ''}` +
+          `&Machine=${window.location.hostname || ''}`
+        );
+      })
+    );
+  }
+
+  private resolveCMECode(code: string): string {
+    if (!code?.startsWith('CME')) return code;
+    const suffix = code.slice(-1);
+    const cmeMap: Record<string, string> = { F: 'CME:FREQ', A: 'CME:ALOS', H: 'CME:HOME', R: 'CME:READ', L: 'CME:LOS' };
+    return cmeMap[suffix] || code;
+  }
 
   override ngOnDestroy(): void {
     this.saveDataToSessionStorage();

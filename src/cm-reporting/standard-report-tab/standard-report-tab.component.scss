@@ -1,1 +1,40 @@
-// Standard Reports tab styles — inherits from parent
+// Standard Reports tab styles
+
+.standard-schedule-sidebar {
+    position: fixed;
+    top: 48px;
+    right: 0;
+    bottom: 38px;
+    width: 0;
+    display: none;
+    z-index: 980;
+    transition: width 0.3s ease, opacity 0.3s ease;
+    opacity: 0;
+    background-color: var(--alloy-alias-color-background-light, #fff);
+    border-left: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
+
+    &.sidebar-visible {
+        display: block;
+        width: 30%;
+        opacity: 1;
+        overflow: visible;
+        animation: sidebarFadeIn 0.3s ease;
+
+        schedule-report {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+
+            ::ng-deep .sidebar-footer .footer-actions {
+                padding-bottom: 1rem;
+            }
+        }
+    }
+
+    @keyframes sidebarFadeIn {
+        from { opacity: 0; }
+        to   { opacity: 1; }
+    }
+}

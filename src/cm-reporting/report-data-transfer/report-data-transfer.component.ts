@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, OnDestroy, ChangeDetectionStrategy, inject, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, OnDestroy, ChangeDetectionStrategy, inject, signal, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { FormBuilder, FormGroup, FormArray, Validators, ReactiveFormsModule } from '@angular/forms';
@@ -8,16 +8,18 @@ import { SubSink } from 'subsink';
 import { switchMap, tap, catchError, map } from 'rxjs/operators';
 import { of, EMPTY, Observable } from 'rxjs';
 import { saveAs } from 'file-saver';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { OpenitemsService, closePillEventData } from 'src/cm-services/app/openitems.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { ReportDataTransferService, PreCheckRequest, PreCheckResponse, FacilityDto, FileGetFromDiskResponse } from 'src/cm-services/reporting/report-data-transfer.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
 import { DatavisionNode, DatavisionNavigatorState } from 'src/cm-model/datavision-navigator';
 import { GetTabularReportRequest } from 'projects/cm-midas-api/model/getTabularReportRequest';
 import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
@@ -26,6 +28,7 @@ interface ReportDataTransferState extends DatavisionNavigatorState {
   formData?: unknown;
   selectedNode?: DatavisionNode;
   isMacroMode?: boolean;
+  isIndicatorReadonly?: boolean;
 }
 
 @Component({
@@ -45,8 +48,24 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   private service = inject(ReportDataTransferService);
   private toastService = inject(ToastNotificationService);
   private authService = inject(AuthenticationService);
+  private patientService = inject(PatientService);
 
   protected subSink = new SubSink();
+
+  /** When true, this component is embedded as a tab (Indicator Landing) and must not manage its own footer pill. */
+  @Input() embedded = false;
+  /** DataVision node used to pre-fill/lock the indicator when embedded (host persists this across pill switches). */
+  private _selectedNode?: DatavisionNode;
+  @Input() set selectedNode(node: DatavisionNode | undefined) {
+    this._selectedNode = node;
+    // Immediately refill indicator when the input changes (reactive to parent updates)
+    if (this.embedded && node) {
+      this.prefillIndicator(node);
+    }
+  }
+  get selectedNode(): DatavisionNode | undefined {
+    return this._selectedNode;
+  }
 
   functionCode: string = 'QIND';
   pageTitle = signal<string>('Report Data Transfer');
@@ -82,12 +101,12 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   }
 
   ngOnInit(): void {
-    const selectedNode = history.state?.selectedNode as DatavisionNode;
-    const isMacro = history.state?.isMacro || false;
-
-    this.isMacroMode.set(isMacro);
-    this.pageTitle.set(isMacro ? 'Report Toolpack' : 'Report Data Transfer');
-    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as string || 'QIND';
+    if (!this.embedded) {
+      this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as string || 'QIND';
+      // Clear any patient context carried over from a prior page (e.g. Risk Event) so its
+      // patient banner does not bleed into this standalone reporting page.
+      this.patientService.clearPatient();
+    }
 
     const user = this.authService.getUser();
     this.userOID = user?.OID || 0;
@@ -95,8 +114,50 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     this.userName = user?.Name || '';
 
     this.initializeForm();
-    this.prefillIndicator(selectedNode);
+
+    if (this.embedded) {
+      // Embedded as the Report Data Transfer tab in Indicator Landing.
+      // That page owns the footer pill/state; this instance is always plain "Report Data Transfer" mode.
+      this.isMacroMode.set(false);
+      this.pageTitle.set('Report Data Transfer');
+      // Pre-fill (and lock) the indicator. Prefer the host-provided node (survives pill switches),
+      // fall back to router state on the very first navigation. Now that form is initialized, we can safely prefill.
+      this.prefillIndicator(this.selectedNode ?? (history.state?.selectedNode as DatavisionNode));
+      return;
+    }
+
+    // Standalone route (/reporting/report-data-transfer/:FunctionCode) - only reached for Report Toolpack.
+    const selectedNode = history.state?.selectedNode as DatavisionNode;
+    const isMacroFromRouter = history.state?.isMacro ?? true;
+    const hasRouterState = 'isMacro' in (history.state || {});
+
+    this.isMacroMode.set(isMacroFromRouter);
+    this.pageTitle.set(isMacroFromRouter ? 'Report Tool Pack' : 'Report Data Transfer');
+
+    // footerItemIndex (needed by getStoredData) is only set once initializePill() runs
     this.initializePill();
+
+    // Subscribe to pill close event to clean up when user closes the pill
+    this.subscribeToPillClose();
+
+    if (hasRouterState) {
+      this.prefillIndicator(selectedNode);
+      return;
+    }
+
+    // Returning to an existing pill (e.g. clicked its footer tab) - restore saved state
+    const stored = this.getStoredData();
+    if (stored && stored.isMacroMode !== undefined && stored.isMacroMode !== null) {
+      this.isMacroMode.set(stored.isMacroMode);
+      this.pageTitle.set(stored.isMacroMode ? 'Report Tool Pack' : 'Report Data Transfer');
+    }
+    if (stored?.formData) {
+      this.reportForm.patchValue(stored.formData);
+    }
+    // Keep the indicator locked when it was pre-filled from a DataVision node
+    if (stored?.isIndicatorReadonly) {
+      this.isIndicatorReadonly.set(true);
+    }
   }
 
   private initializeForm(): void {
@@ -110,7 +171,13 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   }
 
   private prefillIndicator(selectedNode: DatavisionNode | undefined): void {
-    if (selectedNode && (selectedNode.Level === 'R' || selectedNode.Level === 'Indicator')) {
+    if (!this.reportForm) {
+      return;
+    }
+    // Levels that carry a concrete indicator (matches DatavisionActionVisibilityService where the report buttons appear)
+    const indicatorLevels = ['RATE', 'R', 'INDICATOR', 'I', 'USERSELECTABLE', 'USER SELECTABLE', 'U', 'INTERMEDIATE'];
+    const level = selectedNode?.Level?.toUpperCase()?.trim() || '';
+    if (selectedNode && indicatorLevels.includes(level) && selectedNode.Indicator?.OID) {
       this.reportForm.patchValue({
         indicator: { OID: selectedNode.Indicator?.OID || 0, Name: selectedNode.Description || '' }
       });
@@ -119,8 +186,9 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   }
 
   private initializePill(): void {
-    const pillMode = this.isMacroMode() ? 'RTK' : 'RDT';
-    const pillTitle = this.pageTitle();
+    const isMacro = this.isMacroMode();
+    const pillMode = isMacro ? 'RTK' : 'RDT';
+    const pillTitle = isMacro ? 'Report Tool Pack' : 'Report Data Transfer';
     this.getOrInitializePill({
       Name: pillTitle,
       Description: pillTitle,
@@ -260,15 +328,51 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       return;
     }
 
-    // Download file directly without XLSX processing to preserve original formatting
-    const fileName = dataFileName.toUpperCase().endsWith('.FIL')
-      ? dataFileName.substring(0, dataFileName.length - 4) + '.xls'
-      : dataFileName || `Report_${Date.now()}.xls`;
+    // Convert blob to text and parse for Utilities.exportToExcelFile
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const text = e.target?.result as string;
+        const lines = text.split('\n').filter((line) => line.trim());
+        const colHeaderIndex = lines.findIndex((line) => line.includes('\t'));
+        const metaLines = colHeaderIndex > 0 ? lines.slice(0, colHeaderIndex) : [];
+        const tabLines = colHeaderIndex >= 0 ? lines.slice(colHeaderIndex) : lines;
 
-    saveAs(blob, fileName);
-    this.progress.set(100);
-    this.isCompiling.set(false);
-    this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
+        // Determine column count from header line
+        const colCount = Math.max((tabLines[0] || '').split('\t').length, 7);
+        const blank = () => Object.fromEntries(Array.from({ length: colCount }, (_, i) => [`col${i}`, '']));
+        const metaRow = (line: string) => ({ col0: line.trim(), ...Object.fromEntries(Array.from({ length: colCount - 1 }, (_, i) => [`col${i + 1}`, ''])) });
+        const splitRow = (line: string) => Object.fromEntries(line.split('\t').map((c, i) => [`col${i}`, c.trim()]));
+
+        const excelData = [
+          blank(),                              // Row 1: blank at top
+          ...metaLines.map(metaRow),            // Indicator, Start/End, facility name(s) in col A only
+          blank(),                              // blank gap after last facility
+          ...tabLines.map(splitRow),            // Column headers + data rows (tab-split)
+        ];
+
+        const fileName = dataFileName.toUpperCase().endsWith('.FIL')
+          ? dataFileName.substring(0, dataFileName.length - 4) + '.xlsx'
+          : dataFileName || `Report_${Date.now()}.xlsx`;
+
+        Utilities.exportToExcelFile(excelData, fileName);
+
+        this.progress.set(100);
+        this.isCompiling.set(false);
+        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
+      } catch (error) {
+        console.error('Error processing Excel file:', error);
+        // Fallback: download blob as-is
+        const fileName = dataFileName.toUpperCase().endsWith('.FIL')
+          ? dataFileName.substring(0, dataFileName.length - 4) + '.xls'
+          : dataFileName || `Report_${Date.now()}.xls`;
+        saveAs(blob, fileName);
+        this.progress.set(100);
+        this.isCompiling.set(false);
+        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
+      }
+    };
+    reader.readAsText(blob);
   }
 
   private handleError(error: Error): Observable<never> {
@@ -405,17 +509,37 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   }
 
   onCancel(): void {
+    if (this.embedded) {
+      // Just clear the form; Indicator Landing owns navigation/pill for this tab.
+      this.submittedForm.set(false);
+      this.reportForm.reset({ indicator: { OID: 0, Name: '' }, allFacilitiesCheckBox: false });
+      this.facilitiesArray.clear();
+      return;
+    }
     this.navRouter.navigate(['/reporting/datavision-navigator', this.functionCode]);
+  }
+
+  private subscribeToPillClose(): void {
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
+      if (event?.id === this.footerItemIndex) {
+        this.purgeSelf();
+        this.navRouter.navigate([this.getReturnRoute()]);
+      }
+    });
   }
 
   protected getDataToStore(): ReportDataTransferState {
     return {
-      formData: this.reportForm.value
+      formData: this.reportForm.value,
+      isMacroMode: this.isMacroMode(),
+      isIndicatorReadonly: this.isIndicatorReadonly()
     };
   }
 
   override ngOnDestroy(): void {
-    this.saveDataToSessionStorage();
+    if (!this.embedded) {
+      this.saveDataToSessionStorage();
+    }
     super.ngOnDestroy();
   }
 }

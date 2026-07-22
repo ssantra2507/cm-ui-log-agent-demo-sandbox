@@ -1161,6 +1161,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         }
         break;
       case MidasFunctions.RIND:
+      case MidasFunctions.MIND:
         accessLog.Action = action;
         accessLog.FunctionCode = functionCode;
         break;

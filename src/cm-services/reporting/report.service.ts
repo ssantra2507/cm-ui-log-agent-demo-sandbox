@@ -1,13 +1,24 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { delay, map, Observable, of, catchError } from 'rxjs';
-import { ReporTrackReport, ReportList, ReportListItem, ReporTrackService, StdReport, UserReportDefn } from 'projects/cm-midas-api';
+import {
+  ReporTrackReport,
+  ReportList,
+  ReportListItem,
+  ReporTrackService,
+  StdReport,
+  UserReportDefn,
+  EnvironmentType,
+} from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 
 export interface StandardReportDefinition {
   reportType: string;
   subReports: { key: string; text: string }[];
   fields: SubReportField[];
+  /** Raw StdReport payload — needed to rebuild the compile request without re-fetching. */
+  raw?: StdReport;
 }
 
 export interface SubReportField {
@@ -33,6 +44,7 @@ interface ReportListWithCode extends Omit<ReportList, 'Reports'> {
   providedIn: 'root',
 })
 export class ReportService {
+  public authService = inject(AuthenticationService);
   constructor(private http: HttpClient, private reporTrackService: ReporTrackService) {}
   useMockData = true; // Set to false to use real API
   getReportDefinition(reportOID: string): Observable<ReporTrackReport> {
@@ -47,8 +59,10 @@ export class ReportService {
     return this.reporTrackService.getUserProccessingReports().pipe(
       map((response) => {
         // Define allowed report types
-        const allowedReportTypes = ['ReporTrack Document', 'ReporTrack Report', 'ReporTrack Group'];
-
+        let allowedReportTypes = ['ReporTrack Document', 'ReporTrack Report', 'ReporTrack Group'];
+        if (this.authService.getEnvironmentType() !== EnvironmentType.Production) {
+          allowedReportTypes.push('Crystal');
+        }
         // Filter reports by allowed report types (case-insensitive)
         const filteredReports =
           response.Reports?.filter((item) => {
@@ -123,6 +137,7 @@ export class ReportService {
           .filter((d): d is typeof d & { OID: NonNullable<typeof d.OID>; Name: string } => d.OID != null && !!d.Name)
           .map((d) => ({ key: String(d.OID), text: d.Name })),
         fields: this.mapBaseFields(report.Fields ?? []),
+        raw: report,
       })),
       catchError((error) => {
         console.error('Failed to fetch standard report definition:', error);
@@ -144,6 +159,23 @@ export class ReportService {
     );
   }
 
+  /** Same as getSubReportDefinition but also returns the raw StdReport for compile. */
+  getSubReportDefinitionRaw(reportOid: string, subOid: string): Observable<{ fields: SubReportField[]; raw: StdReport } | null> {
+    const oid = parseInt(reportOid, 10);
+    const subOidNum = parseInt(subOid, 10);
+    if (isNaN(oid) || isNaN(subOidNum)) return of(null);
+    return this.reporTrackService.getStandardReport(oid, subOidNum).pipe(
+      map((report: StdReport) => ({
+        fields: this.mapBaseFields(report.Fields ?? []),
+        raw: report,
+      })),
+      catchError((error) => {
+        console.error('Failed to fetch sub-report definition:', error);
+        return of(null);
+      })
+    );
+  }
+
   private mapBaseFields(fields: StdReport['Fields'] & {}): SubReportField[] {
     return (fields ?? []).map((f) => {
       const selectItems = (f.SelectItems ?? []).map((s) => ({
@@ -158,7 +190,7 @@ export class ReportService {
           ? (Object.keys(DictionaryEnum) as (keyof typeof DictionaryEnum)[]).find(
               (k) => DictionaryEnum[k] === rawDict
             ) ?? rawDict
-          : (rawDict ?? '');
+          : rawDict ?? '';
       return {
         fieldId: String(f.FieldID ?? ''),
         fieldType: (f.FieldType as string) ?? '',

@@ -18,6 +18,7 @@ import {
   FormControl,
   ReactiveFormsModule,
   ValidationErrors,
+  ValidatorFn,
   Validators,
 } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -30,6 +31,7 @@ import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
 import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
 import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrackCompileGINDInput';
 import { SmarTrackCompileInput } from 'projects/cm-midas-api/model/smarTrackCompileInput';
@@ -51,6 +53,8 @@ import { DictTerm } from 'projects/cm-midas-api/model/dictTerm';
 import { ReportChosenPatient } from 'projects/cm-midas-api/model/reportChosenPatient';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { ReportType } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
 
 const MONTH_NAMES = [
   'January',
@@ -113,7 +117,7 @@ export class ScheduleReportComponent {
   private destroyRef = inject(DestroyRef);
   private customValidators = new CMValidators();
 
-  public scheduleType = input<'graph' | 'profile' | 'user-report'>('graph');
+  public scheduleType = input<'graph' | 'profile' | 'user-report' | 'standard-report' | 'maintenance'>('graph');
   public payloadLoading = input<boolean>(false);
   public restoredState = input<ScheduleReportState | null>(null);
   public startMonth = input<string>('');
@@ -129,13 +133,23 @@ export class ScheduleReportComponent {
   public hasDocumentSelectionCriteria = input<boolean>(false);
   public groupItemDefinitions = input<GroupItemDefinition[]>([]);
   public selectionSnapshot = input<SelectionCriteriaSnapshot | null>(null);
+  public editData = input<SidebarReportDetail | null>(null);
+  public editMode = input<RecurrenceScopeMode>('this-occurrence');
+  public recurrenceData = input<RecurrencePatternDefn | null>(null);
+  public editRecipientList = input<RecipientDetail[]>([]);
   public closeSidebarEvent = output<void>();
   public scheduled = output<number>();
 
   public selectionCriteriaRef = viewChild(ReportSelectionCriteriaComponent);
 
   public reportParameters = computed(() => this.reportDefinition()?.Parameters ?? []);
-  public isUserReport = computed(() => this.scheduleType() === 'user-report');
+  public isUserReport = computed(
+    () => this.scheduleType() === 'user-report' || this.scheduleType() === 'standard-report'
+  );
+  public isMaintenanceEdit = computed(() => this.scheduleType() === 'maintenance');
+  public editModeLabel = computed(() =>
+    this.editMode() === 'this-occurrence' ? 'Editing this occurrence only' : 'Editing all future occurrences'
+  );
   public hasSelectionCriteria = computed(() => {
     const promptParams = this.reportParameters().some((p) => p.PromptForValues);
     if (promptParams) return true;
@@ -199,6 +213,14 @@ export class ScheduleReportComponent {
       button: 'Schedule report',
       success: 'User report has been successfully scheduled.',
     },
+    'standard-report': {
+      button: 'Schedule report',
+      success: 'Standard report has been successfully scheduled.',
+    },
+    maintenance: {
+      button: 'Save changes',
+      success: 'Scheduled report has been successfully updated.',
+    },
   } as const;
 
   public scheduleButtonText = computed(() => this.scheduleMessages[this.scheduleType()].button);
@@ -216,6 +238,21 @@ export class ScheduleReportComponent {
           this.restoreState(state);
         });
       }
+    });
+    // A manual edit to an auto-filled Start date/time turns it into a real user value, so
+    // toggling recurrence off afterward must no longer clear it.
+    this.startDateCtrl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.autoFilledStartDate = false;
+    });
+    this.startTimeCtrl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.autoFilledStartTime = false;
+    });
+    // The "End by" 366-day cap is relative to the start date, so re-run its validator whenever
+    // the start date changes (the datepicker maxDate updates via endByDpConfig, but a typed
+    // end date already entered must be re-checked against the new start).
+    effect(() => {
+      this.startDate();
+      untracked(() => this.endByDateCtrl.updateValueAndValidity({ emitEvent: false }));
     });
     effect(() => {
       if (this.isUserReport()) {
@@ -238,6 +275,104 @@ export class ScheduleReportComponent {
         }
       }
     });
+    effect(() => {
+      const data = this.editData();
+      if (data && this.isMaintenanceEdit()) {
+        untracked(() => this.patchFromEditData(data));
+      }
+    });
+  }
+
+  private patchFromEditData(data: SidebarReportDetail): void {
+    const recurrence = this.recurrenceData();
+
+    // Start date/time: prefer RecurrencePatternDefn (authoritative for edit), fall back to sidebar data
+    if (recurrence?.StartDate) {
+      this.startDateCtrl.setValue(recurrence.StartDate);
+      if (recurrence.StartTime) {
+        this.startTimeCtrl.setValue(recurrence.StartTime);
+      }
+    } else if (data.scheduledStart) {
+      const d = new Date(data.scheduledStart);
+      this.startDateCtrl.setValue(d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }));
+      this.startTimeCtrl.setValue(d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }));
+    }
+
+    this.setupRecurrence.set(!!data.recurrencePatternOID);
+    this.reportNameCtrl.setValue(data.userReportName || data.reportName || '');
+
+    if (recurrence && (recurrence.EndAfterOccurences ?? 0) > 1) {
+      this.patchRecurrenceFromData(recurrence);
+    }
+
+    // Recipients: map RecipientDetail[] from schedReportGet → Recipient[]
+    const recipientList = this.editRecipientList();
+    if (recipientList.length > 0) {
+      this.recipients.set(
+        recipientList.map((r) => ({
+          id: r.Recipient?.OID ?? 0,
+          name: r.Recipient?.Name ?? '',
+          sendEmail: r.MailAlert ?? false,
+          hasEmail: false,
+        }))
+      );
+      this.recipientsHaveBeenSet.set(true);
+    }
+
+    this.entryRedirectDone = true;
+    this.currentView.set('settings');
+  }
+
+  private patchRecurrenceFromData(r: RecurrencePatternDefn): void {
+    const pattern = r.RecurrencePattern;
+
+    if (pattern === 'Daily') {
+      this.recurrenceTab.set('daily');
+      this.daily.set({ type: 'every', every: r.IntervalTime ?? 1 });
+    } else if (pattern === 'Weekly') {
+      this.recurrenceTab.set('weekly');
+      const selectedDay = this.weekDays[r.DayOfWeek ?? 1] ?? 'Monday';
+      this.weekly.set({ every: r.IntervalTime ?? 1, days: [selectedDay] });
+    } else if (pattern === 'Monthly' || pattern === 'MontNth') {
+      this.recurrenceTab.set('monthly');
+      if (pattern === 'MontNth') {
+        this.monthly.set({
+          type: 'weekday',
+          day: r.DayOfMonth ?? 1,
+          every: r.IntervalTime ?? 1,
+          week: this.monthlyWeekOptions[r.Occurence ?? 0] ?? 'First',
+          weekDay: this.weekDays[r.DayOfWeek ?? 1] ?? 'Monday',
+          weekEvery: r.IntervalTime ?? 1,
+        });
+      } else {
+        this.monthly.set({
+          type: 'day',
+          day: r.DayOfMonth ?? 1,
+          every: r.IntervalTime ?? 1,
+          week: 'First',
+          weekDay: 'Monday',
+          weekEvery: 1,
+        });
+      }
+    } else if (pattern === 'Yearly' || pattern === 'YearNth') {
+      this.recurrenceTab.set('yearly');
+    }
+
+    if (r.EndDate) {
+      this.recurrenceEnd.set({ type: 'by', afterCount: r.EndAfterOccurences ?? 1 });
+      this.endByDateCtrl.setValue(r.EndDate);
+    } else {
+      this.recurrenceEnd.set({ type: 'after', afterCount: r.EndAfterOccurences ?? 1 });
+    }
+
+    this.recurrenceDefaultsSeeded = true;
+  }
+
+  public onMaintenanceSave(): void {
+    this.settingsSubmitted.set(true);
+    this.startDateCtrl.markAsTouched();
+    this.startTimeCtrl.markAsTouched();
+    if (!this.isSettingsFormValid() || this.isSaving()) return;
   }
 
   private isRestoringState = false;
@@ -343,7 +478,7 @@ export class ScheduleReportComponent {
   public monthlyRelative = signal(false);
   public recipients = signal<Recipient[]>([]);
 
-  public recurrenceTab = signal<'daily' | 'weekly' | 'monthly' | 'yearly'>('daily');
+  public recurrenceTab = signal<'daily' | 'weekly' | 'monthly' | 'yearly'>('weekly');
   public daily = signal<{ type: 'every' | 'weekday' | 'weekend'; every: number }>({ type: 'every', every: 1 });
   public weekly = signal<{ every: number; days: string[] }>({ every: 1, days: [] });
   public monthly = signal<{
@@ -362,8 +497,14 @@ export class ScheduleReportComponent {
     weekDay: string;
     weekMonth: string;
   }>({ type: 'month', month: 'January', day: 1, week: 'First', weekDay: 'Monday', weekMonth: 'January' });
-  public recurrenceEnd = signal<{ type: 'after' | 'by'; afterCount: number }>({ type: 'after', afterCount: 1 });
-  public endByDateCtrl = new FormControl<string>('', { nonNullable: true });
+  public recurrenceEnd = signal<{ type: 'after' | 'by'; afterCount: number }>({ type: 'after', afterCount: 10 });
+  public endByDateCtrl = new FormControl<string>('', {
+    nonNullable: true,
+    validators: [Validators.required, this.customValidators.dateSyntaxValidator(), this.endByWithinRangeValidator()],
+  });
+  // sympl-number-field emits null when cleared. Track per-field emptiness, keyed by field name,
+  // mirroring lastDaysMap/isLastDaysMissing so [errorMessage] can show "Required" + red border.
+  public recurrenceFieldMissingMap = signal<Record<string, boolean>>({});
 
   readonly weekDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   readonly monthlyWeekOptions = ['First', 'Second', 'Third', 'Fourth', 'Last'];
@@ -383,6 +524,10 @@ export class ScheduleReportComponent {
 
   // Cache the built selection criteria payload so it's available during async scheduling
   private cachedSelectionCriteriaPayload = signal<SelectionCriteriaPayload | null>(null);
+  // Transient working copies of date-range parameters for the current sidebar session.
+  // These are used to apply Last-N-days/Fixed-dates choices for scheduling without mutating
+  // the original report-definition objects passed from the parent component.
+  private dateSettingOverrides = signal<Map<string, ReporTrackReportParameter>>(new Map());
 
   // User reports carry their date range inside the first "Between" date parameter's
   // PredicateValues (Value 1 / Value 2) as full M/D/YYYY dates, mirroring the legacy
@@ -496,10 +641,12 @@ export class ScheduleReportComponent {
   }
 
   public onDailyEveryChange(val: number): void {
+    this.setRecurrenceFieldMissing('daily-every', val == null || isNaN(val));
     if (!isNaN(val) && val >= 1) this.daily.update((s) => ({ ...s, every: val }));
   }
 
   public onWeeklyEveryChange(val: number): void {
+    this.setRecurrenceFieldMissing('weekly-every', val == null || isNaN(val));
     if (!isNaN(val) && val >= 1) this.weekly.update((s) => ({ ...s, every: val }));
   }
 
@@ -511,19 +658,91 @@ export class ScheduleReportComponent {
   }
 
   public onMonthlyDayChange(val: number): void {
+    this.setRecurrenceFieldMissing('monthly-day', val == null || isNaN(val));
     if (!isNaN(val) && val >= 1) this.monthly.update((s) => ({ ...s, day: val }));
   }
 
   public onMonthlyEveryChange(val: number): void {
+    this.setRecurrenceFieldMissing('monthly-every', val == null || isNaN(val));
     if (!isNaN(val) && val >= 1) this.monthly.update((s) => ({ ...s, every: val }));
   }
 
   public onMonthlyWeekEveryChange(val: number): void {
+    this.setRecurrenceFieldMissing('monthly-weekEvery', val == null || isNaN(val));
     if (!isNaN(val) && val >= 1) this.monthly.update((s) => ({ ...s, weekEvery: val }));
   }
 
   public onYearlyDayChange(val: number): void {
+    this.setRecurrenceFieldMissing('yearly-day', val == null || isNaN(val));
     if (!isNaN(val) && val >= 1) this.yearly.update((s) => ({ ...s, day: val }));
+  }
+
+  // One-shot guard so seeding the recurrence defaults from the start date doesn't clobber a
+  // returning user's choices when the panel is toggled off and back on.
+  private recurrenceDefaultsSeeded = false;
+  // Tracks which of Start date/time were auto-filled by the recurrence toggle (vs. entered by
+  // the user) so toggling off only clears the ones we set.
+  private autoFilledStartDate = false;
+  private autoFilledStartTime = false;
+
+  /** Seeds legacy SetDefaultValues behavior the first time the recurrence panel is opened:
+   * pre-check the start date's weekday (SelectDaysOfWeek), default the Monthly/Yearly patterns
+   * to the start date's day/month/Nth-weekday, and default the End-by date to start + 63 days.
+   * The weekly/end-by defaults only fill empty values; the Monthly/Yearly seed runs once
+   * (guarded by recurrenceDefaultsSeeded) so a returning user's choices are preserved. */
+  public onSetupRecurrenceChange(value: boolean): void {
+    this.setupRecurrence.set(value);
+    if (!value) {
+      if (this.autoFilledStartDate) {
+        this.startDateCtrl.setValue('');
+        this.autoFilledStartDate = false;
+      }
+      if (this.autoFilledStartTime) {
+        this.startTimeCtrl.setValue('');
+        this.autoFilledStartTime = false;
+      }
+      return;
+    }
+    const now = new Date();
+    if (!this.startDateCtrl.value) {
+      this.startDateCtrl.setValue(this.formatShortDate(now));
+      this.autoFilledStartDate = true;
+    }
+    if (!this.startTimeCtrl.value) {
+      this.startTimeCtrl.setValue(this.formatShortTime(now));
+      this.autoFilledStartTime = true;
+    }
+    const start = this.parseLooseDate(this.startDateCtrl.value) ?? now;
+    if (this.weekly().days.length === 0) {
+      this.weekly.update((s) => ({ ...s, days: [this.weekDays[start.getDay()]] }));
+    }
+    if (!this.recurrenceDefaultsSeeded) {
+      this.recurrenceDefaultsSeeded = true;
+      const weekDay = this.weekDays[start.getDay()];
+      const week = this.nthWeekdayLabel(start);
+      const monthName = this.monthNames[start.getMonth()];
+      this.monthly.update((s) => ({ ...s, day: start.getDate(), week, weekDay }));
+      this.yearly.update((s) => ({
+        ...s,
+        month: monthName,
+        day: start.getDate(),
+        week,
+        weekDay,
+        weekMonth: monthName,
+      }));
+    }
+    if (!this.endByDateCtrl.value) {
+      const endBy = new Date(start);
+      endBy.setDate(endBy.getDate() + 63);
+      this.endByDateCtrl.setValue(this.formatShortDate(endBy));
+    }
+  }
+
+  /** Maps a date to its "Nth weekday of the month" label (First..Fourth, Last) — matches the
+   * Janus recurrence default where the 5th occurrence collapses to "Last". */
+  private nthWeekdayLabel(date: Date): string {
+    const occurrence = Math.ceil(date.getDate() / 7);
+    return this.monthlyWeekOptions[Math.min(occurrence, 5) - 1];
   }
 
   public onRelativeToSelectedDateChange(value: boolean): void {
@@ -532,7 +751,49 @@ export class ScheduleReportComponent {
   }
 
   public onEndAfterChange(val: number): void {
-    if (!isNaN(val) && val >= 1) this.recurrenceEnd.update((s) => ({ ...s, afterCount: val }));
+    this.setRecurrenceFieldMissing('end-after', val == null || isNaN(val));
+    if (!isNaN(val) && val >= 1 && val <= 99) this.recurrenceEnd.update((s) => ({ ...s, afterCount: val }));
+  }
+
+  private setRecurrenceFieldMissing(key: string, missing: boolean): void {
+    this.recurrenceFieldMissingMap.update((m) => ({ ...m, [key]: missing }));
+  }
+
+  /** Mirrors isLastDaysMissing: true when the field is currently empty and its containing
+   * radio option is the active selection (so disabled/inactive fields never show "Required"). */
+  public isRecurrenceFieldMissing(key: string, active: boolean): boolean {
+    return active && !!this.recurrenceFieldMissingMap()[key];
+  }
+
+  /** Display value for a recurrence number field: null (empty) when the field is flagged
+   * missing, otherwise the signal value. The numeric signals keep their last valid value when
+   * cleared, so binding them directly would repopulate a cleared field on state restore. */
+  public recurrenceFieldValue(key: string, value: number): number | null {
+    return this.recurrenceFieldMissingMap()[key] ? null : value;
+  }
+
+  // "End by" cannot exceed 366 days from the schedule's start date.
+  public endByDpConfig = computed<Partial<BsDatepickerConfig>>(() => {
+    const start = this.parseLooseDate(this.startDate());
+    if (!start) return this.baseDpConfig;
+    const maxDate = new Date(start);
+    maxDate.setDate(maxDate.getDate() + 366);
+    return { ...this.baseDpConfig, maxDate };
+  });
+
+  /** Rejects an "End by" date earlier than the start date, or more than 366 days after it.
+   * The datepicker's maxDate only blocks the calendar popup — a typed value bypasses it, so
+   * validate the control too. */
+  private endByWithinRangeValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const end = this.parseLooseDate(control.value);
+      const start = this.parseLooseDate(this.startDateCtrl.value);
+      if (!end || !start) return null;
+      if (end < start) return { endByBeforeStart: true };
+      const maxDate = new Date(start);
+      maxDate.setDate(maxDate.getDate() + 366);
+      return end > maxDate ? { endByTooFar: true } : null;
+    };
   }
 
   public closeSidebar(): void {
@@ -553,6 +814,9 @@ export class ScheduleReportComponent {
     this.settingsSubmitted.set(false);
     this.criteriaSubmitted.set(false);
     this.setupRecurrence.set(false);
+    this.recurrenceDefaultsSeeded = false;
+    this.autoFilledStartDate = false;
+    this.autoFilledStartTime = false;
     this.relativeToSelectedDate.set(false);
     this.monthlyRelative.set(false);
     this.recipients.set([]);
@@ -560,7 +824,7 @@ export class ScheduleReportComponent {
     this.enteredDateRange.set(null);
     this.capturedDateRangesMap.set(new Map());
     this.lastDaysMap.set({});
-    this.recurrenceTab.set('daily');
+    this.recurrenceTab.set('weekly');
     this.daily.set({ type: 'every', every: 1 });
     this.weekly.set({ every: 1, days: [] });
     this.monthly.set({ type: 'day', day: 1, every: 1, week: 'First', weekDay: 'Monday', weekEvery: 1 });
@@ -572,12 +836,14 @@ export class ScheduleReportComponent {
       weekDay: 'Monday',
       weekMonth: 'January',
     });
-    this.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+    this.recurrenceEnd.set({ type: 'after', afterCount: 10 });
+    this.recurrenceFieldMissingMap.set({});
     this.endByDateCtrl.reset('');
     this.currentView.set('general');
     this.entryRedirectDone = false;
     this.cachedSelectionCriteriaPayload.set(null);
     this.cachedCriteriaSnapshot.set(null);
+    this.dateSettingOverrides.set(new Map());
   }
 
   public getStateForStorage(): ScheduleReportState {
@@ -601,6 +867,7 @@ export class ScheduleReportComponent {
       monthly: this.monthly(),
       yearly: this.yearly(),
       recurrenceEnd: this.recurrenceEnd(),
+      recurrenceFieldMissingMap: this.recurrenceFieldMissingMap(),
       endByDate: this.endByDateCtrl.value,
       currentView: this.currentView(),
       generalSubmitted: this.generalSubmitted(),
@@ -627,6 +894,8 @@ export class ScheduleReportComponent {
     this.recipients.set(state.recipients ?? []);
     this.recipientsHaveBeenSet.set(state.recipientsInitialized ?? false);
     this.setupRecurrence.set(state.setupRecurrence ?? false);
+    // Restored state already carries the user's patterns, so don't reseed defaults over them.
+    this.recurrenceDefaultsSeeded = true;
     this.relativeToSelectedDate.set(state.relativeToSelectedDate ?? false);
     this.monthlyRelative.set(state.monthlyRelative ?? false);
     this.recurrenceTab.set(state.recurrenceTab ?? 'daily');
@@ -635,6 +904,7 @@ export class ScheduleReportComponent {
     if (state.monthly) this.monthly.set(state.monthly);
     if (state.yearly) this.yearly.set(state.yearly);
     if (state.recurrenceEnd) this.recurrenceEnd.set(state.recurrenceEnd);
+    if (state.recurrenceFieldMissingMap) this.recurrenceFieldMissingMap.set(state.recurrenceFieldMissingMap);
     if (state.endByDate) this.endByDateCtrl.setValue(state.endByDate);
     this.currentView.set(state.currentView ?? 'general');
     this.entryRedirectDone = true;
@@ -672,16 +942,6 @@ export class ScheduleReportComponent {
         this.cachedSelectionCriteriaPayload.set(payload);
       }
     }
-
-    // Legacy CheckParamsForDates workflow - validate and prepare date parameters
-    if (this.isUserReport() && this.hasDateParameters()) {
-      const dateParams = this.checkParamsForDates();
-      if (dateParams.length > 0) {
-        // Date parameters exist - apply the user's relative date choice
-        this.applyDateSettingsToParameters();
-        this.syncDateSettingsIntoCachedPayload();
-      }
-    }
     this.currentView.set('settings');
   }
 
@@ -699,7 +959,12 @@ export class ScheduleReportComponent {
     const patch = (target: ReporTrackReportParameter, source: ReporTrackReportParameter): void => {
       target.DatesRelative = source.DatesRelative;
       target.Monthly = source.Monthly;
+      target.Operator = source.Operator;
       if (source.DatesRelative) target.PredicateValues = source.PredicateValues;
+    };
+
+    const resolveSource = (source: ReporTrackReportParameter, key: string): ReporTrackReportParameter => {
+      return this.dateSettingOverrides().get(key) ?? source;
     };
 
     const cachedGroupItems = cached.groupItems;
@@ -708,20 +973,49 @@ export class ScheduleReportComponent {
         const groupItem = cachedGroupItems.find((g) => g.reportOID === item.reportOID);
         if (!groupItem) return;
         (item.parameters || []).forEach((source) => {
+          const key = this.groupParamKey(item.reportOID, source);
+          const resolvedSource = resolveSource(source, key);
           const target =
             groupItem.parameters?.find((p) => this.sameParam(p, source)) ??
             groupItem.predefined?.find((p) => this.sameParam(p, source));
-          if (target) patch(target, source);
+          if (target) patch(target, resolvedSource);
         });
       });
       return;
     }
 
     this.dateRangeParameters().forEach((source) => {
+      const key = this.paramKey(source);
+      const resolvedSource = resolveSource(source, key);
       const target =
         cached.parameters?.find((p) => this.sameParam(p, source)) ??
         cached.predefined?.find((p) => this.sameParam(p, source));
-      if (target) patch(target, source);
+      if (target) patch(target, resolvedSource);
+    });
+  }
+
+  /** Applies the Last-N-days/Fixed-dates choice (captured as clones in dateSettingOverrides)
+   * directly onto a parameter list, keyed by the supplied key builder. Used by the final payload
+   * builders so date settings survive even for reports with no selection-criteria step — where
+   * cachedSelectionCriteriaPayload is null and syncDateSettingsIntoCachedPayload has nothing to
+   * patch. Returns a new array; matched date params are replaced by copies carrying the override's
+   * DatesRelative/Monthly/Operator and (for "Last N days") its recomputed PredicateValues. */
+  private applyDateOverrides(
+    params: ReporTrackReportParameter[],
+    keyFor: (p: ReporTrackReportParameter) => string
+  ): ReporTrackReportParameter[] {
+    const overrides = this.dateSettingOverrides();
+    if (overrides.size === 0) return params;
+    return params.map((param) => {
+      const override = overrides.get(keyFor(param));
+      if (!override) return param;
+      return {
+        ...param,
+        DatesRelative: override.DatesRelative,
+        Monthly: override.Monthly,
+        Operator: override.Operator,
+        PredicateValues: override.DatesRelative ? override.PredicateValues : param.PredicateValues,
+      };
     });
   }
 
@@ -822,40 +1116,66 @@ export class ScheduleReportComponent {
     if (!this.isUserReport()) return;
     const today = new Date();
 
+    const getWorkingParam = (p: ReporTrackReportParameter, key: string): ReporTrackReportParameter => {
+      const existing = this.dateSettingOverrides().get(key);
+      if (existing) return existing;
+      const clone = this.cloneParameter(p);
+      this.dateSettingOverrides.update((state) => {
+        const next = new Map(state);
+        next.set(key, clone);
+        return next;
+      });
+      return clone;
+    };
+
     const applyToParam = (p: ReporTrackReportParameter, key: string): void => {
+      const workingParam = getWorkingParam(p, key);
       if ((this.dateSettingsMap()[key] ?? 'keep') === 'auto') {
-        p.DatesRelative = true;
-        p.Monthly = false;
+        workingParam.DatesRelative = true;
+        workingParam.Monthly = false;
         const days = this.getLastDaysValue(key);
         if (days != null) {
           const start = new Date(today);
           start.setDate(start.getDate() - days);
-          p.PredicateValues = [
-            { ...(p.PredicateValues?.[0] ?? {}), Name: this.formatShortDate(start) },
-            { ...(p.PredicateValues?.[1] ?? {}), Name: this.formatShortDate(today) },
+          workingParam.Operator = 'Between';
+          workingParam.PredicateValues = [
+            { ...(workingParam.PredicateValues?.[0] ?? {}), OID: 0, Name: this.formatShortDate(start) },
+            { ...(workingParam.PredicateValues?.[1] ?? {}), OID: 0, Name: this.formatShortDate(today) },
           ];
         }
       } else {
-        p.DatesRelative = false;
-        p.Monthly = false;
+        workingParam.DatesRelative = false;
+        workingParam.Monthly = false;
       }
     };
 
-    // Update top-level report parameters
-    this.dateRangeParameters().forEach((p) => applyToParam(p, this.paramKey(p)));
-
-    // For group reports, also update each group item's date parameters
-    // Legacy: loops through Me.ReporTrackReport.Parameters.Item(i) and updates each
+    // For group reports (e.g. document groups) each item's date params carry their own
+    // settings, keyed by "reportOID:paramKey" via groupParamKey — the same key the UI writes
+    // through setGroupDateSetting. The top-level dateRangeParameters() falls back to these same
+    // group params but keys them by the bare paramKey, so running that loop for a group would
+    // always miss the stored 'auto'/'keep' choice and fall through to the else branch. Handle
+    // each report type with the key its UI actually uses.
+    // Drive the group loop from groupDateParams() — the exact set of params the UI renders
+    // toggles for — so every param the user can set 'auto'/'keep' on gets applied. Iterating
+    // item.parameters with a narrower Between/NotBetween-only filter missed params the UI still
+    // exposed (e.g. other date operators), leaving their choice silently dropped.
+    // Legacy: loops through Me.ReporTrackReport.Parameters.Item(i) and updates each.
     if (this.reportType() === 'ReporTrack Group') {
-      this.groupItemDefinitions().forEach((item) => {
-        if (item.parameters) {
-          item.parameters.forEach((p) => {
-            const isDateRange = p.DataType === 'Date' && (p.Operator === 'Between' || p.Operator === 'NotBetween');
-            if (isDateRange) applyToParam(p, this.groupParamKey(item.reportOID, p));
-          });
-        }
+      this.groupDateParams().forEach((group) => {
+        group.params.forEach((p) => applyToParam(p, this.groupParamKey(group.reportOID, p)));
       });
+    } else {
+      // Single report / single document: params live on the report definition and the UI keys
+      // them by the bare paramKey via setDateSetting.
+      this.dateRangeParameters().forEach((p) => applyToParam(p, this.paramKey(p)));
     }
+  }
+
+  private cloneParameter(param: ReporTrackReportParameter): ReporTrackReportParameter {
+    return {
+      ...param,
+      PredicateValues: param.PredicateValues?.map((value) => ({ ...value })),
+    };
   }
 
   private cloneReportDefinition(reportDef: ReporTrackReport): ReporTrackReport {
@@ -1071,12 +1391,16 @@ export class ScheduleReportComponent {
   public checkParamsForDates(): ReporTrackReportParameter[] {
     const dateParams: ReporTrackReportParameter[] = [];
 
-    if (!this.reportDefinition()) {
+    if (!this.reportDefinition() && this.groupDateParams().length === 0 && !this.hasDateParameters()) {
       return dateParams;
     }
 
+    // Gather parameters from every document's report definition. Each ReporTrackDocument
+    // exposes its parameters on Report.Parameters, so flatten across all documents.
+    const documentParameters = this.documentResponses().flatMap((document) => document.Report?.Parameters ?? []);
+
     // Filter date parameters that need relative date checking
-    this.reportParameters().forEach((param) => {
+    documentParameters.forEach((param) => {
       // Only process Date type parameters
       if (param.DataType !== 'Date') {
         return;
@@ -1115,8 +1439,7 @@ export class ScheduleReportComponent {
 
     // For user reports, validate date parameters if present
     if (this.isUserReport() && this.hasDateParameters()) {
-      const dateParams = this.checkParamsForDates();
-      if (dateParams.length === 0) {
+      if (this.dateRangeParameters().length === 0 && this.groupDateParams().length === 0) {
         return {
           valid: false,
           message: 'No valid date parameters found for scheduling',
@@ -1127,11 +1450,48 @@ export class ScheduleReportComponent {
     return { valid: true };
   }
 
+  /** Single source of truth pairing each required recurrence number field with the condition
+   * under which it is active (visible/enabled). Both hasMissingRecurrenceFields and the template
+   * [errorMessage] bindings check emptiness against these keys — adding a field here keeps
+   * validation and the red-border display from drifting apart. */
+  private readonly recurrenceFieldChecks: { key: string; active: () => boolean }[] = [
+    { key: 'daily-every', active: () => this.recurrenceTab() === 'daily' && this.daily().type === 'every' },
+    { key: 'weekly-every', active: () => this.recurrenceTab() === 'weekly' },
+    { key: 'monthly-day', active: () => this.recurrenceTab() === 'monthly' && this.monthly().type === 'day' },
+    { key: 'monthly-every', active: () => this.recurrenceTab() === 'monthly' && this.monthly().type === 'day' },
+    { key: 'monthly-weekEvery', active: () => this.recurrenceTab() === 'monthly' && this.monthly().type === 'weekday' },
+    { key: 'yearly-day', active: () => this.recurrenceTab() === 'yearly' && this.yearly().type === 'month' },
+    { key: 'end-after', active: () => this.recurrenceEnd().type === 'after' },
+  ];
+
+  /** Blocks scheduling when the "End by" recurrence option is active and its date is out of range. */
+  private hasInvalidEndByDate(): boolean {
+    return this.setupRecurrence() && this.recurrenceEnd().type === 'by' && this.endByDateCtrl.invalid;
+  }
+
+  /** Mirrors hasMissingLastDays: blocks scheduling when any active recurrence number field is empty,
+   * or the Weekly tab has no day selected (mirrors the template's "At least one day is required"). */
+  private hasMissingRecurrenceFields(): boolean {
+    if (!this.setupRecurrence()) return false;
+    if (this.recurrenceTab() === 'weekly' && this.weekly().days.length === 0) return true;
+    return this.recurrenceFieldChecks.some((f) => this.isRecurrenceFieldMissing(f.key, f.active()));
+  }
+
   public onScheduleGraph(): void {
+    if (this.isMaintenanceEdit()) {
+      this.onMaintenanceSave();
+      return;
+    }
     this.settingsSubmitted.set(true);
     this.startDateCtrl.markAsTouched();
     this.startTimeCtrl.markAsTouched();
-    if (!this.isSettingsFormValid() || this.isSaving()) return;
+    if (
+      !this.isSettingsFormValid() ||
+      this.isSaving() ||
+      this.hasMissingRecurrenceFields() ||
+      this.hasInvalidEndByDate()
+    )
+      return;
 
     // Legacy validation from DataSaveNew / btnSchedule_Click
     const validation = this.validateScheduleFields();
@@ -1144,6 +1504,15 @@ export class ScheduleReportComponent {
 
     const recipients = this.validRecipients();
 
+    // Legacy CheckParamsForDates workflow - validate and prepare date parameters
+    if (this.isUserReport() && this.hasDateParameters()) {
+      const dateParams = this.checkParamsForDates();
+      if (dateParams.length > 0) {
+        // Date parameters exist - apply the user's relative date choice
+        this.applyDateSettingsToParameters();
+        this.syncDateSettingsIntoCachedPayload();
+      }
+    }
     this.isSaving.set(true);
     this.scheduledReportService
       .scheduleReport(this.buildScheduleRequest(recipients))
@@ -1515,6 +1884,12 @@ export class ScheduleReportComponent {
     return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
   }
 
+  private formatShortTime(d: Date): string {
+    const hours = d.getHours() % 12 || 12;
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    return `${hours}:${minutes} ${d.getHours() >= 12 ? 'PM' : 'AM'}`;
+  }
+
   private parseLooseDate(value: string): Date | null {
     const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec((value ?? '').trim());
     if (!m) return null;
@@ -1618,7 +1993,9 @@ export class ScheduleReportComponent {
         return this.buildEpisodeInListParams(doc, builtPayload.selectedEpisodes, builtPayload.documentFunction);
       }
 
-      return originalParams.map((param) => {
+      // Apply the date-setting choice directly (no cached criteria payload to sync through).
+      const withDateSettings = this.applyDateOverrides(originalParams, (p) => this.paramKey(p));
+      return withDateSettings.map((param) => {
         const cleaned = this.cleanParameterPredicateValues(param);
         return { ...cleaned, PromptForValues: false };
       });
@@ -1696,6 +2073,10 @@ export class ScheduleReportComponent {
     if (builtPayload?.groupItems?.[index]) {
       const groupItem = builtPayload.groupItems[index];
       parameters = [...(groupItem.parameters || []), ...(groupItem.predefined || [])];
+    } else {
+      // No cached criteria payload to sync through — apply the date-setting choice directly,
+      // keyed per group item by "reportOID:paramKey".
+      parameters = this.applyDateOverrides(parameters, (p) => this.groupParamKey(item.reportOID, p));
     }
 
     payload.Parameters = this.convertParameters(parameters);
@@ -1719,7 +2100,8 @@ export class ScheduleReportComponent {
     const builtPayload = this.cachedSelectionCriteriaPayload();
 
     if (!builtPayload || (builtPayload.parameters?.length === 0 && builtPayload.predefined?.length === 0)) {
-      const params = this.reportParameters() || [];
+      // Apply the date-setting choice directly (no cached criteria payload to sync through).
+      const params = this.applyDateOverrides(this.reportParameters() || [], (p) => this.paramKey(p));
       return params.map((param) => {
         const cleaned = this.cleanParameterPredicateValues(param);
         return { ...cleaned, PromptForValues: false };

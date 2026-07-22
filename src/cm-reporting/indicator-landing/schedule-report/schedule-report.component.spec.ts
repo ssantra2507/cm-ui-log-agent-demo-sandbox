@@ -2,9 +2,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
 import { of, throwError } from 'rxjs';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { Component, NO_ERRORS_SCHEMA } from '@angular/core';
 
 import { ScheduleReportComponent } from './schedule-report.component';
+import { ReportSelectionCriteriaComponent } from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -43,6 +44,20 @@ const mockDictionaryService = {
   // Add any methods that might be called from CmCoreModule components
 };
 
+// The real selection-criteria child pulls in a deep service graph (ParameterProcessorService ->
+// ReporTrackService -> PatientService ...). These navigation tests only need the child to exist
+// as a queryable viewChild, so swap in a lightweight stub with the same selector.
+@Component({
+  selector: 'cm-report-selection-criteria',
+  standalone: true,
+  template: '',
+})
+class StubReportSelectionCriteriaComponent {
+  public isValid = (): boolean => true;
+  public buildPayload = (): unknown => ({ parameters: [], predefined: [] });
+  public buildSnapshot = (): unknown => ({});
+}
+
 describe('ScheduleReportComponent', () => {
   let component: ScheduleReportComponent;
   let fixture: ComponentFixture<ScheduleReportComponent>;
@@ -73,7 +88,13 @@ describe('ScheduleReportComponent', () => {
         { provide: DictionaryService, useValue: mockDictionaryService },
       ],
       schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
+    })
+      // Swap the heavy selection-criteria child for a stub so its service graph is never resolved.
+      .overrideComponent(ScheduleReportComponent, {
+        remove: { imports: [ReportSelectionCriteriaComponent] },
+        add: { imports: [StubReportSelectionCriteriaComponent] },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(ScheduleReportComponent);
     component = fixture.componentInstance;
@@ -102,7 +123,12 @@ describe('ScheduleReportComponent', () => {
     });
 
     it('should jump straight to criteria view when scheduleType=user-report', () => {
+      // The entry redirect only fires once report data is available (reportDefinition or a
+      // group) and the report has a selection-criteria step (a prompt-for-values param here).
       fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', {
+        Parameters: [{ OID: 1, DisplayName: 'P1', PromptForValues: true }],
+      });
       fixture.detectChanges();
       expect(component.currentView()).toBe('criteria');
     });
@@ -164,15 +190,30 @@ describe('ScheduleReportComponent', () => {
   });
 
   describe('view navigation', () => {
+    // A prompt-for-values (non-date) param makes hasSelectionCriteria() true so the
+    // criteria step is part of the flow; it is not a date range, so hasDateParameters()
+    // stays false and onCriteriaContinue advances straight to settings.
+    const promptParamDef = { Parameters: [{ OID: 1, DisplayName: 'P1', PromptForValues: true }] };
+
     it('onCriteriaContinue should advance to settings view', () => {
       fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', promptParamDef);
       fixture.detectChanges();
+      // No real criteria child renders under NO_ERRORS_SCHEMA — stub a valid ref so the
+      // guard in onCriteriaContinue passes.
+      (component as any).selectionCriteriaRef = () => ({
+        isValid: () => true,
+        buildPayload: () => ({ parameters: [], predefined: [] }),
+        buildSnapshot: () => ({}),
+      });
+      component.currentView.set('criteria');
       component.onCriteriaContinue();
       expect(component.currentView()).toBe('settings');
     });
 
     it('onBack should return to criteria view in user-report mode', () => {
       fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', promptParamDef);
       fixture.detectChanges();
       component.currentView.set('settings');
       component.onBack();
@@ -402,8 +443,14 @@ describe('ScheduleReportComponent', () => {
       expect(component.startTimeCtrl.value).toBe('10:30 AM');
     });
 
-    it('should always default dateSettings to "keep" regardless of state', () => {
+    it('should restore the saved dateSettings value', () => {
       component.restoreState({ dateSettings: 'auto' });
+      expect(component.dateSettings()).toBe('auto');
+    });
+
+    it('should default dateSettings to "keep" when state omits it', () => {
+      component.dateSettings.set('auto');
+      component.restoreState({});
       expect(component.dateSettings()).toBe('keep');
     });
 
@@ -541,17 +588,31 @@ describe('ScheduleReportComponent', () => {
       component.daily.set({ type: 'weekend', every: 5 });
       component.weekly.set({ every: 3, days: ['Sunday'] });
       component.monthly.set({ type: 'weekday', day: 9, every: 4, week: 'Third', weekDay: 'Tuesday', weekEvery: 2 });
-      component.yearly.set({ type: 'weekday', month: 'May', day: 2, week: 'Fourth', weekDay: 'Wednesday', weekMonth: 'April' });
+      component.yearly.set({
+        type: 'weekday',
+        month: 'May',
+        day: 2,
+        week: 'Fourth',
+        weekDay: 'Wednesday',
+        weekMonth: 'April',
+      });
       component.recurrenceEnd.set({ type: 'by', afterCount: 9 });
       component.endByDateCtrl.setValue('05/05/2027');
       component.setLastDaysValue('1', 99);
 
       component.resetState();
 
-      expect(component.recurrenceTab()).toBe('daily');
+      expect(component.recurrenceTab()).toBe('weekly');
       expect(component.daily()).toEqual({ type: 'every', every: 1 });
       expect(component.weekly()).toEqual({ every: 1, days: [] });
-      expect(component.monthly()).toEqual({ type: 'day', day: 1, every: 1, week: 'First', weekDay: 'Monday', weekEvery: 1 });
+      expect(component.monthly()).toEqual({
+        type: 'day',
+        day: 1,
+        every: 1,
+        week: 'First',
+        weekDay: 'Monday',
+        weekEvery: 1,
+      });
       expect(component.yearly()).toEqual({
         type: 'month',
         month: 'January',
@@ -560,9 +621,293 @@ describe('ScheduleReportComponent', () => {
         weekDay: 'Monday',
         weekMonth: 'January',
       });
-      expect(component.recurrenceEnd()).toEqual({ type: 'after', afterCount: 1 });
+      expect(component.recurrenceEnd()).toEqual({ type: 'after', afterCount: 10 });
       expect(component.endByDateCtrl.value).toBe('');
       expect(component.getLastDaysValue('1')).toBeNull();
+    });
+  });
+
+  describe('recurrence pattern handlers', () => {
+    it('onRecurrenceTabSelect maps tab names to the recurrenceTab signal and ignores unknown names', () => {
+      component.onRecurrenceTabSelect({ detail: { name: 'Monthly' } });
+      expect(component.recurrenceTab()).toBe('monthly');
+
+      component.onRecurrenceTabSelect({ detail: { name: 'Yearly' } });
+      expect(component.recurrenceTab()).toBe('yearly');
+
+      component.onRecurrenceTabSelect({ detail: { name: 'Unknown' } });
+      expect(component.recurrenceTab()).toBe('yearly');
+
+      component.onRecurrenceTabSelect({});
+      expect(component.recurrenceTab()).toBe('yearly');
+    });
+
+    it('onDailyEveryChange updates only for valid values >= 1', () => {
+      component.onDailyEveryChange(5);
+      expect(component.daily().every).toBe(5);
+
+      component.onDailyEveryChange(0);
+      expect(component.daily().every).toBe(5);
+
+      component.onDailyEveryChange(NaN);
+      expect(component.daily().every).toBe(5);
+    });
+
+    it('onWeeklyEveryChange updates only for valid values >= 1', () => {
+      component.onWeeklyEveryChange(3);
+      expect(component.weekly().every).toBe(3);
+
+      component.onWeeklyEveryChange(0);
+      expect(component.weekly().every).toBe(3);
+    });
+
+    it('toggleWeekDay adds then removes a day', () => {
+      component.toggleWeekDay('Monday');
+      expect(component.weekly().days).toEqual(['Monday']);
+
+      component.toggleWeekDay('Monday');
+      expect(component.weekly().days).toEqual([]);
+    });
+
+    it('onMonthlyDayChange, onMonthlyEveryChange, onMonthlyWeekEveryChange update only for valid values', () => {
+      component.onMonthlyDayChange(15);
+      expect(component.monthly().day).toBe(15);
+      component.onMonthlyDayChange(0);
+      expect(component.monthly().day).toBe(15);
+
+      component.onMonthlyEveryChange(6);
+      expect(component.monthly().every).toBe(6);
+      component.onMonthlyEveryChange(NaN);
+      expect(component.monthly().every).toBe(6);
+
+      component.onMonthlyWeekEveryChange(4);
+      expect(component.monthly().weekEvery).toBe(4);
+      component.onMonthlyWeekEveryChange(0);
+      expect(component.monthly().weekEvery).toBe(4);
+    });
+
+    it('onYearlyDayChange updates only for valid values >= 1', () => {
+      component.onYearlyDayChange(20);
+      expect(component.yearly().day).toBe(20);
+      component.onYearlyDayChange(0);
+      expect(component.yearly().day).toBe(20);
+    });
+
+    it('onEndAfterChange updates only for valid values >= 1', () => {
+      component.onEndAfterChange(25);
+      expect(component.recurrenceEnd().afterCount).toBe(25);
+      component.onEndAfterChange(0);
+      expect(component.recurrenceEnd().afterCount).toBe(25);
+    });
+
+    it('hasMissingRecurrenceFields blocks the Weekly tab when no day is selected', () => {
+      const hasMissing = (): boolean => (component as any).hasMissingRecurrenceFields();
+      component.onSetupRecurrenceChange(true);
+      component.recurrenceTab.set('weekly');
+      component.weekly.update((s) => ({ ...s, days: [] }));
+      expect(hasMissing()).toBeTrue();
+
+      component.weekly.update((s) => ({ ...s, days: ['Monday'] }));
+      expect(hasMissing()).toBeFalse();
+    });
+
+    it('onRelativeToSelectedDateChange clears monthlyRelative when turned off', () => {
+      component.monthlyRelative.set(true);
+      component.onRelativeToSelectedDateChange(false);
+      expect(component.relativeToSelectedDate()).toBeFalse();
+      expect(component.monthlyRelative()).toBeFalse();
+
+      component.onRelativeToSelectedDateChange(true);
+      expect(component.relativeToSelectedDate()).toBeTrue();
+    });
+
+    it('onSetupRecurrenceChange returns early when toggled off', () => {
+      component.onSetupRecurrenceChange(false);
+      expect(component.setupRecurrence()).toBeFalse();
+      expect(component.weekly().days).toEqual([]);
+      expect(component.endByDateCtrl.value).toBe('');
+    });
+
+    it('onSetupRecurrenceChange seeds start-date weekday and End-by date when empty', () => {
+      // 6/17/2026 is a Wednesday; +63 days = 8/19/2026
+      component.startDateCtrl.setValue('6/17/2026');
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.setupRecurrence()).toBeTrue();
+      expect(component.weekly().days).toEqual(['Wednesday']);
+      expect(component.endByDateCtrl.value).toBe('8/19/2026');
+    });
+
+    it('onSetupRecurrenceChange preserves already-populated weekday and End-by values', () => {
+      component.startDateCtrl.setValue('6/17/2026');
+      component.weekly.set({ every: 1, days: ['Friday'] });
+      component.endByDateCtrl.setValue('12/31/2026');
+
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.weekly().days).toEqual(['Friday']);
+      expect(component.endByDateCtrl.value).toBe('12/31/2026');
+    });
+
+    it('onSetupRecurrenceChange falls back to current date when start date is empty', () => {
+      component.startDateCtrl.setValue('');
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.weekly().days.length).toBe(1);
+      expect(component.endByDateCtrl.value).not.toBe('');
+    });
+
+    it('onSetupRecurrenceChange seeds Monthly/Yearly patterns from the start date on first open', () => {
+      // 6/17/2026 is a Wednesday; the 17th is the 3rd week -> "Third".
+      component.startDateCtrl.setValue('6/17/2026');
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.monthly()).toEqual({
+        type: 'day',
+        day: 17,
+        every: 1,
+        week: 'Third',
+        weekDay: 'Wednesday',
+        weekEvery: 1,
+      });
+      expect(component.yearly()).toEqual({
+        type: 'month',
+        month: 'June',
+        day: 17,
+        week: 'Third',
+        weekDay: 'Wednesday',
+        weekMonth: 'June',
+      });
+    });
+
+    it('onSetupRecurrenceChange maps a day in the last week of the month to "Last"', () => {
+      // 6/29/2026 -> ceil(29/7) = 5 -> collapses to "Last".
+      component.startDateCtrl.setValue('6/29/2026');
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.monthly().week).toBe('Last');
+      expect(component.yearly().week).toBe('Last');
+    });
+
+    it('onSetupRecurrenceChange does not reseed Monthly/Yearly when toggled off then on again', () => {
+      component.startDateCtrl.setValue('6/17/2026');
+      component.onSetupRecurrenceChange(true);
+
+      // User edits the monthly pattern, toggles the panel off, then back on.
+      component.monthly.update((s) => ({ ...s, day: 5, week: 'First' }));
+      component.onSetupRecurrenceChange(false);
+      component.startDateCtrl.setValue('8/22/2026'); // change start date too
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.monthly().day).toBe(5);
+      expect(component.monthly().week).toBe('First');
+    });
+
+    it('resetState re-arms the one-shot seed so a fresh open reseeds Monthly/Yearly', () => {
+      component.startDateCtrl.setValue('6/17/2026');
+      component.onSetupRecurrenceChange(true);
+      component.resetState();
+
+      component.startDateCtrl.setValue('8/22/2026'); // 8/22/2026 is a Saturday, 4th week
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.monthly().day).toBe(22);
+      expect(component.monthly().weekDay).toBe('Saturday');
+      expect(component.yearly().month).toBe('August');
+    });
+
+    it('restoreState suppresses reseeding so restored Monthly/Yearly patterns survive', () => {
+      component.restoreState({
+        setupRecurrence: true,
+        monthly: { type: 'weekday', day: 5, every: 2, week: 'Second', weekDay: 'Friday', weekEvery: 3 },
+      });
+      component.startDateCtrl.setValue('6/17/2026');
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.monthly()).toEqual({
+        type: 'weekday',
+        day: 5,
+        every: 2,
+        week: 'Second',
+        weekDay: 'Friday',
+        weekEvery: 3,
+      });
+    });
+
+    describe('auto-filling Start date/time on recurrence toggle', () => {
+      afterEach(() => {
+        jasmine.clock().uninstall();
+      });
+
+      it('fills blank Start date/time with the current date/time when toggled on', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2026, 5, 17, 14, 5)); // 6/17/2026 2:05 PM
+
+        component.onSetupRecurrenceChange(true);
+
+        expect(component.startDateCtrl.value).toBe('6/17/2026');
+        expect(component.startTimeCtrl.value).toBe('2:05 PM');
+      });
+
+      it('does not overwrite an already-populated Start date/time when toggled on', () => {
+        component.startDateCtrl.setValue('1/1/2027');
+        component.startTimeCtrl.setValue('9:00 AM');
+
+        component.onSetupRecurrenceChange(true);
+
+        expect(component.startDateCtrl.value).toBe('1/1/2027');
+        expect(component.startTimeCtrl.value).toBe('9:00 AM');
+      });
+
+      it('clears Start date/time when toggled off after being auto-filled', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2026, 5, 17, 14, 5));
+
+        component.onSetupRecurrenceChange(true);
+        component.onSetupRecurrenceChange(false);
+
+        expect(component.startDateCtrl.value).toBe('');
+        expect(component.startTimeCtrl.value).toBe('');
+      });
+
+      it('preserves a user-entered Start date/time when toggled off', () => {
+        component.startDateCtrl.setValue('1/1/2027');
+        component.startTimeCtrl.setValue('9:00 AM');
+
+        component.onSetupRecurrenceChange(true);
+        component.onSetupRecurrenceChange(false);
+
+        expect(component.startDateCtrl.value).toBe('1/1/2027');
+        expect(component.startTimeCtrl.value).toBe('9:00 AM');
+      });
+
+      it('stops treating an auto-filled value as auto-filled once the user edits it', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2026, 5, 17, 14, 5));
+
+        component.onSetupRecurrenceChange(true);
+        component.startDateCtrl.setValue('12/25/2026');
+        component.startTimeCtrl.setValue('11:30 PM');
+        component.onSetupRecurrenceChange(false);
+
+        expect(component.startDateCtrl.value).toBe('12/25/2026');
+        expect(component.startTimeCtrl.value).toBe('11:30 PM');
+      });
+
+      it('resetState clears the auto-filled tracking so a fresh open can auto-fill again', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2026, 5, 17, 14, 5));
+
+        component.onSetupRecurrenceChange(true);
+        component.resetState();
+
+        jasmine.clock().mockDate(new Date(2027, 0, 1, 8, 0)); // 1/1/2027 8:00 AM
+        component.onSetupRecurrenceChange(true);
+        component.onSetupRecurrenceChange(false);
+
+        expect(component.startDateCtrl.value).toBe('');
+        expect(component.startTimeCtrl.value).toBe('');
+      });
     });
   });
 
@@ -592,18 +937,18 @@ describe('ScheduleReportComponent', () => {
       fixture.detectChanges();
       const radios = getRadios(fixture);
       const ids = radios.map((r) => r.id);
-      expect(ids).toContain('keep-months-graph');
-      expect(ids).toContain('auto-update-graph');
-      expect(ids).not.toContain('keep-months-profile');
-      expect(ids).not.toContain('auto-update-profile');
+      expect(ids).toContain('fixed-dates-graph');
+      expect(ids).toContain('last-days-graph');
+      expect(ids).not.toContain('fixed-dates-profile');
+      expect(ids).not.toContain('last-days-profile');
     });
 
     it('should have label[for] matching scoped radio ids', () => {
       fixture.detectChanges();
       const labels = getLabels(fixture);
       const fors = labels.map((l) => l.htmlFor);
-      expect(fors).toContain('keep-months-graph');
-      expect(fors).toContain('auto-update-graph');
+      expect(fors).toContain('fixed-dates-graph');
+      expect(fors).toContain('last-days-graph');
     });
 
     it('should check the "keep" radio by default', () => {
@@ -1187,8 +1532,7 @@ describe('ScheduleReportComponent', () => {
   // ─── formatDateForCache (private) ─────────────────────────────────────────
 
   describe('formatDateForCache', () => {
-    const format = (str: string | undefined): string | undefined =>
-      (component as any).formatDateForCache(str);
+    const format = (str: string | undefined): string | undefined => (component as any).formatDateForCache(str);
 
     it("converts '6/18/2026,7:08 AM' -> '6/18/2026 0708'", () => {
       expect(format('6/18/2026,7:08 AM')).toBe('6/18/2026 0708');
@@ -1252,8 +1596,7 @@ describe('ScheduleReportComponent', () => {
   // ─── validateScheduleFields (private) ─────────────────────────────────────
 
   describe('validateScheduleFields', () => {
-    const validate = (): { valid: boolean; message?: string } =>
-      (component as any).validateScheduleFields();
+    const validate = (): { valid: boolean; message?: string } => (component as any).validateScheduleFields();
 
     it('is invalid with no start date', () => {
       component.startDateCtrl.setValue('');
@@ -1312,6 +1655,9 @@ describe('ScheduleReportComponent', () => {
 
   describe('applyDateSettingsToParameters', () => {
     const apply = (): void => (component as any).applyDateSettingsToParameters();
+    // The method never mutates the originals — it stores the resolved date-setting result as a
+    // clone in dateSettingOverrides, keyed by paramKey/groupParamKey. Assertions read from there.
+    const override = (key: string): any => (component as any).dateSettingOverrides().get(key);
 
     it('does nothing outside user-report mode', () => {
       const param = makeDateParam({ DatesRelative: false, Monthly: true });
@@ -1326,6 +1672,26 @@ describe('ScheduleReportComponent', () => {
       expect(reportDef.Parameters[0].Monthly).toBeTrue();
     });
 
+    it('does not mutate the original report definition parameters when applying date settings', () => {
+      const param = makeDateParam({ OID: 1, DatesRelative: false, Monthly: true, Operator: 'Between' });
+      const reportDef = makeReportDef([param]);
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', reportDef);
+      fixture.detectChanges();
+
+      component.setDateSetting(param, 'auto');
+      component.setLastDaysValue(component.paramKey(param), 10);
+      apply();
+
+      expect(reportDef.Parameters[0].DatesRelative).toBeFalse();
+      expect(reportDef.Parameters[0].Monthly).toBeTrue();
+      expect(reportDef.Parameters[0].Operator).toBe('Between');
+      expect(reportDef.Parameters[0].PredicateValues).toEqual([
+        { OID: 0, Name: '1/2025' },
+        { OID: 0, Name: '6/2025' },
+      ]);
+    });
+
     it('sets DatesRelative=false and Monthly=false for a param left on "keep" (fixed dates)', () => {
       const param = makeDateParam({ DatesRelative: true, Monthly: true });
       const reportDef = makeReportDef([param]);
@@ -1335,8 +1701,9 @@ describe('ScheduleReportComponent', () => {
 
       apply();
 
-      expect(reportDef.Parameters[0].DatesRelative).toBeFalse();
-      expect(reportDef.Parameters[0].Monthly).toBeFalse();
+      const result = override(component.paramKey(param));
+      expect(result.DatesRelative).toBeFalse();
+      expect(result.Monthly).toBeFalse();
     });
 
     it('leaves PredicateValues untouched for a "keep" param', () => {
@@ -1348,7 +1715,7 @@ describe('ScheduleReportComponent', () => {
 
       apply();
 
-      expect(reportDef.Parameters[0].PredicateValues).toEqual([
+      expect(override(component.paramKey(param)).PredicateValues).toEqual([
         { OID: 0, Name: '1/2025' },
         { OID: 0, Name: '6/2025' },
       ]);
@@ -1368,10 +1735,11 @@ describe('ScheduleReportComponent', () => {
       component.setLastDaysValue(component.paramKey(param), 50);
       apply();
 
-      expect(reportDef.Parameters[0].DatesRelative).toBeTrue();
-      expect(reportDef.Parameters[0].Monthly).toBeFalse();
-      expect(reportDef.Parameters[0].PredicateValues[0].Name).toBe('5/24/2026');
-      expect(reportDef.Parameters[0].PredicateValues[1].Name).toBe('7/13/2026');
+      const result = override(component.paramKey(param));
+      expect(result.DatesRelative).toBeTrue();
+      expect(result.Monthly).toBeFalse();
+      expect(result.PredicateValues[0].Name).toBe('5/24/2026');
+      expect(result.PredicateValues[1].Name).toBe('7/13/2026');
 
       jasmine.clock().uninstall();
     });
@@ -1386,8 +1754,9 @@ describe('ScheduleReportComponent', () => {
       component.setDateSetting(param, 'auto');
       apply();
 
-      expect(reportDef.Parameters[0].DatesRelative).toBeTrue();
-      expect(reportDef.Parameters[0].PredicateValues).toEqual([
+      const result = override(component.paramKey(param));
+      expect(result.DatesRelative).toBeTrue();
+      expect(result.PredicateValues).toEqual([
         { OID: 0, Name: '1/2025' },
         { OID: 0, Name: '6/2025' },
       ]);
@@ -1395,7 +1764,13 @@ describe('ScheduleReportComponent', () => {
 
     it('applies independent settings to each group item date parameter for ReporTrack Group', () => {
       const autoParam = makeDateParam({ OID: 1 });
-      const keepParam = makeDateParam({ OID: 2, PredicateValues: [{ OID: 0, Name: '3/2025' }, { OID: 0, Name: '4/2025' }] });
+      const keepParam = makeDateParam({
+        OID: 2,
+        PredicateValues: [
+          { OID: 0, Name: '3/2025' },
+          { OID: 0, Name: '4/2025' },
+        ],
+      });
       const groupItems = [
         { reportOID: 10, reportName: 'ITEM_A', parameters: [autoParam] },
         { reportOID: 20, reportName: 'ITEM_B', parameters: [keepParam] },
@@ -1409,9 +1784,11 @@ describe('ScheduleReportComponent', () => {
       component.setLastDaysValue(component.groupParamKey(10, autoParam), 10);
       apply();
 
-      expect(groupItems[0].parameters[0].DatesRelative).toBeTrue();
-      expect(groupItems[1].parameters[0].DatesRelative).toBeFalse();
-      expect(groupItems[1].parameters[0].Monthly).toBeFalse();
+      const autoResult = override(component.groupParamKey(10, autoParam));
+      const keepResult = override(component.groupParamKey(20, keepParam));
+      expect(autoResult.DatesRelative).toBeTrue();
+      expect(keepResult.DatesRelative).toBeFalse();
+      expect(keepResult.Monthly).toBeFalse();
     });
   });
 
@@ -1508,6 +1885,23 @@ describe('ScheduleReportComponent', () => {
       ]);
     });
 
+    it('clears transient date-setting overrides when the sidebar resets', () => {
+      const param = makeDateParam({ OID: 1, DatesRelative: false, Monthly: false });
+      const reportDef = makeReportDef([param]);
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', reportDef);
+      fixture.detectChanges();
+
+      component.setDateSetting(param, 'auto');
+      component.setLastDaysValue(component.paramKey(param), 5);
+      (component as any).applyDateSettingsToParameters();
+
+      component.resetState();
+
+      const overrides = (component as any).dateSettingOverrides();
+      expect(overrides.size).toBe(0);
+    });
+
     it('falls back to matching against the predefined array when the param is not in parameters', () => {
       const param = makeDateParam({ OID: 1 });
       fixture.componentRef.setInput('scheduleType', 'user-report');
@@ -1586,16 +1980,62 @@ describe('ScheduleReportComponent', () => {
     });
   });
 
+  // ─── recurrenceFieldValue (cleared recurrence number fields stay empty) ────
+  // A cleared sympl-number-field emits null; the numeric signal keeps its last valid value,
+  // so this helper returns null (empty) while the field is flagged missing to stop a cleared
+  // field from repopulating on state restore.
+
+  describe('recurrenceFieldValue', () => {
+    it('returns the signal value when the field is not flagged missing', () => {
+      expect(component.recurrenceFieldValue('daily-every', 5)).toBe(5);
+    });
+
+    it('returns null when the field is flagged missing so a cleared field renders empty', () => {
+      component.onDailyEveryChange(null as any); // clearing emits null -> flags missing
+      expect(component.recurrenceFieldValue('daily-every', component.daily().every)).toBeNull();
+    });
+
+    it('returns null when the field is flagged missing regardless of the passed value', () => {
+      (component as any).setRecurrenceFieldMissing('end-after', true);
+      expect(component.recurrenceFieldValue('end-after', 3)).toBeNull();
+    });
+
+    it('returns the value again once a valid value is re-entered', () => {
+      component.onDailyEveryChange(null as any);
+      expect(component.recurrenceFieldValue('daily-every', component.daily().every)).toBeNull();
+
+      component.onDailyEveryChange(4); // re-enter a valid value clears the missing flag
+      expect(component.daily().every).toBe(4);
+      expect(component.recurrenceFieldValue('daily-every', component.daily().every)).toBe(4);
+    });
+
+    it('keeps a cleared field empty across a save/restore round-trip', () => {
+      component.onEndAfterChange(null as any); // user clears "End after"
+      const state = component.getStateForStorage();
+
+      const fresh = TestBed.createComponent(ScheduleReportComponent).componentInstance;
+      fresh.restoreState(state);
+
+      // recurrenceEnd.afterCount stays at its last valid value, but the field renders empty
+      // because the missing flag was persisted and restored.
+      expect(fresh.recurrenceFieldValue('end-after', fresh.recurrenceEnd().afterCount)).toBeNull();
+    });
+  });
+
   // ─── onScheduleSettings end-to-end sync into the cached payload ───────────
 
-  describe('onScheduleSettings syncs date settings into the cached payload', () => {
-    it('reflects "Last N days" in the cached payload used to build the final schedule request', (done) => {
+  describe('onScheduleGraph syncs date settings into the cached payload', () => {
+    it('reflects "Last N days" in the cached payload used to build the final schedule request', () => {
       jasmine.clock().install();
       jasmine.clock().mockDate(new Date(2026, 6, 13)); // July 13, 2026
 
       const param = makeDateParam({ OID: 1, DatesRelative: false, Monthly: false });
+      const reportDef = makeReportDef([param]);
       fixture.componentRef.setInput('scheduleType', 'user-report');
-      fixture.componentRef.setInput('reportDefinition', makeReportDef([param]));
+      fixture.componentRef.setInput('reportDefinition', reportDef);
+      // checkParamsForDates now reads date params from documentResponses().
+      fixture.componentRef.setInput('reportType', 'ReporTrack Report');
+      fixture.componentRef.setInput('documentResponses', [{ Report: reportDef }]);
       fixture.detectChanges();
 
       // Simulate having already passed through the criteria step (onCriteriaContinue), which is
@@ -1604,22 +2044,19 @@ describe('ScheduleReportComponent', () => {
       (component as any).cachedSelectionCriteriaPayload.set({ parameters: [cachedParam], predefined: [] });
 
       component.reportNameCtrl.setValue('USER_RPT');
+      component.startDateCtrl.setValue('06/09/2026');
+      component.startTimeCtrl.setValue('08:00 AM');
+      component.recipients.set([{ id: 5, name: 'Jane', sendEmail: true, hasEmail: true }]);
       component.setDateSetting(param, 'auto');
       component.setLastDaysValue(component.paramKey(param), 30);
 
-      component.reportNameCtrl.statusChanges.subscribe((status) => {
-        if (status === 'VALID') {
-          component.onScheduleSettings();
+      component.onScheduleGraph();
 
-          expect(cachedParam.DatesRelative).toBeTrue();
-          expect(cachedParam.PredicateValues[0].Name).toBe('6/13/2026');
-          expect(cachedParam.PredicateValues[1].Name).toBe('7/13/2026');
+      expect(cachedParam.DatesRelative).toBeTrue();
+      expect(cachedParam.PredicateValues[0].Name).toBe('6/13/2026');
+      expect(cachedParam.PredicateValues[1].Name).toBe('7/13/2026');
 
-          jasmine.clock().uninstall();
-          done();
-        }
-      });
+      jasmine.clock().uninstall();
     });
   });
-
 });

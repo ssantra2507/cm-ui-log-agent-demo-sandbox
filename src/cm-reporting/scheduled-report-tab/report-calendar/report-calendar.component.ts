@@ -5,6 +5,9 @@ import { animationFrameScheduler } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReportItem, SidebarReportDetail, DateRange, CalendarStateSnapshot } from 'src/cm-model/scheduled-reports';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 
 export interface CalendarAppointment {
@@ -38,7 +41,10 @@ export class ReportCalendarComponent implements OnDestroy {
   readonly isMaintenanceMode = input<boolean>(false);
   readonly reportData = input<ReportItem[]>([]);
   readonly dateRange = input<DateRange | null>(null);
+  readonly externalSidebarOpen = input<boolean>(false);
   readonly reportDeleted = output<SidebarReportDetail>();
+  readonly editReportClicked = output<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }>();
+  readonly closeEditRequest = output<void>();
   @Output() stateChanged = new EventEmitter<CalendarStateSnapshot>();
 
   private el = inject(ElementRef);
@@ -112,6 +118,11 @@ export class ReportCalendarComponent implements OnDestroy {
     untracked(() => this.buildFilterOptions());
   });
 
+  private externalSidebarEffect = effect(() => {
+    const isOpen = this.externalSidebarOpen();
+    untracked(() => this.onExternalSidebarChanged(isOpen));
+  });
+
   get isSidebarVisible(): boolean {
     return this.sidebarVisible();
   }
@@ -147,7 +158,7 @@ export class ReportCalendarComponent implements OnDestroy {
 
   isFilterDisabled = computed(() => {
     const { visibleStart, visibleEnd } = this.getVisibleDateRange(this.currentDate());
-    return !this.reportData().some(r => r.scheduledStart >= visibleStart && r.scheduledStart < visibleEnd);
+    return !this.reportData().some(r => r.date >= visibleStart && r.date < visibleEnd);
   });
 
   getStateForStorage(): CalendarStateSnapshot {
@@ -501,11 +512,50 @@ export class ReportCalendarComponent implements OnDestroy {
     this.layoutResizeObserver.observe(this.schedulerElement);
   }
 
+  private externalSidebarOpen_ = false;
+
+  private onExternalSidebarChanged(isOpen: boolean): void {
+    const gen = ++this.sidebarChangeGen;
+    this.externalSidebarOpen_ = isOpen;
+    if (isOpen) {
+      if (this.calendarMinWidth) {
+        this.scheduler?.instance?.repaint();
+        requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
+        return;
+      }
+      const lockWidth = this.lastContainerWidth ?? this.resolveFullContainerWidth();
+      if (lockWidth > 0) {
+        this.calendarMinWidth = `${lockWidth}px`;
+        this.cdRef.detectChanges();
+        requestAnimationFrame(() => {
+          if (gen !== this.sidebarChangeGen) return;
+          this.scheduler?.instance?.repaint();
+          requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
+        });
+      }
+    } else {
+      // Wait for the flex transition (300ms) to complete before releasing the width lock.
+      // Clearing calendarMinWidth immediately causes the scheduler to repaint at an
+      // intermediate width during the transition, producing a visible shrink artefact.
+      window.setTimeout(() => {
+        if (gen !== this.sidebarChangeGen) return;
+        if (!this.appSidebarOpen && !this.sidebarVisible()) {
+          this.calendarMinWidth = null;
+          this.cdRef.detectChanges();
+          requestAnimationFrame(() => {
+            if (gen !== this.sidebarChangeGen) return;
+            this.scheduler?.instance?.repaint();
+            requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
+          });
+        }
+      }, 320);
+    }
+  }
+
   closeSidebar(): void {
     this.sidebar?.closeSidebar();
     this.sidebarVisible.set(false);
-    // Only release the locked width if the app sidebar is also closed.
-    if (!this.appSidebarOpen) {
+    if (!this.appSidebarOpen && !this.externalSidebarOpen_) {
       this.calendarMinWidth = null;
     }
     this.cdRef.detectChanges();
@@ -603,9 +653,9 @@ export class ReportCalendarComponent implements OnDestroy {
     if (this.isSidebarVisible && this.selectedDate) {
       const selected = this.selectedDate;
       const dateReports = filtered.filter(r =>
-        r.scheduledStart.getFullYear() === selected.getFullYear() &&
-        r.scheduledStart.getMonth() === selected.getMonth() &&
-        r.scheduledStart.getDate() === selected.getDate()
+        r.date.getFullYear() === selected.getFullYear() &&
+        r.date.getMonth() === selected.getMonth() &&
+        r.date.getDate() === selected.getDate()
       );
       if (dateReports.length) {
         this.sidebar.openSidebar(selected, filtered);
@@ -644,7 +694,7 @@ export class ReportCalendarComponent implements OnDestroy {
     const { visibleStart, visibleEnd } = this.getVisibleDateRange(this.currentDate());
 
     const reports = this.reportData().filter(r =>
-      r.scheduledStart >= visibleStart && r.scheduledStart < visibleEnd
+      r.date >= visibleStart && r.date < visibleEnd
     );
 
     const recipientTileKeys = new Map<string, Set<string>>();
@@ -690,7 +740,7 @@ export class ReportCalendarComponent implements OnDestroy {
   private updateDraftFilterCounts(): void {
     const { visibleStart, visibleEnd } = this.getVisibleDateRange(this.currentDate());
     const allVisibleReports = this.reportData().filter(r =>
-      r.scheduledStart >= visibleStart && r.scheduledStart < visibleEnd
+      r.date >= visibleStart && r.date < visibleEnd
     );
 
     // Filter only by checked types — recipients cascade from type selection.
@@ -722,8 +772,9 @@ export class ReportCalendarComponent implements OnDestroy {
     const uniqueRecipients = new Map<string, Set<string>>();
 
     for (const report of reports) {
-      const startDate = new Date(report.scheduledStart.getFullYear(), report.scheduledStart.getMonth(), report.scheduledStart.getDate());
-      const time = report.scheduledStart.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+      // date is the local compiled datetime — bucket by local day and show local time.
+      const startDate = new Date(report.date.getFullYear(), report.date.getMonth(), report.date.getDate());
+      const time = report.date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
       const key = this.getTileKey(report);
 
       const existingAppointment = grouped.get(key);
