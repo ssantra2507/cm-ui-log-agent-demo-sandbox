@@ -279,18 +279,29 @@
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
       <h3 class="sidebar-title mb-0">
-        @if (isUserReport()) { Schedule report } @else { Schedule indicator
-        {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
-        }
+        @if (isMaintenanceEdit()) { Edit Schedule }
+        @else if (isUserReport()) { Schedule report }
+        @else { Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }} }
       </h3>
-      <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
+      <div class="d-flex align-items-center gap-2">
+        @if (isMaintenanceEdit()) {
+        <i class="si si-help-circle cursor-pointer help-icon"></i>
+        }
+        <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
+      </div>
     </div>
+    @if (isMaintenanceEdit()) {
+    <p class="maintenance-report-name mb-0">{{ editData()?.userReportName || editData()?.reportName }}</p>
+    <p class="maintenance-edit-mode mb-0">{{ editModeLabel() }}</p>
+    }
     <sympl-separator type="horizontal"></sympl-separator>
   </div>
 
   <div class="sidebar-content">
     <div class="sidebar-body">
+      @if (!isMaintenanceEdit()) {
       <p class="report-name-title">{{ reportName() }}</p>
+      }
       <!-- Date and Time Row -->
       <div class="row g-3 mb-3">
         <!-- Start Date -->

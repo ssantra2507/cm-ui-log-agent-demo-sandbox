@@ -15,7 +15,11 @@ import { CommonModule } from '@angular/common';
 import { Table, TableModule } from 'primeng/table';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
-import { ReportItem, TableStateSnapshot } from 'src/cm-model/scheduled-reports';
+import { ReportItem, SidebarReportDetail, TableStateSnapshot } from 'src/cm-model/scheduled-reports';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
 import {
@@ -55,12 +59,15 @@ export class ReportTableComponent implements OnDestroy {
   readonly includeAllReports = input<boolean>(false);
   /** Show edit/delete buttons instead of quick-menu when in maintenance mode. */
   readonly isMaintenanceMode = input<boolean>(false);
+  readonly allReports = input<ReportItem[]>([]);
 
   @Output() pageChange = new EventEmitter<number>();
   @Output() stateChanged = new EventEmitter<TableStateSnapshot>();
   @Output() reportsDeleted = new EventEmitter<string[]>();
+  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }>();
 
   private scheduleReportingService = inject(ScheduleReportingService);
+  private scheduledReportService = inject(ScheduledReportService);
   private modalService = inject(BsModalService);
   private toastService = inject(ToastNotificationService);
 
@@ -337,12 +344,40 @@ export class ReportTableComponent implements OnDestroy {
     );
   }
 
-  /**
-   * Edit report in maintenance mode — navigates to edit screen.
-   */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   editReport(report: ReportItem): void {
-    // TODO: Implement edit functionality
+    const sidebarReport = this.toSidebarReportDetail(report);
+    const reportName = report.userReportName || report.reportName;
+    this.scheduledReportService
+      .initiateEditFlow(report.oid, reportName)
+      .subscribe((result) => {
+        if (result) {
+          this.editReportClicked.emit({ report: sidebarReport, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList: result.recipientList });
+        }
+      });
+  }
+
+  private toSidebarReportDetail(report: ReportItem): SidebarReportDetail {
+    return {
+      oid: report.oid,
+      items: [],
+      reportName: report.reportName,
+      userReportName: report.userReportName,
+      recipientName: report.recipientName,
+      recipientOID: report.recipientOID,
+      scheduledStart: report.scheduledStart,
+      processingStarted: report.processingStarted,
+      compiledServerDate: null,
+      compiledLocalDate: null,
+      reportType: report.reportType,
+      recurrencePatternOID: report.recurrencePatternOID,
+      reportStyle: report.reportStyle,
+      compress: report.compress,
+      lockID: report.lockID,
+      reportGroupComplete: report.reportGroupComplete,
+      reportGroupIdentifier: report.reportGroupIdentifier,
+      isSchedReportInFuture: report.isSchedReportInFuture,
+      resultDataFile: report.resultDataFile,
+    };
   }
 
   /**
