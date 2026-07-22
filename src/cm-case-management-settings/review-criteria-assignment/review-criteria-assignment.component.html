@@ -49,7 +49,7 @@
                         <label class="py-0 my-0">InterQual</label>
                       </div>
                       <div class="col-2 referral-header py-1 text-center">
-                        <label class="py-0 my-0">Tab Order</label>
+                        <label class="py-0 my-0">MCG</label>
                       </div>
                       <div class="col-1 referral-header py-1 text-center">
                         <label class="py-0 my-0">Actions</label>
@@ -78,19 +78,27 @@
 
                       <ng-container [formGroup]="criteriaGroupFor(item)">
                         <div class="col-2 py-1 my-1 d-flex align-items-center justify-content-center gap-2">
-                          <sympl-check-box
-                            formControlName="InterQualActive"
-                            [attr.aria-label]="'InterQual active for ' + (item.get('Facility')?.value?.Name || '')"
-                          ></sympl-check-box>
+                          <sympl-toggle
+                            lang="en"
+                            text-on="Active"
+                            text-off="Active"
+                            aria-label="InterQual Active"
+                            aria-labelledby="InterQualActive"
+                            [value]="criteriaGroupFor(item).get('InterQualActive')?.value"
+                            (symplvalue)="onToggleChanged(item, 'InterQualActive', $event)"
+                          ></sympl-toggle>
                         </div>
 
                         <div class="col-2 py-1 my-1 d-flex align-items-center justify-content-center rca-tab-order-cell">
-                          <cm-text
-                            type="number"
-                            formControlName="MillimanTabOrder"
-                            class="rca-tab-order-input"
-                            [attr.aria-label]="'Tab order for ' + (item.get('Facility')?.value?.Name || '')"
-                          ></cm-text>
+                          <sympl-toggle
+                            lang="en"
+                            text-on="Active"
+                            text-off="Active"
+                            aria-label="MCG Active"
+                            aria-labelledby="MillimanActive"
+                            [value]="criteriaGroupFor(item).get('MillimanActive')?.value"
+                            (symplvalue)="onToggleChanged(item, 'MillimanActive', $event)"
+                          ></sympl-toggle>
                         </div>
                       </ng-container>
 
