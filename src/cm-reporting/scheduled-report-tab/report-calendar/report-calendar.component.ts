@@ -7,6 +7,8 @@ import { ReportItem, SidebarReportDetail, DateRange, CalendarStateSnapshot } fro
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 
 export interface CalendarAppointment {
   text: string;
@@ -41,7 +43,7 @@ export class ReportCalendarComponent implements OnDestroy {
   readonly dateRange = input<DateRange | null>(null);
   readonly externalSidebarOpen = input<boolean>(false);
   readonly reportDeleted = output<SidebarReportDetail>();
-  readonly editReportClicked = output<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode }>();
+  readonly editReportClicked = output<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }>();
   readonly closeEditRequest = output<void>();
   @Output() stateChanged = new EventEmitter<CalendarStateSnapshot>();
 

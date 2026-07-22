@@ -4,10 +4,14 @@ import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurren
 import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
 import { ScheduleReportComponent } from '../../indicator-landing/schedule-report/schedule-report.component';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 
 export interface EditScheduleData {
   report: SidebarReportDetail;
   editMode: RecurrenceScopeMode;
+  recurrenceData: RecurrencePatternDefn | null;
+  recipientList: RecipientDetail[];
 }
 
 @Component({

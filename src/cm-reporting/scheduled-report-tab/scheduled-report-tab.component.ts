@@ -36,6 +36,8 @@ import { ReportTimelineComponent } from './report-timeline/report-timeline.compo
 import { ReportCalendarComponent } from './report-calendar/report-calendar.component';
 import { ReportTableComponent } from './report-table/report-table.component';
 import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
 
 @Component({
@@ -64,7 +66,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
   @Input() externalSidebarOpen: boolean = false;
 
   @Output() stateChanged = new EventEmitter<ScheduledReportsState>();
-  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode }>();
+  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }>();
   @Output() closeEditRequest = new EventEmitter<void>();
 
   private cachedTimelineState: TimelineStateSnapshot | null = null;
@@ -275,7 +277,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
     return false;
   }
 
-  onEditReport(event: { report: SidebarReportDetail; editMode: RecurrenceScopeMode }): void {
+  onEditReport(event: { report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }): void {
     this.reportTimeline?.closeSidebar();
     this.reportCalendar?.closeSidebar();
     this.editReportClicked.emit(event);

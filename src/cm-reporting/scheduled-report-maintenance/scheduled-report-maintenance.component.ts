@@ -14,6 +14,8 @@ import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-r
 import { EditScheduleSidebarComponent, EditScheduleData } from '../scheduled-report-tab/edit-schedule-sidebar/edit-schedule-sidebar.component';
 import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
 import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
+import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 
 export interface ScheduledReportMaintenancePillState extends PillEntity {
   functionCode: string;
@@ -111,8 +113,8 @@ export class ScheduledReportMaintenanceComponent
     this.helpService.loadHelpDocument('Scheduled_Report_Maintenance');
   }
 
-  onEditReport(event: { report: SidebarReportDetail; editMode: RecurrenceScopeMode }): void {
-    this.editSidebarData.set({ report: event.report, editMode: event.editMode });
+  onEditReport(event: { report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }): void {
+    this.editSidebarData.set({ report: event.report, editMode: event.editMode, recurrenceData: event.recurrenceData, recipientList: event.recipientList });
     this.showEditSidebar.set(true);
   }
 

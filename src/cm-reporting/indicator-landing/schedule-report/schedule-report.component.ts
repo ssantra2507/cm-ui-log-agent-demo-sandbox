@@ -31,6 +31,7 @@ import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
 import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
 import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrackCompileGINDInput';
 import { SmarTrackCompileInput } from 'projects/cm-midas-api/model/smarTrackCompileInput';
@@ -134,6 +135,8 @@ export class ScheduleReportComponent {
   public selectionSnapshot = input<SelectionCriteriaSnapshot | null>(null);
   public editData = input<SidebarReportDetail | null>(null);
   public editMode = input<RecurrenceScopeMode>('this-occurrence');
+  public recurrenceData = input<RecurrencePatternDefn | null>(null);
+  public editRecipientList = input<RecipientDetail[]>([]);
   public closeSidebarEvent = output<void>();
   public scheduled = output<number>();
 
@@ -281,15 +284,88 @@ export class ScheduleReportComponent {
   }
 
   private patchFromEditData(data: SidebarReportDetail): void {
-    if (data.scheduledStart) {
+    const recurrence = this.recurrenceData();
+
+    // Start date/time: prefer RecurrencePatternDefn (authoritative for edit), fall back to sidebar data
+    if (recurrence?.StartDate) {
+      this.startDateCtrl.setValue(recurrence.StartDate);
+      if (recurrence.StartTime) {
+        this.startTimeCtrl.setValue(recurrence.StartTime);
+      }
+    } else if (data.scheduledStart) {
       const d = new Date(data.scheduledStart);
       this.startDateCtrl.setValue(d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }));
       this.startTimeCtrl.setValue(d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }));
     }
+
     this.setupRecurrence.set(!!data.recurrencePatternOID);
     this.reportNameCtrl.setValue(data.userReportName || data.reportName || '');
+
+    if (recurrence && (recurrence.EndAfterOccurences ?? 0) > 1) {
+      this.patchRecurrenceFromData(recurrence);
+    }
+
+    // Recipients: map RecipientDetail[] from schedReportGet → Recipient[]
+    const recipientList = this.editRecipientList();
+    if (recipientList.length > 0) {
+      this.recipients.set(
+        recipientList.map((r) => ({
+          id: r.Recipient?.OID ?? 0,
+          name: r.Recipient?.Name ?? '',
+          sendEmail: r.MailAlert ?? false,
+          hasEmail: false,
+        }))
+      );
+      this.recipientsHaveBeenSet.set(true);
+    }
+
     this.entryRedirectDone = true;
     this.currentView.set('settings');
+  }
+
+  private patchRecurrenceFromData(r: RecurrencePatternDefn): void {
+    const pattern = r.RecurrencePattern;
+
+    if (pattern === 'Daily') {
+      this.recurrenceTab.set('daily');
+      this.daily.set({ type: 'every', every: r.IntervalTime ?? 1 });
+    } else if (pattern === 'Weekly') {
+      this.recurrenceTab.set('weekly');
+      const selectedDay = this.weekDays[r.DayOfWeek ?? 1] ?? 'Monday';
+      this.weekly.set({ every: r.IntervalTime ?? 1, days: [selectedDay] });
+    } else if (pattern === 'Monthly' || pattern === 'MontNth') {
+      this.recurrenceTab.set('monthly');
+      if (pattern === 'MontNth') {
+        this.monthly.set({
+          type: 'weekday',
+          day: r.DayOfMonth ?? 1,
+          every: r.IntervalTime ?? 1,
+          week: this.monthlyWeekOptions[r.Occurence ?? 0] ?? 'First',
+          weekDay: this.weekDays[r.DayOfWeek ?? 1] ?? 'Monday',
+          weekEvery: r.IntervalTime ?? 1,
+        });
+      } else {
+        this.monthly.set({
+          type: 'day',
+          day: r.DayOfMonth ?? 1,
+          every: r.IntervalTime ?? 1,
+          week: 'First',
+          weekDay: 'Monday',
+          weekEvery: 1,
+        });
+      }
+    } else if (pattern === 'Yearly' || pattern === 'YearNth') {
+      this.recurrenceTab.set('yearly');
+    }
+
+    if (r.EndDate) {
+      this.recurrenceEnd.set({ type: 'by', afterCount: r.EndAfterOccurences ?? 1 });
+      this.endByDateCtrl.setValue(r.EndDate);
+    } else {
+      this.recurrenceEnd.set({ type: 'after', afterCount: r.EndAfterOccurences ?? 1 });
+    }
+
+    this.recurrenceDefaultsSeeded = true;
   }
 
   public onMaintenanceSave(): void {

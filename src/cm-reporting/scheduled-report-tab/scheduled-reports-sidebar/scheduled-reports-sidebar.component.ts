@@ -36,10 +36,9 @@ import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { RecipientSelectionModalComponent } from '../recipient-selection-modal/recipient-selection-modal.component';
-import {
-  RecurrenceScopeModalComponent,
-  RecurrenceScopeMode,
-} from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 
 type DelimiterKey = 'comma' | 'tab' | 'space' | 'other';
 import { ReportQuickMenuComponent } from '../report-quick-menu/report-quick-menu.component';
@@ -61,7 +60,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   @Output() deleted = new EventEmitter<SidebarReportDetail>();
   @Output() reportsDeleted = new EventEmitter<string[]>();
   @Output() selectionCleared = new EventEmitter<void>();
-  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode }>();
+  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }>();
   @Output() sidebarOpened = new EventEmitter<void>();
   @ViewChild('sidebarBody') sidebarBody: ElementRef<HTMLDivElement> | undefined;
 
@@ -267,42 +266,16 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     this.closed.emit();
   }
 
-  private hasMultipleOccurrences(report: SidebarReportDetail): boolean {
-    if (!report.recurrencePatternOID) return false;
-    const count = this.allReports.filter(
-      (r) => r.recurrencePatternOID === report.recurrencePatternOID && r.recipientOID === report.recipientOID
-    ).length;
-    return count > 1;
-  }
 
   editReport(report: SidebarReportDetail): void {
-    if (!this.hasMultipleOccurrences(report)) {
-      this.editReportClicked.emit({ report, editMode: 'this-occurrence' });
-      return;
-    }
-
-    const modalOptions = {
-      class: 'recurrence-scope-modal',
-      backdrop: true,
-      keyboard: true,
-      initialState: {
-        modalData: {
-          titleLabel: 'Edit scheduled report',
-          itemName: report.userReportName || report.reportName,
-          thisOccurrenceLabel: 'This occurrence only',
-          thisOccurrenceDescription: 'Edit this single scheduled report. Future occurrences will remain unchanged.',
-          allFutureLabel: 'All future occurrences',
-          allFutureDescription: 'Edit the schedule settings. All future occurrences will be updated.',
-        },
-      },
-    };
-
-    const modalRef = this.modalService.show(RecurrenceScopeModalComponent, modalOptions);
-
-    const subscription = modalRef.content.continueClicked.subscribe((mode: RecurrenceScopeMode) => {
-      subscription.unsubscribe();
-      this.editReportClicked.emit({ report, editMode: mode });
-    });
+    const reportName = report.userReportName || report.reportName;
+    this.scheduledReportService
+      .initiateEditFlow(report.oid, reportName)
+      .subscribe((result) => {
+        if (result) {
+          this.editReportClicked.emit({ report, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList: result.recipientList });
+        }
+      });
   }
 
   private prefetchGroupInfo(): void {

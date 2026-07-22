@@ -16,7 +16,10 @@ import { Table, TableModule } from 'primeng/table';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
 import { ReportItem, SidebarReportDetail, TableStateSnapshot } from 'src/cm-model/scheduled-reports';
-import { RecurrenceScopeModalComponent, RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
 import {
@@ -61,9 +64,10 @@ export class ReportTableComponent implements OnDestroy {
   @Output() pageChange = new EventEmitter<number>();
   @Output() stateChanged = new EventEmitter<TableStateSnapshot>();
   @Output() reportsDeleted = new EventEmitter<string[]>();
-  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode }>();
+  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }>();
 
   private scheduleReportingService = inject(ScheduleReportingService);
+  private scheduledReportService = inject(ScheduledReportService);
   private modalService = inject(BsModalService);
   private toastService = inject(ToastNotificationService);
 
@@ -342,36 +346,14 @@ export class ReportTableComponent implements OnDestroy {
 
   editReport(report: ReportItem): void {
     const sidebarReport = this.toSidebarReportDetail(report);
-    if (!this.hasMultipleOccurrences(report)) {
-      this.editReportClicked.emit({ report: sidebarReport, editMode: 'this-occurrence' });
-      return;
-    }
-    const modalRef = this.modalService.show(RecurrenceScopeModalComponent, {
-      class: 'recurrence-scope-modal',
-      backdrop: true,
-      keyboard: true,
-      initialState: {
-        modalData: {
-          titleLabel: 'Edit scheduled report',
-          itemName: report.userReportName || report.reportName,
-          thisOccurrenceLabel: 'This occurrence only',
-          thisOccurrenceDescription: 'Edit this single scheduled report. Future occurrences will remain unchanged.',
-          allFutureLabel: 'All future occurrences',
-          allFutureDescription: 'Edit the schedule settings. All future occurrences will be updated.',
-        },
-      },
-    });
-    const sub = modalRef.content!.continueClicked.subscribe((mode: RecurrenceScopeMode) => {
-      sub.unsubscribe();
-      this.editReportClicked.emit({ report: sidebarReport, editMode: mode });
-    });
-  }
-
-  private hasMultipleOccurrences(report: ReportItem): boolean {
-    if (!report.recurrencePatternOID) return false;
-    return this.allReports().filter(
-      r => r.recurrencePatternOID === report.recurrencePatternOID && r.recipientOID === report.recipientOID
-    ).length > 1;
+    const reportName = report.userReportName || report.reportName;
+    this.scheduledReportService
+      .initiateEditFlow(report.oid, reportName)
+      .subscribe((result) => {
+        if (result) {
+          this.editReportClicked.emit({ report: sidebarReport, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList: result.recipientList });
+        }
+      });
   }
 
   private toSidebarReportDetail(report: ReportItem): SidebarReportDetail {
