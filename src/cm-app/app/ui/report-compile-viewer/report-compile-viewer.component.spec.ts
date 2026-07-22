@@ -4,7 +4,7 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
-import { ReporTrackService, DocumentViewerService } from 'projects/cm-midas-api';
+import { ReporTrackService, DocumentViewerService, StandardReportService } from 'projects/cm-midas-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
@@ -25,14 +25,13 @@ describe('ReportCompileViewerComponent', () => {
   let documentViewerServiceMock: any;
   let signalRServiceMock: any;
   let environmentServiceMock: any;
+  let standardReportServiceMock: any;
   let modalRefMock: any;
   let modalServiceMock: any;
   let cdMock: any;
 
   beforeEach(async () => {
-    queryParams$ = new BehaviorSubject(
-      convertToParamMap({ output: 'pdf', userId: 'user1', name: 'TestReport' })
-    );
+    queryParams$ = new BehaviorSubject(convertToParamMap({ output: 'pdf', userId: 'user1', name: 'TestReport' }));
     notifications$ = new Subject<NotificationMessage>();
     onHide$ = new Subject<void>();
 
@@ -42,7 +41,9 @@ describe('ReportCompileViewerComponent', () => {
     };
 
     reporTrackServiceMock = {
-      apiReporTrackCompileReportPost: jasmine.createSpy('apiReporTrackCompileReportPost').and.returnValue(of('job-123')),
+      apiReporTrackCompileReportPost: jasmine
+        .createSpy('apiReporTrackCompileReportPost')
+        .and.returnValue(of('job-123')),
       apiReporTrackGetCompileReportResultGet: jasmine
         .createSpy('apiReporTrackGetCompileReportResultGet')
         .and.returnValue(of(['/path/to/report.pdf'])),
@@ -61,6 +62,8 @@ describe('ReportCompileViewerComponent', () => {
     environmentServiceMock = {
       HubURL: 'http://localhost/notification',
     };
+
+    standardReportServiceMock = {};
 
     modalRefMock = {
       onHide: onHide$.asObservable(),
@@ -84,6 +87,7 @@ describe('ReportCompileViewerComponent', () => {
         { provide: DocumentViewerService, useValue: documentViewerServiceMock },
         { provide: SignalRNotificationService, useValue: signalRServiceMock },
         { provide: EnvironmentService, useValue: environmentServiceMock },
+        { provide: StandardReportService, useValue: standardReportServiceMock },
         { provide: BsModalService, useValue: modalServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -651,9 +655,7 @@ describe('ReportCompileViewerComponent', () => {
     });
 
     it('should show error when API call fails', () => {
-      reporTrackServiceMock.apiReporTrackGetCompileReportResultGet.and.returnValue(
-        throwError(() => new Error('fail'))
-      );
+      reporTrackServiceMock.apiReporTrackGetCompileReportResultGet.and.returnValue(throwError(() => new Error('fail')));
       const showErrorSpy = spyOn<any>(component, 'showError');
       component['retrieveCompiledOutput']();
 
@@ -778,7 +780,9 @@ describe('ReportCompileViewerComponent', () => {
       createComponent();
       component.reportName = 'My Report';
       const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-      const expectedUrl = `${baseHref}#/pdf-viewer?filePath=${encodeURIComponent('/compiled/report.pdf')}&name=${encodeURIComponent('My Report')}`;
+      const expectedUrl = `${baseHref}#/pdf-viewer?filePath=${encodeURIComponent(
+        '/compiled/report.pdf'
+      )}&name=${encodeURIComponent('My Report')}`;
 
       expect(expectedUrl).toContain('#/pdf-viewer?filePath=');
       expect(expectedUrl).toContain(encodeURIComponent('/compiled/report.pdf'));
@@ -899,10 +903,7 @@ describe('ReportCompileViewerComponent', () => {
       const getSpy = spyOn(Utilities, 'getModalOptions').and.callThrough();
       component.openMessage('Title', 'Message', MessageIcon.info, undefined as any, false);
 
-      expect(getSpy).toHaveBeenCalledWith(
-        jasmine.objectContaining({ responseButtons: [] }),
-        'message-dialog'
-      );
+      expect(getSpy).toHaveBeenCalledWith(jasmine.objectContaining({ responseButtons: [] }), 'message-dialog');
     });
 
     it('should NOT close window on hide when closeOnDismiss is false', () => {
