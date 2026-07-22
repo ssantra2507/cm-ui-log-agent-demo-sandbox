@@ -105,6 +105,40 @@ export class ReviewCriteriaAssignmentComponent
   }
 
   cancelForm(): void {
+
+    if (this.theForm.dirty || this._hasChanges) {
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Unsaved Changes',
+          message: 'Would you like to save your changes before closing this page?',
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+            { text: 'Discard Changes', value: 'Discard', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+            { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
+        },
+        'message-dialog'
+      );
+      modalOptions.ignoreBackdropClick = true;
+      const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+      const cancelSubscription = this.modalService.onHide.subscribe(() => {
+        cancelSubscription.unsubscribe();
+        saveWarningRef.hide();
+        if (saveWarningRef.content?.formsaved) {
+          if (saveWarningRef.content.value === 'Save') {
+            this.save(true);
+          } else {
+            this.leavePage();
+          }
+        }
+      });
+    } else {
+      this.leavePage();
+    }
+  }
+
+  private leavePage(): void {
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -219,13 +253,14 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
     }
     if (typeof val === 'object') {
       try {
-        const anyVal: any = val;
+        type ToggleShape = { value?: unknown; detail?: unknown; target?: { checked?: unknown }; checked?: unknown };
+        const anyVal = val as ToggleShape;
         // Common emitted shapes: { value: boolean }, { detail: boolean }, DOM Event with target.checked
         if ('value' in anyVal) return this.parseToggleValue(anyVal.value);
         if ('detail' in anyVal) return this.parseToggleValue(anyVal.detail);
-        if (anyVal?.target && 'checked' in anyVal.target) return !!anyVal.target.checked;
+        if (anyVal.target && 'checked' in anyVal.target) return !!anyVal.target.checked;
         if ('checked' in anyVal) return !!anyVal.checked;
-      } catch (e) {
+      } catch (_e) {
         // fallthrough
       }
       return false;
@@ -250,12 +285,14 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
     try {
       ctrl.markAsDirty();
       ctrl.updateValueAndValidity({ emitEvent: true });
-    } catch (e) {
+    } catch (_e) {
       // ignore
     }
     try {
       group.updateValueAndValidity({ emitEvent: true });
-    } catch (e) {}
+    } catch (_e) {
+      // ignore
+    }
     // visible log for debugging
     // eslint-disable-next-line no-console
     console.log('onToggleChanged', { controlName, raw: value, parsed, current: ctrl.value });
@@ -268,6 +305,31 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
       return false;
     }
     return hasValue(item);
+  }
+
+  confirmDeleteItem(index: number, item: AbstractControl): void {
+    if (!hasValue(item)) {
+      return;
+    }
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Confirm Delete',
+        message: 'Are you sure you want to permanently delete this entry?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Delete Entry', value: 'Delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    const deleteRef = this.modalService.show(MessageComponent, modalOptions);
+    const sub = this.modalService.onHide.subscribe(() => {
+      sub.unsubscribe();
+      if (deleteRef.content?.formsaved && deleteRef.content.value === 'Delete') {
+        this.removeItem(index, item);
+      }
+    });
   }
 
   removeItem(index: number, item: AbstractControl): void {
@@ -443,7 +505,7 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
       this._hasChanges = false;
       this.toastService.successToast();
       if (closeAfter) {
-        this.cancel();
+        this.leavePage();
       }
     });
   }

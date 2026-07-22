@@ -77,84 +77,39 @@
                       </div>
 
                       <ng-container [formGroup]="criteriaGroupFor(item)">
-                        <div class="col-2 py-1 my-1 d-flex align-items-center justify-content-center gap-2">
+                        <div class="col-2 py-1 my-1 d-flex flex-nowrap align-items-center justify-content-center gap-2 rca-toggle-cell">
                           <sympl-toggle
                             lang="en"
-                            text-on="Active"
-                            text-off="Active"
                             aria-label="InterQual Active"
                             aria-labelledby="InterQualActive"
                             [value]="criteriaGroupFor(item).get('InterQualActive')?.value"
                             (symplvalue)="onToggleChanged(item, 'InterQualActive', $event)"
                           ></sympl-toggle>
+                          <span class="rca-toggle-label">Active</span>
                         </div>
 
-                        <div class="col-2 py-1 my-1 d-flex align-items-center justify-content-center rca-tab-order-cell">
+                        <div class="col-2 py-1 my-1 d-flex flex-nowrap align-items-center justify-content-center gap-2 rca-tab-order-cell rca-toggle-cell">
                           <sympl-toggle
                             lang="en"
-                            text-on="Active"
-                            text-off="Active"
                             aria-label="MCG Active"
                             aria-labelledby="MillimanActive"
                             [value]="criteriaGroupFor(item).get('MillimanActive')?.value"
                             (symplvalue)="onToggleChanged(item, 'MillimanActive', $event)"
                           ></sympl-toggle>
+                          <span class="rca-toggle-label">Active</span>
                         </div>
                       </ng-container>
 
-                      <div class="col-1 px-0 my-0 menu-button text-center">
+                      <div class="col-1 px-0 my-0 text-center">
                         <sympl-icon
-                          id="menuFac{{ i }}"
-                          name="si-more-horizontal"
+                          name="si-trash-2"
+                          size="sm"
                           class="action-button-dropdown"
-                          data-bs-toggle="dropdown"
-                          aria-haspopup="true"
-                          aria-expanded="false"
-                        ></sympl-icon>
-                        <ul
-                          class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
-                          container="body"
-                          [attr.aria-labelledby]="'menuFac' + i"
+                          [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                          (click)="confirmDeleteItem(i, item)"
                         >
-                          <li class="dropdown-header text-body">Row Actions</li>
-                          <br />
-                          <li
-                            class="dropdown-item horizontal-dropdown-item"
-                            [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-                            (click)="cutItem(i, item, facilityTemplate)"
-                          >
-                            <sympl-icon name="si-scissors" size="sm">
-                              <sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip>
-                            </sympl-icon>
-                          </li>
-                          <li
-                            class="dropdown-item horizontal-dropdown-item"
-                            [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-                            (click)="copyItem(i, item)"
-                          >
-                            <sympl-icon name="si-copy" size="sm">
-                              <sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip>
-                            </sympl-icon>
-                          </li>
-                          <li
-                            class="dropdown-item horizontal-dropdown-item"
-                            [ngClass]="isClipboardEmpty() ? 'dropdown-item-disabled' : ''"
-                            (click)="pasteItem(i, item, facilityTemplate)"
-                          >
-                            <sympl-icon name="si-clipboard-paste" size="sm">
-                              <sympl-tooltip [text]="isClipboardEmpty() ? '' : 'Paste Row'"></sympl-tooltip>
-                            </sympl-icon>
-                          </li>
-                          <li
-                            class="dropdown-item horizontal-dropdown-item"
-                            [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
-                            (click)="removeItem(i, item, facilityTemplate)"
-                          >
-                            <sympl-icon name="si-trash-2" size="sm">
-                              <sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip>
-                            </sympl-icon>
-                          </li>
-                        </ul>
+                          <sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip>
+                        </sympl-icon>
                       </div>
                     </div>
                   }
@@ -172,7 +127,7 @@
           type="button"
           text="Cancel"
           class="text-nowrap button-pad"
-          (click)="cancel()"
+          (click)="cancelForm()"
         ></sympl-tertiary-button>
         <sympl-secondary-button
           type="button"
