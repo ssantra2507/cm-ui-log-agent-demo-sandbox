@@ -64,7 +64,11 @@ import { extReporTrackDocument } from 'src/cm-core/modal/dictlookup/generate-doc
 import { ScheduledReportTabComponent } from 'src/cm-reporting/scheduled-report-tab/scheduled-report-tab.component';
 import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
-import { StandardReportTabComponent } from 'src/cm-reporting/standard-report-tab/standard-report-tab.component';
+import {
+  StandardReportCompilePayload,
+  StandardReportTabComponent,
+} from 'src/cm-reporting/standard-report-tab/standard-report-tab.component';
+import { StandardReportCompileRequest } from 'projects/cm-midas-api/model/standardReportCompileRequest';
 import {
   GroupItemDefinition,
   SelectionCriteriaSnapshot,
@@ -1323,18 +1327,9 @@ export class UserReportProcessComponent
 
     if (reportInfoType === 'Crystal') {
       // Launch Report Viewer
-      const userReportName = this.currentReportTypeInfo.Name;
-      const selectionCriteria = this.buildQuestionsSelectionCriteriaPayload();
-      const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-      const params = new URLSearchParams({
-        name: userReportName,
-        sessionID: this.midasUser?.SessionID?.toString() || '',
-        selectionCriteria: JSON.stringify(selectionCriteria.Parameters),
-      });
-      const paramsString = params.toString();
       const criteriaFields = this.cachedSelectionCriteriaFields?.map((field) => ({ key: field.key, type: field.type }));
       const reportInstance =
-        sessionStorage.getItem('crystalReportInstance') == undefined
+        sessionStorage.getItem('crystalReportInstance') === null
           ? 1
           : +sessionStorage.getItem('crystalReportInstance') + 1;
       sessionStorage.setItem('crystalReportInstance', reportInstance.toString());
@@ -1347,8 +1342,8 @@ export class UserReportProcessComponent
         reportSQLType: this.currentReportTypeInfo.ReportSQLType?.toString() || '',
         questions: this.currentQuestions,
         selectionCriteria: this.selectionCriteriaModel,
-        reportInstance: reportInstance,
-        criteriaFields: criteriaFields,
+        reportInstance,
+        criteriaFields,
       });
       this.sessionStorage.setItem('user-report-parameters', parameters);
       this.router.navigate(['/reporting/crystalviewer'], { replaceUrl: true });
@@ -1453,6 +1448,39 @@ export class UserReportProcessComponent
       const documentViewerUrl = this.generateDocumentViewerURL(documentFunction, output);
       window.open(documentViewerUrl, '_blank');
     }
+  }
+
+  /**
+   * Compile a Standard Report (M/MUMPS text → PDF). Emitted by the Standard reports tab with a
+   * fully-built StdReport payload. Serializes the compile request and opens the shared compile
+   * viewer with `kind=standard` so the viewer routes it through the StandardReport WebAPI
+   * pipeline. This is the ONLY path that sets kind=standard — ReporTrack reports (including those
+   * that use the "Standard Window" output device, i.e. output=standard) never come through here.
+   */
+  public onStandardCompile(payload: StandardReportCompilePayload): void {
+    const compileData: StandardReportCompileRequest = {
+      StdReport: payload.stdReport,
+      ReportName: payload.reportName,
+      UserReportName: payload.userReportName,
+      OutputDevice: payload.stdReport?.OutputDevice ?? 'Standard Window',
+      userId: this.midasUser?.OID,
+      sessionID: this.midasUser?.SessionID,
+      userName: this.midasUser?.Name || '',
+    };
+
+    const storageKey = `report-compile-data-${payload.reportName}-${Date.now()}`;
+    localStorage.setItem(storageKey, JSON.stringify(compileData));
+
+    const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    const params = new URLSearchParams({
+      name: payload.reportName,
+      output: payload.output,
+      kind: 'standard',
+      userId: this.midasUser?.OID?.toString() || '',
+      sessionID: this.midasUser?.SessionID?.toString() || '',
+      storageKey,
+    });
+    window.open(`${baseHref}#/report-compile-viewer?${params.toString()}`, '_blank');
   }
 
   private compileGroupReport(): void {
