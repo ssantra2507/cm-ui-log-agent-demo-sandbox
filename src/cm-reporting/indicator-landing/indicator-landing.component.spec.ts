@@ -429,19 +429,37 @@ describe('IndicatorLandingComponent', () => {
   // ---------------------------
 
   it('should set activeTab to ManualEntryTab when only manualEntry access', () => {
-    component['tabAccess'] = { graphs: false, profiles: false, manualEntry: true, reportDataTransfer: false };
+    component['tabAccess'] = {
+      graphs: false,
+      profiles: false,
+      manualEntry: true,
+      reportDataTransfer: false,
+      isScheduleButtonHidden: false,
+    };
     component.setActiveTab();
     expect(component.activeTab).toBe('ManualEntryTab');
   });
 
   it('should set activeTab to ProfileTab when only profiles access', () => {
-    component['tabAccess'] = { graphs: false, profiles: true, manualEntry: false, reportDataTransfer: false };
+    component['tabAccess'] = {
+      graphs: false,
+      profiles: true,
+      manualEntry: false,
+      reportDataTransfer: false,
+      isScheduleButtonHidden: false,
+    };
     component.setActiveTab();
     expect(component.activeTab).toBe('ProfileTab');
   });
 
   it('should set activeTab to null when no access', () => {
-    component['tabAccess'] = { graphs: false, profiles: false, manualEntry: false, reportDataTransfer: false };
+    component['tabAccess'] = {
+      graphs: false,
+      profiles: false,
+      manualEntry: false,
+      reportDataTransfer: false,
+      isScheduleButtonHidden: false,
+    };
     component.setActiveTab();
     expect(component.activeTab).toBeNull();
   });
