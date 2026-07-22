@@ -35,6 +35,9 @@ import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import { RecipientSelectionModalComponent } from '../recipient-selection-modal/recipient-selection-modal.component';
 import { ReportQuickMenuComponent } from '../report-quick-menu/report-quick-menu.component';
 
@@ -50,10 +53,13 @@ import { ReportQuickMenuComponent } from '../report-quick-menu/report-quick-menu
 export class ScheduledReportsSidebarComponent implements OnDestroy {
   @Input() viewMode: 'week' | 'month' | 'quarter' = 'month';
   @Input() isMaintenanceMode: boolean = false;
+  @Input() allReports: ReportItem[] = [];
   @Output() closed = new EventEmitter<void>();
   @Output() deleted = new EventEmitter<SidebarReportDetail>();
   @Output() reportsDeleted = new EventEmitter<string[]>();
   @Output() selectionCleared = new EventEmitter<void>();
+  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }>();
+  @Output() sidebarOpened = new EventEmitter<void>();
   @ViewChild('sidebarBody') sidebarBody: ElementRef<HTMLDivElement> | undefined;
 
   showSidebar = false;
@@ -125,6 +131,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   }
 
   openSidebar(date: Date, allReports: ReportItem[], recipientName?: string, reportName?: string): void {
+    this.sidebarOpened.emit();
     this.lastFilterRecipientName = recipientName;
     this.lastFilterReportName = reportName;
     let dateReports: ReportItem[];
@@ -257,9 +264,16 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     this.closed.emit();
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
   editReport(report: SidebarReportDetail): void {
-    // TODO: Implement edit functionality
+    const reportName = report.userReportName || report.reportName;
+    this.scheduledReportService
+      .initiateEditFlow(report.oid, reportName)
+      .subscribe((result) => {
+        if (result) {
+          this.editReportClicked.emit({ report, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList: result.recipientList });
+        }
+      });
   }
 
   private prefetchGroupInfo(): void {

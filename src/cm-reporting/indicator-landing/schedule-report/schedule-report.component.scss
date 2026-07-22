@@ -36,7 +36,7 @@
       @include typography-content('headingxs', --alloy-alias-color-text-strong);
     }
 
-    .si-x {
+    .si-x, .help-icon {
       font-size: 1.25rem;
       color: var(--alloy-alias-color-text-midtone, #6c757d);
       cursor: pointer;
@@ -45,6 +45,18 @@
       &:hover {
         color: var(--alloy-alias-color-text-strong, #212529);
       }
+    }
+
+    .maintenance-report-name {
+      @include typography-content('bodysm', --alloy-alias-color-text-strong);
+      font-weight: 700;
+      margin-top: 0.5rem;
+    }
+
+    .maintenance-edit-mode {
+      @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+      margin-top: 0.125rem;
+      margin-bottom: 0.25rem;
     }
   }
 

@@ -17,6 +17,8 @@ export interface StandardReportDefinition {
   reportType: string;
   subReports: { key: string; text: string }[];
   fields: SubReportField[];
+  /** Raw StdReport payload — needed to rebuild the compile request without re-fetching. */
+  raw?: StdReport;
 }
 
 export interface SubReportField {
@@ -135,6 +137,7 @@ export class ReportService {
           .filter((d): d is typeof d & { OID: NonNullable<typeof d.OID>; Name: string } => d.OID != null && !!d.Name)
           .map((d) => ({ key: String(d.OID), text: d.Name })),
         fields: this.mapBaseFields(report.Fields ?? []),
+        raw: report,
       })),
       catchError((error) => {
         console.error('Failed to fetch standard report definition:', error);
@@ -152,6 +155,23 @@ export class ReportService {
       catchError((error) => {
         console.error('Failed to fetch sub-report definition:', error);
         return of([]);
+      })
+    );
+  }
+
+  /** Same as getSubReportDefinition but also returns the raw StdReport for compile. */
+  getSubReportDefinitionRaw(reportOid: string, subOid: string): Observable<{ fields: SubReportField[]; raw: StdReport } | null> {
+    const oid = parseInt(reportOid, 10);
+    const subOidNum = parseInt(subOid, 10);
+    if (isNaN(oid) || isNaN(subOidNum)) return of(null);
+    return this.reporTrackService.getStandardReport(oid, subOidNum).pipe(
+      map((report: StdReport) => ({
+        fields: this.mapBaseFields(report.Fields ?? []),
+        raw: report,
+      })),
+      catchError((error) => {
+        console.error('Failed to fetch sub-report definition:', error);
+        return of(null);
       })
     );
   }

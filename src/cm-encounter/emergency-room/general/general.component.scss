@@ -1,0 +1,19 @@
+.form-row {
+  margin-bottom: 0.75rem;
+
+  label {
+    padding-top: 0.35rem;
+  }
+}
+
+// The Alloy checkbox is shorter than the cm-* input controls and top-aligns in its
+// grid cell, so it sits above the baseline of the label and the adjacent Disposition
+// control. Nudge it down to align vertically with the other inputs on the row.
+.checkbox-cell {
+  padding-top: 0.35rem;
+}
+
+.text-invalid {
+  display: block;
+  font-size: 0.8rem;
+}

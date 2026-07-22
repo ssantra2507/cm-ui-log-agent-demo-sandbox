@@ -40,6 +40,14 @@ const routes: Routes = [
       reuseComponent: true,
     },
   },
+  {
+    path: 'emergencyroom/:FunctionCode/:PatientOID/:EncounterOID',
+    loadComponent: () =>
+      import('./emergency-room/emergency-room.component').then((m) => m.EmergencyRoomComponent),
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
 ];
 /** Encounter routing module declaration used for routing to items in the Encounter library */
 @NgModule({

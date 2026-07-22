@@ -146,6 +146,20 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID];
     },
   };
+  public static EmergencyRoom: CMModuleFunction = {
+    IDEdit: MidasFunctions.ERE,
+    IDView: MidasFunctions.ERI,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/encounter/emergencyroom/',
+    MidFMNumber: 57,
+    GlobalReference: ['MIDER', 'MIDERE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return [baseRoute, functionCode, patientOID, encounterOID];
+    },
+  };
 
   // RISK MANAGEMENT
   public static PatientRisk: CMModuleFunction = {
@@ -934,6 +948,27 @@ export class CareManagementFunctions {
         ShowFacilitySearch: true,
       },
     },
+    // Emergency Room: both ERE (edit) and ERI (inquiry) resolve the launch flow/route; the mega-menu
+    // surfaces a single "Emergency Room" entry (edit vs. read-only is role/permission-driven).
+    {
+      DisplayName: 'Emergency Room',
+      FunctionCode: MidasFunctions.ERE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
+      },
+    },
+    {
+      DisplayName: 'Emergency Room',
+      FunctionCode: MidasFunctions.ERI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+      },
+    },
     {
       DisplayName: 'Observation Entry',
       FunctionCode: MidasFunctions.OBSVE,
@@ -1498,6 +1533,12 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.OBSVI,
           },
           {
+            FunctionCode: MidasFunctions.ERE,
+          },
+          {
+            FunctionCode: MidasFunctions.ERI,
+          },
+          {
             FunctionCode: MidasFunctions.NAV,
           },
         ],
@@ -1913,8 +1954,6 @@ EMHE: 0
 EMHI: 0
 EMHWS: 0
 EMHWT: 0
-ERE: 0
-ERI: 0
 ERR: 0
 ESCM: 0
 ESD: 0

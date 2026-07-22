@@ -1,4 +1,4 @@
-import { Component, OnInit, AfterViewInit } from '@angular/core';
+import { Component, OnInit, AfterViewInit, OnDestroy } from '@angular/core';
 import { HelpService } from 'src/cm-help/service/help.service';
 
 @Component({
@@ -6,7 +6,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
   templateUrl: './crystal-viewer.component.html',
   styleUrls: ['./crystal-viewer.component.scss'],
 })
-export class CrystalViewerComponent implements OnInit, AfterViewInit {
+export class CrystalViewerComponent implements OnInit, AfterViewInit, OnDestroy {
   public readonly: boolean = true;
 
   /** class constructor

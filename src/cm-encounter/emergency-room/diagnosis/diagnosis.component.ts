@@ -1,0 +1,40 @@
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  Input,
+  ViewEncapsulation,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ReactiveFormsModule } from '@angular/forms';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
+import { EmergencyRoom } from 'src/cm-model/emergency-room';
+
+/** Discharge Diagnoses tab of the Emergency Room form. Renders a SINGLE multiple-select
+ * dictionary (cm-dictionarymultr) over ICD-9 diagnosis terms (Dictionary.ICD9Diagnoses44 /
+ * 'ICD9Diagnoses_44'), mirroring the legacy grid's AllowMultipleSelectInLookup behavior — NOT
+ * a p-table grid. The control manages its own DischargeDiagnosis FormArray on the received form
+ * slice (the parent's DischargeDiagnosesTab sub-group); the parent seeds it via [multiSelect]. */
+@Component({
+  selector: 'cm-emergency-room-diagnosis',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.Emulated,
+  templateUrl: './diagnosis.component.html',
+  styleUrls: ['./diagnosis.component.scss'],
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+})
+export class EmergencyRoomDiagnosisComponent extends MidasTabPushComponent<EmergencyRoom> {
+  // theForm / isInquiry / submittedInvalid inherited @Input()s — do NOT redeclare.
+
+  /** Seed data for the multi-select dictionary (parent's multiSelectData.DischargeDiagnosis). */
+  @Input() multiSelect;
+
+  constructor(modalService: BsModalService, cdRef: ChangeDetectorRef) {
+    super(modalService, cdRef);
+  }
+}
