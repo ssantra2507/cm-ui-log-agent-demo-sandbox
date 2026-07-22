@@ -1,0 +1,38 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.tabform {
+  padding: 0.5rem 1rem;
+}
+
+.section-title {
+  @include typography-content('headingxssemibold', --alloy-alias-color-text-strong);
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.25rem;
+}
+
+.asterisk-text {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+}
+
+.helper-text {
+  @include typography-content('bodysm', --alloy-alias-color-text-midtone);
+}
+
+.asterisk-text .asterisk {
+  color: var(--alloy-alias-color-status-critical-strong);
+}
+
+label.required::after {
+  content: ' *';
+  color: var(--alloy-alias-color-status-critical-strong);
+}
+
+.validation-row {
+  min-height: 1rem;
+}
+
+.text-invalid {
+  color: var(--alloy-alias-color-status-critical-strong);
+  font-size: 0.75rem;
+}

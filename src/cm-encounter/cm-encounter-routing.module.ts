@@ -5,6 +5,7 @@ import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { EncounterComponent } from './encounter/encounter.component';
 import { DischargeComponent } from './discharge/discharge.component';
+import { ObservationComponent } from './observation/observation.component';
 
 /** Encounter module routes */
 const routes: Routes = [
@@ -28,6 +29,16 @@ const routes: Routes = [
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: 'observation/:FunctionCode/:PatientOID/:EncounterOID',
+    component: ObservationComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+    data: {
+      reuseComponent: true,
+    },
   },
 ];
 /** Encounter routing module declaration used for routing to items in the Encounter library */

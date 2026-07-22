@@ -1,0 +1,15 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.tabform {
+  padding: 0.5rem 1rem;
+}
+
+.section-title {
+  @include typography-content('headingxssemibold', --alloy-alias-color-text-strong);
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.25rem;
+}
+
+.multiline-frame {
+  min-height: 3rem;
+}

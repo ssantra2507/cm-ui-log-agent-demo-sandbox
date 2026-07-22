@@ -131,6 +131,21 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID];
     },
   };
+  public static Observation: CMModuleFunction = {
+    IDEdit: MidasFunctions.OBSVE,
+    IDView: MidasFunctions.OBSVI,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/encounter/observation/',
+    // Cache specific nodes (hardcoded). Observation works at the encounter level.
+    MidFMNumber: 61,
+    GlobalReference: ['MIDOBSV', 'MIDOBSVE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return [baseRoute, functionCode, patientOID, encounterOID];
+    },
+  };
 
   // RISK MANAGEMENT
   public static PatientRisk: CMModuleFunction = {
@@ -920,6 +935,26 @@ export class CareManagementFunctions {
       },
     },
     {
+      DisplayName: 'Observation Entry',
+      FunctionCode: MidasFunctions.OBSVE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
+      },
+    },
+    {
+      DisplayName: 'Observation Inquiry',
+      FunctionCode: MidasFunctions.OBSVI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+        ShowFacilitySearch: true,
+      },
+    },
+    {
       DisplayName: 'Risk Event Entry',
       FunctionCode: MidasFunctions.RE,
       ClickAction: 'openPatientLookup',
@@ -1457,6 +1492,12 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.DI,
           },
           {
+            FunctionCode: MidasFunctions.OBSVE,
+          },
+          {
+            FunctionCode: MidasFunctions.OBSVI,
+          },
+          {
             FunctionCode: MidasFunctions.NAV,
           },
         ],
@@ -1973,8 +2014,6 @@ OBI: 0
 OBNW: 0
 OBNWT: 0
 OBR: 0
-OBSVE: 0
-OBSVI: 0
 ODBCPW: 0
 ODEL: 0
 OIG: 0
