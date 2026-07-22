@@ -1,0 +1,161 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="true"
+  class="tabform"
+>
+  <div class="container-fluid form-section text-wrap">
+    <!-- Start Date / Start Time -->
+    <div class="form-row row">
+      <div class="col-lg-2 col-md-12"><label class="required" for="inpStartDate">Start Date</label></div>
+      <div class="col-lg-4 col-md-12 form-icon-wrapper">
+        <cm-date
+          formControlName="StartDate"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('StartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [currentDateError]="validationError(theForm.get('StartDate'), 'Start Date')"
+          (changed)="onDateTimeChanged()"
+        ></cm-date>
+        @if (isInvalid('StartDate')) {
+        <span class="text-invalid">{{ validationError(theForm.get('StartDate'), 'Start Date') }}</span>
+        }
+      </div>
+      <div class="col-lg-2 col-md-12"><label for="inpStartTime">Start Time</label></div>
+      <div class="col-lg-4 col-md-12 form-icon-wrapper">
+        <cm-time
+          formControlName="StartTime"
+          [readonly]="isInquiry || !theForm.get('StartDate')?.value"
+          [cmclass]="hasError(theForm.get('StartTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          (changed)="onDateTimeChanged()"
+        ></cm-time>
+        @if (hasError(theForm.get('StartTime'))) {
+        <span class="text-invalid">{{ validationError(theForm.get('StartTime'), 'Start Time') }}</span>
+        }
+      </div>
+    </div>
+
+    <!-- End Date / End Time -->
+    <div class="form-row row">
+      <div class="col-lg-2 col-md-12"><label for="inpEndDate">End Date</label></div>
+      <div class="col-lg-4 col-md-12 form-icon-wrapper">
+        <cm-date
+          formControlName="EndDate"
+          [readonly]="isInquiry || !theForm.get('StartDate')?.value"
+          [cmclass]="hasError(theForm.get('EndDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [currentDateError]="validationError(theForm.get('EndDate'), 'End Date')"
+          (changed)="onDateTimeChanged()"
+        ></cm-date>
+        @if (isInvalid('EndDate')) {
+        <span class="text-invalid">{{ validationError(theForm.get('EndDate'), 'End Date') }}</span>
+        }
+      </div>
+      <div class="col-lg-2 col-md-12"><label for="inpEndTime">End Time</label></div>
+      <div class="col-lg-4 col-md-12 form-icon-wrapper">
+        <cm-time
+          formControlName="EndTime"
+          [readonly]="isInquiry || !theForm.get('EndDate')?.value"
+          [cmclass]="hasError(theForm.get('EndTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          (changed)="onDateTimeChanged()"
+        ></cm-time>
+        @if (hasError(theForm.get('EndTime'))) {
+        <span class="text-invalid">{{ validationError(theForm.get('EndTime'), 'End Time') }}</span>
+        }
+      </div>
+    </div>
+
+    <!-- Elapsed Time (readonly, computed by parent) -->
+    <div class="form-row row">
+      <div class="col-lg-2 col-md-12"><label for="inpElapsedTime">Elapsed Time</label></div>
+      <div class="col-lg-4 col-md-12">
+        <cm-text formControlName="ElapsedTime" [readonly]="true" cmclass="form-icon-field"></cm-text>
+      </div>
+    </div>
+
+    <!-- Attending / Treating Physician -->
+    <div class="form-row row">
+      <div class="col-lg-2 col-md-12"><label for="inpAttendingPhys">Attending Phys.</label></div>
+      <div class="col-lg-4 col-md-12 form-icon-wrapper">
+        <cm-dictionary
+          name="AttendingPhysician"
+          dictionary="Providers"
+          formControlName="AttendingPhysician"
+          [readonly]="isInquiry"
+          container="body"
+          class="w-100"
+          [displayFields]="['Code', 'Name']"
+          fieldLabelText="Attending Phys."
+        ></cm-dictionary>
+      </div>
+      <div class="col-lg-2 col-md-12"><label for="inpTreatingPhys">Treating Phys.</label></div>
+      <div class="col-lg-4 col-md-12 form-icon-wrapper">
+        <cm-dictionary
+          name="TreatingPhysician"
+          dictionary="Providers"
+          formControlName="TreatingPhysician"
+          [readonly]="isInquiry"
+          container="body"
+          class="w-100"
+          [displayFields]="['Code', 'Name']"
+          fieldLabelText="Treating Phys."
+        ></cm-dictionary>
+      </div>
+    </div>
+
+    <!-- Admit Acuity / Disch. Acuity -->
+    <div class="form-row row">
+      <div class="col-lg-2 col-md-12"><label for="inpAdmitAcuity">Admit Acuity</label></div>
+      <div class="col-lg-4 col-md-12">
+        <cm-text
+          formControlName="AdmissionAcuity"
+          [readonly]="isInquiry"
+          [maxlength]="3"
+          cmclass="form-icon-field"
+        ></cm-text>
+      </div>
+      <div class="col-lg-2 col-md-12"><label for="inpDischAcuity">Disch. Acuity</label></div>
+      <div class="col-lg-4 col-md-12">
+        <cm-text
+          formControlName="DischargeAcuity"
+          [readonly]="isInquiry"
+          [maxlength]="3"
+          cmclass="form-icon-field"
+        ></cm-text>
+      </div>
+    </div>
+
+    <!-- Disposition / Code Arrest -->
+    <div class="form-row row">
+      <div class="col-lg-2 col-md-12"><label for="inpDisposition">Disposition</label></div>
+      <div class="col-lg-4 col-md-12 form-icon-wrapper">
+        <cm-dictionary
+          name="Disposition"
+          dictionary="ERDisposition"
+          formControlName="Disposition"
+          [readonly]="isInquiry"
+          container="body"
+          class="w-100"
+          fieldLabelText="Disposition"
+        ></cm-dictionary>
+      </div>
+      <div class="col-lg-2 col-md-12"><label for="inpCodeArrest">Code Arrest</label></div>
+      <div class="col-lg-4 col-md-12 checkbox-cell">
+        <sympl-check-box formControlName="CodeArrest" [disabled]="isInquiry"></sympl-check-box>
+      </div>
+    </div>
+
+    <!-- Admit Diagnosis -->
+    <div class="form-row row">
+      <div class="col-lg-2 col-md-12"><label for="inpAdmitDx">Admit Diagnosis</label></div>
+      <div class="col-lg-10 col-md-12">
+        <cm-text
+          formControlName="AdmittingDiagnosis"
+          [readonly]="isInquiry"
+          [maxlength]="600"
+          cmclass="form-icon-field"
+        ></cm-text>
+      </div>
+    </div>
+  </div>
+</form>
