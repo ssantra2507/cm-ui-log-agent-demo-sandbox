@@ -996,12 +996,21 @@ export class IndicatorLandingComponent
           }
 
           const ts = Date.now();
-          const pillParams: PillParameter = {
-            Name: 'Profile',
-            Description: profile.profile?.Name || '',
-            Route: `/reporting/display-profile/${this.functionCode}/${profileOID || 0}/${ts}`,
-            componentKey: `INDICATOR_PROFILE|${profileOID || 0}|${ts}`,
-          };
+          // DVN hand-off (no confirmed IndicatorProfiles OID): title the pill "Indicator Profile
+          // Viewer - {Profile Description} - {Facility scope}" instead of the normal "Profile" pill.
+          const pillParams: PillParameter = this.isProfileReadOnly
+            ? {
+                Name: 'Indicator Profile Viewer',
+                Description: `${this.profileNameHint || ''} - ${this.buildFacilityScopeLabel(selectAllFacilitiesChecked, facilitiesPayload.Facilities)}`,
+                Route: `/reporting/display-profile/${this.functionCode}/${profileOID || 0}/${ts}`,
+                componentKey: `INDICATOR_PROFILE|${profileOID || 0}|${ts}`,
+              }
+            : {
+                Name: 'Profile',
+                Description: profile.profile?.Name || '',
+                Route: `/reporting/display-profile/${this.functionCode}/${profileOID || 0}/${ts}`,
+                componentKey: `INDICATOR_PROFILE|${profileOID || 0}|${ts}`,
+              };
 
           this.saveDataToSessionStorage();
           this.getOrInitializePill(pillParams);
@@ -1701,6 +1710,14 @@ export class IndicatorLandingComponent
     return (formFacilities ?? [])
       .filter((r): r is { facility: DictItem } => !!r?.facility?.OID)
       .map((r) => ({ OID: Number(r.facility.OID), Name: String(r.facility.Name), Code: String(r.facility.Code) }));
+  }
+
+  /** "All Facilities" when the select-all checkbox is checked, the single facility's name when exactly
+   * one is selected, or "{n} Facilities" for multiple - used in the DVN hand-off pill title. */
+  private buildFacilityScopeLabel(allFacilities: boolean, facilities: DictItem[]): string {
+    if (allFacilities) return 'All Facilities';
+    if (facilities.length === 1) return facilities[0].Name || '';
+    return `${facilities.length} Facilities`;
   }
 
   /**
