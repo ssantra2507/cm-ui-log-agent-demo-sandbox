@@ -37,7 +37,11 @@ import {
   HomeService,
 } from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import {
+  SidebarCommentsService,
+  SysRuleFunctionRow,
+  SysRuleFunctionsSidebarDetails,
+} from 'src/cm-services/app/sidebar-comments.service';
 import { FormControl } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
@@ -97,7 +101,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public documentDetails: DocumentObj;
 
   public showSysRuleFunctions: boolean = false;
-  public sysRuleFunctionsDetails: import('src/cm-services/app/sidebar-comments.service').SysRuleFunctionsSidebarDetails | null = null;
+  public sysRuleFunctionsDetails: SysRuleFunctionsSidebarDetails | null = null;
   public sysRuleFunctionsPage: number = 1;
   public readonly sysRuleFunctionsPageSize: number = 10;
   lookupID: number;
@@ -627,6 +631,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       if (this.showDocument && !this.docCommentValid) {
         this.sidebarCommentStatus?.setDocumentSidebarStatus(false);
       }
+      if(this.showSysRuleFunctions){
+        this.sidebarCommentStatus?.setSysRuleFunctionsSidebarStatus(false);
+
+      
+      }
     }
   }
 
@@ -692,6 +701,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getSysRuleFunctionsDetails() : EMPTY)),
         tap((details) => {
           this.sysRuleFunctionsDetails = details;
+          this.syncSysRuleFunctionLookupState(this.sysRuleFunctionsDetails?.functions);
           this.sysRuleFunctionsPage = 1;
         })
       )
@@ -760,18 +770,47 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       title: 'Rule Functions',
       functions: [],
     };
-  
+
     // Add at beginning
     this.sysRuleFunctionsDetails.functions.unshift({
       Function: '',
       FunctionDictTerm: {} as DictTerm,
       FocusOrReportName: '',
+      showReportLookup: false,
     });
-  
+
     // Always show first page since new row is inserted at the top
     this.sysRuleFunctionsPage = 1;
-  
+
     this.sysRuleCdRef.detectChanges();
   }
-  
+
+  private syncSysRuleFunctionLookupState(rows: SysRuleFunctionRow[] | null | undefined): void {
+    rows?.forEach((row) => {
+      const fromFunctionTerm = this.isStandardReportFunction(row.FunctionDictTerm);
+      const fromFunctionName = this.isStandardReportFunction({
+        Code: row.Function,
+        Name: row.Function,
+      } as DictTerm);
+      row.showReportLookup = fromFunctionTerm || fromFunctionName;
+    });
+  }
+
+  private isStandardReportFunction(term: DictTerm | null | undefined): boolean {
+    const code = term?.Code?.toUpperCase();
+    const name = term?.Name?.trim().toLowerCase();
+
+    return code === 'SR' || code === 'STANDARDREPORTS' || name === 'standard reports';
+  }
+
+  isStandardReport(row: SysRuleFunctionRow): boolean {
+    return this.isStandardReportFunction(row?.FunctionDictTerm);
+  }
+
+  onFunctionChanged(term: DictTerm, row: any): void {
+    row.FunctionDictTerm = term;
+    row.showReportLookup = this.isStandardReportFunction(term);
+
+    this.sysRuleCdRef.detectChanges();
+  }
 }

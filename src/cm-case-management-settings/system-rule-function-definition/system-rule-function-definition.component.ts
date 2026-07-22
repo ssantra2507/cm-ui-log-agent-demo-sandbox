@@ -46,6 +46,7 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit {
   private sidebarCommentsService = inject(SidebarCommentsService);
   private ngZone = inject(NgZone);
   private cdRef = inject(ChangeDetectorRef);
+  private reportList: DictTerm[] = [];
 
   constructor(private fb: FormBuilder, private modalService: BsModalService) {}
 
@@ -81,8 +82,17 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit {
       rules: this.hcmApiService.sysRuleFunctionsGet(systemRule, false),
       reports: this.hcmApiService.reportListGet('SRF'),
     }).subscribe({
-      next: ({ rules }) => {
+      next: ({ rules, reports }) => {
+    
         this.ruleFavorites = rules;
+    
+        this.reportList =
+          reports?.Reports?.map(r => ({
+            OID: r.OID,
+            Name: r.Name,
+            Code: r.FunctionCode
+          })) ?? [];
+    
         this.populateFacilitiesFromRules();
       },
     });
@@ -154,6 +164,7 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit {
     this.sidebarCommentsService.setSysRuleFunctionsDetails({
       title: `HCM Concurrent Review Rule Functions for ${facility.Name ?? ''}`,
       functions: rows,
+      reports: this.reportList
     });
     this.sidebarCommentsService.setSysRuleFunctionsSidebarStatus(true);
   }

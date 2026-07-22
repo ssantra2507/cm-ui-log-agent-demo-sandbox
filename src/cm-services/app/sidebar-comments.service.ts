@@ -6,13 +6,18 @@ import { DictTerm } from 'projects/cm-midas-api';
 
 export interface SysRuleFunctionRow {
   Function: string;
-  FunctionDictTerm?: DictTerm;
+  FunctionDictTerm: DictTerm;
   FocusOrReportName: string;
+
+  showReportLookup?: boolean;
+  showReportDictionary?: boolean;
+  ReportDictTerm?: DictTerm;
 }
 
 export interface SysRuleFunctionsSidebarDetails {
   title: string;
   functions: SysRuleFunctionRow[];
+  reports?: DictTerm[];
 }
 
 /** Selected item from sidebar (crosstab or provider) */

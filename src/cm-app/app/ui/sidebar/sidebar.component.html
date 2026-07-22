@@ -384,7 +384,7 @@
   <!-- System Rule Functions section-->
   @if (showSysRuleFunctions) {
     <div class="document-template-section bookMarkBarWrap">
-      <div class="popout-overlay modal-backdrop" (click)="closeSysRuleFunctionsSidebar()"></div>
+      <div class="popout-overlay modal-backdrop" (click)="closeSideBar()"></div>
       <div
         id="side-bar-section"
         class="side-bar-wrapper pe-0 ps-0"
@@ -398,7 +398,7 @@
             class="col-auto cursorStyle"
             size="md"
             aria-label="Close"
-            (click)="closeSysRuleFunctionsSidebar()"
+            (click)="closeSideBar()"
           ></sympl-icon>
         </div>
         } @else {
@@ -408,7 +408,7 @@
             class="col-auto cursorStyle"
             size="md"
             aria-label="Close"
-            (click)="closeSysRuleFunctionsSidebar()"
+            (click)="closeSideBar()"
           ></sympl-icon>
         </div>
         }
@@ -442,8 +442,8 @@
             <div class="row form-row row mx-0 p-0">
               <div class="col multiline-table-header pt-0">
                 <div class="form-row row border-gray p-0">
-                  <div class="col referral-header py-1"><label class="py-0 my-0 ps-3">Function</label></div>
-                  <div class="col-6 referral-header py-1"><label class="py-0 my-0 ps-3">Focus or Report Name</label></div>
+                  <div class="col-5 referral-header py-1"><label class="py-0 my-0 ps-3">Function</label></div>
+                  <div class="col-5 referral-header py-1"><label class="py-0 my-0 ps-3">Focus or Report Name</label></div>
                   <div class="col-auto referral-header py-1 custom-w-21-px"><label class="py-0 my-0">Actions</label></div>
                 </div>
               </div>
@@ -456,7 +456,7 @@
               }
               @for (row of sysRuleFunctionsPagedRows; track row; let i = $index) {
                 <div class="form-row row p-0 pe-2 m-0 grid-row-border">
-                  <div class="col py-1 my-1 px-3">
+                  <div class="col-5 py-1 my-1 px-3">
                     <cm-dictionary
                     [id]="'sysRuleFunction' + i"
                     container="body"
@@ -467,7 +467,7 @@
                     filter="DefaultValue"
                     dictNum="TraversibleFunctions"
                     [ngModel]="row.FunctionDictTerm"
-                
+                    (ngModelChange)="onFunctionChanged($event, row)"                
                   >
                   </cm-dictionary>
   
@@ -483,7 +483,31 @@
             
                 ></cm-dictionary> -->
                   </div>
-                  <div class="col-6 py-1 my-1 px-3">{{ row.FocusOrReportName }}</div>
+               
+
+                    <div class="col-5 py-1 my-1 px-3">
+
+                      @if (row.showReportLookup) {
+
+                        <cm-dictionary
+                          [id]="'reportDictionary' + i"
+                          container="body"
+                          dictionary="StandardReports"
+                          fieldLabelText="Report Name"
+                          [dictLookupID]="lookupID"
+                          [ngModel]="row.ReportDictTerm"
+                        >
+                        </cm-dictionary>
+
+                      } @else {
+
+                        {{ row.FocusOrReportName }}
+
+                      }
+
+                    </div>
+
+                
                   <div class="col-auto px-0 my-0 menu-button">
                     <sympl-icon name="si-more-horizontal" size="sm"></sympl-icon>
                   </div>
