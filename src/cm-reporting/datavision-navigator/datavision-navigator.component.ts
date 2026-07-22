@@ -357,69 +357,117 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   }
 
   /**
-   * Navigate to Profile tab, fetching Rate-level indicator if needed
+   * Navigate to Profile tab, fetching Rate-level indicators if needed.
    * For container nodes (Profile, ExtendedTopic) with no direct indicator,
-   * load children and use the first Rate's indicator as a fallback
+   * load children and pass every Rate child's indicator so the profile lists them all.
    */
   private navigateToProfile(node: DatavisionNode): void {
     // If node has a direct indicator (Rate or Indicator level), navigate immediately
     if (node.Indicator?.OID) {
-      this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
-        state: {
-          selectedNode: node,
-          activeTab: 'ProfileTab',
-          profileName: this.deriveProfileName(node),
-          indicatorOID: node.Indicator.OID,
-          indicatorCode: node.Indicator.Code,
-          indicatorName: node.Indicator.Name,
-        }
-      });
+      this.navigateWithIndicators(node, [this.toIndicatorEntry(node)]);
       return;
     }
 
-    // Container node with no direct indicator - load children to find a Rate's indicator
+    // Container node with no direct indicator - load children to gather their Rate indicators
     const childrenMap = this.nodeChildrenMap();
     const cachedChildren = childrenMap.get(node.NodeKey);
 
     if (cachedChildren?.length) {
       // Children already loaded, use them
-      const rateIndicator = this.findFirstRateIndicator(cachedChildren);
-      this.navigateWithIndicator(node, rateIndicator);
+      this.navigateWithIndicators(node, this.collectRateIndicators(cachedChildren));
       return;
     }
 
     // Load children from API
     this.subSink.sink = this.datavisionService.getChildNodes(node.NodeKey).subscribe({
       next: (children) => {
-        const rateIndicator = this.findFirstRateIndicator(children);
-        this.navigateWithIndicator(node, rateIndicator);
+        this.navigateWithIndicators(node, this.collectRateIndicators(children));
       },
       error: () => {
         // No children available - navigate with container node only
-        this.navigateWithIndicator(node, undefined);
+        this.navigateWithIndicators(node, []);
       }
     });
   }
 
-  private findFirstRateIndicator(nodes: DatavisionNode[]): DatavisionNode['Indicator'] | undefined {
-    for (const node of nodes) {
-      if (node.Indicator?.OID) {
-        return node.Indicator;
-      }
-    }
-    return undefined;
+  /**
+   * Navigate to the Detail Profile view. Unlike the plain Indicator Profile (rates only), the detail
+   * view lists each rate followed by its numerator/denominator detail indicators. Mirrors the legacy
+   * ToRIND(bDetail=True) branch: for each rate child emit the rate itself (when it has an Indicator),
+   * then drill one level into that rate and emit each detail grandchild's Indicator, in tree order.
+   */
+  private navigateToDetailProfile(node: DatavisionNode): void {
+    const childrenMap = this.nodeChildrenMap();
+    const cachedChildren = childrenMap.get(node.NodeKey);
+
+    const rateChildren$ = cachedChildren?.length
+      ? of(cachedChildren)
+      : this.datavisionService.getChildNodes(node.NodeKey);
+
+    this.subSink.sink = rateChildren$
+      .pipe(
+        switchMap((rates) => {
+          const rateNodes = (rates || []).filter((r) => r.HasChildren || r.Indicator?.OID);
+          if (!rateNodes.length) {
+            return of([] as Array<NonNullable<DatavisionNode['Indicator']>>);
+          }
+          // Drill one level into each rate to gather its detail (N/D) grandchildren in parallel.
+          return forkJoin(
+            rateNodes.map((rate) =>
+              (this.nodeChildrenMap().get(rate.NodeKey)?.length
+                ? of(this.nodeChildrenMap().get(rate.NodeKey) as DatavisionNode[])
+                : this.datavisionService.getChildNodes(rate.NodeKey)
+              ).pipe(map((details) => ({ rate, details: details || [] })))
+            )
+          ).pipe(
+            map((groups) =>
+              groups.flatMap(({ rate, details }) => [
+                // The rate itself leads its group (when it carries an Indicator)
+                ...(rate.Indicator?.OID ? [this.toIndicatorEntry(rate)] : []),
+                // Followed by each detail grandchild's Indicator (numerator/denominator rows)
+                ...this.collectRateIndicators(details),
+              ])
+            )
+          );
+        })
+      )
+      .subscribe({
+        next: (indicators) => this.navigateWithIndicators(node, indicators),
+        error: () => this.navigateWithIndicators(node, []),
+      });
   }
 
-  private navigateWithIndicator(node: DatavisionNode, rateIndicator?: DatavisionNode['Indicator']): void {
-    const indicator = rateIndicator || node.Indicator;
+  /** Collect every immediate child's Indicator (in tree order) - the profile's flat indicator list. */
+  private collectRateIndicators(nodes: DatavisionNode[]): Array<NonNullable<DatavisionNode['Indicator']>> {
+    return nodes.filter((n) => n.Indicator?.OID).map((n) => this.toIndicatorEntry(n));
+  }
+
+  /**
+   * Build an indicator entry from a node. The display name comes from the node's Description (the
+   * clean profile label, trailing "*" format marker stripped) - NOT Indicator.Name, which is
+   * code-prefixed (e.g. "CDB1264 - ..."). Mirrors legacy ToRIND: dic.Name = navNode.Description.
+   */
+  private toIndicatorEntry(node: DatavisionNode): NonNullable<DatavisionNode['Indicator']> {
+    let name = node.Description || node.Indicator?.Name || '';
+    if (name.endsWith('*')) {
+      name = name.slice(0, -1);
+    }
+    return { OID: node.Indicator!.OID, Code: node.Indicator?.Code || '', Name: name };
+  }
+
+  private navigateWithIndicators(node: DatavisionNode, indicators: Array<NonNullable<DatavisionNode['Indicator']>>): void {
+    const [firstIndicator] = indicators;
     this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
       state: {
         selectedNode: node,
         activeTab: 'ProfileTab',
         profileName: this.deriveProfileName(node),
-        indicatorOID: indicator?.OID,
-        indicatorCode: indicator?.Code,
-        indicatorName: indicator?.Name,
+        // Full flat list of Rate indicators for this profile (empty for a hint-only container)
+        indicators: indicators.map((ind) => ({ OID: ind.OID, Code: ind.Code, Name: ind.Name })),
+        // Kept for backward-compatible consumers that still read the singular fields
+        indicatorOID: firstIndicator?.OID,
+        indicatorCode: firstIndicator?.Code,
+        indicatorName: firstIndicator?.Name,
       }
     });
   }
@@ -579,9 +627,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         this.navigateToProfile(node);
         break;
       case 'detail-profile':
-        // Indicator Profile Viewer (Detail mode) report is not built yet; hand off to the
-        // existing Compile Indicator Profile screen, pre-filled, as an interim destination.
-        this.navigateToProfile(node);
+        this.navigateToDetailProfile(node);
         break;
       case 'report-toolpack':
         this.navRouter.navigate(['/reporting/report-data-transfer', this.functionCode], {
