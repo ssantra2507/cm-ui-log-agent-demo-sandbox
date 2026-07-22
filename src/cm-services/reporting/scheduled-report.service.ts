@@ -419,6 +419,7 @@ export class ScheduledReportService {
 
               const hiddenSub = modalRef.onHidden?.subscribe(() => {
                 hiddenSub?.unsubscribe();
+                sub?.unsubscribe();
                 if (!completed) {
                   completed = true;
                   observer.next(null);

@@ -983,17 +983,17 @@ export class ScheduleReportingService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public schedReportGet(SchedRepOID: string, Lock?: boolean, observe?: 'body', reportProgress?: boolean): Observable<SchedReport>;
-    public schedReportGet(SchedRepOID: string, Lock?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SchedReport>>;
-    public schedReportGet(SchedRepOID: string, Lock?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SchedReport>>;
-    public schedReportGet(SchedRepOID: string, Lock?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public schedReportGet(SchedRepOID?: string, Lock?: boolean, observe?: 'body', reportProgress?: boolean): Observable<SchedReport>;
+    public schedReportGet(SchedRepOID?: string, Lock?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SchedReport>>;
+    public schedReportGet(SchedRepOID?: string, Lock?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SchedReport>>;
+    public schedReportGet(SchedRepOID?: string, Lock?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
-        if (SchedRepOID === null || SchedRepOID === undefined) {
-            throw new Error('Required parameter SchedRepOID was null or undefined when calling schedReportGet.');
-        }
 
 
         let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (SchedRepOID !== undefined && SchedRepOID !== null) {
+            queryParameters = queryParameters.set('SchedRepOID', <any>SchedRepOID);
+        }
         if (Lock !== undefined && Lock !== null) {
             queryParameters = queryParameters.set('Lock', <any>Lock);
         }
@@ -1020,7 +1020,7 @@ export class ScheduleReportingService {
         const consumes: string[] = [
         ];
 
-        return this.httpClient.request<SchedReport>('post',`${this.basePath}/api/ScheduleReporting/SchedReportGet/${encodeURIComponent(String(SchedRepOID))}`,
+        return this.httpClient.request<SchedReport>('post',`${this.basePath}/api/ScheduleReporting/SchedReportGet`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,

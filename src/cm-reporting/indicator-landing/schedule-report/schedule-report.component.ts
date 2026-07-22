@@ -373,10 +373,6 @@ export class ScheduleReportComponent {
     this.startDateCtrl.markAsTouched();
     this.startTimeCtrl.markAsTouched();
     if (!this.isSettingsFormValid() || this.isSaving()) return;
-    // TODO: call edit API when provided — use editData() and editMode() for payload
-    this.toastService.genericToast('Scheduled report has been successfully updated.', '', 'success');
-    this.scheduled.emit(0);
-    this.closeSidebar();
   }
 
   private isRestoringState = false;
