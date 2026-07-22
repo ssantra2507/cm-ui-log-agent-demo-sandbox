@@ -456,7 +456,10 @@ export class ObservationComponent
       next: (response) => {
         this.secureComments = response?.Secured;
       },
-      error: (err) => console.log(err),
+      error: (_err) => {
+        console.error('Failed to retrieve secure comment configuration.');
+        this.secureComments = false;
+      },
     });
   }
 
