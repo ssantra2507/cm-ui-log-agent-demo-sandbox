@@ -410,8 +410,8 @@ export class ScheduledReportService {
 
               let completed = false;
 
-              const sub = modalRef.content!.continueClicked.subscribe((mode: RecurrenceScopeMode) => {
-                sub.unsubscribe();
+              const sub = modalRef.content?.continueClicked.subscribe((mode: RecurrenceScopeMode) => {
+                sub?.unsubscribe();
                 completed = true;
                 observer.next({ mode, recurrencePattern, recipientList });
                 observer.complete();

@@ -35,12 +35,10 @@ import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
-import { RecipientSelectionModalComponent } from '../recipient-selection-modal/recipient-selection-modal.component';
 import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
-
-type DelimiterKey = 'comma' | 'tab' | 'space' | 'other';
+import { RecipientSelectionModalComponent } from '../recipient-selection-modal/recipient-selection-modal.component';
 import { ReportQuickMenuComponent } from '../report-quick-menu/report-quick-menu.component';
 
 @Component({

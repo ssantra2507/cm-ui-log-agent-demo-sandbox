@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit, signal, ViewChild, Output, EventEmitter } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -10,12 +10,12 @@ import { PillEntity } from 'src/cm-model/core';
 import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 import { closePillEventData, OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
-import { EditScheduleSidebarComponent, EditScheduleData } from '../scheduled-report-tab/edit-schedule-sidebar/edit-schedule-sidebar.component';
 import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
 import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
+import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
+import { EditScheduleSidebarComponent, EditScheduleData } from '../scheduled-report-tab/edit-schedule-sidebar/edit-schedule-sidebar.component';
 
 export interface ScheduledReportMaintenancePillState extends PillEntity {
   functionCode: string;

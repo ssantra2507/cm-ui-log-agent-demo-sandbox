@@ -23,6 +23,9 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { ScheduledReportService, ScheduledReport } from 'src/cm-services/reporting/scheduled-report.service';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import {
   ReportItem,
   DateRange,
@@ -30,15 +33,12 @@ import {
   TimelineStateSnapshot,
   CalendarStateSnapshot,
   TableStateSnapshot,
+  SidebarReportDetail,
 } from 'src/cm-model/scheduled-reports';
 import { SubSink } from 'subsink';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
 import { ReportCalendarComponent } from './report-calendar/report-calendar.component';
 import { ReportTableComponent } from './report-table/report-table.component';
-import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
-import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
-import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
-import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
 
 @Component({
   selector: 'cm-scheduled-report-tab',
