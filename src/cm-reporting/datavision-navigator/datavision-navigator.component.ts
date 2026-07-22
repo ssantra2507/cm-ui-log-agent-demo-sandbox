@@ -3,7 +3,7 @@ import { CommonModule, formatDate } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { signal, computed } from '@angular/core';
 import { SubSink } from 'subsink';
-import { switchMap, of, Observable, EMPTY, forkJoin, map } from 'rxjs';
+import { switchMap, of, Observable, EMPTY, forkJoin, map, catchError } from 'rxjs';
 import { AuthenticationService, CoreService, HomeService } from 'src/cm-services/public-api';
 
 import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
@@ -412,12 +412,17 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
             return of([] as Array<NonNullable<DatavisionNode['Indicator']>>);
           }
           // Drill one level into each rate to gather its detail (N/D) grandchildren in parallel.
+          // Each rate's lookup is caught individually so one rate's failure can't poison the
+          // forkJoin and blank out every other rate's already-successful details.
           return forkJoin(
             rateNodes.map((rate) =>
               (this.nodeChildrenMap().get(rate.NodeKey)?.length
                 ? of(this.nodeChildrenMap().get(rate.NodeKey) as DatavisionNode[])
                 : this.datavisionService.getChildNodes(rate.NodeKey)
-              ).pipe(map((details) => ({ rate, details: details || [] })))
+              ).pipe(
+                map((details) => ({ rate, details: details || [] })),
+                catchError(() => of({ rate, details: [] as DatavisionNode[] }))
+              )
             )
           ).pipe(
             map((groups) =>
