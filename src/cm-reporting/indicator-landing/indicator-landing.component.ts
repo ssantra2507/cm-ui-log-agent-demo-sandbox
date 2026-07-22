@@ -380,6 +380,11 @@ export class IndicatorLandingComponent
     };
   }
 
+  /** True when the Profile field is showing a display-only DVN hand-off hint (no confirmed IndicatorProfiles OID) - the field is locked read-only since there is nothing for the lookup to resolve against. */
+  get isProfileReadOnly(): boolean {
+    return !!this.profileNameHint;
+  }
+
   constructor(
     authenticationService: AuthenticationService,
     private dashboardService: DashboardService,
@@ -1227,7 +1232,9 @@ export class IndicatorLandingComponent
     const hasEndMonth = !!endMonth;
     const hasTrend = !!trend;
     const hasProfileType = !!profileType;
-    const hasProfile = +((profile as { OID?: number })?.OID ?? 0) > 0;
+    // A DVN hand-off hint has no confirmed IndicatorProfiles OID by design (see prefillProfile) -
+    // the display-only name satisfies the Profile requirement in that case.
+    const hasProfile = +((profile as { OID?: number })?.OID ?? 0) > 0 || this.isProfileReadOnly;
     const hasFacilities =
       Boolean(selectAllFacilities) ||
       (Array.isArray(facilities) && facilities.some((f: Record<string, { OID?: number }>) => f?.facility?.OID > 0));
@@ -2377,6 +2384,15 @@ export class IndicatorLandingComponent
           this.sidebarService.setCrossTabDetails(null);
           this.sidebarService.crossTabCheckedCount.set(0);
           this.profileTabComponent?.resetCrosstabState();
+          // Drop the DVN hand-off hint and restore the Profile field's normal validators/lookup
+          // (cleared by prefillProfile when no confirmed IndicatorProfiles OID was found) so Clear
+          // doesn't leave the field stuck read-only or unvalidated.
+          this.profileNameHint = undefined;
+          this.dvnFallbackIndicators = undefined;
+          const profileCtrl = this.theForm.get('ProfileTab.profile');
+          profileCtrl?.setValidators([Validators.required, this.customValidators.dictionaryRequiredValidator()]);
+          profileCtrl?.updateValueAndValidity({ emitEvent: false });
+          this.profileTabComponent?.setProfileNameHint('');
         },
       },
     };
