@@ -1327,18 +1327,9 @@ export class UserReportProcessComponent
 
     if (reportInfoType === 'Crystal') {
       // Launch Report Viewer
-      const userReportName = this.currentReportTypeInfo.Name;
-      const selectionCriteria = this.buildQuestionsSelectionCriteriaPayload();
-      const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-      const params = new URLSearchParams({
-        name: userReportName,
-        sessionID: this.midasUser?.SessionID?.toString() || '',
-        selectionCriteria: JSON.stringify(selectionCriteria.Parameters),
-      });
-      const paramsString = params.toString();
       const criteriaFields = this.cachedSelectionCriteriaFields?.map((field) => ({ key: field.key, type: field.type }));
       const reportInstance =
-        sessionStorage.getItem('crystalReportInstance') == undefined
+        sessionStorage.getItem('crystalReportInstance') === null
           ? 1
           : +sessionStorage.getItem('crystalReportInstance') + 1;
       sessionStorage.setItem('crystalReportInstance', reportInstance.toString());
@@ -1351,8 +1342,8 @@ export class UserReportProcessComponent
         reportSQLType: this.currentReportTypeInfo.ReportSQLType?.toString() || '',
         questions: this.currentQuestions,
         selectionCriteria: this.selectionCriteriaModel,
-        reportInstance: reportInstance,
-        criteriaFields: criteriaFields,
+        reportInstance,
+        criteriaFields,
       });
       this.sessionStorage.setItem('user-report-parameters', parameters);
       this.router.navigate(['/reporting/crystalviewer'], { replaceUrl: true });
