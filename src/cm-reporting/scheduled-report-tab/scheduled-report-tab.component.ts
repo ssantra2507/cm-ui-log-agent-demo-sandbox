@@ -23,6 +23,9 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { ScheduledReportService, ScheduledReport } from 'src/cm-services/reporting/scheduled-report.service';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import {
   ReportItem,
   DateRange,
@@ -30,6 +33,7 @@ import {
   TimelineStateSnapshot,
   CalendarStateSnapshot,
   TableStateSnapshot,
+  SidebarReportDetail,
 } from 'src/cm-model/scheduled-reports';
 import { SubSink } from 'subsink';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
@@ -59,8 +63,11 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
   public subSink = new SubSink();
   @Input() mode: 'user' | 'maintenance' = 'user';
   @Input() isMaintenanceMode: boolean = false;
+  @Input() externalSidebarOpen: boolean = false;
 
   @Output() stateChanged = new EventEmitter<ScheduledReportsState>();
+  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }>();
+  @Output() closeEditRequest = new EventEmitter<void>();
 
   private cachedTimelineState: TimelineStateSnapshot | null = null;
   private cachedCalendarState: CalendarStateSnapshot | null = null;
@@ -187,6 +194,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
   }
 
   onViewModeChange(mode: 'table' | 'calendar' | 'timeline'): void {
+    this.closeEditRequest.emit();
     const liveCalendar = this.reportCalendar?.getStateForStorage() ?? null;
     if (liveCalendar) this.cachedCalendarState = liveCalendar;
     const liveTimeline = this.reportTimeline?.getStateForStorage() ?? null;
@@ -269,7 +277,14 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
     return false;
   }
 
+  onEditReport(event: { report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }): void {
+    this.reportTimeline?.closeSidebar();
+    this.reportCalendar?.closeSidebar();
+    this.editReportClicked.emit(event);
+  }
+
   onLoadReport(): void {
+    this.closeEditRequest.emit();
     this.reportTimeline?.closeSidebar();
     this.reportCalendar?.closeSidebar();
     this.includeAllReports.set(!!this.scheduledForm.get('includeAllReports')?.value);

@@ -73,4 +73,8 @@ export const REPORTS_ROUTES: Routes = [
     loadComponent: () =>
       import('./report-data-transfer/report-data-transfer.component').then((c) => c.ReportDataTransferComponent),
   },
+  {
+    path: 'crystalviewer',
+    loadComponent: () => import('./crystal/crystal-viewer.component').then((m) => m.CrystalViewerComponent),
+  },
 ];

@@ -35,6 +35,7 @@ import {
   ReporTrackReportParameter,
   ReporTrackService,
   UserReportDefn,
+  UserReportDefnUserQuestions,
 } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -63,7 +64,11 @@ import { extReporTrackDocument } from 'src/cm-core/modal/dictlookup/generate-doc
 import { ScheduledReportTabComponent } from 'src/cm-reporting/scheduled-report-tab/scheduled-report-tab.component';
 import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
-import { StandardReportTabComponent } from 'src/cm-reporting/standard-report-tab/standard-report-tab.component';
+import {
+  StandardReportCompilePayload,
+  StandardReportTabComponent,
+} from 'src/cm-reporting/standard-report-tab/standard-report-tab.component';
+import { StandardReportCompileRequest } from 'projects/cm-midas-api/model/standardReportCompileRequest';
 import {
   GroupItemDefinition,
   SelectionCriteriaSnapshot,
@@ -153,6 +158,7 @@ interface ReportProcessingPillState {
   groupRecordSelection: boolean;
   groupSelectedEpisodes: EpisodeEntry[];
   currentParameters: ReporTrackReportParameter[];
+  currentQuestions: UserReportDefnUserQuestions[];
   predefinedSelectionCriteria: ReporTrackReportParameter[];
   currentReportTypeInfo: UserReportDefn | null;
   currentReportDefinition: ReporTrackReport | null;
@@ -278,6 +284,7 @@ export class UserReportProcessComponent
 
   // Report definition
   private currentParameters: ReporTrackReportParameter[] = [];
+  private currentQuestions: UserReportDefnUserQuestions[] = [];
   private predefinedSelectionCriteria: ReporTrackReportParameter[] = [];
   public currentReportDefinition: ReporTrackReport | null = null;
   public currentReportTypeInfo: UserReportDefn | null = null;
@@ -458,6 +465,14 @@ export class UserReportProcessComponent
         }
       });
     } else if (tab === 'Standard reports') {
+      if (this.showScheduleSidebar()) {
+        this.tabSwitchSidebarState = {
+          snapshot: this.userScheduleReport?.buildCriteriaSnapshot() ?? this.scheduleSnapshot(),
+          groupDefs: this.scheduleGroupDefinitions(),
+          componentState: this.userScheduleReport?.getStateForStorage() ?? null,
+        };
+        this.closeScheduleSidebar();
+      }
       this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Standard reports');
       this.openItemsService.setItemDescription(this.footerItemIndex, '');
       this.rewriteURL('SR' as MidasFunctions);
@@ -565,6 +580,7 @@ export class UserReportProcessComponent
         groupRecordSelection: this.groupRecordSelection(),
         groupSelectedEpisodes: this.groupSelectedEpisodes(),
         currentParameters: this.currentParameters,
+        currentQuestions: this.currentQuestions,
         predefinedSelectionCriteria: this.predefinedSelectionCriteria,
         currentReportTypeInfo: this.currentReportTypeInfo,
         currentReportDefinition: this.currentReportDefinition,
@@ -611,6 +627,7 @@ export class UserReportProcessComponent
     this.currentReportTypeInfo = pillState.currentReportTypeInfo;
     this.currentReportDefinition = pillState.currentReportDefinition;
     this.currentParameters = pillState.currentParameters;
+    this.currentQuestions = pillState.currentQuestions;
     this.predefinedSelectionCriteria = pillState.predefinedSelectionCriteria;
 
     controls.reportType.setValue(pillState.formValues.reportType, { emitEvent: false });
@@ -754,6 +771,7 @@ export class UserReportProcessComponent
     this.currentReportDefinition = null;
     this.currentDocumentResponses.set([]);
     this.currentParameters = [];
+    this.currentQuestions = [];
     this.predefinedSelectionCriteria = [];
     this.functionList.set([]);
     this.hasDocumentSelectionCriteria.set(false);
@@ -829,6 +847,9 @@ export class UserReportProcessComponent
             this.spinner.hide();
             this.clearSelectionCriteria();
             criteria.reportType.setValue(typeInfo?.ReportType || '');
+            if (typeInfo?.ReportType === 'Crystal') {
+              this.loadUserReportSelectionCriteria(typeInfo);
+            }
             return EMPTY;
           }
 
@@ -1302,6 +1323,35 @@ export class UserReportProcessComponent
   public compileReport(): void {
     this.compileAttempted.set(true);
 
+    const reportInfoType = this.currentReportTypeInfo.ReportType;
+
+    if (reportInfoType === 'Crystal') {
+      // Launch Report Viewer
+      const criteriaFields = this.cachedSelectionCriteriaFields?.map((field) => ({ key: field.key, type: field.type }));
+      const reportInstance =
+        sessionStorage.getItem('crystalReportInstance') === null
+          ? 1
+          : +sessionStorage.getItem('crystalReportInstance') + 1;
+      sessionStorage.setItem('crystalReportInstance', reportInstance.toString());
+      const parameters = JSON.stringify({
+        name: this.currentReportTypeInfo.CrystalReportNames[0].Name,
+        OID: this.currentReportTypeInfo.OID,
+        sessionID: this.midasUser?.SessionID?.toString() || '',
+        version: require('../../../package.json').version,
+        user: this.midasUser.Code,
+        reportSQLType: this.currentReportTypeInfo.ReportSQLType?.toString() || '',
+        questions: this.currentQuestions,
+        selectionCriteria: this.selectionCriteriaModel,
+        reportInstance,
+        criteriaFields,
+      });
+      this.sessionStorage.setItem('user-report-parameters', parameters);
+      this.router.navigate(['/reporting/crystalviewer'], { replaceUrl: true });
+      //const url = `${baseHref}#/reporting/crystalviewer`;
+      //window.open(url, '_blank');
+      return;
+    }
+
     const criteria = this.userReportForm.controls.ReportCreteria.controls;
     if (!criteria.report.value || !criteria.output.value || !this.userReportForm.valid) {
       this.toastService.ErrorToast('Please fill all required fields');
@@ -1398,6 +1448,39 @@ export class UserReportProcessComponent
       const documentViewerUrl = this.generateDocumentViewerURL(documentFunction, output);
       window.open(documentViewerUrl, '_blank');
     }
+  }
+
+  /**
+   * Compile a Standard Report (M/MUMPS text → PDF). Emitted by the Standard reports tab with a
+   * fully-built StdReport payload. Serializes the compile request and opens the shared compile
+   * viewer with `kind=standard` so the viewer routes it through the StandardReport WebAPI
+   * pipeline. This is the ONLY path that sets kind=standard — ReporTrack reports (including those
+   * that use the "Standard Window" output device, i.e. output=standard) never come through here.
+   */
+  public onStandardCompile(payload: StandardReportCompilePayload): void {
+    const compileData: StandardReportCompileRequest = {
+      StdReport: payload.stdReport,
+      ReportName: payload.reportName,
+      UserReportName: payload.userReportName,
+      OutputDevice: payload.stdReport?.OutputDevice ?? 'Standard Window',
+      userId: this.midasUser?.OID,
+      sessionID: this.midasUser?.SessionID,
+      userName: this.midasUser?.Name || '',
+    };
+
+    const storageKey = `report-compile-data-${payload.reportName}-${Date.now()}`;
+    localStorage.setItem(storageKey, JSON.stringify(compileData));
+
+    const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    const params = new URLSearchParams({
+      name: payload.reportName,
+      output: payload.output,
+      kind: 'standard',
+      userId: this.midasUser?.OID?.toString() || '',
+      sessionID: this.midasUser?.SessionID?.toString() || '',
+      storageKey,
+    });
+    window.open(`${baseHref}#/report-compile-viewer?${params.toString()}`, '_blank');
   }
 
   private compileGroupReport(): void {
@@ -1791,6 +1874,35 @@ export class UserReportProcessComponent
     return { Parameters: parameters };
   }
 
+  private buildQuestionsSelectionCriteriaPayload(): { Parameters: UserReportDefnUserQuestions[] } {
+    const parameters = this.currentQuestions
+      .map((param) => {
+        const paramKey = param.Prompt.replace(' ', '');
+
+        if (this.resolvedDictionaryKeys.has(paramKey)) {
+          const dictValue = this.selectionCriteriaModel[paramKey];
+          if (!dictValue) return null;
+          const dictValues = Array.isArray(dictValue) ? dictValue : [dictValue];
+          const predicateValues: DictTerm[] = dictValues.map((v: DictTerm) => ({
+            OID: v.OID ?? 0,
+            Name: v.Name ?? '',
+            Code: v.Code ?? '',
+          }));
+          return { ...param, PredicateValues: predicateValues };
+        }
+
+        const modelValue = this.selectionCriteriaModel[paramKey];
+        if (!modelValue) return null;
+        return {
+          ...param,
+          PredicateValues: [{ OID: 0, Name: String(modelValue) }],
+        };
+      })
+      .filter(Boolean) as UserReportDefnUserQuestions[];
+
+    return { Parameters: parameters };
+  }
+
   private loadSelectionCriteria(reportDef: ReporTrackReport): void {
     const parameters = reportDef.Parameters?.filter((param) => !!param.PromptForValues) || [];
 
@@ -1851,6 +1963,7 @@ export class UserReportProcessComponent
     this.multiTextEntries = {};
     this.multiDictEntries = {};
     this.currentParameters = [];
+    this.currentQuestions = [];
     this.predefinedSelectionCriteria = [];
     this.resolvedDictionaryKeys.clear();
     this.cachedSelectionCriteriaFields = null;
@@ -2178,6 +2291,52 @@ export class UserReportProcessComponent
         }
       }
     });
+  }
+
+  private loadUserReportSelectionCriteria(userReport: UserReportDefn): void {
+    if (!userReport.UserQuestions?.length) {
+      this.spinner.hide();
+      this.clearSelectionCriteria();
+      return;
+    }
+
+    this.currentQuestions = userReport.UserQuestions;
+    this.parameterProcessor
+      .processQuestions(userReport.UserQuestions)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (fields) => {
+          this.spinner.hide();
+          this.cachedSelectionCriteriaFields = fields;
+          this.showSelectionCriteria.set(true);
+          this.selectionCriteriaFields.set(fields);
+          this.selectionCriteriaModel = {};
+          this.resolvedDictionaryKeys = new Set(
+            fields.filter((f) => f.type === 'cm-formly-dictionary').map((f) => f.key as string)
+          );
+          fields
+            .filter((f) => f.type === 'cm-formly-dictionary')
+            .forEach((f) => {
+              if (f.props?.multiple || f.templateOptions?.multiple) {
+                f.hooks = {
+                  onInit: (field) => {
+                    field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+                      if (val?.OID || val?.Name) {
+                        this.addDictEntryFromField(field);
+                      }
+                    });
+                  },
+                };
+              }
+            });
+          this.addSelectionCriteriaControls();
+        },
+        error: (error) => {
+          this.spinner.hide();
+          console.error('Failed to process selection criteria:', error);
+          this.clearSelectionCriteria();
+        },
+      });
   }
 
   openGroupItemEpisodeLookup(gItem: GroupItemData): void {

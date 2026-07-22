@@ -4,7 +4,7 @@
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
       <h3 class="sidebar-title mb-0">
-        @if (scheduleType() === 'user-report' || 'standard-report') { Schedule report } @else { Schedule indicator
+        @if (isUserReport()) { Schedule report } @else { Schedule indicator
         {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
         }
       </h3>
@@ -279,18 +279,29 @@
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
       <h3 class="sidebar-title mb-0">
-        @if (scheduleType() === 'user-report' || 'standard-report') { Schedule report } @else { Schedule indicator
-        {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
-        }
+        @if (isMaintenanceEdit()) { Edit Schedule }
+        @else if (isUserReport()) { Schedule report }
+        @else { Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }} }
       </h3>
-      <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
+      <div class="d-flex align-items-center gap-2">
+        @if (isMaintenanceEdit()) {
+        <i class="si si-help-circle cursor-pointer help-icon"></i>
+        }
+        <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
+      </div>
     </div>
+    @if (isMaintenanceEdit()) {
+    <p class="maintenance-report-name mb-0">{{ editData()?.userReportName || editData()?.reportName }}</p>
+    <p class="maintenance-edit-mode mb-0">{{ editModeLabel() }}</p>
+    }
     <sympl-separator type="horizontal"></sympl-separator>
   </div>
 
   <div class="sidebar-content">
     <div class="sidebar-body">
+      @if (!isMaintenanceEdit()) {
       <p class="report-name-title">{{ reportName() }}</p>
+      }
       <!-- Date and Time Row -->
       <div class="row g-3 mb-3">
         <!-- Start Date -->
@@ -378,7 +389,7 @@
         <sympl-tabs
           has-separator="true"
           has-extended-separator="false"
-          (selectedTabWithInfo)="onRecurrenceTabSelect($event)"
+          (selectedTabWithInfo)="$event.stopPropagation(); onRecurrenceTabSelect($event)"
         >
           <sympl-tab name="Daily" [selected]="recurrenceTab() === 'daily'">
             <div class="recurrence-tab-content">
@@ -466,7 +477,7 @@
                 }
               </div>
               @if (settingsSubmitted() && weekly().days.length === 0) {
-              <span class="text-invalid pt-1 d-block mt-1">At least one day is required</span>
+              <span class="text-invalid pt-1 d-block mt-1">Select at least one day, while choosing weekly</span>
               }
             </div>
           </sympl-tab>
@@ -680,9 +691,23 @@
               <cm-date
                 [formControl]="endByDateCtrl"
                 [dpConfig]="endByDpConfig()"
-                [cmclass]="endByDateCtrl.hasError('endByTooFar') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [cmclass]="
+                  recurrenceEnd().type === 'by' &&
+                  ((endByDateCtrl.invalid && settingsSubmitted()) ||
+                    endByDateCtrl.hasError('dateSyntax') ||
+                    endByDateCtrl.hasError('endByBeforeStart') ||
+                    endByDateCtrl.hasError('endByTooFar'))
+                    ? 'form-icon-field-invalid'
+                    : 'form-icon-field'
+                "
               ></cm-date>
-              @if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('endByTooFar')) {
+              @if (recurrenceEnd().type === 'by' && settingsSubmitted() && endByDateCtrl.hasError('required')) {
+              <span class="text-invalid pt-1 d-block mt-1">Required</span>
+              } @else if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('dateSyntax')) {
+              <span class="text-invalid pt-1 d-block mt-1">Invalid date</span>
+              } @else if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('endByBeforeStart')) {
+              <span class="text-invalid pt-1 d-block mt-1">End by cannot be before start date</span>
+              } @else if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('endByTooFar')) {
               <span class="text-invalid pt-1 d-block mt-1">Must be within 366 days of the start date</span>
               }
             </div>

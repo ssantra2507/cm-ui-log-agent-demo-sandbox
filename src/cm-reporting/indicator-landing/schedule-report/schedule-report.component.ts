@@ -31,6 +31,7 @@ import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
 import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
 import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrackCompileGINDInput';
 import { SmarTrackCompileInput } from 'projects/cm-midas-api/model/smarTrackCompileInput';
@@ -52,6 +53,8 @@ import { DictTerm } from 'projects/cm-midas-api/model/dictTerm';
 import { ReportChosenPatient } from 'projects/cm-midas-api/model/reportChosenPatient';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { ReportType } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
 
 const MONTH_NAMES = [
   'January',
@@ -114,7 +117,7 @@ export class ScheduleReportComponent {
   private destroyRef = inject(DestroyRef);
   private customValidators = new CMValidators();
 
-  public scheduleType = input<'graph' | 'profile' | 'user-report' | 'standard-report'>('graph');
+  public scheduleType = input<'graph' | 'profile' | 'user-report' | 'standard-report' | 'maintenance'>('graph');
   public payloadLoading = input<boolean>(false);
   public restoredState = input<ScheduleReportState | null>(null);
   public startMonth = input<string>('');
@@ -130,6 +133,10 @@ export class ScheduleReportComponent {
   public hasDocumentSelectionCriteria = input<boolean>(false);
   public groupItemDefinitions = input<GroupItemDefinition[]>([]);
   public selectionSnapshot = input<SelectionCriteriaSnapshot | null>(null);
+  public editData = input<SidebarReportDetail | null>(null);
+  public editMode = input<RecurrenceScopeMode>('this-occurrence');
+  public recurrenceData = input<RecurrencePatternDefn | null>(null);
+  public editRecipientList = input<RecipientDetail[]>([]);
   public closeSidebarEvent = output<void>();
   public scheduled = output<number>();
 
@@ -138,6 +145,10 @@ export class ScheduleReportComponent {
   public reportParameters = computed(() => this.reportDefinition()?.Parameters ?? []);
   public isUserReport = computed(
     () => this.scheduleType() === 'user-report' || this.scheduleType() === 'standard-report'
+  );
+  public isMaintenanceEdit = computed(() => this.scheduleType() === 'maintenance');
+  public editModeLabel = computed(() =>
+    this.editMode() === 'this-occurrence' ? 'Editing this occurrence only' : 'Editing all future occurrences'
   );
   public hasSelectionCriteria = computed(() => {
     const promptParams = this.reportParameters().some((p) => p.PromptForValues);
@@ -206,6 +217,10 @@ export class ScheduleReportComponent {
       button: 'Schedule report',
       success: 'Standard report has been successfully scheduled.',
     },
+    maintenance: {
+      button: 'Save changes',
+      success: 'Scheduled report has been successfully updated.',
+    },
   } as const;
 
   public scheduleButtonText = computed(() => this.scheduleMessages[this.scheduleType()].button);
@@ -260,6 +275,104 @@ export class ScheduleReportComponent {
         }
       }
     });
+    effect(() => {
+      const data = this.editData();
+      if (data && this.isMaintenanceEdit()) {
+        untracked(() => this.patchFromEditData(data));
+      }
+    });
+  }
+
+  private patchFromEditData(data: SidebarReportDetail): void {
+    const recurrence = this.recurrenceData();
+
+    // Start date/time: prefer RecurrencePatternDefn (authoritative for edit), fall back to sidebar data
+    if (recurrence?.StartDate) {
+      this.startDateCtrl.setValue(recurrence.StartDate);
+      if (recurrence.StartTime) {
+        this.startTimeCtrl.setValue(recurrence.StartTime);
+      }
+    } else if (data.scheduledStart) {
+      const d = new Date(data.scheduledStart);
+      this.startDateCtrl.setValue(d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }));
+      this.startTimeCtrl.setValue(d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }));
+    }
+
+    this.setupRecurrence.set(!!data.recurrencePatternOID);
+    this.reportNameCtrl.setValue(data.userReportName || data.reportName || '');
+
+    if (recurrence && (recurrence.EndAfterOccurences ?? 0) > 1) {
+      this.patchRecurrenceFromData(recurrence);
+    }
+
+    // Recipients: map RecipientDetail[] from schedReportGet → Recipient[]
+    const recipientList = this.editRecipientList();
+    if (recipientList.length > 0) {
+      this.recipients.set(
+        recipientList.map((r) => ({
+          id: r.Recipient?.OID ?? 0,
+          name: r.Recipient?.Name ?? '',
+          sendEmail: r.MailAlert ?? false,
+          hasEmail: false,
+        }))
+      );
+      this.recipientsHaveBeenSet.set(true);
+    }
+
+    this.entryRedirectDone = true;
+    this.currentView.set('settings');
+  }
+
+  private patchRecurrenceFromData(r: RecurrencePatternDefn): void {
+    const pattern = r.RecurrencePattern;
+
+    if (pattern === 'Daily') {
+      this.recurrenceTab.set('daily');
+      this.daily.set({ type: 'every', every: r.IntervalTime ?? 1 });
+    } else if (pattern === 'Weekly') {
+      this.recurrenceTab.set('weekly');
+      const selectedDay = this.weekDays[r.DayOfWeek ?? 1] ?? 'Monday';
+      this.weekly.set({ every: r.IntervalTime ?? 1, days: [selectedDay] });
+    } else if (pattern === 'Monthly' || pattern === 'MontNth') {
+      this.recurrenceTab.set('monthly');
+      if (pattern === 'MontNth') {
+        this.monthly.set({
+          type: 'weekday',
+          day: r.DayOfMonth ?? 1,
+          every: r.IntervalTime ?? 1,
+          week: this.monthlyWeekOptions[r.Occurence ?? 0] ?? 'First',
+          weekDay: this.weekDays[r.DayOfWeek ?? 1] ?? 'Monday',
+          weekEvery: r.IntervalTime ?? 1,
+        });
+      } else {
+        this.monthly.set({
+          type: 'day',
+          day: r.DayOfMonth ?? 1,
+          every: r.IntervalTime ?? 1,
+          week: 'First',
+          weekDay: 'Monday',
+          weekEvery: 1,
+        });
+      }
+    } else if (pattern === 'Yearly' || pattern === 'YearNth') {
+      this.recurrenceTab.set('yearly');
+    }
+
+    if (r.EndDate) {
+      this.recurrenceEnd.set({ type: 'by', afterCount: r.EndAfterOccurences ?? 1 });
+      this.endByDateCtrl.setValue(r.EndDate);
+    } else {
+      this.recurrenceEnd.set({ type: 'after', afterCount: r.EndAfterOccurences ?? 1 });
+    }
+
+    this.recurrenceDefaultsSeeded = true;
+  }
+
+  public onMaintenanceSave(): void {
+    this.settingsSubmitted.set(true);
+    this.startDateCtrl.markAsTouched();
+    this.startTimeCtrl.markAsTouched();
+    if (!this.isSettingsFormValid() || this.isSaving()) return;
   }
 
   private isRestoringState = false;
@@ -387,7 +500,7 @@ export class ScheduleReportComponent {
   public recurrenceEnd = signal<{ type: 'after' | 'by'; afterCount: number }>({ type: 'after', afterCount: 10 });
   public endByDateCtrl = new FormControl<string>('', {
     nonNullable: true,
-    validators: [Validators.required, this.endByWithinRangeValidator()],
+    validators: [Validators.required, this.customValidators.dateSyntaxValidator(), this.endByWithinRangeValidator()],
   });
   // sympl-number-field emits null when cleared. Track per-field emptiness, keyed by field name,
   // mirroring lastDaysMap/isLastDaysMissing so [errorMessage] can show "Required" + red border.
@@ -668,13 +781,15 @@ export class ScheduleReportComponent {
     return { ...this.baseDpConfig, maxDate };
   });
 
-  /** Rejects an "End by" date more than 366 days after the start date. The datepicker's maxDate
-   * only blocks the calendar popup — a typed value bypasses it, so validate the control too. */
+  /** Rejects an "End by" date earlier than the start date, or more than 366 days after it.
+   * The datepicker's maxDate only blocks the calendar popup — a typed value bypasses it, so
+   * validate the control too. */
   private endByWithinRangeValidator(): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
       const end = this.parseLooseDate(control.value);
       const start = this.parseLooseDate(this.startDateCtrl.value);
       if (!end || !start) return null;
+      if (end < start) return { endByBeforeStart: true };
       const maxDate = new Date(start);
       maxDate.setDate(maxDate.getDate() + 366);
       return end > maxDate ? { endByTooFar: true } : null;
@@ -1363,6 +1478,10 @@ export class ScheduleReportComponent {
   }
 
   public onScheduleGraph(): void {
+    if (this.isMaintenanceEdit()) {
+      this.onMaintenanceSave();
+      return;
+    }
     this.settingsSubmitted.set(true);
     this.startDateCtrl.markAsTouched();
     this.startTimeCtrl.markAsTouched();

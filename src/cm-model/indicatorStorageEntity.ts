@@ -83,6 +83,10 @@ export interface IndicatorStorageEntity extends PillEntity {
   profileSchedulePayload?: SmarTrackCompileInput | null;
   graphScheduleComponentState?: ScheduleReportState;
   profileScheduleComponentState?: ScheduleReportState;
+  /** Display-only Profile field text from a DVN hand-off when no confirmed IndicatorProfiles record was resolved. */
+  profileNameHint?: string;
+  /** Rate-level Indicator.OID from a DVN hand-off when no confirmed IndicatorProfiles record was resolved. */
+  dvnFallbackIndicatorOID?: number;
 }
 export interface DisplayGraphStorageEntity extends PillEntity {
   Title: string;

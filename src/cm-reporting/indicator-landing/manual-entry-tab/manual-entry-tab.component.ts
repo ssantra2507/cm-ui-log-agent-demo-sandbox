@@ -17,6 +17,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { constantRDE } from 'src/cm-core/classes/constant';
@@ -36,6 +37,7 @@ import {
   IndicatorManualSpecialty,
   IndicatorValue,
 } from 'projects/cm-midas-api/';
+import { ManualEntryData } from 'src/cm-model/indicator';
 
 /**
  * Kind of category grid. Mirrors the three dependent grids in the legacy
@@ -58,7 +60,7 @@ export interface CategoryEntry {
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, FormsModule, CommonModule, CmCoreModule],
+  imports: [ReactiveFormsModule, FormsModule, CommonModule, CmCoreModule, TooltipModule],
   templateUrl: './manual-entry-tab.component.html',
   styleUrl: './manual-entry-tab.component.scss',
 })
@@ -98,6 +100,13 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   } | null = null;
   private isConfirmDialogOpen = false;
   private suppressWarning = false;
+  /**
+   * Suppresses dirty emissions while grids are (re)built programmatically — e.g.
+   * the multr rebuild triggered by applyLoadedData after a save/reload. Without
+   * this, the multr's (changed) event and the form-array registration would
+   * re-mark the just-cleaned form dirty. User-driven edits after load re-dirty.
+   */
+  private suppressDirty = false;
 
   /** Form-array names for the cm-dictionarymultr controls — must match the IndicatorManual model. */
   public readonly serviceArrayName = 'Services';
@@ -129,6 +138,14 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   /** Tracks whether provider values changed — drives the "update from providers" prompt on save. */
   public providerValuesChanged = false;
 
+  /**
+   * Serialized snapshot of the data-entry grids at the last clean point (fresh
+   * session, load, save-reload, or reset). isDataEntryDirty() compares the live
+   * grids against this so dirtiness reflects actual data — not just whether the
+   * data-entry section is open. Null means no data-entry session is active.
+   */
+  private cleanGridSnapshot: string | null = null;
+
   baseDpConfig: Partial<BsDatepickerConfig> = {
     containerClass: 'theme-default',
     showWeekNumbers: false,
@@ -159,10 +176,17 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
       });
 
     this.theForm.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      if (this.theForm.dirty && !this.suppressWarning) {
+      if (this.theForm.dirty && !this.suppressWarning && !this.suppressDirty) {
         this.dirty.emit(true);
       }
     });
+  }
+
+  /** Emits the dirty event unless a programmatic (re)build is in progress. */
+  private emitDirty(): void {
+    if (!this.suppressDirty) {
+      this.dirty.emit(true);
+    }
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -282,6 +306,8 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.showDataEntry = true;
     this.activeDataTab = 'Totals';
     this.saveCurrentFormValues();
+    // Fresh session: empty grids are the clean baseline until data is entered/loaded.
+    this.markGridsClean();
     this.cd.markForCheck();
 
     this.enterValues.emit({
@@ -327,10 +353,23 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
       this.providerValuesChanged = true;
     }
 
+    // Only a genuine change in the item set is dirtying. When the multr is merely
+    // recreated (e.g. switching sub-tabs), it re-emits (changed) with the same
+    // items — that must not mark the form dirty.
+    const changed = this.itemsDiffer(existing, next);
+
     this.setEntries(kind, next);
     this.reconcileSelection(kind, next);
-    this.dirty.emit(true);
+    if (changed) {
+      this.emitDirty();
+    }
     this.cd.markForCheck();
+  }
+
+  /** True when two entry lists differ by item OID or order (ignoring value edits). */
+  private itemsDiffer(a: CategoryEntry[], b: CategoryEntry[]): boolean {
+    if (a.length !== b.length) return true;
+    return a.some((entry, i) => entry.item.OID !== b[i].item.OID);
   }
 
   /**
@@ -371,7 +410,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     if (kind === 'Provider') {
       this.providerValuesChanged = true;
     }
-    this.dirty.emit(true);
+    this.emitDirty();
   }
 
   /** Sanitizes a value cell to a decimal number (optional leading minus, single dot), matching the legacy grid. */
@@ -463,12 +502,28 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   applyLoadedData(model: IndicatorManual | null | undefined): void {
     if (!model) return;
 
+    // Suppress dirty emissions while the grids/multrs rebuild from loaded data,
+    // so a load/reload leaves the form pristine. The multr rebuild is async
+    // (its (changed) fires after ngOnChanges), so the flag is released on the
+    // next tick — after those programmatic events settle. Genuine user edits
+    // afterwards re-mark the form dirty as usual.
+    this.suppressDirty = true;
+
     this.totalMonths = (model.Totals ?? []).map((v) => this.sanitizeLoadedValue(v));
 
     this.serviceEntries = this.mapToEntries<IndicatorManualService>(model.Services ?? [], (s) => s.Service);
     this.specialtyEntries = this.mapToEntries<IndicatorManualSpecialty>(model.Specialties ?? [], (s) => s.Specialty);
     this.providerEntries = this.mapToEntries<IndicatorManualProvider>(model.Providers ?? [], (p) => p.Provider);
 
+    // Clear the FormArrays the multr registered on a prior render. With
+    // loadfromform=true the multr rebuilds from the form control when it has
+    // data; clearing them forces it to fall back to the fresh parentArray below,
+    // so a reload after save renders the latest server data instead of stale rows.
+    this.resetCategoryFormArray(this.serviceArrayName);
+    this.resetCategoryFormArray(this.specialtyArrayName);
+    this.resetCategoryFormArray(this.providerArrayName);
+
+    // New array references trigger the multr's ngOnChanges → buildControl rebuild.
     this.serviceParentArray = this.toParentArray('Service', this.serviceEntries);
     this.specialtyParentArray = this.toParentArray('Specialty', this.specialtyEntries);
     this.providerParentArray = this.toParentArray('Provider', this.providerEntries);
@@ -484,7 +539,12 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     }
 
     this.providerValuesChanged = false;
+    // Freshly loaded (or reloaded after save) data is the clean baseline.
+    this.markGridsClean();
     this.cd.markForCheck();
+
+    // Release the guard after the multr rebuild's async (changed) events settle.
+    setTimeout(() => (this.suppressDirty = false));
   }
 
   /**
@@ -516,6 +576,113 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     return this.providerValuesChanged;
   }
 
+  /**
+   * True when the open data-entry session has real unsaved changes: the grids
+   * differ from the last clean snapshot. Returns false when no session is open
+   * or when an opened session was left untouched (no values entered) — so closing
+   * an empty session does not trigger a spurious discard warning.
+   */
+  isDataEntryDirty(): boolean {
+    if (!this.showDataEntry) return false;
+    if (this.cleanGridSnapshot === null) return false;
+    return this.snapshotGrids() !== this.cleanGridSnapshot;
+  }
+
+  /** Serializes the grid data used for dirty comparison (totals + category values). */
+  private snapshotGrids(): string {
+    return JSON.stringify({
+      totals: this.totalMonths,
+      services: this.serviceEntries,
+      specialties: this.specialtyEntries,
+      providers: this.providerEntries,
+    });
+  }
+
+  /** Marks the current grids as the clean baseline (called at load / save-reload / fresh session). */
+  private markGridsClean(): void {
+    this.cleanGridSnapshot = this.showDataEntry ? this.snapshotGrids() : null;
+  }
+
+  /**
+   * Serializes the full manual-entry state (header criteria + data-entry grids) so
+   * the parent can persist it in the pill store and survive tab/module navigation.
+   */
+  getStateForStorage(): ManualEntryData {
+    return {
+      indicator: this.theForm.get('indicator')?.value,
+      startMonth: this.theForm.get('startMonth')?.value,
+      facility: this.theForm.get('facility')?.value,
+      selectAllFacilitiesCheckBox: this.theForm.get('selectAllFacilitiesCheckBox')?.value ?? false,
+      showDataEntry: this.showDataEntry,
+      activeDataTab: this.activeDataTab,
+      totalMonths: this.totalMonths.map((v) => ({ ...v })),
+      serviceEntries: this.cloneEntries(this.serviceEntries),
+      specialtyEntries: this.cloneEntries(this.specialtyEntries),
+      providerEntries: this.cloneEntries(this.providerEntries),
+      selectedServiceIndex: this.selectedServiceIndex,
+      selectedSpecialtyIndex: this.selectedSpecialtyIndex,
+      selectedProviderIndex: this.selectedProviderIndex,
+      providerValuesChanged: this.providerValuesChanged,
+      submittedMEForm: this.submitted,
+      cleanGridSnapshot: this.cleanGridSnapshot,
+    };
+  }
+
+  /**
+   * Restores manual-entry state produced by getStateForStorage() after the
+   * component is recreated (tab switch / return to module). Patches the header
+   * form and rebuilds the grids and cm-dictionarymultr seed arrays.
+   */
+  applyStoredState(state: ManualEntryData | null | undefined): void {
+    if (!state) return;
+
+    this.theForm.patchValue(
+      {
+        indicator: state.indicator ?? '',
+        startMonth: state.startMonth ?? '',
+        facility: state.facility ?? '',
+        selectAllFacilitiesCheckBox: state.selectAllFacilitiesCheckBox ?? false,
+      },
+      { emitEvent: false }
+    );
+
+    this.showDataEntry = state.showDataEntry ?? false;
+    this.activeDataTab = state.activeDataTab ?? 'Totals';
+    this.submitted = state.submittedMEForm ?? false;
+    this.providerValuesChanged = state.providerValuesChanged ?? false;
+
+    this.totalMonths = (state.totalMonths ?? []).map((v: IndicatorValue) => ({ ...v }));
+    this.serviceEntries = this.cloneEntries(state.serviceEntries ?? []);
+    this.specialtyEntries = this.cloneEntries(state.specialtyEntries ?? []);
+    this.providerEntries = this.cloneEntries(state.providerEntries ?? []);
+
+    this.serviceParentArray = this.toParentArray('Service', this.serviceEntries);
+    this.specialtyParentArray = this.toParentArray('Specialty', this.specialtyEntries);
+    this.providerParentArray = this.toParentArray('Provider', this.providerEntries);
+
+    this.selectedServiceIndex = this.clampIndex(state.selectedServiceIndex, this.serviceEntries.length);
+    this.selectedSpecialtyIndex = this.clampIndex(state.selectedSpecialtyIndex, this.specialtyEntries.length);
+    this.selectedProviderIndex = this.clampIndex(state.selectedProviderIndex, this.providerEntries.length);
+
+    // Restore the clean baseline so dirtiness round-trips across navigation:
+    // if the session had unsaved edits before leaving, it stays dirty on return.
+    this.cleanGridSnapshot = this.showDataEntry ? state.cleanGridSnapshot ?? null : null;
+
+    this.cd.markForCheck();
+  }
+
+  /** Deep-copies category entries so stored state never shares references with the live grids. */
+  private cloneEntries(entries: CategoryEntry[]): CategoryEntry[] {
+    return (entries ?? []).map((e) => ({ item: { ...e.item }, values: (e.values ?? []).map((v) => ({ ...v })) }));
+  }
+
+  /** Keeps a restored selection index within the current entry bounds. */
+  private clampIndex(index: number | undefined, length: number): number {
+    if (length <= 0) return -1;
+    if (index == null || index < 0 || index >= length) return length ? 0 : -1;
+    return index;
+  }
+
   resetDataEntry(suppress = false): void {
     if (suppress) {
       this.suppressWarning = true;
@@ -534,6 +701,8 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.selectedSpecialtyIndex = -1;
     this.selectedProviderIndex = -1;
     this.providerValuesChanged = false;
+    // No session open — nothing to compare against.
+    this.cleanGridSnapshot = null;
     if (suppress) {
       setTimeout(() => (this.suppressWarning = false));
     }
@@ -620,6 +789,14 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     if (kind === 'Service') this.selectedServiceIndex = index;
     else if (kind === 'Specialty') this.selectedSpecialtyIndex = index;
     else this.selectedProviderIndex = index;
+  }
+
+  /** Empties the category FormArray the multr registered so a reload rebuilds from fresh parentArray. */
+  private resetCategoryFormArray(name: string): void {
+    const fa = this.theForm.get(name) as UntypedFormArray | null;
+    if (fa) {
+      fa.clear({ emitEvent: false });
+    }
   }
 
   private getArrayValue(kind: CategoryKind): Array<Record<string, unknown>> {
