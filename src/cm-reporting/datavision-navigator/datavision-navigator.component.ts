@@ -452,7 +452,8 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     if (name.endsWith('*')) {
       name = name.slice(0, -1);
     }
-    return { OID: node.Indicator!.OID, Code: node.Indicator?.Code || '', Name: name };
+    // Callers only invoke this once node.Indicator?.OID has been confirmed truthy.
+    return { OID: node.Indicator?.OID ?? 0, Code: node.Indicator?.Code || '', Name: name };
   }
 
   private navigateWithIndicators(node: DatavisionNode, indicators: Array<NonNullable<DatavisionNode['Indicator']>>): void {
