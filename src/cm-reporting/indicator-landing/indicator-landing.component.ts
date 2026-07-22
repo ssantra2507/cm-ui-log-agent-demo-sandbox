@@ -326,6 +326,7 @@ export class IndicatorLandingComponent
     profiles: false,
     manualEntry: false,
     reportDataTransfer: false,
+    isScheduleButtonHidden: false,
   };
 
   public showCrossTabSidebar = signal(false);
@@ -444,6 +445,7 @@ export class IndicatorLandingComponent
     this.tabAccess.profiles = this.getIndicatorTabAccess('RIND');
     this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
     this.tabAccess.reportDataTransfer = this.getIndicatorTabAccess('QIND');
+    this.tabAccess.isScheduleButtonHidden = this.getIndicatorTabAccess('RSMAI');
 
     // Check router state for activeTab override (explicit navigation, e.g. from DataVision Navigator)
     const routerState = history.state;
@@ -1977,7 +1979,11 @@ export class IndicatorLandingComponent
    * matching record's real OID; if no unique match is found, only the name is shown as a
    * display-only hint (via ProfileTabComponent.setProfileNameHint) and the user must pick it via lookup.
    */
-  private prefillProfile(selectedNode: DatavisionNode, derivedProfileName?: string, handOffIndicatorOID?: number): void {
+  private prefillProfile(
+    selectedNode: DatavisionNode,
+    derivedProfileName?: string,
+    handOffIndicatorOID?: number
+  ): void {
     if (!selectedNode) return;
 
     this.profileNameHint = undefined;
@@ -1993,15 +1999,19 @@ export class IndicatorLandingComponent
     // ProfileTabComponent is only resolved once its pane has rendered (after this synchronous
     // ngOnInit pass), so defer setting its selection state and the Profile field's display text.
 
-      this.profileTabComponent.selectedProfile = profileType;
-      if (profileName) {
-           this.profileTabComponent.setProfileNameHint(profileName);
-      }
+    this.profileTabComponent.selectedProfile = profileType;
+    if (profileName) {
+      this.profileTabComponent.setProfileNameHint(profileName);
+    }
 
     if (!profileName) return;
 
     this.subSink.sink = this.dictionaryService
-      .getDictionary(DictionaryEnum.IndicatorProfiles as Dictionary, { Input: profileName, SearchColumn: 'Description' }, false)
+      .getDictionary(
+        DictionaryEnum.IndicatorProfiles as Dictionary,
+        { Input: profileName, SearchColumn: 'Description' },
+        false
+      )
       .subscribe({
         next: (response) => {
           const matches: DictItem[] = response?.Results?.Dict ?? [];
@@ -2013,7 +2023,11 @@ export class IndicatorLandingComponent
             if (this.profileTabComponent) {
               this.profileTabComponent.profileChange({ Code: resolved.Code, Name: resolved.Name, OID: resolved.OID });
             }
-            this.toastService.genericToast('Notice', `Profile "${resolved.Name}" was pre-filled from DataVision Navigator.`, 'success');
+            this.toastService.genericToast(
+              'Notice',
+              `Profile "${resolved.Name}" was pre-filled from DataVision Navigator.`,
+              'success'
+            );
           } else {
             const profileCtrl = this.theForm.get('ProfileTab.profile');
             profileCtrl?.clearValidators();
@@ -2023,7 +2037,11 @@ export class IndicatorLandingComponent
           }
         },
         error: () => {
-          this.toastService.genericToast('Notice', `Select "${profileName}" in the Profile field to complete the hand-off.`, 'warning');
+          this.toastService.genericToast(
+            'Notice',
+            `Select "${profileName}" in the Profile field to complete the hand-off.`,
+            'warning'
+          );
         },
       });
   }

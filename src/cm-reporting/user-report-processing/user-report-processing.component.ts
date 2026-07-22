@@ -76,7 +76,7 @@ import {
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { CommonModule } from '@angular/common';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 enum ReportType {
   Tabular = 0,
   Worksheet = 1,
@@ -325,8 +325,8 @@ export class UserReportProcessComponent
   onScheduledReportsStateChanged(state: ScheduledReportsState): void {
     this.cachedScheduledReportsState = state;
   }
-
-  constructor() {
+  public isScheduleButtonHidden = false;
+  constructor(protected commonPropertiesService: CommonPropertiesService) {
     super(
       inject(AuthenticationService),
       inject(PatientService),
@@ -355,6 +355,7 @@ export class UserReportProcessComponent
     this.midasUser = this.authenticationService.getUser();
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     this.patientService.clearPatient();
+    this.isScheduleButtonHidden = this.getUserAccess('RSMAI');
 
     this.setTabAccess();
 
@@ -2679,5 +2680,9 @@ export class UserReportProcessComponent
       default:
         return 'ReportTrack Document';
     }
+  }
+
+  protected getUserAccess(funCode: string): boolean {
+    return (this.commonPropertiesService.getMidasUser()?.AuthFunctionsObj?.[funCode] ?? -1) >= 0;
   }
 }
