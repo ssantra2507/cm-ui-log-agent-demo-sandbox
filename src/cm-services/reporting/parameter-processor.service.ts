@@ -1,18 +1,24 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, of, forkJoin } from 'rxjs';
 import { map, catchError, shareReplay } from 'rxjs/operators';
-import { ReporTrackReportParameter, ReporTrackService } from 'projects/cm-midas-api';
+import {
+  ReporTrackReportParameter,
+  ReporTrackService,
+  UserReportDefnUserQuestions,
+  CoreService,
+} from 'projects/cm-midas-api';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class ParameterProcessorService {
   private reportTrackService = inject(ReporTrackService);
+  private coreService = inject(CoreService);
 
   private readonly dictionaryValueToKey = new Map<string, string>(
-    Object.keys(DictionaryEnum).map(key => [DictionaryEnum[key], key])
+    Object.keys(DictionaryEnum).map((key) => [DictionaryEnum[key], key])
   );
 
   private readonly processedCache = new Map<string, Observable<ExtendedFormlyFieldConfig[]>>();
@@ -34,9 +40,7 @@ export class ParameterProcessorService {
     const cacheKey = this.cacheKeyFor(parameters);
     let cached = this.processedCache.get(cacheKey);
     if (!cached) {
-      cached = this.processParametersUncached(parameters).pipe(
-        shareReplay({ bufferSize: 1, refCount: false })
-      );
+      cached = this.processParametersUncached(parameters).pipe(shareReplay({ bufferSize: 1, refCount: false }));
       this.processedCache.set(cacheKey, cached);
     }
     return cached.pipe(map((fields) => fields.map((f) => this.cloneFieldConfig(f))));
@@ -60,7 +64,10 @@ export class ParameterProcessorService {
 
   private cacheKeyFor(parameters: ReporTrackReportParameter[]): string {
     return parameters
-      .map((p) => `${p.OID ?? ''}|${p.Operator ?? ''}|${p.DataType ?? ''}|${p.DisplayName ?? ''}|${p.PromptForValues ? 1 : 0}`)
+      .map(
+        (p) =>
+          `${p.OID ?? ''}|${p.Operator ?? ''}|${p.DataType ?? ''}|${p.DisplayName ?? ''}|${p.PromptForValues ? 1 : 0}`
+      )
       .join('~');
   }
 
@@ -69,16 +76,16 @@ export class ParameterProcessorService {
       return of([] as ExtendedFormlyFieldConfig[]);
     }
 
-    const filtered = parameters.filter(p => p.ParameterType !== 'ParameterGroup');
+    const filtered = parameters.filter((p) => p.ParameterType !== 'ParameterGroup');
 
     // Identify dictionary params that need API resolution
-    const dictionaryParams = filtered.filter(p => this.isDictionaryParam(p));
+    const dictionaryParams = filtered.filter((p) => this.isDictionaryParam(p));
     // Identify lookup params (EqualTo with single DataSourceField) that need LookupType resolution
-    const lookupParams = filtered.filter(p => this.isLookupCandidate(p));
+    const lookupParams = filtered.filter((p) => this.isLookupCandidate(p));
 
     const needsApiCalls = dictionaryParams.length > 0 || lookupParams.length > 0;
     if (!needsApiCalls) {
-      return of(filtered.map(param => this.buildFieldConfig(param)));
+      return of(filtered.map((param) => this.buildFieldConfig(param)));
     }
 
     // Build API calls for dictionary params
@@ -87,7 +94,7 @@ export class ParameterProcessorService {
       const lastField = param.DataSourceFields[param.DataSourceFields.length - 1];
       const paramKey = param.OID?.toString() || param.DisplayName;
       apiCalls[paramKey] = this.reportTrackService.reporTrackDataSourceFieldGet(lastField).pipe(
-        map(result => {
+        map((result) => {
           const lookupDictionary = result?.LookupDictionary;
           const lt = result?.LookupType || '';
           if (lookupDictionary && lookupDictionary !== 'None') {
@@ -105,14 +112,17 @@ export class ParameterProcessorService {
       const field = param.DataSourceFields[0];
       const paramKey = param.OID?.toString() || param.DisplayName;
       lookupTypeCalls[paramKey] = this.reportTrackService.reporTrackDataSourceFieldGet(field).pipe(
-        map(result => result?.LookupType || ''),
+        map((result) => result?.LookupType || ''),
         catchError(() => of(''))
       );
     }
 
-    return forkJoin({ dictResults: Object.keys(apiCalls).length > 0 ? forkJoin(apiCalls) : of({}), lookupTypes: Object.keys(lookupTypeCalls).length > 0 ? forkJoin(lookupTypeCalls) : of({}) }).pipe(
+    return forkJoin({
+      dictResults: Object.keys(apiCalls).length > 0 ? forkJoin(apiCalls) : of({}),
+      lookupTypes: Object.keys(lookupTypeCalls).length > 0 ? forkJoin(lookupTypeCalls) : of({}),
+    }).pipe(
       map(({ dictResults, lookupTypes }) => {
-        return filtered.map(param => {
+        return filtered.map((param) => {
           const paramKey = param.OID?.toString() || param.DisplayName;
           if (this.isDictionaryParam(param) && dictResults[paramKey]) {
             const { dictionary, lookupType: lt } = dictResults[paramKey];
@@ -137,12 +147,14 @@ export class ParameterProcessorService {
   }
 
   isLookupCandidate(param: ReporTrackReportParameter): boolean {
-    return param.Operator === 'EqualTo'
-      && param.DataSourceFields?.length === 1
-      && param.PromptForValues;
+    return param.Operator === 'EqualTo' && param.DataSourceFields?.length === 1 && param.PromptForValues;
   }
 
-  private buildFieldConfig(param: ReporTrackReportParameter, resolvedDictionary?: string, lookupType?: string): ExtendedFormlyFieldConfig {
+  private buildFieldConfig(
+    param: ReporTrackReportParameter,
+    resolvedDictionary?: string,
+    lookupType?: string
+  ): ExtendedFormlyFieldConfig {
     const displayName = param.DisplayName?.replace('...', ' ').replace(/\s+/g, ' ').trim();
     const isBetween = param.Operator === 'Between' || param.Operator === 'NotBetween';
     const label = displayName && param.Operator && !isBetween ? `${displayName} is ${param.Operator}` : displayName;
@@ -245,7 +257,6 @@ export class ParameterProcessorService {
     // EqualTo, NotEqualTo, GreaterThan, NotGreaterThan, LessThan, NotLessThan
     return this.buildTextInputField(config, param);
   }
-
 
   private buildDateField(
     config: ExtendedFormlyFieldConfig,
@@ -456,11 +467,15 @@ export class ParameterProcessorService {
   }
 
   private isMandatoryFacilityDictionary(param: ReporTrackReportParameter, resolvedDictionary?: string): boolean {
-    if (resolvedDictionary === 'Facilities' || resolvedDictionary === 'Facility' || resolvedDictionary === DictionaryEnum.Facilities) {
+    if (
+      resolvedDictionary === 'Facilities' ||
+      resolvedDictionary === 'Facility' ||
+      resolvedDictionary === DictionaryEnum.Facilities
+    ) {
       return true;
     }
     const facilityFields = param.DataSourceFields || [];
-    return facilityFields.some(f => f?.toUpperCase() === 'CSQL.FACILITY.CODE');
+    return facilityFields.some((f) => f?.toUpperCase() === 'CSQL.FACILITY.CODE');
   }
 
   private buildSelectField(
@@ -480,10 +495,11 @@ export class ParameterProcessorService {
       model: null,
     };
 
-    const options = param.PredicateValues?.map(pv => ({
-      label: pv.Name || pv.OID?.toString(),
-      value: pv.OID,
-    })) || [];
+    const options =
+      param.PredicateValues?.map((pv) => ({
+        label: pv.Name || pv.OID?.toString(),
+        value: pv.OID,
+      })) || [];
 
     config.props = {
       ...config.props,
@@ -499,9 +515,11 @@ export class ParameterProcessorService {
   }
 
   isMultiTextParam(param: ReporTrackReportParameter): boolean {
-    return (param.Operator === 'InList' || param.Operator === 'NotInList')
-      && param.DataSourceFields?.length > 1
-      && !param.PredicateValues?.length;
+    return (
+      (param.Operator === 'InList' || param.Operator === 'NotInList') &&
+      param.DataSourceFields?.length > 1 &&
+      !param.PredicateValues?.length
+    );
   }
 
   private buildMultiTextField(
@@ -590,12 +608,16 @@ export class ParameterProcessorService {
     config.props = {
       ...config.props,
       disabled: true,
-      description: `${param.Operator === 'IsEntered' ? 'Only records with values' : 'Only records without values'} will be included`,
+      description: `${
+        param.Operator === 'IsEntered' ? 'Only records with values' : 'Only records without values'
+      } will be included`,
     };
     config.templateOptions = {
       ...config.templateOptions,
       disabled: true,
-      description: `${param.Operator === 'IsEntered' ? 'Only records with values' : 'Only records without values'} will be included`,
+      description: `${
+        param.Operator === 'IsEntered' ? 'Only records with values' : 'Only records without values'
+      } will be included`,
     };
     return config;
   }
@@ -658,4 +680,160 @@ export class ParameterProcessorService {
     return config;
   }
 
+  processQuestions(questions: UserReportDefnUserQuestions[]): Observable<ExtendedFormlyFieldConfig[]> {
+    if (!questions || questions.length === 0) {
+      return of([] as ExtendedFormlyFieldConfig[]);
+    }
+
+    // Identify dictionary params that need API resolution
+    const dictionaryParams = questions.filter((p) => this.isDictionaryQuestion(p));
+    if (dictionaryParams.length === 0) {
+      return of(questions.map((param) => this.buildUserReportFieldConfig(param)));
+    }
+
+    // Build API calls for each dictionary param in parallel
+    const apiCalls: Record<string, Observable<string>> = {};
+    for (const param of dictionaryParams) {
+      const parts: string[] = param.DataType.split('\\');
+      const paramKey = param.Prompt.replace(' ', '');
+      let dict: string;
+      if (parts.length === 1) {
+        if (parts[0] === 'CRED') {
+          dict = 'Providers';
+        } else if (parts[0] === 'ENC') {
+          dict = 'Encounter';
+        } else if (parts[0] === 'PAT') {
+          dict = 'Patient';
+        } else {
+          dict = '';
+        }
+        apiCalls[paramKey] = of(dict);
+      } else if (parts[0] === 'MDICT') {
+        const dictNumber = Number(parts[1]);
+        const fmNum = dictNumber < 999 ? dictNumber + 100 : dictNumber;
+        //If CType(sDictNum, Integer) = 501 Then base.Mandatory = True
+        apiCalls[paramKey] = this.coreService.getFilemanDictionaryEnum(fmNum).pipe(
+          map((result) => {
+            return this.dictionaryValueToKey.get(result);
+          }),
+          catchError(() => of(''))
+        );
+      }
+    }
+
+    return forkJoin(apiCalls).pipe(
+      map((resolvedDictionaries) => {
+        return questions.map((param) => {
+          const paramKey = param.Prompt.replace(' ', '');
+          if (this.isDictionaryQuestion(param) && resolvedDictionaries[paramKey]) {
+            return this.buildUserReportFieldConfig(param, resolvedDictionaries[paramKey]);
+          }
+          return this.buildUserReportFieldConfig(param);
+        });
+      })
+    );
+  }
+
+  private buildUserReportFieldConfig(
+    param: UserReportDefnUserQuestions,
+    resolvedDictionary?: string
+  ): ExtendedFormlyFieldConfig {
+    const label = param.Prompt;
+    const labelId = label.replace('...', ' ');
+
+    const baseConfig: ExtendedFormlyFieldConfig = {
+      key: labelId,
+      className: 'col-12 mb-3 d-block',
+      props: {
+        label,
+        required: true,
+        description: 'Value will be requested at runtime',
+        disabled: false,
+      },
+      templateOptions: {
+        label,
+        required: true,
+        description: 'Value will be requested at runtime',
+        disabled: false,
+      },
+    };
+
+    // Determine field type based on operator and lookup configuration
+    return this.applyUserReportFieldType(baseConfig, param, resolvedDictionary);
+  }
+
+  isDictionaryQuestion(param: UserReportDefnUserQuestions): boolean {
+    return param.PromptType?.OID === 3;
+  }
+
+  private buildQuestionDictionaryField(
+    config: ExtendedFormlyFieldConfig,
+    param: UserReportDefnUserQuestions,
+    resolvedDictionary?: string
+  ): ExtendedFormlyFieldConfig {
+    config.type = 'cm-formly-dictionary';
+    config.wrappers = ['form-field'];
+    config.className = 'col-12 mb-3 d-block';
+
+    const label = config.props.label;
+    const dictionary = resolvedDictionary;
+
+    config.props = {
+      ...config.props,
+      label,
+      dictionary,
+      multiple: 0,
+    };
+    config.templateOptions = {
+      ...config.templateOptions,
+      label,
+      dictionary,
+      multiple: 0,
+    };
+
+    return config;
+  }
+  private applyUserReportFieldType(
+    config: ExtendedFormlyFieldConfig,
+    param: UserReportDefnUserQuestions,
+    resolvedDictionary?: string
+  ): ExtendedFormlyFieldConfig {
+    //const operator = param.Operator;
+
+    // Dictionary Lookup (DataSourceFields > 1 with resolved dictionary key — highest priority after range)
+    if (param.Prompt?.length > 1 && resolvedDictionary) {
+      return this.buildUserReportDictionaryField(config, param, resolvedDictionary);
+    }
+
+    // All other comparison operators - 1 text field
+    // EqualTo, NotEqualTo, GreaterThan, NotGreaterThan, LessThan, NotLessThan, IsLike, IsNotLike
+    //return this.buildTextInputField(config, param);
+  }
+
+  private buildUserReportDictionaryField(
+    config: ExtendedFormlyFieldConfig,
+    param: UserReportDefnUserQuestions,
+    resolvedDictionary?: string
+  ): ExtendedFormlyFieldConfig {
+    config.type = 'cm-formly-dictionary';
+    config.wrappers = ['form-field'];
+    config.className = 'col-12 mb-3 d-block';
+
+    const label = config.props.label;
+    const dictionary = resolvedDictionary;
+
+    config.props = {
+      ...config.props,
+      label,
+      dictionary,
+      multiple: false,
+    };
+    config.templateOptions = {
+      ...config.templateOptions,
+      label,
+      dictionary,
+      multiple: false,
+    };
+    return config;
+  }
 }
