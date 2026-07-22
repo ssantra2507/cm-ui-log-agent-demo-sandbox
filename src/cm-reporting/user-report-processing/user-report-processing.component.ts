@@ -2683,6 +2683,6 @@ export class UserReportProcessComponent
   }
 
   protected getUserAccess(funCode: string): boolean {
-    return this.commonPropertiesService.getMidasUser().AuthFunctionsObj[funCode] >= 0;
+    return (this.commonPropertiesService.getMidasUser()?.AuthFunctionsObj?.[funCode] ?? -1) >= 0;
   }
 }
