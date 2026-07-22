@@ -153,8 +153,12 @@ export class Navigation {
 
     const openPill = this.openitemsService.getItemByProp('componentKey', pillkey)?.route;
 
-    if (!openPill && (this.functioncode === (MidasFunctions.RSPRE as MidasFunctions) || this.functioncode === (MidasFunctions.GRPT as MidasFunctions))
-      && this.router.url.includes('reporting/userreportprocessing')) {
+    if (
+      !openPill &&
+      (this.functioncode === (MidasFunctions.RSPRE as MidasFunctions) ||
+        this.functioncode === (MidasFunctions.GRPT as MidasFunctions)) &&
+      this.router.url.includes('reporting/userreportprocessing')
+    ) {
       this.openitemsService.pillTabSwitch?.next(this.functioncode);
       this.close();
       return;
