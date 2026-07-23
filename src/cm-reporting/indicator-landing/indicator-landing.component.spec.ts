@@ -2269,6 +2269,43 @@ describe('IndicatorLandingComponent', () => {
         component.onManualEntrySave();
         expect(component.isManualEntryFormValid()).toBeFalse();
       });
+
+      it('should block save when a category dictionary has duplicate entries', () => {
+        component.activeTab = 'ManualEntryTab';
+        component.theForm.get('ManualEntryTab')?.patchValue({
+          indicator: { OID: 1, Name: 'I', Code: 'I' },
+          startMonth: '1/2026',
+          selectAllFacilitiesCheckBox: true,
+        });
+        component.manualEntryTabComponent = {
+          showDataEntry: true,
+          hasProviderValueChanges: jasmine.createSpy('hasProviderValueChanges').and.returnValue(false),
+          getModel: jasmine.createSpy('getModel'),
+        } as any;
+        // A duplicate on any category FormArray must keep the save blocked.
+        component.theForm.get('ManualEntryTab.Services')?.setErrors({ duplicates: true });
+
+        component.onManualEntrySave();
+
+        expect(component.manualEntryTabComponent.getModel).not.toHaveBeenCalled();
+      });
+
+      it('should register Services/Specialties/Providers FormArrays with a duplicate validator', () => {
+        const meTab = component.theForm.get('ManualEntryTab');
+        const arrays: Array<[string, string]> = [
+          ['Services', 'Service'],
+          ['Specialties', 'Specialty'],
+          ['Providers', 'Provider'],
+        ];
+        arrays.forEach(([name, key]) => {
+          const control = meTab?.get(name) as FormArray;
+          expect(control).toBeTruthy();
+          control.push(new FormControl({ [key]: { OID: 7 } }));
+          control.push(new FormControl({ [key]: { OID: 7 } }));
+          control.updateValueAndValidity();
+          expect(control.hasError('duplicates')).toBeTrue();
+        });
+      });
     });
 
     // ---------------------------

@@ -878,6 +878,13 @@ export class IndicatorLandingComponent
       ],
       selectAllFacilitiesCheckBox: [false],
       facility: ['', [Validators.required, this.customValidators.dictionaryRequiredValidator()]],
+      // Pre-register the data-entry category FormArrays so cm-dictionarymultr picks
+      // up the duplicate validator on buildControl. Names/keys must match the tab's
+      // serviceArrayName/serviceTemplate etc. (Services/Service, Specialties/Specialty,
+      // Providers/Provider).
+      Services: this.fb.array([], [this.customValidators?.noDuplicateValidator('Service')]),
+      Specialties: this.fb.array([], [this.customValidators?.noDuplicateValidator('Specialty')]),
+      Providers: this.fb.array([], [this.customValidators?.noDuplicateValidator('Provider')]),
     });
 
     return this.fb.group({
@@ -2161,6 +2168,12 @@ export class IndicatorLandingComponent
       return;
     }
 
+    // Block save while any Service/Specialty/Provider dictionary has duplicate
+    // entries — the inline "Duplicate entries found" message is surfaced on the tab.
+    if (this.hasManualEntryDuplicates()) {
+      return;
+    }
+
     // Legacy parity: if provider values changed, offer to roll them up into the
     // Service/Specialty totals before saving (IndicatorManual.UpdateFromProviders).
     if (this.manualEntryTabComponent.hasProviderValueChanges()) {
@@ -2234,6 +2247,19 @@ export class IndicatorLandingComponent
     const hasFacility = allFacilities || facility?.OID > 0;
 
     return hasIndicator && hasStartMonth && hasFacility;
+  }
+
+  /**
+   * True when any of the Manual Entry category dictionaries (Service / Specialty /
+   * Provider) contains duplicate selections. The noDuplicateValidator on each
+   * FormArray drives the inline error; this gate keeps the save blocked.
+   */
+  private hasManualEntryDuplicates(): boolean {
+    const meTab = this.theForm.get('ManualEntryTab');
+    if (!meTab) return false;
+    return ['Services', 'Specialties', 'Providers'].some(
+      (name) => meTab.get(name)?.hasError('duplicates') === true
+    );
   }
 
   /**

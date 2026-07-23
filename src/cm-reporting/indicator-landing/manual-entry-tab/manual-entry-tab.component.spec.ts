@@ -912,6 +912,110 @@ describe('ManualEntryTabComponent', () => {
   });
 
   // ---------------------------
+  // Duplicate validation state persistence
+  // ---------------------------
+
+  describe('duplicate validation state persistence', () => {
+    /** Registers a category FormArray with the duplicate validator (parity with the parent form). */
+    function registerCategoryArray(name: string, key: string, items: any[]): UntypedFormArray {
+      const fa = new UntypedFormArray(
+        items.map((item) => new UntypedFormControl({ [key]: item })),
+        noDuplicateValidator(key)
+      );
+      component.theForm.setControl(name, fa);
+      return fa;
+    }
+
+    /** Minimal stand-in for CMValidators.noDuplicateValidator (duplicate OID => { duplicates: true }). */
+    function noDuplicateValidator(key: string) {
+      return (control: UntypedFormArray): { duplicates: boolean } | null => {
+        const seen = new Set<number>();
+        for (const row of control.value ?? []) {
+          const oid = row?.[key]?.OID;
+          if (oid === undefined || oid === '') continue;
+          if (seen.has(oid)) return { duplicates: true };
+          seen.add(oid);
+        }
+        return null;
+      };
+    }
+
+    beforeEach(() => {
+      setValidForm();
+      component.onEnterValues();
+    });
+
+    it('should capture raw multr rows (including duplicates) in stored state', () => {
+      registerCategoryArray('Services', 'Service', [
+        { OID: 1, Name: 'S', Code: 'S' },
+        { OID: 1, Name: 'S', Code: 'S' },
+      ]);
+
+      const state = component.getStateForStorage();
+
+      expect(state.serviceRows?.length).toBe(2);
+      expect((state.serviceRows?.[0].Service as any).OID).toBe(1);
+      expect((state.serviceRows?.[1].Service as any).OID).toBe(1);
+    });
+
+    it('should restore duplicate rows so the validator re-fires and the error persists', () => {
+      const fa = registerCategoryArray('Services', 'Service', [
+        { OID: 1, Name: 'S', Code: 'S' },
+        { OID: 1, Name: 'S', Code: 'S' },
+      ]);
+      expect(fa.hasError('duplicates')).toBeTrue();
+
+      const state = component.getStateForStorage();
+      component.resetDataEntry();
+      component.applyStoredState(state);
+
+      // The seed array fed back to the multr keeps both duplicate rows.
+      expect(component.serviceParentArray.length).toBe(2);
+      expect((component.serviceParentArray[0].Service as any).OID).toBe(1);
+      expect((component.serviceParentArray[1].Service as any).OID).toBe(1);
+    });
+
+    it('should fall back to deduped entries when no raw rows are stored (legacy state)', () => {
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+      const state = component.getStateForStorage();
+      // Legacy snapshot without raw rows.
+      delete state.serviceRows;
+
+      component.resetDataEntry();
+      component.applyStoredState(state);
+
+      expect(component.serviceParentArray.length).toBe(1);
+      expect((component.serviceParentArray[0].Service as any).OID).toBe(1);
+    });
+  });
+
+  // ---------------------------
+  // validationError / categoryControl
+  // ---------------------------
+
+  describe('validationError / categoryControl', () => {
+    it('should return the backing category FormArray control', () => {
+      const fa = new UntypedFormArray([]);
+      component.theForm.setControl('Services', fa);
+      expect(component.categoryControl('Services')).toBe(fa);
+    });
+
+    it('should return null when the category control is absent', () => {
+      expect(component.categoryControl('Missing')).toBeNull();
+    });
+
+    it('should return an empty string for a null field', () => {
+      expect(component.validationError(null)).toBe('');
+    });
+
+    it('should surface the duplicate error message from a control', () => {
+      const control = new UntypedFormControl('');
+      control.setErrors({ duplicates: true });
+      expect(component.validationError(control)).toBe('Duplicate entries found');
+    });
+  });
+
+  // ---------------------------
   // isDataEntryDirty (snapshot-based dirty tracking)
   // ---------------------------
 
@@ -961,7 +1065,12 @@ describe('ManualEntryTabComponent', () => {
     it('should be dirty again if edited after a reload', () => {
       setValidForm();
       component.onEnterValues();
-      component.applyLoadedData({ Totals: component.totalMonths.map((v) => ({ ...v })), Services: [], Specialties: [], Providers: [] });
+      component.applyLoadedData({
+        Totals: component.totalMonths.map((v) => ({ ...v })),
+        Services: [],
+        Specialties: [],
+        Providers: [],
+      });
       expect(component.isDataEntryDirty()).toBeFalse();
 
       component.onValueInput(component.totalMonths[0], '9');
@@ -1053,7 +1162,10 @@ describe('ManualEntryTabComponent', () => {
       component.dirty.subscribe(dirtySpy);
       component.onCategoryChanged(
         'Service',
-        multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }, { OID: 2, Name: 'S2', Code: 'S2' }])
+        multrValue('Service', [
+          { OID: 1, Name: 'S', Code: 'S' },
+          { OID: 2, Name: 'S2', Code: 'S2' },
+        ])
       );
 
       expect(dirtySpy).toHaveBeenCalled();
@@ -1064,7 +1176,10 @@ describe('ManualEntryTabComponent', () => {
       component.onEnterValues();
       component.onCategoryChanged(
         'Service',
-        multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }, { OID: 2, Name: 'S2', Code: 'S2' }])
+        multrValue('Service', [
+          { OID: 1, Name: 'S', Code: 'S' },
+          { OID: 2, Name: 'S2', Code: 'S2' },
+        ])
       );
 
       const dirtySpy = jasmine.createSpy('dirty');
