@@ -79,7 +79,7 @@ import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ProfileViewContext, ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
-import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
+import { IndicatorEntity, ManualEntryData, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
 import { DatavisionNode } from 'src/cm-model/datavision-navigator';
 import { ReportDataTransferComponent } from '../report-data-transfer/report-data-transfer.component';
 import { ScheduleReportComponent } from './schedule-report/schedule-report.component';
@@ -136,6 +136,8 @@ export class IndicatorLandingComponent
   submittedMEForm = false;
   /** True once the manual entry has been saved with no changes since — suppresses the discard prompt. */
   private manualEntrySaved = false;
+  /** Manual Entry state awaiting restore when the child ViewChild wasn't ready yet. */
+  private pendingManualEntryRestore: ManualEntryData | null = null;
   facilityList = [];
   public multiSelectData = {
     indicators: [],
@@ -324,6 +326,7 @@ export class IndicatorLandingComponent
     profiles: false,
     manualEntry: false,
     reportDataTransfer: false,
+    isScheduleButtonHidden: false,
   };
 
   public showCrossTabSidebar = signal(false);
@@ -447,6 +450,7 @@ export class IndicatorLandingComponent
     this.tabAccess.profiles = this.getIndicatorTabAccess('RIND');
     this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
     this.tabAccess.reportDataTransfer = this.getIndicatorTabAccess('QIND');
+    this.tabAccess.isScheduleButtonHidden = this.getIndicatorTabAccess('RSMAI');
 
     // Check router state for activeTab override (explicit navigation, e.g. from DataVision Navigator)
     const routerState = history.state;
@@ -600,6 +604,7 @@ export class IndicatorLandingComponent
       case 'manual entry':
         this.activeTab = 'ManualEntryTab';
         this.updateMyFooter({ description: 'Manual Entry' });
+        this.applyPendingManualEntryRestore();
         if (!this.isSmartMenuCountUpdatedMIND) {
           this.accessLog.Action = AccessLogAction.None;
           this.accessLog.FunctionCode = 'MIND';
@@ -693,6 +698,21 @@ export class IndicatorLandingComponent
     setTimeout(() => {
       const stored = this.getStoredData?.();
       const graphData = stored?.theData?.graphData;
+
+      // Restore the Manual Entry tab (header + data-entry grids) so its state
+      // survives tab/module navigation. If the child ViewChild isn't instantiated
+      // yet (e.g. returning with a different active tab), defer the restore and
+      // apply it when the Manual Entry tab is first activated.
+      const manualEntryData = stored?.theData?.manualEntryData ?? this.theData?.manualEntryData;
+      if (manualEntryData) {
+        this.submittedMEForm = manualEntryData.submittedMEForm ?? false;
+        this.manualEntrySaved = manualEntryData.manualEntrySaved ?? false;
+        if (this.manualEntryTabComponent) {
+          this.manualEntryTabComponent.applyStoredState(manualEntryData);
+        } else {
+          this.pendingManualEntryRestore = manualEntryData;
+        }
+      }
 
       if (graphData) {
         // Validate option keys
@@ -1882,7 +1902,9 @@ export class IndicatorLandingComponent
   ngDoCheck(): void {}
 
   closeForm(): void {
-    if (this.activeTab === 'ManualEntryTab' && this.isManualEntryDirty()) {
+    // Check for unsaved Manual Entry changes regardless of which tab is active —
+    // closing/navigating away from any tab must surface the warning.
+    if (this.isManualEntryDirty()) {
       this.showCancelWarning();
       return;
     }
@@ -1890,13 +1912,17 @@ export class IndicatorLandingComponent
   }
 
   private isManualEntryDirty(): boolean {
-    // A successful save with no subsequent change is a clean state — even though
-    // the data-entry grids are still shown, there is nothing to discard.
-    if (this.manualEntrySaved) return false;
-
+    // Manual-Entry-specific signals only, so this can be checked from any tab
+    // without false positives from Graph/Profile (which share the pill isDirty flag):
+    //  - the ManualEntryTab header form group's own controls, and
+    //  - the data-entry grids, via a snapshot comparison against the last clean
+    //    baseline (open-but-untouched or saved sessions compare equal → not dirty,
+    //    edits after a save compare unequal → dirty). This keeps the check correct
+    //    regardless of the manualEntrySaved flag timing.
     const meTab = this.theForm.get('ManualEntryTab');
-    const pillDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean;
-    return (meTab?.dirty || this.manualEntryTabComponent?.showDataEntry || pillDirty) ?? false;
+    const headerDirty = meTab?.dirty ?? false;
+    const gridsDirty = this.manualEntryTabComponent?.isDataEntryDirty() ?? false;
+    return headerDirty || gridsDirty;
   }
 
   private showCancelWarning(): void {
@@ -2046,7 +2072,11 @@ export class IndicatorLandingComponent
     }
 
     this.subSink.sink = this.dictionaryService
-      .getDictionary(DictionaryEnum.IndicatorProfiles as Dictionary, { Input: profileName, SearchColumn: 'Description' }, false)
+      .getDictionary(
+        DictionaryEnum.IndicatorProfiles as Dictionary,
+        { Input: profileName, SearchColumn: 'Description' },
+        false
+      )
       .subscribe({
         next: (response) => {
           const matches: DictItem[] = response?.Results?.Dict ?? [];
@@ -2058,7 +2088,11 @@ export class IndicatorLandingComponent
             if (this.profileTabComponent) {
               this.profileTabComponent.profileChange({ Code: resolved.Code, Name: resolved.Name, OID: resolved.OID });
             }
-            this.toastService.genericToast('Notice', `Profile "${resolved.Name}" was pre-filled from DataVision Navigator.`, 'success');
+            this.toastService.genericToast(
+              'Notice',
+              `Profile "${resolved.Name}" was pre-filled from DataVision Navigator.`,
+              'success'
+            );
           } else {
             const profileCtrl = this.theForm.get('ProfileTab.profile');
             profileCtrl?.clearValidators();
@@ -2068,7 +2102,11 @@ export class IndicatorLandingComponent
           }
         },
         error: () => {
-          this.toastService.genericToast('Notice', `Select "${profileName}" in the Profile field to complete the hand-off.`, 'warning');
+          this.toastService.genericToast(
+            'Notice',
+            `Select "${profileName}" in the Profile field to complete the hand-off.`,
+            'warning'
+          );
         },
       });
   }
@@ -2235,6 +2273,10 @@ export class IndicatorLandingComponent
         this.submittedMEForm = false;
         this.manualEntrySaved = true;
         this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+        // Reload the latest persisted values (IndicatorManualGet) so the screen
+        // reflects any server-side rollup from UpdateFromProviders. Legacy parity.
+        // markPristineAfter keeps the reloaded data pristine/not-dirty.
+        this.loadManualEntryData(true);
       },
       error: () => {
         this.spinner.hide();
@@ -2259,6 +2301,22 @@ export class IndicatorLandingComponent
     return hasIndicator && hasStartMonth && hasFacility;
   }
 
+  /**
+   * Applies a Manual Entry state restore that was deferred because the child
+   * ViewChild wasn't ready at ngAfterViewInit (e.g. returning with a different
+   * active tab). Runs on the next tick so the tab's child has instantiated.
+   */
+  private applyPendingManualEntryRestore(): void {
+    if (!this.pendingManualEntryRestore) return;
+    setTimeout(() => {
+      if (this.pendingManualEntryRestore && this.manualEntryTabComponent) {
+        this.manualEntryTabComponent.applyStoredState(this.pendingManualEntryRestore);
+        this.pendingManualEntryRestore = null;
+        this.cd.detectChanges();
+      }
+    }, 0);
+  }
+
   onManualEntryEnterValues(): void {
     // Entering values opens a fresh, unsaved data-entry session.
     this.manualEntrySaved = false;
@@ -2272,7 +2330,7 @@ export class IndicatorLandingComponent
    * manual entry tab to populate the Totals/Service/Specialty/Provider grids.
    * Mirrors the legacy IndicatorFormDataLoad flow.
    */
-  private loadManualEntryData(): void {
+  private loadManualEntryData(markPristineAfter = false): void {
     const meTab = this.theForm.get('ManualEntryTab');
     if (!meTab) return;
 
@@ -2290,6 +2348,17 @@ export class IndicatorLandingComponent
       next: (model: IndicatorManual) => {
         this.spinner.hide();
         this.manualEntryTabComponent?.applyLoadedData(model);
+        // After a save-reload, re-assert the pristine/clean state once the multr
+        // rebuild's async form-control changes settle, so the freshly loaded data
+        // is not treated as unsaved. Later user edits re-dirty the form normally.
+        if (markPristineAfter) {
+          setTimeout(() => {
+            meTab.markAsPristine();
+            meTab.markAsUntouched();
+            this.manualEntrySaved = true;
+            this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+          });
+        }
       },
       error: () => {
         this.spinner.hide();
@@ -2550,6 +2619,17 @@ export class IndicatorLandingComponent
         Provider: { ...this.profileTypeStorage.Provider },
         'Provider Group': { ...this.profileTypeStorage['Provider Group'] },
       },
+      // Preserve the Manual Entry tab (header + data-entry grids) across tab/module
+      // navigation. Prefer the live child's state; fall back to the last stored
+      // snapshot when the child isn't currently instantiated. The parent-owned
+      // submitted/saved flags are merged on top of the child snapshot.
+      manualEntryData: this.manualEntryTabComponent
+        ? {
+            ...this.manualEntryTabComponent.getStateForStorage(),
+            submittedMEForm: this.submittedMEForm,
+            manualEntrySaved: this.manualEntrySaved,
+          }
+        : this.theData?.manualEntryData,
     };
   }
 

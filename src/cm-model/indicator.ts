@@ -1,8 +1,40 @@
 export type TabKey = 'GraphTab' | 'ProfileTab';
 
 import { BehaviorSubject } from 'rxjs';
-import { SmarTrackCompileCrossTab } from 'projects/cm-midas-api';
+import { DictTerm, IndicatorValue, SmarTrackCompileCrossTab } from 'projects/cm-midas-api';
 import { CrossTabObj } from './sidebarComments';
+
+/** One category grid entry (Service/Specialty/Provider) persisted for the Manual Entry tab. */
+export interface ManualEntryCategoryState {
+  item: DictTerm;
+  values: IndicatorValue[];
+}
+
+/** Persisted state for the Manual Entry tab so grid data survives tab/module navigation. */
+export interface ManualEntryData {
+  // Header criteria
+  indicator?: unknown;
+  startMonth?: string;
+  facility?: unknown;
+  selectAllFacilitiesCheckBox?: boolean;
+
+  // Data-entry session
+  showDataEntry?: boolean;
+  activeDataTab?: 'Totals' | 'Service' | 'Specialty' | 'Provider';
+  totalMonths?: IndicatorValue[];
+  serviceEntries?: ManualEntryCategoryState[];
+  specialtyEntries?: ManualEntryCategoryState[];
+  providerEntries?: ManualEntryCategoryState[];
+  selectedServiceIndex?: number;
+  selectedSpecialtyIndex?: number;
+  selectedProviderIndex?: number;
+  providerValuesChanged?: boolean;
+
+  submittedMEForm?: boolean;
+  manualEntrySaved?: boolean;
+  /** Serialized clean grid baseline for dirty comparison; round-trips dirtiness across navigation. */
+  cleanGridSnapshot?: string | null;
+}
 
 export interface GraphTabPlaceholderMap {
   facility: BehaviorSubject<string>;
@@ -93,6 +125,8 @@ export interface IndicatorEntity {
   };
 
   crossTabData?: CrossTabObj;
+
+  manualEntryData?: ManualEntryData;
 
   profileTypeStorage?: {
     Service: {

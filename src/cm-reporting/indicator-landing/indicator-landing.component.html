@@ -140,12 +140,14 @@
                   class="text-nowrap button-pad float-end"
                   (click)="onViewGraph()"
                 ></sympl-primary-button>
+                @if(tabAccess.isScheduleButtonHidden === true) {
                 <sympl-secondary-button
                   type="button"
                   text="Schedule"
                   class="text-nowrap button-pad float-end"
                   (click)="openScheduleSidebar()"
                 ></sympl-secondary-button>
+                }
                 <sympl-tertiary-button
                   type="button"
                   text="Clear"
@@ -159,12 +161,14 @@
                   class="text-nowrap button-pad float-end"
                   (click)="viewProfile()"
                 ></sympl-primary-button>
+                @if(tabAccess.isScheduleButtonHidden === true) {
                 <sympl-secondary-button
                   type="button"
                   text="Schedule"
                   class="text-nowrap button-pad float-end"
                   (click)="openScheduleSidebar()"
                 ></sympl-secondary-button>
+                }
                 <sympl-tertiary-button
                   type="button"
                   text="Clear"
