@@ -1,5 +1,6 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { StaffWorkAssignmentDefinitionComponent } from './staff-work-assignment-definition/staff-work-assignment-definition.component';
 import { StaffWorkAssignmentComponent } from './staff-work-assignment/staff-work-assignment.component';
@@ -23,4 +24,14 @@ import { StaffWorklistRescheduleReviewsComponent } from './staff-worklist-resche
     StaffWorklistRescheduleReviewsComponent,
   ],
 })
-export class ConcurrentReviewStaffAssignmentComponent {}
+export class ConcurrentReviewStaffAssignmentComponent {
+  constructor(private router: Router) {}
+
+  saveForm(): void {
+    // TODO: delegate save to the active child tab
+  }
+
+  cancelForm(): void {
+    this.router.navigate(['/home']);
+  }
+}
