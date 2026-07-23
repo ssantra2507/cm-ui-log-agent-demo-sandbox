@@ -1,49 +1,258 @@
 <div class="container-fluid py-3">
-  <sympl-card-header>Staff Work Assignment</sympl-card-header>
-  <p class="required pt-1 pb-3 asterisk-text"> Asterisks indicate required fields. </p>
   <form [formGroup]="theForm" autocomplete="off">
-  <div class="row mb-3">
-    <div class="col-lg-2 col-md-12">
-      <label>Employee Name</label>
-    </div>
-    <div class="col-lg-3 col-md-12">
-      <cm-text formControlName="EmployeeName" cmclass="form-control"></cm-text>
-    </div>
-    <div class="col-lg-2 col-md-12">
-      <label>Employee No</label>
-    </div>
-    <div class="col-lg-3 col-md-12">
-      <cm-text formControlName="EmployeeNo" cmclass="form-control"></cm-text>
-    </div>
-  </div>
-  <div class="row mb-3">
-    <div class="col-lg-2 col-md-12">
-      <label>Job Title</label>
-    </div>
-    <div class="col-lg-3 col-md-12">
-      <cm-text formControlName="JobTitle" cmclass="form-control"></cm-text>
-    </div>
-    <div class="col-lg-2 col-md-12">
-      <label>Department</label>
-    </div>
-    <div class="col-lg-3 col-md-12">
-      <cm-text formControlName="Department" cmclass="form-control"></cm-text>
-    </div>
-  </div>
-  <div class="row g-3 align-items-start">
-    <div class="col-lg-6 mb-2">
-      <div class="multiline-frame multi-height multi-margin dict-container" formArrayName="Facility">
-        <label class="pb-1 label-padding-concurrent">Facility</label>
-        <cm-dictionarymultr
-          dictionary="Facility"
-          fgName="Facility"
-          [parentArray]="facilityArray"
-          [templateItem]="{ facility: [''], facilityName: '' }"
-          displayField="facility"
-          fieldLabelText="Facility"
-        ></cm-dictionarymultr>
+    <div class="row mb-3">
+      <div class="col-lg-2 col-md-12">
+        <label>Employee Name</label>
+      </div>
+      <div class="col-lg-3 col-md-12">
+        <cm-dictionary
+          dictionary="Employees"
+          formControlName="EmployeeName"
+          fieldLabelText="Employee Name"
+          (changed)="onEmployeeChanged($event)"
+        ></cm-dictionary>
+      </div>
+      <div class="col-lg-2 col-md-12">
+        <label>Employee No</label>
+      </div>
+      <div class="col-lg-3 col-md-12">
+        <cm-text formControlName="EmployeeNo" cmclass="form-control" [readonly]="true"></cm-text>
       </div>
     </div>
-  </div>
+    <div class="row mb-3">
+      <div class="col-lg-2 col-md-12">
+        <label>Job Title</label>
+      </div>
+      <div class="col-lg-3 col-md-12">
+        <cm-text formControlName="JobTitle" cmclass="form-control" [readonly]="true"></cm-text>
+      </div>
+      <div class="col-lg-2 col-md-12">
+        <label>Department</label>
+      </div>
+      <div class="col-lg-3 col-md-12">
+        <cm-text formControlName="Department" cmclass="form-control" [readonly]="true"></cm-text>
+      </div>
+    </div>
+
+    <!-- Facility Table with expandable rows -->
+    <div class="row mb-2">
+      <div class="col-lg-6 col-md-12 ps-0 pe-0 grid-table">
+        <div class="row form-row row mx-0 p-0">
+          <div class="col multiline-table-header pt-0">
+            <div class="form-row row border-gray p-0">
+              <div class="col referral-header py-1"><label class="py-0 my-0 ps-3">Facility</label></div>
+              <div class="col-auto referral-header py-1 custom-w-21-px"></div>
+            </div>
+          </div>
+        </div>
+        <div class="table-overflow border-view multi-height multi-margin" formArrayName="Facilities">
+          @for (item of getFacilitiesControls(); track item; let i = $index) {
+          <div formGroupName="{{ i }}" id="FacilitiesGrid{{ i }}">
+            <div
+              class="form-row row p-0 pe-2 m-0 grid-row-border"
+              [class.grid-row-selected]="selectedFacilityIndex === i"
+            >
+              <div class="col py-1 my-1 px-3">
+                <cm-dictionary
+                  name="Facility"
+                  dictionary="Facility"
+                  formControlName="Facility"
+                  fieldLabelText="Facility"
+                  container="body"
+                  class="w-100"
+                  filter="HCMAssignWorkByRulesFacility"
+                  (changed)="onFacilityRowChanged(i)"
+                ></cm-dictionary>
+              </div>
+              <div class="col-auto px-0 my-0 menu-button">
+                <sympl-icon
+                  id="menuFac{{ i }}"
+                  name="si-more-horizontal"
+                  class="action-button-dropdown"
+                  data-bs-toggle="dropdown"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                ></sympl-icon>
+                <ul
+                  class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                  container="body"
+                  aria-labelledby="dropdownMenuButton"
+                  [attr.aria-labelledby]="'menuFac' + i"
+                >
+                  <li class="dropdown-header text-body">Row Actions</li>
+                  <br />
+                  <li class="dropdown-item horizontal-dropdown-item" (click)="insertFacilityItem(i, item)">
+                    <sympl-icon name="si-plus" size="sm">
+                      <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                    </sympl-icon>
+                  </li>
+                  <li
+                    class="dropdown-item horizontal-dropdown-item"
+                    [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                    (click)="cutFacilityItem(i, item)"
+                  >
+                    <sympl-icon name="si-scissors" size="sm"
+                      ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
+                    ></sympl-icon>
+                  </li>
+                  <li
+                    class="dropdown-item horizontal-dropdown-item"
+                    [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                    (click)="copyFacilityItem(i, item)"
+                  >
+                    <sympl-icon name="si-copy" size="sm"
+                      ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
+                    ></sympl-icon>
+                  </li>
+                  <li
+                    class="dropdown-item horizontal-dropdown-item"
+                    [ngClass]="isClipboardEmpty('facility') ? 'dropdown-item-disabled' : ''"
+                    (click)="pasteFacilityItem(i, item)"
+                  >
+                    <sympl-icon name="si-clipboard-paste" size="sm"
+                      ><sympl-tooltip [text]="isClipboardEmpty('facility') ? '' : 'Paste Row'"></sympl-tooltip
+                    ></sympl-icon>
+                  </li>
+                  <li
+                    class="dropdown-item horizontal-dropdown-item"
+                    [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                    (click)="removeFacilityItem(i, item)"
+                  >
+                    <sympl-icon name="si-trash-2" size="sm"
+                      ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
+                    ></sympl-icon>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Rules Table -->
+    <div class="row mb-2" [class.section-disabled]="!facilitySelected">
+      <div class="col-lg-12 col-md-12 ps-0 pe-0 grid-table">
+        <div class="row form-row row mx-0 p-0">
+          <div class="col multiline-table-header pt-0">
+            <div class="form-row row border-gray p-0">
+              <div class="col referral-header py-1">
+                <label class="py-0 my-0 ps-3">
+                  Rules @if (selectedFacility) { - {{ selectedFacility.Name }} }
+                </label>
+              </div>
+            </div>
+            <div class="form-row row border-gray p-0">
+              <div class="col referral-header py-1"><label class="py-0 my-0 ps-3">Rule</label></div>
+              <div class="col-1 referral-header py-1"><label class="py-0 my-0">Active</label></div>
+              <div class="col-2 referral-header py-1"><label class="py-0 my-0">Priority</label></div>
+              <div class="col-2 referral-header py-1"></div>
+              <div class="col-auto referral-header py-1 custom-w-21-px"></div>
+            </div>
+          </div>
+        </div>
+        @if (rulesFormArray) {
+        <div class="table-overflow border-view multi-height multi-margin">
+          @for (item of getRulesControls(); track item; let i = $index) {
+          <div class="form-row row p-0 pe-2 m-0 grid-row-border" [formGroup]="item" id="RulesGrid{{ i }}">
+            <div class="col py-1 my-1 px-3">
+              <cm-dictionary
+                name="Rule"
+                dictionary="HCMAssignWorkByRulesRuleDef"
+                formControlName="Rule"
+                fieldLabelText="Rule"
+                container="body"
+                class="w-100"
+                [filterParameter]="selectedFacility?.OID?.toString() || ''"
+                (changed)="onRuleRowChanged(i)"
+              ></cm-dictionary>
+            </div>
+            <div class="col-1 py-1 my-1">
+              <input type="checkbox" formControlName="Active" [disabled]="rulesGridDisabled" />
+            </div>
+            <div class="col-2 py-1 my-1">
+              <cm-text formControlName="Priority" maxlength="3" [disabled]="rulesGridDisabled"></cm-text>
+            </div>
+            <div class="col-2 py-1 my-1 text-center">
+              <sympl-icon
+                name="si-plus"
+                size="sm"
+                class="cursor-pointer"
+                role="button"
+                title="Add Assignment"
+              ></sympl-icon>
+            </div>
+            <div class="col-auto px-0 my-0 menu-button">
+              <sympl-icon
+                id="menuRule{{ i }}"
+                name="si-more-horizontal"
+                class="action-button-dropdown"
+                [disabled]="rulesGridDisabled"
+                data-bs-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+              ></sympl-icon>
+              <ul
+                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                container="body"
+                aria-labelledby="dropdownMenuButton"
+                [attr.aria-labelledby]="'menuRule' + i"
+              >
+                <li class="dropdown-header text-body">Row Actions</li>
+                <br />
+                <li class="dropdown-item horizontal-dropdown-item" (click)="insertRuleItem(i, item)">
+                  <sympl-icon name="si-plus" size="sm">
+                    <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                  </sympl-icon>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="cutRuleItem(i, item)"
+                >
+                  <sympl-icon name="si-scissors" size="sm"
+                    ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
+                  ></sympl-icon>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="copyRuleItem(i, item)"
+                >
+                  <sympl-icon name="si-copy" size="sm"
+                    ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
+                  ></sympl-icon>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="isClipboardEmpty('rule') ? 'dropdown-item-disabled' : ''"
+                  (click)="pasteRuleItem(i, item)"
+                >
+                  <sympl-icon name="si-clipboard-paste" size="sm"
+                    ><sympl-tooltip [text]="isClipboardEmpty('rule') ? '' : 'Paste Row'"></sympl-tooltip
+                  ></sympl-icon>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                  (click)="removeRuleItem(i, item)"
+                >
+                  <sympl-icon name="si-trash-2" size="sm"
+                    ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
+                  ></sympl-icon>
+                </li>
+              </ul>
+            </div>
+          </div>
+          }
+        </div>
+        } @else {
+        <div class="table-overflow border-view multi-height multi-margin d-flex align-items-center justify-content-center text-muted">
+          Select a Facility to view its Rules.
+        </div>
+        }
+      </div>
+    </div>
   </form>
 </div>
