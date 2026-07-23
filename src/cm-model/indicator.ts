@@ -25,6 +25,15 @@ export interface ManualEntryData {
   serviceEntries?: ManualEntryCategoryState[];
   specialtyEntries?: ManualEntryCategoryState[];
   providerEntries?: ManualEntryCategoryState[];
+  /**
+   * Raw cm-dictionarymultr rows (including any duplicate selections) for each
+   * category. Persisting these — not just the deduped *Entries — lets the multr
+   * rebuild duplicate rows on restore so the noDuplicateValidator re-fires and the
+   * inline "Duplicate entries found" error survives tab/module navigation.
+   */
+  serviceRows?: Record<string, unknown>[];
+  specialtyRows?: Record<string, unknown>[];
+  providerRows?: Record<string, unknown>[];
   selectedServiceIndex?: number;
   selectedSpecialtyIndex?: number;
   selectedProviderIndex?: number;

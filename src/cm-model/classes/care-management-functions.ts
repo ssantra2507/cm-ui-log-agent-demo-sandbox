@@ -1575,7 +1575,7 @@ export class CareManagementFunctions {
       {
         FunctionCode: MidasFunctions.DVN,
         DisplayName: 'DataVision',
-        icon: 'si-file-bar-chart-2',
+        icon: 'si-disc',
         SubMenus: [
           {
             FunctionCode: MidasFunctions.DVN,
