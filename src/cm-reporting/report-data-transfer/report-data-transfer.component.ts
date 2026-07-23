@@ -20,6 +20,9 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { ReportDataTransferService, PreCheckRequest, PreCheckResponse, FacilityDto, FileGetFromDiskResponse } from 'src/cm-services/reporting/report-data-transfer.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
+import { CoreService as ApiCoreService } from 'projects/cm-midas-api';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { DatavisionNode, DatavisionNavigatorState } from 'src/cm-model/datavision-navigator';
 import { GetTabularReportRequest } from 'projects/cm-midas-api/model/getTabularReportRequest';
 import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
@@ -49,6 +52,12 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   private toastService = inject(ToastNotificationService);
   private authService = inject(AuthenticationService);
   private patientService = inject(PatientService);
+  private apiCoreService = inject(ApiCoreService);
+  private helpService = inject(HelpService);
+  private commonPropertiesService = inject(CommonPropertiesService);
+
+  /** CPT copyright notice shown at the bottom of the standalone Report Tool Pack page. */
+  cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
 
   protected subSink = new SubSink();
 
@@ -75,6 +84,8 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   progress = signal(0);
   hasAllFacilitiesPermission = signal(true);
   submittedForm = signal(false);
+  /** IND-SINGLE FACILITY? site parameter — when 'Y', only a single facility may be selected. */
+  isSingleFacilityMode = signal(false);
 
   reportForm!: FormGroup;
   monthYearConfig: Partial<BsDatepickerConfig> = {
@@ -89,6 +100,8 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   userOID = 0;
   sessionID = 0;
   userName = '';
+  /** Midas login code, used to prefix the exported Excel filename to match legacy (e.g. "sxgfamie.TRANS124588"). */
+  userCode = '';
 
   constructor(
     openItemsService: OpenitemsService,
@@ -112,8 +125,10 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     this.userOID = user?.OID || 0;
     this.sessionID = this.authService.getSessionId() || 0;
     this.userName = user?.Name || '';
+    this.userCode = user?.Code || '';
 
     this.initializeForm();
+    this.loadSingleFacilitySiteParameter();
 
     if (this.embedded) {
       // Embedded as the Report Data Transfer tab in Indicator Landing.
@@ -166,7 +181,10 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       startMonth: ['', [Validators.required, this.validators.monthYearSyntaxValidator('Start Month')]],
       endMonth: ['', [Validators.required, this.validators.monthYearSyntaxValidator('End Month')]],
       allFacilitiesCheckBox: [false],
-      facilities: this.fb.array([], [this.validators.multiDictionaryRequiredValidator('facility')])
+      facilities: this.fb.array([], [
+        this.validators.multiDictionaryRequiredValidator('facility'),
+        this.validators.noDuplicateValidator('facility'),
+      ])
     }, { validators: [this.validators.monthRangeValidator] });
   }
 
@@ -188,10 +206,13 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   private initializePill(): void {
     const isMacro = this.isMacroMode();
     const pillMode = isMacro ? 'RTK' : 'RDT';
-    const pillTitle = isMacro ? 'Report Tool Pack' : 'Report Data Transfer';
+    // Report Tool Pack is launched from DataVision, so its pill reads "DataVision / Report Toolpack"
+    // (matching the DataVision Navigator pill). Report Data Transfer keeps its single-title pill.
+    const pillName = isMacro ? 'DataVision' : 'Report Data Transfer';
+    const pillDescription = isMacro ? 'Report Toolpack' : 'Report Data Transfer';
     this.getOrInitializePill({
-      Name: pillTitle,
-      Description: pillTitle,
+      Name: pillName,
+      Description: pillDescription,
       Route: `/reporting/report-data-transfer/${this.functionCode}`,
       componentKey: `${pillMode}|${this.functionCode}|0|0`
     });
@@ -203,22 +224,50 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
 
   onSelectAllChange(event: Event): void {
     const isChecked = (event.target as HTMLInputElement)?.checked;
-    const facilitiesControl = this.reportForm.get('facilities');
+    this.applyAllFacilitiesState(isChecked);
+  }
+
+  /** Enforces mutual exclusivity between the "Select all facilities" checkbox and the
+   * individual facility picker. When "all" is on, the facility list is cleared and
+   * disabled and its validators are dropped; when off, the required/duplicate validators
+   * are restored. */
+  private applyAllFacilitiesState(isChecked: boolean): void {
+    const facilitiesControl = this.reportForm.get('facilities') as FormArray;
 
     if (isChecked) {
+      this.facilitiesArray.clear();
+      this.multiSelectData.facilities = [];
       facilitiesControl?.clearValidators();
       facilitiesControl?.setErrors(null);
+      facilitiesControl?.disable({ emitEvent: false });
     } else {
-      facilitiesControl?.setValidators([this.validators.multiDictionaryRequiredValidator('facility')]);
+      facilitiesControl?.enable({ emitEvent: false });
+      facilitiesControl?.setValidators([
+        this.validators.multiDictionaryRequiredValidator('facility'),
+        this.validators.noDuplicateValidator('facility'),
+      ]);
     }
     facilitiesControl?.updateValueAndValidity();
+  }
+
+  /** Loads the IND-SINGLE FACILITY? site parameter. When 'Y', only a single facility can be
+   * selected, so the "Select all facilities" checkbox is checked by default and locked. */
+  private loadSingleFacilitySiteParameter(): void {
+    this.subSink.sink = this.apiCoreService.getSiteParameter('IND-SINGLE FACILITY?').subscribe((parameter) => {
+      if (parameter === 'Y') {
+        this.isSingleFacilityMode.set(true);
+        this.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
+        this.applyAllFacilitiesState(true);
+      }
+    });
   }
 
   onCompile(): void {
     this.submittedForm.set(true);
 
     if (this.reportForm.invalid) {
-      this.toastService.genericToast('Validation Error', 'Please fill all required fields correctly', 'warning');
+      // Show inline field errors only — no toast (bug: toaster appearing on compile).
+      this.reportForm.markAllAsTouched();
       return;
     }
 
@@ -336,10 +385,23 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
         const lines = text.split('\n').filter((line) => line.trim());
         const colHeaderIndex = lines.findIndex((line) => line.includes('\t'));
         const metaLines = colHeaderIndex > 0 ? lines.slice(0, colHeaderIndex) : [];
-        const tabLines = colHeaderIndex >= 0 ? lines.slice(colHeaderIndex) : lines;
+        const tabBlock = colHeaderIndex >= 0 ? lines.slice(colHeaderIndex) : lines;
+
+        // Trailing lines with no tab are the footer (e.g. CPT copyright notice) that the
+        // server appends after the data rows. Split them off so we can insert a blank row
+        // between the last data row and the CPT line (legacy keeps a space there).
+        let lastTabIndex = -1;
+        for (let i = tabBlock.length - 1; i >= 0; i--) {
+          if (tabBlock[i].includes('\t')) {
+            lastTabIndex = i;
+            break;
+          }
+        }
+        const dataLines = lastTabIndex >= 0 ? tabBlock.slice(0, lastTabIndex + 1) : tabBlock;
+        const footerLines = lastTabIndex >= 0 ? tabBlock.slice(lastTabIndex + 1) : [];
 
         // Determine column count from header line
-        const colCount = Math.max((tabLines[0] || '').split('\t').length, 7);
+        const colCount = Math.max((dataLines[0] || '').split('\t').length, 7);
         const blank = () => Object.fromEntries(Array.from({ length: colCount }, (_, i) => [`col${i}`, '']));
         const metaRow = (line: string) => ({ col0: line.trim(), ...Object.fromEntries(Array.from({ length: colCount - 1 }, (_, i) => [`col${i + 1}`, ''])) });
         const splitRow = (line: string) => Object.fromEntries(line.split('\t').map((c, i) => [`col${i}`, c.trim()]));
@@ -348,24 +410,29 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
           blank(),                              // Row 1: blank at top
           ...metaLines.map(metaRow),            // Indicator, Start/End, facility name(s) in col A only
           blank(),                              // blank gap after last facility
-          ...tabLines.map(splitRow),            // Column headers + data rows (tab-split)
+          ...dataLines.map(splitRow),           // Column headers + data rows (tab-split)
+          // Insert a blank row between the data and the CPT copyright footer (Issue 3).
+          ...(footerLines.length ? [blank(), ...footerLines.map(metaRow)] : []),
         ];
 
-        const fileName = dataFileName.toUpperCase().endsWith('.FIL')
-          ? dataFileName.substring(0, dataFileName.length - 4) + '.xlsx'
-          : dataFileName || `Report_${Date.now()}.xlsx`;
+        // Legacy names the workbook (and the worksheet tab) "{login}.{TRANS…}"
+        // e.g. "sxgfamie.TRANS124588". Build the same base name here.
+        const baseName = this.buildLegacyFileBaseName(dataFileName);
+        const fileName = `${baseName}.xlsx`;
+        // Worksheet tab matches the file name; Excel caps sheet names at 31 chars.
+        const sheetName = baseName.substring(0, 31);
 
-        Utilities.exportToExcelFile(excelData, fileName);
+        // forceTextFormat = true keeps every cell as TEXT so values are not altered
+        // (no "General" reformat, no dropped leading zeros) — matches legacy (Issue 2).
+        Utilities.exportToExcelFile(excelData, fileName, [], undefined, true, sheetName);
 
         this.progress.set(100);
         this.isCompiling.set(false);
         this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
       } catch (error) {
         console.error('Error processing Excel file:', error);
-        // Fallback: download blob as-is
-        const fileName = dataFileName.toUpperCase().endsWith('.FIL')
-          ? dataFileName.substring(0, dataFileName.length - 4) + '.xls'
-          : dataFileName || `Report_${Date.now()}.xls`;
+        // Fallback: download blob as-is, keeping the legacy "{login}.{TRANS…}" name.
+        const fileName = `${this.buildLegacyFileBaseName(dataFileName)}.xls`;
         saveAs(blob, fileName);
         this.progress.set(100);
         this.isCompiling.set(false);
@@ -373,6 +440,24 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       }
     };
     reader.readAsText(blob);
+  }
+
+  /**
+   * Builds the legacy export base name (no extension): "{login}.{server filename without .FIL}".
+   * Legacy names both the workbook and the worksheet tab this way, e.g. "sxgfamie.TRANS124588".
+   * The login prefix is omitted if the server filename already starts with it or no login is known.
+   */
+  private buildLegacyFileBaseName(dataFileName: string): string {
+    const rawName = dataFileName || `Report_${this.sessionID || ''}`;
+    const withoutExt = rawName.toUpperCase().endsWith('.FIL')
+      ? rawName.substring(0, rawName.length - 4)
+      : rawName;
+
+    const login = (this.userCode || '').trim();
+    if (!login || withoutExt.toLowerCase().startsWith(`${login.toLowerCase()}.`)) {
+      return withoutExt;
+    }
+    return `${login}.${withoutExt}`;
   }
 
   private handleError(error: Error): Observable<never> {
@@ -506,6 +591,11 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
         return EMPTY;
       })
     ).subscribe();
+  }
+
+  /** Opens Help documentation for the Report Tool Pack page. */
+  loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('Report_Tool_Pack');
   }
 
   onCancel(): void {
