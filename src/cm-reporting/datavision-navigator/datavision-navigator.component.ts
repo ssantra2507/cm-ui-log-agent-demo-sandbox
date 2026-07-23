@@ -579,7 +579,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         } else {
           this.toastService.genericToast(
             'No Data',
-            'No data available for this item. Please try again later.',
+            'No data available for this record. Please try again later.',
             'warning'
           );
         }
@@ -588,7 +588,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         this.setNodeLoading(node.NodeKey, false);
         this.toastService.genericToast(
           'No Data',
-          'No data available for this item. Please try again later.',
+          'No data available for this record. Please try again later.',
           'warning'
         );
       }
