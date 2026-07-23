@@ -577,6 +577,23 @@ export class FocusEntryComponent
     this.submittedInvalid = this.theForm.invalid;
     this.closeEvent = 'Save';
 
+    // Sync Completed checkbox to theData.Data before OnSave rules run (rules read the empty-FieldID entry)
+    if (this.theData?.Data) {
+      const completedDataEntry = this.theData.Data.find(d => d.FieldID === '');
+      const completedDisplayValue = this.theForm.get('completed').value ? 'Y' : 'N';
+
+      if (completedDataEntry) {
+        completedDataEntry.DisplayValue = completedDisplayValue;
+        completedDataEntry.LogicalValue = completedDisplayValue;
+      } else {
+        this.theData.Data.unshift({
+          FieldID: '',
+          DisplayValue: completedDisplayValue,
+          LogicalValue: completedDisplayValue
+        });
+      }
+    }
+
     let userFieldsValid = true;
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 

@@ -71,6 +71,9 @@
   .report-name-title {
     @include typography-content('headingxs', --alloy-alias-color-text-strong);
     margin-bottom: 1rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .sidebar-body {
