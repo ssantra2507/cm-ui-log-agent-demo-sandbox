@@ -153,8 +153,8 @@ export class IndicatorLandingComponent
   reportDataTransferNode?: DatavisionNode;
   /** Display-only Profile field text from a DVN hand-off when no confirmed IndicatorProfiles record was resolved; persisted so it survives pill switches. */
   private profileNameHint?: string;
-  /** Rate-level Indicator.OID from a DVN hand-off when no confirmed IndicatorProfiles record was resolved - used as a fallback source for the Indicators list so "View profile" still shows the rate's N/D data; persisted so it survives pill switches. */
-  private dvnFallbackIndicatorOID?: number;
+  /** Indicator(s) from a DVN hand-off (the profile container's Rate children, or a directly-selected indicator node) when no confirmed IndicatorProfiles record was resolved - used to build the Indicators payload directly (skipping SmarTrackCompileIndicatorsGet) so "View profile" lists all the profile's indicators; persisted so it survives pill switches. */
+  private dvnFallbackIndicators?: DictItem[];
 
   /**
    * Maps the active tab to the corresponding help document key.
@@ -383,6 +383,11 @@ export class IndicatorLandingComponent
     };
   }
 
+  /** True when the Profile field is showing a display-only DVN hand-off hint (no confirmed IndicatorProfiles OID) - the field is locked read-only since there is nothing for the lookup to resolve against. */
+  get isProfileReadOnly(): boolean {
+    return !!this.profileNameHint;
+  }
+
   constructor(
     authenticationService: AuthenticationService,
     private dashboardService: DashboardService,
@@ -465,11 +470,11 @@ export class IndicatorLandingComponent
         this.prefillGraphIndicator(routerState.selectedNode as DatavisionNode);
       }
       if (routerState.activeTab === 'ProfileTab' && routerState.selectedNode) {
-        // Pass the indicator OID from DVN hand-off (e.g., Rate's indicator for Profile containers)
+        // Pass the indicator list from DVN hand-off (all Rate children for Profile containers)
         this.prefillProfile(
           routerState.selectedNode as DatavisionNode,
           routerState.profileName as string,
-          routerState.indicatorOID as number
+          this.readHandOffIndicators(routerState)
         );
       }
     } else {
@@ -519,11 +524,11 @@ export class IndicatorLandingComponent
       if (updatedRouterState?.activeTab === 'ProfileTab' && updatedRouterState?.selectedNode) {
         this.activeTab = 'ProfileTab';
         this.updateMyFooter({ description: this.getTabDescription('ProfileTab') });
-        // Pass the indicator OID from DVN hand-off (e.g., Rate's indicator for Profile containers)
+        // Pass the indicator list from DVN hand-off (all Rate children for Profile containers)
         this.prefillProfile(
           updatedRouterState.selectedNode as DatavisionNode,
           updatedRouterState.profileName as string,
-          updatedRouterState.indicatorOID as number
+          this.readHandOffIndicators(updatedRouterState)
         );
         this.cd.markForCheck();
       }
@@ -887,6 +892,24 @@ export class IndicatorLandingComponent
     });
   }
 
+  /**
+   * Resolves the Indicators payload for the Profile tab. A confirmed IndicatorProfiles OID always
+   * calls SmarTrackCompileIndicatorsGet. Otherwise, when a DVN hand-off already supplied indicator
+   * details (dvnFallbackIndicators - the DVNavNodeGet node's Rate children), that data is used
+   * directly - no dictionary lookup, no SmarTrackCompileIndicatorsGet call. With neither, pass 0
+   * and let the server resolve the indicator set from profile context.
+   */
+  private resolveIndicators(profileOID?: number): Observable<SmarTrackCompileIndicators> {
+    if (!profileOID && this.dvnFallbackIndicators?.length) {
+      return of({
+        Indicators: this.dvnFallbackIndicators.map((ind) => ({
+          Indicator: { OID: ind.OID, Code: ind.Code || '', Name: ind.Name || '' },
+        })),
+      });
+    }
+    return this.indicatorService.smarTrackCompileIndicatorsGet(profileOID || 0);
+  }
+
   viewProfile(): void {
     this.submittedIPForm = true;
     const profileTab = this.theForm.get('ProfileTab');
@@ -926,11 +949,7 @@ export class IndicatorLandingComponent
       Facilities: this.extractFacilities(profile.facilities),
     };
 
-    // Resolve indicators: prefer confirmed profile OID, then fall back to rate indicator OID if available.
-    // When neither exists (DVN hand-off hint-only case with no indicator data in the tree), pass 0
-    // and let the server resolve the indicator set from the profile context (as the legacy app does).
-    const indicatorsLookupOID = profileOID || this.dvnFallbackIndicatorOID || 0;
-    const indicators$ = this.indicatorService.smarTrackCompileIndicatorsGet(indicatorsLookupOID);
+    const indicators$ = this.resolveIndicators(profileOID);
 
     const editedCrossTabs = this.crosstabSidebarComponent?.isDataReady
       ? this.crosstabSidebarComponent.getSelectedCrossTabsForAPI()
@@ -997,12 +1016,21 @@ export class IndicatorLandingComponent
           }
 
           const ts = Date.now();
-          const pillParams: PillParameter = {
-            Name: 'Profile',
-            Description: profile.profile?.Name || '',
-            Route: `/reporting/display-profile/${this.functionCode}/${profileOID || 0}/${ts}`,
-            componentKey: `INDICATOR_PROFILE|${profileOID || 0}|${ts}`,
-          };
+          // DVN hand-off (no confirmed IndicatorProfiles OID): title the pill "Indicator Profile
+          // Viewer - {Profile Description} - {Facility scope}" instead of the normal "Profile" pill.
+          const pillParams: PillParameter = this.isProfileReadOnly
+            ? {
+                Name: 'Indicator Profile Viewer',
+                Description: `${this.profileNameHint || ''} - ${this.buildFacilityScopeLabel(selectAllFacilitiesChecked, facilitiesPayload.Facilities)}`,
+                Route: `/reporting/display-profile/${this.functionCode}/${profileOID || 0}/${ts}`,
+                componentKey: `INDICATOR_PROFILE|${profileOID || 0}|${ts}`,
+              }
+            : {
+                Name: 'Profile',
+                Description: profile.profile?.Name || '',
+                Route: `/reporting/display-profile/${this.functionCode}/${profileOID || 0}/${ts}`,
+                componentKey: `INDICATOR_PROFILE|${profileOID || 0}|${ts}`,
+              };
 
           this.saveDataToSessionStorage();
           this.getOrInitializePill(pillParams);
@@ -1066,10 +1094,7 @@ export class IndicatorLandingComponent
       Facilities: this.extractFacilities(profile.facilities),
     };
 
-    // Get indicators from profile OID or fallback to rate indicator OID (same pattern as viewProfile)
-    // When neither exists (DVN hand-off hint-only case), pass 0 and let the server resolve from profile context
-    const indicatorsLookupOID = profileOID || this.dvnFallbackIndicatorOID || 0;
-    const indicators$ = this.indicatorService.smarTrackCompileIndicatorsGet(indicatorsLookupOID);
+    const indicators$ = this.resolveIndicators(profileOID);
 
     // Get crossTabs from sidebar (same as viewProfile)
     const editedCrossTabs = this.crosstabSidebarComponent?.isDataReady
@@ -1236,7 +1261,9 @@ export class IndicatorLandingComponent
     const hasEndMonth = !!endMonth;
     const hasTrend = !!trend;
     const hasProfileType = !!profileType;
-    const hasProfile = +((profile as { OID?: number })?.OID ?? 0) > 0;
+    // A DVN hand-off hint has no confirmed IndicatorProfiles OID by design (see prefillProfile) -
+    // the display-only name satisfies the Profile requirement in that case.
+    const hasProfile = +((profile as { OID?: number })?.OID ?? 0) > 0 || this.isProfileReadOnly;
     const hasFacilities =
       Boolean(selectAllFacilities) ||
       (Array.isArray(facilities) && facilities.some((f: Record<string, { OID?: number }>) => f?.facility?.OID > 0));
@@ -1705,6 +1732,14 @@ export class IndicatorLandingComponent
       .map((r) => ({ OID: Number(r.facility.OID), Name: String(r.facility.Name), Code: String(r.facility.Code) }));
   }
 
+  /** "All Facilities" when the select-all checkbox is checked, the single facility's name when exactly
+   * one is selected, or "{n} Facilities" for multiple - used in the DVN hand-off pill title. */
+  private buildFacilityScopeLabel(allFacilities: boolean, facilities: DictItem[]): string {
+    if (allFacilities) return 'All Facilities';
+    if (facilities.length === 1) return facilities[0].Name || '';
+    return `${facilities.length} Facilities`;
+  }
+
   /**
    * Calls the intermediate API for the given profile type to validate data availability
    * and retrieve dropdown items. Returns null typeItems when no data is available.
@@ -1970,41 +2005,71 @@ export class IndicatorLandingComponent
     Object.assign(this.multiSelectData, { indicators: [{ SmarTrackRules: dictItem }] });
   }
 
+  /** Read the DVN hand-off indicator list from router state, tolerating older singular-field payloads. */
+  private readHandOffIndicators(state: Record<string, unknown>): DictItem[] {
+    const list = state?.indicators as DictItem[] | undefined;
+    if (Array.isArray(list) && list.length) {
+      return list.filter((i) => i?.OID).map((i) => ({ OID: i.OID, Code: i.Code, Name: i.Name }));
+    }
+    // Backward compatibility: fall back to the singular fields if an array wasn't provided
+    const oid = state?.indicatorOID as number | undefined;
+    return oid ? [{ OID: oid, Code: state?.indicatorCode as string, Name: state?.indicatorName as string }] : [];
+  }
+
   /**
    * Pre-fill the Profile tab's Profile type from a DataVision Navigator node hand-off.
-   * The DVN node's Indicator.OID (when present) belongs to the Indicator dictionary, not the
-   * IndicatorProfiles dictionary the Profile field is bound to, so it cannot be used to set the
-   * Profile control's value directly - doing so would silently point the field at the wrong record.
-   * Instead, the derived name is looked up against the IndicatorProfiles dictionary to find the
-   * matching record's real OID; if no unique match is found, only the name is shown as a
-   * display-only hint (via ProfileTabComponent.setProfileNameHint) and the user must pick it via lookup.
+   * When the DVN node call already returned indicator details (the profile container's Rate
+   * children, or a directly-selected indicator node), those details are known to be correct and are
+   * used directly - the Profile field is populated as a display-only hint (via
+   * ProfileTabComponent.setProfileNameHint) and the IndicatorProfiles dictionary lookup is skipped
+   * entirely, since the DVN node's Indicator.OID belongs to the Indicator dictionary, not
+   * IndicatorProfiles, and cannot be used to set the Profile control's value directly.
+   * Only when no indicator data at all is available from the node (a plain container with no
+   * resolvable Rate child) do we fall back to looking up the derived name against the
+   * IndicatorProfiles dictionary to find a matching record's real OID.
    */
-  private prefillProfile(
-    selectedNode: DatavisionNode,
-    derivedProfileName?: string,
-    handOffIndicatorOID?: number
-  ): void {
+  private prefillProfile(selectedNode: DatavisionNode, derivedProfileName?: string, handOffIndicators?: DictItem[]): void {
     if (!selectedNode) return;
 
     this.profileNameHint = undefined;
-    // Prefer the indicator OID handed off explicitly (e.g. a Profile container's first Rate child);
+    // Prefer the indicators handed off explicitly (a Profile container's Rate children);
     // selectedNode.Indicator is undefined for container nodes, so this is the only source for them.
-    this.dvnFallbackIndicatorOID = handOffIndicatorOID || selectedNode.Indicator?.OID;
+    const indicators = handOffIndicators?.length
+      ? handOffIndicators
+      : selectedNode.Indicator?.OID
+        ? [selectedNode.Indicator]
+        : [];
+    this.dvnFallbackIndicators = indicators.length ? indicators : undefined;
 
     const profileType = this.deriveProfileTypeFromNode();
     this.theForm.get('ProfileTab.profileType')?.setValue(profileType, { emitEvent: false });
 
-    const profileName = derivedProfileName || selectedNode.Indicator?.Name || selectedNode.Description;
+    const profileName = derivedProfileName || indicators[0]?.Name || selectedNode.Description;
 
     // ProfileTabComponent is only resolved once its pane has rendered (after this synchronous
     // ngOnInit pass), so defer setting its selection state and the Profile field's display text.
-
-    this.profileTabComponent.selectedProfile = profileType;
-    if (profileName) {
-      this.profileTabComponent.setProfileNameHint(profileName);
-    }
+    setTimeout(() => {
+      if (this.profileTabComponent) {
+        this.profileTabComponent.selectedProfile = profileType;
+        if (profileName) {
+          this.profileTabComponent.setProfileNameHint(profileName);
+        }
+      }
+    });
 
     if (!profileName) return;
+
+    // Indicator details already came from the DVNavNodeGet node - skip the IndicatorProfiles
+    // dictionary lookup, clear the Profile field's required validator (no confirmed OID exists),
+    // and persist the hint so viewProfile()/buildProfilePayloadForSchedule() build the Indicators
+    // payload directly from dvnFallbackIndicators instead of calling SmarTrackCompileIndicatorsGet.
+    if (indicators.length) {
+      const profileCtrl = this.theForm.get('ProfileTab.profile');
+      profileCtrl?.clearValidators();
+      profileCtrl?.updateValueAndValidity({ emitEvent: false });
+      this.profileNameHint = profileName;
+      return;
+    }
 
     this.subSink.sink = this.dictionaryService
       .getDictionary(
@@ -2405,6 +2470,15 @@ export class IndicatorLandingComponent
           this.sidebarService.setCrossTabDetails(null);
           this.sidebarService.crossTabCheckedCount.set(0);
           this.profileTabComponent?.resetCrosstabState();
+          // Drop the DVN hand-off hint and restore the Profile field's normal validators/lookup
+          // (cleared by prefillProfile when no confirmed IndicatorProfiles OID was found) so Clear
+          // doesn't leave the field stuck read-only or unvalidated.
+          this.profileNameHint = undefined;
+          this.dvnFallbackIndicators = undefined;
+          const profileCtrl = this.theForm.get('ProfileTab.profile');
+          profileCtrl?.setValidators([Validators.required, this.customValidators.dictionaryRequiredValidator()]);
+          profileCtrl?.updateValueAndValidity({ emitEvent: false });
+          this.profileTabComponent?.setProfileNameHint('');
         },
       },
     };
@@ -2584,7 +2658,7 @@ export class IndicatorLandingComponent
       graphScheduleComponentState: this.graphScheduleReportComponent?.getStateForStorage(),
       profileScheduleComponentState: this.profileScheduleReportComponent?.getStateForStorage(),
       profileNameHint: this.profileNameHint,
-      dvnFallbackIndicatorOID: this.dvnFallbackIndicatorOID,
+      dvnFallbackIndicators: this.dvnFallbackIndicators,
     };
   }
   saveSelectAllFacilityStatusToStore() {
@@ -2628,7 +2702,7 @@ export class IndicatorLandingComponent
     // after this synchronous pass, so defer like the initial prefill does.
     if (restoreActiveTab && storedData.profileNameHint) {
       this.profileNameHint = storedData.profileNameHint;
-      this.dvnFallbackIndicatorOID = storedData.dvnFallbackIndicatorOID;
+      this.dvnFallbackIndicators = storedData.dvnFallbackIndicators;
       const profileCtrl = this.theForm.get('ProfileTab.profile');
       profileCtrl?.clearValidators();
       profileCtrl?.updateValueAndValidity({ emitEvent: false });
