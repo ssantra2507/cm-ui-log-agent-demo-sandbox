@@ -1016,6 +1016,56 @@ describe('ManualEntryTabComponent', () => {
   });
 
   // ---------------------------
+  // focusFirstDuplicateTab
+  // ---------------------------
+
+  describe('focusFirstDuplicateTab', () => {
+    /** Registers a category FormArray carrying the duplicates error (parity with the parent form). */
+    function setCategoryDuplicate(name: string): void {
+      const fa = new UntypedFormArray([new UntypedFormControl({}), new UntypedFormControl({})], () => ({
+        duplicates: true,
+      }));
+      component.theForm.setControl(name, fa);
+      fa.updateValueAndValidity();
+    }
+
+    beforeEach(() => {
+      setValidForm();
+      component.onEnterValues();
+      // Start on a different sub-tab than the duplicate to prove it switches.
+      component.selectDataTab('Totals');
+    });
+
+    it('should activate the Service tab when Services has a duplicate', () => {
+      setCategoryDuplicate('Services');
+      const focused = component.focusFirstDuplicateTab();
+      expect(focused).toBe('Service');
+      expect(component.activeDataTab).toBe('Service');
+    });
+
+    it('should activate the first duplicate tab in Service→Specialty→Provider order', () => {
+      setCategoryDuplicate('Specialties');
+      setCategoryDuplicate('Providers');
+      const focused = component.focusFirstDuplicateTab();
+      expect(focused).toBe('Specialty');
+      expect(component.activeDataTab).toBe('Specialty');
+    });
+
+    it('should activate the Provider tab when only Providers has a duplicate', () => {
+      setCategoryDuplicate('Providers');
+      const focused = component.focusFirstDuplicateTab();
+      expect(focused).toBe('Provider');
+      expect(component.activeDataTab).toBe('Provider');
+    });
+
+    it('should return null and not change the tab when there are no duplicates', () => {
+      const focused = component.focusFirstDuplicateTab();
+      expect(focused).toBeNull();
+      expect(component.activeDataTab).toBe('Totals');
+    });
+  });
+
+  // ---------------------------
   // isDataEntryDirty (snapshot-based dirty tracking)
   // ---------------------------
 
