@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -10,6 +10,7 @@ import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
+import { PatientService } from 'src/cm-services/core/patient.service';
 import { SystemRuleFunctionDefinitionComponent } from './system-rule-function-definition.component';
 
 interface SystemRuleFunctionDefinitionStorageEntity extends PillEntity {
@@ -28,8 +29,12 @@ export class SystemRuleFunctionDefinitionPageComponent
   extends OpenComponent<SystemRuleFunctionDefinitionStorageEntity>
   implements OnInit, OnDestroy
 {
+  @ViewChild(SystemRuleFunctionDefinitionComponent) srfChild: SystemRuleFunctionDefinitionComponent;
+
   title = 'System Rule Function Definition';
   functionCode: MidasFunctions;
+
+  private patientService = inject(PatientService);
 
   constructor(
     openItemsService: OpenitemsService,
@@ -45,6 +50,10 @@ export class SystemRuleFunctionDefinitionPageComponent
 
   ngOnInit(): void {
     this.functionCode = 'SRF' as MidasFunctions;
+
+    // System-settings page — clear any patient context carried over from another
+    // pill (e.g. Concurrent Review) so its patient banner does not bleed in on return.
+    this.patientService.clearPatient();
 
     const moduleFunction = CMFunctionsTree.SystemRuleFunctionDefinition;
     const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
@@ -69,12 +78,18 @@ export class SystemRuleFunctionDefinitionPageComponent
   }
 
   cancelForm(): void {
+    this.srfChild?.onCancel();
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
 
   saveForm(): void {
-    // TODO: wire up save when API is finalized
+    this.srfChild?.onSave();
+  }
+
+  saveAndCloseForm(): void {
+    this.srfChild?.onSave();
+    this.cancelForm();
   }
 
   protected getDataToStore(): SystemRuleFunctionDefinitionStorageEntity {

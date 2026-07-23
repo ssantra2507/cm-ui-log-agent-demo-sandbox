@@ -1,8 +1,93 @@
 @use 'src/cm-app/variables' as *;
 @use 'src/cm-app/commonmixins' as *;
 
-:host ::ng-deep .table-overflow {
-  max-height: 12.5rem !important;
+// Facility section label — matches Figma body/label sizing
+.srfd-facility-label {
+  font-family: var(--alloy-alias-type-headingxssemibold-font);
+  font-size: var(--alloy-alias-type-headingxssemibold-size);
+  line-height: var(--alloy-alias-type-headingxssemibold-height);
+  letter-spacing: var(--alloy-alias-type-headingxssemibold-spacing);
+  font-weight: var(--alloy-alias-type-headingsm-weight) !important;
+  color: var(--alloy-alias-color-text-strong) !important;
+}
+
+// Remove double bottom border — the container already has a border via border-view
+.table-overflow.border-view .grid-row-border:last-child {
+  border-bottom: none;
+}
+
+// Override the global fixed multi-height — let the facility table grow and scroll within the page
+.table-overflow.multi-height {
+  min-height: 4rem;
+  max-height: calc(100dvh - 28rem);
+  height: auto;
   overflow-y: auto;
-  overflow-x: hidden;
+}
+
+// Menu button styling for actions column
+.menu-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  .action-button-dropdown {
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 0.25rem;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+      // background-color: var(--alloy-alias-color-background-subtle);
+    }
+  }
+}
+
+// Override horizontal dropdown to match global styles
+:host ::ng-deep {
+  .grid-row-actions-menu.horizontal-dropdown {
+    width: 120px;
+    text-align: center;
+    padding: 0;
+    margin: 0;
+
+    .dropdown-header {
+      padding: 0 1.6rem;
+      padding-bottom: 5px;
+      margin: 0;
+    }
+
+    li,
+    a,
+    p,
+    .horizontal-dropdown-items-wrapper {
+      display: inline-block;
+      float: none;
+      list-style: none;
+    }
+
+    .horizontal-dropdown-item {
+      display: inline-block;
+      padding: 0;
+      margin: 0 1px;
+      width: 20px;
+      background-color: transparent;
+      cursor: pointer;
+      border: none;
+      float: none;
+
+      &:hover {
+        background-color: transparent;
+      }
+
+      sympl-icon {
+        padding: 0.25rem;
+      }
+
+      &.dropdown-item-disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        pointer-events: none;
+      }
+    }
+  }
 }

@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, NgZone, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -24,7 +24,7 @@ import { AuthenticationService } from 'src/cm-services/core/authentication.servi
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
 })
-export class SystemRuleFunctionDefinitionComponent implements OnInit {
+export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy {
   theForm: FormGroup;
 
   hasValue = hasValue;
@@ -35,6 +35,7 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit {
   ];
 
   selectedFacilityIndex: number | null = null;
+  private facilitiesClipboard: DictTerm | null = null;
 
   public userOID: number;
 
@@ -83,16 +84,16 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit {
       reports: this.hcmApiService.reportListGet('SRF'),
     }).subscribe({
       next: ({ rules, reports }) => {
-    
+
         this.ruleFavorites = rules;
-    
+
         this.reportList =
           reports?.Reports?.map(r => ({
             OID: r.OID,
             Name: r.Name,
             Code: r.FunctionCode
           })) ?? [];
-    
+
         this.populateFacilitiesFromRules();
       },
     });
@@ -169,6 +170,46 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit {
     this.sidebarCommentsService.setSysRuleFunctionsSidebarStatus(true);
   }
 
+  insertFacility(index: number): void {
+    const newFacility = this.fb.group({ Facility: [null] });
+    this.facilitiesArray.insert(index + 1, newFacility);
+    this.theForm.markAsDirty();
+  }
+
+  cutFacility(index: number): void {
+    const facility = this.facilitiesArray.at(index)?.get('Facility')?.value as DictTerm;
+    if (facility?.OID) {
+      this.facilitiesClipboard = facility;
+      this.removeFacility(index);
+    }
+  }
+
+  copyFacility(index: number): void {
+    const facility = this.facilitiesArray.at(index)?.get('Facility')?.value as DictTerm;
+    if (facility?.OID) {
+      this.facilitiesClipboard = facility;
+    }
+  }
+
+  pasteFacility(): void {
+    if (this.facilitiesClipboard?.OID) {
+      this.addFacility(this.facilitiesClipboard);
+    }
+  }
+
+  hasFacilityValue(item: AbstractControl): boolean {
+    const facility = item.get('Facility')?.value as DictTerm;
+    return !!facility?.OID;
+  }
+
+  canDeleteFacility(): boolean {
+    return this.facilitiesArray.length > 1;
+  }
+
+  isClipboardEmpty(): boolean {
+    return !this.facilitiesClipboard?.OID;
+  }
+
   removeFacility(index: number): void {
     this.facilitiesArray.removeAt(index);
     if (this.selectedFacilityIndex === index) {
@@ -176,6 +217,26 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit {
       this.sidebarCommentsService.setSysRuleFunctionsSidebarStatus(false);
     }
     this.theForm.markAsDirty();
+  }
+
+  ngOnDestroy(): void {
+    this.sidebarCommentsService.setSysRuleFunctionsSidebarStatus(false);
+    this.sidebarCommentsService.setSysRuleFunctionsDetails(null);
+    this.authService.setSideBarState(false, false);
+  }
+
+  onCancel(): void {
+    this.theForm.reset({ SystemRule: 'URE' });
+    this.facilitiesArray.clear();
+    this.selectedFacilityIndex = null;
+    this.sidebarCommentsService.setSysRuleFunctionsSidebarStatus(false);
+  }
+
+  onSave(): void {
+    if (this.theForm.valid && this.theForm.dirty) {
+      // Handle save logic here
+      this.theForm.markAsPristine();
+    }
   }
 
 

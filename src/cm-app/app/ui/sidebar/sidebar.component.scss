@@ -3,7 +3,96 @@
 @use 'src/cm-app/commonmixins' as *;
 @use 'src/cm-app/app/home/home.component' as home;
 
+// When SRF sidebar is open, stretch the wrapper to fill viewport top-to-bottom
+:host-context(body.srf-sidebar-open) {
+  #side-bar-section.side-bar-wrapper {
+    height: calc(100dvh - 9rem) !important;
+    overflow-y: auto;
+  }
+}
+
+// SRF actions column — fixed width so header and data icon are horizontally centered
+.srf-actions-col {
+  width: 60px;
+  min-width: 60px;
+  text-align: center;
+}
+
+// SRF row actions dropdown — the actions cell is the positioning context for the menu
+.srf-actions-col.menu-button {
+  position: relative;
+
+  .action-button-dropdown {
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 0.25rem;
+    transition: background-color 0.2s ease;
+  }
+}
+
+// Match the left-side facilities dropdown exactly: let Bootstrap's global
+// `.dropdown-menu` draw the box (border, shadow, padding, background) and only
+// tweak `.horizontal-dropdown`. The right side toggles `.show` manually (no
+// popper), so absolute positioning is added here instead of via data-bs-toggle.
 :host ::ng-deep {
+  .grid-row-actions-menu.horizontal-dropdown {
+    width: 120px;
+    text-align: center;
+    padding: 0;
+    margin: 0;
+    position: absolute;
+    right: 0;
+    top: 100%;
+    z-index: 1200;
+
+    .dropdown-header {
+      padding: 0 1.6rem;
+      padding-bottom: 5px;
+      margin: 0;
+    }
+
+    li,
+    a,
+    p,
+    .horizontal-dropdown-items-wrapper {
+      display: inline-block;
+      float: none;
+      list-style: none;
+    }
+
+    .horizontal-dropdown-item {
+      display: inline-block;
+      padding: 0;
+      margin: 0 1px;
+      width: 20px;
+      background-color: transparent;
+      cursor: pointer;
+      border: none;
+      float: none;
+
+      &:hover {
+        background-color: transparent;
+      }
+
+      sympl-icon {
+        padding: 0.25rem;
+      }
+
+      &.dropdown-item-disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        pointer-events: none;
+      }
+    }
+  }
+}
+
+:host ::ng-deep {
+  // Remove double bottom border on last row — border-view already provides the container border
+  .table-overflow.border-view .grid-row-border:last-child {
+    border-bottom: none;
+  }
+
   .sympl-list-item__content {
     padding: 1rem 1rem;
   }

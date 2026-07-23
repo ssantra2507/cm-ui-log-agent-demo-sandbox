@@ -32,6 +32,18 @@
   background: var(--Background-light, #fff);
 }
 
+.bottom-buttons {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  background: var(--alloy-alias-color-background-default);
+}
+
+// When sidebar is open, fix the footer bar to span full width below both content and sidebar
 :host-context(.sidebar-section-visible) .bottom-buttons.global-actions {
-  width: 100% !important;
+  position: fixed !important;
+  bottom: 2.375rem;
+  left: 0;
+  right: 0;
+  width: 100vw !important;
+  z-index: 9;
+  background: var(--alloy-alias-color-background-default);
 }
