@@ -81,6 +81,8 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
   };
   @Input() disableAllFacilityCheck: boolean = false;
   @Input() submittedIPForm: boolean = false;
+  /** True when the Profile field shows a display-only DVN hand-off hint (no confirmed IndicatorProfiles OID) - locks the field read-only since there is nothing for the lookup to resolve against. */
+  @Input() isProfileReadOnly: boolean = false;
 
   @Input() labelTrend!: SymplLabelData;
   @Input() restrictionData: {

@@ -286,7 +286,10 @@ describe('ScheduledReportTabComponent', () => {
   });
 
   describe('compiled datetime conversion (server UTC offset)', () => {
-    it('should prime the server UTC offset on init', () => {
+    it('should call getServerUtcOffset when reports are loaded', () => {
+      mockScheduledReportService.getServerUtcOffset.calls.reset();
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
       expect(mockScheduledReportService.getServerUtcOffset).toHaveBeenCalled();
     });
 
@@ -1037,7 +1040,7 @@ describe('ScheduledReportTabComponent', () => {
   describe('validationOfDate', () => {
     it('should update validity of fromDate and toDate', () => {
       component.onScheduledDateRangeChange('Custom range');
-      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      component.scheduledForm.patchValue({ fromDate: '01/01/2030', toDate: '01/31/2030' });
       component.validationOfDate();
       expect(component.scheduledForm.get('fromDate')?.valid).toBe(true);
       expect(component.scheduledForm.get('toDate')?.valid).toBe(true);
@@ -1110,6 +1113,103 @@ describe('ScheduledReportTabComponent', () => {
       // Should be invalid due to cross-field validation
       expect(component.scheduledForm.get('fromDate')?.invalid).toBe(true);
       expect(component.scheduledForm.get('toDate')?.invalid).toBe(true);
+    });
+
+    describe('fromDate clamping — maintenance mode', () => {
+      beforeEach(() => {
+        component.mode = 'maintenance';
+        component.onScheduledDateRangeChange('Custom range');
+      });
+
+      it('should clamp fromDate to today when entered date is before today', () => {
+        const pastDate = '01/01/2020';
+        component.scheduledForm.patchValue({ fromDate: pastDate });
+        component.validationOfDate();
+
+        const today = new Date();
+        const m = String(today.getMonth() + 1).padStart(2, '0');
+        const d = String(today.getDate()).padStart(2, '0');
+        const y = today.getFullYear();
+        expect(component.scheduledForm.get('fromDate')?.value).toBe(`${m}/${d}/${y}`);
+      });
+
+      it('should not clamp fromDate when entered date is today', () => {
+        const today = new Date();
+        const m = String(today.getMonth() + 1).padStart(2, '0');
+        const d = String(today.getDate()).padStart(2, '0');
+        const y = today.getFullYear();
+        const todayStr = `${m}/${d}/${y}`;
+        component.scheduledForm.patchValue({ fromDate: todayStr });
+        component.validationOfDate();
+        expect(component.scheduledForm.get('fromDate')?.value).toBe(todayStr);
+      });
+
+      it('should not clamp fromDate when entered date is in the future', () => {
+        const future = new Date();
+        future.setDate(future.getDate() + 5);
+        const m = String(future.getMonth() + 1).padStart(2, '0');
+        const d = String(future.getDate()).padStart(2, '0');
+        const y = future.getFullYear();
+        const futureStr = `${m}/${d}/${y}`;
+        component.scheduledForm.patchValue({ fromDate: futureStr });
+        component.validationOfDate();
+        expect(component.scheduledForm.get('fromDate')?.value).toBe(futureStr);
+      });
+
+      it('should not clamp fromDate when value is empty', () => {
+        component.scheduledForm.patchValue({ fromDate: '' });
+        component.validationOfDate();
+        expect(component.scheduledForm.get('fromDate')?.value).toBe('');
+      });
+    });
+
+    describe('fromDate clamping — user mode', () => {
+      beforeEach(() => {
+        component.mode = 'user';
+        component.onScheduledDateRangeChange('Custom range');
+      });
+
+      it('should clamp fromDate to 30 days ago when entered date is older than 30 days', () => {
+        component.scheduledForm.patchValue({ fromDate: '01/01/2020' });
+        component.validationOfDate();
+
+        const minDate = new Date();
+        minDate.setDate(minDate.getDate() - 30);
+        const m = String(minDate.getMonth() + 1).padStart(2, '0');
+        const d = String(minDate.getDate()).padStart(2, '0');
+        const y = minDate.getFullYear();
+        expect(component.scheduledForm.get('fromDate')?.value).toBe(`${m}/${d}/${y}`);
+      });
+
+      it('should not clamp fromDate when entered date is exactly 30 days ago', () => {
+        const minDate = new Date();
+        minDate.setDate(minDate.getDate() - 30);
+        const m = String(minDate.getMonth() + 1).padStart(2, '0');
+        const d = String(minDate.getDate()).padStart(2, '0');
+        const y = minDate.getFullYear();
+        const minStr = `${m}/${d}/${y}`;
+        component.scheduledForm.patchValue({ fromDate: minStr });
+        component.validationOfDate();
+        expect(component.scheduledForm.get('fromDate')?.value).toBe(minStr);
+      });
+
+      it('should not clamp fromDate when entered date is within the last 30 days', () => {
+        const recent = new Date();
+        recent.setDate(recent.getDate() - 10);
+        const m = String(recent.getMonth() + 1).padStart(2, '0');
+        const d = String(recent.getDate()).padStart(2, '0');
+        const y = recent.getFullYear();
+        const recentStr = `${m}/${d}/${y}`;
+        component.scheduledForm.patchValue({ fromDate: recentStr });
+        component.validationOfDate();
+        expect(component.scheduledForm.get('fromDate')?.value).toBe(recentStr);
+      });
+
+      it('should not clamp fromDate when value is empty', () => {
+        component.scheduledForm.patchValue({ fromDate: '' });
+        component.validationOfDate();
+        expect(component.scheduledForm.get('fromDate')?.value).toBe('');
+      });
     });
   });
 
@@ -1207,14 +1307,14 @@ describe('ScheduledReportTabComponent', () => {
     });
 
     it('should evaluate form-icon-field expression when fromDate is valid', () => {
-      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      component.scheduledForm.patchValue({ fromDate: '01/01/2030', toDate: '01/31/2030' });
       fixture.detectChanges();
       const fromCtrl = component.scheduledForm.get('fromDate');
       expect(fromCtrl?.invalid).toBe(false);
     });
 
     it('should not show error when field has valid value', () => {
-      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      component.scheduledForm.patchValue({ fromDate: '01/01/2030', toDate: '01/31/2030' });
       component.scheduledForm.get('fromDate')?.markAsTouched();
       fixture.detectChanges();
       const el: HTMLElement = fixture.nativeElement;
