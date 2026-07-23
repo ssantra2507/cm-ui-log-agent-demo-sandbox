@@ -1,9 +1,9 @@
 <form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" class="tabform">
   <div class="container-fluid form-section">
     <div class="row">
-      <div class="col-md-12">
-        <div class="flex-fill pr-3 pt-0 multiline-frame multi-height multi-margin">
-          <label class="pb-1 label-padding">Diagnosis</label>
+      <div class="col-lg-8 col-md-12">
+        <div class="diagnosis-card">
+          <label class="field-label">Diagnosis</label>
           <cm-dictionarymultr
             dictionary="ICD9Diagnoses"
             fgName="DischargeDiagnosis"
@@ -17,10 +17,6 @@
           >
           </cm-dictionarymultr>
         </div>
-      </div>
-    </div>
-    <div class="row">
-      <div class="col-md-12">
         @if (theForm?.get('DischargeDiagnosis')?.invalid) {
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
           validationError(theForm?.get('DischargeDiagnosis'))

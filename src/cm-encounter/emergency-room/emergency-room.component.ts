@@ -29,7 +29,6 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
-import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
@@ -55,6 +54,8 @@ import {
 } from 'src/cm-services/public-api';
 import { EmergencyRoomGeneralComponent } from './general/general.component';
 import { EmergencyRoomDiagnosisComponent } from './diagnosis/diagnosis.component';
+import { HeaderComponent } from './header/header.component';
+import { FooterComponent } from './footer/footer.component';
 
 /** Emergency Room parent container. Owns the single reactive FormGroup (GeneralTab +
  * DischargeDiagnosesTab sub-groups), load/save, tab-validation, storage, elapsed-time
@@ -73,7 +74,8 @@ import { EmergencyRoomDiagnosisComponent } from './diagnosis/diagnosis.component
     NgxSpinnerModule,
     TabsModule,
     CmCoreModule,
-    GenerateDocumentsComponent,
+    HeaderComponent,
+    FooterComponent,
     EmergencyRoomGeneralComponent,
     EmergencyRoomDiagnosisComponent,
   ],
@@ -85,8 +87,7 @@ export class EmergencyRoomComponent
 {
   private destroyRef = inject(DestroyRef);
 
-  @ViewChild(GenerateDocumentsComponent, { static: false })
-  generateDocumentsComponent!: GenerateDocumentsComponent;
+  @ViewChild(HeaderComponent) headerComponent!: HeaderComponent;
 
   /** Context passed to the shared Generate Documents tool. */
   public moduleInfo: ModuleInfo;
@@ -194,10 +195,29 @@ export class EmergencyRoomComponent
       PageSize: 5,
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
+    this.initDocuments();
+  }
+
+  /** Initialize the Document List state (query context, documentList form array, count badge). */
+  private initDocuments(): void {
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCode,
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+    this.countOfList();
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
   }
 
   ngAfterViewInit(): void {
     super.ngAfterViewInit();
+    setTimeout(() => this.registerForSidebarDocument(), 100);
   }
 
   ngOnDestroy(): void {
@@ -460,9 +480,9 @@ export class EmergencyRoomComponent
             this.saveClicked = false;
             if (this.documentGenerateSelected !== null) {
               if (this.documentGenerateSelected === 'singleDocument') {
-                this.generateDocumentsComponent?.loadSingleDocument();
+                this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
               } else if (this.documentGenerateSelected === 'groupDocument') {
-                this.generateDocumentsComponent?.loadGroupDocument();
+                this.headerComponent?.generateDocumentsComponent?.loadGroupDocument();
               }
               this.documentGenerateSelected = null;
             }
