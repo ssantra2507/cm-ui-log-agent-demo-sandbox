@@ -1,9 +1,22 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { MidasFunctions } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { hasValue } from 'src/cm-core/classes/utilities';
+import { OpenComponent } from 'src/cm-core/classes/opencomponent';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { OpenitemsService } from 'src/cm-services/public-api';
+import { PillEntity } from 'src/cm-model/core';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+
+export interface SystemRuleFunctionDefinitionStorageEntity extends PillEntity {
+  Title: string;
+}
 
 @Component({
   selector: 'cm-system-rule-function-definition',
@@ -13,7 +26,13 @@ import { AuthenticationService } from 'src/cm-services/core/authentication.servi
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
 })
-export class SystemRuleFunctionDefinitionComponent implements OnInit {
+export class SystemRuleFunctionDefinitionComponent
+  extends OpenComponent<SystemRuleFunctionDefinitionStorageEntity>
+  implements OnInit, OnDestroy
+{
+  title: string = 'System Rule Function Definition';
+  functionCode: MidasFunctions;
+
   theForm: FormGroup;
 
   hasValue = hasValue;
@@ -32,9 +51,21 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit {
 
   private authService = inject(AuthenticationService);
 
-  constructor(private fb: FormBuilder) {}
+  constructor(
+    openItemsService: OpenitemsService,
+    modalService: BsModalService,
+    router: Router,
+    fieldRulesService: FieldRulesService,
+    sessionStorage: SessionStorageService,
+    private fb: FormBuilder,
+    private route: ActivatedRoute
+  ) {
+    super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
+  }
 
   ngOnInit(): void {
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+
     this.theForm = this.fb.group({
       SystemRule: [null],
       facilities: this.fb.array([]),
@@ -46,6 +77,43 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit {
     this.userOID = this.authService.getUser()?.OID;
     const midasUser = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
     this.lookupID = midasUser?.SessionID;
+
+    const moduleFunction = CMFunctionsTree.SystemRuleFunctionDefinition;
+    const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
+    const routeParams = moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode, 0);
+
+    const foundPill = this.getOrInitializePill({
+      Name: this.title,
+      Description: this.title,
+      Route: routeParams.join('/'),
+      componentKey: pillKey,
+    });
+
+    if (foundPill) {
+      const storedData = this.getStoredData();
+      if (storedData) {
+        this.title = storedData.Title;
+      }
+    }
+
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm();
+      }
+    });
+  }
+
+  cancelForm(): void {
+    this.purgeSelf();
+    this.router.navigate([this.getReturnRoute()]);
+  }
+
+  protected getDataToStore(): SystemRuleFunctionDefinitionStorageEntity {
+    return { Title: this.title };
+  }
+
+  override ngOnDestroy(): void {
+    super.ngOnDestroy();
   }
 
   onSystemRuleChanged(event: { detail?: { value?: string | number } } | string | number): void {

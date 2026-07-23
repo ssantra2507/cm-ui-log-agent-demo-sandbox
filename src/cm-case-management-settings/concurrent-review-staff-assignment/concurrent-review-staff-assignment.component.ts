@@ -1,12 +1,24 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { MidasFunctions } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { OpenComponent } from 'src/cm-core/classes/opencomponent';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { OpenitemsService } from 'src/cm-services/public-api';
+import { PillEntity } from 'src/cm-model/core';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { StaffWorkAssignmentDefinitionComponent } from './staff-work-assignment-definition/staff-work-assignment-definition.component';
 import { StaffWorkAssignmentComponent } from './staff-work-assignment/staff-work-assignment.component';
 import { StaffWorklistPendingReviewsComponent } from './staff-worklist-pending-reviews/staff-worklist-pending-reviews.component';
 import { StaffWorklistReassignmentProcessingComponent } from './staff-worklist-reassignment-processing/staff-worklist-reassignment-processing.component';
 import { StaffWorklistRescheduleReviewsComponent } from './staff-worklist-reschedule-reviews/staff-worklist-reschedule-reviews.component';
+
+export interface ConcurrentReviewStaffAssignmentStorageEntity extends PillEntity {
+  Title: string;
+}
 
 @Component({
   selector: 'cm-concurrent-review-staff-assignment',
@@ -24,14 +36,66 @@ import { StaffWorklistRescheduleReviewsComponent } from './staff-worklist-resche
     StaffWorklistRescheduleReviewsComponent,
   ],
 })
-export class ConcurrentReviewStaffAssignmentComponent {
-  constructor(private router: Router) {}
+export class ConcurrentReviewStaffAssignmentComponent
+  extends OpenComponent<ConcurrentReviewStaffAssignmentStorageEntity>
+  implements OnInit, OnDestroy
+{
+  title: string = 'Concurrent Review Staff Assignment';
+  functionCode: MidasFunctions;
+
+  constructor(
+    openItemsService: OpenitemsService,
+    modalService: BsModalService,
+    router: Router,
+    fieldRulesService: FieldRulesService,
+    sessionStorage: SessionStorageService,
+    private route: ActivatedRoute
+  ) {
+    super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
+  }
+
+  ngOnInit(): void {
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+
+    const moduleFunction = CMFunctionsTree.ConcurrentReviewStaffAssignment;
+    const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
+    const routeParams = moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode, 0);
+
+    const foundPill = this.getOrInitializePill({
+      Name: this.title,
+      Description: this.title,
+      Route: routeParams.join('/'),
+      componentKey: pillKey,
+    });
+
+    if (foundPill) {
+      const storedData = this.getStoredData();
+      if (storedData) {
+        this.title = storedData.Title;
+      }
+    }
+
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm();
+      }
+    });
+  }
 
   saveForm(): void {
     // TODO: delegate save to the active child tab
   }
 
   cancelForm(): void {
-    this.router.navigate(['/home']);
+    this.purgeSelf();
+    this.router.navigate([this.getReturnRoute()]);
+  }
+
+  protected getDataToStore(): ConcurrentReviewStaffAssignmentStorageEntity {
+    return { Title: this.title };
+  }
+
+  override ngOnDestroy(): void {
+    super.ngOnDestroy();
   }
 }
