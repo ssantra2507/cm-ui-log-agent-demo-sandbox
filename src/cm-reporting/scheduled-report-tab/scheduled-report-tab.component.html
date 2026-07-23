@@ -133,9 +133,11 @@
   [pageSize]="tablePageSize"
   [includeAllReports]="includeAllReports()"
   [isMaintenanceMode]="isMaintenanceMode"
+  [allReports]="reports()"
   (pageChange)="onTablePageChange($event)"
   (stateChanged)="onTableStateChanged($event)"
   (reportsDeleted)="onTableReportsDeleted($event)"
+  (editReportClicked)="onEditReport($event)"
 ></cm-report-table>
 }
 @if (viewMode === 'calendar' && reportCount() > 0) {
@@ -144,8 +146,11 @@
     [isMaintenanceMode]="isMaintenanceMode"
     [reportData]="reports()"
     [dateRange]="loadedDateRange()"
+    [externalSidebarOpen]="externalSidebarOpen"
     (reportDeleted)="onReportDeleted($event)"
     (stateChanged)="onCalendarStateChanged($event)"
+    (editReportClicked)="onEditReport($event)"
+    (closeEditRequest)="closeEditRequest.emit()"
   ></app-report-calendar>
 } @if (viewMode === 'timeline'&& reportCount() > 0 ) {
 <cm-report-timeline
@@ -156,5 +161,7 @@
   [includeAllReports]="includeAllReports()"
   (reportDeleted)="onReportDeleted($event)"
   (stateChanged)="onTimelineStateChanged($event)"
+  (editReportClicked)="onEditReport($event)"
+  (closeEditRequest)="closeEditRequest.emit()"
 ></cm-report-timeline>
 }
