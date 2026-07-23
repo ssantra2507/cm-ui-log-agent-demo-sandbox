@@ -2,6 +2,7 @@ import {
   Component,
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
   EventEmitter,
   HostListener,
   inject,
@@ -11,6 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
@@ -76,6 +78,7 @@ export class ReportTableComponent implements OnDestroy {
   private scheduledReportService = inject(ScheduledReportService);
   private modalService = inject(BsModalService);
   private toastService = inject(ToastNotificationService);
+  private destroyRef = inject(DestroyRef);
 
   /** Reference to the PrimeNG table so its internal sort state can be reset on page change. */
   private readonly primeTable = viewChild(Table);
@@ -356,6 +359,7 @@ export class ReportTableComponent implements OnDestroy {
     const reportName = report.userReportName || report.reportName;
     this.scheduledReportService
       .initiateEditFlow(report.oid, reportName)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((result) => {
         if (result) {
           this.editReportClicked.emit({ report: sidebarReport, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList: result.recipientList });
@@ -465,14 +469,16 @@ export class ReportTableComponent implements OnDestroy {
       )
     );
 
-    forkJoin(lookups).subscribe((perInstance) => {
-      const resolved = perInstance.flat();
-      if (resolved.length === 1) {
-        this.confirmSingleMaintenanceDelete(report, resolved[0]);
-      } else {
-        this.openFutureDeleteOverlay(report, perInstance);
-      }
-    });
+    forkJoin(lookups)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((perInstance) => {
+        const resolved = perInstance.flat();
+        if (resolved.length === 1) {
+          this.confirmSingleMaintenanceDelete(report, resolved[0]);
+        } else {
+          this.openFutureDeleteOverlay(report, perInstance);
+        }
+      });
   }
 
   /**
@@ -541,28 +547,29 @@ export class ReportTableComponent implements OnDestroy {
 
   /** Delete a set of SchedReport occurrences via schedReportMaint and report the outcome. */
   private deleteSchedReports(report: ReportItem, occurrences: SchedReport[]): void {
-    const oidsToDelete = occurrences.map((o) => o.OID ?? '').filter((oid) => oid);
+    // Keep index-aligned with `occurrences` (and therefore `response.Items`) — do NOT
+    // filter, or a missing OID would shift subsequent indices and misattribute results.
+    const oidsToDelete = occurrences.map((o) => o.OID ?? '');
     const payload: SchedReportMaintRequest = {
       MOption: 2,
       SchobjList: occurrences.map((occurrence) => ({ SchedReport: [occurrence] })),
     };
 
-    this.scheduleReportingService.schedReportMaint(payload).subscribe({
+    this.scheduleReportingService
+      .schedReportMaint(payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (response) => {
         const successfulOids: string[] = [];
         let hasFailure = false;
 
-        if (response?.Items) {
-          response.Items.forEach((item, index) => {
-            if (item.Result?.MessageError || item.Result?.MessageWarning) {
-              hasFailure = true;
-            } else if (oidsToDelete[index]) {
-              successfulOids.push(oidsToDelete[index]);
-            }
-          });
-        } else {
-          successfulOids.push(...oidsToDelete);
-        }
+        response?.Items?.forEach((item, index) => {
+          if (item.Result?.MessageError || item.Result?.MessageWarning) {
+            hasFailure = true;
+          } else if (oidsToDelete[index]) {
+            successfulOids.push(oidsToDelete[index]);
+          }
+        });
 
         const reportName = report.userReportName || report.reportName;
         if (!hasFailure && successfulOids.length > 0) {
@@ -709,29 +716,25 @@ export class ReportTableComponent implements OnDestroy {
       })),
     };
 
-    this.scheduleReportingService.schedReportMaint(payload).subscribe({
+    this.scheduleReportingService
+      .schedReportMaint(payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (response) => {
         const successfulOids: string[] = [];
         const failedRecipients: string[] = [];
         const successfulRecipients: string[] = [];
 
-        if (response?.Items) {
-          response.Items.forEach((item, index) => {
-            const oid = oidsToDelete[index];
-            const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
-            if (item.Result?.MessageError || item.Result?.MessageWarning) {
-              failedRecipients.push(recipientName);
-            } else {
-              successfulOids.push(oid);
-              successfulRecipients.push(recipientName);
-            }
-          });
-        } else {
-          oidsToDelete.forEach((oid) => {
+        response?.Items?.forEach((item, index) => {
+          const oid = oidsToDelete[index];
+          const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
+          if (item.Result?.MessageError || item.Result?.MessageWarning) {
+            failedRecipients.push(recipientName);
+          } else {
             successfulOids.push(oid);
-            successfulRecipients.push(oidToRecipientMap.get(oid) || 'Unknown');
-          });
-        }
+            successfulRecipients.push(recipientName);
+          }
+        });
 
         const wasDirectDeletion = oidsToDelete.length === 1 && allRecipients.length === 1;
 

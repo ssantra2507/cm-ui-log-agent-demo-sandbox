@@ -922,6 +922,10 @@ describe('ScheduledReportsSidebarComponent', () => {
     const callDeleteMultiple = (report: SidebarReportDetail, oids: string[]) =>
       (component as any).deleteMultipleReportInstances(report, oids);
 
+    // schedReportMaint returns one index-aligned Item per requested OID on success.
+    const successResponse = (count: number) =>
+      of({ Items: Array.from({ length: count }, () => ({ Result: {} })) } as any);
+
     it('should emit reportsDeleted with the deleted OIDs', async () => {
       const report = makeDetail({
         items: [
@@ -931,7 +935,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       });
       component.sidebarReports = [report];
       spyOn(component.reportsDeleted, 'emit');
-      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+      mockScheduledReportService.schedReportMaint.and.returnValue(successResponse(1));
 
       callDeleteMultiple(report, ['1001']);
 
@@ -942,7 +946,7 @@ describe('ScheduledReportsSidebarComponent', () => {
     it('should show success toast after deletion', async () => {
       const report = makeDetail();
       component.sidebarReports = [report];
-      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+      mockScheduledReportService.schedReportMaint.and.returnValue(successResponse(1));
 
       callDeleteMultiple(report, ['1001']);
 
@@ -959,7 +963,7 @@ describe('ScheduledReportsSidebarComponent', () => {
         items: [{ oid: '1001', recipientName: 'Alice' }],
       });
       component.sidebarReports = [report];
-      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+      mockScheduledReportService.schedReportMaint.and.returnValue(successResponse(1));
 
       callDeleteMultiple(report, ['1001']);
 
@@ -973,7 +977,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       });
       component.showSidebar = true;
       component.sidebarReports = [report];
-      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+      mockScheduledReportService.schedReportMaint.and.returnValue(successResponse(1));
       spyOn(component.closed, 'emit');
 
       callDeleteMultiple(report, ['1001']);
@@ -990,7 +994,7 @@ describe('ScheduledReportsSidebarComponent', () => {
         ],
       });
       component.sidebarReports = [report];
-      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+      mockScheduledReportService.schedReportMaint.and.returnValue(successResponse(1));
 
       callDeleteMultiple(report, ['1001']);
 
@@ -1021,7 +1025,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       });
       component.sidebarReports = [report];
       spyOn(component.deleted, 'emit');
-      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+      mockScheduledReportService.schedReportMaint.and.returnValue(successResponse(1));
 
       callDeleteMultiple(report, ['1001']);
 
@@ -1032,7 +1036,7 @@ describe('ScheduledReportsSidebarComponent', () => {
     it('should use correct singular/plural in toast message', async () => {
       const report = makeDetail();
       component.sidebarReports = [report];
-      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+      mockScheduledReportService.schedReportMaint.and.returnValue(successResponse(1));
 
       callDeleteMultiple(report, ['1001']);
 
@@ -1052,7 +1056,7 @@ describe('ScheduledReportsSidebarComponent', () => {
         ],
       });
       component.sidebarReports = [report];
-      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+      mockScheduledReportService.schedReportMaint.and.returnValue(successResponse(2));
 
       callDeleteMultiple(report, ['1001', '1002']);
 

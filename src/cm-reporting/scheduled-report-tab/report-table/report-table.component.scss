@@ -69,6 +69,7 @@
   border: none;
   padding: 0;
   display: block;
+  white-space: nowrap;
   cursor: pointer;
   color: var(--alloy-comp-color-action-tertiary-cta-text-hover, #00586C);
   text-align: center;

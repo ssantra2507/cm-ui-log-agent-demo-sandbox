@@ -8,7 +8,10 @@ import {
   ChangeDetectorRef,
   ViewChild,
   ElementRef,
+  DestroyRef,
+  inject,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Subscription, forkJoin, of } from 'rxjs';
@@ -102,6 +105,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
   private messageRef: BsModalRef<MessageComponent> | null = null;
   private closeRequestSub: Subscription;
+  private destroyRef = inject(DestroyRef);
 
   constructor(
     private scheduleReportingService: ScheduleReportingService,
@@ -274,6 +278,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     const reportName = report.userReportName || report.reportName;
     this.scheduledReportService
       .initiateEditFlow(report.oid, reportName)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((result) => {
         if (result) {
           this.editReportClicked.emit({ report, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList: result.recipientList });
@@ -285,14 +290,17 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     for (const report of this.sidebarReports) {
       if (report.reportGroupIdentifier !== 'Owner') continue;
       if (this.groupInfoCache.has(report.oid)) continue;
-      this.scheduledReportService.getSchedReportGroupInfo(report.oid).subscribe({
-        next: (info) => {
-          this.groupInfoCache.set(report.oid, info.Items || []);
-        },
-        error: (err: unknown) => {
-          console.error('Failed to prefetch group report info:', err);
-        },
-      });
+      this.scheduledReportService
+        .getSchedReportGroupInfo(report.oid)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (info) => {
+            this.groupInfoCache.set(report.oid, info.Items || []);
+          },
+          error: (err: unknown) => {
+            console.error('Failed to prefetch group report info:', err);
+          },
+        });
     }
   }
 
@@ -390,6 +398,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     const reportName = report?.userReportName || report?.reportName || 'Graph';
     this.scheduledReportService
       .getSchedIndicatorGraph(report.oid, report.reportName || '', report.reportType || 'IndGraph')
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
           if (result?.ErrMessage) {
@@ -448,6 +457,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   private openIndicatorProfileReport(report: SidebarReportDetail): void {
     this.scheduledReportService
       .getSchedIndicatorProfile(report.oid, report.reportName || '', report.reportType || 'IndProfile')
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
           if (result?.ErrMessage) {
@@ -578,19 +588,22 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     }
     if (this.groupReportLoadingOid) return;
     this.groupReportLoadingOid = report.oid;
-    this.scheduledReportService.getSchedReportGroupInfo(report.oid).subscribe({
-      next: (info) => {
-        this.groupReportLoadingOid = null;
-        const items = info.Items || [];
-        this.groupInfoCache.set(report.oid, items);
-        this.openGroupReportTabs(report, items);
-      },
-      error: (err: unknown) => {
-        this.groupReportLoadingOid = null;
-        console.error('Failed to get group report info:', err);
-        this.toastService.genericToast('Open Failed', 'Failed to open group report', 'error');
-      },
-    });
+    this.scheduledReportService
+      .getSchedReportGroupInfo(report.oid)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (info) => {
+          this.groupReportLoadingOid = null;
+          const items = info.Items || [];
+          this.groupInfoCache.set(report.oid, items);
+          this.openGroupReportTabs(report, items);
+        },
+        error: (err: unknown) => {
+          this.groupReportLoadingOid = null;
+          console.error('Failed to get group report info:', err);
+          this.toastService.genericToast('Open Failed', 'Failed to open group report', 'error');
+        },
+      });
   }
 
   private openGroupReportTabs(report: SidebarReportDetail, items: SchedReportGroupItem[]): void {
@@ -712,14 +725,16 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       )
     );
 
-    forkJoin(lookups).subscribe((perInstance) => {
-      const resolved = perInstance.flat();
-      if (resolved.length === 1) {
-        this.confirmSingleMaintenanceDelete(report, resolved[0]);
-      } else {
-        this.openFutureDeleteOverlay(report, perInstance);
-      }
-    });
+    forkJoin(lookups)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((perInstance) => {
+        const resolved = perInstance.flat();
+        if (resolved.length === 1) {
+          this.confirmSingleMaintenanceDelete(report, resolved[0]);
+        } else {
+          this.openFutureDeleteOverlay(report, perInstance);
+        }
+      });
   }
 
   /** Single future occurrence: confirm via the standard delete dialog, then delete just it. */
@@ -786,28 +801,26 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
   /** Delete a set of SchedReport occurrences via schedReportMaint and report the outcome. */
   private deleteSchedReports(report: SidebarReportDetail, occurrences: SchedReport[]): void {
-    const oidsToDelete = occurrences.map((o) => o.OID ?? '').filter((oid) => oid);
+    // Keep index-aligned with `occurrences` (and therefore `response.Items`) — do NOT
+    // filter, or a missing OID would shift subsequent indices and misattribute results.
+    const oidsToDelete = occurrences.map((o) => o.OID ?? '');
     const payload: SchedReportMaintRequest = {
       MOption: 2,
       SchobjList: occurrences.map((occurrence) => ({ SchedReport: [occurrence] })),
     };
 
-    this.scheduleReportingService.schedReportMaint(payload).subscribe({
+    this.scheduleReportingService.schedReportMaint(payload).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (response) => {
         const successfulOids: string[] = [];
         let hasFailure = false;
 
-        if (response?.Items) {
-          response.Items.forEach((item, index) => {
-            if (item.Result?.MessageError || item.Result?.MessageWarning) {
-              hasFailure = true;
-            } else if (oidsToDelete[index]) {
-              successfulOids.push(oidsToDelete[index]);
-            }
-          });
-        } else {
-          successfulOids.push(...oidsToDelete);
-        }
+        response?.Items?.forEach((item, index) => {
+          if (item.Result?.MessageError || item.Result?.MessageWarning) {
+            hasFailure = true;
+          } else if (oidsToDelete[index]) {
+            successfulOids.push(oidsToDelete[index]);
+          }
+        });
 
         const reportName = report.userReportName || report.reportName;
         if (!hasFailure && successfulOids.length > 0) {
@@ -926,7 +939,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       })),
     };
 
-    this.scheduleReportingService.schedReportMaint(payload).subscribe({
+    this.scheduleReportingService.schedReportMaint(payload).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (response) => {
         // Track successful and failed deletions with recipient names
         const successfulRecipients: string[] = [];
@@ -934,27 +947,18 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
         const successfulOids: string[] = [];
         const failedOids: string[] = [];
 
-        if (response?.Items) {
-          response.Items.forEach((item, index) => {
-            const oid = oidsToDelete[index];
-            const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
+        response?.Items?.forEach((item, index) => {
+          const oid = oidsToDelete[index];
+          const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
 
-            if (item.Result?.MessageError || item.Result?.MessageWarning) {
-              failedOids.push(oid);
-              failedRecipients.push(recipientName);
-            } else {
-              successfulOids.push(oid);
-              successfulRecipients.push(recipientName);
-            }
-          });
-        } else {
-          // If no response items, assume all succeeded
-          oidsToDelete.forEach((oid) => {
-            const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
+          if (item.Result?.MessageError || item.Result?.MessageWarning) {
+            failedOids.push(oid);
+            failedRecipients.push(recipientName);
+          } else {
             successfulOids.push(oid);
             successfulRecipients.push(recipientName);
-          });
-        }
+          }
+        });
 
         // Update card and UI immediately for successful deletions
         if (successfulOids.length > 0) {
@@ -1088,7 +1092,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       ],
     };
 
-    this.scheduleReportingService.schedReportMaint(payload).subscribe({
+    this.scheduleReportingService.schedReportMaint(payload).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         // Emit the deleted OIDs so timeline can refresh
         this.reportsDeleted.emit([deleteOid]);
