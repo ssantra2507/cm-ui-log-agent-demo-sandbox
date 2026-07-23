@@ -5,7 +5,6 @@ import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { EncounterComponent } from './encounter/encounter.component';
 import { DischargeComponent } from './discharge/discharge.component';
-import { ObservationComponent } from './observation/observation.component';
 
 /** Encounter module routes */
 const routes: Routes = [
@@ -32,18 +31,14 @@ const routes: Routes = [
   },
   {
     path: 'observation/:FunctionCode/:PatientOID/:EncounterOID',
-    component: ObservationComponent,
+    loadComponent: () => import('./observation/observation.component').then((m) => m.ObservationComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
-    data: {
-      reuseComponent: true,
-    },
   },
   {
     path: 'emergencyroom/:FunctionCode/:PatientOID/:EncounterOID',
-    loadComponent: () =>
-      import('./emergency-room/emergency-room.component').then((m) => m.EmergencyRoomComponent),
+    loadComponent: () => import('./emergency-room/emergency-room.component').then((m) => m.EmergencyRoomComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
