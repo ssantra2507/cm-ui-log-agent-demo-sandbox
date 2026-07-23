@@ -138,6 +138,10 @@ export class IndicatorLandingComponent
   private manualEntrySaved = false;
   /** Manual Entry state awaiting restore when the child ViewChild wasn't ready yet. */
   private pendingManualEntryRestore: ManualEntryData | null = null;
+  /** Handle for the deferred Manual Entry restore timer, so it can be cancelled on destroy. */
+  private pendingManualEntryRestoreTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Handle for the ngAfterViewInit deferred restore timer, so it can be cancelled on destroy. */
+  private afterViewInitTimer: ReturnType<typeof setTimeout> | null = null;
   facilityList = [];
   public multiSelectData = {
     indicators: [],
@@ -690,7 +694,8 @@ export class IndicatorLandingComponent
     });
   }
   ngAfterViewInit(): void {
-    setTimeout(() => {
+    this.afterViewInitTimer = setTimeout(() => {
+      this.afterViewInitTimer = null;
       const stored = this.getStoredData?.();
       const graphData = stored?.theData?.graphData;
 
@@ -702,7 +707,7 @@ export class IndicatorLandingComponent
       if (manualEntryData) {
         this.submittedMEForm = manualEntryData.submittedMEForm ?? false;
         this.manualEntrySaved = manualEntryData.manualEntrySaved ?? false;
-        if (this.manualEntryTabComponent) {
+        if (typeof this.manualEntryTabComponent?.applyStoredState === 'function') {
           this.manualEntryTabComponent.applyStoredState(manualEntryData);
         } else {
           this.pendingManualEntryRestore = manualEntryData;
@@ -1987,6 +1992,16 @@ export class IndicatorLandingComponent
       this.sidebarService.setCrossTabSidebarStatus(false);
     }
 
+    // Cancel any deferred timers so their callbacks can't fire after teardown
+    if (this.afterViewInitTimer !== null) {
+      clearTimeout(this.afterViewInitTimer);
+      this.afterViewInitTimer = null;
+    }
+    if (this.pendingManualEntryRestoreTimer !== null) {
+      clearTimeout(this.pendingManualEntryRestoreTimer);
+      this.pendingManualEntryRestoreTimer = null;
+    }
+
     // Unsubscribe from all subscriptions
     this.subSink.unsubscribe();
     super.ngOnDestroy();
@@ -2315,8 +2330,9 @@ export class IndicatorLandingComponent
    */
   private applyPendingManualEntryRestore(): void {
     if (!this.pendingManualEntryRestore) return;
-    setTimeout(() => {
-      if (this.pendingManualEntryRestore && this.manualEntryTabComponent) {
+    this.pendingManualEntryRestoreTimer = setTimeout(() => {
+      this.pendingManualEntryRestoreTimer = null;
+      if (this.pendingManualEntryRestore && typeof this.manualEntryTabComponent?.applyStoredState === 'function') {
         this.manualEntryTabComponent.applyStoredState(this.pendingManualEntryRestore);
         this.pendingManualEntryRestore = null;
         this.cd.detectChanges();
