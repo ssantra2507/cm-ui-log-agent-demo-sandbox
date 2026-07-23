@@ -672,7 +672,12 @@ export class ProfileDetailsComponent
         }
         seenLeader = true;
       }
-      result.push(isND ? { ...row, isNDChild: true } : row);
+      if (isND) {
+        const ndRow: ProfileTableRow = { ...row, isNDChild: true };
+        result.push(ndRow);
+      } else {
+        result.push(row);
+      }
     }
 
     return result;

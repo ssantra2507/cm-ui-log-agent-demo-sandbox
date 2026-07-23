@@ -381,9 +381,11 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     // Load children from API
     this.subSink.sink = this.datavisionService.getChildNodes(node.NodeKey).subscribe({
       next: (children) => {
-        this.navigateWithIndicators(node, this.collectRateIndicators(children));
+        const indicators = this.collectRateIndicators(children || []);
+        this.navigateWithIndicators(node, indicators);
       },
-      error: () => {
+      error: (error) => {
+        console.warn(`Failed to load profile children for node ${node.Description}:`, error);
         // No children available - navigate with container node only
         this.navigateWithIndicators(node, []);
       }
@@ -402,7 +404,12 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
 
     const rateChildren$ = cachedChildren?.length
       ? of(cachedChildren)
-      : this.datavisionService.getChildNodes(node.NodeKey);
+      : this.datavisionService.getChildNodes(node.NodeKey).pipe(
+          catchError((error) => {
+            console.warn('Failed to load detail profile children:', error);
+            return of([]);
+          })
+        );
 
     this.subSink.sink = rateChildren$
       .pipe(
@@ -421,7 +428,10 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
                 : this.datavisionService.getChildNodes(rate.NodeKey)
               ).pipe(
                 map((details) => ({ rate, details: details || [] })),
-                catchError(() => of({ rate, details: [] as DatavisionNode[] }))
+                catchError((error) => {
+                  console.warn(`Failed to load details for rate ${rate.Description}:`, error);
+                  return of({ rate, details: [] as DatavisionNode[] });
+                })
               )
             )
           ).pipe(
@@ -438,7 +448,10 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
       )
       .subscribe({
         next: (indicators) => this.navigateWithIndicators(node, indicators),
-        error: () => this.navigateWithIndicators(node, []),
+        error: (error) => {
+          console.error('Unexpected error in navigateToDetailProfile:', error);
+          this.navigateWithIndicators(node, []);
+        },
       });
   }
 
