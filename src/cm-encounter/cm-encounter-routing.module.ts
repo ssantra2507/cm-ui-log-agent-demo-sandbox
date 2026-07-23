@@ -30,9 +30,15 @@ const routes: Routes = [
     canDeactivate: [CanDeactivateGuard],
   },
   {
+    path: 'observation/:FunctionCode/:PatientOID/:EncounterOID',
+    loadComponent: () => import('./observation/observation.component').then((m) => m.ObservationComponent),
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
     path: 'emergencyroom/:FunctionCode/:PatientOID/:EncounterOID',
-    loadComponent: () =>
-      import('./emergency-room/emergency-room.component').then((m) => m.EmergencyRoomComponent),
+    loadComponent: () => import('./emergency-room/emergency-room.component').then((m) => m.EmergencyRoomComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
