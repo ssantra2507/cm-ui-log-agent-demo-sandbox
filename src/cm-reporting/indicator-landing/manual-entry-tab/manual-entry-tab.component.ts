@@ -14,7 +14,13 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import {
+  AbstractControl,
+  FormsModule,
+  ReactiveFormsModule,
+  UntypedFormArray,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -322,6 +328,42 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.activeDataTab = tab;
   }
 
+  /**
+   * Category kind ↔ backing FormArray name pairs, in the order the sub-tabs appear
+   * (Service, Specialty, Provider). Used to locate the first tab with a duplicate.
+   */
+  private readonly categoryTabs: ReadonlyArray<{ kind: CategoryKind; arrayName: string }> = [
+    { kind: 'Service', arrayName: this.serviceArrayName },
+    { kind: 'Specialty', arrayName: this.specialtyArrayName },
+    { kind: 'Provider', arrayName: this.providerArrayName },
+  ];
+
+  /**
+   * Activates the first category sub-tab (Service → Specialty → Provider) whose
+   * dictionary has a duplicate entry, so the inline error is visible when a save is
+   * blocked from another tab. Returns the activated kind, or null when none has a
+   * duplicate.
+   */
+  focusFirstDuplicateTab(): CategoryKind | null {
+    const firstDup = this.categoryTabs.find(
+      (tab) => this.categoryControl(tab.arrayName)?.hasError('duplicates') === true
+    );
+    if (!firstDup) return null;
+    this.selectDataTab(firstDup.kind);
+    this.cd.markForCheck();
+    return firstDup.kind;
+  }
+
+  /** Returns the FormArray backing a category's cm-dictionarymultr (Services/Specialties/Providers). */
+  categoryControl(name: string): AbstractControl | null {
+    return this.theForm?.get(name) ?? null;
+  }
+
+  /** Surfaces the duplicate (and any other) validation message for a category dictionary. */
+  validationError(field: AbstractControl | null): string | boolean {
+    return field ? Utilities.validationError(field) : '';
+  }
+
   // ---------------------------------------------------------------------------
   // cm-dictionarymultr integration
   // ---------------------------------------------------------------------------
@@ -619,6 +661,11 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
       serviceEntries: this.cloneEntries(this.serviceEntries),
       specialtyEntries: this.cloneEntries(this.specialtyEntries),
       providerEntries: this.cloneEntries(this.providerEntries),
+      // Raw multr rows preserve duplicate selections so the duplicate validation
+      // error round-trips across navigation (the deduped *Entries above cannot).
+      serviceRows: this.snapshotArrayRows(this.serviceArrayName),
+      specialtyRows: this.snapshotArrayRows(this.specialtyArrayName),
+      providerRows: this.snapshotArrayRows(this.providerArrayName),
       selectedServiceIndex: this.selectedServiceIndex,
       selectedSpecialtyIndex: this.selectedSpecialtyIndex,
       selectedProviderIndex: this.selectedProviderIndex,
@@ -656,9 +703,20 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.specialtyEntries = this.cloneEntries(state.specialtyEntries ?? []);
     this.providerEntries = this.cloneEntries(state.providerEntries ?? []);
 
-    this.serviceParentArray = this.toParentArray('Service', this.serviceEntries);
-    this.specialtyParentArray = this.toParentArray('Specialty', this.specialtyEntries);
-    this.providerParentArray = this.toParentArray('Provider', this.providerEntries);
+    // Clear the FormArrays the multr registered on a prior render so it rebuilds
+    // from the parentArray below (loadfromform falls back to parentArray when the
+    // form array is empty). Without this the multr keeps its stale controls and
+    // the restored duplicate rows never re-register.
+    this.resetCategoryFormArray(this.serviceArrayName);
+    this.resetCategoryFormArray(this.specialtyArrayName);
+    this.resetCategoryFormArray(this.providerArrayName);
+
+    // Seed the multr from the raw rows when present so duplicate selections are
+    // rebuilt and the noDuplicateValidator re-fires (surfacing the saved error);
+    // fall back to the deduped entries for older stored state without raw rows.
+    this.serviceParentArray = this.parentArrayFromState('Service', state.serviceRows, this.serviceEntries);
+    this.specialtyParentArray = this.parentArrayFromState('Specialty', state.specialtyRows, this.specialtyEntries);
+    this.providerParentArray = this.parentArrayFromState('Provider', state.providerRows, this.providerEntries);
 
     this.selectedServiceIndex = this.clampIndex(state.selectedServiceIndex, this.serviceEntries.length);
     this.selectedSpecialtyIndex = this.clampIndex(state.selectedSpecialtyIndex, this.specialtyEntries.length);
@@ -767,6 +825,23 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     return entries.map((e) => ({ [kind]: e.item, [`${kind}Name`]: e.item?.Name ?? '' }));
   }
 
+  /**
+   * Builds the multr seed array from persisted state. Prefers the raw rows (which
+   * retain duplicate selections so the validator re-fires and the error is
+   * restored); falls back to the deduped entries for legacy state without rows.
+   */
+  private parentArrayFromState(
+    kind: CategoryKind,
+    rows: Array<Record<string, unknown>> | undefined,
+    entries: CategoryEntry[]
+  ): Array<Record<string, unknown>> {
+    const selectedRows = (rows ?? []).filter((row) => ((row?.[kind] as DictTerm)?.OID ?? 0) > 0);
+    if (selectedRows.length) {
+      return selectedRows.map((row) => ({ ...row }));
+    }
+    return this.toParentArray(kind, entries);
+  }
+
   private getEntries(kind: CategoryKind): CategoryEntry[] {
     if (kind === 'Service') return this.serviceEntries;
     if (kind === 'Specialty') return this.specialtyEntries;
@@ -797,6 +872,17 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     if (fa) {
       fa.clear({ emitEvent: false });
     }
+  }
+
+  /**
+   * Deep-clones the raw rows of a category FormArray (as registered by the multr),
+   * preserving duplicate selections and the trailing empty row so the multr can
+   * rebuild an identical control set — including the duplicate that drives the error.
+   */
+  private snapshotArrayRows(name: string): Array<Record<string, unknown>> {
+    const fa = this.theForm.get(name) as UntypedFormArray | null;
+    const rows = (fa?.getRawValue() as Array<Record<string, unknown>>) ?? [];
+    return rows.map((row) => ({ ...row }));
   }
 
   private getArrayValue(kind: CategoryKind): Array<Record<string, unknown>> {
