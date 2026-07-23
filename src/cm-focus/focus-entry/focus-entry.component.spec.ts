@@ -1108,6 +1108,40 @@ describe('FocusEntryComponent', () => {
     });
   });
 
+  describe('saveForm - Completed sync before OnSave rules', () => {
+    beforeEach(() => {
+      component.child = {
+        processOnSaveRules: jasmine.createSpy('processOnSaveRules').and.returnValue(Promise.resolve(true)),
+        theForm: fb.group({ field1: [''] }),
+        userFieldsData: jasmine.createSpy('userFieldsData').and.returnValue({ field1: 'value1' }),
+      } as any;
+      component.isLoading = false;
+      spyOn(component['coreService'], 'getInvalidControlNames').and.returnValue([]);
+      spyOn(service, 'ErrorToast');
+    });
+
+    it('should sync Completed into theData.Data before processOnSaveRules runs', async () => {
+      component.theData = { Data: [{ FieldID: '', DisplayValue: 'N', LogicalValue: 'N' }] } as any;
+      component.theForm.get('completed').setValue(true);
+      let valueSeenByRules: string;
+      (component.child.processOnSaveRules as jasmine.Spy).and.callFake(() => {
+        valueSeenByRules = component.theData.Data.find((d) => d.FieldID === '').LogicalValue;
+        return Promise.resolve(true);
+      });
+
+      await component.saveForm(false);
+
+      expect(valueSeenByRules).toBe('Y');
+    });
+
+    it('should not throw when theData has no Data array', async () => {
+      component.theData = { EpisodeOID: 0 } as any;
+      component.theForm.get('completed').setValue(true);
+
+      await expectAsync(component.saveForm(false)).toBeResolved();
+    });
+  });
+
   describe('OpenQualifyingCriteria', () => {
     it('should open qualifying criteria modal', () => {
       // Arrange
