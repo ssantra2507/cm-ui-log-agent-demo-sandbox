@@ -43,6 +43,7 @@ const mockReports: ReportItem[] = [
     isSchedReportInFuture: false,
     resultDataFile: '',
     recipientList: [],
+    message: '',
   },
   {
     oid: '1002',
@@ -66,6 +67,7 @@ const mockReports: ReportItem[] = [
     isSchedReportInFuture: false,
     resultDataFile: '',
     recipientList: [],
+    message: '',
   },
   {
     oid: '1003',
@@ -89,6 +91,7 @@ const mockReports: ReportItem[] = [
     isSchedReportInFuture: false,
     resultDataFile: 'file.xml',
     recipientList: [],
+    message: '',
   },
   {
     oid: '1004',
@@ -112,6 +115,7 @@ const mockReports: ReportItem[] = [
     isSchedReportInFuture: false,
     resultDataFile: 'file2.xml',
     recipientList: [],
+    message: '',
   },
 ];
 
@@ -1921,6 +1925,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       isSchedReportInFuture: false,
       resultDataFile: '',
       recipientList: [],
+      message: '',
       ...overrides,
     });
 

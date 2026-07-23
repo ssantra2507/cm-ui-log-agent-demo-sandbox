@@ -37,6 +37,7 @@ const mockReport = (overrides: Partial<ReportItem> = {}): ReportItem => ({
   isSchedReportInFuture: false,
   resultDataFile: '',
   recipientList: [],
+  message: '',
   ...overrides,
 });
 
@@ -530,6 +531,68 @@ describe('ReportTableComponent', () => {
         expect(component.selectedDelimiter()).toBe('tab');
         expect(component.customDelimiter()).toBe('');
       });
+    });
+  });
+
+  // ── Truncation & tooltip ─────────────────────────────────────────────────
+
+  describe('Report Name / Message truncation with tooltip', () => {
+    const firstCellText = (): string =>
+      (fixture.nativeElement.querySelector('tbody tr td')?.textContent ?? '').trim();
+
+    it('truncates the Report Name and renders a sympl-tooltip with the full text when over 25 chars', () => {
+      const longName = 'Avoidable Days - Heart Disease Weekly Summary';
+      fixture.componentRef.setInput('reports', [mockReport({ userReportName: longName })]);
+      fixture.detectChanges();
+
+      const cell = fixture.nativeElement.querySelector('tbody tr td') as HTMLElement;
+      expect(cell.textContent).toContain(longName.slice(0, 25));
+      expect(cell.textContent).toContain('...');
+
+      const tooltip = cell.querySelector('sympl-tooltip');
+      expect(tooltip).toBeTruthy();
+      expect(tooltip?.getAttribute('text') ?? (tooltip as any)?.text).toBe(longName);
+    });
+
+    it('shows the Report Name in full with no tooltip when 25 chars or fewer', () => {
+      fixture.componentRef.setInput('reports', [mockReport({ userReportName: 'Short Name' })]);
+      fixture.detectChanges();
+
+      const cell = fixture.nativeElement.querySelector('tbody tr td') as HTMLElement;
+      expect(firstCellText()).toBe('Short Name');
+      expect(cell.querySelector('sympl-tooltip')).toBeNull();
+    });
+
+    it('falls back to reportName in the Report Name cell when userReportName is empty', () => {
+      fixture.componentRef.setInput('reports', [mockReport({ userReportName: '', reportName: 'ptr-ar-2026' })]);
+      fixture.detectChanges();
+      expect(firstCellText()).toBe('ptr-ar-2026');
+    });
+
+    it('truncates the Message and renders a sympl-tooltip with the full text when over 40 chars', () => {
+      const longMessage = 'This report failed to compile because the source dataset was unavailable.';
+      fixture.componentRef.setInput('isMaintenanceMode', true);
+      fixture.componentRef.setInput('reports', [mockReport({ message: longMessage })]);
+      fixture.detectChanges();
+
+      const messageCell = fixture.nativeElement.querySelector('tbody tr td.message-cell') as HTMLElement;
+      expect(messageCell).toBeTruthy();
+      expect(messageCell.textContent).toContain(longMessage.slice(0, 40));
+      expect(messageCell.textContent).toContain('...');
+
+      const tooltip = messageCell.querySelector('sympl-tooltip');
+      expect(tooltip).toBeTruthy();
+      expect(tooltip?.getAttribute('text') ?? (tooltip as any)?.text).toBe(longMessage);
+    });
+
+    it('shows the Message in full with no tooltip when 40 chars or fewer', () => {
+      fixture.componentRef.setInput('isMaintenanceMode', true);
+      fixture.componentRef.setInput('reports', [mockReport({ message: 'Compiled OK' })]);
+      fixture.detectChanges();
+
+      const messageCell = fixture.nativeElement.querySelector('tbody tr td.message-cell') as HTMLElement;
+      expect(messageCell.textContent?.trim()).toBe('Compiled OK');
+      expect(messageCell.querySelector('sympl-tooltip')).toBeNull();
     });
   });
 

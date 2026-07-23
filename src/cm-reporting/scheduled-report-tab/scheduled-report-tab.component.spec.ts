@@ -29,6 +29,7 @@ const mockReports: ScheduledReport[] = [
     isSchedReportInFuture: false,
     resultDataFile: "",
     recipientList: [],
+    message: '',
   },
   {
     oid: '1002',
@@ -48,6 +49,7 @@ const mockReports: ScheduledReport[] = [
     isSchedReportInFuture: false,
     resultDataFile: "",
     recipientList: [],
+    message: '',
   },
   {
     oid: '1003',
@@ -67,6 +69,7 @@ const mockReports: ScheduledReport[] = [
     isSchedReportInFuture: false,
     resultDataFile: "",
     recipientList: [],
+    message: '',
   },
 ];
 
@@ -1405,6 +1408,7 @@ describe('ScheduledReportTabComponent', () => {
       isSchedReportInFuture: false,
       resultDataFile: '',
       recipientList: [],
+      message: '',
     });
 
     const baseState = (overrides: Partial<ScheduledReportsState> = {}): ScheduledReportsState => ({

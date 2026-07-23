@@ -6,6 +6,7 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { SchedReportsRequest } from 'projects/cm-midas-api/model/schedReportsRequest';
 import { SchedReports } from 'projects/cm-midas-api/model/schedReports';
+import { SchedReportes } from 'projects/cm-midas-api/model/schedReportes';
 import { SchedReport } from 'projects/cm-midas-api/model/schedReport';
 import { ReportRecurrenceSet } from 'projects/cm-midas-api/model/reportRecurrenceSet';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
@@ -440,6 +441,21 @@ export class ScheduledReportService {
         },
       });
     });
+  }
+
+   /* Fetch the future occurrences for a scheduled report (legacy SchedReportsInFuture).
+   * Used prior to deleting a report that is in maintenance mode: the caller shows a
+   * modal offering to delete only this occurrence or all future occurrences, then feeds
+   * the appropriate slice of the returned SchedReport array into schedReportMaint.
+   *
+   * @param schedReport the row being deleted, describing the target occurrence.
+   * @returns the future occurrences (index 0 is this occurrence; the rest are future).
+   */
+  getSchedReportsInFuture(schedReport: SchedReport): Observable<SchedReport[]> {
+    const body: SchedReportes = { SchedReport: [schedReport] };
+    return (this.scheduleReportingService.schedReportsInFuture(body) as Observable<SchedReportes>).pipe(
+      map((response) => response?.SchedReport ?? [])
+    );
   }
 
   private mapResponse(response: SchedReports): ScheduledReport[] {

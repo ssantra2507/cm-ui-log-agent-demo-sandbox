@@ -38,7 +38,15 @@
 
       <ng-template pTemplate="body" let-report>
         <tr>
-          <td style="width:22%">{{ report.userReportName || report.reportName }}</td>
+          <td style="width:22%">
+            @let reportNameValue = report.userReportName || report.reportName;
+            @if (reportNameValue && reportNameValue.length > 25) {
+              {{ reportNameValue | slice: 0 : 25 }}...
+              <sympl-tooltip direction="top" [distance]="2" [text]="reportNameValue"></sympl-tooltip>
+            } @else {
+              {{ reportNameValue }}
+            }
+          </td>
           <td style="width:18%">{{ report.reportName }}</td>
           <td style="width:20%">
             <span class="date-primary">{{ formatServerDate(report.compiledLocalDate) }}</span>
@@ -67,7 +75,14 @@
           </td>
           }
           @if (isMaintenanceMode()) {
-          <td class="message-cell" style="width:18%">{{ report.message }}</td>
+          <td class="message-cell" style="width:18%">
+            @if (report.message && report.message.length > 40) {
+              {{ report.message | slice: 0 : 40 }}...
+              <sympl-tooltip direction="top" [distance]="2" [text]="report.message"></sympl-tooltip>
+            } @else {
+              {{ report.message }}
+            }
+          </td>
           }
           <td class="actions-col" style="width:10%">
             @if (isMaintenanceMode()) {
