@@ -4,7 +4,7 @@ import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
-import { DictTerm, HCMAssignWorkByRules, HCMService } from 'projects/cm-midas-api';
+import { DictTerm, HCMAssignWorkByRules, HCMAssignWorkByRulesFacility, HCMAssignWorkByRulesRule, HCMService } from 'projects/cm-midas-api';
 import { hasValue } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
@@ -16,7 +16,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
 })
-export class StaffWorkAssignmentComponent extends MidasTabComponent<any> implements OnInit {
+export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWorkByRules> implements OnInit {
   theForm: FormGroup;
 
   /** allow imported function to run from HTML Template */
@@ -127,8 +127,8 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<any> impleme
     if (employee?.OID) {
       this.theForm.patchValue({
         EmployeeNo: employee.Code || '',
-        JobTitle: (employee as any).JobTitle || (employee as any).Title || '',
-        Department: (employee as any).Department || (employee as any).DepartmentName || ''
+        JobTitle: employee.Name || '',
+        Department: ''
       });
 
       this.hcmApiService.hCMAssignWorkByRulesGetRules(employee.OID).subscribe({
@@ -168,17 +168,17 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<any> impleme
     // Update employee details from API response if available
     this.theForm.patchValue({
       EmployeeNo: response?.EmployeeCode || employee.Code || '',
-      JobTitle: (response?.JobTitle as any)?.Name || (employee as any).JobTitle || (employee as any).Title || '',
-      Department: (response?.Department as any)?.Name || (employee as any).Department || (employee as any).DepartmentName || ''
+      JobTitle: response?.JobTitle?.Name || employee.Name || '',
+      Department: response?.Department?.Name || ''
     });
 
     if (response?.Facilities && response.Facilities.length > 0) {
-      response.Facilities.forEach((facility: any) => {
+      response.Facilities.forEach((facility: HCMAssignWorkByRulesFacility) => {
         const facilityGroup = this.fb.group({
           Facility: [facility.Facility ? { ...facility.Facility } : null],
           Rules: this.fb.array(
             (facility.Rules && facility.Rules.length > 0)
-              ? facility.Rules.map((rule: any) => this.fb.group({
+              ? facility.Rules.map((rule: HCMAssignWorkByRulesRule) => this.fb.group({
                   Rule: [rule.Rule ? { ...rule.Rule } : null],
                   Active: [rule.Active ?? false],
                   Priority: [rule.Priority ?? ''],
@@ -223,7 +223,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<any> impleme
   }
 
   /** onRuleRowChanged reacts to a rule being changed */
-  onRuleRowChanged(index: number): void {
+  onRuleRowChanged(): void {
     if (this.loadingData) {
       return;
     }
@@ -231,18 +231,18 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<any> impleme
     this.theForm.markAsDirty();
   }
 
-  private buildFacilityGroup(facilityData?: any): FormGroup {
+  private buildFacilityGroup(facilityData?: HCMAssignWorkByRulesFacility): FormGroup {
     return this.fb.group({
       Facility: [facilityData?.Facility ?? null],
       Rules: this.fb.array(
-        facilityData?.Rules?.length > 0
-          ? facilityData.Rules.map((rule: any) => this.buildRuleGroup(rule))
+        facilityData?.Rules && facilityData.Rules.length > 0
+          ? facilityData.Rules.map((rule: HCMAssignWorkByRulesRule) => this.buildRuleGroup(rule))
           : [this.buildRuleGroup()]
       ),
     });
   }
 
-  private buildRuleGroup(ruleData?: any): FormGroup {
+  private buildRuleGroup(ruleData?: HCMAssignWorkByRulesRule): FormGroup {
     return this.fb.group({
       Rule: [ruleData?.Rule ? { ...ruleData.Rule } : null],
       Active: [ruleData?.Active ?? false],
@@ -278,7 +278,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<any> impleme
 
   cutFacilityItem(index: number, item: AbstractControl): void {
     this.cutItem(index, item, 'facility', this.facilityTemplate, 'facility');
-    this.updateFacilitySelection(index, 'cut');
+    this.updateFacilitySelection(index);
     this.theForm.markAsDirty();
   }
 
@@ -294,12 +294,12 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<any> impleme
   removeFacilityItem(index: number, item: AbstractControl): void {
     const removed = this.removeItem(index, item, this.facilityTemplate, 'facility');
     if (removed !== false) {
-      this.updateFacilitySelection(index, 'remove');
+      this.updateFacilitySelection(index);
     }
     this.theForm.markAsDirty();
   }
 
-  private updateFacilitySelection(index: number, action: 'cut' | 'remove'): void {
+  private updateFacilitySelection(index: number): void {
     if (this.selectedFacilityIndex === index) {
       this.selectedFacilityIndex = null;
       this.expandedFacilities.delete(index);

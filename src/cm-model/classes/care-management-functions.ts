@@ -553,7 +553,7 @@ export class CMFunctionsTree {
   public static SystemRuleFunctionDefinition: CMModuleFunction = {
     IDEdit: MidasFunctions.SRF,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/case-management/system-rule-definition',
+    DefaultRoute: '/case-management-settings/systemRuleFunctionDefinition',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.SRF],
     GetPillKey: (functionCode: MidasFunctions) => {
@@ -578,10 +578,10 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
-  public static CRStaffWorkAssignmentDefinition: CMModuleFunction = {
+  public static ConcurrentReviewStaffAssignment: CMModuleFunction = {
     IDEdit: MidasFunctions.URSD,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/system-management/',
+    DefaultRoute: '/case-management-settings/concurrentReviewStaffAssignment/',
     // Cache specific nodes (hardcoded)
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.URSD],
@@ -634,6 +634,19 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+  public static DataScan: CMModuleFunction = {
+    IDEdit: MidasFunctions.URMDS,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/case-management-settings/dataScan/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.URMDS],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
   public static Dashboards: CMModuleFunction = {
     IDEdit: MidasFunctions.DBM,
     FeatureLevel: FeatureLevel.System,
@@ -648,23 +661,23 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
-  public static caseManagementSettings: CMModuleFunction = {
-    IDEdit: MidasFunctions.URSD,
-    FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/case-management/',
-    MidFMNumber: 1,
-    GlobalReference: [MidasFunctions.URSD],
-    GetPillKey: (functionCode: MidasFunctions) => {
-      return functionCode;
-    },
-    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
-      return [baseRoute, functionCode];
-    },
-  };
+  // public static caseManagementSettings: CMModuleFunction = {
+  //   IDEdit: MidasFunctions.URSD,
+  //   FeatureLevel: FeatureLevel.System,
+  //   DefaultRoute: '/case-management/',
+  //   MidFMNumber: 1,
+  //   GlobalReference: [MidasFunctions.URSD],
+  //   GetPillKey: (functionCode: MidasFunctions) => {
+  //     return functionCode;
+  //   },
+  //   GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+  //     return [baseRoute, functionCode];
+  //   },
+  // };
   public static CommonTemplateDefinition: CMModuleFunction = {
     IDEdit: MidasFunctions.URET,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/case-management-settings/Common-definition',
+    DefaultRoute: '/case-management-settings/commentsTemplateDefinition/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.URET],
     GetPillKey: (functionCode: MidasFunctions) => {
@@ -1253,7 +1266,7 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'Rule Function Definition',
+      DisplayName: 'System Rule Function Definition',
       FunctionCode: MidasFunctions.SRF,
       ClickAction: 'openDefaultRouteFunction',
     },
@@ -1263,8 +1276,18 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'CR Staff Review Assignment',
+      DisplayName: 'Concurrent Review Staff Assignment',
       FunctionCode: MidasFunctions.URSD,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'Comments Template Definition',
+      FunctionCode: MidasFunctions.URET,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'Data Scan',
+      FunctionCode: MidasFunctions.URMDS,
       ClickAction: 'openDefaultRouteFunction',
     },
     {
@@ -1627,26 +1650,29 @@ export class CareManagementFunctions {
         icon: 'si-briefcase',
         SubMenus: [
           {
+            FunctionCode: MidasFunctions.URSD,
+          },
+          {
             FunctionCode: MidasFunctions.CSA,
+          },
+          {
+            FunctionCode: MidasFunctions.URMDS,
+          },
+          {
+            FunctionCode: MidasFunctions.URET,
           },
           {
             FunctionCode: MidasFunctions.SRF,
           },
-          {
-            FunctionCode: MidasFunctions.URS,
-          },
-          {
-            FunctionCode: MidasFunctions.URSD,
-          },
-          {
-            FunctionCode: MidasFunctions.URP,
-          },
-          {
-            FunctionCode: MidasFunctions.URSR,
-          },
-          {
-            FunctionCode: MidasFunctions.URPR,
-          },
+          // {
+          //   FunctionCode: MidasFunctions.URP,
+          // },
+          // {
+          //   FunctionCode: MidasFunctions.URSR,
+          // },
+          // {
+          //   FunctionCode: MidasFunctions.URPR,
+          // },
         ],
       },
       {
