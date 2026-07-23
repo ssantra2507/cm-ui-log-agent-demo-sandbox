@@ -328,6 +328,32 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.activeDataTab = tab;
   }
 
+  /**
+   * Category kind ↔ backing FormArray name pairs, in the order the sub-tabs appear
+   * (Service, Specialty, Provider). Used to locate the first tab with a duplicate.
+   */
+  private readonly categoryTabs: ReadonlyArray<{ kind: CategoryKind; arrayName: string }> = [
+    { kind: 'Service', arrayName: this.serviceArrayName },
+    { kind: 'Specialty', arrayName: this.specialtyArrayName },
+    { kind: 'Provider', arrayName: this.providerArrayName },
+  ];
+
+  /**
+   * Activates the first category sub-tab (Service → Specialty → Provider) whose
+   * dictionary has a duplicate entry, so the inline error is visible when a save is
+   * blocked from another tab. Returns the activated kind, or null when none has a
+   * duplicate.
+   */
+  focusFirstDuplicateTab(): CategoryKind | null {
+    const firstDup = this.categoryTabs.find(
+      (tab) => this.categoryControl(tab.arrayName)?.hasError('duplicates') === true
+    );
+    if (!firstDup) return null;
+    this.selectDataTab(firstDup.kind);
+    this.cd.markForCheck();
+    return firstDup.kind;
+  }
+
   /** Returns the FormArray backing a category's cm-dictionarymultr (Services/Specialties/Providers). */
   categoryControl(name: string): AbstractControl | null {
     return this.theForm?.get(name) ?? null;

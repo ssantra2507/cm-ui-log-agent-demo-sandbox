@@ -2170,7 +2170,10 @@ export class IndicatorLandingComponent
 
     // Block save while any Service/Specialty/Provider dictionary has duplicate
     // entries — the inline "Duplicate entries found" message is surfaced on the tab.
+    // Switch to the first sub-tab that has a duplicate so the error is visible even
+    // when the user triggered the save from another sub-tab.
     if (this.hasManualEntryDuplicates()) {
+      this.manualEntryTabComponent?.focusFirstDuplicateTab();
       return;
     }
 
