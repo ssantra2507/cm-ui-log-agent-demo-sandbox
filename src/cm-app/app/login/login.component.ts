@@ -184,6 +184,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
           this.SessionIndex = queryparams.get('SessionIndex');
           const SLO = queryparams.get('SLO') ?? '0';
           this.sessionStorage.setItem('SLO', SLO);
+          this.sessionStorage.setItem('NameID', this.NameID);
           this.sessionStorage.setItem('SessionIndex', this.SessionIndex);
         }
         if (this.token) {
