@@ -21,7 +21,7 @@
         ></cm-dictionary>
       </div>
       <div class="col-auto">
-        <sympl-primary-button type="button" text="Add" [disabled]="!theForm.get('Date')?.value"></sympl-primary-button>
+        <sympl-primary-button type="button" text="Add" (click)="addCases()"></sympl-primary-button>
       </div>
       <div class="col-auto">
         <sympl-primary-button type="button" text="Load cases" [disabled]="!theForm.get('Date')?.value" (click)="loadPendingCases()"></sympl-primary-button>

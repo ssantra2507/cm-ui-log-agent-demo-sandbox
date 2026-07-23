@@ -1,8 +1,14 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { filter, skip, take, takeUntil } from 'rxjs';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { DictTerm, HCMPendingReviewCase, HCMService } from 'projects/cm-midas-api';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
+import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { PatientService } from 'src/cm-services/core/patient.service';
+import { DictTerm, HCMPendingReviewCase, HCMService, MidasFunctions } from 'projects/cm-midas-api';
 
 export interface PendingReviewRow {
   PatientName: string;
@@ -22,6 +28,9 @@ export interface PendingReviewRow {
   imports: [CommonModule, ReactiveFormsModule, FormsModule, CmCoreModule],
 })
 export class StaffWorklistPendingReviewsComponent implements OnInit {
+  private modalService = inject(BsModalService);
+  private patientService = inject(PatientService);
+
   theForm: FormGroup;
   pendingCases: PendingReviewRow[] = [];
 
@@ -61,6 +70,43 @@ export class StaffWorklistPendingReviewsComponent implements OnInit {
       error: () => {
         this.pendingCases = [];
       },
+    });
+  }
+
+  /** addCases - opens the existing patient/encounter lookup, then adds the selected case via API */
+  addCases(): void {
+    const cmFunction: CMFunction = {
+      FunctionCode: 'CMDL' as MidasFunctions,
+      ClickAction: 'reportEncounterLookup',
+      DisplayName: 'Encounter',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
+    };
+
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+    this.modalService.show(PatientlookupComponent, modalOptions);
+
+    this.patientService.patientLookupDetails
+      .pipe(
+        skip(1),
+        filter((d) => !!d?.SelectedEncounter?.OID),
+        takeUntil(this.modalService.onHidden),
+        take(1)
+      )
+      .subscribe((details) => {
+        const patOID = details.OID ?? 0;
+        const encOID = details.SelectedEncounter.OID;
+        this.addCase(patOID, encOID);
+      });
+  }
+
+  /** addCase - calls the HCMReschReviewAddCase API for the selected patient/encounter */
+  private addCase(patOID: number, encOID: number): void {
+    this.hcmApiService.hCMReschReviewAddCase(patOID, encOID).subscribe({
+      next: () => this.loadPendingCases(),
     });
   }
 }
