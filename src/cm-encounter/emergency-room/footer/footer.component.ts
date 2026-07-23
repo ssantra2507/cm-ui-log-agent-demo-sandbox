@@ -15,7 +15,7 @@ export class FooterComponent {
   @Input() isInquiry: boolean;
   @Input() disabledStatus: boolean = false;
 
-  @Output() saveCallback = new EventEmitter<Boolean>();
+  @Output() saveCallback = new EventEmitter<boolean>();
 
   @Output() cancelCallback = new EventEmitter();
 
