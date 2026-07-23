@@ -182,7 +182,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
                   Rule: [rule.Rule ? { ...rule.Rule } : null],
                   Active: [rule.Active ?? false],
                   Priority: [rule.Priority ?? ''],
-                  Assignment: [rule.Assignment ?? ''],
+                  Assignment: [''],
                   AssignOID: [rule.AssignOID ?? 0],
                   AssignmentExists: [rule.AssignmentExists ?? false],
                 }))
@@ -247,7 +247,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       Rule: [ruleData?.Rule ? { ...ruleData.Rule } : null],
       Active: [ruleData?.Active ?? false],
       Priority: [ruleData?.Priority ?? ''],
-      Assignment: [ruleData?.Assignment ?? ''],
+      Assignment: [''],
     });
   }
 
