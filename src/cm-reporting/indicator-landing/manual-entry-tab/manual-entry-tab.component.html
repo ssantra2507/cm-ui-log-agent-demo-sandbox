@@ -177,9 +177,9 @@
             <div class="col-lg-5 col-md-5 col-sm-12">
               <div class="category-list-container">
                 <div class="category-list-header">
-                  <strong>Services</strong>
+                  <strong>Service</strong>
                 </div>
-                <div class="category-multr-body">
+                <div class="category-multr-body" [formArrayName]="serviceArrayName">
                   <cm-dictionarymultr
                     dictionary="Services"
                     container="body"
@@ -187,6 +187,7 @@
                     [fgName]="serviceArrayName"
                     [templateItem]="serviceTemplate"
                     [parentArray]="serviceParentArray"
+                    [loadfromform]="true"
                     (changed)="onCategoryChanged('Service', $event)"
                     (focusin)="onCategoryRowSelect('Service', $event)"
                     (click)="onCategoryRowSelect('Service', $event)"
@@ -256,9 +257,9 @@
             <div class="col-lg-5 col-md-5 col-sm-12">
               <div class="category-list-container">
                 <div class="category-list-header">
-                  <strong>Specialties</strong>
+                  <strong>Specialty</strong>
                 </div>
-                <div class="category-multr-body">
+                <div class="category-multr-body" [formArrayName]="specialtyArrayName">
                   <cm-dictionarymultr
                     dictionary="Specialties"
                     container="body"
@@ -266,6 +267,7 @@
                     [fgName]="specialtyArrayName"
                     [templateItem]="specialtyTemplate"
                     [parentArray]="specialtyParentArray"
+                    [loadfromform]="true"
                     (changed)="onCategoryChanged('Specialty', $event)"
                     (focusin)="onCategoryRowSelect('Specialty', $event)"
                     (click)="onCategoryRowSelect('Specialty', $event)"
@@ -335,9 +337,9 @@
             <div class="col-lg-5 col-md-5 col-sm-12">
               <div class="category-list-container">
                 <div class="category-list-header">
-                  <strong>Providers</strong>
+                  <strong>Provider</strong>
                 </div>
-                <div class="category-multr-body">
+                <div class="category-multr-body" [formArrayName]="providerArrayName">
                   <cm-dictionarymultr
                     dictionary="Providers"
                     container="body"
@@ -345,6 +347,7 @@
                     [fgName]="providerArrayName"
                     [templateItem]="providerTemplate"
                     [parentArray]="providerParentArray"
+                    [loadfromform]="true"
                     (changed)="onCategoryChanged('Provider', $event)"
                     (focusin)="onCategoryRowSelect('Provider', $event)"
                     (click)="onCategoryRowSelect('Provider', $event)"

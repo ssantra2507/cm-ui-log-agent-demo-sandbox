@@ -833,4 +833,245 @@ describe('ManualEntryTabComponent', () => {
       expect(component.serviceEntries[0]?.values.length ?? 0).toBe(0);
     });
   });
+
+  // ---------------------------
+  // State persistence (getStateForStorage / applyStoredState)
+  // ---------------------------
+
+  describe('state persistence', () => {
+    beforeEach(() => {
+      setValidForm();
+      component.onEnterValues();
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'Cardiology', Code: 'CAR' }]));
+      component.selectedServiceIndex = 0;
+      component.selectedServiceValues[0].Value = '9';
+      component.selectDataTab('Service');
+    });
+
+    it('should capture the full manual-entry state', () => {
+      const state = component.getStateForStorage();
+      expect(state.showDataEntry).toBeTrue();
+      expect(state.activeDataTab).toBe('Service');
+      expect(state.totalMonths?.length).toBe(12);
+      expect(state.serviceEntries?.length).toBe(1);
+      expect(state.serviceEntries?.[0].item.Name).toBe('Cardiology');
+      expect(state.serviceEntries?.[0].values[0].Value).toBe('9');
+    });
+
+    it('should not share references between captured state and live grids', () => {
+      const state = component.getStateForStorage();
+      state.serviceEntries[0].values[0].Value = 'mutated';
+      expect(component.serviceEntries[0].values[0].Value).toBe('9');
+    });
+
+    it('should restore state onto a fresh component', () => {
+      const state = component.getStateForStorage();
+
+      // Simulate recreation: reset everything, then restore.
+      component.resetDataEntry();
+      expect(component.showDataEntry).toBeFalse();
+      expect(component.serviceEntries.length).toBe(0);
+
+      component.applyStoredState(state);
+      expect(component.showDataEntry).toBeTrue();
+      expect(component.activeDataTab).toBe('Service');
+      expect(component.serviceEntries.length).toBe(1);
+      expect(component.serviceEntries[0].item.Name).toBe('Cardiology');
+      expect(component.selectedServiceValues[0].Value).toBe('9');
+      expect(component.serviceParentArray.length).toBe(1);
+    });
+
+    it('should restore header criteria into the form', () => {
+      const state = component.getStateForStorage();
+      component.theForm.reset();
+      component.applyStoredState(state);
+      expect(component.theForm.get('indicator')?.value?.OID).toBe(1);
+      expect(component.theForm.get('startMonth')?.value).toBe('1/2026');
+    });
+
+    it('should no-op when restoring null/undefined state', () => {
+      component.applyStoredState(null);
+      component.applyStoredState(undefined);
+      expect(component.showDataEntry).toBeTrue();
+    });
+
+    it('should clamp an out-of-range selected index on restore', () => {
+      const state = component.getStateForStorage();
+      state.selectedServiceIndex = 99;
+      component.applyStoredState(state);
+      expect(component.selectedServiceIndex).toBe(0);
+    });
+
+    it('should reset selection to -1 when a category has no entries', () => {
+      const state = component.getStateForStorage();
+      state.serviceEntries = [];
+      state.selectedServiceIndex = 5;
+      component.applyStoredState(state);
+      expect(component.selectedServiceIndex).toBe(-1);
+    });
+  });
+
+  // ---------------------------
+  // isDataEntryDirty (snapshot-based dirty tracking)
+  // ---------------------------
+
+  describe('isDataEntryDirty', () => {
+    it('should be false when no data-entry session is open', () => {
+      expect(component.showDataEntry).toBeFalse();
+      expect(component.isDataEntryDirty()).toBeFalse();
+    });
+
+    it('should be false for a freshly opened session with no values entered', () => {
+      setValidForm();
+      component.onEnterValues();
+      expect(component.showDataEntry).toBeTrue();
+      expect(component.isDataEntryDirty()).toBeFalse();
+    });
+
+    it('should be true after a total value is entered', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onValueInput(component.totalMonths[0], '5');
+      expect(component.isDataEntryDirty()).toBeTrue();
+    });
+
+    it('should be true after adding a category item', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+      expect(component.isDataEntryDirty()).toBeTrue();
+    });
+
+    it('should be clean again after data is (re)loaded', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onValueInput(component.totalMonths[0], '5');
+      expect(component.isDataEntryDirty()).toBeTrue();
+
+      // Simulate a save-reload with the same data returned by the API.
+      component.applyLoadedData({
+        Totals: component.totalMonths.map((v) => ({ ...v })),
+        Services: [],
+        Specialties: [],
+        Providers: [],
+      });
+      expect(component.isDataEntryDirty()).toBeFalse();
+    });
+
+    it('should be dirty again if edited after a reload', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.applyLoadedData({ Totals: component.totalMonths.map((v) => ({ ...v })), Services: [], Specialties: [], Providers: [] });
+      expect(component.isDataEntryDirty()).toBeFalse();
+
+      component.onValueInput(component.totalMonths[0], '9');
+      expect(component.isDataEntryDirty()).toBeTrue();
+    });
+
+    it('should round-trip dirtiness across persistence when dirty', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onValueInput(component.totalMonths[0], '7');
+      const state = component.getStateForStorage();
+
+      component.resetDataEntry();
+      expect(component.isDataEntryDirty()).toBeFalse();
+
+      component.applyStoredState(state);
+      expect(component.isDataEntryDirty()).toBeTrue();
+    });
+
+    it('should round-trip cleanliness across persistence when untouched', () => {
+      setValidForm();
+      component.onEnterValues();
+      const state = component.getStateForStorage();
+
+      component.resetDataEntry();
+      component.applyStoredState(state);
+      expect(component.isDataEntryDirty()).toBeFalse();
+    });
+  });
+
+  // ---------------------------
+  // dirty suppression during load
+  // ---------------------------
+
+  describe('dirty emission around applyLoadedData', () => {
+    it('should not emit dirty while loading data', fakeAsync(() => {
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+
+      component.applyLoadedData({
+        Totals: [{ Month: '1/2026', Value: '3' }],
+        Services: [{ Service: { OID: 1, Name: 'S', Code: 'S' }, Values: [{ Month: '1/2026', Value: '2' }] }],
+        Specialties: [],
+        Providers: [],
+      });
+      tick();
+
+      expect(dirtySpy).not.toHaveBeenCalled();
+    }));
+
+    it('should emit dirty for a genuine edit after load settles', fakeAsync(() => {
+      setValidForm();
+      component.onEnterValues();
+      component.applyLoadedData({
+        Totals: component.totalMonths.map((v) => ({ ...v })),
+        Services: [],
+        Specialties: [],
+        Providers: [],
+      });
+      tick();
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+      component.onValueInput(component.totalMonths[0], '9');
+
+      expect(dirtySpy).toHaveBeenCalled();
+    }));
+
+    it('should NOT emit dirty when the multr re-emits the same items (tab switch)', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+
+      // Simulate the multr being recreated on tab switch: it re-emits the same items.
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+
+      expect(dirtySpy).not.toHaveBeenCalled();
+    });
+
+    it('should emit dirty when an item is added', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+      component.onCategoryChanged(
+        'Service',
+        multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }, { OID: 2, Name: 'S2', Code: 'S2' }])
+      );
+
+      expect(dirtySpy).toHaveBeenCalled();
+    });
+
+    it('should emit dirty when an item is removed', () => {
+      setValidForm();
+      component.onEnterValues();
+      component.onCategoryChanged(
+        'Service',
+        multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }, { OID: 2, Name: 'S2', Code: 'S2' }])
+      );
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+
+      expect(dirtySpy).toHaveBeenCalled();
+    });
+  });
 });

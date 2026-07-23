@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import { catchError, map, shareReplay } from 'rxjs/operators';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { SchedReportsRequest } from 'projects/cm-midas-api/model/schedReportsRequest';
@@ -14,6 +15,17 @@ import { SchedReportGroupInfoResponse } from 'projects/cm-midas-api/model/schedR
 import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrackCompileGINDInput';
 import { SmarTrackCompileInput } from 'projects/cm-midas-api/model/smarTrackCompileInput';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
+import {
+  MessageComponent,
+  MessageIcon,
+  MessageButtonType,
+  MessageAction,
+} from 'src/cm-core/modal/message/message.component';
+import {
+  RecurrenceScopeModalComponent,
+  RecurrenceScopeMode,
+} from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 export interface SchedReportGroupItem {
   Index: number;
@@ -82,7 +94,8 @@ export class ScheduledReportService {
 
   constructor(
     private scheduleReportingService: ScheduleReportingService,
-    private commonPropertiesService: CommonPropertiesService
+    private commonPropertiesService: CommonPropertiesService,
+    private modalService: BsModalService
   ) {}
 
   /**
@@ -322,6 +335,110 @@ export class ScheduledReportService {
   ): Observable<SmarTrackCompileGetIndProfileResults> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.scheduleReportingService.schedIndicatorProfileGet(schedReportOID, reportName, reportType);
+  }
+
+  /**
+   * Orchestrates the full edit flow for a scheduled report:
+   * 1. SchedReportGet — if ProcessingStarted length >= 2, report is compiling: show info popup, stop.
+   * 2. ReportRecurrenceGet(RecurrencePatternOID from step 1):
+   *    - EndAfterOccurences === 1 → one-time report, emit { mode: 'this-occurrence', recurrencePattern }
+   *    - EndAfterOccurences > 1 or EndDate set → show recurrence modal, emit chosen mode with recurrencePattern
+   * Emits null if the flow is blocked or the modal is dismissed without continuing.
+   */
+  initiateEditFlow(
+    oid: string,
+    reportName: string
+  ): Observable<{ mode: RecurrenceScopeMode; recurrencePattern: RecurrencePatternDefn; recipientList: RecipientDetail[] } | null> {
+    return new Observable<{ mode: RecurrenceScopeMode; recurrencePattern: RecurrencePatternDefn; recipientList: RecipientDetail[] } | null>((observer) => {
+      this.scheduleReportingService.schedReportGet(oid, true).subscribe({
+        next: (report: SchedReport) => {
+          const processingStarted = report?.ProcessingStarted ?? '';
+          if (processingStarted.length >= 2) {
+            const modalOptions = Utilities.getModalOptions<MessageComponent>(
+              {
+                title: 'Midas',
+                message: 'This Scheduled Report has started compiling and can no longer be edited.',
+                icon: MessageIcon.info,
+                responseButtons: [
+                  { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+                ],
+              },
+              'message-dialog'
+            );
+            this.modalService.show(MessageComponent, modalOptions);
+            observer.next(null);
+            observer.complete();
+            return;
+          }
+
+          const recipientList: RecipientDetail[] = report?.RecipientList ?? [];
+          const recurrencePatternOID = report?.RecurrencePatternOID;
+          if (!recurrencePatternOID) {
+            observer.next(null);
+            observer.complete();
+            return;
+          }
+
+          this.scheduleReportingService.reportRecurrenceGet(recurrencePatternOID).subscribe({
+            next: (recurrencePattern: RecurrencePatternDefn) => {
+              const occurrences = recurrencePattern?.EndAfterOccurences ?? 0;
+              const hasEndDate = !!recurrencePattern?.EndDate;
+              const isOneTime = occurrences === 1 && !hasEndDate;
+
+              if (isOneTime) {
+                observer.next({ mode: 'this-occurrence', recurrencePattern, recipientList });
+                observer.complete();
+                return;
+              }
+
+              const modalRef = this.modalService.show(RecurrenceScopeModalComponent, {
+                class: 'recurrence-scope-modal',
+                backdrop: true,
+                keyboard: true,
+                initialState: {
+                  modalData: {
+                    titleLabel: 'Edit scheduled report',
+                    itemName: reportName,
+                    thisOccurrenceLabel: 'This occurrence only',
+                    thisOccurrenceDescription:
+                      'Edit this single scheduled report. Future occurrences will remain unchanged.',
+                    allFutureLabel: 'All future occurrences',
+                    allFutureDescription: 'Edit the schedule settings. All future occurrences will be updated.',
+                  },
+                },
+              });
+
+              let completed = false;
+
+              const sub = modalRef.content?.continueClicked.subscribe((mode: RecurrenceScopeMode) => {
+                sub?.unsubscribe();
+                completed = true;
+                observer.next({ mode, recurrencePattern, recipientList });
+                observer.complete();
+              });
+
+              const hiddenSub = modalRef.onHidden?.subscribe(() => {
+                hiddenSub?.unsubscribe();
+                sub?.unsubscribe();
+                if (!completed) {
+                  completed = true;
+                  observer.next(null);
+                  observer.complete();
+                }
+              });
+            },
+            error: () => {
+              observer.next(null);
+              observer.complete();
+            },
+          });
+        },
+        error: () => {
+          observer.next(null);
+          observer.complete();
+        },
+      });
+    });
   }
 
   private mapResponse(response: SchedReports): ScheduledReport[] {
