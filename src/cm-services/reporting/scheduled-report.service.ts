@@ -383,7 +383,7 @@ export class ScheduledReportService {
             next: (recurrencePattern: RecurrencePatternDefn) => {
               const occurrences = recurrencePattern?.EndAfterOccurences ?? 0;
               const hasEndDate = !!recurrencePattern?.EndDate;
-              const isOneTime = occurrences === 1 && !hasEndDate;
+              const isOneTime = (occurrences === 0 || occurrences === 1) && !hasEndDate;
 
               if (isOneTime) {
                 observer.next({ mode: 'this-occurrence', recurrencePattern, recipientList });
