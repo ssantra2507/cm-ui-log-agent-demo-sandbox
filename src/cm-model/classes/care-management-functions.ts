@@ -634,6 +634,19 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+  public static DataScan: CMModuleFunction = {
+    IDEdit: MidasFunctions.URMDS,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/case-management-settings/dataScan/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.URMDS],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
   public static Dashboards: CMModuleFunction = {
     IDEdit: MidasFunctions.DBM,
     FeatureLevel: FeatureLevel.System,
@@ -1273,6 +1286,11 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
+      DisplayName: 'Data Scan',
+      FunctionCode: MidasFunctions.URMDS,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
       DisplayName: 'Reassign Pending Concurrent Reviews',
       FunctionCode: MidasFunctions.URP,
       ClickAction: 'openDefaultRouteFunction',
@@ -1638,7 +1656,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.CSA,
           },
           {
-            FunctionCode: MidasFunctions.DC,
+            FunctionCode: MidasFunctions.URMDS,
           },
           {
             FunctionCode: MidasFunctions.URET,

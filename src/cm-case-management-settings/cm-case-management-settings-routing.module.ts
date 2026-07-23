@@ -36,6 +36,14 @@ export const hcmCaseManagementSettingsRoutes: Routes = [
     canDeactivate: [CanDeactivateGuard],
   },
   {
+    path: 'dataScan/:FunctionCode',
+    loadComponent: () =>
+      import('./data-scan/data-scan.component').then(
+        (m) => m.DataScanComponent
+      ),
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
     path: ':FunctionCode',
     loadComponent: () => import('./hcm-maintenance/hcm-maintenance.component').then((m) => m.HcmMaintenanceComponent),
     canDeactivate: [CanDeactivateGuard],
