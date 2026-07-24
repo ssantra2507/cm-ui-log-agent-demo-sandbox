@@ -455,58 +455,76 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.emitDirty();
   }
 
-  /** Sanitizes a value cell to a decimal number (optional leading minus, single dot), matching the legacy grid. */
+  /** Sanitizes a value cell by removing only forbidden characters, preserving all other data. */
   onValueInput(row: IndicatorValue, value: string, kind?: CategoryKind): void {
-    row.Value = this.sanitizeNumericString(value ?? '');
+    row.Value = this.sanitizeForbiddenCharacters(value ?? '');
     this.onGridValueChange(kind);
   }
 
   /**
-   * Blocks keystrokes that cannot form a positive or negative decimal number so
-   * letters/special characters never reach a value cell. Navigation, editing and
-   * shortcut keys are still allowed; the (ngModelChange) sanitizer remains the
-   * safety net for paste / IME input.
+   * Blocks only forbidden keystrokes. All other characters (letters, digits, special
+   * characters) are allowed. Navigation, editing and shortcut keys pass through.
+   *
+   * Forbidden characters (per integration requirement): ~ ^ \
+   * Note: Comma was removed from forbidden list - it's now allowed.
    */
   onValueKeydown(event: KeyboardEvent): void {
     // Allow control/navigation keys and any keyboard shortcut (Ctrl/Cmd + key).
     if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) {
       return;
     }
-    // Digits are always fine.
-    if (event.key >= '0' && event.key <= '9') {
+    // Block ONLY the three forbidden characters: ~, ^, \
+    if (event.key === '~' || event.key === '^' || event.key === '\\') {
+      event.preventDefault();
       return;
     }
-    const input = event.target as HTMLInputElement;
-    const current = input?.value ?? '';
-    // A single leading minus is allowed only at the very start of the field.
-    if (event.key === '-') {
-      const atStart = (input?.selectionStart ?? 0) === 0;
-      if (atStart && !current.includes('-')) return;
-    }
-    // A single decimal point is allowed (the legacy value column accepts decimals).
-    if (event.key === '.' && !current.includes('.')) {
-      return;
-    }
-    event.preventDefault();
+    // All other characters (letters, digits, punctuation, symbols) are allowed
   }
 
   /**
-   * Reduces a string to a valid decimal number: an optional single leading minus,
-   * digits, and at most one decimal point. Everything else is stripped.
+   * Handles paste events to prevent forbidden characters from ever appearing in the input.
+   * Strips ~ ^ \ from pasted content immediately.
+   *
+   * Forbidden characters (per integration requirement): ~ ^ \
    */
-  private sanitizeNumericString(value: string): string {
-    const negative = value.trimStart().startsWith('-');
-    // Strip anything that isn't a digit or a dot.
-    let cleaned = value.replace(/[^0-9.]/g, '');
-    // Collapse to a single decimal point (keep the first, drop the rest).
-    const firstDot = cleaned.indexOf('.');
-    if (firstDot !== -1) {
-      cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
-    }
-    if (cleaned === '' || cleaned === '.') {
-      return negative ? '-' + cleaned : cleaned;
-    }
-    return (negative ? '-' : '') + cleaned;
+  onValuePaste(event: ClipboardEvent): void {
+    event.preventDefault();
+    const pastedText = event.clipboardData?.getData('text') ?? '';
+    const cleaned = this.sanitizeForbiddenCharacters(pastedText);
+
+    // Insert the cleaned text at the current cursor position
+    const input = event.target as HTMLInputElement;
+    const start = input.selectionStart ?? 0;
+    const end = input.selectionEnd ?? 0;
+    const currentValue = input.value;
+
+    const newValue = currentValue.substring(0, start) + cleaned + currentValue.substring(end);
+    input.value = newValue;
+
+    // Trigger ngModel update manually since we prevented default
+    const changeEvent = new Event('input', { bubbles: true });
+    input.dispatchEvent(changeEvent);
+
+    // Set cursor position after pasted content
+    const newCursorPos = start + cleaned.length;
+    input.setSelectionRange(newCursorPos, newCursorPos);
+  }
+
+  /**
+   * Removes ONLY the three forbidden characters from the value string.
+   * All other characters (letters, digits, punctuation, symbols) are preserved.
+   *
+   * Forbidden characters (per integration requirement): ~ ^ \
+   *
+   * Examples:
+   * - "A&B~C^D\E#F" → "A&B CDE#F" (only ~ ^ \ removed)
+   * - "Test-123:Value" → "Test-123:Value" (unchanged)
+   * - "Price: $45.99" → "Price: $45.99" (unchanged)
+   */
+  private sanitizeForbiddenCharacters(value: string): string {
+    // Remove ONLY the three forbidden characters: ~ ^ \
+    // All other characters (including spaces, punctuation, symbols) are kept
+    return value.replace(/[~^\\]/g, '');
   }
 
   get selectedServiceValues(): IndicatorValue[] {
@@ -807,18 +825,19 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   }
 
   /**
-   * Normalizes a loaded value cell to a positive or negative decimal number, and
-   * coerces any present non-numeric value to '0' so the grids only ever show
-   * numbers. Blank stays blank (an untouched month).
+   * Sanitizes a loaded value by removing only the three forbidden characters.
+   * All other data is preserved exactly as received from the backend API.
+   * Blank values remain blank (an untouched month).
+   *
+   * Forbidden characters removed: ~ ^ \
    */
   private sanitizeLoadedValue(value: IndicatorValue): IndicatorValue {
     const raw = String(value?.Value ?? '');
     if (raw === '') return { ...value, Value: '' };
 
-    const clean = this.sanitizeNumericString(raw);
-    // A present value with no digits (e.g. 'abc', a lone '-', '.' or '-.') becomes 0.
-    const normalized = /[0-9]/.test(clean) ? clean : '0';
-    return { ...value, Value: normalized };
+    // Remove ONLY forbidden characters, preserve everything else
+    const cleaned = this.sanitizeForbiddenCharacters(raw);
+    return { ...value, Value: cleaned };
   }
 
   private toParentArray(kind: CategoryKind, entries: CategoryEntry[]): Array<Record<string, unknown>> {
