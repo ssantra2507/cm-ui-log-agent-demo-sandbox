@@ -1,3 +1,13 @@
+.tabs-with-help {
+  position: relative;
+}
+
+.help-action {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+}
+
 .form-background {
   flex: 1;
   overflow-y: auto;

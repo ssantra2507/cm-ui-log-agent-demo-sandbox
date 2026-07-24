@@ -7918,13 +7918,37 @@ describe('UserReportProcessComponent', () => {
     });
   });
 
-  // ── loadHelpDocument - Scheduled reports branch ───────────────────────────
-  describe('loadHelpDocument - Scheduled reports tab', () => {
+  // ── loadHelpDocument - routes by active tab ───────────────────────────────
+  describe('loadHelpDocument - tab routing', () => {
     it('should call helpService.loadHelpDocument with "Scheduled_reports" when on Scheduled reports tab', () => {
       component.activeTab.set('Scheduled reports');
       mockHelpService.loadHelpDocument.calls.reset();
       component.loadHelpDocument();
       expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Scheduled_reports');
+    });
+
+    it('should call helpService.loadHelpDocument with "Standard_reports" when on Standard reports tab and no report selected', () => {
+      component.activeTab.set('Standard reports');
+      component['standardReportTab'] = undefined;
+      mockHelpService.loadHelpDocument.calls.reset();
+      component.loadHelpDocument();
+      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Standard_reports');
+    });
+
+    it('should use the formatted report-level help topic when a report is selected', () => {
+      component.activeTab.set('Standard reports');
+      component['standardReportTab'] = { helpTopic: () => 'Access_Log-CM' } as any;
+      mockHelpService.loadHelpDocument.calls.reset();
+      component.loadHelpDocument();
+      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Access_Log-CM');
+    });
+
+    it('should use the formatted sub-report-level help topic with _Sub_report suffix when a sub-report is selected', () => {
+      component.activeTab.set('Standard reports');
+      component['standardReportTab'] = { helpTopic: () => 'User_Access_Log_Sub-Report_Sub_report' } as any;
+      mockHelpService.loadHelpDocument.calls.reset();
+      component.loadHelpDocument();
+      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('User_Access_Log_Sub-Report_Sub_report');
     });
 
     it('should call helpService.loadHelpDocument with "User_Reports" when on User reports tab', () => {
