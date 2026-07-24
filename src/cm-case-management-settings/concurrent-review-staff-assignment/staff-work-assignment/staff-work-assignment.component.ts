@@ -26,7 +26,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
   expandedFacilities: Set<number> = new Set();
 
   facilityTemplate = { Facility: [null] };
-  ruleTemplate = { Rule: [null], Active: [false], Priority: [''], Assignment: [''] };
+  ruleTemplate = { Rule: [null], Active: [false], Priority: [''], Assignment: [''], AssignOID: [0], AssignmentExists: [false] };
 
   /** displayFields for the Rule dictionary, matches the legacy payload's <DisplayFields>HCMAssignWorkByRulesRuleDef</DisplayFields> */
   ruleDisplayFields = ['HCMAssignWorkByRulesRuleDef'];
@@ -132,11 +132,10 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       });
 
       this.hcmApiService.hCMAssignWorkByRulesGetRules(employee.OID).subscribe({
-        next: (response: HCMAssignWorkByRules) => {
-          this.loadEmployeeRules(response, employee);
-          this.facilitiesFormArray.enable({ emitEvent: false });
-          this.theForm.markAsDirty();
-        },
+            next: (response: HCMAssignWorkByRules) => {
+              this.loadEmployeeRules(response, employee);
+              this.facilitiesFormArray.enable({ emitEvent: false });
+            },
         error: () => {
           this.toastService.ErrorToast('Failed to load staff work rules', 'Please try again.');
           this.facilitiesFormArray.clear();
