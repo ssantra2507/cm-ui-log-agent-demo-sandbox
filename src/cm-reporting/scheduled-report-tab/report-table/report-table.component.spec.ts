@@ -12,8 +12,6 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
-import { DELIMITER_OPTIONS } from '../report-quick-menu/report-quick-menu.component';
-import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 
 const makeRecipient = (name: string, schedReportId = 'sr-1'): RecipientDetail => ({
   SchedReportID: schedReportId,
@@ -54,7 +52,6 @@ describe('ReportTableComponent', () => {
   let scheduledReportServiceSpy: jasmine.SpyObj<ScheduledReportService>;
   let modalServiceSpy: jasmine.SpyObj<BsModalService>;
   let toastServiceSpy: jasmine.SpyObj<ToastNotificationService>;
-  let scheduledReportServiceSpy: jasmine.SpyObj<ScheduledReportService>;
   let commonPropertiesServiceSpy: jasmine.SpyObj<CommonPropertiesService>;
   let openItemsServiceSpy: jasmine.SpyObj<OpenitemsService>;
   let dashboardServiceSpy: jasmine.SpyObj<DashboardService>;
@@ -115,7 +112,6 @@ describe('ReportTableComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
-
 
   it('exposes reports through tableData getter', () => {
     expect(component.tableData.length).toBe(1);
@@ -235,7 +231,15 @@ describe('ReportTableComponent', () => {
     it('opens and closes the overlay', () => {
       const target = document.createElement('button');
       spyOn(target, 'getBoundingClientRect').and.returnValue({
-        top: 100, bottom: 120, left: 100, right: 200, width: 100, height: 20, x: 100, y: 100, toJSON: () => ({}),
+        top: 100,
+        bottom: 120,
+        left: 100,
+        right: 200,
+        width: 100,
+        height: 20,
+        x: 100,
+        y: 100,
+        toJSON: () => ({}),
       } as DOMRect);
       const event = { stopPropagation: () => undefined, currentTarget: target } as unknown as MouseEvent;
       component.showRecipientOverlay('oid-1', event);
@@ -476,8 +480,7 @@ describe('ReportTableComponent', () => {
   // ── Truncation & tooltip ─────────────────────────────────────────────────
 
   describe('Report Name / Message truncation with tooltip', () => {
-    const firstCellText = (): string =>
-      (fixture.nativeElement.querySelector('tbody tr td')?.textContent ?? '').trim();
+    const firstCellText = (): string => (fixture.nativeElement.querySelector('tbody tr td')?.textContent ?? '').trim();
 
     it('truncates the Report Name and renders a sympl-tooltip with the full text when over 25 chars', () => {
       const longName = 'Avoidable Days - Heart Disease Weekly Summary';
