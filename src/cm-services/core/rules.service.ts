@@ -181,6 +181,8 @@ export class RulesService {
 
   private readonly enableInvisibleDeleteFix = true;
 
+  private readonly enableContainerMemberRecursion = true;
+
   /** Grid Type Form Group */
   private gridRows: UntypedFormGroup[] = null;
 
@@ -2662,7 +2664,11 @@ export class RulesService {
       .filter((field) => field?.MemberOf === parentFieldID)
       .forEach((field) => {
         //for tab inside tab recursive condition
-        if (this.context.theModel.tabList.indexOf(field?.FieldID) > -1) {
+        const isNestedTab = this.context.theModel.tabList.indexOf(field?.FieldID) > -1;
+        const isContainer =
+          this.enableContainerMemberRecursion &&
+          (field?.Type === BaseFieldTypes.Group || field?.Type === BaseFieldTypes.Grid);
+        if (isNestedTab || isContainer) {
           memberFieldsID = [...memberFieldsID, ...this.getMemberFields(field?.FieldID)];
         } else {
           memberFieldsID.push(field?.FieldID);
