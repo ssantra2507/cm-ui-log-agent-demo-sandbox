@@ -96,6 +96,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public showReassignedReviews: boolean = false;
   public reassignedReviewsDetails: import('src/cm-services/app/sidebar-comments.service').ReassignedReviewsSidebarDetails | null = null;
 
+  public showAssignmentRules: boolean = false;
+  public assignmentRulesDetails: import('src/cm-services/app/sidebar-comments.service').AssignmentRulesSidebarDetails | null = null;
+
   public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
   public commentsDetails: CommentsObj;
@@ -167,6 +170,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.registerSidebarDocument();
     this.registerSidebarDashboards();
     this.registerSidebarReassignedReviews();
+    this.registerSidebarAssignmentRules();
     this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
     this.renderer.listen(window, 'resize', () => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
@@ -687,6 +691,26 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   closeReassignedReviews() {
     this.sidebarCommentStatus.setReassignedReviewsSidebarStatus(false);
+  }
+
+  public registerSidebarAssignmentRules() {
+    this.subSink.sink = this.sidebarCommentStatus
+      .getAssignmentRulesSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.showAssignmentRules = status;
+          this.toggleSidebarVisibility(status);
+        }),
+        switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getAssignmentRulesDetails() : EMPTY)),
+        tap((details) => {
+          this.assignmentRulesDetails = details;
+        })
+      )
+      .subscribe();
+  }
+
+  closeAssignmentRules() {
+    this.sidebarCommentStatus.setAssignmentRulesSidebarStatus(false);
   }
 
   public registerSidebarDashboards() {

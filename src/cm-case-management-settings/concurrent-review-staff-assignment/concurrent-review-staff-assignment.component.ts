@@ -123,6 +123,9 @@ export class ConcurrentReviewStaffAssignmentComponent
       if (tabName !== 'Staff Worklist Reassignment Processing') {
         this.sidebarCommentsService.setReassignedReviewsSidebarStatus(false);
       }
+      if (tabName !== 'Staff Work Assignment Definition') {
+        this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
+      }
       this.activeTab = tabName;
     }
   }

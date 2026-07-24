@@ -161,10 +161,6 @@ export class StaffWorklistReassignmentProcessingComponent
     this.hcmApiService.hCMStaffWorkReassignSet(request).subscribe({
       next: (response: HCMStaffWorkReassignResults) => {
         this.reassignedReviews = response?.Reviews ?? [];
-        this.theForm.get('StartDate').reset();
-        this.originalReviewersArray.clear();
-        this.theForm.markAsPristine();
-        this.theForm.markAsUntouched();
         if (!this.reassignedReviewsSidebarEnabled) {
           this.toggleReassignedReviewsSidebar();
         } else {
