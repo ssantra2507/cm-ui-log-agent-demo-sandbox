@@ -32,6 +32,7 @@ const mockReport = (overrides: Partial<ReportItem> = {}): ReportItem => ({
   isSchedReportInFuture: false,
   resultDataFile: '',
   recipientList: [],
+  message: '',
   ...overrides,
 });
 

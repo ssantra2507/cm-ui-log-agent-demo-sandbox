@@ -43,6 +43,7 @@ const mockReports: ReportItem[] = [
     isSchedReportInFuture: false,
     resultDataFile: '',
     recipientList: [],
+    message: '',
   },
   {
     oid: '1002',
@@ -66,6 +67,7 @@ const mockReports: ReportItem[] = [
     isSchedReportInFuture: false,
     resultDataFile: '',
     recipientList: [],
+    message: '',
   },
   {
     oid: '1003',
@@ -89,6 +91,7 @@ const mockReports: ReportItem[] = [
     isSchedReportInFuture: false,
     resultDataFile: 'file.xml',
     recipientList: [],
+    message: '',
   },
   {
     oid: '1004',
@@ -112,6 +115,7 @@ const mockReports: ReportItem[] = [
     isSchedReportInFuture: false,
     resultDataFile: 'file2.xml',
     recipientList: [],
+    message: '',
   },
 ];
 
@@ -161,8 +165,10 @@ describe('ScheduledReportsSidebarComponent', () => {
     mockScheduledReportWrapperService = jasmine.createSpyObj('ScheduledReportService', [
       'openSchedReportGroup',
       'getSchedReportGroupInfo',
+      'startMaintenanceDelete',
     ]);
     (mockScheduledReportWrapperService.getSchedReportGroupInfo as jasmine.Spy).and.returnValue(of([]));
+    (mockScheduledReportWrapperService.startMaintenanceDelete as jasmine.Spy).and.returnValue(of([]));
     mockEnvironmentService = jasmine.createSpyObj('EnvironmentService', [], {
       DocViewerURL: 'http://localhost/docviewer',
     });
@@ -913,11 +919,89 @@ describe('ScheduledReportsSidebarComponent', () => {
     });
   });
 
+  // ── maintenance-mode delete (delegates to ScheduledReportService) ──────────
+
+  describe('confirmDelete in maintenance mode', () => {
+    beforeEach(() => {
+      component.isMaintenanceMode = true;
+    });
+
+    it('should delegate to startMaintenanceDelete instead of showing the confirmation modal', () => {
+      (mockScheduledReportWrapperService.startMaintenanceDelete as jasmine.Spy).and.returnValue(of([]));
+      const report = makeDetail({ oid: '9999', items: [{ oid: '1001', recipientName: 'Alice' }] });
+
+      component.confirmDelete(report);
+
+      expect(mockScheduledReportWrapperService.startMaintenanceDelete).toHaveBeenCalledWith(report, ['1001']);
+      // The service owns the modal flow; the sidebar does not open its own confirmation.
+      expect(mockModalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should emit reportsDeleted and remove the card when all instances are deleted', () => {
+      const report = makeDetail({ oid: '9999', items: [{ oid: '1001', recipientName: 'Alice' }] });
+      component.sidebarReports = [report];
+      (mockScheduledReportWrapperService.startMaintenanceDelete as jasmine.Spy).and.returnValue(of(['1001']));
+      spyOn(component.reportsDeleted, 'emit');
+      spyOn(component.deleted, 'emit');
+
+      component.confirmDelete(report);
+
+      expect(component.reportsDeleted.emit).toHaveBeenCalledWith(['1001']);
+      expect(component.sidebarReports.length).toBe(0);
+      expect(component.deleted.emit).toHaveBeenCalledWith(report);
+    });
+
+    it('should close the sidebar when the last card is removed', () => {
+      const report = makeDetail({ oid: '9999', items: [{ oid: '1001', recipientName: 'Alice' }] });
+      component.showSidebar = true;
+      component.sidebarReports = [report];
+      (mockScheduledReportWrapperService.startMaintenanceDelete as jasmine.Spy).and.returnValue(of(['1001']));
+
+      component.confirmDelete(report);
+
+      expect(component.showSidebar).toBe(false);
+    });
+
+    it('should keep the card when only some instances are deleted', () => {
+      const report = makeDetail({
+        oid: '9999',
+        items: [
+          { oid: '1001', recipientName: 'Alice' },
+          { oid: '1002', recipientName: 'Bob' },
+        ],
+      });
+      component.sidebarReports = [report];
+      (mockScheduledReportWrapperService.startMaintenanceDelete as jasmine.Spy).and.returnValue(of(['1001']));
+      spyOn(component.reportsDeleted, 'emit');
+
+      component.confirmDelete(report);
+
+      expect(component.reportsDeleted.emit).toHaveBeenCalledWith(['1001']);
+      expect(component.sidebarReports.length).toBe(1);
+    });
+
+    it('should not emit reportsDeleted when the service reports nothing deleted', () => {
+      const report = makeDetail({ oid: '9999', items: [{ oid: '1001', recipientName: 'Alice' }] });
+      component.sidebarReports = [report];
+      (mockScheduledReportWrapperService.startMaintenanceDelete as jasmine.Spy).and.returnValue(of([]));
+      spyOn(component.reportsDeleted, 'emit');
+
+      component.confirmDelete(report);
+
+      expect(component.reportsDeleted.emit).not.toHaveBeenCalled();
+      expect(component.sidebarReports.length).toBe(1);
+    });
+  });
+
   // ── deleteMultipleReportInstances (private) ────────────────────────────────
 
   describe('deleteMultipleReportInstances', () => {
     const callDeleteMultiple = (report: SidebarReportDetail, oids: string[]) =>
       (component as any).deleteMultipleReportInstances(report, oids);
+
+    // schedReportMaint returns one index-aligned Item per requested OID on success.
+    const successResponse = (count: number) =>
+      of({ Items: Array.from({ length: count }, () => ({ Result: {} })) } as any);
 
     it('should emit reportsDeleted with the deleted OIDs', async () => {
       const report = makeDetail({
@@ -928,7 +1012,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       });
       component.sidebarReports = [report];
       spyOn(component.reportsDeleted, 'emit');
-      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+      mockScheduledReportService.schedReportMaint.and.returnValue(successResponse(1));
 
       callDeleteMultiple(report, ['1001']);
 
@@ -939,7 +1023,7 @@ describe('ScheduledReportsSidebarComponent', () => {
     it('should show success toast after deletion', async () => {
       const report = makeDetail();
       component.sidebarReports = [report];
-      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+      mockScheduledReportService.schedReportMaint.and.returnValue(successResponse(1));
 
       callDeleteMultiple(report, ['1001']);
 
@@ -956,7 +1040,7 @@ describe('ScheduledReportsSidebarComponent', () => {
         items: [{ oid: '1001', recipientName: 'Alice' }],
       });
       component.sidebarReports = [report];
-      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+      mockScheduledReportService.schedReportMaint.and.returnValue(successResponse(1));
 
       callDeleteMultiple(report, ['1001']);
 
@@ -970,7 +1054,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       });
       component.showSidebar = true;
       component.sidebarReports = [report];
-      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+      mockScheduledReportService.schedReportMaint.and.returnValue(successResponse(1));
       spyOn(component.closed, 'emit');
 
       callDeleteMultiple(report, ['1001']);
@@ -987,7 +1071,7 @@ describe('ScheduledReportsSidebarComponent', () => {
         ],
       });
       component.sidebarReports = [report];
-      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+      mockScheduledReportService.schedReportMaint.and.returnValue(successResponse(1));
 
       callDeleteMultiple(report, ['1001']);
 
@@ -1018,7 +1102,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       });
       component.sidebarReports = [report];
       spyOn(component.deleted, 'emit');
-      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+      mockScheduledReportService.schedReportMaint.and.returnValue(successResponse(1));
 
       callDeleteMultiple(report, ['1001']);
 
@@ -1029,7 +1113,7 @@ describe('ScheduledReportsSidebarComponent', () => {
     it('should use correct singular/plural in toast message', async () => {
       const report = makeDetail();
       component.sidebarReports = [report];
-      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+      mockScheduledReportService.schedReportMaint.and.returnValue(successResponse(1));
 
       callDeleteMultiple(report, ['1001']);
 
@@ -1049,7 +1133,7 @@ describe('ScheduledReportsSidebarComponent', () => {
         ],
       });
       component.sidebarReports = [report];
-      mockScheduledReportService.schedReportMaint.and.returnValue(of({} as any));
+      mockScheduledReportService.schedReportMaint.and.returnValue(successResponse(2));
 
       callDeleteMultiple(report, ['1001', '1002']);
 
@@ -1922,6 +2006,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       isSchedReportInFuture: false,
       resultDataFile: '',
       recipientList: [],
+      message: '',
       ...overrides,
     });
 
