@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -35,7 +35,7 @@ export interface PendingReviewRow {
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, FormsModule, CmCoreModule],
 })
-export class StaffWorklistPendingReviewsComponent implements OnInit {
+export class StaffWorklistPendingReviewsComponent implements OnInit, OnChanges {
   private modalService = inject(BsModalService);
   private patientService = inject(PatientService);
 
@@ -44,6 +44,19 @@ export class StaffWorklistPendingReviewsComponent implements OnInit {
   selectedCase: PendingReviewRow;
   patientEncDetails: { PatientOID: number; EncounterOID: number }[] = [];
   casesLoaded = false;
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const t = changes['saveForm'];
+    if (t && !t.firstChange && t.currentValue !== t.previousValue) {
+      this.save();
+    }
+  }
+
+  /** save - persist pending review cases */
+  save(): void {
+    // TODO: persist pendingCases via API when endpoint available
+    
+  }
 
   constructor(private fb: FormBuilder, private hcmApiService: HCMService) {}
 
