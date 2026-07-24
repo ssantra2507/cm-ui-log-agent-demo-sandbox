@@ -139,6 +139,7 @@
             formControlName="profile"
             (cleared)="profileChange($event)"
             (changed)="this.profileChange($event)"
+            [readonly]="isProfileReadOnly"
             [cmclass]="
               theForm.get('profile')?.invalid && submittedIPForm ? 'form-icon-field-invalid' : 'form-icon-field'
             "
