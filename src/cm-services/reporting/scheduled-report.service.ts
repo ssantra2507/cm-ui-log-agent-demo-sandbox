@@ -546,6 +546,7 @@ export class ScheduledReportService {
       : '';
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
+        title: 'Delete Scheduled Report',
         message: `${confirmationMessage}<br><span class="sidebar-delete-label">Report Name :</span> ${reportName} &nbsp;&nbsp; <span class="sidebar-delete-label">Date :</span> ${reportDate}<br>This action cannot be undone.`,
         icon: MessageIcon.warning,
         responseButtons: [
