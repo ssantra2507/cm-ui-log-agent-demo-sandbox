@@ -1033,7 +1033,10 @@ export class IndicatorLandingComponent
           const pillParams: PillParameter = this.isProfileReadOnly
             ? {
                 Name: 'Indicator Profile Viewer',
-                Description: `${this.profileNameHint || ''} - ${this.buildFacilityScopeLabel(selectAllFacilitiesChecked, facilitiesPayload.Facilities)}`,
+                Description: `${this.profileNameHint || ''} - ${this.buildFacilityScopeLabel(
+                  selectAllFacilitiesChecked,
+                  facilitiesPayload.Facilities
+                )}`,
                 Route: `/reporting/display-profile/${this.functionCode}/${profileOID || 0}/${ts}`,
                 componentKey: `INDICATOR_PROFILE|${profileOID || 0}|${ts}`,
               }
@@ -1942,8 +1945,7 @@ export class IndicatorLandingComponent
     // data-entry changes captured before navigating away.
     const gridsDirty = this.manualEntryTabComponent
       ? this.manualEntryTabComponent.isDataEntryDirty()
-      : !this.manualEntrySaved &&
-        (this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean);
+      : !this.manualEntrySaved && (this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean);
 
     return headerDirty || gridsDirty;
   }
@@ -2087,7 +2089,11 @@ export class IndicatorLandingComponent
    * resolvable Rate child) do we fall back to looking up the derived name against the
    * IndicatorProfiles dictionary to find a matching record's real OID.
    */
-  private prefillProfile(selectedNode: DatavisionNode, derivedProfileName?: string, handOffIndicators?: DictItem[]): void {
+  private prefillProfile(
+    selectedNode: DatavisionNode,
+    derivedProfileName?: string,
+    handOffIndicators?: DictItem[]
+  ): void {
     if (!selectedNode) return;
 
     this.profileNameHint = undefined;
@@ -2096,8 +2102,8 @@ export class IndicatorLandingComponent
     const indicators = handOffIndicators?.length
       ? handOffIndicators
       : selectedNode.Indicator?.OID
-        ? [selectedNode.Indicator]
-        : [];
+      ? [selectedNode.Indicator]
+      : [];
     this.dvnFallbackIndicators = indicators.length ? indicators : undefined;
 
     const profileType = this.deriveProfileTypeFromNode();
@@ -2312,16 +2318,19 @@ export class IndicatorLandingComponent
           'This will replace the existing totals for Service and Specialty if you select Yes.',
         icon: MessageIcon.warning,
         responseButtons: [
-          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.save },
           { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
         ],
       },
       'message-dialog'
     );
-
     const ref: BsModalRef<MessageComponent> = this.modalService.show(MessageComponent, modalOptions);
     const subscription = ref.onHidden?.subscribe(() => {
-      this.saveManualEntry(ref?.content?.value === 'Yes', closeAfterSave);
+      // Only proceed if user explicitly clicked a button (not outside click)
+      const userResponse = ref?.content?.value;
+      if (userResponse === 'Yes' || userResponse === 'No') {
+        this.saveManualEntry(userResponse === 'Yes', closeAfterSave);
+      }
       subscription?.unsubscribe();
     });
   }
@@ -2383,9 +2392,7 @@ export class IndicatorLandingComponent
   private hasManualEntryDuplicates(): boolean {
     const meTab = this.theForm.get('ManualEntryTab');
     if (!meTab) return false;
-    return ['Services', 'Specialties', 'Providers'].some(
-      (name) => meTab.get(name)?.hasError('duplicates') === true
-    );
+    return ['Services', 'Specialties', 'Providers'].some((name) => meTab.get(name)?.hasError('duplicates') === true);
   }
 
   /**
