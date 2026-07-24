@@ -119,7 +119,7 @@ export class StaffWorklistReassignmentProcessingComponent
     this.openReassignedReviewsSidebar();
   }
 
-  removeReviewer(index: number, item: AbstractControl): void {
+  removeReviewer(index: number): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Delete reviewer?',
