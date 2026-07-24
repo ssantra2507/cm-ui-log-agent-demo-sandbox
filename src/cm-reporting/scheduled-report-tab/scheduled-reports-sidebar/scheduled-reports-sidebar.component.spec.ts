@@ -165,8 +165,10 @@ describe('ScheduledReportsSidebarComponent', () => {
     mockScheduledReportWrapperService = jasmine.createSpyObj('ScheduledReportService', [
       'openSchedReportGroup',
       'getSchedReportGroupInfo',
+      'startMaintenanceDelete',
     ]);
     (mockScheduledReportWrapperService.getSchedReportGroupInfo as jasmine.Spy).and.returnValue(of([]));
+    (mockScheduledReportWrapperService.startMaintenanceDelete as jasmine.Spy).and.returnValue(of([]));
     mockEnvironmentService = jasmine.createSpyObj('EnvironmentService', [], {
       DocViewerURL: 'http://localhost/docviewer',
     });
@@ -914,6 +916,80 @@ describe('ScheduledReportsSidebarComponent', () => {
 
       const callArgs = mockModalService.show.calls.all()[1].args[1] as any;
       expect(callArgs.initialState.message).toContain('for all recipients');
+    });
+  });
+
+  // ── maintenance-mode delete (delegates to ScheduledReportService) ──────────
+
+  describe('confirmDelete in maintenance mode', () => {
+    beforeEach(() => {
+      component.isMaintenanceMode = true;
+    });
+
+    it('should delegate to startMaintenanceDelete instead of showing the confirmation modal', () => {
+      (mockScheduledReportWrapperService.startMaintenanceDelete as jasmine.Spy).and.returnValue(of([]));
+      const report = makeDetail({ oid: '9999', items: [{ oid: '1001', recipientName: 'Alice' }] });
+
+      component.confirmDelete(report);
+
+      expect(mockScheduledReportWrapperService.startMaintenanceDelete).toHaveBeenCalledWith(report, ['1001']);
+      // The service owns the modal flow; the sidebar does not open its own confirmation.
+      expect(mockModalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should emit reportsDeleted and remove the card when all instances are deleted', () => {
+      const report = makeDetail({ oid: '9999', items: [{ oid: '1001', recipientName: 'Alice' }] });
+      component.sidebarReports = [report];
+      (mockScheduledReportWrapperService.startMaintenanceDelete as jasmine.Spy).and.returnValue(of(['1001']));
+      spyOn(component.reportsDeleted, 'emit');
+      spyOn(component.deleted, 'emit');
+
+      component.confirmDelete(report);
+
+      expect(component.reportsDeleted.emit).toHaveBeenCalledWith(['1001']);
+      expect(component.sidebarReports.length).toBe(0);
+      expect(component.deleted.emit).toHaveBeenCalledWith(report);
+    });
+
+    it('should close the sidebar when the last card is removed', () => {
+      const report = makeDetail({ oid: '9999', items: [{ oid: '1001', recipientName: 'Alice' }] });
+      component.showSidebar = true;
+      component.sidebarReports = [report];
+      (mockScheduledReportWrapperService.startMaintenanceDelete as jasmine.Spy).and.returnValue(of(['1001']));
+
+      component.confirmDelete(report);
+
+      expect(component.showSidebar).toBe(false);
+    });
+
+    it('should keep the card when only some instances are deleted', () => {
+      const report = makeDetail({
+        oid: '9999',
+        items: [
+          { oid: '1001', recipientName: 'Alice' },
+          { oid: '1002', recipientName: 'Bob' },
+        ],
+      });
+      component.sidebarReports = [report];
+      (mockScheduledReportWrapperService.startMaintenanceDelete as jasmine.Spy).and.returnValue(of(['1001']));
+      spyOn(component.reportsDeleted, 'emit');
+
+      component.confirmDelete(report);
+
+      expect(component.reportsDeleted.emit).toHaveBeenCalledWith(['1001']);
+      expect(component.sidebarReports.length).toBe(1);
+    });
+
+    it('should not emit reportsDeleted when the service reports nothing deleted', () => {
+      const report = makeDetail({ oid: '9999', items: [{ oid: '1001', recipientName: 'Alice' }] });
+      component.sidebarReports = [report];
+      (mockScheduledReportWrapperService.startMaintenanceDelete as jasmine.Spy).and.returnValue(of([]));
+      spyOn(component.reportsDeleted, 'emit');
+
+      component.confirmDelete(report);
+
+      expect(component.reportsDeleted.emit).not.toHaveBeenCalled();
+      expect(component.sidebarReports.length).toBe(1);
     });
   });
 

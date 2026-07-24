@@ -64,11 +64,14 @@ describe('ReportTableComponent', () => {
     modalServiceSpy = jasmine.createSpyObj('BsModalService', ['show']);
     toastServiceSpy = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
 
-    // Services needed by ReportQuickMenuComponent (child component)
+    // Services needed by ReportQuickMenuComponent (child component) and the shared
+    // maintenance-mode delete flow (startMaintenanceDelete).
     scheduledReportServiceSpy = jasmine.createSpyObj('ScheduledReportService', [
       'getSchedIndicatorGraph',
       'getSchedIndicatorProfile',
+      'startMaintenanceDelete',
     ]);
+    scheduledReportServiceSpy.startMaintenanceDelete.and.returnValue(of([]));
     commonPropertiesServiceSpy = jasmine.createSpyObj('CommonPropertiesService', ['']);
     openItemsServiceSpy = jasmine.createSpyObj('OpenitemsService', ['getItemByProp', 'addItem']);
     dashboardServiceSpy = jasmine.createSpyObj('DashboardService', ['navigateToDashboard']);
@@ -549,6 +552,46 @@ describe('ReportTableComponent', () => {
       it('should not throw when called', () => {
         const report = mockReport();
         expect(() => component.editReport(report)).not.toThrow();
+      });
+    });
+
+    describe('delete delegates to ScheduledReportService.startMaintenanceDelete', () => {
+      beforeEach(() => {
+        fixture.componentRef.setInput('isMaintenanceMode', true);
+        fixture.detectChanges();
+      });
+
+      it('should call startMaintenanceDelete with the row and its recipient OID', () => {
+        scheduledReportServiceSpy.startMaintenanceDelete.and.returnValue(of([]));
+        const report = mockReport({ oid: 'oid-1', recipientList: [makeRecipient('Alice', 'sr-1')] });
+
+        component.onDeleteReport(report);
+
+        expect(scheduledReportServiceSpy.startMaintenanceDelete).toHaveBeenCalledWith(report, ['sr-1']);
+        // Standard confirmation modal is NOT used in maintenance mode; the service owns the flow.
+        expect(modalServiceSpy.show).not.toHaveBeenCalled();
+      });
+
+      it('should emit reportsDeleted with the OIDs the service reports as deleted', () => {
+        scheduledReportServiceSpy.startMaintenanceDelete.and.returnValue(of(['sr-1']));
+        const deleteSpy = jasmine.createSpy('reportsDeleted');
+        component.reportsDeleted.subscribe(deleteSpy);
+        const report = mockReport({ recipientList: [makeRecipient('Alice', 'sr-1')] });
+
+        component.onDeleteReport(report);
+
+        expect(deleteSpy).toHaveBeenCalledWith(['sr-1']);
+      });
+
+      it('should not emit reportsDeleted when the service reports nothing deleted', () => {
+        scheduledReportServiceSpy.startMaintenanceDelete.and.returnValue(of([]));
+        const deleteSpy = jasmine.createSpy('reportsDeleted');
+        component.reportsDeleted.subscribe(deleteSpy);
+        const report = mockReport({ recipientList: [makeRecipient('Alice', 'sr-1')] });
+
+        component.onDeleteReport(report);
+
+        expect(deleteSpy).not.toHaveBeenCalled();
       });
     });
   });

@@ -14,21 +14,15 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { forkJoin, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
 import { Table, TableModule } from 'primeng/table';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
 import { ReportItem, SidebarReportDetail, TableStateSnapshot } from 'src/cm-model/scheduled-reports';
-import {
-  RecurrenceScopeMode,
-  RecurrenceScopeModalComponent,
-} from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
-import { SchedReport } from 'projects/cm-midas-api/model/schedReport';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import {
   MessageComponent,
@@ -383,173 +377,17 @@ export class ReportTableComponent implements OnDestroy {
     oidsToDelete: string[]
   ): void {
     if (this.isMaintenanceMode()) {
-      this.startMaintenanceDelete(report, oidsToDelete);
+      this.scheduledReportService
+        .startMaintenanceDelete(report, oidsToDelete)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((successfulOids) => {
+          if (successfulOids.length > 0) {
+            this.reportsDeleted.emit(successfulOids);
+          }
+        });
     } else {
       this.showDeleteConfirmation(report, allRecipients, oidsToDelete);
     }
-  }
-
-  /** Build the SchedReport payload describing a row — the input to schedReportsInFuture. */
-  private toSchedReport(report: ReportItem, oid: string = report.oid): SchedReport {
-    return {
-      Compress: report.compress,
-      LockID: report.lockID,
-      OID: oid,
-      ProcessingStarted: report.processingStarted ? this.formatApiDate(report.processingStarted) : undefined,
-      RecurrencePatternOID: Number(report.recurrencePatternOID) || 0,
-      ReportName: report.reportName,
-      ReportType: report.reportType,
-      ReportStyle: report.reportStyle,
-      ScheduledStart: this.formatApiDate(report.scheduledStart),
-      UserReportName: report.userReportName || report.reportName,
-      ReportGroupComplete: report.reportGroupComplete,
-      ReportGroupIdentifier: report.reportGroupIdentifier,
-      IsSchedReportInFuture: report.isSchedReportInFuture,
-    };
-  }
-
-  /**
-   * Maintenance-mode delete: look up future occurrences via schedReportsInFuture for each
-   * selected recipient instance, aggregate them, then branch on how many came back:
-   *  - A single occurrence → skip the scope modal and confirm the delete directly; that lone
-   *    occurrence is the schedReportMaint payload.
-   *  - Multiple occurrences → open the scope modal so the user can choose this occurrence
-   *    only (first index) or all future occurrences (the whole set).
-   *
-   * @param report the row being deleted.
-   * @param selectedOids the recipient-instance OIDs chosen in the recipient-selection step.
-   */
-  private startMaintenanceDelete(report: ReportItem, selectedOids: string[]): void {
-    const lookups = selectedOids.map((oid) =>
-      this.scheduledReportService.getSchedReportsInFuture(this.toSchedReport(report, oid)).pipe(
-        // Fall back to the instance itself when a lookup returns nothing or fails.
-        map((occurrences) => (occurrences.length ? occurrences : [this.toSchedReport(report, oid)])),
-        catchError((err: unknown) => {
-          console.error('Failed to load future occurrences:', err);
-          return of([this.toSchedReport(report, oid)]);
-        })
-      )
-    );
-
-    forkJoin(lookups)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((perInstance) => {
-        const resolved = perInstance.flat();
-        if (resolved.length === 1) {
-          this.confirmSingleMaintenanceDelete(report, resolved[0]);
-        } else {
-          this.openFutureDeleteOverlay(report, perInstance);
-        }
-      });
-  }
-
-  /**
-   * Single future occurrence: confirm via the standard delete dialog, then delete just it.
-   */
-  private confirmSingleMaintenanceDelete(report: ReportItem, occurrence: SchedReport): void {
-    const reportName = report?.reportName || report?.userReportName;
-    const modalOptions = Utilities.getModalOptions<MessageComponent>(
-      {
-        title: 'Delete Scheduled Report',
-        message: `Are you sure you want to delete this scheduled report?<br><span class="sidebar-delete-label">Report Name :</span> ${reportName}<br>This action cannot be undone.`,
-        icon: MessageIcon.warning,
-        responseButtons: [
-          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-          { text: 'Delete', value: 'Delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
-        ],
-      },
-      'message-dialog'
-    );
-
-    const messageRef = this.modalService.show(MessageComponent, modalOptions);
-    const sub = messageRef.onHidden?.subscribe(() => {
-      sub?.unsubscribe();
-      if (messageRef?.content?.value === 'Delete') {
-        this.deleteSchedReports(report, [occurrence]);
-      }
-    });
-  }
-
-  /**
-   * Multiple future occurrences: open the recurrence-scope modal. The modal's radio
-   * selection decides whether schedReportMaint receives just the current occurrence of
-   * each selected instance ('this-occurrence') or every future occurrence ('all-future').
-   *
-   * @param occurrencesByInstance future occurrences grouped per selected recipient
-   *   instance; index 0 within each group is that instance's current occurrence.
-   */
-  private openFutureDeleteOverlay(report: ReportItem, occurrencesByInstance: SchedReport[][]): void {
-    const reportName = report.userReportName || report.reportName;
-    const modalRef = this.modalService.show(RecurrenceScopeModalComponent, {
-      class: 'recurrence-scope-modal',
-      backdrop: true,
-      keyboard: true,
-      initialState: {
-        modalData: {
-          titleLabel: 'Delete Scheduled Report',
-          itemName: reportName,
-          thisOccurrenceLabel: 'Delete existing occurrence only',
-          thisOccurrenceDescription:
-            'Delete this single scheduled report. Future occurrences will remain unchanged.',
-          allFutureLabel: 'Delete all future occurrences',
-          allFutureDescription: 'Delete this and all future occurrences of the scheduled report.',
-        },
-      },
-    });
-
-    const sub = modalRef.content?.continueClicked.subscribe((mode: RecurrenceScopeMode) => {
-      sub?.unsubscribe();
-      const toDelete =
-        mode === 'all-future'
-          ? occurrencesByInstance.flat()
-          : occurrencesByInstance.map((group) => group[0]);
-      this.deleteSchedReports(report, toDelete);
-    });
-  }
-
-  /** Delete a set of SchedReport occurrences via schedReportMaint and report the outcome. */
-  private deleteSchedReports(report: ReportItem, occurrences: SchedReport[]): void {
-    // Keep index-aligned with `occurrences` (and therefore `response.Items`) — do NOT
-    // filter, or a missing OID would shift subsequent indices and misattribute results.
-    const oidsToDelete = occurrences.map((o) => o.OID ?? '');
-    const payload: SchedReportMaintRequest = {
-      MOption: 2,
-      SchobjList: occurrences.map((occurrence) => ({ SchedReport: [occurrence] })),
-    };
-
-    this.scheduleReportingService
-      .schedReportMaint(payload)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-      next: (response) => {
-        const successfulOids: string[] = [];
-        let hasFailure = false;
-
-        response?.Items?.forEach((item, index) => {
-          if (item.Result?.MessageError || item.Result?.MessageWarning) {
-            hasFailure = true;
-          } else if (oidsToDelete[index]) {
-            successfulOids.push(oidsToDelete[index]);
-          }
-        });
-
-        const reportName = report.userReportName || report.reportName;
-        if (!hasFailure && successfulOids.length > 0) {
-          this.toastService.genericToast('Delete Success', `Report "${reportName}" deleted successfully`, 'success');
-        } else if (hasFailure) {
-          this.toastService.genericToast('Delete Failed', `Couldn't delete "${reportName}". Please try again`, 'error');
-        }
-
-        if (successfulOids.length > 0) {
-          this.reportsDeleted.emit(successfulOids);
-        }
-      },
-      error: (err: unknown) => {
-        console.error('Failed to delete report occurrences:', err);
-        const reportName = report.userReportName || report.reportName;
-        this.toastService.genericToast('Delete Failed', `Couldn't delete "${reportName}". Please try again`, 'error');
-      },
-    });
   }
 
   private buildRecipientItems(report: ReportItem): Array<{ oid: string; recipientName: string }> {
