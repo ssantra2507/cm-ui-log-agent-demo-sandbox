@@ -50,6 +50,7 @@ export class ReviewCriteriaAssignmentComponent
   private loadedFacilityOIDs = new Set<number>();
 
   private messageRef: BsModalRef<MessageComponent>;
+  private _hasChanges = false;
 
   constructor(
     openItemsService: OpenitemsService,
@@ -71,6 +72,11 @@ export class ReviewCriteriaAssignmentComponent
     this.theForm = this.fb.group({
       FacilitySearch: [null],
       Facilities: this.fb.array([]),
+    });
+
+    // Track any changes on the form to enable Save buttons
+    this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
+      this._hasChanges = true;
     });
 
     const moduleFunction = CMFunctionsTree.ReviewCriteriaAssignment;
@@ -99,6 +105,40 @@ export class ReviewCriteriaAssignmentComponent
   }
 
   cancelForm(): void {
+
+    if (this.theForm.dirty || this._hasChanges) {
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Unsaved Changes',
+          message: 'Would you like to save your changes before closing this page?',
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+            { text: 'Discard Changes', value: 'Discard', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+            { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
+        },
+        'message-dialog'
+      );
+      modalOptions.ignoreBackdropClick = true;
+      const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+      const cancelSubscription = this.modalService.onHide.subscribe(() => {
+        cancelSubscription.unsubscribe();
+        saveWarningRef.hide();
+        if (saveWarningRef.content?.formsaved) {
+          if (saveWarningRef.content.value === 'Save') {
+            this.save(true);
+          } else {
+            this.leavePage();
+          }
+        }
+      });
+    } else {
+      this.leavePage();
+    }
+  }
+
+  private leavePage(): void {
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -183,15 +223,77 @@ export class ReviewCriteriaAssignmentComponent
     });
   }
 
-  private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
-    return this.fb.group({
-      InterQualActive: [!!response?.InterQual],
-      InterQualTabOrder: [response?.InterQualTabOrder ?? null],
-      MillimanActive: [!!response?.Milliman],
-      MillimanTabOrder: [response?.MillimanTabOrder ?? null],
-      InterQualMRSActive: [!!response?.InterQualMRS],
-      InterQualTabOrderMRS: [response?.InterQualTabOrderMRS ?? null],
-    });
+private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
+  return this.fb.group({
+    InterQualActive: [response?.InterQual === 'Y'],
+    InterQualTabOrder: [response?.InterQualTabOrder ?? null],
+
+    MillimanActive: [response?.Milliman === 'Y'],
+    MillimanTabOrder: [response?.MillimanTabOrder ?? null],
+
+    InterQualMRSActive: [response?.InterQualMRS === 'Y'],
+    InterQualTabOrderMRS: [response?.InterQualTabOrderMRS ?? null],
+  });
+}
+  // Normalize toggle event values to boolean. Some toggle implementations emit string "true"/"false".
+  private parseToggleValue(val: unknown): boolean {
+    if (val == null) {
+      return false;
+    }
+    if (typeof val === 'boolean') {
+      return val;
+    }
+    if (typeof val === 'string') {
+      const s = val.trim().toLowerCase();
+      return s === 'true' || s === 'y' || s === 'yes' || s === '1';
+    }
+    if (typeof val === 'number') {
+      return val !== 0;
+    }
+    if (typeof val === 'object') {
+      try {
+        type ToggleShape = { value?: unknown; detail?: unknown; target?: { checked?: unknown }; checked?: unknown };
+        const anyVal = val as ToggleShape;
+        // Common emitted shapes: { value: boolean }, { detail: boolean }, DOM Event with target.checked
+        if ('value' in anyVal) return this.parseToggleValue(anyVal.value);
+        if ('detail' in anyVal) return this.parseToggleValue(anyVal.detail);
+        if (anyVal.target && 'checked' in anyVal.target) return !!anyVal.target.checked;
+        if ('checked' in anyVal) return !!anyVal.checked;
+      } catch (_e) {
+        // fallthrough
+      }
+      return false;
+    }
+    return false;
+  }
+
+  /** Update a boolean toggle control for a given row and mark the form dirty */
+  onToggleChanged(item: AbstractControl, controlName: string, value: boolean): void {
+    const group = this.criteriaByRow.get(item);
+    if (!group) {
+      return;
+    }
+    const ctrl = group.get(controlName);
+    if (!ctrl) {
+      return;
+    }
+    const parsed = this.parseToggleValue(value);
+    // set value and force update synchronously
+    ctrl.setValue(parsed, { emitEvent: true });
+    try {
+      ctrl.markAsDirty();
+      ctrl.updateValueAndValidity({ emitEvent: true });
+    } catch (_e) {
+      // ignore
+    }
+    try {
+      group.updateValueAndValidity({ emitEvent: true });
+    } catch (_e) {
+      // ignore
+    }
+    // visible log for debugging
+    this.theForm.markAsDirty();
+    this._hasChanges = true;
   }
 
   canDeleteItem(index: number, item: AbstractControl): boolean {
@@ -199,6 +301,31 @@ export class ReviewCriteriaAssignmentComponent
       return false;
     }
     return hasValue(item);
+  }
+
+  confirmDeleteItem(index: number, item: AbstractControl): void {
+    if (!hasValue(item)) {
+      return;
+    }
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Confirm Delete',
+        message: 'Are you sure you want to permanently delete this entry?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Delete Entry', value: 'Delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    const deleteRef = this.modalService.show(MessageComponent, modalOptions);
+    const sub = this.modalService.onHide.subscribe(() => {
+      sub.unsubscribe();
+      if (deleteRef.content?.formsaved && deleteRef.content.value === 'Delete') {
+        this.removeItem(index, item);
+      }
+    });
   }
 
   removeItem(index: number, item: AbstractControl): void {
@@ -258,6 +385,9 @@ export class ReviewCriteriaAssignmentComponent
     if (this.facilitiesFormArray.length === 0) {
       return true;
     }
+    if (this._hasChanges) {
+      return false;
+    }
     return this.facilitiesFormArray.controls.every((row) => {
       const g = this.criteriaByRow.get(row);
       return !g || g.pristine;
@@ -268,6 +398,8 @@ export class ReviewCriteriaAssignmentComponent
     if (this.saveDisabled) {
       return;
     }
+
+    // debug: log save invocation and current criteria values
 
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
@@ -283,6 +415,7 @@ export class ReviewCriteriaAssignmentComponent
     );
     this.messageRef = this.modalService.show(MessageComponent, modalOptions);
     this.messageRef.onHidden.subscribe(() => {
+      // debug: log modal result
       if (this.messageRef.content.value === 'Yes') {
         this.persistAll(closeAfter);
       }
@@ -294,6 +427,7 @@ export class ReviewCriteriaAssignmentComponent
     this.selectedFacilityIndex = null;
     this.loadedFacilityOIDs.clear();
     this.theForm.markAsPristine();
+    this._hasChanges = false;
   }
 
   private buildSaveConfirmationMessage(): string {
@@ -303,7 +437,8 @@ export class ReviewCriteriaAssignmentComponent
     });
     const lines = dirtyRows.map((row) => {
       const facility = row.get('Facility')?.value as DictTerm;
-      const c = this.criteriaByRow.get(row).value;
+      const g = this.criteriaByRow.get(row);
+      const c = g ? g.value : this.buildCriteriaGroup().value;
       return `${facility?.Name ?? ''}: InterQual ${this.describe(c.InterQualActive, c.InterQualTabOrder)}, MCG ${this.describe(
         c.MillimanActive,
         c.MillimanTabOrder
@@ -317,30 +452,31 @@ export class ReviewCriteriaAssignmentComponent
   }
 
   private persistAll(closeAfter: boolean): void {
-    const calls = this.facilitiesFormArray.controls
-      .map((row) => {
-        const g = this.criteriaByRow.get(row);
-        if (!g || g.pristine) {
-          return null;
-        }
-        const facility = row.get('Facility')?.value as DictTerm;
-        const criteria = g.value;
-        const request: FacilityCriteriaAssignment = {
-          FacilityOID: facility.OID,
-          InterQual: criteria.InterQualActive ? 'Y' : null,
-          InterQualTabOrder: criteria.InterQualTabOrder,
-          Milliman: criteria.MillimanActive ? 'Y' : null,
-          MillimanTabOrder: criteria.MillimanTabOrder,
-          InterQualMRS: criteria.InterQualMRSActive ? 'Y' : null,
-          InterQualTabOrderMRS: criteria.InterQualTabOrderMRS,
-        };
-        return this.hcmApiService.facilityCriteriaSet(request).pipe(catchError((err) => of({ error: err })));
-      })
-      .filter(Boolean);
-
-    if (calls.length === 0) {
+    if (this.facilitiesFormArray.length === 0) {
       return;
     }
+
+
+    const calls = this.facilitiesFormArray.controls.map((row) => {
+      const g = this.criteriaByRow.get(row) ?? this.buildCriteriaGroup();
+      const facility = row.get('Facility')?.value as DictTerm;
+      const criteria = g.value;
+      const interQualActive = this.parseToggleValue(criteria.InterQualActive);
+      const millimanActive = this.parseToggleValue(criteria.MillimanActive);
+      const interQualMRSActive = this.parseToggleValue(criteria.InterQualMRSActive);
+      // debug: show criteria values before building request
+
+      const request: FacilityCriteriaAssignment = {
+        FacilityOID: facility.OID,
+        InterQual: interQualActive ? 'Y' : 'N',
+        InterQualTabOrder: criteria.InterQualTabOrder,
+        Milliman: millimanActive ? 'Y' : 'N',
+        MillimanTabOrder: criteria.MillimanTabOrder,
+        InterQualMRS: interQualMRSActive ? 'Y' : 'N',
+        InterQualTabOrderMRS: criteria.InterQualTabOrderMRS,
+      };
+      return this.hcmApiService.facilityCriteriaSet(request).pipe(catchError((err) => of({ error: err })));
+    });
 
     forkJoin(calls).subscribe((results: (string | { error: unknown })[]) => {
       const failed = results.find((r): r is { error: unknown } => typeof r === 'object' && r !== null && 'error' in r);
@@ -351,9 +487,10 @@ export class ReviewCriteriaAssignmentComponent
       }
       this.facilitiesFormArray.controls.forEach((row) => this.criteriaByRow.get(row)?.markAsPristine());
       this.theForm.markAsPristine();
+      this._hasChanges = false;
       this.toastService.successToast();
       if (closeAfter) {
-        this.cancel();
+        this.leavePage();
       }
     });
   }
