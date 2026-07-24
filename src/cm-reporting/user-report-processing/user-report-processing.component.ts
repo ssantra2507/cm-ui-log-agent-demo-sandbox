@@ -1346,10 +1346,10 @@ export class UserReportProcessComponent
         reportInstance,
         criteriaFields,
       });
+      // Per-instance key so concurrent viewers don't overwrite each other.
+      this.sessionStorage.setItem(`user-report-parameters|${reportInstance}`, parameters);
       this.sessionStorage.setItem('user-report-parameters', parameters);
-      this.router.navigate(['/reporting/crystalviewer'], { replaceUrl: true });
-      //const url = `${baseHref}#/reporting/crystalviewer`;
-      //window.open(url, '_blank');
+      this.router.navigate(['/reporting/crystalviewer', reportInstance]);
       return;
     }
 
