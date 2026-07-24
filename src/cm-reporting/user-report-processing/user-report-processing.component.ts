@@ -319,7 +319,6 @@ export class UserReportProcessComponent
   } | null = null;
 
   @ViewChild('scheduledReportTab') scheduledReportTab?: ScheduledReportTabComponent;
-  @ViewChild('standardReportTab') standardReportTab?: StandardReportTabComponent;
   @ViewChild('userScheduleReport') userScheduleReport?: ScheduleReportComponent;
   @ViewChild(StandardReportTabComponent) standardReportTab?: StandardReportTabComponent;
 
