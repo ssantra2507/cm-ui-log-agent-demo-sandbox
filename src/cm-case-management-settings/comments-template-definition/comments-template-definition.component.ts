@@ -1,11 +1,24 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { MidasFunctions } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommentTemplate, Dictionary, DictTerm, HCMService } from 'projects/cm-midas-api';
 import { hasValue } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { OpenComponent } from 'src/cm-core/classes/opencomponent';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { OpenitemsService } from 'src/cm-services/public-api';
+import { PillEntity } from 'src/cm-model/core';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+
+export interface CommentsTemplateDefinitionStorageEntity extends PillEntity {
+  Title: string;
+}
 
 @Component({
   selector: 'cm-comments-template-definition',
@@ -16,42 +29,90 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
   providers: [CMValidators],
 })
-export class CommentsTemplateDefinitionComponent implements OnInit {
+export class CommentsTemplateDefinitionComponent
+  extends OpenComponent<CommentsTemplateDefinitionStorageEntity>
+  implements OnInit, OnDestroy
+{
+  title: string = 'Comments Template Definition';
+  functionCode: MidasFunctions;
+
   theForm: FormGroup;
 
-  /** allow imported function to run from HTML Template */
   hasValue = hasValue;
 
-  /** clipboard for cut/copy/paste row actions, keyed by grid name */
   private clipboard: Record<string, AbstractControl> = {};
 
   functionsTemplate: { Function: [{ OID: number; Name: string; Code: string }, ...unknown[]] };
   reviewCommentTemplate = { Comments: [''], Lines: [''] };
 
-  /** true once a dictionary value has been selected for Description, showing it as read-only text */
   isDescriptionSelected = false;
 
-  /** true when the user clicked Add to create a brand-new template, switching Description to free text entry */
   isAddMode = false;
 
   constructor(
+    openItemsService: OpenitemsService,
+    modalService: BsModalService,
+    router: Router,
+    fieldRulesService: FieldRulesService,
+    sessionStorage: SessionStorageService,
     private fb: FormBuilder,
     private hcmApiService: HCMService,
     private toastService: ToastNotificationService,
-    private customValidators: CMValidators
+    private customValidators: CMValidators,
+    private route: ActivatedRoute
   ) {
+    super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
     this.functionsTemplate = {
       Function: [{ OID: 0, Name: '', Code: '' }],
     };
   }
 
   ngOnInit(): void {
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+
     this.theForm = this.fb.group({
       Code: [null, Validators.required],
       Description: [null, Validators.required],
       Functions: this.fb.array([], Validators.required),
       ReviewComment: this.fb.array([], Validators.required),
     });
+
+    const moduleFunction = CMFunctionsTree.CommonTemplateDefinition;
+    const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
+    const routeParams = moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode, 0);
+
+    const foundPill = this.getOrInitializePill({
+      Name: this.title,
+      Description: this.title,
+      Route: routeParams.join('/'),
+      componentKey: pillKey,
+    });
+
+    if (foundPill) {
+      const storedData = this.getStoredData();
+      if (storedData) {
+        this.title = storedData.Title;
+      }
+    }
+
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm();
+      }
+    });
+  }
+
+  cancelForm(): void {
+    this.purgeSelf();
+    this.router.navigate([this.getReturnRoute()]);
+  }
+
+  protected getDataToStore(): CommentsTemplateDefinitionStorageEntity {
+    return { Title: this.title };
+  }
+
+  override ngOnDestroy(): void {
+    super.ngOnDestroy();
   }
 
   get functionsFormArray(): FormArray {
