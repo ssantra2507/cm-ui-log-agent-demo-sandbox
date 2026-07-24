@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -10,6 +10,8 @@ import { SessionStorageService } from 'src/cm-services/core/session-storage.serv
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { PillEntity } from 'src/cm-model/core';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { PatientService } from 'src/cm-services/core/patient.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { StaffWorkAssignmentDefinitionComponent } from './staff-work-assignment-definition/staff-work-assignment-definition.component';
 import { StaffWorkAssignmentComponent } from './staff-work-assignment/staff-work-assignment.component';
 import { StaffWorklistPendingReviewsComponent } from './staff-worklist-pending-reviews/staff-worklist-pending-reviews.component';
@@ -49,7 +51,9 @@ export class ConcurrentReviewStaffAssignmentComponent
     router: Router,
     fieldRulesService: FieldRulesService,
     sessionStorage: SessionStorageService,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private patientService: PatientService,
+    private sidebarCommentsService: SidebarCommentsService
   ) {
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
   }
@@ -57,9 +61,12 @@ export class ConcurrentReviewStaffAssignmentComponent
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
 
+
     const moduleFunction = CMFunctionsTree.ConcurrentReviewStaffAssignment;
     const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
     const routeParams = moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode, 0);
+        this.patientService.clearPatient();
+
 
     const foundPill = this.getOrInitializePill({
       Name: this.title,
@@ -86,6 +93,11 @@ export class ConcurrentReviewStaffAssignmentComponent
     // TODO: delegate save to the active child tab
   }
 
+  saveAndClose(): void {
+    this.saveForm();
+    this.cancelForm();
+  }
+
   cancelForm(): void {
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
@@ -97,5 +109,21 @@ export class ConcurrentReviewStaffAssignmentComponent
 
   override ngOnDestroy(): void {
     super.ngOnDestroy();
+  }
+
+  @ViewChild(StaffWorklistReassignmentProcessingComponent)
+  reassignmentProcessing: StaffWorklistReassignmentProcessingComponent;
+
+  activeTab = 'Staff Work Assignment Definition';
+
+
+
+  onTabSelect(tabName: string): void {
+    if (tabName) {
+      if (tabName !== 'Staff Worklist Reassignment Processing') {
+        this.sidebarCommentsService.setReassignedReviewsSidebarStatus(false);
+      }
+      this.activeTab = tabName;
+    }
   }
 }
