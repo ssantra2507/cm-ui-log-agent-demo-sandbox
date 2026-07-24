@@ -38,15 +38,13 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { ReportQuickMenuComponent } from 'src/cm-app/app/ui/report-quick-menu/report-quick-menu.component';
 import { RecipientSelectionModalComponent } from '../recipient-selection-modal/recipient-selection-modal.component';
-import { DELIMITER_OPTIONS } from '../report-quick-menu/report-quick-menu.component';
-
-type DelimiterKey = 'comma' | 'tab' | 'space' | 'other';
 
 @Component({
   selector: 'cm-report-table',
   standalone: true,
-  imports: [CommonModule, TableModule],
+  imports: [CommonModule, TableModule, ReportQuickMenuComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   providers: [ScheduleReportingService],
   templateUrl: './report-table.component.html',
@@ -91,17 +89,6 @@ export class ReportTableComponent implements OnDestroy {
   reportMenuItemsCache = new Map<string, Array<{ text: string; icon: string; key: string }>>();
   activeDelimiterReport: ReportItem | null = null;
   private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
-
-  // Delimiter state
-  readonly delimiterOptions = DELIMITER_OPTIONS;
-  selectedDelimiter = signal<DelimiterKey>('tab');
-  customDelimiter = signal('');
-
-  isOtherDelimiter = computed(() => this.selectedDelimiter() === 'other');
-
-  isDelimiterValid = computed(() =>
-    this.selectedDelimiter() !== 'other' || this.customDelimiter().trim().length > 0
-  );
 
   readonly columns = computed(() => {
     const cols: Array<{ field: string; header: string; width: string }> = [
@@ -175,47 +162,22 @@ export class ReportTableComponent implements OnDestroy {
       window.open(url, '_blank');
     } else if (key === 'ExportText') {
       this.activeDelimiterReport = report;
-      this.selectedDelimiter.set('tab');
-      this.customDelimiter.set('');
     }
-  }
-
-  onDelimiterChange(event: CustomEvent<string>): void {
-    this.selectedDelimiter.set(event.detail as DelimiterKey);
-    if (this.selectedDelimiter() !== 'other') this.customDelimiter.set('');
+    // Note: Indicator reports (IndGraph/IndProfile) are now handled directly by cm-report-quick-menu component
   }
 
   cancelDelimiter(): void {
     this.activeDelimiterReport = null;
-    this.customDelimiter.set('');
   }
 
-  downloadText(report: ReportItem): void {
-    if (!this.isDelimiterValid()) return;
+  downloadTextWithDelimiter(delimiter: string, report: ReportItem): void {
     const reportName = report?.userReportName || report?.reportName || 'Report';
-    const delimiter = this.resolvedDelimiter();
     const baseHref = window.location.href.split('#')[0];
     const url = `${baseHref}#/sched-report-download?schedOid=${encodeURIComponent(
       report.oid
     )}&format=text&delimiter=${encodeURIComponent(delimiter)}&name=${encodeURIComponent(reportName)}`;
     window.open(url, '_blank');
     this.activeDelimiterReport = null;
-    this.customDelimiter.set('');
-  }
-
-  private resolvedDelimiter(): string {
-    switch (this.selectedDelimiter()) {
-      case 'comma':
-        return ',';
-      case 'tab':
-        return '\t';
-      case 'space':
-        return ' ';
-      case 'other':
-        return this.customDelimiter();
-      default:
-        return '\t';
-    }
   }
 
   portalMenu(event: Event): void {

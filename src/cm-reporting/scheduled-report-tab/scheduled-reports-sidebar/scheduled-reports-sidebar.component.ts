@@ -18,7 +18,6 @@ import { Subscription, forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { CoreService as ApiCoreService } from 'projects/cm-midas-api';
-import { MidasFunctions, SmarTrackCompileInput, SmarTrackCompileProfileType } from 'projects/cm-midas-api';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { SchedReportGroupItem } from 'projects/cm-midas-api/model/schedReportGroupItem';
 import { SchedReport } from 'projects/cm-midas-api/model/schedReport';
@@ -34,11 +33,6 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
-import { DashboardService } from 'src/cm-services/app/dashboard.service';
-import { OpenitemsService } from 'src/cm-services/app/openitems.service';
-import { PillParameter } from 'src/cm-core/classes/opencomponent';
-import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
-import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import {
   RecurrenceScopeMode,
@@ -46,8 +40,8 @@ import {
 } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
+import { ReportQuickMenuComponent } from 'src/cm-app/app/ui/report-quick-menu/report-quick-menu.component';
 import { RecipientSelectionModalComponent } from '../recipient-selection-modal/recipient-selection-modal.component';
-import { ReportQuickMenuComponent } from '../report-quick-menu/report-quick-menu.component';
 
 @Component({
   selector: 'cm-scheduled-reports-sidebar',
@@ -114,10 +108,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     private modalService: BsModalService,
     private toastService: ToastNotificationService,
     private sidebarCommentsService: SidebarCommentsService,
-    private cdr: ChangeDetectorRef,
-    private router: Router,
-    private openItemsService: OpenitemsService,
-    private dashboardService: DashboardService
+    private cdr: ChangeDetectorRef
   ) {
     this.closeRequestSub = this.sidebarCommentsService.scheduleCloseRequest$.subscribe(() => {
       if (this.showSidebar) {
@@ -360,15 +351,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       this.openGroupReport(report);
       return;
     }
-    // Indicator scheduled reports open in-app as pills.
-    if (report.reportType === 'IndGraph') {
-      this.openIndicatorGraphReport(report);
-      return;
-    }
-    if (report.reportType === 'IndProfile') {
-      this.openIndicatorProfileReport(report);
-      return;
-    }
+    // Note: Indicator reports (IndGraph/IndProfile) are now handled directly by cm-report-quick-menu component
     const reportName = report?.reportName || report?.userReportName;
     const baseHref = window.location.href.split('#')[0];
     // Only ReporTrack reports with style >= 2 (Word Document/Envelope/Labels/Listing)

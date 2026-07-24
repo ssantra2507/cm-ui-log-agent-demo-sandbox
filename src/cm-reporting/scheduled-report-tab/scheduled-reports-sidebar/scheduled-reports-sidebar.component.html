@@ -64,6 +64,7 @@
               ></sympl-tertiary-button>
             } @else {
               <cm-report-quick-menu
+                [report]="report"
                 [menuItems]="reportMenuItemsCache.get(report.oid)"
                 [showDelimiter]="activeDelimiterReport === report"
                 (menuSelected)="onReportMenu($event, report)"

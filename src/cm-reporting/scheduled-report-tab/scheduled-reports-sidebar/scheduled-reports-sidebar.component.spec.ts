@@ -1,7 +1,6 @@
 /// <reference types="jasmine" />
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { Router } from '@angular/router';
 import { of, throwError, Subject } from 'rxjs';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { Idle } from '@ng-idle/core';
@@ -14,9 +13,10 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
-import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { Router } from '@angular/router';
 
 const mockDate = new Date('2025-05-21T12:23:00');
 
@@ -152,31 +152,32 @@ describe('ScheduledReportsSidebarComponent', () => {
   let mockToastService: jasmine.SpyObj<ToastNotificationService>;
   let mockSidebarCommentsService: jasmine.SpyObj<SidebarCommentsService>;
   let mockApiCoreService: jasmine.SpyObj<ApiCoreService>;
-  let mockDashboardService: jasmine.SpyObj<DashboardService>;
-  let mockOpenItemsService: jasmine.SpyObj<OpenitemsService>;
   let mockAuthService: jasmine.SpyObj<AuthenticationService>;
   let mockIdleService: jasmine.SpyObj<Idle>;
+  let mockDashboardService: jasmine.SpyObj<DashboardService>;
+  let mockOpenItemsService: jasmine.SpyObj<OpenitemsService>;
   let mockRouter: jasmine.SpyObj<Router>;
   let onHiddenSubject: Subject<unknown>;
   let scheduleCloseRequestSubject: Subject<void>;
 
   beforeEach(async () => {
     mockScheduledReportService = jasmine.createSpyObj('ScheduleReportingService', ['schedReportMaint']);
-    mockScheduledReportWrapperService = jasmine.createSpyObj('ScheduledReportService', ['openSchedReportGroup', 'getSchedReportGroupInfo', 'getSchedIndicatorGraph', 'getSchedIndicatorProfile']);
+    mockScheduledReportWrapperService = jasmine.createSpyObj('ScheduledReportService', [
+      'openSchedReportGroup',
+      'getSchedReportGroupInfo',
+    ]);
     (mockScheduledReportWrapperService.getSchedReportGroupInfo as jasmine.Spy).and.returnValue(of([]));
-    (mockScheduledReportWrapperService.getSchedIndicatorGraph as jasmine.Spy).and.returnValue(of({}));
-    (mockScheduledReportWrapperService.getSchedIndicatorProfile as jasmine.Spy).and.returnValue(of({}));
     mockEnvironmentService = jasmine.createSpyObj('EnvironmentService', [], {
       DocViewerURL: 'http://localhost/docviewer',
     });
     mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast', 'ErrorToast']);
     mockApiCoreService = jasmine.createSpyObj('CoreService', ['getModule']);
+    mockIdleService = jasmine.createSpyObj('Idle', ['watch', 'stop', 'setIdle', 'setTimeout', 'setInterrupts']);
+    mockAuthService = jasmine.createSpyObj('AuthenticationService', ['isAuthenticated']);
     mockDashboardService = jasmine.createSpyObj('DashboardService', [], {
       graphPayload$: new Subject(),
     });
     mockOpenItemsService = jasmine.createSpyObj('OpenitemsService', ['getItemByProp', 'removeItem', 'registerItem']);
-    mockIdleService = jasmine.createSpyObj('Idle', ['watch', 'stop', 'setIdle', 'setTimeout', 'setInterrupts']);
-    mockAuthService = jasmine.createSpyObj('AuthenticationService', ['isAuthenticated']);
     mockRouter = jasmine.createSpyObj('Router', ['navigate']);
     scheduleCloseRequestSubject = new Subject<void>();
     mockSidebarCommentsService = jasmine.createSpyObj('SidebarCommentsService', ['setScheduleSidebarStatus']);
@@ -197,10 +198,10 @@ describe('ScheduledReportsSidebarComponent', () => {
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: SidebarCommentsService, useValue: mockSidebarCommentsService },
         { provide: ApiCoreService, useValue: mockApiCoreService },
-        { provide: DashboardService, useValue: mockDashboardService },
-        { provide: OpenitemsService, useValue: mockOpenItemsService },
         { provide: AuthenticationService, useValue: mockAuthService },
         { provide: Idle, useValue: mockIdleService },
+        { provide: DashboardService, useValue: mockDashboardService },
+        { provide: OpenitemsService, useValue: mockOpenItemsService },
         { provide: Router, useValue: mockRouter },
       ],
     })
