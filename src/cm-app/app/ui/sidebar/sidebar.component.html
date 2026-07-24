@@ -12,7 +12,8 @@
       checkRSSFeedEnabled() ||
       showComments ||
       showDashboards ||
-      showDocument
+      showDocument ||
+      showReassignedReviews
     "
     class="sidebar-item me-0 ms-0"
     id="favoritesHeader"
@@ -43,7 +44,8 @@
       isFavoritesCollapsed ||
       showComments ||
       showDashboards ||
-      showDocument
+      showDocument ||
+      showReassignedReviews
     "
     id="collapseFavorites"
     class="collapse show"
@@ -87,7 +89,8 @@
       checkRSSFeedEnabled() ||
       showComments ||
       showDashboards ||
-      showDocument
+      showDocument ||
+      showReassignedReviews
     "
     class="sidebar-item"
     id="notesHeader"
@@ -163,7 +166,8 @@
       checkRSSFeedEnabled() ||
       showComments ||
       showDashboards ||
-      showDocument
+      showDocument ||
+      showReassignedReviews
     "
     id="collapseNotes"
     class="collapse show"
@@ -210,7 +214,7 @@
   </div>
 
   <!-- Notifications section-->
-  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument) {
+  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument && !showReassignedReviews) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -372,6 +376,77 @@
           [episodeOID]="documentDetails.episodeOID"
         ></cm-app-document-list>
         }
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Reassigned Reviews section-->
+  @if (showReassignedReviews) {
+  <div class="comments-template-section">
+    <div class="popout-overlay modal-backdrop" (click)="closeReassignedReviews()"></div>
+    <div id="side-bar-section" class="side-bar-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
+      @if (sidebarState) {
+      <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
+        <sympl-icon
+          name="si-x"
+          class="col-auto"
+          size="md"
+          aria-label="Close"
+          (click)="closeReassignedReviews()"
+        ></sympl-icon>
+      </div>
+      }
+      <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
+        <div class="col px-0 pb-1">
+          <div class="body-lg--bold mb-0 review-comments">
+            {{ reassignedReviewsDetails?.title || 'Reassigned Reviews' }}
+          </div>
+        </div>
+        <div class="col-auto pe-0 pb-1 popout-section">
+          <sympl-tertiary-button
+            type="button"
+            icon="si-arrow-up-right"
+            aria-label="Popout"
+            text="Pop out"
+            (click)="popOutCommentSection()"
+          ></sympl-tertiary-button>
+          <sympl-tertiary-button
+            type="button"
+            icon="si-x"
+            aria-label="close"
+            (click)="closeReassignedReviews()"
+          ></sympl-tertiary-button>
+        </div>
+      </div>
+      <div class="row me-1 ms-n2 mt-2">
+        <div class="col ps-2 pe-0 grid-table">
+          <div class="row form-row row mx-0 p-0">
+            <div class="col multiline-table-header pt-0">
+              <div class="form-row row border-gray p-0">
+                <div class="col referral-header py-1"><label class="py-0 my-0 ps-3">Reviewer</label></div>
+                <div class="col-2 referral-header py-1"><label class="py-0 my-0">Evaluated</label></div>
+                <div class="col-2 referral-header py-1"><label class="py-0 my-0">Reassigned</label></div>
+                <div class="col-3 referral-header py-1"><label class="py-0 my-0">Not Reassigned</label></div>
+              </div>
+            </div>
+          </div>
+          <div class="table-overflow border-view multi-height multi-margin">
+            @if (!reassignedReviewsDetails?.reviews?.length) {
+              <div class="form-row row p-0 pe-2 m-0 grid-row-border">
+                <div class="col py-4 my-1 px-3 text-center text-muted">No Reviews have been added.</div>
+              </div>
+            }
+            @for (review of reassignedReviewsDetails?.reviews; track review) {
+              <div class="form-row row p-0 pe-2 m-0 grid-row-border">
+                <div class="col py-1 my-1 px-3">{{ review.Reviewer }}</div>
+                <div class="col-2 py-1 my-1">{{ review.Evaluated }}</div>
+                <div class="col-2 py-1 my-1">{{ review.Reassigned }}</div>
+                <div class="col-3 py-1 my-1">{{ review.NotReassigned }}</div>
+              </div>
+            }
+          </div>
+        </div>
       </div>
     </div>
   </div>

@@ -38,6 +38,8 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   public crossTabEnabled: boolean = false;
 
+  public reassignedReviewsEnabled: boolean = false;
+
   private scheduleEnabled: boolean = false;
 
   private pendingFavouritesOpen: boolean = false;
@@ -117,6 +119,23 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       ?.pipe(
         map((status: boolean) => {
           this.documentEnabled = status;
+          if (!status && !this.sidebarPrevEnabled) {
+            this.authenticationService.setSideBarState(false, false);
+            this.sidebarPrevEnabled = false;
+          } else {
+            this.authenticationService.setSideBarState(true, false);
+            this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled);
+          }
+          return status;
+        })
+      )
+      .subscribe();
+
+    this.subSink.sink = this.sidebarCommentService
+      ?.getReassignedReviewsSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.reassignedReviewsEnabled = status;
           if (!status && !this.sidebarPrevEnabled) {
             this.authenticationService.setSideBarState(false, false);
             this.sidebarPrevEnabled = false;
@@ -259,6 +278,12 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
         this.authenticationService.setSideBarState(true, false);
       }
       this.sidebarCommentService.setDocumentSidebarStatus(false);
+    } else if (this.reassignedReviewsEnabled) {
+      if (!this.sidebarPrevEnabled) {
+        this.sidebarPrevEnabled = true;
+        this.authenticationService.setSideBarState(true, false);
+      }
+      this.sidebarCommentService.setReassignedReviewsSidebarStatus(false);
     } else if (this.crossTabEnabled) {
       this.pendingFavouritesOpen = true;
       this.sidebarCommentService.requestCloseCrossTabSidebar();

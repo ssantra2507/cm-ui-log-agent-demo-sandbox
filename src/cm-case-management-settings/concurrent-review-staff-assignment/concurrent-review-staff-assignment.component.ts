@@ -1,7 +1,8 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { PatientService } from 'src/cm-services/core/patient.service';
 import { StaffWorkAssignmentDefinitionComponent } from './staff-work-assignment-definition/staff-work-assignment-definition.component';
 import { StaffWorkAssignmentComponent } from './staff-work-assignment/staff-work-assignment.component';
 import { StaffWorklistPendingReviewsComponent } from './staff-worklist-pending-reviews/staff-worklist-pending-reviews.component';
@@ -24,8 +25,26 @@ import { StaffWorklistRescheduleReviewsComponent } from './staff-worklist-resche
     StaffWorklistRescheduleReviewsComponent,
   ],
 })
-export class ConcurrentReviewStaffAssignmentComponent {
-  constructor(private router: Router) {}
+export class ConcurrentReviewStaffAssignmentComponent implements OnInit {
+  @ViewChild(StaffWorklistReassignmentProcessingComponent)
+  reassignmentProcessing: StaffWorklistReassignmentProcessingComponent;
+
+  activeTab = 'Staff Work Assignment Definition';
+
+  constructor(
+    private router: Router,
+    private patientService: PatientService
+  ) {}
+
+  ngOnInit(): void {
+    this.patientService.clearPatient();
+  }
+
+  onTabSelect(tabName: string): void {
+    if (tabName) {
+      this.activeTab = tabName;
+    }
+  }
 
   saveForm(): void {
     // TODO: delegate save to the active child tab

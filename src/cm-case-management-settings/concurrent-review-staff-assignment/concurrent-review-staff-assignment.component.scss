@@ -2,6 +2,7 @@
 
 .ind-scrollbar {
   overflow-y: auto;
+  overflow-x: hidden;
   scrollbar-gutter: stable;
   min-height: auto;
   max-height: calc(100dvh - 7rem);

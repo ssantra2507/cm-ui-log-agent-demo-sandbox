@@ -154,6 +154,26 @@ body.no-fixed-header-padding {
     height: calc(100dvh - 6.4rem) !important;
   }
 }
+.sidebar-is-open {
+  .left-container:has(cm-concurrent-review-staff-assignment) {
+    width: 65%;
+  }
+  .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
+    width: 35%;
+  }
+}
+.sidebar-section-visible {
+  .left-container:has(cm-concurrent-review-staff-assignment) {
+    cm-concurrent-review-staff-assignment .global-actions {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 65%;
+      z-index: 10;
+      background: var(--alloy-alias-color-background-default);
+    }
+  }
+}
 .sidebar-section-visible {
   .left-container:has(
       cm-app-concurrent-review-entry,

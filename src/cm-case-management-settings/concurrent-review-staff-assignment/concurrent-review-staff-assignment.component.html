@@ -12,7 +12,7 @@
             has-separator="false"
             has-extended-separator="false"
             class="hydrated"
-            (selectedTabWithInfo)="$event.stopPropagation()"
+            (selectedTabWithInfo)="onTabSelect($event.detail?.name)"
           >
             <sympl-tab name="Staff Work Assignment Definition" icon="si-file-text" [selected]="true">
               <cm-staff-work-assignment-definition></cm-staff-work-assignment-definition>
@@ -41,12 +41,22 @@
         <div class="row">
           <div class="col-md-12 lower-btn-row form-lower-button-row">
             <div class="button-section float-end lower-btn-section padding-right">
-              <sympl-secondary-button
-                type="button"
-                text="Save"
-                class="text-nowrap button-pad float-end"
-                (click)="saveForm()"
-              ></sympl-secondary-button>
+              @if (activeTab === 'Staff Worklist Reassignment Processing') {
+                <sympl-secondary-button
+                  type="button"
+                  text="Reassign"
+                  class="text-nowrap button-pad float-end"
+                  [disabled]="reassignmentProcessing?.reassignDisabled"
+                  (click)="reassignmentProcessing?.reassign()"
+                ></sympl-secondary-button>
+              } @else {
+                <sympl-secondary-button
+                  type="button"
+                  text="Save"
+                  class="text-nowrap button-pad float-end"
+                  (click)="saveForm()"
+                ></sympl-secondary-button>
+              }
               <sympl-tertiary-button
                 type="button"
                 text="Cancel"

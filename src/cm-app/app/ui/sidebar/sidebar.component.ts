@@ -92,6 +92,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public showDocument: boolean = true;
   public documentDetails: DocumentObj;
+
+  public showReassignedReviews: boolean = false;
+  public reassignedReviewsDetails: import('src/cm-services/app/sidebar-comments.service').ReassignedReviewsSidebarDetails | null = null;
   public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
   public commentsDetails: CommentsObj;
@@ -162,6 +165,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.registerSidebarComments();
     this.registerSidebarDocument();
     this.registerSidebarDashboards();
+    this.registerSidebarReassignedReviews();
     this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
     this.renderer.listen(window, 'resize', () => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
@@ -662,6 +666,24 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
       this.adjustCommentHeight();
     }, 100);
+  }
+
+  public registerSidebarReassignedReviews() {
+    this.subSink.sink = this.sidebarCommentStatus
+      .getReassignedReviewsSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.showReassignedReviews = status;
+          this.toggleSidebarVisibility(status);
+        }),
+        switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getReassignedReviewsDetails() : EMPTY)),
+        tap((details) => (this.reassignedReviewsDetails = details))
+      )
+      .subscribe();
+  }
+
+  closeReassignedReviews() {
+    this.sidebarCommentStatus.setReassignedReviewsSidebarStatus(false);
   }
 
   public registerSidebarDashboards() {

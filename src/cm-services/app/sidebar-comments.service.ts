@@ -2,7 +2,12 @@ import { DOCUMENT } from '@angular/common';
 import { Inject, Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { CommentsObj, CrossTabObj, DocumentObj } from 'src/cm-model/sidebarComments';
-import { DictTerm } from 'projects/cm-midas-api';
+import { DictTerm, HCMStaffWorkReassignReview } from 'projects/cm-midas-api';
+
+export interface ReassignedReviewsSidebarDetails {
+  title: string;
+  reviews: HCMStaffWorkReassignReview[];
+}
 
 /** Selected item from sidebar (crosstab or provider) */
 export interface SelectedSidebarItem {
@@ -43,6 +48,10 @@ export class SidebarCommentsService {
   showDocumentSidebar = new BehaviorSubject<boolean>(false);
 
   DocumentDetails = new Subject<DocumentObj | string>();
+
+  showReassignedReviewsSidebar = new BehaviorSubject<boolean>(false);
+
+  reassignedReviewsDetails = new BehaviorSubject<ReassignedReviewsSidebarDetails | null>(null);
 
   showCrossTabSidebar = new BehaviorSubject<boolean>(false);
 
@@ -101,6 +110,22 @@ export class SidebarCommentsService {
 
   setDocumentDetails(commentsData): void {
     this.DocumentDetails.next(commentsData);
+  }
+
+  getReassignedReviewsSidebarStatus(): Observable<boolean> {
+    return this.showReassignedReviewsSidebar.asObservable();
+  }
+
+  setReassignedReviewsSidebarStatus(state: boolean): void {
+    this.showReassignedReviewsSidebar.next(state);
+  }
+
+  getReassignedReviewsDetails(): Observable<ReassignedReviewsSidebarDetails | null> {
+    return this.reassignedReviewsDetails.asObservable();
+  }
+
+  setReassignedReviewsDetails(details: ReassignedReviewsSidebarDetails | null): void {
+    this.reassignedReviewsDetails.next(details);
   }
 
   getCrossTabSidebarStatus(): Observable<boolean> {
