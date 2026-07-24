@@ -6,9 +6,12 @@ import { filter, skip, take, takeUntil } from 'rxjs';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { PatientService } from 'src/cm-services/core/patient.service';
-import { DictTerm, HCMPendingReviewCase, HCMService, MidasFunctions } from 'projects/cm-midas-api';
+import { PatientLookupDetails } from 'src/cm-model/patient';
+import { Dictionary, DictTerm, HCMPendingReviewCase, HCMService, MidasFunctions } from 'projects/cm-midas-api';
 
 export interface PendingReviewRow {
   PatientName: string;
@@ -16,7 +19,12 @@ export interface PendingReviewRow {
   Location: string;
   StartDate: string;
   Reviewer: string;
+  ReviewerTerm: DictTerm;
   Remove?: boolean;
+  PatientOID: number;
+  EncounterOID: number;
+  ReviewDate: string;
+  ReviewOID: number;
 }
 
 @Component({
@@ -33,6 +41,9 @@ export class StaffWorklistPendingReviewsComponent implements OnInit {
 
   theForm: FormGroup;
   pendingCases: PendingReviewRow[] = [];
+  selectedCase: PendingReviewRow;
+  patientEncDetails: { PatientOID: number; EncounterOID: number }[] = [];
+  casesLoaded = false;
 
   constructor(private fb: FormBuilder, private hcmApiService: HCMService) {}
 
@@ -64,11 +75,25 @@ export class StaffWorklistPendingReviewsComponent implements OnInit {
           Location: c.Location ?? '',
           StartDate: c.StartDate ?? '',
           Reviewer: c.Reviewer?.Name ?? '',
+          ReviewerTerm: c.Reviewer ?? null,
           Remove: c.Remove ?? false,
+          PatientOID: c['PatientOID'] ?? 0,
+          EncounterOID: c.EncounterOID ?? 0,
+          ReviewDate: response?.ReviewDate ?? '',
+          ReviewOID: c.ReviewOID ?? 0,
         }));
+        // Preselect the first row on load
+        this.selectedCase = this.pendingCases[0] ?? null;
+        this.patientEncDetails = (response?.Cases ?? []).map((c: HCMPendingReviewCase) => ({
+          PatientOID: c['PatientOID'] ?? 0,
+          EncounterOID: c.EncounterOID ?? 0,
+        }));
+        this.casesLoaded = true;
       },
       error: () => {
         this.pendingCases = [];
+        this.selectedCase = null;
+        this.casesLoaded = false;
       },
     });
   }
@@ -76,11 +101,12 @@ export class StaffWorklistPendingReviewsComponent implements OnInit {
   /** addCases - opens the existing patient/encounter lookup, then adds the selected case via API */
   addCases(): void {
     const cmFunction: CMFunction = {
-      FunctionCode: 'CMDL' as MidasFunctions,
+      FunctionCode: 'URE' as MidasFunctions,
       ClickAction: 'reportEncounterLookup',
-      DisplayName: 'Encounter',
+      DisplayName: 'Patient',
       LookupOptions: {
-        FormLevel: 'Encounter',
+        LookupTitle: 'Concurrent Review',
+        FormLevel: 'Patient',
         ReadOnly: true,
         HideOptionOnlyFieldsWithData: true,
       },
@@ -97,16 +123,69 @@ export class StaffWorklistPendingReviewsComponent implements OnInit {
         take(1)
       )
       .subscribe((details) => {
-        const patOID = details.OID ?? 0;
-        const encOID = details.SelectedEncounter.OID;
-        this.addCase(patOID, encOID);
+        this.addSelectedCaseRow(details);
       });
   }
 
-  /** addCase - calls the HCMReschReviewAddCase API for the selected patient/encounter */
-  private addCase(patOID: number, encOID: number): void {
-    this.hcmApiService.hCMReschReviewAddCase(patOID, encOID).subscribe({
-      next: () => this.loadPendingCases(),
+  /** openReviewerLookup - opens the Employees dictionary lookup for the clicked row's reviewer */
+  openReviewerLookup(row: PendingReviewRow, event: Event): void {
+    event.stopPropagation();
+    this.selectedCase = row;
+    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+      {
+        dictionary: DictionaryEnum.Employees as unknown as Dictionary,
+        lookuptitle: 'Employees',
+        fieldLabelText: 'Employees',
+        selectionMode: 'single',
+        searchSelectors: ['Code', 'Description'],
+        addlParams: {},
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    const dictRef = this.modalService.show(DictLookupComponent, modalOptions);
+
+    const finished = this.modalService.onHide.subscribe(() => {
+      finished.unsubscribe();
+      const selected: DictTerm = dictRef.content?.selectedData?.[0];
+      if (selected) {
+        row.Reviewer = selected.Name;
+      }
     });
+  }
+
+  /** removeCase - removes the selected pending review case */
+  removeCase(row: PendingReviewRow): void {
+    this.pendingCases = this.pendingCases.filter((c) => c !== row);
+    if (this.selectedCase === row) {
+      this.selectedCase = this.pendingCases[0] ?? null;
+    }
+  }
+
+  /** openActions - opens the row actions menu */
+  openActions(row: PendingReviewRow, event: Event): void {
+    event.stopPropagation();
+    this.selectedCase = row;
+  }
+
+  /** addSelectedCaseRow - inserts a new row at the top of the table from the lookup selection */
+  private addSelectedCaseRow(details: PatientLookupDetails): void {
+    const enc = details.SelectedEncounter;
+    const newRow: PendingReviewRow = {
+      PatientName: details.Name ?? '',
+      EncounterNo: String(enc?.OID ?? ''),
+      Location: enc?.FacilityName ?? '',
+      StartDate: enc?.StartDate ?? '',
+      Reviewer: '',
+      ReviewerTerm: null,
+      Remove: false,
+      PatientOID: details.OID ?? 0,
+      EncounterOID: enc?.OID ?? 0,
+      ReviewDate: '',
+      ReviewOID: 0,
+    };
+    this.pendingCases = [newRow, ...this.pendingCases];
+    this.selectedCase = newRow;
+    this.casesLoaded = true;
   }
 }
