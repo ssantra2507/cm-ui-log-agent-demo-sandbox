@@ -533,10 +533,20 @@ export class ScheduledReportService {
     observer: Subscriber<string[]>
   ): void {
     const reportName = report?.userReportName || report?.reportName;
+    const confirmationMessage = 'Are you sure you want to delete this scheduled report?';
+    const reportDate = report?.scheduledStart
+      ? new Date(report.scheduledStart).toLocaleString('en-US', {
+          month: '2-digit',
+          day: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true,
+        })
+      : '';
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
-        title: 'Delete Scheduled Report',
-        message: `Are you sure you want to delete this scheduled report?<br><span class="sidebar-delete-label">Report Name :</span> ${reportName}<br>This action cannot be undone.`,
+        message: `${confirmationMessage}<br><span class="sidebar-delete-label">Report Name :</span> ${reportName} &nbsp;&nbsp; <span class="sidebar-delete-label">Date :</span> ${reportDate}<br>This action cannot be undone.`,
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
