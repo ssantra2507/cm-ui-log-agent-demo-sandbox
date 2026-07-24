@@ -14,6 +14,7 @@ import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { SubSink } from 'subsink';
 import { tap } from 'rxjs/operators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -119,8 +120,27 @@ export class StaffWorklistReassignmentProcessingComponent
   }
 
   removeReviewer(index: number, item: AbstractControl): void {
-    this.removeItem(index, item, this.reviewerTemplate, 'reviewer');
-    this.theForm.markAsDirty();
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Delete reviewer?',
+        message: 'Are you sure you want to delete this reviewer?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Delete', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    modalOptions.ignoreBackdropClick = true;
+    const modalRef = this.modalService.show(MessageComponent, modalOptions);
+    const sub = this.modalService.onHide.subscribe(() => {
+      sub.unsubscribe();
+      if (modalRef?.content?.value === 'OK') {
+        this.originalReviewersArray.removeAt(index);
+        this.theForm.markAsDirty();
+      }
+    });
   }
 
   reassign(): void {
@@ -141,6 +161,10 @@ export class StaffWorklistReassignmentProcessingComponent
     this.hcmApiService.hCMStaffWorkReassignSet(request).subscribe({
       next: (response: HCMStaffWorkReassignResults) => {
         this.reassignedReviews = response?.Reviews ?? [];
+        this.theForm.get('StartDate').reset();
+        this.originalReviewersArray.clear();
+        this.theForm.markAsPristine();
+        this.theForm.markAsUntouched();
         if (!this.reassignedReviewsSidebarEnabled) {
           this.toggleReassignedReviewsSidebar();
         } else {

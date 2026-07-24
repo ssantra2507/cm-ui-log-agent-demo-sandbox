@@ -246,6 +246,11 @@
 
   .side-bar-wrapper {
     height: 100%;
+    overflow-y: hidden;
+  }
+
+  .reassigned-reviews-table {
+    max-height: calc(100dvh - 14rem);
     overflow-y: auto;
   }
 }
