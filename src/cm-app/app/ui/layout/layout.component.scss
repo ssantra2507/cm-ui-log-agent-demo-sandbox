@@ -155,14 +155,16 @@ body.no-fixed-header-padding {
   }
 }
 .sidebar-is-open {
-  .left-container:has(cm-concurrent-review-staff-assignment) {
-    width: 65%;
-  }
-  .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
-    width: 35%;
+  .sidebar-section-visible:has(.reassigned-reviews-template-section) {
+    .left-container:has(cm-concurrent-review-staff-assignment) {
+      width: 65%;
+    }
+    .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
+      width: 35%;
+    }
   }
 }
-.sidebar-section-visible {
+.sidebar-section-visible:has(.reassigned-reviews-template-section) {
   .left-container:has(cm-concurrent-review-staff-assignment) {
     cm-concurrent-review-staff-assignment .global-actions {
       position: fixed;
@@ -172,6 +174,9 @@ body.no-fixed-header-padding {
       z-index: 10;
       background: var(--alloy-alias-color-background-default);
     }
+  }
+  .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
+    height: calc(100dvh - 3.1rem) !important;
   }
 }
 .sidebar-section-visible {

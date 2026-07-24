@@ -383,7 +383,7 @@
 
   <!-- Reassigned Reviews section-->
   @if (showReassignedReviews) {
-  <div class="comments-template-section">
+  <div class="comments-template-section reassigned-reviews-template-section">
     <div class="popout-overlay modal-backdrop" (click)="closeReassignedReviews()"></div>
     <div id="side-bar-section" class="side-bar-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
       @if (sidebarState) {
@@ -437,7 +437,7 @@
                 <div class="col py-4 my-1 px-3 text-center text-muted">No Reviews have been added.</div>
               </div>
             }
-            @for (review of reassignedReviewsDetails?.reviews; track review) {
+            @for (review of reassignedReviewsPagedItems; track review) {
               <div class="form-row row p-0 pe-2 m-0 grid-row-border">
                 <div class="col py-1 my-1 px-3">{{ review.Reviewer }}</div>
                 <div class="col-2 py-1 my-1">{{ review.Evaluated }}</div>
@@ -446,6 +446,39 @@
               </div>
             }
           </div>
+          @if (showReassignedReviewsPaginator) {
+            <div class="d-flex justify-content-center align-items-center gap-2 mt-2 px-2">
+              <sympl-icon-button
+                icon="si-chevrons-left"
+                size="sm"
+                aria-label="First page"
+                [disabled]="reassignedReviewsCurrentPage === 1"
+                (click)="reassignedReviewsGoToPage(1)"
+              ></sympl-icon-button>
+              <sympl-icon-button
+                icon="si-chevron-left"
+                size="sm"
+                aria-label="Previous page"
+                [disabled]="reassignedReviewsCurrentPage === 1"
+                (click)="reassignedReviewsGoToPage(reassignedReviewsCurrentPage - 1)"
+              ></sympl-icon-button>
+              <span class="body-sm">{{ reassignedReviewsCurrentPage }} / {{ reassignedReviewsTotalPages }}</span>
+              <sympl-icon-button
+                icon="si-chevron-right"
+                size="sm"
+                aria-label="Next page"
+                [disabled]="reassignedReviewsCurrentPage === reassignedReviewsTotalPages"
+                (click)="reassignedReviewsGoToPage(reassignedReviewsCurrentPage + 1)"
+              ></sympl-icon-button>
+              <sympl-icon-button
+                icon="si-chevrons-right"
+                size="sm"
+                aria-label="Last page"
+                [disabled]="reassignedReviewsCurrentPage === reassignedReviewsTotalPages"
+                (click)="reassignedReviewsGoToPage(reassignedReviewsTotalPages)"
+              ></sympl-icon-button>
+            </div>
+          }
         </div>
       </div>
     </div>

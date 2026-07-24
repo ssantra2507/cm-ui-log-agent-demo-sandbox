@@ -24,7 +24,7 @@
               <cm-staff-worklist-pending-reviews></cm-staff-worklist-pending-reviews>
             </sympl-tab>
             <sympl-tab name="Staff Worklist Reassignment Processing" icon="si-refresh-cw">
-              <cm-staff-worklist-reassignment-processing></cm-staff-worklist-reassignment-processing>
+              <cm-staff-worklist-reassignment-processing (closeRequested)="cancelForm()"></cm-staff-worklist-reassignment-processing>
             </sympl-tab>
             <sympl-tab name="Staff Worklist Reschedule Reviews" icon="si-calendar">
               <cm-staff-worklist-reschedule-reviews></cm-staff-worklist-reschedule-reviews>
@@ -42,27 +42,32 @@
           <div class="col-md-12 lower-btn-row form-lower-button-row">
             <div class="button-section float-end lower-btn-section padding-right">
               @if (activeTab === 'Staff Worklist Reassignment Processing') {
-                <sympl-secondary-button
+                <sympl-tertiary-button
                   type="button"
-                  text="Reassign"
+                  text="Cancel"
                   class="text-nowrap button-pad float-end"
-                  [disabled]="reassignmentProcessing?.reassignDisabled"
-                  (click)="reassignmentProcessing?.reassign()"
-                ></sympl-secondary-button>
+                  (click)="cancelForm()"
+                ></sympl-tertiary-button>
               } @else {
+                <sympl-primary-button
+                  type="button"
+                  text="Save & close"
+                  class="text-nowrap button-pad float-end"
+                  (click)="saveAndClose()"
+                ></sympl-primary-button>
                 <sympl-secondary-button
                   type="button"
                   text="Save"
                   class="text-nowrap button-pad float-end"
                   (click)="saveForm()"
                 ></sympl-secondary-button>
+                <sympl-tertiary-button
+                  type="button"
+                  text="Cancel"
+                  class="text-nowrap button-pad float-end"
+                  (click)="cancelForm()"
+                ></sympl-tertiary-button>
               }
-              <sympl-tertiary-button
-                type="button"
-                text="Cancel"
-                class="text-nowrap button-pad float-end"
-                (click)="cancelForm()"
-              ></sympl-tertiary-button>
             </div>
           </div>
         </div>

@@ -107,5 +107,18 @@
         </div>
       </div>
     </div>
+
+    <div class="row mt-2">
+      <div class="col d-flex justify-content-end gap-2">
+        <sympl-primary-button
+          type="button"
+          text="Reassign"
+          class="text-nowrap button-pad"
+          [disabled]="reassignDisabled"
+          (click)="reassign()"
+        ></sympl-primary-button>
+      </div>
+    </div>
+
   </form>
 </div>

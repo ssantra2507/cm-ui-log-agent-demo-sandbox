@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -32,6 +32,8 @@ export class StaffWorklistReassignmentProcessingComponent
   extends MidasTabComponent<unknown>
   implements OnInit, OnDestroy
 {
+  @Output() closeRequested = new EventEmitter<void>();
+
   override theForm: FormGroup;
 
   reviewerTemplate = { Reviewer: [null] };
@@ -148,6 +150,27 @@ export class StaffWorklistReassignmentProcessingComponent
           });
         }
       },
+      error: (err) => this.toastService.ErrorToast('Unable to reassign', err?.message ?? 'An error occurred'),
+    });
+  }
+
+  reassignAndClose(): void {
+    this.theForm.markAllAsTouched();
+    if (this.reassignDisabled || this.theForm.invalid) {
+      return;
+    }
+
+    const startDate = this.theForm.get('StartDate').value as string;
+    const request: HCMStaffWorkReassign = {
+      StartDate: startDate,
+      Reviewers: this.originalReviewersArray.controls
+        .map((c) => c.get('Reviewer').value as DictTerm)
+        .filter((r): r is DictTerm => !!r)
+        .map((Reviewer) => ({ Reviewer })),
+    };
+
+    this.hcmApiService.hCMStaffWorkReassignSet(request).subscribe({
+      next: () => this.closeRequested.emit(),
       error: (err) => this.toastService.ErrorToast('Unable to reassign', err?.message ?? 'An error occurred'),
     });
   }
