@@ -1,9 +1,8 @@
-import { ChangeDetectorRef, NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import {
   FormsModule,
   ReactiveFormsModule,
-  UntypedFormArray,
   UntypedFormBuilder,
   UntypedFormGroup,
 } from '@angular/forms';
@@ -20,7 +19,6 @@ describe('EmergencyRoomDiagnosisComponent', () => {
     show: jasmine.createSpy('show'),
     hide: jasmine.createSpy('hide'),
   };
-  const mockCd = { detectChanges: jasmine.createSpy('detectChanges') };
 
   /** Builds the DischargeDiagnosesTab sub-group slice the parent feeds this child. */
   function buildDiagnosisForm(rowCount = 1): UntypedFormGroup {
@@ -35,12 +33,11 @@ describe('EmergencyRoomDiagnosisComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      // Standalone component — override template to avoid rendering p-table / cm-dictionary.
+      // Standalone component — override template to avoid rendering cm-dictionarymultr.
       imports: [EmergencyRoomDiagnosisComponent, ReactiveFormsModule, FormsModule],
       providers: [
         { provide: UntypedFormBuilder, useValue: formBuilder },
         { provide: BsModalService, useValue: mockModalService },
-        { provide: ChangeDetectorRef, useValue: mockCd },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     })
@@ -52,7 +49,6 @@ describe('EmergencyRoomDiagnosisComponent', () => {
     fixture = TestBed.createComponent(EmergencyRoomDiagnosisComponent);
     component = fixture.componentInstance;
     component.theForm = buildDiagnosisForm(1);
-    mockCd.detectChanges.calls.reset();
   });
 
   // Verifies the component instantiates.
@@ -60,11 +56,12 @@ describe('EmergencyRoomDiagnosisComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  describe('INITIAL STATE', () => {
-    // Verifies the blank-row template used when appending a new diagnosis row.
-    it('should define diagnosisTemplate with a DischargeDiagnosis emptyDictEntry', () => {
-      expect(component.diagnosisTemplate).toBeDefined();
-      expect(component.diagnosisTemplate.DischargeDiagnosis).toEqual([emptyDictEntry]);
+  describe('inputs', () => {
+    // Verifies the multiSelect seed input reflects assignment.
+    it('should accept the multiSelect input', () => {
+      const seed = [{ DischargeDiagnosis: emptyDictEntry, DischargeDiagnosisName: '' }];
+      component.multiSelect = seed;
+      expect(component.multiSelect).toBe(seed);
     });
 
     // Verifies the inherited isInquiry @Input reflects assignment (read-only mode toggle).
@@ -74,64 +71,46 @@ describe('EmergencyRoomDiagnosisComponent', () => {
       component.isInquiry = false;
       expect(component.isInquiry).toBeFalse();
     });
-  });
 
-  describe('diagnoses getter', () => {
-    // Verifies the getter returns the DischargeDiagnosis FormArray backing the grid.
-    it('should return the DischargeDiagnosis FormArray from theForm', () => {
-      const fa = component.diagnoses;
-      expect(fa).toBeInstanceOf(UntypedFormArray);
-      expect(fa.length).toBe(1);
-    });
-
-    // Verifies the getter reflects rows added to the array.
-    it('should reflect the current number of rows', () => {
-      component.theForm = buildDiagnosisForm(3);
-      expect(component.diagnoses.length).toBe(3);
-    });
-
-    // Verifies the getter is safe when theForm is null (nullish guard).
-    it('should return null/undefined when theForm is not set', () => {
-      component.theForm = null;
-      expect(component.diagnoses).toBeFalsy();
+    // Verifies the inherited submittedInvalid @Input reflects assignment (error-surfacing toggle).
+    it('should accept the submittedInvalid input', () => {
+      component.submittedInvalid = true;
+      expect(component.submittedInvalid).toBeTrue();
     });
   });
 
-  describe('grid add/remove (inherited behaviour on the diagnoses array)', () => {
-    // Verifies fillLastItem appends a trailing blank row once the last row has a value.
-    it('should append a new blank row via fillLastItem when the last row has a value', () => {
-      const fa = component.diagnoses;
-      fa.at(0).get('DischargeDiagnosis').setValue({ OID: 5, Code: '250.00', Name: 'Diabetes' });
-      component.fillLastItem(fa.at(fa.length - 1), component.diagnosisTemplate);
-      expect(component.diagnoses.length).toBe(2);
+  describe('validation helpers (inherited from MidasTabComponent)', () => {
+    // Verifies isInvalid returns false for a valid DischargeDiagnosis control.
+    it('should report isInvalid false for a valid control', () => {
+      component.submittedInvalid = true;
+      expect(component.isInvalid('DischargeDiagnosis')).toBeFalse();
     });
 
-    // Verifies removeItem clears the sole row rather than removing it (length stays 1).
-    it('should clear the row instead of removing when only one row exists', () => {
-      const fa = component.diagnoses;
-      fa.at(0).get('DischargeDiagnosis').setValue({ OID: 5, Code: '250.00', Name: 'Diabetes' });
-      component.removeItem(0, fa.at(0), component.diagnosisTemplate);
-      expect(component.diagnoses.length).toBe(1);
+    // Verifies hasError returns false for a control without errors.
+    it('should report hasError false for a control with no errors', () => {
+      const ctrl = component.theForm.get('DischargeDiagnosis');
+      expect(component.hasError(ctrl)).toBeFalse();
     });
 
-    // Verifies removeItem removes a populated row when more than one row exists.
-    it('should remove a populated row when multiple rows exist', () => {
-      component.theForm = buildDiagnosisForm(2);
-      const fa = component.diagnoses;
-      fa.at(0).get('DischargeDiagnosis').setValue({ OID: 5, Code: '250.00', Name: 'Diabetes' });
-      const startLength = fa.length;
-      component.removeItem(0, fa.at(0), component.diagnosisTemplate);
-      expect(component.diagnoses.length).toBeLessThan(startLength + 1);
+    // Verifies validationError returns a falsy value when the control is valid.
+    it('should return no validationError for a valid control', () => {
+      const ctrl = component.theForm.get('DischargeDiagnosis');
+      expect(component.validationError(ctrl)).toBeFalsy();
     });
   });
 
-  describe('detectChanges', () => {
-    // Verifies the OnPush change-detection passthrough calls the ChangeDetectorRef.
-    // The component's ChangeDetectorRef comes from its own host injector (not module providers),
-    // so spy on the actual injected cdRef.
+  describe('detectChanges (inherited from MidasTabPushComponent)', () => {
+    // Verifies the OnPush change-detection passthrough calls the injected ChangeDetectorRef.
     it('should call the ChangeDetectorRef detectChanges', () => {
       const cdSpy = spyOn(component.cdRef, 'detectChanges');
       component.detectChanges();
+      expect(cdSpy).toHaveBeenCalled();
+    });
+
+    // Verifies ngAfterViewInit triggers a change-detection pass.
+    it('should trigger detectChanges on ngAfterViewInit', () => {
+      const cdSpy = spyOn(component.cdRef, 'detectChanges');
+      component.ngAfterViewInit();
       expect(cdSpy).toHaveBeenCalled();
     });
   });

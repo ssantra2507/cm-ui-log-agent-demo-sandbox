@@ -95,6 +95,8 @@ export class ObservationComponent
   };
   /** save-and-close state flag */
   private saveAndCloseStatus: boolean = false;
+  /** flag to disable save buttons during save operation */
+  public isSaving: boolean = false;
 
   /** Generate Documents / Document List state (documentLength/valueData/storageListener come from the base) */
   public documentSidebarEnabled: boolean = false;
@@ -376,6 +378,7 @@ export class ObservationComponent
    */
   public async saveForm(saveAndClose: boolean = false) {
     this.saveAndCloseStatus = saveAndClose;
+    this.isSaving = true;
     this.beforeSave();
     this.updateModelFromForm();
     this.theForm.markAllAsTouched();
@@ -399,6 +402,7 @@ export class ObservationComponent
     } else {
       this.processInvalidSave(ObservationTabs);
       this.documentGenerateSelected = null;
+      this.isSaving = false;
     }
   }
 
@@ -407,6 +411,7 @@ export class ObservationComponent
       .setObservation(this.theData, this.extScreenData)
       .subscribe(
         (response) => {
+          this.isSaving = false;
           if (response !== -1) {
             if (response > 0) {
               this.theData.OID = response;
@@ -431,7 +436,10 @@ export class ObservationComponent
             this.toastService.ErrorToast();
           }
         },
-        (err) => this.handleError(err, 'Unable to save the form')
+        (err) => {
+          this.isSaving = false;
+          this.handleError(err, 'Unable to save the form');
+        }
       );
   }
 

@@ -3,9 +3,9 @@
     <div class="row ipad-form-mb">
       <!-- Diagnosis -->
       <div class="col-lg-6 col-md-12 ps-0 pe-3">
-        <div class="dx-card p-2">
-          <div class="section-title" id="diagnosis">Diagnosis</div>
-          <div class="form-icon-wrapper multiline-frame">
+        <div class="dx-card">
+          <label class="field-label" id="diagnosis">Diagnosis</label>
+          <div class="form-icon-wrapper">
             <cm-dictionarymultr
               dictionary="ICD9Diagnoses"
               [disabled]="isInquiry"
@@ -20,9 +20,9 @@
       </div>
       <!-- Procedure -->
       <div class="col-lg-6 col-md-12 ps-0 pe-0">
-        <div class="dx-card p-2">
-          <div class="section-title" id="procedures">Procedure</div>
-          <div class="form-icon-wrapper multiline-frame">
+        <div class="dx-card">
+          <label class="field-label" id="procedures">Procedure</label>
+          <div class="form-icon-wrapper">
             <cm-dictionarymultr
               dictionary="ProceduresICD9AndCPT4"
               [disabled]="isInquiry"
