@@ -9,91 +9,92 @@
     class="d-flex flex-column pt-4 pb-1 scrollbar"
     [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
   >
-  <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
-    <cm-app-header
-      [isInquiry]="isInquiryMode"
-      [moduleInfo]="moduleInfo"
-      [documentLength]="documentLength"
-      (validateFormEvent)="validateForm($event)"
-      (documentListToastEmitter)="documentListToast()"
-    ></cm-app-header>
+    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
+      <cm-app-header
+        [isInquiry]="isInquiryMode"
+        [moduleInfo]="moduleInfo"
+        [documentLength]="documentLength"
+        (validateFormEvent)="validateForm($event)"
+        (documentListToastEmitter)="documentListToast()"
+      ></cm-app-header>
 
-    <!-- Main form area -->
-    <div class="container-fluid no-padding alloybody form-background">
-      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
-        <tabset type="pills" justified="true" #formTabs>
-          <tab
-            id="GeneralTab"
-            heading="General"
-            (selectTab)="onTabSelect($event)"
-            [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
-          >
-            <div
-              class="container-fluid over-flow-x-auto pt-3"
-              [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+      <!-- Main form area -->
+      <div class="container-fluid no-padding alloybody form-background">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
+          <tabset type="pills" justified="true" #formTabs>
+            <tab
+              id="GeneralTab"
+              heading="General"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
             >
-              @if (theData) {
-              <cm-emergency-room-general
-                [theForm]="theForm.get('GeneralTab')"
-                [isInquiry]="isInquiryMode"
-                [submittedInvalid]="submittedInvalid"
-                [functionCode]="functionCode"
-                (dateTimeChanged)="recomputeElapsedTime()"
-              ></cm-emergency-room-general>
-              }
-            </div>
-          </tab>
+              <div
+                class="container-fluid over-flow-x-auto pt-3"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                @if (theData) {
+                <cm-emergency-room-general
+                  [theForm]="theForm.get('GeneralTab')"
+                  [isInquiry]="isInquiryMode"
+                  [submittedInvalid]="submittedInvalid"
+                  [functionCode]="functionCode"
+                  (dateTimeChanged)="recomputeElapsedTime()"
+                ></cm-emergency-room-general>
+                }
+              </div>
+            </tab>
 
-          <tab
-            id="DischargeDiagnosesTab"
-            heading="Discharge Diagnoses"
-            (selectTab)="onTabSelect($event)"
-            [customClass]="isTabValid('DischargeDiagnoses') ? 'midastab' : 'midastab-invalid'"
-          >
-            <div
-              class="container-fluid over-flow-x-auto pt-3"
-              [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+            <tab
+              id="DischargeDiagnosesTab"
+              heading="Discharge Diagnosis"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('DischargeDiagnoses') ? 'midastab' : 'midastab-invalid'"
             >
-              @if (theData) {
-              <cm-emergency-room-diagnosis
-                [theForm]="theForm.get('DischargeDiagnosesTab')"
-                [multiSelect]="multiSelectData.DischargeDiagnosis"
-                [isInquiry]="isInquiryMode"
-                [submittedInvalid]="submittedInvalid"
-              ></cm-emergency-room-diagnosis>
-              }
-            </div>
-          </tab>
+              <div
+                class="container-fluid over-flow-x-auto pt-3"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                @if (theData) {
+                <cm-emergency-room-diagnosis
+                  [theForm]="theForm.get('DischargeDiagnosesTab')"
+                  [multiSelect]="multiSelectData.DischargeDiagnosis"
+                  [isInquiry]="isInquiryMode"
+                  [submittedInvalid]="submittedInvalid"
+                ></cm-emergency-room-diagnosis>
+                }
+              </div>
+            </tab>
 
-          <tab
-            id="UserFields"
-            heading="User Fields"
-            (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
-            [customClass]="!isTabValid('UserFields') || isInvalidUF ? 'midastab-invalid' : 'midastab'"
-          >
-            <div
-              class="container-fluid userfields-tab-overflow over-flow-x-auto pt-3"
-              [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+            <tab
+              id="UserFields"
+              heading="User Fields"
+              (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
+              [customClass]="!isTabValid('UserFields') || isInvalidUF ? 'midastab-invalid' : 'midastab'"
             >
-              @if (loadedUserFields && extScreenData && extScreenData.RootField) {
-              <cm-tab-user-fields
-                [formRawData]="extScreenData"
-                [isInquiry]="isInquiryMode"
-                [deferRenderUntilSelected]="true"
-                [tabIsSelected]="activeTabHeading === 'User Fields'"
-              ></cm-tab-user-fields>
-              }
-            </div>
-          </tab>
-        </tabset>
+              <div
+                class="container-fluid userfields-tab-overflow over-flow-x-auto pt-3"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                @if (loadedUserFields && extScreenData && extScreenData.RootField) {
+                <cm-tab-user-fields
+                  [formRawData]="extScreenData"
+                  [isInquiry]="isInquiryMode"
+                  [deferRenderUntilSelected]="true"
+                  [tabIsSelected]="activeTabHeading === 'User Fields'"
+                ></cm-tab-user-fields>
+                }
+              </div>
+            </tab>
+          </tabset>
+        </div>
       </div>
     </div>
-  </div>
 
-  <cm-app-footer
-    (saveCallback)="saveForm($event)"
-    (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
-    [isInquiry]="isInquiryMode"
-    [disabledStatus]="!theForm.dirty || saveClicked"
-  ></cm-app-footer>
+    <cm-app-footer
+      (saveCallback)="saveForm($event)"
+      (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
+      [isInquiry]="isInquiryMode"
+      [disabledStatus]="!theForm.dirty || saveClicked"
+    ></cm-app-footer>
+  </div>
 </div>
