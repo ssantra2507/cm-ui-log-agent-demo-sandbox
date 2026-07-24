@@ -77,7 +77,7 @@ export class StaffWorklistPendingReviewsComponent implements OnInit {
           Reviewer: c.Reviewer?.Name ?? '',
           ReviewerTerm: c.Reviewer ?? null,
           Remove: c.Remove ?? false,
-          PatientOID: c['PatientOID'] ?? 0,
+          PatientOID: c.PatientOID ?? 0,
           EncounterOID: c.EncounterOID ?? 0,
           ReviewDate: response?.ReviewDate ?? '',
           ReviewOID: c.ReviewOID ?? 0,
@@ -85,7 +85,7 @@ export class StaffWorklistPendingReviewsComponent implements OnInit {
         // Preselect the first row on load
         this.selectedCase = this.pendingCases[0] ?? null;
         this.patientEncDetails = (response?.Cases ?? []).map((c: HCMPendingReviewCase) => ({
-          PatientOID: c['PatientOID'] ?? 0,
+          PatientOID: c.PatientOID ?? 0,
           EncounterOID: c.EncounterOID ?? 0,
         }));
         this.casesLoaded = true;
