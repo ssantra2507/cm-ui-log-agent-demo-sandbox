@@ -929,7 +929,12 @@ export class Utilities {
           if (line !== '') {
             line += ',';
           }
-          line += row[property];
+          let value = String(row[property] || '');
+          // Escape quotes and wrap in quotes if value contains comma, newline, or quote
+          if (value.includes(',') || value.includes('\n') || value.includes('"')) {
+            value = '"' + value.replace(/"/g, '""') + '"';
+          }
+          line += value;
         }
       }
       str += line + '\r\n';
