@@ -138,6 +138,10 @@ export class IndicatorLandingComponent
   private manualEntrySaved = false;
   /** Manual Entry state awaiting restore when the child ViewChild wasn't ready yet. */
   private pendingManualEntryRestore: ManualEntryData | null = null;
+  /** Handle for the deferred Manual Entry restore timer, so it can be cancelled on destroy. */
+  private pendingManualEntryRestoreTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Handle for the ngAfterViewInit deferred restore timer, so it can be cancelled on destroy. */
+  private afterViewInitTimer: ReturnType<typeof setTimeout> | null = null;
   facilityList = [];
   public multiSelectData = {
     indicators: [],
@@ -695,7 +699,8 @@ export class IndicatorLandingComponent
     });
   }
   ngAfterViewInit(): void {
-    setTimeout(() => {
+    this.afterViewInitTimer = setTimeout(() => {
+      this.afterViewInitTimer = null;
       const stored = this.getStoredData?.();
       const graphData = stored?.theData?.graphData;
 
@@ -707,7 +712,7 @@ export class IndicatorLandingComponent
       if (manualEntryData) {
         this.submittedMEForm = manualEntryData.submittedMEForm ?? false;
         this.manualEntrySaved = manualEntryData.manualEntrySaved ?? false;
-        if (this.manualEntryTabComponent) {
+        if (typeof this.manualEntryTabComponent?.applyStoredState === 'function') {
           this.manualEntryTabComponent.applyStoredState(manualEntryData);
         } else {
           this.pendingManualEntryRestore = manualEntryData;
@@ -883,6 +888,13 @@ export class IndicatorLandingComponent
       ],
       selectAllFacilitiesCheckBox: [false],
       facility: ['', [Validators.required, this.customValidators.dictionaryRequiredValidator()]],
+      // Pre-register the data-entry category FormArrays so cm-dictionarymultr picks
+      // up the duplicate validator on buildControl. Names/keys must match the tab's
+      // serviceArrayName/serviceTemplate etc. (Services/Service, Specialties/Specialty,
+      // Providers/Provider).
+      Services: this.fb.array([], [this.customValidators?.noDuplicateValidator('Service')]),
+      Specialties: this.fb.array([], [this.customValidators?.noDuplicateValidator('Specialty')]),
+      Providers: this.fb.array([], [this.customValidators?.noDuplicateValidator('Provider')]),
     });
 
     return this.fb.group({
@@ -1921,39 +1933,76 @@ export class IndicatorLandingComponent
     //    regardless of the manualEntrySaved flag timing.
     const meTab = this.theForm.get('ManualEntryTab');
     const headerDirty = meTab?.dirty ?? false;
-    const gridsDirty = this.manualEntryTabComponent?.isDataEntryDirty() ?? false;
+
+    // When the user returns from another module on a non-Manual-Entry tab the
+    // ManualEntryTab child isn't instantiated yet (its @if block hasn't rendered),
+    // so isDataEntryDirty() can't be queried. Fall back to the persisted pill
+    // isDirty flag — in this module that flag is only raised by Manual Entry save
+    // flows (Graph/Profile don't set it), so it's a safe proxy for unsaved
+    // data-entry changes captured before navigating away.
+    const gridsDirty = this.manualEntryTabComponent
+      ? this.manualEntryTabComponent.isDataEntryDirty()
+      : !this.manualEntrySaved &&
+        (this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean);
+
     return headerDirty || gridsDirty;
   }
 
   private showCancelWarning(): void {
+    // Mirror ModuleComponent.cancelForm(): offer all three options — Cancel (stay on
+    // the page), Discard Changes (drop edits and close), Save Changes (persist then
+    // close). The Manual Entry tab is the only saveable surface here, so Save routes
+    // through onManualEntrySave().
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Unsaved Changes',
-        message: 'Would you like to discard your changes before closing this page?',
+        message: 'Would you like to save your changes before closing this page?',
         icon: MessageIcon.warning,
         responseButtons: [
-          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
           {
             text: 'Discard Changes',
             value: 'Discard',
-            buttonType: MessageButtonType.primary,
+            buttonType: MessageButtonType.secondary,
             action: MessageAction.save,
           },
+          { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
         ],
       },
       'message-dialog'
     );
+    modalOptions.ignoreBackdropClick = true;
 
     const ref: BsModalRef<MessageComponent> = this.modalService.show(MessageComponent, modalOptions);
 
     const subscription = ref.onHidden?.subscribe(() => {
-      if (ref?.content?.value === 'Discard') {
+      const choice = ref?.content?.value;
+      if (choice === 'Discard') {
+        // Drop unsaved edits and leave the page.
         this.manualEntryTabComponent?.resetDataEntry(true);
         this.clearManualEntryForm();
         this.performClose();
+      } else if (choice === 'Save') {
+        // Persist the Manual Entry changes; onManualEntrySave surfaces its own
+        // validation/errors and only closes the page on a successful save.
+        this.selectManualEntryTab();
+        this.onManualEntrySave(true);
+      } else {
+        // User cancelled — keep the page open and return the selection to the
+        // Manual Entry tab where the unsaved changes live.
+        this.selectManualEntryTab();
       }
       subscription?.unsubscribe();
     });
+  }
+
+  /** Makes the Manual Entry tab the active selection and restores any deferred state. */
+  private selectManualEntryTab(): void {
+    if (this.activeTab === 'ManualEntryTab') return;
+    this.activeTab = 'ManualEntryTab';
+    this.updateMyFooter({ description: this.getTabDescription('ManualEntryTab') });
+    this.applyPendingManualEntryRestore();
+    this.cd.detectChanges();
   }
 
   private performClose(): void {
@@ -1976,6 +2025,16 @@ export class IndicatorLandingComponent
       this.sidebarService.setCrossTabDetails(null);
       this.sidebarService.crossTabCheckedCount.set(0);
       this.sidebarService.setCrossTabSidebarStatus(false);
+    }
+
+    // Cancel any deferred timers so their callbacks can't fire after teardown
+    if (this.afterViewInitTimer !== null) {
+      clearTimeout(this.afterViewInitTimer);
+      this.afterViewInitTimer = null;
+    }
+    if (this.pendingManualEntryRestoreTimer !== null) {
+      clearTimeout(this.pendingManualEntryRestoreTimer);
+      this.pendingManualEntryRestoreTimer = null;
     }
 
     // Unsubscribe from all subscriptions
@@ -2204,7 +2263,7 @@ export class IndicatorLandingComponent
     });
   }
 
-  onManualEntrySave(): void {
+  onManualEntrySave(closeAfterSave = false): void {
     this.submittedMEForm = true;
     const meTab = this.theForm.get('ManualEntryTab');
     if (!meTab) return;
@@ -2226,16 +2285,25 @@ export class IndicatorLandingComponent
       return;
     }
 
+    // Block save while any Service/Specialty/Provider dictionary has duplicate
+    // entries — the inline "Duplicate entries found" message is surfaced on the tab.
+    // Switch to the first sub-tab that has a duplicate so the error is visible even
+    // when the user triggered the save from another sub-tab.
+    if (this.hasManualEntryDuplicates()) {
+      this.manualEntryTabComponent?.focusFirstDuplicateTab();
+      return;
+    }
+
     // Legacy parity: if provider values changed, offer to roll them up into the
     // Service/Specialty totals before saving (IndicatorManual.UpdateFromProviders).
     if (this.manualEntryTabComponent.hasProviderValueChanges()) {
-      this.confirmUpdateFromProviders();
+      this.confirmUpdateFromProviders(closeAfterSave);
     } else {
-      this.saveManualEntry(false);
+      this.saveManualEntry(false, closeAfterSave);
     }
   }
 
-  private confirmUpdateFromProviders(): void {
+  private confirmUpdateFromProviders(closeAfterSave = false): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Update Values',
@@ -2253,12 +2321,12 @@ export class IndicatorLandingComponent
 
     const ref: BsModalRef<MessageComponent> = this.modalService.show(MessageComponent, modalOptions);
     const subscription = ref.onHidden?.subscribe(() => {
-      this.saveManualEntry(ref?.content?.value === 'Yes');
+      this.saveManualEntry(ref?.content?.value === 'Yes', closeAfterSave);
       subscription?.unsubscribe();
     });
   }
 
-  private saveManualEntry(updateFromProviders: boolean): void {
+  private saveManualEntry(updateFromProviders: boolean, closeAfterSave = false): void {
     const model: IndicatorManual = this.manualEntryTabComponent.getModel(updateFromProviders);
 
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
@@ -2273,6 +2341,12 @@ export class IndicatorLandingComponent
         this.submittedMEForm = false;
         this.manualEntrySaved = true;
         this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+        // When the save was triggered from the close dialog's "Save Changes",
+        // leave the page now that the changes are safely persisted.
+        if (closeAfterSave) {
+          this.performClose();
+          return;
+        }
         // Reload the latest persisted values (IndicatorManualGet) so the screen
         // reflects any server-side rollup from UpdateFromProviders. Legacy parity.
         // markPristineAfter keeps the reloaded data pristine/not-dirty.
@@ -2302,14 +2376,28 @@ export class IndicatorLandingComponent
   }
 
   /**
+   * True when any of the Manual Entry category dictionaries (Service / Specialty /
+   * Provider) contains duplicate selections. The noDuplicateValidator on each
+   * FormArray drives the inline error; this gate keeps the save blocked.
+   */
+  private hasManualEntryDuplicates(): boolean {
+    const meTab = this.theForm.get('ManualEntryTab');
+    if (!meTab) return false;
+    return ['Services', 'Specialties', 'Providers'].some(
+      (name) => meTab.get(name)?.hasError('duplicates') === true
+    );
+  }
+
+  /**
    * Applies a Manual Entry state restore that was deferred because the child
    * ViewChild wasn't ready at ngAfterViewInit (e.g. returning with a different
    * active tab). Runs on the next tick so the tab's child has instantiated.
    */
   private applyPendingManualEntryRestore(): void {
     if (!this.pendingManualEntryRestore) return;
-    setTimeout(() => {
-      if (this.pendingManualEntryRestore && this.manualEntryTabComponent) {
+    this.pendingManualEntryRestoreTimer = setTimeout(() => {
+      this.pendingManualEntryRestoreTimer = null;
+      if (this.pendingManualEntryRestore && typeof this.manualEntryTabComponent?.applyStoredState === 'function') {
         this.manualEntryTabComponent.applyStoredState(this.pendingManualEntryRestore);
         this.pendingManualEntryRestore = null;
         this.cd.detectChanges();

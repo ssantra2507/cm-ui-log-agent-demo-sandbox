@@ -158,6 +158,7 @@
                       [ngModel]="row.Value"
                       [ngModelOptions]="{ standalone: true }"
                       (keydown)="onValueKeydown($event)"
+                      (paste)="onValuePaste($event)"
                       (ngModelChange)="onValueInput(row, $event)"
                     />
                   </td>
@@ -193,6 +194,11 @@
                     (click)="onCategoryRowSelect('Service', $event)"
                   ></cm-dictionarymultr>
                 </div>
+                @if (categoryControl(serviceArrayName)?.invalid) {
+                <span class="text-invalid prompt-required-error position-relative cm_me_error-message">
+                  {{ validationError(categoryControl(serviceArrayName)) }}
+                </span>
+                }
               </div>
             </div>
             <!-- Month/Value grid for selected service -->
@@ -200,17 +206,17 @@
               <div class="month-grid-container">
                 <table class="table table-bordered table-sm month-value-table">
                   <thead>
-                    <tr>
+                    <tr class="cm_me_value_th">
                       <th
                         colspan="2"
                         class="me_border-style category-values-caption"
-                        [tooltip]="selectedServiceName || 'Values'"
+                        [tooltip]="selectedServiceName"
                         appLongPress
                         [adaptivePosition]="false"
                         placement="top"
                         container="body"
                       >
-                        {{ selectedServiceName || 'Values' }}
+                        {{ selectedServiceName }}
                       </th>
                     </tr>
                     <tr>
@@ -231,6 +237,7 @@
                           [ngModel]="row.Value"
                           [ngModelOptions]="{ standalone: true }"
                           (keydown)="onValueKeydown($event)"
+                          (paste)="onValuePaste($event)"
                           (ngModelChange)="onValueInput(row, $event, 'Service')"
                         />
                       </td>
@@ -273,6 +280,11 @@
                     (click)="onCategoryRowSelect('Specialty', $event)"
                   ></cm-dictionarymultr>
                 </div>
+                @if (categoryControl(specialtyArrayName)?.invalid) {
+                <span class="text-invalid prompt-required-error position-relative cm_me_error-message">
+                  {{ validationError(categoryControl(specialtyArrayName)) }}
+                </span>
+                }
               </div>
             </div>
             <!-- Month/Value grid for selected specialty -->
@@ -280,17 +292,17 @@
               <div class="month-grid-container">
                 <table class="table table-bordered table-sm month-value-table">
                   <thead>
-                    <tr>
+                    <tr class="cm_me_value_th">
                       <th
                         colspan="2"
                         class="me_border-style category-values-caption"
-                        [tooltip]="selectedSpecialtyName || 'Values'"
+                        [tooltip]="selectedSpecialtyName"
                         appLongPress
                         [adaptivePosition]="false"
                         placement="top"
                         container="body"
                       >
-                        {{ selectedSpecialtyName || 'Values' }}
+                        {{ selectedSpecialtyName }}
                       </th>
                     </tr>
                     <tr>
@@ -311,6 +323,7 @@
                           [ngModel]="row.Value"
                           [ngModelOptions]="{ standalone: true }"
                           (keydown)="onValueKeydown($event)"
+                          (paste)="onValuePaste($event)"
                           (ngModelChange)="onValueInput(row, $event, 'Specialty')"
                         />
                       </td>
@@ -353,6 +366,11 @@
                     (click)="onCategoryRowSelect('Provider', $event)"
                   ></cm-dictionarymultr>
                 </div>
+                @if (categoryControl(providerArrayName)?.invalid) {
+                <span class="text-invalid prompt-required-error position-relative cm_me_error-message">
+                  {{ validationError(categoryControl(providerArrayName)) }}
+                </span>
+                }
               </div>
             </div>
             <!-- Month/Value grid for selected provider -->
@@ -360,17 +378,17 @@
               <div class="month-grid-container">
                 <table class="table table-bordered table-sm month-value-table">
                   <thead>
-                    <tr>
+                    <tr class="cm_me_value_th">
                       <th
                         colspan="2"
                         class="me_border-style category-values-caption"
-                        [tooltip]="selectedProviderName || 'Values'"
+                        [tooltip]="selectedProviderName"
                         appLongPress
                         [adaptivePosition]="false"
                         placement="top"
                         container="body"
                       >
-                        {{ selectedProviderName || 'Values' }}
+                        {{ selectedProviderName }}
                       </th>
                     </tr>
                     <tr>
@@ -391,6 +409,7 @@
                           [ngModel]="row.Value"
                           [ngModelOptions]="{ standalone: true }"
                           (keydown)="onValueKeydown($event)"
+                          (paste)="onValuePaste($event)"
                           (ngModelChange)="onValueInput(row, $event, 'Provider')"
                         />
                       </td>

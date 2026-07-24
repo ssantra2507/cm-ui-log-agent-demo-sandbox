@@ -968,12 +968,26 @@ export class Utilities {
    * @param items Array of data objects
    * @param fileTitle Name of the file
    * @param boldRows Array of row indices that should be bold (0-based)
+   * @param customizeFn Optional callback to further customize the worksheet
+   * @param forceTextFormat When true, all cell values are kept as text (numeric strings are
+   *        NOT converted to numbers and cells are formatted as TEXT). Matches the legacy
+   *        Report Data Transfer export where every column is TEXT so data is not altered.
+   * @param sheetName Optional worksheet tab name (defaults to "Sheet1"). Excel caps this at 31 chars.
    */
-  public static exportToExcelFile(items: Array<Object>, fileTitle: string, boldRows: number[] = [], customizeFn?: (worksheet: object) => void): void {
+  public static exportToExcelFile(
+    items: Array<Object>,
+    fileTitle: string,
+    boldRows: number[] = [],
+    customizeFn?: (worksheet: object) => void,
+    forceTextFormat = false,
+    sheetName = 'Sheet1'
+  ): void {
     // Dynamic import of exceljs to avoid bundle bloat
     import('exceljs').then(ExcelJS => {
       const workbook = new ExcelJS.default.Workbook();
-      const worksheet = workbook.addWorksheet('Sheet1');
+      // Excel worksheet names are limited to 31 chars and cannot contain : \ / ? * [ ]
+      const safeSheetName = (sheetName || 'Sheet1').replace(/[:\\/?*[\]]/g, '_').substring(0, 31) || 'Sheet1';
+      const worksheet = workbook.addWorksheet(safeSheetName);
 
       // Convert items to rows, converting numeric strings to numbers
       const rows: (string | number)[][] = items.map(item => {
@@ -982,16 +996,18 @@ export class Utilities {
           if (item.hasOwnProperty(key)) {
             let value = item[key];
 
-            // Convert numeric strings to numbers (except those starting with ')
             if (typeof value === 'string') {
               // Remove leading apostrophe if present (used to force text in CSV)
               if (value.startsWith('\'')) {
                 value = value.substring(1);
               }
-              // Try to convert to number if it's a numeric string
-              const numValue = Number(value);
-              if (!isNaN(numValue) && value.trim() !== '') {
-                value = numValue;
+              // Convert numeric strings to numbers unless the caller wants everything
+              // kept as text (legacy Report Data Transfer keeps all columns TEXT).
+              if (!forceTextFormat) {
+                const numValue = Number(value);
+                if (!isNaN(numValue) && value.trim() !== '') {
+                  value = numValue;
+                }
               }
             }
 
@@ -1009,6 +1025,12 @@ export class Utilities {
         excelRow.eachCell((cell) => {
           // Left align all cells
           cell.alignment = { horizontal: 'left', vertical: 'top' };
+
+          // Force TEXT number format so Excel does not reinterpret values (e.g. drop
+          // leading zeros or convert to scientific notation) — matches legacy behavior.
+          if (forceTextFormat) {
+            cell.numFmt = '@';
+          }
 
           // Apply bold formatting to specified rows
           if (boldRows.includes(rowIndex)) {
