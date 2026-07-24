@@ -66,7 +66,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
   @Input() externalSidebarOpen: boolean = false;
 
   @Output() stateChanged = new EventEmitter<ScheduledReportsState>();
-  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }>();
+  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[]; selectedOids: string[] }>();
   @Output() closeEditRequest = new EventEmitter<void>();
 
   private cachedTimelineState: TimelineStateSnapshot | null = null;
@@ -277,7 +277,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
     return false;
   }
 
-  onEditReport(event: { report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }): void {
+  onEditReport(event: { report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[]; selectedOids: string[] }): void {
     this.reportTimeline?.closeSidebar();
     this.reportCalendar?.closeSidebar();
     this.editReportClicked.emit(event);

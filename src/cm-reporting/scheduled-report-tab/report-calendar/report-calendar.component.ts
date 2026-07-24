@@ -43,7 +43,7 @@ export class ReportCalendarComponent implements OnDestroy {
   readonly dateRange = input<DateRange | null>(null);
   readonly externalSidebarOpen = input<boolean>(false);
   readonly reportDeleted = output<SidebarReportDetail>();
-  readonly editReportClicked = output<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }>();
+  readonly editReportClicked = output<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[]; selectedOids: string[] }>();
   readonly closeEditRequest = output<void>();
   @Output() stateChanged = new EventEmitter<CalendarStateSnapshot>();
 

@@ -298,10 +298,13 @@ export class ScheduleReportComponent {
       this.startTimeCtrl.setValue(d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }));
     }
 
-    this.setupRecurrence.set(!!data.recurrencePatternOID);
+    const occurrences = recurrence?.EndAfterOccurences ?? 0;
+    const isOneTime = occurrences === 0 || occurrences === 1;
+    this.recurrenceToggleDisabled.set(isOneTime);
+    this.setupRecurrence.set(!!data.recurrencePatternOID && !isOneTime);
     this.reportNameCtrl.setValue(data.userReportName || data.reportName || '');
 
-    if (recurrence && (recurrence.EndAfterOccurences ?? 0) > 1) {
+    if (recurrence && !isOneTime) {
       this.patchRecurrenceFromData(recurrence);
     }
 
@@ -474,6 +477,7 @@ export class ScheduleReportComponent {
   public settingsSubmitted = signal(false);
   public criteriaSubmitted = signal(false);
   public setupRecurrence = signal(false);
+  public recurrenceToggleDisabled = signal(false);
   public relativeToSelectedDate = signal(false);
   public monthlyRelative = signal(false);
   public recipients = signal<Recipient[]>([]);
@@ -814,6 +818,7 @@ export class ScheduleReportComponent {
     this.settingsSubmitted.set(false);
     this.criteriaSubmitted.set(false);
     this.setupRecurrence.set(false);
+    this.recurrenceToggleDisabled.set(false);
     this.recurrenceDefaultsSeeded = false;
     this.autoFilledStartDate = false;
     this.autoFilledStartTime = false;

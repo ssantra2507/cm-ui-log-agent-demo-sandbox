@@ -2059,4 +2059,129 @@ describe('ScheduleReportComponent', () => {
       jasmine.clock().uninstall();
     });
   });
+
+  // ─── patchFromEditData / recurrenceToggleDisabled ──────────────────────────
+
+  describe('patchFromEditData (maintenance edit mode)', () => {
+    const makeSidebarReport = (overrides: object = {}) => ({
+      oid: '1001',
+      reportName: 'TEST_REPORT',
+      userReportName: 'Test Report',
+      recurrencePatternOID: '6837',
+      scheduledStart: new Date('2026-07-25T05:01:00'),
+      processingStarted: null,
+      compiledServerDate: null,
+      compiledLocalDate: null,
+      recipientName: 'Dinesh,V',
+      recipientOID: '1603',
+      reportType: 'IndGraph',
+      reportStyle: 9,
+      compress: false,
+      lockID: 42,
+      reportGroupComplete: false,
+      reportGroupIdentifier: '',
+      isSchedReportInFuture: false,
+      resultDataFile: '',
+      items: [{ oid: '1001', recipientName: 'Dinesh,V' }],
+      ...overrides,
+    });
+
+    const makeRecurrence = (overrides: object = {}) => ({
+      EndAfterOccurences: 1,
+      EndDate: null,
+      StartDate: '7/25/2026',
+      StartTime: '5:01 AM',
+      RecurrencePattern: 'Daily',
+      ...overrides,
+    });
+
+    beforeEach(() => {
+      fixture.componentRef.setInput('scheduleType', 'maintenance');
+    });
+
+    it('should disable recurrence toggle when EndAfterOccurences === 1', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 1 }));
+      fixture.detectChanges();
+      expect(component.recurrenceToggleDisabled()).toBe(true);
+    });
+
+    it('should disable recurrence toggle when EndAfterOccurences === 0 and no EndDate', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 0, EndDate: null }));
+      fixture.detectChanges();
+      expect(component.recurrenceToggleDisabled()).toBe(true);
+    });
+
+    it('should NOT disable recurrence toggle when EndAfterOccurences > 1', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 5 }));
+      fixture.detectChanges();
+      expect(component.recurrenceToggleDisabled()).toBe(false);
+    });
+
+    it('should set setupRecurrence to false when EndAfterOccurences === 1', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 1 }));
+      fixture.detectChanges();
+      expect(component.setupRecurrence()).toBe(false);
+    });
+
+    it('should set setupRecurrence to true when EndAfterOccurences > 1', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 5 }));
+      fixture.detectChanges();
+      expect(component.setupRecurrence()).toBe(true);
+    });
+
+    it('should patch startDate from recurrenceData.StartDate', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ StartDate: '7/25/2026' }));
+      fixture.detectChanges();
+      expect(component.startDateCtrl.value).toBe('7/25/2026');
+    });
+
+    it('should patch startTime from recurrenceData.StartTime', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ StartTime: '5:01 AM' }));
+      fixture.detectChanges();
+      expect(component.startTimeCtrl.value).toBe('5:01 AM');
+    });
+
+    it('should patch reportName from userReportName', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport({ userReportName: 'My Test Report' }));
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence());
+      fixture.detectChanges();
+      expect(component.reportNameCtrl.value).toBe('My Test Report');
+    });
+
+    it('should NOT call patchRecurrenceFromData when EndAfterOccurences === 1', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 1 }));
+      fixture.detectChanges();
+      // recurrenceTab should remain at default (not patched to 'daily')
+      expect(component.recurrenceTab()).not.toBe('daily');
+    });
+
+    it('should patch recurrenceTab to daily when EndAfterOccurences > 1 and pattern is Daily', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 5, RecurrencePattern: 'Daily' }));
+      fixture.detectChanges();
+      expect(component.recurrenceTab()).toBe('daily');
+    });
+
+    it('should patch recurrenceEnd type to by when EndDate is set', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 5, EndDate: '9/25/2026' }));
+      fixture.detectChanges();
+      expect(component.recurrenceEnd().type).toBe('by');
+    });
+
+    it('should patch recurrenceEnd type to after when no EndDate', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 5, EndDate: null }));
+      fixture.detectChanges();
+      expect(component.recurrenceEnd().type).toBe('after');
+    });
+  });
 });
