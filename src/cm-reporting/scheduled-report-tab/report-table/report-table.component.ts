@@ -605,7 +605,7 @@ export class ReportTableComponent implements OnDestroy {
     allRecipients: Array<{ oid: string; recipientName: string }>,
     oidsToDelete: string[]
   ): void {
-    const reportName = report?.reportName || report?.userReportName;
+    const reportName = report?.userReportName || report?.reportName;
     const compiledDate = report.compiledLocalDate ?? report.scheduledStart;
     const reportDate = compiledDate
       ? new Date(compiledDate).toLocaleString('en-US', {

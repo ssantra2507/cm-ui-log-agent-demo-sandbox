@@ -846,7 +846,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   }
 
   private showDeleteConfirmation(report: SidebarReportDetail, oidsToDelete: string[]): void {
-    const reportName = report?.reportName || report?.userReportName;
+    const reportName = report?.userReportName || report?.reportName;
     const compiledDate = report.compiledLocalDate ?? report.scheduledStart;
     const reportDate = compiledDate
       ? new Date(compiledDate).toLocaleString('en-US', {
