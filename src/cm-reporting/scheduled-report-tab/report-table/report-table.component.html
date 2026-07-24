@@ -101,60 +101,19 @@
                 ></sympl-tertiary-button>
               </div>
             } @else {
-              <sympl-quick-menu
-                [items]="reportMenuItemsCache.get(report.oid)"
-                directional-hint="bottom-end"
-                (selected)="onReportMenu($event, report)"
-                (menuOpen)="portalMenu($event)"
-                (menuClose)="unportalMenu($event)"
-              ></sympl-quick-menu>
+              <cm-report-quick-menu
+                [report]="report"
+                [menuItems]="reportMenuItemsCache.get(report.oid)"
+                [showDelimiter]="activeDelimiterReport === report"
+                (menuSelected)="onReportMenu($event, report)"
+                (menuOpened)="portalMenu($event)"
+                (menuClosed)="unportalMenu($event)"
+                (delimiterCancelled)="cancelDelimiter()"
+                (textDownload)="downloadTextWithDelimiter($event, report)"
+              ></cm-report-quick-menu>
             }
           </td>
         </tr>
-        @if (activeDelimiterReport === report) {
-        <tr class="delimiter-row">
-          <td class="delimiter-cell" [attr.colspan]="includeAllReports() ? 6 : 5">
-            <div class="delimiter-section">
-              <sympl-radio-group
-                [label]="'Delimiter'"
-                required
-                [options]="delimiterOptions"
-                [value]="selectedDelimiter()"
-                inline="false"
-                class="vertical-radio-group"
-                (symplvalue)="onDelimiterChange($event)"
-              ></sympl-radio-group>
-              @if (isOtherDelimiter()) {
-              <div class="custom-delimiter-section">
-                <input
-                  type="text"
-                  class="form-control"
-                  maxlength="5"
-                  placeholder="Enter custom delimiter"
-                  [value]="customDelimiter()"
-                  (input)="customDelimiter.set($any($event.target).value)"
-                />
-              </div>
-              }
-              <div class="delimiter-actions">
-                <sympl-secondary-button
-                  type="button"
-                  text="Cancel"
-                  size="sm"
-                  (click)="cancelDelimiter()"
-                ></sympl-secondary-button>
-                <sympl-primary-button
-                  type="button"
-                  text="Save as text file"
-                  size="sm"
-                  [disabled]="!isDelimiterValid()"
-                  (click)="downloadText(report)"
-                ></sympl-primary-button>
-              </div>
-            </div>
-          </td>
-        </tr>
-        }
       </ng-template>
 
       <ng-template pTemplate="emptymessage">

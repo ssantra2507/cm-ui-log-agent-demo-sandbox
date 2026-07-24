@@ -1,13 +1,17 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { of, Subject } from 'rxjs';
+import { Router } from '@angular/router';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { ReportTableComponent } from './report-table.component';
 import { ReportItem, TableStateSnapshot } from 'src/cm-model/scheduled-reports';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
-import { DELIMITER_OPTIONS } from '../report-quick-menu/report-quick-menu.component';
 
 const makeRecipient = (name: string, schedReportId = 'sr-1'): RecipientDetail => ({
   SchedReportID: schedReportId,
@@ -47,6 +51,11 @@ describe('ReportTableComponent', () => {
   let schedServiceSpy: jasmine.SpyObj<ScheduleReportingService>;
   let modalServiceSpy: jasmine.SpyObj<BsModalService>;
   let toastServiceSpy: jasmine.SpyObj<ToastNotificationService>;
+  let scheduledReportServiceSpy: jasmine.SpyObj<ScheduledReportService>;
+  let commonPropertiesServiceSpy: jasmine.SpyObj<CommonPropertiesService>;
+  let openItemsServiceSpy: jasmine.SpyObj<OpenitemsService>;
+  let dashboardServiceSpy: jasmine.SpyObj<DashboardService>;
+  let routerSpy: jasmine.SpyObj<Router>;
 
   beforeEach(async () => {
     schedServiceSpy = jasmine.createSpyObj('ScheduleReportingService', ['schedReportMaint']);
@@ -55,11 +64,27 @@ describe('ReportTableComponent', () => {
     modalServiceSpy = jasmine.createSpyObj('BsModalService', ['show']);
     toastServiceSpy = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
 
+    // Services needed by ReportQuickMenuComponent (child component)
+    scheduledReportServiceSpy = jasmine.createSpyObj('ScheduledReportService', [
+      'getSchedIndicatorGraph',
+      'getSchedIndicatorProfile',
+    ]);
+    commonPropertiesServiceSpy = jasmine.createSpyObj('CommonPropertiesService', ['']);
+    openItemsServiceSpy = jasmine.createSpyObj('OpenitemsService', ['getItemByProp', 'addItem']);
+    dashboardServiceSpy = jasmine.createSpyObj('DashboardService', ['navigateToDashboard']);
+    routerSpy = jasmine.createSpyObj('Router', ['navigate']);
+
     await TestBed.configureTestingModule({
       imports: [ReportTableComponent],
       providers: [
         { provide: BsModalService, useValue: modalServiceSpy },
         { provide: ToastNotificationService, useValue: toastServiceSpy },
+        { provide: ScheduleReportingService, useValue: schedServiceSpy },
+        { provide: ScheduledReportService, useValue: scheduledReportServiceSpy },
+        { provide: CommonPropertiesService, useValue: commonPropertiesServiceSpy },
+        { provide: OpenitemsService, useValue: openItemsServiceSpy },
+        { provide: DashboardService, useValue: dashboardServiceSpy },
+        { provide: Router, useValue: routerSpy },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     })
@@ -82,22 +107,6 @@ describe('ReportTableComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  // ── Shared DELIMITER_OPTIONS ────────────────────────────────────────────
-
-  describe('Shared DELIMITER_OPTIONS constant', () => {
-    it('should use imported DELIMITER_OPTIONS constant', () => {
-      expect(component.delimiterOptions).toBe(DELIMITER_OPTIONS);
-    });
-
-    it('should have 4 delimiter options from shared constant', () => {
-      expect(component.delimiterOptions.length).toBe(4);
-    });
-
-    it('should have correct delimiter keys from shared constant', () => {
-      const keys = component.delimiterOptions.map((o) => o.key);
-      expect(keys).toEqual(['comma', 'tab', 'space', 'other']);
-    });
-  });
 
   it('exposes reports through tableData getter', () => {
     expect(component.tableData.length).toBe(1);
@@ -142,8 +151,8 @@ describe('ReportTableComponent', () => {
 
     it('sorts by scheduledStart descending', () => {
       const reports = [
-        mockReport({ oid: 'a', scheduledStart: new Date('2026-01-01') }),
-        mockReport({ oid: 'b', scheduledStart: new Date('2026-02-01') }),
+        mockReport({ oid: 'a', scheduledStart: new Date('2026-01-01'), compiledLocalDate: null }),
+        mockReport({ oid: 'b', scheduledStart: new Date('2026-02-01'), compiledLocalDate: null }),
       ];
       fixture.componentRef.setInput('reports', reports);
       component.customSort({ field: 'compiledDate', order: -1 });
@@ -340,7 +349,7 @@ describe('ReportTableComponent', () => {
       expect(modalServiceSpy.show).toHaveBeenCalled();
     });
 
-    it('emits reportsDeleted after successful delete confirmation', () => {
+    it('emits reportsDeleted after successful delete confirmation', fakeAsync(() => {
       const onHidden = new Subject<void>();
       const modalRef = {
         content: { value: 'Delete' },
@@ -357,11 +366,14 @@ describe('ReportTableComponent', () => {
         recipientList: [makeRecipient('Alice', 'sr-1')],
       });
       component.onDeleteReport(report);
+      tick();
+
       onHidden.next();
+      tick();
 
       expect(schedServiceSpy.schedReportMaint).toHaveBeenCalled();
       expect(deleteSpy).toHaveBeenCalledWith(['sr-1']);
-    });
+    }));
 
     it('does not delete when user cancels the confirmation modal', () => {
       const onHidden = new Subject<void>();
@@ -381,88 +393,24 @@ describe('ReportTableComponent', () => {
     });
   });
 
-  describe('delimiter functionality (signals)', () => {
-    describe('isOtherDelimiter', () => {
-      it('should return true when selectedDelimiter is "other"', () => {
-        component.selectedDelimiter.set('other');
-        expect(component.isOtherDelimiter()).toBe(true);
-      });
-
-      it('should return false for non-other delimiters', () => {
-        for (const d of ['comma', 'tab', 'space'] as const) {
-          component.selectedDelimiter.set(d);
-          expect(component.isOtherDelimiter()).toBe(false);
-        }
-      });
-    });
-
-    describe('isDelimiterValid', () => {
-      it('should return true for non-other delimiter regardless of customDelimiter', () => {
-        component.selectedDelimiter.set('tab');
-        component.customDelimiter.set('');
-        expect(component.isDelimiterValid()).toBe(true);
-      });
-
-      it('should return false when "other" and customDelimiter is empty', () => {
-        component.selectedDelimiter.set('other');
-        component.customDelimiter.set('  ');
-        expect(component.isDelimiterValid()).toBe(false);
-      });
-
-      it('should return true when "other" and customDelimiter has content', () => {
-        component.selectedDelimiter.set('other');
-        component.customDelimiter.set('|');
-        expect(component.isDelimiterValid()).toBe(true);
-      });
-    });
-
-    describe('onDelimiterChange', () => {
-      it('should update selectedDelimiter from event detail', () => {
-        component.onDelimiterChange(new CustomEvent('symplvalue', { detail: 'comma' }));
-        expect(component.selectedDelimiter()).toBe('comma');
-      });
-
-      it('should clear customDelimiter when switching away from "other"', () => {
-        component.selectedDelimiter.set('other');
-        component.customDelimiter.set('|');
-        component.onDelimiterChange(new CustomEvent('symplvalue', { detail: 'tab' }));
-        expect(component.customDelimiter()).toBe('');
-      });
-
-      it('should NOT clear customDelimiter when switching to "other"', () => {
-        component.customDelimiter.set('|');
-        component.onDelimiterChange(new CustomEvent('symplvalue', { detail: 'other' }));
-        expect(component.customDelimiter()).toBe('|');
-      });
-    });
-
+  describe('delimiter functionality - delegated to ReportQuickMenuComponent', () => {
     describe('cancelDelimiter', () => {
-      it('should clear activeDelimiterReport and customDelimiter', () => {
+      it('should clear activeDelimiterReport', () => {
         component.activeDelimiterReport = mockReport();
-        component.customDelimiter.set('|');
         component.cancelDelimiter();
         expect(component.activeDelimiterReport).toBeNull();
-        expect(component.customDelimiter()).toBe('');
       });
     });
 
-    describe('downloadText', () => {
+    describe('downloadTextWithDelimiter', () => {
       let windowOpenSpy: jasmine.Spy;
 
       beforeEach(() => {
         windowOpenSpy = spyOn(window, 'open');
       });
 
-      it('should not open tab when delimiter is invalid', () => {
-        component.selectedDelimiter.set('other');
-        component.customDelimiter.set('');
-        component.downloadText(mockReport());
-        expect(windowOpenSpy).not.toHaveBeenCalled();
-      });
-
-      it('should open new tab with text download URL using tab delimiter', () => {
-        component.selectedDelimiter.set('tab');
-        component.downloadText(mockReport({ oid: 'r001', userReportName: 'MyReport' }));
+      it('should open new tab with text download URL using provided delimiter', () => {
+        component.downloadTextWithDelimiter('\t', mockReport({ oid: 'r001', userReportName: 'MyReport' }));
         expect(windowOpenSpy).toHaveBeenCalledWith(jasmine.stringContaining('sched-report-download'), '_blank');
         const url: string = windowOpenSpy.calls.mostRecent().args[0];
         expect(url).toContain('format=text');
@@ -471,65 +419,47 @@ describe('ReportTableComponent', () => {
       });
 
       it('should encode comma delimiter in URL', () => {
-        component.selectedDelimiter.set('comma');
-        component.downloadText(mockReport());
+        component.downloadTextWithDelimiter(',', mockReport());
         const url: string = windowOpenSpy.calls.mostRecent().args[0];
         expect(url).toContain('delimiter=%2C');
       });
 
       it('should encode space delimiter in URL', () => {
-        component.selectedDelimiter.set('space');
-        component.downloadText(mockReport());
+        component.downloadTextWithDelimiter(' ', mockReport());
         const url: string = windowOpenSpy.calls.mostRecent().args[0];
         expect(url).toContain('delimiter=%20');
       });
 
-      it('should use custom delimiter when "other" selected', () => {
-        component.selectedDelimiter.set('other');
-        component.customDelimiter.set('|');
-        component.downloadText(mockReport());
+      it('should use custom delimiter when provided', () => {
+        component.downloadTextWithDelimiter('|', mockReport());
         const url: string = windowOpenSpy.calls.mostRecent().args[0];
         expect(url).toContain('delimiter=%7C');
       });
 
       it('should clear activeDelimiterReport after download', () => {
-        component.selectedDelimiter.set('tab');
         component.activeDelimiterReport = mockReport();
-        component.downloadText(mockReport());
+        component.downloadTextWithDelimiter('\t', mockReport());
         expect(component.activeDelimiterReport).toBeNull();
       });
 
-      it('should clear customDelimiter after download', () => {
-        component.selectedDelimiter.set('other');
-        component.customDelimiter.set('|');
-        component.downloadText(mockReport());
-        expect(component.customDelimiter()).toBe('');
-      });
-
       it('should fall back to reportName when userReportName is empty', () => {
-        component.selectedDelimiter.set('tab');
-        component.downloadText(mockReport({ userReportName: '', reportName: 'Fallback' }));
+        component.downloadTextWithDelimiter('\t', mockReport({ userReportName: '', reportName: 'Fallback' }));
         const url: string = windowOpenSpy.calls.mostRecent().args[0];
         expect(url).toContain('name=Fallback');
       });
 
       it('should use "Report" when both names are empty', () => {
-        component.selectedDelimiter.set('tab');
-        component.downloadText(mockReport({ userReportName: '', reportName: '' }));
+        component.downloadTextWithDelimiter('\t', mockReport({ userReportName: '', reportName: '' }));
         const url: string = windowOpenSpy.calls.mostRecent().args[0];
         expect(url).toContain('name=Report');
       });
     });
 
     describe('onReportMenu', () => {
-      it('should set activeDelimiterReport and reset delimiter state when key is ExportText', () => {
+      it('should set activeDelimiterReport when key is ExportText', () => {
         const report = mockReport({ oid: 'r001' });
-        component.selectedDelimiter.set('comma');
-        component.customDelimiter.set('custom');
         component.onReportMenu({ detail: 'ExportText' }, report);
         expect(component.activeDelimiterReport).toBe(report);
-        expect(component.selectedDelimiter()).toBe('tab');
-        expect(component.customDelimiter()).toBe('');
       });
     });
   });

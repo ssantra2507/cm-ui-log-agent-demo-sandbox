@@ -73,6 +73,21 @@ export class StandardReportTabComponent implements OnInit {
   reportType = signal<string | null>(null);
   subReportList = signal<ISymplDropdownOption[]>([]);
   selectedSubReport = signal<string | null>(null);
+  private helpReportName = signal<string | null>(null);
+  private helpSubReportName = signal<string | null>(null);
+  private formatHelpTopic(name: string): string {
+    return name
+      .replace(/\s*([^a-zA-Z0-9\s])\s*/g, '$1')
+      .replace(/\s+/g, '_');
+  }
+  /** Help topic for the current selection — read by parent to route help. */
+  readonly helpTopic = computed<string>(() => {
+    const sub = this.helpSubReportName();
+    if (sub) return `${this.formatHelpTopic(sub)}_Sub-report`;
+    const rpt = this.helpReportName();
+    if (rpt) return this.formatHelpTopic(rpt);
+    return 'Standard_reports';
+  });
   selectionCriteriaFields = signal<ExtendedFormlyFieldConfig[]>([]);
   criteriaModel: Record<string, unknown> = {};
   isLoading = signal<boolean>(false);
@@ -144,6 +159,8 @@ export class StandardReportTabComponent implements OnInit {
     this.reportType.set(null);
     this.subReportList.set([]);
     this.selectedSubReport.set(null);
+    this.helpReportName.set(null);
+    this.helpSubReportName.set(null);
     this.selectionCriteriaFields.set([]);
     this.criteriaModel = {};
     this.definitionLoaded.set(false);
@@ -156,6 +173,8 @@ export class StandardReportTabComponent implements OnInit {
 
   onSubReportSelect(key: string): void {
     this.selectedSubReport.set(key);
+    const subName = this.subReportList().find((s) => s.key === key)?.text ?? null;
+    this.helpSubReportName.set(subName);
     this.selectionCriteriaFields.set([]);
     this.criteriaModel = {};
     this.definitionLoaded.set(false);
@@ -176,6 +195,8 @@ export class StandardReportTabComponent implements OnInit {
     this.reportType.set(null);
     this.subReportList.set([]);
     this.selectedSubReport.set(null);
+    this.helpReportName.set(null);
+    this.helpSubReportName.set(null);
     this.selectionCriteriaFields.set([]);
     this.criteriaModel = {};
     this.definitionLoaded.set(false);
@@ -626,6 +647,7 @@ export class StandardReportTabComponent implements OnInit {
         next: (def) => {
           this.reportType.set(def.reportType);
           this.isLoadingDefinition.set(false);
+          this.helpReportName.set(def.raw?.Name ?? null);
           if (!def.subReports.length) {
             // No sub-types: use the Fields already returned by this call
             this.selectedSubReport.set(reportOid);
