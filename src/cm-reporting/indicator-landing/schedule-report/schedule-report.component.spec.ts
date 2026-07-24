@@ -25,10 +25,12 @@ const mockScheduleReportingService = {
   serverTimeGet: jasmine.createSpy('serverTimeGet').and.returnValue(of(null)),
   reporTrackReportIsNameUnique: jasmine.createSpy('reporTrackReportIsNameUnique').and.returnValue(of(true)),
   userDefnCheckMailID: jasmine.createSpy('userDefnCheckMailID').and.returnValue(of(true)),
+  stdReportStart: jasmine.createSpy('stdReportStart').and.returnValue(of({ MessageError: '' })),
 };
 
 const mockToastService = {
   genericToast: jasmine.createSpy('genericToast'),
+  ErrorToast: jasmine.createSpy('ErrorToast'),
 };
 
 const mockAuthService = {
@@ -74,8 +76,11 @@ describe('ScheduleReportComponent', () => {
     mockScheduleReportingService.reporTrackReportIsNameUnique.calls.reset();
     mockScheduleReportingService.reporTrackReportIsNameUnique.and.returnValue(of(true));
     mockScheduleReportingService.userDefnCheckMailID.calls.reset();
+    mockScheduleReportingService.stdReportStart.calls.reset();
+    mockScheduleReportingService.stdReportStart.and.returnValue(of({ MessageError: '' }));
     mockScheduleReportingService.userDefnCheckMailID.and.returnValue(of(true));
     mockToastService.genericToast.calls.reset();
+    mockToastService.ErrorToast.calls.reset();
 
     await TestBed.configureTestingModule({
       imports: [ScheduleReportComponent, HttpClientTestingModule, CmCoreModule],
@@ -1300,6 +1305,68 @@ describe('ScheduleReportComponent', () => {
       });
     });
 
+    describe('standard-report mode', () => {
+      beforeEach(() => {
+        fixture.componentRef.setInput('scheduleType', 'standard-report');
+        fixture.componentRef.setInput('initialReportName', 'ACCESS LOG - CM');
+        fixture.componentRef.setInput('stdReportDefinition', { Name: 'ACCESS LOG - CM', OID: 508, Fields: [] });
+        fixture.detectChanges();
+        component.recipients.set(recipients);
+      });
+
+      it('should set reportType to M', () => {
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportType).toBe('M');
+      });
+
+      it('should use stdReportDefinition Name as reportName', () => {
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportName).toBe('ACCESS LOG - CM');
+      });
+
+      it('should use initialReportName as userReportName', () => {
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.userReportName).toBe('ACCESS LOG - CM');
+      });
+
+      it('should fall back to initialReportName when stdReportDefinition Name is absent', () => {
+        fixture.componentRef.setInput('stdReportDefinition', { OID: 508, Fields: [] });
+        fixture.detectChanges();
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportName).toBe('ACCESS LOG - CM');
+      });
+
+      it('should fall back to reportNameCtrl value when both stdReportDefinition Name and initialReportName are absent', () => {
+        fixture.componentRef.setInput('stdReportDefinition', { OID: 508, Fields: [] });
+        fixture.componentRef.setInput('initialReportName', '');
+        fixture.detectChanges();
+        component.reportNameCtrl.setValue('CTRL_NAME');
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportName).toBe('CTRL_NAME');
+      });
+
+      it('should not include params array (no descriptor row)', () => {
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.params).toBeUndefined();
+      });
+
+      it('should not set reportGroup flag', () => {
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportGroup).toBeUndefined();
+      });
+
+      it('should report isUserReport as true for standard-report scheduleType', () => {
+        expect(component.isUserReport()).toBeTrue();
+      });
+    });
+
     describe('date/time handling', () => {
       beforeEach(() => {
         fixture.componentRef.setInput('scheduleType', 'graph');
@@ -2057,6 +2124,85 @@ describe('ScheduleReportComponent', () => {
       expect(cachedParam.PredicateValues[1].Name).toBe('7/13/2026');
 
       jasmine.clock().uninstall();
+    });
+  });
+
+  // ─── stdReportStart API call ──────────────────────────────────────────────
+
+  describe('stdReportStart (standard-report scheduling)', () => {
+    const stdReport = { Name: 'ACCESS LOG - CM', OID: 508, Fields: [], OutputDevice: 'Standard Window' };
+
+    beforeEach(() => {
+      fixture.componentRef.setInput('scheduleType', 'standard-report');
+      fixture.componentRef.setInput('initialReportName', 'ACCESS LOG - CM');
+      fixture.componentRef.setInput('stdReportDefinition', stdReport);
+      fixture.detectChanges();
+      component.reportNameCtrl.setValue('ACCESS LOG - CM');
+      component.startDateCtrl.setValue('07/21/2026');
+      component.startTimeCtrl.setValue('08:00 AM');
+      component.recipients.set([{ id: 1, name: 'Alice', sendEmail: true, hasEmail: true }]);
+    });
+
+    it('should call stdReportStart after scheduleReport succeeds', () => {
+      component.onScheduleGraph();
+      expect(mockScheduleReportingService.stdReportStart).toHaveBeenCalled();
+    });
+
+    it('should pass Scheduled as "1" in the stdReportStart payload', () => {
+      component.onScheduleGraph();
+      const payload = mockScheduleReportingService.stdReportStart.calls.mostRecent().args[0];
+      expect(payload.Scheduled).toBe('1');
+    });
+
+    it('should pass OutputDevice as undefined in the stdReportStart payload', () => {
+      component.onScheduleGraph();
+      const payload = mockScheduleReportingService.stdReportStart.calls.mostRecent().args[0];
+      expect(payload.OutputDevice).toBeUndefined();
+    });
+
+    it('should pass the recurrenceOID as second argument to stdReportStart', () => {
+      component.onScheduleGraph();
+      const args = mockScheduleReportingService.stdReportStart.calls.mostRecent().args;
+      expect(args[1]).toBe(123); // recurrenceOID returned by scheduleReport mock
+    });
+
+    it('should preserve all other StdReport fields in the payload', () => {
+      component.onScheduleGraph();
+      const payload = mockScheduleReportingService.stdReportStart.calls.mostRecent().args[0];
+      expect(payload.Name).toBe('ACCESS LOG - CM');
+      expect(payload.OID).toBe(508);
+    });
+
+    it('should show error toast when stdReportStart returns a MessageError (immediate run)', () => {
+      mockScheduleReportingService.stdReportStart.and.returnValue(of({ MessageError: 'SQL failure' }));
+      component.onScheduleGraph();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith(jasmine.stringContaining('SQL failure'));
+    });
+
+    it('should show scheduling-canceled toast when stdReportStart returns a MessageError with recurrence enabled', () => {
+      component.setupRecurrence.set(true);
+      mockScheduleReportingService.stdReportStart.and.returnValue(of({ MessageError: 'Recurrence error' }));
+      component.onScheduleGraph();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith(jasmine.stringContaining('Scheduling of this report has been canceled'));
+    });
+
+    it('should not show error toast when stdReportStart returns empty MessageError', () => {
+      mockScheduleReportingService.stdReportStart.and.returnValue(of({ MessageError: '' }));
+      component.onScheduleGraph();
+      expect(mockToastService.ErrorToast).not.toHaveBeenCalled();
+    });
+
+    it('should not show error toast when stdReportStart returns no MessageError', () => {
+      mockScheduleReportingService.stdReportStart.and.returnValue(of({}));
+      component.onScheduleGraph();
+      expect(mockToastService.ErrorToast).not.toHaveBeenCalled();
+    });
+
+    it('should not call stdReportStart when stdReportDefinition is null', () => {
+      fixture.componentRef.setInput('stdReportDefinition', null);
+      fixture.detectChanges();
+      component.onScheduleGraph();
+      expect(mockScheduleReportingService.stdReportStart).not.toHaveBeenCalled();
     });
   });
 });
