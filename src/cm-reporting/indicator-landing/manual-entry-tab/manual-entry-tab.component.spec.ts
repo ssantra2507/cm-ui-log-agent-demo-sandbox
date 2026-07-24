@@ -13,7 +13,7 @@ import { ManualEntryTabComponent } from './manual-entry-tab.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CoreService, DictionaryService } from 'src/cm-services/public-api';
 
-fdescribe('ManualEntryTabComponent', () => {
+describe('ManualEntryTabComponent', () => {
   let component: ManualEntryTabComponent;
   let fixture: ComponentFixture<ManualEntryTabComponent>;
   let modalServiceMock: jasmine.SpyObj<BsModalService>;
