@@ -158,6 +158,7 @@
                       [ngModel]="row.Value"
                       [ngModelOptions]="{ standalone: true }"
                       (keydown)="onValueKeydown($event)"
+                      (paste)="onValuePaste($event)"
                       (ngModelChange)="onValueInput(row, $event)"
                     />
                   </td>
@@ -236,6 +237,7 @@
                           [ngModel]="row.Value"
                           [ngModelOptions]="{ standalone: true }"
                           (keydown)="onValueKeydown($event)"
+                          (paste)="onValuePaste($event)"
                           (ngModelChange)="onValueInput(row, $event, 'Service')"
                         />
                       </td>
@@ -321,6 +323,7 @@
                           [ngModel]="row.Value"
                           [ngModelOptions]="{ standalone: true }"
                           (keydown)="onValueKeydown($event)"
+                          (paste)="onValuePaste($event)"
                           (ngModelChange)="onValueInput(row, $event, 'Specialty')"
                         />
                       </td>
@@ -406,6 +409,7 @@
                           [ngModel]="row.Value"
                           [ngModelOptions]="{ standalone: true }"
                           (keydown)="onValueKeydown($event)"
+                          (paste)="onValuePaste($event)"
                           (ngModelChange)="onValueInput(row, $event, 'Provider')"
                         />
                       </td>
