@@ -45,6 +45,7 @@ export interface StandardReportTabState {
   outputValue: string | null;
   definitionLoaded: boolean;
   selectionCriteriaFields: ExtendedFormlyFieldConfig[];
+  rawStdReport: StdReport | null;
   scheduleSidebarOpen: boolean;
   scheduleReportDefinition: StdReport | null;
   scheduleComponentState: ScheduleReportState | null;
@@ -399,6 +400,7 @@ export class StandardReportTabComponent implements OnInit {
       outputValue: this.criteriaForm.get('output')?.value ?? null,
       definitionLoaded: this.definitionLoaded(),
       selectionCriteriaFields: this.selectionCriteriaFields(),
+      rawStdReport: this.rawStdReport,
       scheduleSidebarOpen: this.showScheduleSidebar(),
       scheduleReportDefinition: this.scheduleReportDefinition(),
       scheduleComponentState: this.scheduleReportRef()?.getStateForStorage() ?? this.savedComponentState,
@@ -415,6 +417,7 @@ export class StandardReportTabComponent implements OnInit {
     this.selectedSubReport.set(state.selectedSubReport);
     this.criteriaModel = { ...state.criteriaModel };
     this.selectionCriteriaFields.set(state.selectionCriteriaFields);
+    this.rawStdReport = state.rawStdReport ?? null;
     this.definitionLoaded.set(state.definitionLoaded);
     this.formKey.update(k => k + 1);
 

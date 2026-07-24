@@ -1969,7 +1969,6 @@ export class ScheduleReportComponent {
               this.toastService.ErrorToast(`${response.MessageError}\n\nScheduling of this report has been canceled.`);
             }
           }
-          return of(void 0);
         }),
         catchError((err: unknown) => {
           console.error('[Standard Report] StdReportStart failed:', err);
@@ -1991,7 +1990,6 @@ export class ScheduleReportComponent {
             this.toastService.ErrorToast(`${response.MessageError}\n\nScheduling of this report has been canceled.`);
           }
         }
-        return of(void 0); // Continue even if fails
       }),
       catchError((err: unknown) => {
         console.error('[Standard Report] ReporTrackReportStart failed:', err);
