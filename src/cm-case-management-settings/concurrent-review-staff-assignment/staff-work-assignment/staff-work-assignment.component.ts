@@ -132,11 +132,10 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       });
 
       this.hcmApiService.hCMAssignWorkByRulesGetRules(employee.OID).subscribe({
-        next: (response: HCMAssignWorkByRules) => {
-          this.loadEmployeeRules(response, employee);
-          this.facilitiesFormArray.enable({ emitEvent: false });
-          this.theForm.markAsDirty();
-        },
+            next: (response: HCMAssignWorkByRules) => {
+              this.loadEmployeeRules(response, employee);
+              this.facilitiesFormArray.enable({ emitEvent: false });
+            },
         error: () => {
           this.toastService.ErrorToast('Failed to load staff work rules', 'Please try again.');
           this.facilitiesFormArray.clear();
