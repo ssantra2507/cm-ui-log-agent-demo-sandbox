@@ -318,6 +318,7 @@ export class UserReportProcessComponent
   } | null = null;
 
   @ViewChild('scheduledReportTab') scheduledReportTab?: ScheduledReportTabComponent;
+  @ViewChild('standardReportTab') standardReportTab?: StandardReportTabComponent;
   @ViewChild('userScheduleReport') userScheduleReport?: ScheduleReportComponent;
 
   private cachedScheduledReportsState: ScheduledReportsState | null = null;
@@ -1234,8 +1235,16 @@ export class UserReportProcessComponent
   }
 
   public loadHelpDocument(): void {
-    const help_Arg = this.activeTab() === 'Scheduled reports' ? 'Scheduled_reports' : 'User_Reports';
-    this.helpService.loadHelpDocument(help_Arg);
+    const tab = this.activeTab();
+    let helpArg: string;
+    if (tab === 'Scheduled reports') {
+      helpArg = 'Scheduled_reports';
+    } else if (tab === 'Standard reports') {
+      helpArg = this.standardReportTab?.helpTopic() ?? 'Standard_reports';
+    } else {
+      helpArg = 'User_Reports';
+    }
+    this.helpService.loadHelpDocument(helpArg);
   }
 
   public openScheduleSidebar(): void {
