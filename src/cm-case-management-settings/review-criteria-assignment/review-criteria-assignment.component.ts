@@ -164,7 +164,6 @@ export class ReviewCriteriaAssignmentComponent
     let group = this.criteriaByRow.get(item);
     if (!group) {
       group = this.buildCriteriaGroup();
-      console.log(group)
       this.criteriaByRow.set(item, group);
     }
     return group;
@@ -274,7 +273,6 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
     if (!group) {
       return;
     }
-      console.log('Toggle Event:', controlName, value);
     const ctrl = group.get(controlName);
     if (!ctrl) {
       return;
@@ -294,8 +292,6 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
       // ignore
     }
     // visible log for debugging
-    // eslint-disable-next-line no-console
-    console.log('onToggleChanged', { controlName, raw: value, parsed, current: ctrl.value });
     this.theForm.markAsDirty();
     this._hasChanges = true;
   }
@@ -404,8 +400,6 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
     }
 
     // debug: log save invocation and current criteria values
-    // eslint-disable-next-line no-console
-    console.debug('save invoked', { closeAfter, facilities: this.facilitiesFormArray.length });
 
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
@@ -422,8 +416,6 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
     this.messageRef = this.modalService.show(MessageComponent, modalOptions);
     this.messageRef.onHidden.subscribe(() => {
       // debug: log modal result
-      // eslint-disable-next-line no-console
-      console.debug('confirmation modal closed', { result: this.messageRef?.content?.value });
       if (this.messageRef.content.value === 'Yes') {
         this.persistAll(closeAfter);
       }
@@ -447,9 +439,6 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
       const facility = row.get('Facility')?.value as DictTerm;
       const g = this.criteriaByRow.get(row);
       const c = g ? g.value : this.buildCriteriaGroup().value;
-      // debug: log row preview
-      // eslint-disable-next-line no-console
-      console.debug('buildSaveConfirmationMessage row', { facilityOID: facility?.OID, criteria: c });
       return `${facility?.Name ?? ''}: InterQual ${this.describe(c.InterQualActive, c.InterQualTabOrder)}, MCG ${this.describe(
         c.MillimanActive,
         c.MillimanTabOrder
@@ -466,7 +455,7 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
     if (this.facilitiesFormArray.length === 0) {
       return;
     }
-      console.debug('persistAll request');
+
 
     const calls = this.facilitiesFormArray.controls.map((row) => {
       const g = this.criteriaByRow.get(row) ?? this.buildCriteriaGroup();
@@ -476,8 +465,6 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
       const millimanActive = this.parseToggleValue(criteria.MillimanActive);
       const interQualMRSActive = this.parseToggleValue(criteria.InterQualMRSActive);
       // debug: show criteria values before building request
-      // eslint-disable-next-line no-console
-      console.debug('persistAll row criteria', { facilityOID: facility.OID, criteria });
 
       const request: FacilityCriteriaAssignment = {
         FacilityOID: facility.OID,
@@ -488,8 +475,6 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
         InterQualMRS: interQualMRSActive ? 'Y' : 'N',
         InterQualTabOrderMRS: criteria.InterQualTabOrderMRS,
       };
-      // eslint-disable-next-line no-console
-      console.debug('persistAll request', request);
       return this.hcmApiService.facilityCriteriaSet(request).pipe(catchError((err) => of({ error: err })));
     });
 
