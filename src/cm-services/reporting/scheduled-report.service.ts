@@ -430,6 +430,9 @@ export class ScheduledReportService {
             : [];
           const recurrencePatternOID = report?.RecurrencePatternOID;
           if (!recurrencePatternOID) {
+            if (lockID > 0) {
+              this.lockingService.removeLock(lockID);
+            }
             observer.next(null);
             observer.complete();
             return;

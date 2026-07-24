@@ -114,7 +114,7 @@ export class ScheduledReportMaintenanceComponent
   }
 
   onEditReport(event: { report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[]; selectedOids: string[] }): void {
-    this.editSidebarData.set({ report: event.report, editMode: event.editMode, recurrenceData: event.recurrenceData, recipientList: event.recipientList });
+    this.editSidebarData.set({ report: event.report, editMode: event.editMode, recurrenceData: event.recurrenceData, recipientList: event.recipientList, selectedOids: event.selectedOids });
     this.showEditSidebar.set(true);
   }
 
