@@ -151,16 +151,17 @@
                 <tr>
                   <td class="month-cell">{{ row.Month }}</td>
                   <td>
-                    <input
-                      type="text"
-                      inputmode="decimal"
-                      class="form-control form-control-sm value-input"
-                      [ngModel]="row.Value"
-                      [ngModelOptions]="{ standalone: true }"
-                      (keydown)="onValueKeydown($event)"
-                      (paste)="onValuePaste($event)"
-                      (ngModelChange)="onValueInput(row, $event)"
-                    />
+                    <div class="form-icon-wrapper">
+                      <cm-text
+                        [ngModel]="row.Value"
+                        [ngModelOptions]="{ standalone: true }"
+                        (keyPressed)="onValueKeydown($event)"
+                        (pasted)="onValuePaste($event)"
+                        (changed)="onValueInput(row, $event)"
+                        [setTooltip]="true"
+                        cmclass="form-control-sm"
+                      ></cm-text>
+                    </div>
                   </td>
                 </tr>
                 }
@@ -230,16 +231,17 @@
                     <tr>
                       <td class="month-cell">{{ row.Month }}</td>
                       <td>
-                        <input
-                          type="text"
-                          inputmode="decimal"
-                          class="form-control form-control-sm value-input"
-                          [ngModel]="row.Value"
-                          [ngModelOptions]="{ standalone: true }"
-                          (keydown)="onValueKeydown($event)"
-                          (paste)="onValuePaste($event)"
-                          (ngModelChange)="onValueInput(row, $event, 'Service')"
-                        />
+                        <div class="form-icon-wrapper">
+                          <cm-text
+                            [ngModel]="row.Value"
+                            [ngModelOptions]="{ standalone: true }"
+                            (keyPressed)="onValueKeydown($event)"
+                            (pasted)="onValuePaste($event)"
+                            (changed)="onValueInput(row, $event, 'Service')"
+                            [setTooltip]="true"
+                            cmclass="form-control-sm"
+                          ></cm-text>
+                        </div>
                       </td>
                     </tr>
                     } } @else {
@@ -316,16 +318,17 @@
                     <tr>
                       <td class="month-cell">{{ row.Month }}</td>
                       <td>
-                        <input
-                          type="text"
-                          inputmode="decimal"
-                          class="form-control form-control-sm value-input"
-                          [ngModel]="row.Value"
-                          [ngModelOptions]="{ standalone: true }"
-                          (keydown)="onValueKeydown($event)"
-                          (paste)="onValuePaste($event)"
-                          (ngModelChange)="onValueInput(row, $event, 'Specialty')"
-                        />
+                        <div class="form-icon-wrapper">
+                          <cm-text
+                            [ngModel]="row.Value"
+                            [ngModelOptions]="{ standalone: true }"
+                            (keyPressed)="onValueKeydown($event)"
+                            (pasted)="onValuePaste($event)"
+                            (changed)="onValueInput(row, $event, 'Specialty')"
+                            [setTooltip]="true"
+                            cmclass="form-control-sm"
+                          ></cm-text>
+                        </div>
                       </td>
                     </tr>
                     } } @else {
@@ -402,16 +405,17 @@
                     <tr>
                       <td class="month-cell">{{ row.Month }}</td>
                       <td>
-                        <input
-                          type="text"
-                          inputmode="decimal"
-                          class="form-control form-control-sm value-input"
-                          [ngModel]="row.Value"
-                          [ngModelOptions]="{ standalone: true }"
-                          (keydown)="onValueKeydown($event)"
-                          (paste)="onValuePaste($event)"
-                          (ngModelChange)="onValueInput(row, $event, 'Provider')"
-                        />
+                        <div class="form-icon-wrapper">
+                          <cm-text
+                            [ngModel]="row.Value"
+                            [ngModelOptions]="{ standalone: true }"
+                            (keyPressed)="onValueKeydown($event)"
+                            (pasted)="onValuePaste($event)"
+                            (changed)="onValueInput(row, $event, 'Provider')"
+                            [setTooltip]="true"
+                            cmclass="form-control-sm"
+                          ></cm-text>
+                        </div>
                       </td>
                     </tr>
                     } } @else {
