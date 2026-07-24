@@ -604,37 +604,37 @@ describe('ManualEntryTabComponent', () => {
   // ---------------------------
 
   describe('onValueInput', () => {
-    it('should strip non-numeric characters', () => {
+    it('should preserve all characters except forbidden ones', () => {
       const row = { Month: '1/2026', Value: '' };
       component.onValueInput(row, '12a3b');
-      expect(row.Value).toBe('123');
+      expect(row.Value).toBe('12a3b');
     });
 
-    it('should keep a leading minus for negative numbers', () => {
+    it('should preserve negative numbers', () => {
       const row = { Month: '1/2026', Value: '' };
       component.onValueInput(row, '-45');
       expect(row.Value).toBe('-45');
     });
 
-    it('should drop a minus that is not leading', () => {
+    it('should preserve minus in middle of text', () => {
       const row = { Month: '1/2026', Value: '' };
       component.onValueInput(row, '4-5');
-      expect(row.Value).toBe('45');
+      expect(row.Value).toBe('4-5');
     });
 
-    it('should keep a single decimal point', () => {
+    it('should preserve decimal numbers', () => {
       const row = { Month: '1/2026', Value: '' };
       component.onValueInput(row, '12.5');
       expect(row.Value).toBe('12.5');
     });
 
-    it('should keep only the first decimal point', () => {
+    it('should preserve multiple decimal points', () => {
       const row = { Month: '1/2026', Value: '' };
       component.onValueInput(row, '1.2.3');
-      expect(row.Value).toBe('1.23');
+      expect(row.Value).toBe('1.2.3');
     });
 
-    it('should support negative decimals', () => {
+    it('should preserve negative decimals', () => {
       const row = { Month: '1/2026', Value: '' };
       component.onValueInput(row, '-3.75');
       expect(row.Value).toBe('-3.75');
@@ -644,6 +644,42 @@ describe('ManualEntryTabComponent', () => {
       const row = { Month: '1/2026', Value: '' };
       component.onValueInput(row, '5', 'Provider');
       expect(component.hasProviderValueChanges()).toBeTrue();
+    });
+
+    it('should strip forbidden character: tilde (~)', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, '12~34');
+      expect(row.Value).toBe('1234');
+    });
+
+    it('should strip forbidden character: caret (^)', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, '12^34');
+      expect(row.Value).toBe('1234');
+    });
+
+    it('should strip forbidden character: backslash (\\)', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, '12\\34');
+      expect(row.Value).toBe('1234');
+    });
+
+    it('should strip only forbidden characters, keep all others', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, 'A&B~C^D\\E#F');
+      expect(row.Value).toBe('A&BCDE#F');
+    });
+
+    it('should preserve special characters: comma, ampersand, hash, etc.', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, 'Test-123:Value,Price=$45.99&More!');
+      expect(row.Value).toBe('Test-123:Value,Price=$45.99&More!');
+    });
+
+    it('should handle mixed forbidden and allowed special characters', () => {
+      const row = { Month: '1/2026', Value: '' };
+      component.onValueInput(row, 'A&B~C^D\\E@F#G%H!I');
+      expect(row.Value).toBe('A&BCE@F#G%H!I');
     });
   });
 
@@ -669,46 +705,70 @@ describe('ManualEntryTabComponent', () => {
       expect(event.preventDefault).not.toHaveBeenCalled();
     });
 
-    it('should block alphabetic keys', () => {
+    it('should allow alphabetic keys', () => {
       const event = keyEvent({ key: 'a' });
       component.onValueKeydown(event);
-      expect(event.preventDefault).toHaveBeenCalled();
+      expect(event.preventDefault).not.toHaveBeenCalled();
     });
 
-    it('should block special characters', () => {
+    it('should allow most special characters', () => {
       const event = keyEvent({ key: '$' });
       component.onValueKeydown(event);
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('should block forbidden character: tilde (~)', () => {
+      const event = keyEvent({ key: '~' });
+      component.onValueKeydown(event);
       expect(event.preventDefault).toHaveBeenCalled();
     });
 
-    it('should allow a leading minus at the start of an empty field', () => {
-      const event = keyEvent({ key: '-', target: { value: '', selectionStart: 0 } });
+    it('should allow comma (,) - NOT forbidden', () => {
+      const event = keyEvent({ key: ',' });
       component.onValueKeydown(event);
       expect(event.preventDefault).not.toHaveBeenCalled();
     });
 
-    it('should block a minus that is not at the start', () => {
-      const event = keyEvent({ key: '-', target: { value: '12', selectionStart: 2 } });
+    it('should block forbidden character: caret (^)', () => {
+      const event = keyEvent({ key: '^' });
       component.onValueKeydown(event);
       expect(event.preventDefault).toHaveBeenCalled();
     });
 
-    it('should block a second minus', () => {
-      const event = keyEvent({ key: '-', target: { value: '-5', selectionStart: 0 } });
+    it('should block forbidden character: backslash (\\)', () => {
+      const event = keyEvent({ key: '\\' });
       component.onValueKeydown(event);
       expect(event.preventDefault).toHaveBeenCalled();
     });
 
-    it('should allow a single decimal point', () => {
-      const event = keyEvent({ key: '.', target: { value: '12', selectionStart: 2 } });
+    it('should allow minus sign', () => {
+      const event = keyEvent({ key: '-' });
       component.onValueKeydown(event);
       expect(event.preventDefault).not.toHaveBeenCalled();
     });
 
-    it('should block a second decimal point', () => {
-      const event = keyEvent({ key: '.', target: { value: '1.2', selectionStart: 3 } });
+    it('should allow decimal point', () => {
+      const event = keyEvent({ key: '.' });
       component.onValueKeydown(event);
-      expect(event.preventDefault).toHaveBeenCalled();
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('should allow ampersand (&)', () => {
+      const event = keyEvent({ key: '&' });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('should allow hash (#)', () => {
+      const event = keyEvent({ key: '#' });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('should allow at sign (@)', () => {
+      const event = keyEvent({ key: '@' });
+      component.onValueKeydown(event);
+      expect(event.preventDefault).not.toHaveBeenCalled();
     });
 
     it('should allow navigation/editing keys', () => {
@@ -721,6 +781,102 @@ describe('ManualEntryTabComponent', () => {
       const event = keyEvent({ key: 'v', ctrlKey: true });
       component.onValueKeydown(event);
       expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------
+  // onValuePaste (clipboard paste handling)
+  // ---------------------------
+
+  describe('onValuePaste', () => {
+    function createPasteEvent(
+      pastedText: string,
+      inputValue = '',
+      selectionStart = 0,
+      selectionEnd = 0
+    ): {
+      event: ClipboardEvent;
+      input: HTMLInputElement;
+    } {
+      const input = document.createElement('input');
+      input.value = inputValue;
+      input.selectionStart = selectionStart;
+      input.selectionEnd = selectionEnd;
+
+      const event = new ClipboardEvent('paste', {
+        clipboardData: new DataTransfer(),
+        bubbles: true,
+      });
+      Object.defineProperty(event, 'clipboardData', {
+        value: {
+          getData: jasmine.createSpy('getData').and.returnValue(pastedText),
+        },
+      });
+      spyOn(event, 'preventDefault');
+      Object.defineProperty(event, 'target', { value: input, writable: false });
+
+      return { event, input };
+    }
+
+    it('should prevent default paste behavior', () => {
+      const { event } = createPasteEvent('test');
+      component.onValuePaste(event);
+      expect(event.preventDefault).toHaveBeenCalled();
+    });
+
+    it('should strip tilde from pasted text', () => {
+      const { event, input } = createPasteEvent('A~B', '', 0, 0);
+      component.onValuePaste(event);
+      expect(input.value).toBe('AB');
+    });
+
+    it('should strip caret from pasted text', () => {
+      const { event, input } = createPasteEvent('A^B', '', 0, 0);
+      component.onValuePaste(event);
+      expect(input.value).toBe('AB');
+    });
+
+    it('should strip backslash from pasted text', () => {
+      const { event, input } = createPasteEvent('A\\B', '', 0, 0);
+      component.onValuePaste(event);
+      expect(input.value).toBe('AB');
+    });
+
+    it('should strip all three forbidden characters from pasted text', () => {
+      const { event, input } = createPasteEvent('A&B~C^D\\E#F', '', 0, 0);
+      component.onValuePaste(event);
+      expect(input.value).toBe('A&BCDE#F');
+    });
+
+    it('should preserve all non-forbidden characters', () => {
+      const { event, input } = createPasteEvent('Test-123:Value,Price=$45.99&More!', '', 0, 0);
+      component.onValuePaste(event);
+      expect(input.value).toBe('Test-123:Value,Price=$45.99&More!');
+    });
+
+    it('should insert pasted text at cursor position', () => {
+      const { event, input } = createPasteEvent('BBB', 'AAA', 3, 3);
+      component.onValuePaste(event);
+      expect(input.value).toBe('AAABBB');
+    });
+
+    it('should replace selected text when pasting', () => {
+      const { event, input } = createPasteEvent('NEW', 'ABCDEF', 1, 4);
+      component.onValuePaste(event);
+      expect(input.value).toBe('ANEWEF');
+    });
+
+    it('should set cursor position after pasted content', () => {
+      const { event, input } = createPasteEvent('TEST', 'Hello', 5, 5);
+      component.onValuePaste(event);
+      expect(input.selectionStart).toBe(9); // 5 (original) + 4 (length of 'TEST')
+      expect(input.selectionEnd).toBe(9);
+    });
+
+    it('should handle empty paste', () => {
+      const { event, input } = createPasteEvent('', 'Test', 2, 2);
+      component.onValuePaste(event);
+      expect(input.value).toBe('Test');
     });
   });
 
@@ -772,26 +928,26 @@ describe('ManualEntryTabComponent', () => {
       expect(component.providerEntries.length).toBe(1);
     });
 
-    it('should replace non-numeric loaded values with 0 and keep negatives', () => {
+    it('should preserve all loaded values except forbidden characters', () => {
       component.applyLoadedData({
         Totals: [
-          { Month: '1/2026', Value: 'abc' },
-          { Month: '2/2026', Value: '1a2' },
+          { Month: '1/2026', Value: 'A&B~C' },
+          { Month: '2/2026', Value: 'Test^Data' },
           { Month: '3/2026', Value: '' },
           { Month: '4/2026', Value: '-8' },
-          { Month: '5/2026', Value: '3.75' },
+          { Month: '5/2026', Value: 'Price:$45.99' },
         ],
-        Services: [{ Service: { OID: 1, Name: 'S', Code: 'S' }, Values: [{ Month: '1/2026', Value: '$$' }] }],
+        Services: [{ Service: { OID: 1, Name: 'S', Code: 'S' }, Values: [{ Month: '1/2026', Value: 'Val\\ue#1' }] }],
         Specialties: [],
         Providers: [],
       });
-      // Non-numeric -> '0', partially-numeric keeps digits, blank stays blank, negative & decimal preserved.
-      expect(component.totalMonths[0].Value).toBe('0');
-      expect(component.totalMonths[1].Value).toBe('12');
+      // Only forbidden chars removed, everything else preserved
+      expect(component.totalMonths[0].Value).toBe('A&BC');
+      expect(component.totalMonths[1].Value).toBe('TestData');
       expect(component.totalMonths[2].Value).toBe('');
       expect(component.totalMonths[3].Value).toBe('-8');
-      expect(component.totalMonths[4].Value).toBe('3.75');
-      expect(component.serviceEntries[0].values[0].Value).toBe('0');
+      expect(component.totalMonths[4].Value).toBe('Price:$45.99');
+      expect(component.serviceEntries[0].values[0].Value).toBe('Value#1');
     });
 
     it('should build an IndicatorManual model from the grids', () => {
@@ -912,6 +1068,160 @@ describe('ManualEntryTabComponent', () => {
   });
 
   // ---------------------------
+  // Duplicate validation state persistence
+  // ---------------------------
+
+  describe('duplicate validation state persistence', () => {
+    /** Registers a category FormArray with the duplicate validator (parity with the parent form). */
+    function registerCategoryArray(name: string, key: string, items: any[]): UntypedFormArray {
+      const fa = new UntypedFormArray(
+        items.map((item) => new UntypedFormControl({ [key]: item })),
+        noDuplicateValidator(key)
+      );
+      component.theForm.setControl(name, fa);
+      return fa;
+    }
+
+    /** Minimal stand-in for CMValidators.noDuplicateValidator (duplicate OID => { duplicates: true }). */
+    function noDuplicateValidator(key: string) {
+      return (control: UntypedFormArray): { duplicates: boolean } | null => {
+        const seen = new Set<number>();
+        for (const row of control.value ?? []) {
+          const oid = row?.[key]?.OID;
+          if (oid === undefined || oid === '') continue;
+          if (seen.has(oid)) return { duplicates: true };
+          seen.add(oid);
+        }
+        return null;
+      };
+    }
+
+    beforeEach(() => {
+      setValidForm();
+      component.onEnterValues();
+    });
+
+    it('should capture raw multr rows (including duplicates) in stored state', () => {
+      registerCategoryArray('Services', 'Service', [
+        { OID: 1, Name: 'S', Code: 'S' },
+        { OID: 1, Name: 'S', Code: 'S' },
+      ]);
+
+      const state = component.getStateForStorage();
+
+      expect(state.serviceRows?.length).toBe(2);
+      expect((state.serviceRows?.[0].Service as any).OID).toBe(1);
+      expect((state.serviceRows?.[1].Service as any).OID).toBe(1);
+    });
+
+    it('should restore duplicate rows so the validator re-fires and the error persists', () => {
+      const fa = registerCategoryArray('Services', 'Service', [
+        { OID: 1, Name: 'S', Code: 'S' },
+        { OID: 1, Name: 'S', Code: 'S' },
+      ]);
+      expect(fa.hasError('duplicates')).toBeTrue();
+
+      const state = component.getStateForStorage();
+      component.resetDataEntry();
+      component.applyStoredState(state);
+
+      // The seed array fed back to the multr keeps both duplicate rows.
+      expect(component.serviceParentArray.length).toBe(2);
+      expect((component.serviceParentArray[0].Service as any).OID).toBe(1);
+      expect((component.serviceParentArray[1].Service as any).OID).toBe(1);
+    });
+
+    it('should fall back to deduped entries when no raw rows are stored (legacy state)', () => {
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+      const state = component.getStateForStorage();
+      // Legacy snapshot without raw rows.
+      delete state.serviceRows;
+
+      component.resetDataEntry();
+      component.applyStoredState(state);
+
+      expect(component.serviceParentArray.length).toBe(1);
+      expect((component.serviceParentArray[0].Service as any).OID).toBe(1);
+    });
+  });
+
+  // ---------------------------
+  // validationError / categoryControl
+  // ---------------------------
+
+  describe('validationError / categoryControl', () => {
+    it('should return the backing category FormArray control', () => {
+      const fa = new UntypedFormArray([]);
+      component.theForm.setControl('Services', fa);
+      expect(component.categoryControl('Services')).toBe(fa);
+    });
+
+    it('should return null when the category control is absent', () => {
+      expect(component.categoryControl('Missing')).toBeNull();
+    });
+
+    it('should return an empty string for a null field', () => {
+      expect(component.validationError(null)).toBe('');
+    });
+
+    it('should surface the duplicate error message from a control', () => {
+      const control = new UntypedFormControl('');
+      control.setErrors({ duplicates: true });
+      expect(component.validationError(control)).toBe('Duplicate entries found');
+    });
+  });
+
+  // ---------------------------
+  // focusFirstDuplicateTab
+  // ---------------------------
+
+  describe('focusFirstDuplicateTab', () => {
+    /** Registers a category FormArray carrying the duplicates error (parity with the parent form). */
+    function setCategoryDuplicate(name: string): void {
+      const fa = new UntypedFormArray([new UntypedFormControl({}), new UntypedFormControl({})], () => ({
+        duplicates: true,
+      }));
+      component.theForm.setControl(name, fa);
+      fa.updateValueAndValidity();
+    }
+
+    beforeEach(() => {
+      setValidForm();
+      component.onEnterValues();
+      // Start on a different sub-tab than the duplicate to prove it switches.
+      component.selectDataTab('Totals');
+    });
+
+    it('should activate the Service tab when Services has a duplicate', () => {
+      setCategoryDuplicate('Services');
+      const focused = component.focusFirstDuplicateTab();
+      expect(focused).toBe('Service');
+      expect(component.activeDataTab).toBe('Service');
+    });
+
+    it('should activate the first duplicate tab in Service→Specialty→Provider order', () => {
+      setCategoryDuplicate('Specialties');
+      setCategoryDuplicate('Providers');
+      const focused = component.focusFirstDuplicateTab();
+      expect(focused).toBe('Specialty');
+      expect(component.activeDataTab).toBe('Specialty');
+    });
+
+    it('should activate the Provider tab when only Providers has a duplicate', () => {
+      setCategoryDuplicate('Providers');
+      const focused = component.focusFirstDuplicateTab();
+      expect(focused).toBe('Provider');
+      expect(component.activeDataTab).toBe('Provider');
+    });
+
+    it('should return null and not change the tab when there are no duplicates', () => {
+      const focused = component.focusFirstDuplicateTab();
+      expect(focused).toBeNull();
+      expect(component.activeDataTab).toBe('Totals');
+    });
+  });
+
+  // ---------------------------
   // isDataEntryDirty (snapshot-based dirty tracking)
   // ---------------------------
 
@@ -961,7 +1271,12 @@ describe('ManualEntryTabComponent', () => {
     it('should be dirty again if edited after a reload', () => {
       setValidForm();
       component.onEnterValues();
-      component.applyLoadedData({ Totals: component.totalMonths.map((v) => ({ ...v })), Services: [], Specialties: [], Providers: [] });
+      component.applyLoadedData({
+        Totals: component.totalMonths.map((v) => ({ ...v })),
+        Services: [],
+        Specialties: [],
+        Providers: [],
+      });
       expect(component.isDataEntryDirty()).toBeFalse();
 
       component.onValueInput(component.totalMonths[0], '9');
@@ -1053,7 +1368,10 @@ describe('ManualEntryTabComponent', () => {
       component.dirty.subscribe(dirtySpy);
       component.onCategoryChanged(
         'Service',
-        multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }, { OID: 2, Name: 'S2', Code: 'S2' }])
+        multrValue('Service', [
+          { OID: 1, Name: 'S', Code: 'S' },
+          { OID: 2, Name: 'S2', Code: 'S2' },
+        ])
       );
 
       expect(dirtySpy).toHaveBeenCalled();
@@ -1064,7 +1382,10 @@ describe('ManualEntryTabComponent', () => {
       component.onEnterValues();
       component.onCategoryChanged(
         'Service',
-        multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }, { OID: 2, Name: 'S2', Code: 'S2' }])
+        multrValue('Service', [
+          { OID: 1, Name: 'S', Code: 'S' },
+          { OID: 2, Name: 'S2', Code: 'S2' },
+        ])
       );
 
       const dirtySpy = jasmine.createSpy('dirty');

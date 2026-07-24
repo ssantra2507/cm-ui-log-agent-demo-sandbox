@@ -28,6 +28,7 @@ import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
+import { StdReport } from 'projects/cm-midas-api/model/stdReport';
 import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
 import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
@@ -125,6 +126,7 @@ export class ScheduleReportComponent {
   public graphPayload = input<SmarTrackCompileGINDInput | null>(null);
   public profilePayload = input<SmarTrackCompileInput | null>(null);
   public reportDefinition = input<ReporTrackReport | null>(null);
+  public stdReportDefinition = input<StdReport | null>(null);
   public documentResponses = input<ReporTrackDocument[]>([]);
   public initialReportName = input<string>('');
   public reportType = input<string>('');
@@ -266,7 +268,7 @@ export class ScheduleReportComponent {
         // have a null definition (params live on the group items), so key off the group
         // report type instead, otherwise the redirect never fires and the view stays stuck
         // on the initial 'general' (Date settings) screen.
-        const dataReady = !!this.reportDefinition() || this.reportType() === 'ReporTrack Group';
+        const dataReady = !!this.reportDefinition() || !!this.stdReportDefinition() || this.reportType() === 'ReporTrack Group';
         if (!this.entryRedirectDone && dataReady) {
           this.entryRedirectDone = true;
           if (this.hasSelectionCriteria()) this.currentView.set('criteria');
@@ -1628,6 +1630,12 @@ export class ScheduleReportComponent {
     }
 
     if (this.isUserReport()) {
+      if (this.scheduleType() === 'standard-report') {
+        base.reportName = this.stdReportDefinition()?.Name || this.initialReportName() || reportName;
+        base.userReportName = this.initialReportName() || base.reportName;
+        base.reportType = 'M';
+        return base;
+      }
       // ReporTrack report/document/group. Legacy Report_Schedule sends the Report_Type
       // enum name ("ReporTrack") as ReportType, NOT the descriptor "ReporTrack Document".
       // ReportName is the underlying report (group name for groups); the schedule keeps
@@ -1954,7 +1962,27 @@ export class ScheduleReportComponent {
       return forkJoin(calls).pipe(map(() => void 0)) as Observable<void>;
     }
 
-    // STANDARD REPORTRACK: Single API call
+    // STANDARD REPORT (Mumps/Text): Use StdReportStart API with StdReport payload
+    const stdDef = this.stdReportDefinition();
+    if (stdDef) {
+      return this.scheduleReportingService.stdReportStart({ ...stdDef, Scheduled: '1', OutputDevice: undefined }, recurrenceOID).pipe(
+        map((response) => {
+          if (response?.MessageError && response.MessageError.trim() !== '') {
+            if (!this.setupRecurrence()) {
+              this.toastService.ErrorToast(`Error in SQL code: ${response.MessageError}\n\nReport processing canceled.`);
+            } else {
+              this.toastService.ErrorToast(`${response.MessageError}\n\nScheduling of this report has been canceled.`);
+            }
+          }
+        }),
+        catchError((err: unknown) => {
+          console.error('[Standard Report] StdReportStart failed:', err);
+          return of(void 0);
+        })
+      ) as Observable<void>;
+    }
+
+    // REPORTRACK: Single API call
     const reportPayload = this.buildReporTrackPayload();
     if (!reportPayload) return of(void 0);
     return this.scheduleReportingService.reporTrackReportStart(reportPayload, recurrenceOID).pipe(
@@ -1967,7 +1995,6 @@ export class ScheduleReportComponent {
             this.toastService.ErrorToast(`${response.MessageError}\n\nScheduling of this report has been canceled.`);
           }
         }
-        return of(void 0); // Continue even if fails
       }),
       catchError((err: unknown) => {
         console.error('[Standard Report] ReporTrackReportStart failed:', err);

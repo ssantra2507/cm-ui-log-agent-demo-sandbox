@@ -56,7 +56,7 @@ import { ReportTableComponent } from './report-table/report-table.component';
   templateUrl: './scheduled-report-tab.component.html',
   styleUrl: './scheduled-report-tab.component.scss',
 })
-export class ScheduledReportTabComponent implements OnInit,OnDestroy {
+export class ScheduledReportTabComponent implements OnInit, OnDestroy {
   @ViewChild('reportTimeline') reportTimeline!: ReportTimelineComponent;
   @ViewChild('reportCalendar') reportCalendar!: ReportCalendarComponent;
   @ViewChild('reportTable') reportTable!: ReportTableComponent;
@@ -66,7 +66,13 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
   @Input() externalSidebarOpen: boolean = false;
 
   @Output() stateChanged = new EventEmitter<ScheduledReportsState>();
-  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[]; selectedOids: string[] }>();
+  @Output() editReportClicked = new EventEmitter<{
+    report: SidebarReportDetail;
+    editMode: RecurrenceScopeMode;
+    recurrenceData: RecurrencePatternDefn | null;
+    recipientList: RecipientDetail[];
+    selectedOids: string[];
+  }>();
   @Output() closeEditRequest = new EventEmitter<void>();
 
   private cachedTimelineState: TimelineStateSnapshot | null = null;
@@ -107,7 +113,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
   tableTotalCount = signal<number>(0);
   tablePageCount = signal<number>(0);
   tableCurrentPage = signal<number>(1);
-  readonly tablePageSize = 4;
+  tablePageSize = 4;
 
   scheduledForm: FormGroup = this.fb.group({
     dateRange: [''],
@@ -239,6 +245,25 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
   }
 
   validationOfDate(): void {
+    const fromCtrl = this.scheduledForm.get('fromDate');
+    const fromVal: string = fromCtrl?.value ?? '';
+    if (fromVal) {
+      const entered = new Date(fromVal);
+      entered.setHours(0, 0, 0, 0);
+      const minDate = new Date();
+      if (this.mode === 'maintenance') {
+        minDate.setHours(0, 0, 0, 0);
+      } else {
+        minDate.setDate(minDate.getDate() - 30);
+        minDate.setHours(0, 0, 0, 0);
+      }
+      if (entered < minDate) {
+        const m = String(minDate.getMonth() + 1).padStart(2, '0');
+        const d = String(minDate.getDate()).padStart(2, '0');
+        const y = minDate.getFullYear();
+        fromCtrl?.setValue(`${m}/${d}/${y}`);
+      }
+    }
     this.scheduledForm.get('fromDate')?.updateValueAndValidity();
     this.scheduledForm.get('toDate')?.updateValueAndValidity();
   }
@@ -277,7 +302,13 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
     return false;
   }
 
-  onEditReport(event: { report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[]; selectedOids: string[] }): void {
+  onEditReport(event: {
+    report: SidebarReportDetail;
+    editMode: RecurrenceScopeMode;
+    recurrenceData: RecurrencePatternDefn | null;
+    recipientList: RecipientDetail[];
+    selectedOids: string[];
+  }): void {
     this.reportTimeline?.closeSidebar();
     this.reportCalendar?.closeSidebar();
     this.editReportClicked.emit(event);
@@ -526,6 +557,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
   private loadPagedReports(page = 1): void {
     const range = this.getDateRange();
     const comp = this.mode === 'maintenance' ? 'No' : 'Yes';
+    this.tablePageSize = this.mode === 'maintenance' ? 5 : this.tablePageSize ;
     // Resolve the server UTC offset first (cached after the initial fetch) so the
     // compiled-datetime conversion in mapReports always uses a settled offset.
     this.subSink.sink = this.scheduledReportService
@@ -573,12 +605,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
           this.serverUtcOffset = offset;
         }),
         switchMap(() =>
-          this.scheduledReportService.getScheduledReports(
-            this.includeAllReports(),
-            range?.start,
-            range?.end,
-            comp
-          )
+          this.scheduledReportService.getScheduledReports(this.includeAllReports(), range?.start, range?.end, comp)
         )
       )
       .subscribe({
@@ -591,7 +618,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
       });
   }
 
-    ngOnDestroy(): void {
+  ngOnDestroy(): void {
     this.subSink.unsubscribe();
   }
 
@@ -602,8 +629,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
       if (!recipientIdMap.has(r.recipientOID)) recipientIdMap.set(r.recipientOID, nextId++);
       // Compiled datetime source is server time: processingStarted for user reports,
       // scheduledStart for maintenance (future) reports. Convert to local for display/grouping.
-      const compiledServerDate =
-        this.mode === 'maintenance' ? r.scheduledStart : r.processingStarted;
+      const compiledServerDate = this.mode === 'maintenance' ? r.scheduledStart : r.processingStarted;
       const compiledLocalDate = this.scheduledReportService.convertServerTimeToLocal(
         compiledServerDate,
         this.serverUtcOffset
@@ -631,6 +657,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
         isSchedReportInFuture: r.isSchedReportInFuture,
         resultDataFile: r.resultDataFile,
         recipientList: r.recipientList,
+        message: r.message,
       };
     });
   }

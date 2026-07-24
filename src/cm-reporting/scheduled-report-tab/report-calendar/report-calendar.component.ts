@@ -33,6 +33,9 @@ export interface FilterOption {
   templateUrl: './report-calendar.component.html',
   styleUrls: ['./report-calendar.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '[class.schedule-report-maintenance]': 'isMaintenanceMode()'
+  }
 })
 export class ReportCalendarComponent implements OnDestroy {
   @ViewChild('sidebarRef') sidebar!: ScheduledReportsSidebarComponent;
@@ -415,6 +418,15 @@ export class ReportCalendarComponent implements OnDestroy {
     if (!cellDate || cellDate > this.today) {
       e.cancel = true;
       return;
+    }
+    // In maintenance mode, block clicks on dates outside the current real-world month
+    if (this.isMaintenanceMode()) {
+      const todayMonth = this.today.getMonth();
+      const todayYear = this.today.getFullYear();
+      if (cellDate.getMonth() !== todayMonth || cellDate.getFullYear() !== todayYear) {
+        e.cancel = true;
+        return;
+      }
     }
     this.selectedDate = cellDate as Date;
     this.openSidebarForDate(cellDate as Date);
@@ -818,6 +830,7 @@ export class ReportCalendarComponent implements OnDestroy {
     const currentMonth = this.currentDate();
     const firstOfMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
     const startDay = firstOfMonth.getDay();
+    const isMaintenanceMode = this.isMaintenanceMode();
 
     cells.forEach((cell: HTMLElement, index: number) => {
       cell.classList.remove('future-date-disabled', 'selected-date');
@@ -827,8 +840,21 @@ export class ReportCalendarComponent implements OnDestroy {
       const dayOffset = (row * 7 + col) - startDay;
       const cellDate = new Date(firstOfMonth.getFullYear(), firstOfMonth.getMonth(), 1 + dayOffset);
 
-      if (cellDate > todayStart) {
-        cell.classList.add('future-date-disabled');
+      // Apply future-date-disabled logic based on mode
+      if (isMaintenanceMode) {
+        // In maintenance mode: Only today's real-world month dates are interactive.
+        // All other months (previous or future) must be greyed out regardless of
+        // the viewed month or selected range.
+        const cellMonth = cellDate.getMonth();
+        const cellYear = cellDate.getFullYear();
+        if (cellMonth !== todayStart.getMonth() || cellYear !== todayStart.getFullYear()) {
+          cell.classList.add('future-date-disabled');
+        }
+      } else {
+        // Default mode: disable all dates after today
+        if (cellDate > todayStart) {
+          cell.classList.add('future-date-disabled');
+        }
       }
 
       if (this.selectedDate && cellDate.getTime() === this.selectedDate.getTime()) {

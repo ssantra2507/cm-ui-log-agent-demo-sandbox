@@ -390,11 +390,12 @@ cm-scheduled-reports-sidebar {
       .dx-row {
         height: 35px;
 
-        &:hover {
-          background: var(--alloy-alias-color-background-default);
+        // Row hover: highlight entire row in aqua when no cell is selected
+        &:hover:not(.recipient-row-highlight) {
+          background: var(--alloy-comp-color-table-background-light, #e6f7fb);
 
           td {
-            background: var(--alloy-alias-color-background-default);
+            background: var(--alloy-comp-color-table-background-light, #e6f7fb);
           }
         }
 
@@ -426,11 +427,10 @@ cm-scheduled-reports-sidebar {
           }
         }
 
+        // Row with selected cell: highlight entire row in aqua
         &.recipient-row-highlight {
-          background: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
 
           td {
-            background: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
             font-weight: 600;
           }
 

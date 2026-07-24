@@ -8,13 +8,15 @@ import {
   ChangeDetectorRef,
   ViewChild,
   ElementRef,
+  DestroyRef,
+  inject,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
-import { CoreService as ApiCoreService } from 'projects/cm-midas-api';
-import { MidasFunctions, SmarTrackCompileInput, SmarTrackCompileProfileType } from 'projects/cm-midas-api';
+import { CoreService as ApiCoreService, MidasFunctions, SmarTrackCompileInput, SmarTrackCompileProfileType } from 'projects/cm-midas-api';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { SchedReportGroupItem } from 'projects/cm-midas-api/model/schedReportGroupItem';
 import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
@@ -29,17 +31,17 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
+import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
-import { PillParameter } from 'src/cm-core/classes/opencomponent';
-import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
-import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
-import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
+import { ReportQuickMenuComponent } from 'src/cm-app/app/ui/report-quick-menu/report-quick-menu.component';
+import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
+import { PillParameter } from 'src/cm-core/classes/opencomponent';
+import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { RecipientSelectionModalComponent } from '../recipient-selection-modal/recipient-selection-modal.component';
-import { ReportQuickMenuComponent } from '../report-quick-menu/report-quick-menu.component';
 
 @Component({
   selector: 'cm-scheduled-reports-sidebar',
@@ -97,6 +99,10 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
   private messageRef: BsModalRef<MessageComponent> | null = null;
   private closeRequestSub: Subscription;
+  private destroyRef = inject(DestroyRef);
+  private router = inject(Router);
+  private openItemsService = inject(OpenitemsService);
+  private dashboardService = inject(DashboardService);
 
   constructor(
     private scheduleReportingService: ScheduleReportingService,
@@ -105,10 +111,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     private modalService: BsModalService,
     private toastService: ToastNotificationService,
     private sidebarCommentsService: SidebarCommentsService,
-    private cdr: ChangeDetectorRef,
-    private router: Router,
-    private openItemsService: OpenitemsService,
-    private dashboardService: DashboardService
+    private cdr: ChangeDetectorRef
   ) {
     this.closeRequestSub = this.sidebarCommentsService.scheduleCloseRequest$.subscribe(() => {
       if (this.showSidebar) {
@@ -310,6 +313,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     const reportName = report.userReportName || report.reportName;
     this.scheduledReportService
       .initiateEditFlow(selectedOids[0], reportName)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((result) => {
         if (result) {
           this.editReportClicked.emit({ report, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList: result.recipientList, selectedOids });
@@ -321,14 +325,17 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     for (const report of this.sidebarReports) {
       if (report.reportGroupIdentifier !== 'Owner') continue;
       if (this.groupInfoCache.has(report.oid)) continue;
-      this.scheduledReportService.getSchedReportGroupInfo(report.oid).subscribe({
-        next: (info) => {
-          this.groupInfoCache.set(report.oid, info.Items || []);
-        },
-        error: (err: unknown) => {
-          console.error('Failed to prefetch group report info:', err);
-        },
-      });
+      this.scheduledReportService
+        .getSchedReportGroupInfo(report.oid)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (info) => {
+            this.groupInfoCache.set(report.oid, info.Items || []);
+          },
+          error: (err: unknown) => {
+            console.error('Failed to prefetch group report info:', err);
+          },
+        });
     }
   }
 
@@ -388,15 +395,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       this.openGroupReport(report);
       return;
     }
-    // Indicator scheduled reports open in-app as pills.
-    if (report.reportType === 'IndGraph') {
-      this.openIndicatorGraphReport(report);
-      return;
-    }
-    if (report.reportType === 'IndProfile') {
-      this.openIndicatorProfileReport(report);
-      return;
-    }
+    // Note: Indicator reports (IndGraph/IndProfile) are now handled directly by cm-report-quick-menu component
     const reportName = report?.reportName || report?.userReportName;
     const baseHref = window.location.href.split('#')[0];
     // Only ReporTrack reports with style >= 2 (Word Document/Envelope/Labels/Listing)
@@ -426,6 +425,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     const reportName = report?.userReportName || report?.reportName || 'Graph';
     this.scheduledReportService
       .getSchedIndicatorGraph(report.oid, report.reportName || '', report.reportType || 'IndGraph')
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
           if (result?.ErrMessage) {
@@ -484,6 +484,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   private openIndicatorProfileReport(report: SidebarReportDetail): void {
     this.scheduledReportService
       .getSchedIndicatorProfile(report.oid, report.reportName || '', report.reportType || 'IndProfile')
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
           if (result?.ErrMessage) {
@@ -614,19 +615,22 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     }
     if (this.groupReportLoadingOid) return;
     this.groupReportLoadingOid = report.oid;
-    this.scheduledReportService.getSchedReportGroupInfo(report.oid).subscribe({
-      next: (info) => {
-        this.groupReportLoadingOid = null;
-        const items = info.Items || [];
-        this.groupInfoCache.set(report.oid, items);
-        this.openGroupReportTabs(report, items);
-      },
-      error: (err: unknown) => {
-        this.groupReportLoadingOid = null;
-        console.error('Failed to get group report info:', err);
-        this.toastService.genericToast('Open Failed', 'Failed to open group report', 'error');
-      },
-    });
+    this.scheduledReportService
+      .getSchedReportGroupInfo(report.oid)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (info) => {
+          this.groupReportLoadingOid = null;
+          const items = info.Items || [];
+          this.groupInfoCache.set(report.oid, items);
+          this.openGroupReportTabs(report, items);
+        },
+        error: (err: unknown) => {
+          this.groupReportLoadingOid = null;
+          console.error('Failed to get group report info:', err);
+          this.toastService.genericToast('Open Failed', 'Failed to open group report', 'error');
+        },
+      });
   }
 
   private openGroupReportTabs(report: SidebarReportDetail, items: SchedReportGroupItem[]): void {
@@ -654,11 +658,53 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   confirmDelete(report: SidebarReportDetail): void {
     // Check if multiple recipients
     if (report.items && report.items.length > 1) {
-      // Show recipient selection modal
+      // Show recipient selection modal, then continue for the chosen recipients.
       this.openRecipientSelectionModal(report);
     } else {
-      // Single recipient - show confirmation directly
-      this.showDeleteConfirmation(report, [report.items?.[0]?.oid || report.oid]);
+      // Single recipient - continue directly for that instance.
+      this.continueDeleteForRecipients(report, [report.items?.[0]?.oid || report.oid]);
+    }
+  }
+
+  /**
+   * Continue a delete after the recipient(s) have been resolved. Maintenance mode
+   * routes into the future-occurrence lookup (schedReportsInFuture → scope modal →
+   * schedReportMaint); otherwise the standard delete confirmation.
+   */
+  private continueDeleteForRecipients(report: SidebarReportDetail, oidsToDelete: string[]): void {
+    if (this.isMaintenanceMode) {
+      this.scheduledReportService
+        .startMaintenanceDelete(report, oidsToDelete)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((successfulOids) => {
+          if (successfulOids.length > 0) {
+            this.onMaintenanceDeleteSuccess(report, successfulOids);
+          }
+        });
+    } else {
+      this.showDeleteConfirmation(report, oidsToDelete);
+    }
+  }
+
+  /**
+   * View-specific cleanup after a maintenance-mode delete succeeds: refresh the calendar/
+   * timeline via reportsDeleted, then remove the sidebar card if all of its instances were
+   * deleted. The success/failure toast itself is raised inside the shared service flow.
+   */
+  private onMaintenanceDeleteSuccess(report: SidebarReportDetail, successfulOids: string[]): void {
+    // Emit the successfully deleted OIDs so timeline/calendar can refresh.
+    this.reportsDeleted.emit(successfulOids);
+
+    // Remove the card from the sidebar if all of its instances were deleted.
+    const remainingItems = report.items.filter((item) => !successfulOids.includes(item.oid));
+    if (remainingItems.length === 0) {
+      this.sidebarReports = this.sidebarReports.filter((r) => r.oid !== report.oid);
+      this.rebuildMenuCache();
+      this.recalculateTotalRecipientsCount();
+      this.deleted.emit(report);
+      if (this.sidebarReports.length === 0) {
+        this.closeSidebar();
+      }
     }
   }
 
@@ -685,17 +731,17 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
     const recipientModalRef = this.modalService.show(RecipientSelectionModalComponent, modalOptions);
 
-    // Subscribe immediately, unsubscribe after first emission, call confirmation synchronously
+    // Subscribe immediately, unsubscribe after first emission, call continuation synchronously
     const subscription = recipientModalRef.content.submitClicked.subscribe((selectedOids: string[]) => {
       subscription.unsubscribe();
       if (selectedOids.length > 0) {
-        this.showDeleteConfirmation(report, selectedOids);
+        this.continueDeleteForRecipients(report, selectedOids);
       }
     });
   }
 
   private showDeleteConfirmation(report: SidebarReportDetail, oidsToDelete: string[]): void {
-    const reportName = report?.reportName || report?.userReportName;
+    const reportName = report?.userReportName || report?.reportName;
     const compiledDate = report.compiledLocalDate ?? report.scheduledStart;
     const reportDate = compiledDate
       ? new Date(compiledDate).toLocaleString('en-US', {
@@ -779,7 +825,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       })),
     };
 
-    this.scheduleReportingService.schedReportMaint(payload).subscribe({
+    this.scheduleReportingService.schedReportMaint(payload).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (response) => {
         // Track successful and failed deletions with recipient names
         const successfulRecipients: string[] = [];
@@ -787,27 +833,18 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
         const successfulOids: string[] = [];
         const failedOids: string[] = [];
 
-        if (response?.Items) {
-          response.Items.forEach((item, index) => {
-            const oid = oidsToDelete[index];
-            const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
+        response?.Items?.forEach((item, index) => {
+          const oid = oidsToDelete[index];
+          const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
 
-            if (item.Result?.MessageError || item.Result?.MessageWarning) {
-              failedOids.push(oid);
-              failedRecipients.push(recipientName);
-            } else {
-              successfulOids.push(oid);
-              successfulRecipients.push(recipientName);
-            }
-          });
-        } else {
-          // If no response items, assume all succeeded
-          oidsToDelete.forEach((oid) => {
-            const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
+          if (item.Result?.MessageError || item.Result?.MessageWarning) {
+            failedOids.push(oid);
+            failedRecipients.push(recipientName);
+          } else {
             successfulOids.push(oid);
             successfulRecipients.push(recipientName);
-          });
-        }
+          }
+        });
 
         // Update card and UI immediately for successful deletions
         if (successfulOids.length > 0) {
@@ -941,7 +978,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       ],
     };
 
-    this.scheduleReportingService.schedReportMaint(payload).subscribe({
+    this.scheduleReportingService.schedReportMaint(payload).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         // Emit the deleted OIDs so timeline can refresh
         this.reportsDeleted.emit([deleteOid]);
