@@ -1,5 +1,13 @@
 @use 'src/cm-app/variables' as *;
 
+.ind-scrollbar {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  min-height: auto;
+  max-height: calc(100dvh - 7rem);
+}
+
 .concurrent-review-staff-assignment {
   ::ng-deep .sympl-tabs__header {
     border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
@@ -10,4 +18,8 @@
 .accordion-border {
   border-radius: 0.25rem;
   border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.form-section {
+  max-height: calc(100vh - 16.5rem);
 }

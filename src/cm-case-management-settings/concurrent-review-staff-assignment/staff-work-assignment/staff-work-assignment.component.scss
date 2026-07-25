@@ -1,0 +1,24 @@
+.multi-height {
+    min-height: 10.4rem;
+    max-height: 10.4rem;
+    height: max-content;
+  }
+  
+  .grid-row-selected {
+    background-color: var(--sympl-color-surface-selected, #e8f0fe);
+  }
+  
+  .custom-w-21-px {
+    width: 21px;
+  }
+  
+  sympl-icon[name="si-chevron-right"],
+  sympl-icon[name="si-chevron-down"] {
+    cursor: pointer;
+    transition: transform 0.2s ease;
+  }
+  
+  .section-disabled {
+    pointer-events: none;
+    opacity: 0.5;
+  }

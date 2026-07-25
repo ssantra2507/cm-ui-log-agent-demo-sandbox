@@ -241,6 +241,15 @@
   @include border(--alloy-alias-color-border-subtle, 'bottom');
 }
 
+.reassigned-reviews-template-section {
+  height: 100%;
+
+  .side-bar-wrapper {
+    height: 100%;
+    overflow-y: auto;
+  }
+}
+
 .popout-overlay {
   display: none;
   z-index: 0;
