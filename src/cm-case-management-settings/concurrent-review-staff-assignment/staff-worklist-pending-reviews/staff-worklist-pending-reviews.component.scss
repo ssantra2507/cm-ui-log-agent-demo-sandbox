@@ -2,7 +2,6 @@
 
 .pending-cases-wrapper {
   margin-top: 1rem;
-  border: 1px solid var(--alloy-comp-color-table-border-light, #c9c9c9);
 }
 
 .pending-cases-title {
@@ -34,6 +33,10 @@
     max-width: 250px;
   }
 
+  .p-datatable-tbody > tr > td:last-child{
+    overflow: visible;
+  }
+
   .p-datatable-tbody > tr:hover {
     background-color: #eef4ff;
   }
@@ -61,5 +64,9 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .staff-pending-reviews-row-action{
+    top: 1.5rem;
+    right: -1rem;
   }
 }

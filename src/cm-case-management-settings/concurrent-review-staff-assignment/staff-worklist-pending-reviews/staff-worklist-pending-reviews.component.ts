@@ -1,8 +1,8 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { filter, skip, take, takeUntil } from 'rxjs';
+import { filter, Observable, skip, take, takeUntil } from 'rxjs';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
@@ -11,7 +11,7 @@ import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { PatientLookupDetails } from 'src/cm-model/patient';
-import { Dictionary, DictTerm, HCMPendingReviewCase, HCMService, MidasFunctions } from 'projects/cm-midas-api';
+import { Dictionary, DictTerm, HCMPendingReview, HCMPendingReviewCase, HCMService, MidasFunctions } from 'projects/cm-midas-api';
 
 export interface PendingReviewRow {
   PatientName: string;
@@ -35,7 +35,7 @@ export interface PendingReviewRow {
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, FormsModule, CmCoreModule],
 })
-export class StaffWorklistPendingReviewsComponent implements OnInit, OnChanges {
+export class StaffWorklistPendingReviewsComponent implements OnInit {
   private modalService = inject(BsModalService);
   private patientService = inject(PatientService);
 
@@ -44,18 +44,49 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnChanges {
   selectedCase: PendingReviewRow;
   patientEncDetails: { PatientOID: number; EncounterOID: number }[] = [];
   casesLoaded = false;
+  isDirty = false;
+  openActionsIndex: number | null = null;
+  private clipboardCase: PendingReviewRow | null = null;
 
-  ngOnChanges(changes: SimpleChanges): void {
-    const t = changes['saveForm'];
-    if (t && !t.firstChange && t.currentValue !== t.previousValue) {
-      this.save();
-    }
+  /** markDirty - flags the table as having unsaved row changes */
+  markDirty(): void {
+    this.isDirty = true;
   }
 
-  /** save - persist pending review cases */
-  save(): void {
-    // TODO: persist pendingCases via API when endpoint available
-    
+  /** onReviewerChange - updates the row reviewer, marking dirty only on a real change */
+  onReviewerChange(row: PendingReviewRow, term: DictTerm): void {
+    const newName = term?.Name ?? '';
+    if (row.Reviewer === newName) {
+      return;
+    }
+    row.Reviewer = newName;
+    this.markDirty();
+  }
+
+  /** save - persist pending review cases via hCMPendingReviewSet */
+  save(): Observable<number> {
+    const rawDate: string = this.theForm.get('Date')?.value;
+    const reviewDate = rawDate ? rawDate.replace(/\//g, '-') : '';
+    const reviewer: DictTerm = this.theForm.get('Reviewer')?.value;
+    console.log('pendingCases',this.pendingCases);
+
+    const payload: HCMPendingReview = {
+      ReviewDate: reviewDate,
+      Reviewer: reviewer ?? null,
+      Cases: this.pendingCases.map((c) => ({
+        PatientName: c.PatientName,
+        EncounterNumber: c.EncounterNo,
+        Location: c.Location,
+        StartDate: c.StartDate,
+        Reviewer: c.ReviewerTerm ?? null,
+        ReviewOID: c.ReviewOID,
+        EncounterOID: c.EncounterOID,
+        Remove: c.Remove ?? false,
+        PatientOID: c.PatientOID,
+      })),
+    };
+
+    return this.hcmApiService.hCMPendingReviewSet(payload);
   }
 
   constructor(private fb: FormBuilder, private hcmApiService: HCMService) {}
@@ -82,7 +113,8 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnChanges {
 
     this.hcmApiService.hCMPendingReviewGet(reviewDate, reviewerOID).subscribe({
       next: (response) => {
-        this.pendingCases = (response?.Cases ?? []).map((c: HCMPendingReviewCase) => ({
+        if(response){
+          this.pendingCases = (response?.Cases ?? []).map((c: HCMPendingReviewCase) => ({
           PatientName: c.PatientName ?? '',
           EncounterNo: c.EncounterNumber ?? '',
           Location: c.Location ?? '',
@@ -102,6 +134,8 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnChanges {
           EncounterOID: c.EncounterOID ?? 0,
         }));
         this.casesLoaded = true;
+        this.isDirty = false;
+        }
       },
       error: () => {
         this.pendingCases = [];
@@ -116,10 +150,10 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnChanges {
     const cmFunction: CMFunction = {
       FunctionCode: 'URE' as MidasFunctions,
       ClickAction: 'reportEncounterLookup',
-      DisplayName: 'Patient',
+      DisplayName: 'Encounter',
       LookupOptions: {
         LookupTitle: 'Concurrent Review',
-        FormLevel: 'Patient',
+        FormLevel: 'Encounter',
         ReadOnly: true,
         HideOptionOnlyFieldsWithData: true,
       },
@@ -163,6 +197,7 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnChanges {
       const selected: DictTerm = dictRef.content?.selectedData?.[0];
       if (selected) {
         row.Reviewer = selected.Name;
+        this.markDirty();
       }
     });
   }
@@ -173,12 +208,82 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnChanges {
     if (this.selectedCase === row) {
       this.selectedCase = this.pendingCases[0] ?? null;
     }
+    this.markDirty();
   }
 
-  /** openActions - opens the row actions menu */
-  openActions(row: PendingReviewRow, event: Event): void {
+  /** toggleActions - opens/closes the row actions menu for the given row */
+  toggleActions(index: number, row: PendingReviewRow, event: Event): void {
     event.stopPropagation();
     this.selectedCase = row;
+    this.openActionsIndex = this.openActionsIndex === index ? null : index;
+  }
+
+  /** closeActions - closes the row actions menu */
+  closeActions(): void {
+    this.openActionsIndex = null;
+  }
+
+  /** onDocumentClick - closes the row actions menu when clicking outside the table */
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    if (this.openActionsIndex !== null) {
+      this.openActionsIndex = null;
+    }
+  }
+
+  /** clipboardEmpty - true when no case is on the clipboard */
+  get clipboardEmpty(): boolean {
+    return !this.clipboardCase;
+  }
+
+  /** insertCase - inserts a new blank case row below the given index */
+  insertCase(index: number): void {
+    const newRow = this.createBlankRow();
+    this.pendingCases = [...this.pendingCases.slice(0, index + 1), newRow, ...this.pendingCases.slice(index + 1)];
+    this.selectedCase = newRow;
+    this.casesLoaded = true;
+    this.markDirty();
+  }
+
+  /** cutCase - copies the row to the clipboard and removes it */
+  cutCase(row: PendingReviewRow): void {
+    this.clipboardCase = { ...row };
+    this.removeCase(row);
+  }
+
+  /** copyCase - copies the row to the clipboard */
+  copyCase(row: PendingReviewRow): void {
+    this.clipboardCase = { ...row };
+    this.markDirty();
+  }
+
+  /** pasteCase - inserts the clipboard case below the given index */
+  pasteCase(index: number): void {
+    if (!this.clipboardCase) {
+      return;
+    }
+    const pasted: PendingReviewRow = { ...this.clipboardCase };
+    this.pendingCases = [...this.pendingCases.slice(0, index + 1), pasted, ...this.pendingCases.slice(index + 1)];
+    this.selectedCase = pasted;
+    this.casesLoaded = true;
+    this.markDirty();
+  }
+
+  /** createBlankRow - returns an empty pending review row */
+  private createBlankRow(): PendingReviewRow {
+    return {
+      PatientName: '',
+      EncounterNo: '',
+      Location: '',
+      StartDate: '',
+      Reviewer: '',
+      ReviewerTerm: null,
+      Remove: false,
+      PatientOID: 0,
+      EncounterOID: 0,
+      ReviewDate: '',
+      ReviewOID: 0,
+    };
   }
 
   /** addSelectedCaseRow - inserts a new row at the top of the table from the lookup selection */
@@ -200,5 +305,6 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnChanges {
     this.pendingCases = [newRow, ...this.pendingCases];
     this.selectedCase = newRow;
     this.casesLoaded = true;
+    this.markDirty();
   }
 }

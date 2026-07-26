@@ -1,6 +1,6 @@
 <div class="container-fluid py-3">
   <form [formGroup]="theForm" autocomplete="off">
-    <div class="row mb-3">
+    <div class="row mb-5">
       <div class="col-lg-1 col-md-12">
         <label>Date</label>
       </div>
@@ -26,7 +26,7 @@
   </form>
 
   <div class="pending-cases-wrapper">
-    <div class="pending-cases-header d-flex align-items-center mb-2">
+    <div class="pending-cases-header d-flex align-items-center mb-3">
       <div class="pending-cases-title">{{ pendingCount }} Pending Cases</div>
       <sympl-secondary-button
         size="sm"
@@ -40,11 +40,11 @@
     <p-table
       [value]="pendingCases"
       [scrollable]="true"
-      scrollHeight="20rem"
+      scrollHeight="15rem"
       styleClass="pending-reviews-table"
       [tableStyle]="{ 'min-width': '100%' }"
       selectionMode="single"
-      dataKey="ReviewOID"
+      compareSelectionBy="equals"
       [(selection)]="selectedCase"
     >
       <ng-template pTemplate="header">
@@ -70,7 +70,7 @@
               fieldLabelText="Employees"
               container="body"
               [(ngModel)]="row.ReviewerTerm"
-              (ngModelChange)="row.Reviewer = $event?.Name"
+              (ngModelChange)="onReviewerChange(row, $event)"
             ></cm-dictionary>
           </td>
           <td class="col-remove text-center">
@@ -82,14 +82,58 @@
               (click)="removeCase(row)"
             ></sympl-icon-button>
           </td>
-          <td class="col-actions text-center">
-            <sympl-icon-button
-              type="button"
-              icon="si-more-horizontal"
-              size="sm"
-              aria-label="Actions"
-              (click)="openActions(row, $event)"
-            ></sympl-icon-button>
+          <td class="col-actions text-center" (click)="$event.stopPropagation()">
+            <div class="btn-group dropstart menu-button">
+              <sympl-icon
+                id="pending-actions-button{{ i }}"
+                name="si-more-horizontal"
+                class="multi-select-menu action-button-dropdown reduce-spacing-arrow"
+                size="sm"
+                (click)="toggleActions(i, row, $event)"
+                type="button"
+                aria-haspopup="true"
+                [attr.aria-expanded]="openActionsIndex === i"
+              ></sympl-icon>
+              <ul
+                id="pending-actions-menu{{ i }}"
+                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu staff-pending-reviews-row-action"
+                [class.show]="openActionsIndex === i"
+                container="body"
+                [attr.aria-labelledby]="'pending-actions-button' + i"
+              >
+                <li class="dropdown-header text-body">Row Actions</li>
+                <br />
+                <li class="dropdown-item horizontal-dropdown-item" (click)="insertCase(i); closeActions()">
+                  <sympl-icon name="si-plus" size="sm">
+                    <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                  </sympl-icon>
+                </li>
+                <li class="dropdown-item horizontal-dropdown-item" (click)="cutCase(row); closeActions()">
+                  <sympl-icon name="si-scissors" size="sm">
+                    <sympl-tooltip text="Cut Row"></sympl-tooltip>
+                  </sympl-icon>
+                </li>
+                <li class="dropdown-item horizontal-dropdown-item" (click)="copyCase(row); closeActions()">
+                  <sympl-icon name="si-copy" size="sm">
+                    <sympl-tooltip text="Copy Row"></sympl-tooltip>
+                  </sympl-icon>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="clipboardEmpty ? 'dropdown-item-disabled' : ''"
+                  (click)="pasteCase(i); closeActions()"
+                >
+                  <sympl-icon name="si-clipboard-paste" size="sm">
+                    <sympl-tooltip [text]="clipboardEmpty ? '' : 'Paste Row'"></sympl-tooltip>
+                  </sympl-icon>
+                </li>
+                <li class="dropdown-item horizontal-dropdown-item" (click)="removeCase(row); closeActions()">
+                  <sympl-icon name="si-trash-2" size="sm">
+                    <sympl-tooltip text="Delete Row"></sympl-tooltip>
+                  </sympl-icon>
+                </li>
+              </ul>
+            </div>
           </td>
         </tr>
       </ng-template>

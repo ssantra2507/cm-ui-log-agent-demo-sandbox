@@ -53,12 +53,14 @@
                   type="button"
                   text="Save & close"
                   class="text-nowrap button-pad float-end"
+                  [disabled]="saveDisabled"
                   (click)="saveAndClose()"
                 ></sympl-primary-button>
                 <sympl-secondary-button
                   type="button"
                   text="Save"
                   class="text-nowrap button-pad float-end"
+                  [disabled]="saveDisabled"
                   (click)="saveForm()"
                 ></sympl-secondary-button>
                 <sympl-tertiary-button
