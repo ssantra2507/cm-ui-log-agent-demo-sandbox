@@ -859,14 +859,14 @@ describe('CareManagementFunctions', () => {
 
     describe('CRStaffWorkAssignmentDefinition (System-level)', () => {
       it('GetPillKey returns just functionCode', () => {
-        expect(CMFunctionsTree.CRStaffWorkAssignmentDefinition.GetPillKey(MidasFunctions.URSD, null)).toBe(
+        expect(CMFunctionsTree.CRStaffWorkAssignment.GetPillKey(MidasFunctions.URSD, null)).toBe(
           MidasFunctions.URSD
         );
       });
 
       it('GetRouteParams returns [baseRoute, functionCode]', () => {
         expect(
-          CMFunctionsTree.CRStaffWorkAssignmentDefinition.GetRouteParams('/system-management/', MidasFunctions.URSD, null)
+          CMFunctionsTree.CRStaffWorkAssignment.GetRouteParams('/system-management/', MidasFunctions.URSD, null)
         ).toEqual(['/system-management/', MidasFunctions.URSD]);
       });
     });
