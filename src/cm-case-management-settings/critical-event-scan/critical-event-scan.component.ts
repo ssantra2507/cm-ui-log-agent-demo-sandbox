@@ -1,6 +1,8 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { Observable } from 'rxjs';
+import { HCMCriticalEventScan, HCMService } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 @Component({
@@ -15,7 +17,7 @@ export class CriticalEventScanComponent implements OnInit {
   currentDateTime = new Date();
   theForm: FormGroup;
 
-  constructor(private fb: FormBuilder) {}
+  constructor(private fb: FormBuilder, private hcmApiService: HCMService) {}
 
   ngOnInit(): void {
     this.theForm = this.fb.group({
@@ -24,5 +26,18 @@ export class CriticalEventScanComponent implements OnInit {
       EndDate: [null],
       EndTime: [null],
     });
+  }
+
+  /** save - persist the critical event scan criteria via hCMCriticalEventScanSet */
+  save(): Observable<HCMCriticalEventScan> {
+    const value = this.theForm.value;
+    const payload: HCMCriticalEventScan = {
+      LastScanDate: new DatePipe('en-US').transform(this.currentDateTime, 'MM/dd/yyyy hh:mm a') ?? '',
+      StartDate: value.StartDate ?? null,
+      StartTime: value.StartTime ?? null,
+      EndDate: value.EndDate ?? null,
+      EndTime: value.EndTime ?? null,
+    };
+    return this.hcmApiService.hCMCriticalEventScanSet(payload);
   }
 }
