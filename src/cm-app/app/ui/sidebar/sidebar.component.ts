@@ -780,7 +780,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         );
         this.bsModalRef = this.modalService.show(MessageComponent, modalOptions);
       },
-      error: () => {},
+      error: (err) => {
+        this.toastService.ErrorToast('Failed to retrieve rule info. Please try again.');
+      },
     });
   }
 
