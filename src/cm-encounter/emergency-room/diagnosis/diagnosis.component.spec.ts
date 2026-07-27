@@ -1,11 +1,6 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
-import {
-  FormsModule,
-  ReactiveFormsModule,
-  UntypedFormBuilder,
-  UntypedFormGroup,
-} from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { EmergencyRoomDiagnosisComponent } from './diagnosis.component';
 
@@ -107,7 +102,7 @@ describe('EmergencyRoomDiagnosisComponent', () => {
       expect(cdSpy).toHaveBeenCalled();
     });
 
-    // Verifies ngAfterViewInit triggers a change-detection pass.
+    // Verifies ngAfterViewInit triggers a change-detection pass
     it('should trigger detectChanges on ngAfterViewInit', () => {
       const cdSpy = spyOn(component.cdRef, 'detectChanges');
       component.ngAfterViewInit();
