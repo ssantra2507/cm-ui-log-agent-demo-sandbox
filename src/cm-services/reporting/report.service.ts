@@ -29,6 +29,8 @@ export interface SubReportField {
   newLine: boolean;
   dictionary: string;
   selectItems: { key: string; text: string }[];
+  filter?: string;
+  filterParameter?: string;
 }
 
 // Extended interface for mock data that includes Code property
@@ -190,7 +192,25 @@ export class ReportService {
           ? (Object.keys(DictionaryEnum) as (keyof typeof DictionaryEnum)[]).find(
               (k) => DictionaryEnum[k] === rawDict
             ) ?? rawDict
-          : rawDict ?? '';
+          : '';
+
+      // Parse DictFilter to extract filter name and parameter
+      // Format can be: "FilterName" or "$$FUNCTION^ROUTINE(param)"
+      const dictFilter = f.DictFilter?.trim();
+      let filter: string | undefined;
+      let filterParameter: string | undefined;
+
+      if (dictFilter) {
+        // Check if it's a MUMPS function call (e.g., "$$ALLFOC^M2A22(pswd)")
+        if (dictFilter.startsWith('$$')) {
+          filter = 'BaseFieldFilter';
+          filterParameter = dictFilter;
+        } else {
+          // Simple filter name (e.g., "FacilitiesForUser")
+          filter = dictFilter;
+        }
+      }
+
       return {
         fieldId: String(f.FieldID ?? ''),
         fieldType: (f.FieldType as string) ?? '',
@@ -199,6 +219,8 @@ export class ReportService {
         newLine: !!f.NewLine,
         dictionary: dictKey,
         selectItems,
+        filter,
+        filterParameter,
       };
     });
   }
