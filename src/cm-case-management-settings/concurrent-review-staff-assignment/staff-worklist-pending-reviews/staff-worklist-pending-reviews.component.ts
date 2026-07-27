@@ -51,6 +51,7 @@ export class StaffWorklistPendingReviewsComponent implements OnInit {
   /** markDirty - flags the table as having unsaved row changes */
   markDirty(): void {
     this.isDirty = true;
+    this.updatePendingCount();
   }
 
   /** onReviewerChange - updates the row reviewer, marking dirty only on a real change */
@@ -98,8 +99,13 @@ export class StaffWorklistPendingReviewsComponent implements OnInit {
     });
   }
 
-  get pendingCount(): number {
-    return this.pendingCases?.length ?? 0;
+  pendingCount = 0;
+  visibleCases: PendingReviewRow[] = [];
+
+  /** updatePendingCount - recomputes the active (non-removed) cases and their count */
+  private updatePendingCount(): void {
+    this.visibleCases = this.pendingCases?.filter((c) => !c.Remove) ?? [];
+    this.pendingCount = this.visibleCases.length;
   }
 
   loadPendingCases(): void {
@@ -135,12 +141,14 @@ export class StaffWorklistPendingReviewsComponent implements OnInit {
         }));
         this.casesLoaded = true;
         this.isDirty = false;
+        this.updatePendingCount();
         }
       },
       error: () => {
         this.pendingCases = [];
         this.selectedCase = null;
         this.casesLoaded = false;
+        this.updatePendingCount();
       },
     });
   }
@@ -202,11 +210,12 @@ export class StaffWorklistPendingReviewsComponent implements OnInit {
     });
   }
 
-  /** removeCase - removes the selected pending review case */
-  removeCase(row: PendingReviewRow): void {
-    this.pendingCases = this.pendingCases.filter((c) => c !== row);
-    if (this.selectedCase === row) {
-      this.selectedCase = this.pendingCases[0] ?? null;
+  /** removeCase - marks the selected pending review case as removed (Remove = true) */
+  removeCase(row: PendingReviewRow, remove = true): void {
+    const target = this.pendingCases.find((c) => c === row);
+    if (target) {
+      target.Remove = remove;
+      this.pendingCount = this.pendingCases?.filter((c) => !c.Remove).length ?? 0;
     }
     this.markDirty();
   }
