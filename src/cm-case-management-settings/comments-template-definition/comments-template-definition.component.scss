@@ -2,7 +2,36 @@
   padding-top: 0.375rem !important;
 }
 
-// ── Card shell ──────────────────────────────────────────────────────────────
+// ── Outer wrapper ────────────────────────────────────────────────────────────
+
+.ind-scrollbar {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  min-height: auto;
+  max-height: calc(100dvh - 7rem);
+}
+
+.accordion-border {
+  border-radius: 0.25rem;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.form-section {
+  max-height: calc(100vh - 16.5rem);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+// ── Asterisk note ────────────────────────────────────────────────────────────
+
+.asterisk-note {
+  font-size: 0.8125rem;
+  color: var(--sympl-color-text-secondary, #475467);
+  margin-bottom: 0.75rem;
+}
+
+// ── Card shell ───────────────────────────────────────────────────────────────
 
 .ctd-card {
   border: 1px solid var(--sympl-color-border-default, #d0d5dd);
@@ -27,14 +56,14 @@
   padding: 0;
 }
 
-// ── Functions – search row ───────────────────────────────────────────────────
+// ── Functions – search row ────────────────────────────────────────────────────
 
 .ctd-search-row {
   padding: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--sympl-color-border-default, #d0d5dd);
 }
 
-// ── Functions – list rows ────────────────────────────────────────────────────
+// ── Functions – list rows ─────────────────────────────────────────────────────
 
 .ctd-list-row {
   display: flex;
@@ -51,7 +80,7 @@
   font-size: 0.875rem;
 }
 
-// ── Review Comment – column headers ─────────────────────────────────────────
+// ── Review Comment – column headers ──────────────────────────────────────────
 
 .ctd-col-headers {
   display: flex;
@@ -87,7 +116,7 @@
   text-align: center;
 }
 
-// ── Review Comment – collapsed row ──────────────────────────────────────────
+// ── Review Comment – collapsed row ───────────────────────────────────────────
 
 .ctd-collapsed-row {
   display: flex;
@@ -132,7 +161,7 @@
   justify-content: center;
 }
 
-// ── Review Comment – expanded row ───────────────────────────────────────────
+// ── Review Comment – expanded row ────────────────────────────────────────────
 
 .ctd-expanded-row {
   background-color: var(--sympl-color-background-brand-subtle, #edf4fb);
@@ -175,16 +204,7 @@
   }
 }
 
-// ── Scrollable content area ──────────────────────────────────────────────────
-
-// header (~40px) + asterisk row (~32px) + footer bar (~52px) + form top margin (~16px) + padding (~24px)
-.ctd-scroll-area {
-  max-height: calc(90vh - 165px);
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-
-// ── Utilities ────────────────────────────────────────────────────────────────
+// ── Utilities ─────────────────────────────────────────────────────────────────
 
 .cursor-pointer {
   cursor: pointer;
