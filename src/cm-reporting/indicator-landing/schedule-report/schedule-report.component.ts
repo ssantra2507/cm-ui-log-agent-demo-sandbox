@@ -693,7 +693,14 @@ export class ScheduleReportComponent {
    * The weekly/end-by defaults only fill empty values; the Monthly/Yearly seed runs once
    * (guarded by recurrenceDefaultsSeeded) so a returning user's choices are preserved. */
   public onSetupRecurrenceChange(value: boolean): void {
+    // sympl-toggle's [value] binding re-fires (symplvalue) on programmatic writes too (its
+    // Stencil @Watch doesn't distinguish a user click from Angular pushing the bound value), so
+    // restoreState()'s setupRecurrence.set() echoes back here with the same value already set.
+    // A real user click always carries a value that differs from the current signal (the signal
+    // hasn't been updated yet), so that's a reliable, timing-independent way to detect the echo.
+    const isEcho = value === this.setupRecurrence();
     this.setupRecurrence.set(value);
+    if (isEcho) return;
     if (!value) {
       if (this.autoFilledStartDate) {
         this.startDateCtrl.setValue('');
@@ -892,11 +899,8 @@ export class ScheduleReportComponent {
 
   public restoreState(state: ScheduleReportState): void {
     if (!state) return;
-    if (state.reportName) {
-      this.isRestoringState = true;
-      this.reportNameCtrl.setValue(state.reportName);
-      this.isRestoringState = false;
-    }
+    this.isRestoringState = true;
+    if (state.reportName) this.reportNameCtrl.setValue(state.reportName);
     if (state.startDate) this.startDateCtrl.setValue(state.startDate);
     if (state.startTime) this.startTimeCtrl.setValue(state.startTime);
     this.dateSettings.set(state.dateSettings ?? 'keep');
@@ -935,6 +939,7 @@ export class ScheduleReportComponent {
     this.generalSubmitted.set(state.generalSubmitted ?? false);
     this.settingsSubmitted.set(state.settingsSubmitted ?? false);
     this.criteriaSubmitted.set(state.criteriaSubmitted ?? false);
+    this.isRestoringState = false;
   }
 
   private hasMissingLastDays(): boolean {
