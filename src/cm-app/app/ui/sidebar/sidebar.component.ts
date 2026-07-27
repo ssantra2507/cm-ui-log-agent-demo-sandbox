@@ -45,6 +45,7 @@ import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { MessageComponent, MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
+import { ToastrService } from 'ngx-toastr';
 
 type UICMFunction = FunctionListItem & CMFunction;
 
@@ -159,7 +160,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     public dashboardService: DashboardService,
     private fb: FormBuilder,
     @Inject(DOCUMENT) private document: Document,
-    private hcmService: HCMService
+    private hcmService: HCMService,
+    private toastService: ToastrService
   ) {}
 
   /** Initialize current instance */
@@ -781,7 +783,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         this.bsModalRef = this.modalService.show(MessageComponent, modalOptions);
       },
       error: (err) => {
-        this.toastService.ErrorToast('Failed to retrieve rule info. Please try again.');
+        this.toastService.error('Failed to retrieve rule info. Please try again.');
       },
     });
   }
