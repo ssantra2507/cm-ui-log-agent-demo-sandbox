@@ -90,6 +90,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
 
     const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
     const rules: HCMAssignMethByRulesRule[] = rulesArray.controls
+      .filter((r) => this.hasValue(r))
       .map((r) => ({
         AssignOID: r.get('AssignOID').value,
         Rule: r.get('Rule').value,
