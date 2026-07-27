@@ -16,7 +16,7 @@
               (selectedTabWithInfo)="onTabSelect($event.detail?.name)"
             >
               <sympl-tab name="Staff Work Assignment Definition" icon="si-file-text" [selected]="true">
-                <cm-staff-work-assignment-definition></cm-staff-work-assignment-definition>
+                <cm-staff-work-assignment-definition (saveComplete)="onDefinitionSaveComplete($event)"></cm-staff-work-assignment-definition>
               </sympl-tab>
               <sympl-tab name="Staff Work Assignment" icon="si-user">
                 <cm-staff-work-assignment></cm-staff-work-assignment>

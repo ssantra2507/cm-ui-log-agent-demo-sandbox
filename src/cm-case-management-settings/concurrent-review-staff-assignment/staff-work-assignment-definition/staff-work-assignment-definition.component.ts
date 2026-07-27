@@ -25,7 +25,7 @@ import { EMPTY, switchMap } from 'rxjs';
 export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HCMAssignMethByRules> implements OnInit, OnDestroy {
   theForm: FormGroup;
 
-  @Output() saveComplete = new EventEmitter<void>();
+  @Output() saveComplete = new EventEmitter<boolean>();
 
   selectedFacilityIndex: number | null = null;
 
@@ -239,7 +239,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     return this.theForm.invalid || this.theForm.pristine;
   }
 
-  save(): void {
+  save(saveAndClose: boolean = false): void {
     if (this.theForm.invalid) {
       this.theForm.markAllAsTouched();
       return;
@@ -265,14 +265,16 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     this.hcmApiService.hCMAssignMethByRulesSet(request).subscribe({
       next: () => {
         this.toastService.successToast();
-        this.loadAssignMethByRules();
-        this.saveComplete.emit();
+        if (!saveAndClose) {
+          this.loadAssignMethByRules();
+        }
+        this.saveComplete.emit(saveAndClose);
       },
       error: (err) => this.toastService.ErrorToast('Unable to save', err?.message ?? 'An error occurred'),
     });
   }
 
-  public triggerSave(): void {
-    this.save();
+  public triggerSave(saveAndClose: boolean = false): void {
+    this.save(saveAndClose);
   }
 }

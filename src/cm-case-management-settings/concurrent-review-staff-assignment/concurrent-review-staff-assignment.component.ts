@@ -1,5 +1,4 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { take } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -92,17 +91,20 @@ export class ConcurrentReviewStaffAssignmentComponent
 
   saveForm(): void {
     if (this.activeTab === 'Staff Work Assignment Definition') {
-      this.definitionComponent?.triggerSave();
+      this.definitionComponent?.triggerSave(false);
     }
   }
 
   saveAndClose(): void {
     if (this.activeTab === 'Staff Work Assignment Definition') {
-      this.subSink.sink = this.definitionComponent?.saveComplete
-        .pipe(take(1))
-        .subscribe(() => this.cancelForm());
-      this.definitionComponent?.triggerSave();
+      this.definitionComponent?.triggerSave(true);
     } else {
+      this.cancelForm();
+    }
+  }
+
+  onDefinitionSaveComplete(closeAfterSave: boolean): void {
+    if (closeAfterSave) {
       this.cancelForm();
     }
   }
