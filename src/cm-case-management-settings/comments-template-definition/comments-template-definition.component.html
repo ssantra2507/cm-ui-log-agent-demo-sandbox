@@ -28,7 +28,6 @@
         </div>
         <div class="col-lg-4 col-md-12">
           <label for="inpCode" class="required">Code</label>
-
           <cm-text id="inpCode" formControlName="Code" maxlength="50" [disabled]="!fieldsEnabled"></cm-text>
         </div>
       </div>
@@ -38,7 +37,7 @@
         <div class="col-lg-8 col-12">
           <div class="ctd-card">
             <div class="ctd-card-header">
-              <label class="mb-0"><span class="text-danger req-color">*</span> Functions</label>
+              <label class="mb-0">Functions</label>
             </div>
             <div class="ctd-card-body" formArrayName="Functions">
               <!-- Search/typeahead row -->
@@ -99,8 +98,8 @@
         <div class="col-lg-8 col-12">
           <div class="ctd-card">
             <!-- Section header with Add Comment button -->
-            <div class="ctd-card-header d-flex align-items-center justify-content-between">
-              <label class="mb-0"> <span class="text-danger req-color">*</span> Review Comment </label>
+            <div class="ctd-card-header d-flex align-items-center gap-3">
+              <label class="mb-0"> Review Comment </label>
               <sympl-secondary-button
                 icon="si-plus"
                 text="Add Comment"
