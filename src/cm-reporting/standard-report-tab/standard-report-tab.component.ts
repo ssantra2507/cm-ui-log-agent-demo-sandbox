@@ -662,7 +662,7 @@ export class StandardReportTabComponent implements OnInit {
                 multiple: false,
                 filter: field.filter ?? this.getDictFilter(field.dictionary) ?? undefined,
                 filterParameter: field.filterParameter ?? this.getDictFilterParameter(field.dictionary) ?? undefined,
-                dictUserOID: this.getDictNeedsUserOid(field.dictionary) || field.filter ? this.userOid : undefined,
+                dictUserOID: this.getDictNeedsUserOid(field.dictionary) || field.filterParameter ? this.userOid : undefined,
               },
               data: {
                 fieldID: key,
@@ -690,7 +690,7 @@ export class StandardReportTabComponent implements OnInit {
                 dictionary: field.dictionary,
                 filter: field.filter ?? this.getDictFilter(field.dictionary) ?? undefined,
                 filterParameter: field.filterParameter ?? this.getDictFilterParameter(field.dictionary) ?? undefined,
-                dictUserOID: this.getDictNeedsUserOid(field.dictionary) || field.filter ? this.userOid : undefined,
+                dictUserOID: this.getDictNeedsUserOid(field.dictionary) || field.filterParameter ? this.userOid : undefined,
               },
               data: {
                 fieldID: key,
