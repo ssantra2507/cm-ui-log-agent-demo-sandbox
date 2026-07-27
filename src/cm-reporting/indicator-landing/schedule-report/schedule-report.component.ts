@@ -168,7 +168,7 @@ export class ScheduleReportComponent {
   // All "Between"/"NotBetween" date-range parameters for this report. Single reports expose
   // them on the top-level definition; groups have a null definition, so the params live on
   // each group item. Gather from both so date logic works for every report type.
-  private dateRangeParameters = computed<ReporTrackReportParameter[]>(() => {
+  public dateRangeParameters = computed<ReporTrackReportParameter[]>(() => {
     const excludedOperators = new Set(['IsEntered', 'IsNotEntered', 'IsLike', 'IsNotLike']);
     const isDateParam = (p: ReporTrackReportParameter) =>
       p.DataType === 'Date' && !!p.Operator && !excludedOperators.has(p.Operator);
@@ -197,9 +197,7 @@ export class ScheduleReportComponent {
   // report actually has date range parameters (datefieldcount > 0).
   public hasDateParameters = computed(() => this.dateRangeParameters().length > 0);
   // Back from settings is available whenever an earlier user-report step was shown.
-  public canGoBackFromSettings = computed(
-    () => !this.isUserReport() || this.hasSelectionCriteria() || this.hasDateParameters()
-  );
+  public canGoBackFromSettings = computed(() => !this.isUserReport() || this.hasSelectionCriteria());
   private readonly scheduleMessages = {
     graph: {
       button: 'Schedule graph',
@@ -260,17 +258,15 @@ export class ScheduleReportComponent {
         if (name && this.reportNameCtrl.value !== name) {
           this.reportNameCtrl.setValue(name);
         }
-        // User-report flow: criteria (if any) -> general date settings (only when the report
-        // has date params, per legacy) -> settings. Land on the first applicable step once
-        // the report data is available. Single reports expose a report definition; groups
+        // User-report flow: criteria (if any) -> settings (date settings now render inline on
+        // the settings screen instead of their own step). Land on the first applicable step
+        // once the report data is available. Single reports expose a report definition; groups
         // have a null definition (params live on the group items), so key off the group
-        // report type instead, otherwise the redirect never fires and the view stays stuck
-        // on the initial 'general' (Date settings) screen.
+        // report type instead, otherwise the redirect never fires.
         const dataReady = !!this.reportDefinition() || this.reportType() === 'ReporTrack Group';
         if (!this.entryRedirectDone && dataReady) {
           this.entryRedirectDone = true;
           if (this.hasSelectionCriteria()) this.currentView.set('criteria');
-          else if (this.hasDateParameters()) this.currentView.set('general');
           else this.currentView.set('settings');
         }
       }
@@ -1047,7 +1043,7 @@ export class ScheduleReportComponent {
     this.criteriaSubmitted.set(true);
     if (!this.selectionCriteriaRef()?.isValid()) return;
     this.captureEnteredDateRange();
-    this.currentView.set(this.hasDateParameters() ? 'general' : 'settings');
+    this.currentView.set('settings');
   }
 
   public buildCriteriaSnapshot(): SelectionCriteriaSnapshot | null {
@@ -1084,20 +1080,14 @@ export class ScheduleReportComponent {
 
   public onBack(): void {
     if (this.isUserReport()) {
-      // Settings -> date settings (if shown) else back to criteria.
-      if (this.hasDateParameters()) this.currentView.set('general');
-      else if (this.hasSelectionCriteria()) this.currentView.set('criteria');
+      // Settings -> back to criteria (date settings now render inline on the settings screen).
+      if (this.hasSelectionCriteria()) this.currentView.set('criteria');
       return;
     }
     this.currentView.set('general');
   }
 
   public isSaving = signal(false);
-
-  /** General Date settings -> selection criteria (user-report only). */
-  public onGeneralBack(): void {
-    this.currentView.set('criteria');
-  }
 
   public onDateSettingsChange(value: 'keep' | 'auto' | 'monthly'): void {
     this.dateSettings.set(value);
@@ -1489,7 +1479,8 @@ export class ScheduleReportComponent {
       !this.isSettingsFormValid() ||
       this.isSaving() ||
       this.hasMissingRecurrenceFields() ||
-      this.hasInvalidEndByDate()
+      this.hasInvalidEndByDate() ||
+      this.hasMissingLastDays()
     )
       return;
 

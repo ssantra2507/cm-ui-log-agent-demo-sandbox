@@ -1641,16 +1641,6 @@ describe('ScheduleReportComponent', () => {
     });
   });
 
-  // ─── onGeneralBack ────────────────────────────────────────────────────────
-
-  describe('onGeneralBack', () => {
-    it('sets currentView to criteria', () => {
-      component.currentView.set('general');
-      component.onGeneralBack();
-      expect(component.currentView()).toBe('criteria');
-    });
-  });
-
   // ─── applyDateSettingsToParameters ────────────────────────────────────────
 
   describe('applyDateSettingsToParameters', () => {
