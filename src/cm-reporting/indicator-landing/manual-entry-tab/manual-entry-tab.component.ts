@@ -327,13 +327,18 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   selectDataTab(tab: 'Totals' | CategoryKind): void {
     this.activeDataTab = tab;
 
-    // Suppress provider change tracking when switching to the Provider tab to prevent
-    // false positives from the multr rebuild. The @if in the template destroys/recreates
-    // the multr each time the tab is shown, and its initial (changed) event must not
-    // be treated as a user edit.
-    if (tab === 'Provider') {
+    // Suppress dirty emissions and provider change tracking when switching to ANY
+    // data-entry tab (Totals, Service, Specialty, Provider) to prevent false positives
+    // from component rebuilds. The @if in the template destroys/recreates the entire
+    // tab section each time it's shown. For category tabs (Service/Specialty/Provider),
+    // the multr's (changed) event during initialization must not be treated as a user
+    // edit. For the Totals tab, the cm-text components' initialization should not
+    // mark the form as dirty when repopulating saved data.
+    if (tab === 'Totals' || tab === 'Service' || tab === 'Specialty' || tab === 'Provider') {
+      this.suppressDirty = true;
       this.suppressProviderChangeTracking = true;
       setTimeout(() => {
+        this.suppressDirty = false;
         this.suppressProviderChangeTracking = false;
       });
     }

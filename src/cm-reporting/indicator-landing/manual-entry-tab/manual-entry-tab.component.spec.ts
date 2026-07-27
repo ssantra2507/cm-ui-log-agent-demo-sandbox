@@ -1429,6 +1429,104 @@ describe('ManualEntryTabComponent', () => {
   });
 
   // ---------------------------
+  // Tab navigation dirty suppression (Service/Specialty/Provider)
+  // ---------------------------
+
+  describe('tab navigation dirty suppression', () => {
+    beforeEach(() => {
+      setValidForm();
+      component.onEnterValues();
+    });
+
+    it('should NOT emit dirty when switching to Totals tab', fakeAsync(() => {
+      // Start on Service tab
+      component.selectDataTab('Service');
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+      tick();
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+
+      // Switch to Totals tab (triggers cm-text rebuilds)
+      component.selectDataTab('Totals');
+      tick();
+
+      // Totals tab cm-text components initialize, but should not emit dirty
+      expect(dirtySpy).not.toHaveBeenCalled();
+    }));
+
+    it('should NOT emit dirty when switching to Service tab', fakeAsync(() => {
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+
+      // Switch to Service tab (triggers multr rebuild)
+      component.selectDataTab('Service');
+      tick();
+
+      // Simulate multr (changed) event after tab switch
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+
+      expect(dirtySpy).not.toHaveBeenCalled();
+    }));
+
+    it('should NOT emit dirty when switching to Specialty tab', fakeAsync(() => {
+      component.onCategoryChanged('Specialty', multrValue('Specialty', [{ OID: 2, Name: 'Sp', Code: 'Sp' }]));
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+
+      // Switch to Specialty tab (triggers multr rebuild)
+      component.selectDataTab('Specialty');
+      tick();
+
+      // Simulate multr (changed) event after tab switch
+      component.onCategoryChanged('Specialty', multrValue('Specialty', [{ OID: 2, Name: 'Sp', Code: 'Sp' }]));
+
+      expect(dirtySpy).not.toHaveBeenCalled();
+    }));
+
+    it('should NOT emit dirty when switching to Provider tab', fakeAsync(() => {
+      component.onCategoryChanged('Provider', multrValue('Provider', [{ OID: 3, Name: 'P', Code: 'P' }]));
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+
+      // Switch to Provider tab (triggers multr rebuild)
+      component.selectDataTab('Provider');
+      tick();
+
+      // Simulate multr (changed) event after tab switch
+      component.onCategoryChanged('Provider', multrValue('Provider', [{ OID: 3, Name: 'P', Code: 'P' }]));
+
+      expect(dirtySpy).not.toHaveBeenCalled();
+    }));
+
+    it('should emit dirty for genuine edit after tab switch', fakeAsync(() => {
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+
+      // Switch to Service tab
+      component.selectDataTab('Service');
+      tick();
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+
+      // Make a genuine edit (add a new service)
+      component.onCategoryChanged(
+        'Service',
+        multrValue('Service', [
+          { OID: 1, Name: 'S', Code: 'S' },
+          { OID: 2, Name: 'S2', Code: 'S2' },
+        ])
+      );
+
+      expect(dirtySpy).toHaveBeenCalled();
+    }));
+  });
+
+  // ---------------------------
   // dirty suppression during state restoration
   // ---------------------------
 
