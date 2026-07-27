@@ -406,8 +406,8 @@ describe('ScheduleReportComponent', () => {
 
     it('should include the recurrence panel signals in the snapshot', () => {
       component.setupRecurrence.set(true);
-      component.relativeToSelectedDate.set(true);
-      component.monthlyRelative.set(true);
+      component.relativeToSelectedDateMap.set({ '1': true });
+      component.monthlyRelativeMap.set({ '1': true });
       component.recurrenceTab.set('weekly');
       component.weekly.set({ every: 2, days: ['Monday', 'Friday'] });
       component.recurrenceEnd.set({ type: 'by', afterCount: 1 });
@@ -415,8 +415,8 @@ describe('ScheduleReportComponent', () => {
 
       const state = component.getStateForStorage();
 
-      expect(state.relativeToSelectedDate).toBeTrue();
-      expect(state.monthlyRelative).toBeTrue();
+      expect(state.relativeToSelectedDateMap).toEqual({ '1': true });
+      expect(state.monthlyRelativeMap).toEqual({ '1': true });
       expect(state.recurrenceTab).toBe('weekly');
       expect(state.weekly).toEqual({ every: 2, days: ['Monday', 'Friday'] });
       expect(state.recurrenceEnd).toEqual({ type: 'by', afterCount: 1 });
@@ -537,8 +537,8 @@ describe('ScheduleReportComponent', () => {
     it('should restore the recurrence panel signals', () => {
       component.restoreState({
         setupRecurrence: true,
-        relativeToSelectedDate: true,
-        monthlyRelative: true,
+        relativeToSelectedDateMap: { '1': true },
+        monthlyRelativeMap: { '1': true },
         recurrenceTab: 'monthly',
         daily: { type: 'weekday', every: 3 },
         weekly: { every: 2, days: ['Tuesday'] },
@@ -549,8 +549,8 @@ describe('ScheduleReportComponent', () => {
       });
 
       expect(component.setupRecurrence()).toBeTrue();
-      expect(component.relativeToSelectedDate()).toBeTrue();
-      expect(component.monthlyRelative()).toBeTrue();
+      expect(component.relativeToSelectedDateMap()).toEqual({ '1': true });
+      expect(component.monthlyRelativeMap()).toEqual({ '1': true });
       expect(component.recurrenceTab()).toBe('monthly');
       expect(component.daily()).toEqual({ type: 'weekday', every: 3 });
       expect(component.weekly()).toEqual({ every: 2, days: ['Tuesday'] });
@@ -576,11 +576,11 @@ describe('ScheduleReportComponent', () => {
 
     it('should default recurrence signals to their initial values when not provided', () => {
       component.setupRecurrence.set(true);
-      component.relativeToSelectedDate.set(true);
+      component.relativeToSelectedDateMap.set({ '1': true });
       component.recurrenceTab.set('yearly');
       component.restoreState({});
       expect(component.setupRecurrence()).toBeFalse();
-      expect(component.relativeToSelectedDate()).toBeFalse();
+      expect(component.relativeToSelectedDateMap()).toEqual({});
       expect(component.recurrenceTab()).toBe('daily');
     });
   });
@@ -716,14 +716,16 @@ describe('ScheduleReportComponent', () => {
       expect(hasMissing()).toBeFalse();
     });
 
-    it('onRelativeToSelectedDateChange clears monthlyRelative when turned off', () => {
-      component.monthlyRelative.set(true);
-      component.onRelativeToSelectedDateChange(false);
-      expect(component.relativeToSelectedDate()).toBeFalse();
-      expect(component.monthlyRelative()).toBeFalse();
+    it('onRelativeToSelectedDateChange clears monthlyRelative when turned off, keyed per param', () => {
+      component.setMonthlyRelative('1', true);
+      component.onRelativeToSelectedDateChange('1', false);
+      expect(component.getRelativeToSelectedDate('1')).toBeFalse();
+      expect(component.getMonthlyRelative('1')).toBeFalse();
 
-      component.onRelativeToSelectedDateChange(true);
-      expect(component.relativeToSelectedDate()).toBeTrue();
+      component.onRelativeToSelectedDateChange('1', true);
+      expect(component.getRelativeToSelectedDate('1')).toBeTrue();
+      // A different key is unaffected — confirms the state is per-param, not shared.
+      expect(component.getRelativeToSelectedDate('2')).toBeFalse();
     });
 
     it('onSetupRecurrenceChange returns early when toggled off', () => {

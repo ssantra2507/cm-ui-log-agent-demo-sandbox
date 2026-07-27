@@ -474,8 +474,10 @@ export class ScheduleReportComponent {
   public settingsSubmitted = signal(false);
   public criteriaSubmitted = signal(false);
   public setupRecurrence = signal(false);
-  public relativeToSelectedDate = signal(false);
-  public monthlyRelative = signal(false);
+  // Keyed by paramKey/groupParamKey — one independent "Relative to selected date"/"Monthly"
+  // pair per date-settings card, mirroring dateSettingsMap/lastDaysMap.
+  public relativeToSelectedDateMap = signal<Record<string, boolean>>({});
+  public monthlyRelativeMap = signal<Record<string, boolean>>({});
   public recipients = signal<Recipient[]>([]);
 
   public recurrenceTab = signal<'daily' | 'weekly' | 'monthly' | 'yearly'>('weekly');
@@ -745,9 +747,21 @@ export class ScheduleReportComponent {
     return this.monthlyWeekOptions[Math.min(occurrence, 5) - 1];
   }
 
-  public onRelativeToSelectedDateChange(value: boolean): void {
-    this.relativeToSelectedDate.set(value);
-    if (!value) this.monthlyRelative.set(false);
+  public getRelativeToSelectedDate(key: string): boolean {
+    return this.relativeToSelectedDateMap()[key] ?? false;
+  }
+
+  public getMonthlyRelative(key: string): boolean {
+    return this.monthlyRelativeMap()[key] ?? false;
+  }
+
+  public onRelativeToSelectedDateChange(key: string, value: boolean): void {
+    this.relativeToSelectedDateMap.update((m) => ({ ...m, [key]: value }));
+    if (!value) this.monthlyRelativeMap.update((m) => ({ ...m, [key]: false }));
+  }
+
+  public setMonthlyRelative(key: string, value: boolean): void {
+    this.monthlyRelativeMap.update((m) => ({ ...m, [key]: value }));
   }
 
   public onEndAfterChange(val: number): void {
@@ -817,8 +831,8 @@ export class ScheduleReportComponent {
     this.recurrenceDefaultsSeeded = false;
     this.autoFilledStartDate = false;
     this.autoFilledStartTime = false;
-    this.relativeToSelectedDate.set(false);
-    this.monthlyRelative.set(false);
+    this.relativeToSelectedDateMap.set({});
+    this.monthlyRelativeMap.set({});
     this.recipients.set([]);
     this.recipientsHaveBeenSet.set(false);
     this.enteredDateRange.set(null);
@@ -859,8 +873,8 @@ export class ScheduleReportComponent {
       recipients: this.recipients(),
       recipientsInitialized: this.recipientsHaveBeenSet(),
       setupRecurrence: this.setupRecurrence(),
-      relativeToSelectedDate: this.relativeToSelectedDate(),
-      monthlyRelative: this.monthlyRelative(),
+      relativeToSelectedDateMap: this.relativeToSelectedDateMap(),
+      monthlyRelativeMap: this.monthlyRelativeMap(),
       recurrenceTab: this.recurrenceTab(),
       daily: this.daily(),
       weekly: this.weekly(),
@@ -896,8 +910,8 @@ export class ScheduleReportComponent {
     this.setupRecurrence.set(state.setupRecurrence ?? false);
     // Restored state already carries the user's patterns, so don't reseed defaults over them.
     this.recurrenceDefaultsSeeded = true;
-    this.relativeToSelectedDate.set(state.relativeToSelectedDate ?? false);
-    this.monthlyRelative.set(state.monthlyRelative ?? false);
+    this.relativeToSelectedDateMap.set(state.relativeToSelectedDateMap ?? {});
+    this.monthlyRelativeMap.set(state.monthlyRelativeMap ?? {});
     this.recurrenceTab.set(state.recurrenceTab ?? 'daily');
     if (state.daily) this.daily.set(state.daily);
     if (state.weekly) this.weekly.set(state.weekly);
@@ -906,7 +920,17 @@ export class ScheduleReportComponent {
     if (state.recurrenceEnd) this.recurrenceEnd.set(state.recurrenceEnd);
     if (state.recurrenceFieldMissingMap) this.recurrenceFieldMissingMap.set(state.recurrenceFieldMissingMap);
     if (state.endByDate) this.endByDateCtrl.setValue(state.endByDate);
-    this.currentView.set(state.currentView ?? 'general');
+    // 'general' is the graph/profile-only view — a user-report can never land there, so a
+    // restored 'general' (e.g. saved before the entry-redirect effect fired) must be corrected
+    // rather than trusted, or reopening the pill would show the wrong title/report-name field.
+    const restoredView = state.currentView ?? 'general';
+    this.currentView.set(
+      this.isUserReport() && restoredView === 'general'
+        ? this.hasSelectionCriteria()
+          ? 'criteria'
+          : 'settings'
+        : restoredView
+    );
     this.entryRedirectDone = true;
     this.generalSubmitted.set(state.generalSubmitted ?? false);
     this.settingsSubmitted.set(state.settingsSubmitted ?? false);
