@@ -44,8 +44,8 @@ import { DOCUMENT } from '@angular/common';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { MessageComponent, MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
-import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 import { ToastrService } from 'ngx-toastr';
+import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
 
@@ -782,7 +782,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         );
         this.bsModalRef = this.modalService.show(MessageComponent, modalOptions);
       },
-      error: (err) => {
+      error: () => {
         this.toastService.error('Failed to retrieve rule info. Please try again.');
       },
     });
