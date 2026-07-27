@@ -1,7 +1,7 @@
 @use 'src/cm-app/variables' as *;
 
 .ind-scrollbar {
-  overflow-y: auto;
+  overflow-y: hidden;
   overflow-x: hidden;
   scrollbar-gutter: stable;
   min-height: auto;
@@ -21,5 +21,5 @@
 }
 
 .form-section {
-  max-height: calc(100vh - 16.5rem);
+  max-height: calc(100vh - 1.5rem);
 }

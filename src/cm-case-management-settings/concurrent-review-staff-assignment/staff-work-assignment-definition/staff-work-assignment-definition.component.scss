@@ -1,0 +1,9 @@
+.multi-height {
+  min-height: 10.4rem;
+  max-height: 10.4rem;
+  height: max-content;
+}
+
+.grid-row-selected {
+  background-color: var(--sympl-color-surface-selected, #e8f0fe);
+}
