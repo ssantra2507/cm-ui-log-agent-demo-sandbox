@@ -107,6 +107,12 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
    * re-mark the just-cleaned form dirty. User-driven edits after load re-dirty.
    */
   private suppressDirty = false;
+  /**
+   * Suppresses providerValuesChanged flag updates during programmatic rebuilds
+   * (data loading, state restoration). Prevents false positive "update from providers"
+   * modal when saving without actual user edits to provider data.
+   */
+  private suppressProviderChangeTracking = false;
 
   /** Form-array names for the cm-dictionarymultr controls — must match the IndicatorManual model. */
   public readonly serviceArrayName = 'Services';
@@ -320,6 +326,17 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
 
   selectDataTab(tab: 'Totals' | CategoryKind): void {
     this.activeDataTab = tab;
+
+    // Suppress provider change tracking when switching to the Provider tab to prevent
+    // false positives from the multr rebuild. The @if in the template destroys/recreates
+    // the multr each time the tab is shown, and its initial (changed) event must not
+    // be treated as a user edit.
+    if (tab === 'Provider') {
+      this.suppressProviderChangeTracking = true;
+      setTimeout(() => {
+        this.suppressProviderChangeTracking = false;
+      });
+    }
   }
 
   /**
@@ -385,7 +402,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     }
 
     const removed = existing.some((e) => !seen.has(e.item.OID));
-    if (removed && kind === 'Provider') {
+    if (removed && kind === 'Provider' && !this.suppressProviderChangeTracking) {
       this.providerValuesChanged = true;
     }
 
@@ -443,7 +460,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   }
 
   onGridValueChange(kind?: CategoryKind): void {
-    if (kind === 'Provider') {
+    if (kind === 'Provider' && !this.suppressProviderChangeTracking) {
       this.providerValuesChanged = true;
     }
     this.emitDirty();
@@ -562,6 +579,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     // next tick — after those programmatic events settle. Genuine user edits
     // afterwards re-mark the form dirty as usual.
     this.suppressDirty = true;
+    this.suppressProviderChangeTracking = true;
 
     this.totalMonths = (model.Totals ?? []).map((v) => this.sanitizeLoadedValue(v));
 
@@ -597,8 +615,11 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.markGridsClean();
     this.cd.markForCheck();
 
-    // Release the guard after the multr rebuild's async (changed) events settle.
-    setTimeout(() => (this.suppressDirty = false));
+    // Release the guards after the multr rebuild's async (changed) events settle.
+    setTimeout(() => {
+      this.suppressDirty = false;
+      this.suppressProviderChangeTracking = false;
+    });
   }
 
   /**
@@ -695,6 +716,10 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   applyStoredState(state: ManualEntryData | null | undefined): void {
     if (!state) return;
 
+    // Suppress provider change tracking during state restoration to prevent
+    // false positives when the multr rebuilds programmatically.
+    this.suppressProviderChangeTracking = true;
+
     this.theForm.patchValue(
       {
         indicator: state.indicator ?? '',
@@ -739,6 +764,11 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.cleanGridSnapshot = this.showDataEntry ? state.cleanGridSnapshot ?? null : null;
 
     this.cd.markForCheck();
+
+    // Release the guard after the multr rebuild's async (changed) events settle.
+    setTimeout(() => {
+      this.suppressProviderChangeTracking = false;
+    });
   }
 
   /** Deep-copies category entries so stored state never shares references with the live grids. */

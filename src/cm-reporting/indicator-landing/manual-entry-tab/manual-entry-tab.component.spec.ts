@@ -1308,6 +1308,127 @@ describe('ManualEntryTabComponent', () => {
   });
 
   // ---------------------------
+  // Provider value change tracking
+  // ---------------------------
+
+  describe('hasProviderValueChanges', () => {
+    beforeEach(() => {
+      setValidForm();
+      component.onEnterValues();
+    });
+
+    it('should be false initially', () => {
+      expect(component.hasProviderValueChanges()).toBeFalse();
+    });
+
+    it('should be true after provider value is edited', () => {
+      component.onCategoryChanged('Provider', multrValue('Provider', [{ OID: 3, Name: 'P', Code: 'P' }]));
+      component.onValueInput(component.providerEntries[0].values[0], '5', 'Provider');
+      expect(component.hasProviderValueChanges()).toBeTrue();
+    });
+
+    it('should NOT be flagged during applyLoadedData (data loading)', fakeAsync(() => {
+      component.applyLoadedData({
+        Totals: [],
+        Services: [],
+        Specialties: [],
+        Providers: [{ Provider: { OID: 3, Name: 'P', Code: 'P' }, Values: [{ Month: '1/2026', Value: '7' }] }],
+      });
+      tick();
+      expect(component.hasProviderValueChanges()).toBeFalse();
+    }));
+
+    it('should be true after genuine provider edit following data load', fakeAsync(() => {
+      component.applyLoadedData({
+        Totals: [],
+        Services: [],
+        Specialties: [],
+        Providers: [{ Provider: { OID: 3, Name: 'P', Code: 'P' }, Values: [{ Month: '1/2026', Value: '' }] }],
+      });
+      tick();
+      expect(component.hasProviderValueChanges()).toBeFalse();
+
+      component.onValueInput(component.providerEntries[0].values[0], '10', 'Provider');
+      expect(component.hasProviderValueChanges()).toBeTrue();
+    }));
+
+    it('should NOT be flagged during applyStoredState (state restoration)', fakeAsync(() => {
+      component.onCategoryChanged('Provider', multrValue('Provider', [{ OID: 3, Name: 'P', Code: 'P' }]));
+      component.onValueInput(component.providerEntries[0].values[0], '8', 'Provider');
+      expect(component.hasProviderValueChanges()).toBeTrue();
+
+      const state = component.getStateForStorage();
+      component.resetDataEntry();
+      expect(component.hasProviderValueChanges()).toBeFalse();
+
+      component.applyStoredState(state);
+      tick();
+      // Should restore the flag from stored state, not set it via tracking
+      expect(component.hasProviderValueChanges()).toBeTrue();
+    }));
+
+    it('should NOT be flagged when provider row is removed during data load', fakeAsync(() => {
+      // Initial load with 2 providers
+      component.applyLoadedData({
+        Totals: [],
+        Services: [],
+        Specialties: [],
+        Providers: [
+          { Provider: { OID: 3, Name: 'P1', Code: 'P1' }, Values: [{ Month: '1/2026', Value: '1' }] },
+          { Provider: { OID: 4, Name: 'P2', Code: 'P2' }, Values: [{ Month: '1/2026', Value: '2' }] },
+        ],
+      });
+      tick();
+      expect(component.hasProviderValueChanges()).toBeFalse();
+
+      // Reload with only 1 provider (simulating server-side removal)
+      component.applyLoadedData({
+        Totals: [],
+        Services: [],
+        Specialties: [],
+        Providers: [{ Provider: { OID: 3, Name: 'P1', Code: 'P1' }, Values: [{ Month: '1/2026', Value: '1' }] }],
+      });
+      tick();
+      expect(component.hasProviderValueChanges()).toBeFalse();
+    }));
+
+    it('should be true when user removes a provider row', () => {
+      component.onCategoryChanged(
+        'Provider',
+        multrValue('Provider', [
+          { OID: 3, Name: 'P1', Code: 'P1' },
+          { OID: 4, Name: 'P2', Code: 'P2' },
+        ])
+      );
+      expect(component.hasProviderValueChanges()).toBeFalse();
+
+      component.onCategoryChanged('Provider', multrValue('Provider', [{ OID: 3, Name: 'P1', Code: 'P1' }]));
+      expect(component.hasProviderValueChanges()).toBeTrue();
+    });
+
+    it('should NOT be flagged when switching to Provider tab (multr rebuild)', fakeAsync(() => {
+      // Load data with providers
+      component.applyLoadedData({
+        Totals: [],
+        Services: [],
+        Specialties: [],
+        Providers: [{ Provider: { OID: 3, Name: 'P', Code: 'P' }, Values: [{ Month: '1/2026', Value: '5' }] }],
+      });
+      tick();
+      expect(component.hasProviderValueChanges()).toBeFalse();
+
+      // Switch to Provider tab (triggers multr rebuild)
+      component.selectDataTab('Provider');
+      tick();
+
+      // Simulate multr (changed) event after tab switch
+      component.onCategoryChanged('Provider', multrValue('Provider', [{ OID: 3, Name: 'P', Code: 'P' }]));
+
+      expect(component.hasProviderValueChanges()).toBeFalse();
+    }));
+  });
+
+  // ---------------------------
   // dirty suppression during load
   // ---------------------------
 
