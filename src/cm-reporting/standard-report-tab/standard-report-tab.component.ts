@@ -236,6 +236,7 @@ export class StandardReportTabComponent implements OnInit {
 
   onCompile(): void {
     this.compileAttempted.set(true);
+    this.criteriaForm.markAllAsTouched();
     if (!this.selectedReport() || !this.definitionLoaded()) return;
 
     const outputVal = this.criteriaForm.get('output')?.value as string | null;
@@ -389,6 +390,7 @@ export class StandardReportTabComponent implements OnInit {
 
   onSchedule(): void {
     this.compileAttempted.set(true);
+    this.criteriaForm.markAllAsTouched();
     if (!this.selectedReport() || !this.definitionLoaded()) return;
 
     const outputVal = this.criteriaForm.get('output')?.value as string | null;
@@ -468,7 +470,7 @@ export class StandardReportTabComponent implements OnInit {
 
   private buildFormlyFields(rows: SubReportField[][]): ExtendedFormlyFieldConfig[] {
     return rows.map((row) => ({
-      fieldGroupClassName: 'row g-3 mb-2 align-items-end',
+      fieldGroupClassName: 'row g-3 mb-2 align-items-start',
       fieldGroup: row.map((field) => this.toFormlyField(field)),
     }));
   }
@@ -480,6 +482,37 @@ export class StandardReportTabComponent implements OnInit {
 
   private inputField(config: ExtendedFormlyFieldConfig): FormlyFieldConfig {
     return config as FormlyFieldConfig;
+  }
+
+  private isFieldValueEmpty(key: string, fieldType: string): boolean {
+    const ctrl = this.criteriaForm.get(key);
+    const value = ctrl?.value;
+    if (value == null || value === '') return true;
+    if (fieldType === 'SelectMultipleFromLookup') {
+      if (Array.isArray(value)) {
+        const filled = value.filter((row: unknown) => this.unwrapMultiDictRow(row) !== null);
+        return filled.length === 0;
+      }
+      return true;
+    }
+    if (fieldType === 'SelectSingleFromLookup') {
+      if (typeof value === 'object' && value !== null) {
+        const term = value as { OID?: unknown; Name?: string; Code?: string };
+        return !Number(term.OID ?? 0) && !term.Name?.trim() && !term.Code?.trim();
+      }
+      return !value;
+    }
+    return false;
+  }
+
+  private requiredErrorTemplate(key: string, fieldType: string): ExtendedFormlyFieldConfig {
+    return {
+      template: '<div class="invalid-feedback d-block">Required</div>',
+      hide: true,
+      expressions: {
+        hide: () => !this.compileAttempted() || !this.isFieldValueEmpty(key, fieldType),
+      },
+    } as ExtendedFormlyFieldConfig;
   }
 
   private toFormlyField(field: SubReportField): ExtendedFormlyFieldConfig {
@@ -499,7 +532,8 @@ export class StandardReportTabComponent implements OnInit {
             this.inputField({
               key,
               type: 'cm-formly-date',
-              props: { label: field.label, required: field.mandatory },
+              props: { label: field.label, required: false },
+              expressions: field.mandatory ? { 'props.required': () => this.compileAttempted() } : undefined,
               data: {
                 fieldID: key,
                 fieldType: 'DateField',
@@ -520,7 +554,8 @@ export class StandardReportTabComponent implements OnInit {
             this.inputField({
               key,
               type: 'cm-formly-date',
-              props: { label: field.label, required: field.mandatory, dpConfig: { minMode: 'month' } },
+              props: { label: field.label, required: false, dpConfig: { minMode: 'month' } },
+              expressions: field.mandatory ? { 'props.required': () => this.compileAttempted() } : undefined,
               data: {
                 fieldID: key,
                 fieldType: 'DateField',
@@ -551,6 +586,7 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'TimeField')] : []),
           ],
         };
 
@@ -572,6 +608,7 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'TextSingle')] : []),
           ],
         };
 
@@ -615,6 +652,7 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'Encounter')] : []),
           ],
         };
 
@@ -649,6 +687,7 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'SelectSingleFromList')] : []),
           ],
         };
       }
@@ -679,6 +718,7 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'SelectSingleFromLookup')] : []),
           ],
         };
 
@@ -707,6 +747,7 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'SelectMultipleFromLookup')] : []),
           ],
         };
 
