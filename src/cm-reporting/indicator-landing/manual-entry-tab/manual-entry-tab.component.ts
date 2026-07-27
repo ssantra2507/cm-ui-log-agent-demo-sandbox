@@ -14,13 +14,7 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  AbstractControl,
-  FormsModule,
-  ReactiveFormsModule,
-  UntypedFormArray,
-  UntypedFormGroup,
-} from '@angular/forms';
+import { AbstractControl, FormsModule, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -83,7 +77,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   @Input() userOID: number;
   @Input() lookupID: string | number;
   @Input() filterParameter: string = 'R';
-  @Input() _functionCode: string = 'RIND';
+  @Input() _functionCode: string = 'MIND';
   @Input() _filter: string = 'FacilitiesForUser';
   @Input() disableAllFacilityCheck: boolean = false;
 
