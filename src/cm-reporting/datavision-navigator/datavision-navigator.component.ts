@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ChangeDetectionStrategy, inject, ViewChild, ElementRef, ChangeDetectorRef } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, AfterViewInit, ChangeDetectionStrategy, inject, ViewChild, ElementRef, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { signal, computed } from '@angular/core';
@@ -30,7 +30,7 @@ import { DatavisionActionsComponent } from './datavision-actions/datavision-acti
   templateUrl: './datavision-navigator.component.html',
   styleUrl: './datavision-navigator.component.scss'
 })
-export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNavigatorState> implements OnInit, OnDestroy {
+export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNavigatorState> implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('scrollContainer', { read: ElementRef }) scrollContainer!: ElementRef<HTMLElement>;
 
   private route = inject(ActivatedRoute);
@@ -59,9 +59,13 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   searchResults: Array<{ sKey: string; displayText: string }> = [];
   private lastFoundNode: DatavisionNode | null = null;
   hasLoadingError = signal(false);
+  // Signal to trigger re-render of highlights in tree component
+  clearHighlightsTrigger = signal(0);
 
   hasError = computed(() => !this.isLoading() && this.sections().length === 0 && this.hasLoadingError());
   showNoData = computed(() => !this.isLoading() && this.sections().length === 0 && !this.hasLoadingError());
+
+  private pendingScrollPosition: number | null = null;
 
   onSearchChange(event: string | CustomEvent | Event): void {
     let value = '';
@@ -73,6 +77,17 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
       value = ((event as Event).target as HTMLInputElement).value;
     }
     this.searchTerm.set(value);
+
+    // Clear highlights and search state when search text is cleared
+    if (!value.trim()) {
+      this.clearAllHighlights();
+      this.selectedNode.set(null);
+      this.lastSearchedTerm.set('');
+      this.searchResults = [];
+      this.endSearch();
+      // Increment trigger signal to force tree component re-render with OnPush detection
+      this.clearHighlightsTrigger.update(v => v + 1);
+    }
   }
 
   onSearchKeyDown(event: KeyboardEvent): void {
@@ -97,6 +112,8 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     this.selectedNode.set(null);
     this.lastSearchedTerm.set(searchValue);
     this.resetSearchState();
+    // Increment trigger so tree component re-evaluates highlights
+    this.clearHighlightsTrigger.update(v => v + 1);
 
     this.subSink.sink = this.datavisionService.findNodeByIndicatorCode('N', searchValue).subscribe({
       next: (result) => {
@@ -139,11 +156,15 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   }
 
   private clearAllHighlights(): void {
-    // Clear highlights from all nodes recursively
+    // Clear highlights from all nodes in sections
     this.sections().forEach(section => {
       this.clearHighlightsRecursive(section.Nodes);
     });
-    this.cdr.detectChanges();
+    // Also clear highlights from all nodes in nodeChildrenMap
+    this.nodeChildrenMap().forEach(children => {
+      this.clearHighlightsRecursive(children);
+    });
+    this.cdr.markForCheck();
   }
 
   private clearHighlightsRecursive(nodes: DatavisionNode[]): void {
@@ -195,6 +216,8 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     const onComplete = () => {
       if (lastNode) this.lastFoundNode = lastNode;
       this.endSearch();
+      // Increment trigger so tree component shows new highlights
+      this.clearHighlightsTrigger.update(v => v + 1);
       setTimeout(() => this.scrollToHighlightedNode(), 300);
     };
 
@@ -244,6 +267,8 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         if (node) {
           node.isHighlighted = true;
           this.lastFoundNode = node;
+          // Increment trigger so tree component shows new highlight
+          this.clearHighlightsTrigger.update(v => v + 1);
           this.cdr.detectChanges();
           setTimeout(() => this.scrollToHighlightedNode(), 300);
         } else {
@@ -689,12 +714,25 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     this.navRouter.navigate(['/reporting/datavision-dashboard']);
   }
 
+  ngAfterViewInit(): void {
+    if (this.pendingScrollPosition !== null && this.scrollContainer?.nativeElement) {
+      const pos = this.pendingScrollPosition;
+      this.pendingScrollPosition = null;
+      setTimeout(() => {
+        this.scrollContainer.nativeElement.scrollTop = pos;
+      }, 50);
+    }
+  }
+
   protected getDataToStore(): DatavisionNavigatorState {
     return {
       selectedNodeKey: this.selectedNode()?.NodeKey,
       expandedNodeKeys: Array.from(this.expandedNodeKeys()),
+      scrollPosition: this.scrollContainer?.nativeElement?.scrollTop ?? 0,
       sections: this.sections(),
-      nodeChildrenMap: Array.from(this.nodeChildrenMap().entries()).map(([key, children]) => ({ key, children }))
+      nodeChildrenMap: Array.from(this.nodeChildrenMap().entries()).map(([key, children]) => ({ key, children })),
+      searchTerm: this.searchTerm(),
+      lastSearchedTerm: this.lastSearchedTerm()
     };
   }
 
@@ -729,6 +767,19 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
       if (selected) {
         this.selectedNode.set(selected);
       }
+    }
+
+    // Restore search state (search term and last searched term for pagination)
+    if (state.searchTerm !== undefined) {
+      this.searchTerm.set(state.searchTerm);
+    }
+    if (state.lastSearchedTerm !== undefined) {
+      this.lastSearchedTerm.set(state.lastSearchedTerm);
+    }
+
+    // Restore scroll position — deferred to ngAfterViewInit when scrollContainer is ready
+    if (state.scrollPosition) {
+      this.pendingScrollPosition = state.scrollPosition;
     }
   }
 

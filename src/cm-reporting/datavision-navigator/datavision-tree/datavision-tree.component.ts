@@ -20,6 +20,7 @@ export class DatavisionTreeComponent {
   @Input() nodeLoadingKeys: Set<string> = new Set();
   @Input() nodeLoadErrors: Map<string, string> = new Map();
   @Input() selectedNode: DatavisionNode | null = null;
+  @Input() clearHighlightsTrigger: number = 0;
   @Input() level: number = 0;
 
   @Output() nodeExpanded = new EventEmitter<DatavisionNode>();
@@ -67,16 +68,15 @@ export class DatavisionTreeComponent {
   }
 
   shouldHighlightNode(node: DatavisionNode): boolean {
-    // Check if node is explicitly highlighted from search result
-    if (node.isHighlighted) {
-      return true;
-    }
-    // Also check for search term matching
-    const searchValue = this.searchTerm?.toLowerCase().trim();
-    if (!searchValue) {
-      return false;
-    }
-    return this.matchesSearch(node, searchValue);
+    // Use clearHighlightsTrigger to force re-evaluation when OnPush detects input change
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    void this.clearHighlightsTrigger;
+
+    // Highlight only the node(s) the search/Find Next actually resolved to (isHighlighted is
+    // set explicitly by the navigator on the matched node, and cleared on clear/new search).
+    // Do NOT fall back to plain text matching here - that would highlight every node whose
+    // description merely contains the search text instead of just the actual match(es).
+    return !!node.isHighlighted;
   }
 
   private matchesSearch(node: DatavisionNode, searchTerm: string): boolean {
