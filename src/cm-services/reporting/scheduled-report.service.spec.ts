@@ -462,6 +462,26 @@ describe('ScheduledReportService', () => {
       expect(emitted).toEqual(['sr-1']);
     });
 
+    it('should include the report name and formatted date in the single-occurrence confirmation message', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(
+        of({ SchedReport: [{ OID: 'sr-1' }] }) as any
+      );
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Cancel' }, onHidden } as unknown as BsModalRef);
+
+      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe();
+
+      const modalConfig = mockModalService.show.calls.mostRecent().args[1] as any;
+      const message: string = modalConfig.initialState.message;
+      // confirmationMessage + reportDate were previously undeclared — guard against regressions.
+      expect(message).not.toContain('undefined');
+      expect(message).toContain('Are you sure you want to delete this scheduled report?');
+      expect(message).toContain('Avoidable Days - HD');
+      expect(message).toContain('01/02/2026');
+      // Date is formatted without seconds (hh:mm AM/PM only).
+      expect(message).not.toMatch(/\d{1,2}:\d{2}:\d{2}/);
+    });
+
     it('should send MOption 2 and one SchobjList entry per occurrence to schedReportMaint', () => {
       mockScheduleReportingService.schedReportsInFuture.and.returnValue(
         of({ SchedReport: [{ OID: 'sr-1' }] }) as any
