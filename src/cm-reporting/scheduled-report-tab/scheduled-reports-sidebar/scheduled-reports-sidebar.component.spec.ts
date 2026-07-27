@@ -163,6 +163,8 @@ describe('ScheduledReportsSidebarComponent', () => {
     mockScheduledReportWrapperService = jasmine.createSpyObj('ScheduledReportService', [
       'openSchedReportGroup',
       'getSchedReportGroupInfo',
+      'getSchedIndicatorGraph',
+      'getSchedIndicatorProfile',
       'initiateEditFlow',
       'startMaintenanceDelete',
     ]);
@@ -701,8 +703,92 @@ describe('ScheduledReportsSidebarComponent', () => {
     });
 
     it('should not throw when called with a report', () => {
+      mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(null));
       const report = makeDetail({ oid: '1001', reportName: 'Test Report' });
       expect(() => component.editReport(report)).not.toThrow();
+    });
+
+    it('should call initiateEditFlow directly when report has single recipient', () => {
+      mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(null));
+      const report = makeDetail({ oid: '1001', items: [{ oid: '1001', recipientName: 'Alice' }] });
+      component.editReport(report);
+      expect(mockScheduledReportWrapperService.initiateEditFlow).toHaveBeenCalledWith('1001', jasmine.any(String));
+    });
+
+    it('should emit editReportClicked with selectedOids when single recipient and result returned', () => {
+      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+      mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(fakeResult));
+      spyOn(component.editReportClicked, 'emit');
+      const report = makeDetail({ oid: '1001', items: [{ oid: '1001', recipientName: 'Alice' }] });
+      component.editReport(report);
+      expect(component.editReportClicked.emit).toHaveBeenCalledWith(
+        jasmine.objectContaining({ selectedOids: ['1001'] })
+      );
+    });
+
+    it('should NOT emit editReportClicked when initiateEditFlow returns null', () => {
+      mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(null));
+      spyOn(component.editReportClicked, 'emit');
+      const report = makeDetail({ oid: '1001', items: [{ oid: '1001', recipientName: 'Alice' }] });
+      component.editReport(report);
+      expect(component.editReportClicked.emit).not.toHaveBeenCalled();
+    });
+
+    it('should open recipient selection modal when report has multiple recipients', () => {
+      const mockModalRef = { content: { submitClicked: of([]) }, onHidden: of(null) };
+      const bsModalService = TestBed.inject(BsModalService) as jasmine.SpyObj<BsModalService>;
+      bsModalService.show.and.returnValue(mockModalRef as any);
+      const report = makeDetail({
+        oid: '1001',
+        items: [{ oid: '1001', recipientName: 'Alice' }, { oid: '1002', recipientName: 'Bob' }],
+      });
+      component.editReport(report);
+      expect(bsModalService.show).toHaveBeenCalled();
+    });
+
+    it('should pass Edit title and submitLabel to modal when multiple recipients', () => {
+      const mockModalRef = { content: { submitClicked: of([]) }, onHidden: of(null) };
+      const bsModalService = TestBed.inject(BsModalService) as jasmine.SpyObj<BsModalService>;
+      bsModalService.show.and.returnValue(mockModalRef as any);
+      const report = makeDetail({
+        oid: '1001',
+        userReportName: 'My Report',
+        items: [{ oid: '1001', recipientName: 'Alice' }, { oid: '1002', recipientName: 'Bob' }],
+      });
+      component.editReport(report);
+      const modalOptions = bsModalService.show.calls.mostRecent().args[1] as any;
+      expect(modalOptions.initialState.modalData.submitLabel).toBe('Edit');
+      expect(modalOptions.initialState.modalData.title).toContain('My Report');
+    });
+
+    it('should call initiateEditFlow with first selectedOid after modal selection', () => {
+      mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(null));
+      const mockModalRef = { content: { submitClicked: of(['1001', '1002']) }, onHidden: of(null) };
+      const bsModalService = TestBed.inject(BsModalService) as jasmine.SpyObj<BsModalService>;
+      bsModalService.show.and.returnValue(mockModalRef as any);
+      const report = makeDetail({
+        oid: '1001',
+        items: [{ oid: '1001', recipientName: 'Alice' }, { oid: '1002', recipientName: 'Bob' }],
+      });
+      component.editReport(report);
+      expect(mockScheduledReportWrapperService.initiateEditFlow).toHaveBeenCalledWith('1001', jasmine.any(String));
+    });
+
+    it('should emit selectedOids with all modal-selected OIDs in editReportClicked', () => {
+      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+      mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(fakeResult));
+      spyOn(component.editReportClicked, 'emit');
+      const mockModalRef = { content: { submitClicked: of(['1001', '1002']) }, onHidden: of(null) };
+      const bsModalService = TestBed.inject(BsModalService) as jasmine.SpyObj<BsModalService>;
+      bsModalService.show.and.returnValue(mockModalRef as any);
+      const report = makeDetail({
+        oid: '1001',
+        items: [{ oid: '1001', recipientName: 'Alice' }, { oid: '1002', recipientName: 'Bob' }],
+      });
+      component.editReport(report);
+      expect(component.editReportClicked.emit).toHaveBeenCalledWith(
+        jasmine.objectContaining({ selectedOids: ['1001', '1002'] })
+      );
     });
   });
 
