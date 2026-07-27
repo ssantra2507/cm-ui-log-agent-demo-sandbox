@@ -2027,7 +2027,7 @@ export class RulesService {
 
         // Track visibility state transition to prevent duplicate event emissions
         const wasVisible = this.context.theModel.isVisible.get(fieldID);
-        const isBecomingVisible = wasVisible === false && !conditionMet;
+        const isBecomingVisible = wasVisible !== true && !conditionMet;
 
         this.context.theModel.isVisible.set(fieldID, !conditionMet);
         this.fieldVisibilityChange.next(fieldID);
@@ -2190,11 +2190,11 @@ export class RulesService {
           } else {
             if (
               nestedFieldType === BaseFieldTypes.Grid ||
-              nestedFieldType === BaseFieldTypes.TextMultiple ||
-              nestedFieldType === BaseFieldTypes.SelectMultipleFromLookup
+              nestedFieldType === BaseFieldTypes.TextMultiple
             ) {
               this.context.theModel[nestedField.FieldID] = [];
-            } else {
+            } else if (nestedFieldType !== BaseFieldTypes.SelectMultipleFromLookup) {
+              // SelectMultipleFromLookup keeps its model so the splice guard below stays reachable
               this.context.theModel[nestedField.FieldID] = null;
             }
 
