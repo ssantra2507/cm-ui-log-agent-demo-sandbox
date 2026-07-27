@@ -661,7 +661,15 @@ export class StandardReportTabComponent implements OnInit {
             this.inputField({
               key,
               type: 'cm-formly-dictionary',
-              props: { label: field.label, required: field.mandatory, dictionary: field.dictionary, multiple: false },
+              props: {
+                label: field.label,
+                required: field.mandatory,
+                dictionary: field.dictionary,
+                multiple: false,
+                filter: field.filter ?? this.getDictFilter(field.dictionary) ?? undefined,
+                filterParameter: field.filterParameter ?? this.getDictFilterParameter(field.dictionary) ?? undefined,
+                dictUserOID: this.getDictNeedsUserOid(field.dictionary) || field.filterParameter ? this.userOid : undefined,
+              },
               data: {
                 fieldID: key,
                 fieldType: 'SelectSingleFromLookup',
@@ -686,9 +694,9 @@ export class StandardReportTabComponent implements OnInit {
                 label: field.label,
                 required: field.mandatory,
                 dictionary: field.dictionary,
-                filter: this.getDictFilter(field.dictionary) ?? undefined,
-                filterParameter: this.getDictFilterParameter(field.dictionary) ?? undefined,
-                dictUserOID: this.getDictNeedsUserOid(field.dictionary) ? this.userOid : undefined,
+                filter: field.filter ?? this.getDictFilter(field.dictionary) ?? undefined,
+                filterParameter: field.filterParameter ?? this.getDictFilterParameter(field.dictionary) ?? undefined,
+                dictUserOID: this.getDictNeedsUserOid(field.dictionary) || field.filterParameter ? this.userOid : undefined,
               },
               data: {
                 fieldID: key,
