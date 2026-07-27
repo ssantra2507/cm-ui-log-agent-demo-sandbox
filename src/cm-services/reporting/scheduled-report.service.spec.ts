@@ -5,6 +5,7 @@ import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { MaintenanceDeleteReport, ScheduledReportService } from './scheduled-report.service';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { LockingService } from 'src/cm-services/core/locking.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 describe('ScheduledReportService', () => {
@@ -392,6 +393,178 @@ describe('ScheduledReportService', () => {
       let reports: any[];
       service.getScheduledReports().subscribe((r) => (reports = r));
       expect(reports[0].scheduledStart).toBeInstanceOf(Date);
+    });
+  });
+
+  // ─── initiateEditFlow ──────────────────────────────────────────────────────
+
+  describe('initiateEditFlow', () => {
+    let mockModalService: jasmine.SpyObj<BsModalService>;
+    let mockLockingService: jasmine.SpyObj<LockingService>;
+    let mockModalRef: jasmine.SpyObj<BsModalRef>;
+
+    const makeReport = (overrides: object = {}) => ({
+      OID: '1001',
+      ProcessingStarted: ',',
+      LockID: 42,
+      RecurrencePatternOID: 6837,
+      Recipient: { OID: 1603, Name: 'Dinesh,V' },
+      RecipientList: [],
+      ...overrides,
+    });
+
+    const makeRecurrence = (overrides: object = {}) => ({
+      EndAfterOccurences: 1,
+      EndDate: null,
+      RecurrencePattern: 'Daily',
+      ...overrides,
+    });
+
+    beforeEach(() => {
+      mockModalRef = jasmine.createSpyObj('BsModalRef', ['hide'], { content: {} });
+      mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
+      mockModalService.show.and.returnValue(mockModalRef as any);
+      mockLockingService = jasmine.createSpyObj('LockingService', ['removeLock']);
+
+      // Rebuild the spy with the additional methods needed for initiateEditFlow
+      mockScheduleReportingService = jasmine.createSpyObj('ScheduleReportingService', [
+        'schedReportsPost',
+        'schedReportOpen',
+        'schedReportExportExcel',
+        'schedReportExportText',
+        'serverTimeGet',
+        'schedReportGet',
+        'reportRecurrenceGet',
+      ]);
+
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          ScheduledReportService,
+          { provide: ScheduleReportingService, useValue: mockScheduleReportingService },
+          { provide: CommonPropertiesService, useValue: mockCommonPropertiesService },
+          { provide: BsModalService, useValue: mockModalService },
+          { provide: LockingService, useValue: mockLockingService },
+        ],
+      });
+      service = TestBed.inject(ScheduledReportService);
+    });
+
+    it('should emit null and show compiling dialog when processingStarted length >= 2', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ ProcessingStarted: '7/25/2026', LockID: 0 })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(mockModalService.show).toHaveBeenCalled();
+      expect(result).toBeNull();
+    });
+
+    it('should call removeLock when compiling and lockID > 0', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ ProcessingStarted: '7/25/2026', LockID: 99 })) as any);
+
+      service.initiateEditFlow('1001', 'Report').subscribe();
+
+      expect(mockLockingService.removeLock).toHaveBeenCalledWith(99);
+    });
+
+    it('should NOT call removeLock when compiling and lockID is 0', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ ProcessingStarted: '7/25/2026', LockID: 0 })) as any);
+
+      service.initiateEditFlow('1001', 'Report').subscribe();
+
+      expect(mockLockingService.removeLock).not.toHaveBeenCalled();
+    });
+
+    it('should emit null and show locked dialog when lockID === 0 and not compiling', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ ProcessingStarted: ',', LockID: 0 })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(mockModalService.show).toHaveBeenCalled();
+      expect(result).toBeNull();
+    });
+
+    it('should emit null when recurrencePatternOID is missing', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ RecurrencePatternOID: null })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result).toBeNull();
+    });
+
+    it('should emit this-occurrence mode when EndAfterOccurences === 1', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport()) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 1 })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result?.mode).toBe('this-occurrence');
+    });
+
+    it('should emit this-occurrence mode when EndAfterOccurences === 0 and no EndDate', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport()) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 0, EndDate: null })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result?.mode).toBe('this-occurrence');
+    });
+
+    it('should show recurrence scope modal when EndAfterOccurences > 1', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport()) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 5 })) as any);
+      (mockModalRef as any).content = { continueClicked: { subscribe: jasmine.createSpy() }, onHidden: of(null) };
+      mockModalRef.onHidden = of(null) as any;
+
+      service.initiateEditFlow('1001', 'Report').subscribe();
+
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+
+    it('should build recipientList from report.Recipient', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport()) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 1 })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result?.recipientList.length).toBe(1);
+      expect(result?.recipientList[0].Recipient?.OID).toBe(1603);
+      expect(result?.recipientList[0].Recipient?.Name).toBe('Dinesh,V');
+    });
+
+    it('should build empty recipientList when report.Recipient is null', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ Recipient: null })) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 1 })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result?.recipientList.length).toBe(0);
+    });
+
+    it('should emit null on schedReportGet error', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(throwError(() => new Error('fail')) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result).toBeNull();
+    });
+
+    it('should emit null on reportRecurrenceGet error', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport()) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(throwError(() => new Error('fail')) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result).toBeNull();
     });
   });
 

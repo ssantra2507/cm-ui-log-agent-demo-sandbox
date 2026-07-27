@@ -29,6 +29,7 @@ import {
   RecurrenceScopeMode,
 } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { LockingService } from 'src/cm-services/core/locking.service';
 
 export interface SchedReportGroupItem {
   Index: number;
@@ -119,6 +120,7 @@ export class ScheduledReportService {
     private scheduleReportingService: ScheduleReportingService,
     private commonPropertiesService: CommonPropertiesService,
     private modalService: BsModalService,
+    private lockingService: LockingService,
     private toastService: ToastNotificationService
   ) {}
 
@@ -363,10 +365,13 @@ export class ScheduledReportService {
 
   /**
    * Orchestrates the full edit flow for a scheduled report:
-   * 1. SchedReportGet — if ProcessingStarted length >= 2, report is compiling: show info popup, stop.
+   * 1. SchedReportGet(lock=true) — evaluates ProcessingStarted and LockID:
+   *    - ProcessingStarted >= 2 chars → compiling: release lock if held, show info popup, emit null.
+   *    - LockID === 0 → could not acquire lock: show "locked" popup, emit null.
+   *    - LockID > 0 and not compiling → proceed to recurrence check.
    * 2. ReportRecurrenceGet(RecurrencePatternOID from step 1):
-   *    - EndAfterOccurences === 1 → one-time report, emit { mode: 'this-occurrence', recurrencePattern }
-   *    - EndAfterOccurences > 1 or EndDate set → show recurrence modal, emit chosen mode with recurrencePattern
+   *    - EndAfterOccurences === 1 or (0 and no EndDate) → one-time: emit { mode: 'this-occurrence', recurrencePattern }
+   *    - Otherwise → show recurrence scope modal, emit chosen mode with recurrencePattern.
    * Emits null if the flow is blocked or the modal is dismissed without continuing.
    */
   initiateEditFlow(
@@ -377,7 +382,13 @@ export class ScheduledReportService {
       this.scheduleReportingService.schedReportGet(oid, true).subscribe({
         next: (report: SchedReport) => {
           const processingStarted = report?.ProcessingStarted ?? '';
+          const lockID = report?.LockID ?? 0;
+
           if (processingStarted.length >= 2) {
+            // Report is compiling — release lock if held, then block editing
+            if (lockID > 0) {
+              this.lockingService.removeLock(lockID);
+            }
             const modalOptions = Utilities.getModalOptions<MessageComponent>(
               {
                 title: 'Midas',
@@ -395,9 +406,33 @@ export class ScheduledReportService {
             return;
           }
 
-          const recipientList: RecipientDetail[] = report?.RecipientList ?? [];
+          if (lockID === 0) {
+            // Could not acquire lock — report is being edited by someone else
+            const modalOptions = Utilities.getModalOptions<MessageComponent>(
+              {
+                title: 'Midas',
+                message: 'Scheduled Report is locked and cannot be edited at this time.',
+                icon: MessageIcon.info,
+                responseButtons: [
+                  { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+                ],
+              },
+              'message-dialog'
+            );
+            this.modalService.show(MessageComponent, modalOptions);
+            observer.next(null);
+            observer.complete();
+            return;
+          }
+
+          const recipientList: RecipientDetail[] = report?.Recipient
+            ? [{ Recipient: report.Recipient, MailAlert: false }]
+            : [];
           const recurrencePatternOID = report?.RecurrencePatternOID;
           if (!recurrencePatternOID) {
+            if (lockID > 0) {
+              this.lockingService.removeLock(lockID);
+            }
             observer.next(null);
             observer.complete();
             return;
@@ -407,7 +442,7 @@ export class ScheduledReportService {
             next: (recurrencePattern: RecurrencePatternDefn) => {
               const occurrences = recurrencePattern?.EndAfterOccurences ?? 0;
               const hasEndDate = !!recurrencePattern?.EndDate;
-              const isOneTime = occurrences === 1 && !hasEndDate;
+              const isOneTime = occurrences === 1 || (occurrences === 0 && !hasEndDate);
 
               if (isOneTime) {
                 observer.next({ mode: 'this-occurrence', recurrencePattern, recipientList });

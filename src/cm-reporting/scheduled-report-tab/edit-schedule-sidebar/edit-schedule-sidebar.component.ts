@@ -12,6 +12,7 @@ export interface EditScheduleData {
   editMode: RecurrenceScopeMode;
   recurrenceData: RecurrencePatternDefn | null;
   recipientList: RecipientDetail[];
+  selectedOids: string[];
 }
 
 @Component({
