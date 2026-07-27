@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -120,7 +120,14 @@ export class DataScanComponent
     this.location.go(newUrl);
   }
 
-  saveForm(): void {}
+  @ViewChild(CriticalEventScanComponent)
+  criticalEventScan: CriticalEventScanComponent;
+
+  saveForm(): void {
+    if (this.activeTab === 'Critical Events') {
+      this.subSink.sink = this.criticalEventScan?.save().subscribe();
+    }
+  }
 
   cancelForm(): void {
     this.purgeSelf();
