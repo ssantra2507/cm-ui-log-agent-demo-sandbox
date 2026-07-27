@@ -241,16 +241,20 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
     const period = clean.replace(/\b\d{4}\b/, '').trim();
 
     let periodIndex = 0; // annual / bare-year stays 0
-    if (MONTH_MAP[period]) {
-      periodIndex = MONTH_MAP[period];
-    } else if (QUARTER_MAP[period]) {
-      periodIndex = QUARTER_MAP[period];
-    } else if (period === 'First Half') {
-      periodIndex = 1;
-    } else if (period === 'Second Half') {
-      periodIndex = 7;
-    } else if (period.includes('-')) {
-      periodIndex = MONTH_MAP[period.split('-')[0]] ?? 0;
+    const monthIdx = MONTH_MAP[period];
+    if (monthIdx != null) {
+      periodIndex = monthIdx;
+    } else {
+      const quarterIdx = QUARTER_MAP[period];
+      if (quarterIdx != null) {
+        periodIndex = quarterIdx;
+      } else if (period === 'First Half') {
+        periodIndex = 1;
+      } else if (period === 'Second Half') {
+        periodIndex = 7;
+      } else if (period.includes('-')) {
+        periodIndex = MONTH_MAP[period.split('-')[0]] ?? 0;
+      }
     }
 
     return year * 10000 + periodIndex * 100;
