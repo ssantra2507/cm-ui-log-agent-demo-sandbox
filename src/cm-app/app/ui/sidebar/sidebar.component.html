@@ -476,30 +476,85 @@
           <sympl-tertiary-button type="button" icon="si-x" aria-label="close" (click)="closeAssignmentRules()"></sympl-tertiary-button>
         </div>
       </div>
-      <div class="row me-1 ms-n2 mt-2">
+      <div class="row ms-1 me-2 mb-2 align-items-center">
+        <div class="col-auto">
+          <sympl-secondary-button
+            type="button"
+            text="Add Rule"
+            icon="si-plus"
+            class="text-nowrap button-pad"
+            (click)="addAssignmentRule()"
+          ></sympl-secondary-button>
+        </div>
+      </div>
+      <div class="row me-1 ms-n2 mt-1">
         <div class="col ps-2 pe-0 grid-table">
-          <div class="row form-row row mx-0 p-0">
+          <div class="row form-row mx-0 p-0">
             <div class="col multiline-table-header pt-0">
               <div class="form-row row border-gray p-0">
-                <div class="col referral-header py-1"><label class="py-0 my-0 ps-3">Rule</label></div>
-                <div class="col-2 referral-header py-1"><label class="py-0 my-0">Active</label></div>
-                <div class="col-2 referral-header py-1"><label class="py-0 my-0">Priority</label></div>
+                <div class="col-5 referral-header py-1"><label class="py-0 my-0 ps-2">Rule</label></div>
+                <div class="col-2 referral-header py-1 text-center"><label class="py-0 my-0">Active</label></div>
+                <div class="col-3 referral-header py-1 text-center"><label class="py-0 my-0">Priority</label></div>
+                <div class="col-auto referral-header py-1 text-center" style="min-width:2.5rem"><label class="py-0 my-0">Actions</label></div>
               </div>
             </div>
           </div>
-          <div class="table-overflow border-view multi-height multi-margin assignment-rules-table">
-            @if (!assignmentRulesDetails?.rules?.length) {
+          <div class="border-view assignment-rules-table" [formGroup]="rulesForm" (click)="closeRuleMenu()">
+            @if (getRulesControls().length === 0) {
               <div class="form-row row p-0 pe-2 m-0 grid-row-border">
                 <div class="col py-4 my-1 px-3 text-center text-muted">No assignment rules found.</div>
               </div>
             }
-            @for (rule of assignmentRulesDetails?.rules; track rule) {
-              <div class="form-row row p-0 pe-2 m-0 grid-row-border">
-                <div class="col py-1 my-1 px-3">{{ rule.Rule?.Name }}</div>
-                <div class="col-2 py-1 my-1">{{ rule.Active ? 'Yes' : 'No' }}</div>
-                <div class="col-2 py-1 my-1">{{ rule.Priority }}</div>
-              </div>
-            }
+            <div formArrayName="Rules">
+              @for (ruleCtrl of getRulesControls(); track ruleCtrl; let i = $index) {
+                <div class="form-row row p-0 m-0 grid-row-border align-items-center" [formGroupName]="i">
+                  <div class="col-5 py-1 ps-2 pe-1">
+                    <cm-dictionary
+                      dictionary="HCMAssignMethodRules"
+                      formControlName="Rule"
+                      fieldLabelText=""
+                      container="body"
+                      class="w-100"
+                      (changed)="onRuleFieldChange(i)"
+                    ></cm-dictionary>
+                  </div>
+                  <div class="col-2 py-1 d-flex justify-content-center align-items-center">
+                    <input
+                      type="checkbox"
+                      formControlName="Active"
+                      class="form-check-input"
+                      (change)="onRuleFieldChange(i)"
+                    />
+                  </div>
+                  <div class="col-3 py-1 px-1 d-flex justify-content-center align-items-center">
+                    <cm-text
+                      formControlName="Priority"
+                      maxlength="3"
+                      cmclass="form-control form-control-sm text-center"
+                      (blur)="onRuleFieldChange(i)"
+                    ></cm-text>
+                  </div>
+                  <div class="col-auto px-1 position-relative no-border-btn d-flex justify-content-center align-items-center">
+                    <sympl-icon-button
+                      icon="si-more-horizontal"
+                      size="sm"
+                      aria-label="More actions"
+                      (click)="toggleRuleMenu(i, $event)"
+                    ></sympl-icon-button>
+                    @if (activeRuleMenuIndex === i) {
+                      <div class="rule-action-menu" (click)="$event.stopPropagation()">
+                        <div class="rule-action-item" (click)="deleteAssignmentRule(i)">
+                          <i class="si si-trash-2 me-2"></i>Delete
+                        </div>
+                        <div class="rule-action-item" (click)="showRuleInfo(i)">
+                          <i class="si si-info me-2"></i>Rule Info
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
           </div>
         </div>
       </div>

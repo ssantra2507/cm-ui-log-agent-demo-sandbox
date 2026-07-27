@@ -25,7 +25,7 @@ import { EMPTY, switchMap } from 'rxjs';
 export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HCMAssignMethByRules> implements OnInit, OnDestroy {
   theForm: FormGroup;
 
-  @Output() saveComplete = new EventEmitter<void>();
+  @Output() saveComplete = new EventEmitter<boolean>();
 
   selectedFacilityIndex: number | null = null;
 
@@ -124,6 +124,28 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       )
       .subscribe();
 
+    this.subSink.sink = this.sidebarCommentsService.assignmentRuleAdd$.subscribe(() => {
+      if (this.selectedFacilityIndex == null) return;
+      const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
+      rulesArray.push(this.buildRuleGroup());
+      this.theForm.markAsDirty();
+      this.openOrUpdateAssignmentRulesSidebar();
+    });
+
+    this.subSink.sink = this.sidebarCommentsService.assignmentRuleDelete$.subscribe((index: number) => {
+      if (this.selectedFacilityIndex == null) return;
+      const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
+      rulesArray.removeAt(index);
+      this.theForm.markAsDirty();
+      this.openOrUpdateAssignmentRulesSidebar();
+    });
+
+    this.subSink.sink = this.sidebarCommentsService.assignmentRuleUpdate$.subscribe(({ index, rule }) => {
+      if (this.selectedFacilityIndex == null) return;
+      const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
+      rulesArray.at(index).patchValue(rule, { emitEvent: false });
+      this.theForm.markAsDirty();
+    });
   }
 
   private buildFacilityGroup(facility?: HCMAssignMethByRulesFacility): FormGroup {
@@ -218,7 +240,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     return this.theForm.invalid || this.theForm.pristine;
   }
 
-  save(): void {
+  save(saveAndClose: boolean = false): void {
     if (this.theForm.invalid) {
       this.theForm.markAllAsTouched();
       return;
@@ -244,14 +266,16 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     this.hcmApiService.hCMAssignMethByRulesSet(request).subscribe({
       next: () => {
         this.toastService.successToast();
-        this.loadAssignMethByRules();
-        this.saveComplete.emit();
+        if (!saveAndClose) {
+          this.loadAssignMethByRules();
+        }
+        this.saveComplete.emit(saveAndClose);
       },
       error: (err) => this.toastService.ErrorToast('Unable to save', err?.message ?? 'An error occurred'),
     });
   }
 
-  public triggerSave(): void {
-    this.save();
+  public triggerSave(saveAndClose: boolean = false): void {
+    this.save(saveAndClose);
   }
 }

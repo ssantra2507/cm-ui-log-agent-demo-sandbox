@@ -166,23 +166,13 @@ body.no-fixed-header-padding {
   }
 }
 .sidebar-section-visible:has(.reassigned-reviews-template-section) {
-  .left-container:has(cm-concurrent-review-staff-assignment) {
-    cm-concurrent-review-staff-assignment .global-actions {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      z-index: 10;
-      background: var(--alloy-alias-color-background-default);
-    }
-  }
   .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
-    height: calc(100dvh - 3.1rem) !important;
+    height: calc(100dvh - 8.4rem) !important;
   }
 }
 .sidebar-section-visible:has(.assignment-rules-template-section) {
   .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
-    height: calc(100dvh - 3.1rem) !important;
+    height: calc(100dvh - 8.4rem) !important;
   }
 }
 .sidebar-section-visible {

@@ -101,7 +101,9 @@ export class ConcurrentReviewStaffAssignmentComponent
   }
 
   saveForm(): void {
-    if (this.activeTab === 'Staff Worklist Pending Reviews') {
+    if (this.activeTab === 'Staff Work Assignment Definition') {
+      this.definitionComponent?.triggerSave(false);
+    }else if  (this.activeTab === 'Staff Worklist Pending Reviews') {
       this.subSink.sink = this.pendingReviews?.save().subscribe({
         next: () => {
           this.pendingReviews.isDirty = false;
@@ -111,6 +113,10 @@ export class ConcurrentReviewStaffAssignmentComponent
   }
 
   saveAndClose(): void {
+    if (this.activeTab === 'Staff Work Assignment Definition') {
+      this.definitionComponent?.triggerSave(true);
+      return;
+    }
     if (this.activeTab === 'Staff Worklist Pending Reviews') {
       this.subSink.sink = this.pendingReviews?.save().subscribe({
         next: () => this.cancelForm(),
@@ -120,7 +126,15 @@ export class ConcurrentReviewStaffAssignmentComponent
     this.cancelForm();
   }
 
+  onDefinitionSaveComplete(closeAfterSave: boolean): void {
+    if (closeAfterSave) {
+      this.cancelForm();
+    }
+  }
+
   cancelForm(): void {
+    this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
+    this.sidebarCommentsService.setReassignedReviewsSidebarStatus(false);
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -135,6 +149,9 @@ export class ConcurrentReviewStaffAssignmentComponent
 
   @ViewChild(StaffWorklistReassignmentProcessingComponent)
   reassignmentProcessing: StaffWorklistReassignmentProcessingComponent;
+
+  @ViewChild(StaffWorkAssignmentDefinitionComponent)
+  definitionComponent: StaffWorkAssignmentDefinitionComponent;
 
   activeTab = 'Staff Work Assignment Definition';
 
