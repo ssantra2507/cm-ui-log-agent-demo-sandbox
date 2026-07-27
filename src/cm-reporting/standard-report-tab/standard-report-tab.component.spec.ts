@@ -308,6 +308,22 @@ describe('StandardReportTabComponent', () => {
       tick();
       expect(component.isLoadingDefinition()).toBeFalse();
     }));
+
+    it('should close schedule sidebar when sidebar is open and a new report is selected', () => {
+      component.showScheduleSidebar.set(true);
+      document.body.classList.add('timeline-sidebar-open');
+      component.onReportSelect('510');
+      expect(component.showScheduleSidebar()).toBeFalse();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+      expect(sidebarServiceSpy.setScheduleSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should not call closeScheduleSidebar when sidebar is already closed on report select', () => {
+      component.showScheduleSidebar.set(false);
+      sidebarServiceSpy.setScheduleSidebarStatus.calls.reset();
+      component.onReportSelect('510');
+      expect(sidebarServiceSpy.setScheduleSidebarStatus).not.toHaveBeenCalled();
+    });
   });
 
   // ─── onSubReportSelect ─────────────────────────────────────────────────────
@@ -628,6 +644,22 @@ describe('StandardReportTabComponent', () => {
       component.onClear();
       expect(component.criteriaForm.contains('f_3')).toBeFalse();
       expect(component.criteriaForm.get('output')?.value).toBeNull();
+    });
+
+    it('should close schedule sidebar when sidebar is open on clear', () => {
+      component.showScheduleSidebar.set(true);
+      document.body.classList.add('timeline-sidebar-open');
+      component.onClear();
+      expect(component.showScheduleSidebar()).toBeFalse();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+      expect(sidebarServiceSpy.setScheduleSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should not call closeScheduleSidebar when sidebar is already closed on clear', () => {
+      component.showScheduleSidebar.set(false);
+      sidebarServiceSpy.setScheduleSidebarStatus.calls.reset();
+      component.onClear();
+      expect(sidebarServiceSpy.setScheduleSidebarStatus).not.toHaveBeenCalled();
     });
   });
 
