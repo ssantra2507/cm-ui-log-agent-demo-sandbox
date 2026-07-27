@@ -899,6 +899,29 @@ describe('RulesService', () => {
       const result = service.getMemberFields('Root');
       expect(result).toContain('Child1');
     });
+
+    it('should recursively include fields nested inside a Group container', () => {
+      service.context.theModel.tabList = ['TabField'];
+      service.context.userFields = new Map([
+        ['TabField',  { FieldID: 'TabField',  MemberOf: 'Root',      Type: 'Tab' } as any],
+        ['GroupField',{ FieldID: 'GroupField',MemberOf: 'TabField',  Type: BaseFieldTypes.Group } as any],
+        ['Comment1',  { FieldID: 'Comment1',  MemberOf: 'GroupField',Type: BaseFieldTypes.Comments } as any],
+      ] as any);
+      const result = service.getMemberFields('TabField');
+      // The nested comment field must be reached, not just the Group container.
+      expect(result).toContain('Comment1');
+    });
+
+    it('should recursively include fields nested inside a Grid container', () => {
+      service.context.theModel.tabList = ['TabField'];
+      service.context.userFields = new Map([
+        ['TabField', { FieldID: 'TabField', MemberOf: 'Root',     Type: 'Tab' } as any],
+        ['GridField',{ FieldID: 'GridField',MemberOf: 'TabField', Type: BaseFieldTypes.Grid } as any],
+        ['Cell1',    { FieldID: 'Cell1',    MemberOf: 'GridField',Type: BaseFieldTypes.Comments } as any],
+      ] as any);
+      const result = service.getMemberFields('TabField');
+      expect(result).toContain('Cell1');
+    });
   });
 
   // ─── setGridControls ──────────────────────────────────────────────────────

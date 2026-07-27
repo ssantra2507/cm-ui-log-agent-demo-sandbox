@@ -41,6 +41,7 @@ const mockReport = (overrides: Partial<ReportItem> = {}): ReportItem => ({
   isSchedReportInFuture: false,
   resultDataFile: '',
   recipientList: [],
+  message: '',
   ...overrides,
 });
 
@@ -63,11 +64,14 @@ describe('ReportTableComponent', () => {
     modalServiceSpy = jasmine.createSpyObj('BsModalService', ['show']);
     toastServiceSpy = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
 
-    // Services needed by ReportQuickMenuComponent (child component)
+    // Services needed by ReportQuickMenuComponent (child component) and the shared
+    // maintenance-mode delete flow (startMaintenanceDelete).
     scheduledReportServiceSpy = jasmine.createSpyObj('ScheduledReportService', [
       'getSchedIndicatorGraph',
       'getSchedIndicatorProfile',
+      'startMaintenanceDelete',
     ]);
+    scheduledReportServiceSpy.startMaintenanceDelete.and.returnValue(of([]));
     commonPropertiesServiceSpy = jasmine.createSpyObj('CommonPropertiesService', ['']);
     openItemsServiceSpy = jasmine.createSpyObj('OpenitemsService', ['getItemByProp', 'addItem']);
     dashboardServiceSpy = jasmine.createSpyObj('DashboardService', ['navigateToDashboard']);
@@ -463,6 +467,68 @@ describe('ReportTableComponent', () => {
     });
   });
 
+  // ── Truncation & tooltip ─────────────────────────────────────────────────
+
+  describe('Report Name / Message truncation with tooltip', () => {
+    const firstCellText = (): string =>
+      (fixture.nativeElement.querySelector('tbody tr td')?.textContent ?? '').trim();
+
+    it('truncates the Report Name and renders a sympl-tooltip with the full text when over 25 chars', () => {
+      const longName = 'Avoidable Days - Heart Disease Weekly Summary';
+      fixture.componentRef.setInput('reports', [mockReport({ userReportName: longName })]);
+      fixture.detectChanges();
+
+      const cell = fixture.nativeElement.querySelector('tbody tr td') as HTMLElement;
+      expect(cell.textContent).toContain(longName.slice(0, 25));
+      expect(cell.textContent).toContain('...');
+
+      const tooltip = cell.querySelector('sympl-tooltip');
+      expect(tooltip).toBeTruthy();
+      expect(tooltip?.getAttribute('text') ?? (tooltip as any)?.text).toBe(longName);
+    });
+
+    it('shows the Report Name in full with no tooltip when 25 chars or fewer', () => {
+      fixture.componentRef.setInput('reports', [mockReport({ userReportName: 'Short Name' })]);
+      fixture.detectChanges();
+
+      const cell = fixture.nativeElement.querySelector('tbody tr td') as HTMLElement;
+      expect(firstCellText()).toBe('Short Name');
+      expect(cell.querySelector('sympl-tooltip')).toBeNull();
+    });
+
+    it('falls back to reportName in the Report Name cell when userReportName is empty', () => {
+      fixture.componentRef.setInput('reports', [mockReport({ userReportName: '', reportName: 'ptr-ar-2026' })]);
+      fixture.detectChanges();
+      expect(firstCellText()).toBe('ptr-ar-2026');
+    });
+
+    it('truncates the Message and renders a sympl-tooltip with the full text when over 40 chars', () => {
+      const longMessage = 'This report failed to compile because the source dataset was unavailable.';
+      fixture.componentRef.setInput('isMaintenanceMode', true);
+      fixture.componentRef.setInput('reports', [mockReport({ message: longMessage })]);
+      fixture.detectChanges();
+
+      const messageCell = fixture.nativeElement.querySelector('tbody tr td.message-cell') as HTMLElement;
+      expect(messageCell).toBeTruthy();
+      expect(messageCell.textContent).toContain(longMessage.slice(0, 40));
+      expect(messageCell.textContent).toContain('...');
+
+      const tooltip = messageCell.querySelector('sympl-tooltip');
+      expect(tooltip).toBeTruthy();
+      expect(tooltip?.getAttribute('text') ?? (tooltip as any)?.text).toBe(longMessage);
+    });
+
+    it('shows the Message in full with no tooltip when 40 chars or fewer', () => {
+      fixture.componentRef.setInput('isMaintenanceMode', true);
+      fixture.componentRef.setInput('reports', [mockReport({ message: 'Compiled OK' })]);
+      fixture.detectChanges();
+
+      const messageCell = fixture.nativeElement.querySelector('tbody tr td.message-cell') as HTMLElement;
+      expect(messageCell.textContent?.trim()).toBe('Compiled OK');
+      expect(messageCell.querySelector('sympl-tooltip')).toBeNull();
+    });
+  });
+
   // ── Maintenance Mode ─────────────────────────────────────────────────────
 
   describe('Maintenance Mode', () => {
@@ -486,6 +552,46 @@ describe('ReportTableComponent', () => {
       it('should not throw when called', () => {
         const report = mockReport();
         expect(() => component.editReport(report)).not.toThrow();
+      });
+    });
+
+    describe('delete delegates to ScheduledReportService.startMaintenanceDelete', () => {
+      beforeEach(() => {
+        fixture.componentRef.setInput('isMaintenanceMode', true);
+        fixture.detectChanges();
+      });
+
+      it('should call startMaintenanceDelete with the row and its recipient OID', () => {
+        scheduledReportServiceSpy.startMaintenanceDelete.and.returnValue(of([]));
+        const report = mockReport({ oid: 'oid-1', recipientList: [makeRecipient('Alice', 'sr-1')] });
+
+        component.onDeleteReport(report);
+
+        expect(scheduledReportServiceSpy.startMaintenanceDelete).toHaveBeenCalledWith(report, ['sr-1']);
+        // Standard confirmation modal is NOT used in maintenance mode; the service owns the flow.
+        expect(modalServiceSpy.show).not.toHaveBeenCalled();
+      });
+
+      it('should emit reportsDeleted with the OIDs the service reports as deleted', () => {
+        scheduledReportServiceSpy.startMaintenanceDelete.and.returnValue(of(['sr-1']));
+        const deleteSpy = jasmine.createSpy('reportsDeleted');
+        component.reportsDeleted.subscribe(deleteSpy);
+        const report = mockReport({ recipientList: [makeRecipient('Alice', 'sr-1')] });
+
+        component.onDeleteReport(report);
+
+        expect(deleteSpy).toHaveBeenCalledWith(['sr-1']);
+      });
+
+      it('should not emit reportsDeleted when the service reports nothing deleted', () => {
+        scheduledReportServiceSpy.startMaintenanceDelete.and.returnValue(of([]));
+        const deleteSpy = jasmine.createSpy('reportsDeleted');
+        component.reportsDeleted.subscribe(deleteSpy);
+        const report = mockReport({ recipientList: [makeRecipient('Alice', 'sr-1')] });
+
+        component.onDeleteReport(report);
+
+        expect(deleteSpy).not.toHaveBeenCalled();
       });
     });
   });

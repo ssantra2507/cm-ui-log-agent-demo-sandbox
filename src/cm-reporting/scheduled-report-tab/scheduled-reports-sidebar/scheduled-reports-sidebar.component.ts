@@ -8,11 +8,15 @@ import {
   ChangeDetectorRef,
   ViewChild,
   ElementRef,
+  DestroyRef,
+  inject,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
-import { CoreService as ApiCoreService } from 'projects/cm-midas-api';
+import { CoreService as ApiCoreService, MidasFunctions, SmarTrackCompileInput, SmarTrackCompileProfileType } from 'projects/cm-midas-api';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { SchedReportGroupItem } from 'projects/cm-midas-api/model/schedReportGroupItem';
 import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
@@ -28,10 +32,15 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import { ReportQuickMenuComponent } from 'src/cm-app/app/ui/report-quick-menu/report-quick-menu.component';
+import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
+import { PillParameter } from 'src/cm-core/classes/opencomponent';
+import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { RecipientSelectionModalComponent } from '../recipient-selection-modal/recipient-selection-modal.component';
 
 @Component({
@@ -90,6 +99,10 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
   private messageRef: BsModalRef<MessageComponent> | null = null;
   private closeRequestSub: Subscription;
+  private destroyRef = inject(DestroyRef);
+  private router = inject(Router);
+  private openItemsService = inject(OpenitemsService);
+  private dashboardService = inject(DashboardService);
 
   constructor(
     private scheduleReportingService: ScheduleReportingService,
@@ -259,6 +272,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     const reportName = report.userReportName || report.reportName;
     this.scheduledReportService
       .initiateEditFlow(report.oid, reportName)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((result) => {
         if (result) {
           this.editReportClicked.emit({ report, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList: result.recipientList });
@@ -270,14 +284,17 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     for (const report of this.sidebarReports) {
       if (report.reportGroupIdentifier !== 'Owner') continue;
       if (this.groupInfoCache.has(report.oid)) continue;
-      this.scheduledReportService.getSchedReportGroupInfo(report.oid).subscribe({
-        next: (info) => {
-          this.groupInfoCache.set(report.oid, info.Items || []);
-        },
-        error: (err: unknown) => {
-          console.error('Failed to prefetch group report info:', err);
-        },
-      });
+      this.scheduledReportService
+        .getSchedReportGroupInfo(report.oid)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (info) => {
+            this.groupInfoCache.set(report.oid, info.Items || []);
+          },
+          error: (err: unknown) => {
+            console.error('Failed to prefetch group report info:', err);
+          },
+        });
     }
   }
 
@@ -357,6 +374,198 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     }
   }
 
+  /**
+   * Legacy IndicatorGraphForms flow: fetch the compiled GIND input from the scheduled
+   * report, then hand off to the existing display-graph pill. Mirrors
+   * IndicatorLandingComponent.onViewGraph() but skips form validation since the payload
+   * was frozen at schedule time.
+   */
+  private openIndicatorGraphReport(report: SidebarReportDetail): void {
+    const reportName = report?.userReportName || report?.reportName || 'Graph';
+    this.scheduledReportService
+      .getSchedIndicatorGraph(report.oid, report.reportName || '', report.reportType || 'IndGraph')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          if (result?.ErrMessage) {
+            this.toastService.genericToast('Open Failed', result.ErrMessage, 'error');
+            return;
+          }
+          const gindInput = result?.IndicatorGraphResult?.[0];
+          if (!gindInput) {
+            this.toastService.genericToast('No Data', 'There is no data to graph.', 'warning');
+            return;
+          }
+
+          // Close any open graph pills so the new scheduled graph re-initializes with fresh data.
+          // Without this, an existing INDICATOR_GRAPH pill's session-stored payload would clobber
+          // the newly-pushed graphPayload$ during display-graph's assignDataFromStorage restore.
+          for (const key of ['INDICATOR_GRAPH', 'INDICATOR_GRAPH_CROSSTAB', 'INDICATOR_GRAPH_PROVIDER']) {
+            const pill = this.openItemsService.getItemByProp('componentKey', key);
+            if (pill && !pill.isHidden) this.openItemsService.removeItem(pill.id);
+          }
+
+          const buildPayload: SmarTrackCompile = {
+            ...gindInput,
+            CurrentTypeOID: 0,
+            ProfileType: gindInput.ProfileType || ('Provider' as SmarTrackCompileProfileType),
+            allFacilitiesSelected: gindInput.Facilities?.AllFacilities || false,
+          } as SmarTrackCompile;
+
+          const indicators = gindInput.Indicators ?? [];
+          const pillParams: PillParameter = {
+            Name: 'Graph',
+            Description: indicators.length === 1 ? indicators[0].Name : reportName,
+            Route: `/reporting/display-graph/${MidasFunctions.RSPRE}`,
+            componentKey: 'INDICATOR_GRAPH',
+          };
+          this.openItemsService.registerItem(
+            pillParams.Name,
+            pillParams.Description,
+            pillParams.Route,
+            pillParams.componentKey
+          );
+          this.dashboardService.graphPayload$.next(buildPayload);
+          this.router.navigate([pillParams.Route]);
+        },
+        error: () => {
+          this.toastService.genericToast('Open Failed', 'Failed to load scheduled indicator graph.', 'error');
+        },
+      });
+  }
+
+  /**
+   * Legacy RINDProfileView flow: fetch the compiled profile input, build the
+   * dropdown items from the returned type-specific param (services / specialties /
+   * providers / provider groups), and open the profile-details pill. Mirrors
+   * IndicatorLandingComponent.viewProfile() but skips form validation.
+   */
+  private openIndicatorProfileReport(report: SidebarReportDetail): void {
+    this.scheduledReportService
+      .getSchedIndicatorProfile(report.oid, report.reportName || '', report.reportType || 'IndProfile')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          if (result?.ErrMessage) {
+            this.toastService.genericToast('Open Failed', result.ErrMessage, 'error');
+            return;
+          }
+          const payload = result?.IndicatorProfileResult?.[0];
+          if (!payload) {
+            this.toastService.genericToast('No Data', 'There is no profile data to display.', 'warning');
+            return;
+          }
+
+          const { viewContext, currentTypeOID } = this.buildProfileViewContext(payload);
+          const navPayload: SmarTrackCompileInput = { ...payload, CurrentTypeOID: currentTypeOID };
+          const profileOID = payload.Profile?.OID || 0;
+          const ts = report.oid.replace(/\|\|/g, '_');
+
+          const pillParams: PillParameter = {
+            Name: 'Profile',
+            Description: payload.Profile?.Name || '',
+            Route: `/reporting/display-profile/${MidasFunctions.RSPRE}/${profileOID}/${ts}`,
+            componentKey: `INDICATOR_PROFILE|${profileOID}|${ts}`,
+          };
+          if (!this.openItemsService.getItemByProp('componentKey', pillParams.componentKey)) {
+            this.openItemsService.registerItem(
+              pillParams.Name,
+              pillParams.Description,
+              pillParams.Route,
+              pillParams.componentKey
+            );
+          }
+          this.router.navigate([pillParams.Route], { state: { navParams: { payload: navPayload, viewContext } } });
+        },
+        error: () => {
+          this.toastService.genericToast('Open Failed', 'Failed to load scheduled indicator profile.', 'error');
+        },
+      });
+  }
+
+  /**
+   * Build the ProfileViewContext consumed by ProfileDetailsComponent. Mirrors the
+   * viewContext assembly in IndicatorLandingComponent.viewProfile — chooses dropdown
+   * items and label based on the profile type, and captures provider default
+   * service/specialty when applicable. Returns the CurrentTypeOID separately so the
+   * caller can apply it to a fresh payload without mutating the API response.
+   */
+  private buildProfileViewContext(payload: SmarTrackCompileInput): {
+    viewContext: ProfileViewContext;
+    currentTypeOID: number;
+  } {
+    const dropdownLabelMap: Record<string, string> = {
+      [SmarTrackCompileProfileType.Service]: 'Service',
+      [SmarTrackCompileProfileType.Specialty]: 'Specialty',
+      [SmarTrackCompileProfileType.Provider]: 'Provider',
+      [SmarTrackCompileProfileType.ProviderGroup]: 'Provider group',
+    };
+
+    let dropdownItems: { OID: number; Name: string; Code: string }[] = [];
+    let providerDefaults: Record<number, { defaultService: string; defaultSpecialty: string }> | undefined;
+    let defaultService = '';
+    let defaultSpecialty = '';
+
+    switch (payload.ProfileType) {
+      case SmarTrackCompileProfileType.Service:
+        dropdownItems = (payload.ServiceParam?.Services ?? []).map((s) => ({
+          OID: Number(s.Service?.OID),
+          Name: String(s.Service?.Name),
+          Code: String(s.ServiceCode || ''),
+        }));
+        break;
+      case SmarTrackCompileProfileType.Specialty:
+        dropdownItems = (payload.SpecialityParam?.Specialties ?? []).map((s) => ({
+          OID: Number(s.Specialty?.OID),
+          Name: String(s.Specialty?.Name),
+          Code: String(s.SpecialtyCode || ''),
+        }));
+        break;
+      case SmarTrackCompileProfileType.Provider: {
+        const providers = payload.ProviderParam?.Providers ?? [];
+        const defaults: Record<number, { defaultService: string; defaultSpecialty: string }> = {};
+        providers.forEach((p) => {
+          defaults[Number(p.Provider?.OID)] = {
+            defaultService: p.ProviderService?.Name || '',
+            defaultSpecialty: p.ProviderSpecialty?.Name || '',
+          };
+        });
+        providerDefaults = defaults;
+        defaultService = providers[0]?.ProviderService?.Name || '';
+        defaultSpecialty = providers[0]?.ProviderSpecialty?.Name || '';
+        dropdownItems = providers.map((p) => ({
+          OID: Number(p.Provider?.OID),
+          Name: String(p.Provider?.Name),
+          Code: String(p.ProviderCode || ''),
+        }));
+        break;
+      }
+      case SmarTrackCompileProfileType.ProviderGroup:
+        dropdownItems = (payload.ProviderGrpParam?.ProviderGroups ?? []).map((g) => ({
+          OID: Number(g.ProviderGroup?.OID),
+          Name: String(g.ProviderGroup?.Name),
+          Code: String(g.ProviderGroupCode || ''),
+        }));
+        break;
+      default:
+        dropdownItems = [];
+    }
+
+    const currentTypeOID = dropdownItems.length > 0 ? dropdownItems[0].OID : payload.CurrentTypeOID ?? 0;
+
+    return {
+      viewContext: {
+        profileType: payload.ProfileType || SmarTrackCompileProfileType.Total,
+        dropdownItems,
+        dropdownLabel: dropdownLabelMap[payload.ProfileType as string] || '',
+        providerDefaults,
+        defaultService,
+        defaultSpecialty,
+      },
+      currentTypeOID,
+    };
+  }
+
   private openGroupReport(report: SidebarReportDetail): void {
     const cached = this.groupInfoCache.get(report.oid);
     if (cached) {
@@ -365,19 +574,22 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     }
     if (this.groupReportLoadingOid) return;
     this.groupReportLoadingOid = report.oid;
-    this.scheduledReportService.getSchedReportGroupInfo(report.oid).subscribe({
-      next: (info) => {
-        this.groupReportLoadingOid = null;
-        const items = info.Items || [];
-        this.groupInfoCache.set(report.oid, items);
-        this.openGroupReportTabs(report, items);
-      },
-      error: (err: unknown) => {
-        this.groupReportLoadingOid = null;
-        console.error('Failed to get group report info:', err);
-        this.toastService.genericToast('Open Failed', 'Failed to open group report', 'error');
-      },
-    });
+    this.scheduledReportService
+      .getSchedReportGroupInfo(report.oid)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (info) => {
+          this.groupReportLoadingOid = null;
+          const items = info.Items || [];
+          this.groupInfoCache.set(report.oid, items);
+          this.openGroupReportTabs(report, items);
+        },
+        error: (err: unknown) => {
+          this.groupReportLoadingOid = null;
+          console.error('Failed to get group report info:', err);
+          this.toastService.genericToast('Open Failed', 'Failed to open group report', 'error');
+        },
+      });
   }
 
   private openGroupReportTabs(report: SidebarReportDetail, items: SchedReportGroupItem[]): void {
@@ -405,11 +617,53 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   confirmDelete(report: SidebarReportDetail): void {
     // Check if multiple recipients
     if (report.items && report.items.length > 1) {
-      // Show recipient selection modal
+      // Show recipient selection modal, then continue for the chosen recipients.
       this.openRecipientSelectionModal(report);
     } else {
-      // Single recipient - show confirmation directly
-      this.showDeleteConfirmation(report, [report.items?.[0]?.oid || report.oid]);
+      // Single recipient - continue directly for that instance.
+      this.continueDeleteForRecipients(report, [report.items?.[0]?.oid || report.oid]);
+    }
+  }
+
+  /**
+   * Continue a delete after the recipient(s) have been resolved. Maintenance mode
+   * routes into the future-occurrence lookup (schedReportsInFuture → scope modal →
+   * schedReportMaint); otherwise the standard delete confirmation.
+   */
+  private continueDeleteForRecipients(report: SidebarReportDetail, oidsToDelete: string[]): void {
+    if (this.isMaintenanceMode) {
+      this.scheduledReportService
+        .startMaintenanceDelete(report, oidsToDelete)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((successfulOids) => {
+          if (successfulOids.length > 0) {
+            this.onMaintenanceDeleteSuccess(report, successfulOids);
+          }
+        });
+    } else {
+      this.showDeleteConfirmation(report, oidsToDelete);
+    }
+  }
+
+  /**
+   * View-specific cleanup after a maintenance-mode delete succeeds: refresh the calendar/
+   * timeline via reportsDeleted, then remove the sidebar card if all of its instances were
+   * deleted. The success/failure toast itself is raised inside the shared service flow.
+   */
+  private onMaintenanceDeleteSuccess(report: SidebarReportDetail, successfulOids: string[]): void {
+    // Emit the successfully deleted OIDs so timeline/calendar can refresh.
+    this.reportsDeleted.emit(successfulOids);
+
+    // Remove the card from the sidebar if all of its instances were deleted.
+    const remainingItems = report.items.filter((item) => !successfulOids.includes(item.oid));
+    if (remainingItems.length === 0) {
+      this.sidebarReports = this.sidebarReports.filter((r) => r.oid !== report.oid);
+      this.rebuildMenuCache();
+      this.recalculateTotalRecipientsCount();
+      this.deleted.emit(report);
+      if (this.sidebarReports.length === 0) {
+        this.closeSidebar();
+      }
     }
   }
 
@@ -436,17 +690,17 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
     const recipientModalRef = this.modalService.show(RecipientSelectionModalComponent, modalOptions);
 
-    // Subscribe immediately, unsubscribe after first emission, call confirmation synchronously
+    // Subscribe immediately, unsubscribe after first emission, call continuation synchronously
     const subscription = recipientModalRef.content.submitClicked.subscribe((selectedOids: string[]) => {
       subscription.unsubscribe();
       if (selectedOids.length > 0) {
-        this.showDeleteConfirmation(report, selectedOids);
+        this.continueDeleteForRecipients(report, selectedOids);
       }
     });
   }
 
   private showDeleteConfirmation(report: SidebarReportDetail, oidsToDelete: string[]): void {
-    const reportName = report?.reportName || report?.userReportName;
+    const reportName = report?.userReportName || report?.reportName;
     const compiledDate = report.compiledLocalDate ?? report.scheduledStart;
     const reportDate = compiledDate
       ? new Date(compiledDate).toLocaleString('en-US', {
@@ -455,7 +709,6 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
           year: 'numeric',
           hour: '2-digit',
           minute: '2-digit',
-          second: '2-digit',
           hour12: true,
         })
       : '';
@@ -530,7 +783,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       })),
     };
 
-    this.scheduleReportingService.schedReportMaint(payload).subscribe({
+    this.scheduleReportingService.schedReportMaint(payload).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (response) => {
         // Track successful and failed deletions with recipient names
         const successfulRecipients: string[] = [];
@@ -538,27 +791,18 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
         const successfulOids: string[] = [];
         const failedOids: string[] = [];
 
-        if (response?.Items) {
-          response.Items.forEach((item, index) => {
-            const oid = oidsToDelete[index];
-            const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
+        response?.Items?.forEach((item, index) => {
+          const oid = oidsToDelete[index];
+          const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
 
-            if (item.Result?.MessageError || item.Result?.MessageWarning) {
-              failedOids.push(oid);
-              failedRecipients.push(recipientName);
-            } else {
-              successfulOids.push(oid);
-              successfulRecipients.push(recipientName);
-            }
-          });
-        } else {
-          // If no response items, assume all succeeded
-          oidsToDelete.forEach((oid) => {
-            const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
+          if (item.Result?.MessageError || item.Result?.MessageWarning) {
+            failedOids.push(oid);
+            failedRecipients.push(recipientName);
+          } else {
             successfulOids.push(oid);
             successfulRecipients.push(recipientName);
-          });
-        }
+          }
+        });
 
         // Update card and UI immediately for successful deletions
         if (successfulOids.length > 0) {
@@ -692,7 +936,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       ],
     };
 
-    this.scheduleReportingService.schedReportMaint(payload).subscribe({
+    this.scheduleReportingService.schedReportMaint(payload).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         // Emit the deleted OIDs so timeline can refresh
         this.reportsDeleted.emit([deleteOid]);

@@ -46,6 +46,7 @@ export interface ReportItem {
   isSchedReportInFuture: boolean;
   resultDataFile: string;
   recipientList: RecipientDetail[];
+  message: string;
 }
 
 export interface SidebarReportDetailItem {
