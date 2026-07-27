@@ -62,6 +62,27 @@ export class SidebarCommentsService {
 
   assignmentRulesDetails = new BehaviorSubject<AssignmentRulesSidebarDetails | null>(null);
 
+  readonly #assignmentRuleAdd = new Subject<void>();
+  readonly assignmentRuleAdd$ = this.#assignmentRuleAdd.asObservable();
+
+  readonly #assignmentRuleDelete = new Subject<number>();
+  readonly assignmentRuleDelete$ = this.#assignmentRuleDelete.asObservable();
+
+  readonly #assignmentRuleUpdate = new Subject<{ index: number; rule: HCMAssignMethByRulesRule }>();
+  readonly assignmentRuleUpdate$ = this.#assignmentRuleUpdate.asObservable();
+
+  requestAssignmentRuleAdd(): void {
+    this.#assignmentRuleAdd.next();
+  }
+
+  requestAssignmentRuleDelete(index: number): void {
+    this.#assignmentRuleDelete.next(index);
+  }
+
+  requestAssignmentRuleUpdate(index: number, rule: HCMAssignMethByRulesRule): void {
+    this.#assignmentRuleUpdate.next({ index, rule });
+  }
+
   showCrossTabSidebar = new BehaviorSubject<boolean>(false);
 
   crossTabDetails = new BehaviorSubject<CrossTabObj | null>(null);

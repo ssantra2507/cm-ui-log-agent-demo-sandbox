@@ -1,7 +1,7 @@
 .multi-height {
-  min-height: 10.4rem;
-  max-height: 10.4rem;
-  height: max-content;
+  max-height: 20rem;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .grid-row-selected {

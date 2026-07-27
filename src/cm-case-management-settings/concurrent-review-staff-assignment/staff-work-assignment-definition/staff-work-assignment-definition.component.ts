@@ -90,7 +90,6 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
 
     const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
     const rules: HCMAssignMethByRulesRule[] = rulesArray.controls
-      .filter((r) => this.hasValue(r))
       .map((r) => ({
         AssignOID: r.get('AssignOID').value,
         Rule: r.get('Rule').value,
@@ -124,6 +123,28 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       )
       .subscribe();
 
+    this.subSink.sink = this.sidebarCommentsService.assignmentRuleAdd$.subscribe(() => {
+      if (this.selectedFacilityIndex == null) return;
+      const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
+      rulesArray.push(this.buildRuleGroup());
+      this.theForm.markAsDirty();
+      this.openOrUpdateAssignmentRulesSidebar();
+    });
+
+    this.subSink.sink = this.sidebarCommentsService.assignmentRuleDelete$.subscribe((index: number) => {
+      if (this.selectedFacilityIndex == null) return;
+      const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
+      rulesArray.removeAt(index);
+      this.theForm.markAsDirty();
+      this.openOrUpdateAssignmentRulesSidebar();
+    });
+
+    this.subSink.sink = this.sidebarCommentsService.assignmentRuleUpdate$.subscribe(({ index, rule }) => {
+      if (this.selectedFacilityIndex == null) return;
+      const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
+      rulesArray.at(index).patchValue(rule, { emitEvent: false });
+      this.theForm.markAsDirty();
+    });
   }
 
   private buildFacilityGroup(facility?: HCMAssignMethByRulesFacility): FormGroup {

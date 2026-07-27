@@ -35,7 +35,7 @@ import {
 } from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { FormControl } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
 import { CommentsObj, DocumentObj } from 'src/cm-model/sidebarComments';
@@ -98,6 +98,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public showAssignmentRules: boolean = false;
   public assignmentRulesDetails: import('src/cm-services/app/sidebar-comments.service').AssignmentRulesSidebarDetails | null = null;
+  public rulesForm: FormGroup;
 
   public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
@@ -154,6 +155,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     private dictionaryService: DictionaryService,
     public homeService: HomeService,
     public dashboardService: DashboardService,
+    private fb: FormBuilder,
     @Inject(DOCUMENT) private document: Document
   ) {}
 
@@ -694,6 +696,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   public registerSidebarAssignmentRules() {
+    this.rulesForm = this.fb.group({ Rules: this.fb.array([]) });
+
     this.subSink.sink = this.sidebarCommentStatus
       .getAssignmentRulesSidebarStatus()
       .pipe(
@@ -704,9 +708,49 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getAssignmentRulesDetails() : EMPTY)),
         tap((details) => {
           this.assignmentRulesDetails = details;
+          this.rebuildRulesForm(details?.rules ?? []);
         })
       )
       .subscribe();
+  }
+
+  private rebuildRulesForm(rules: import('projects/cm-midas-api').HCMAssignMethByRulesRule[]): void {
+    const fa = this.rulesForm.get('Rules') as FormArray;
+    fa.clear();
+    rules.forEach((rule) => {
+      fa.push(this.fb.group({
+        AssignOID: [rule.AssignOID ?? 0],
+        Rule: [rule.Rule ?? null],
+        Priority: [rule.Priority ?? ''],
+        Active: [rule.Active ?? false],
+      }));
+    });
+  }
+
+  get rulesFormArray(): FormArray {
+    return this.rulesForm?.get('Rules') as FormArray;
+  }
+
+  getRulesControls(): AbstractControl[] {
+    return this.rulesFormArray?.controls ?? [];
+  }
+
+  addAssignmentRule(): void {
+    this.sidebarCommentStatus.requestAssignmentRuleAdd();
+  }
+
+  deleteAssignmentRule(index: number): void {
+    this.sidebarCommentStatus.requestAssignmentRuleDelete(index);
+  }
+
+  onRuleFieldChange(index: number): void {
+    const group = this.rulesFormArray.at(index) as FormGroup;
+    this.sidebarCommentStatus.requestAssignmentRuleUpdate(index, {
+      AssignOID: group.get('AssignOID').value,
+      Rule: group.get('Rule').value,
+      Priority: group.get('Priority').value,
+      Active: group.get('Active').value,
+    });
   }
 
   closeAssignmentRules() {

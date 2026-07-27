@@ -1,4 +1,5 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { take } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -90,15 +91,25 @@ export class ConcurrentReviewStaffAssignmentComponent
   }
 
   saveForm(): void {
-    // TODO: delegate save to the active child tab
+    if (this.activeTab === 'Staff Work Assignment Definition') {
+      this.definitionComponent?.triggerSave();
+    }
   }
 
   saveAndClose(): void {
-    this.saveForm();
-    this.cancelForm();
+    if (this.activeTab === 'Staff Work Assignment Definition') {
+      this.subSink.sink = this.definitionComponent?.saveComplete
+        .pipe(take(1))
+        .subscribe(() => this.cancelForm());
+      this.definitionComponent?.triggerSave();
+    } else {
+      this.cancelForm();
+    }
   }
 
   cancelForm(): void {
+    this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
+    this.sidebarCommentsService.setReassignedReviewsSidebarStatus(false);
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -113,6 +124,9 @@ export class ConcurrentReviewStaffAssignmentComponent
 
   @ViewChild(StaffWorklistReassignmentProcessingComponent)
   reassignmentProcessing: StaffWorklistReassignmentProcessingComponent;
+
+  @ViewChild(StaffWorkAssignmentDefinitionComponent)
+  definitionComponent: StaffWorkAssignmentDefinitionComponent;
 
   activeTab = 'Staff Work Assignment Definition';
 

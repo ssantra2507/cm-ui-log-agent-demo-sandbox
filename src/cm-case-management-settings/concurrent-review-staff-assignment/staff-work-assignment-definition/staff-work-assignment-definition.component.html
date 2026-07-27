@@ -42,7 +42,7 @@
             <div class="col py-1 my-1 px-3" role="button" (click)="selectFacility(i)">
               {{ item.get('Facility')?.value?.Name || item.get('Facility')?.value?.Description }}
             </div>
-            <div class="col-auto px-0 my-0">
+            <div class="col-auto px-0 my-0 no-border-btn">
               @if (getFacilitiesControls().length > 1) {
                 <sympl-icon-button
                   icon="si-trash-2"
