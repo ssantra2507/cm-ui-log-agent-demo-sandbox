@@ -25,6 +25,7 @@ import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { switchMap } from 'rxjs';
+import { ReportItem } from 'src/cm-model/scheduled-reports';
 
 type DelimiterKey = 'comma' | 'tab' | 'space' | 'other';
 
@@ -50,7 +51,7 @@ export const DELIMITER_OPTIONS: ISymplRadioGroupOption[] = [
 export class ReportQuickMenuComponent implements OnChanges {
   @Input() menuItems: Array<{ text: string; icon: string; key: string }> | undefined;
   @Input() showDelimiter = false;
-  @Input() report: unknown;
+  @Input() report:ReportItem | unknown;
 
   @Output() menuSelected = new EventEmitter<{ detail: string }>();
   @Output() menuOpened = new EventEmitter<Event>();
