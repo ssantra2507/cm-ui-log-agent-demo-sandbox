@@ -35,7 +35,7 @@ export class DatavisionActionVisibilityService {
       actions.push(DATAVISION_ACTION_BUTTONS['indicator-profile']);
     } else if (level === 'PROFILE' || level === 'P') {
       // Indicator Profile + Detail Profile (when Anchor != "MDC")
-      if (node.Anchor !== 'MDC') {
+      if (node?.Anchor !== 'MDC') {
         actions.push(DATAVISION_ACTION_BUTTONS['indicator-profile']);
         actions.push(DATAVISION_ACTION_BUTTONS['detail-profile']);
       }
