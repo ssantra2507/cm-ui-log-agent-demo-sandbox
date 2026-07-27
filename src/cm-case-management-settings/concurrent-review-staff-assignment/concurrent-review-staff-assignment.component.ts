@@ -103,15 +103,27 @@ export class ConcurrentReviewStaffAssignmentComponent
   saveForm(): void {
     if (this.activeTab === 'Staff Work Assignment Definition') {
       this.definitionComponent?.triggerSave(false);
+    }else if  (this.activeTab === 'Staff Worklist Pending Reviews') {
+      this.subSink.sink = this.pendingReviews?.save().subscribe({
+        next: () => {
+          this.pendingReviews.isDirty = false;
+        },
+      });
     }
   }
 
   saveAndClose(): void {
     if (this.activeTab === 'Staff Work Assignment Definition') {
       this.definitionComponent?.triggerSave(true);
-    } else {
-      this.cancelForm();
+      return;
     }
+    if (this.activeTab === 'Staff Worklist Pending Reviews') {
+      this.subSink.sink = this.pendingReviews?.save().subscribe({
+        next: () => this.cancelForm(),
+      });
+      return;
+    }
+    this.cancelForm();
   }
 
   onDefinitionSaveComplete(closeAfterSave: boolean): void {
