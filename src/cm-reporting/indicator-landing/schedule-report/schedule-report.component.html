@@ -3,11 +3,7 @@
   @if (currentView() === 'general') {
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
-      <h3 class="sidebar-title mb-0">
-        @if (isUserReport()) { Schedule report } @else { Schedule indicator
-        {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}
-        }
-      </h3>
+      <h3 class="sidebar-title mb-0">Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}</h3>
       <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
     </div>
     <sympl-separator type="horizontal"></sympl-separator>
@@ -15,8 +11,7 @@
 
   <div class="sidebar-content">
     <div class="sidebar-body">
-      <!-- Report Name (graph/profile only — user-report name comes from the left selector) -->
-      @if (!isUserReport()) {
+      <!-- Report Name -->
       <div class="form-group form-icon-wrapper mb-3">
         <label class="field-label required mb-2">Report name</label>
         <cm-text
@@ -43,125 +38,10 @@
         <small class="help-text d-block mt-1">{{ reportName().length }}/25 characters</small>
         }
       </div>
-      } @else {
-      <p class="report-name-title">{{ reportName() }}<sympl-tooltip [text]="reportName()"></sympl-tooltip></p>
-      }
 
       <!-- Date Settings -->
       <div class="form-group">
         <label class="field-label required mb-2">Date settings</label>
-        @if (isUserReport() && dateRangeParameters().length > 0) {
-        <p class="help-description mb-3">Choose the date range type for this scheduled report.</p>
-        @if (reportType() === 'ReporTrack Group' && groupDateParams().length > 0) {
-        <!-- Document group: one section per report with its own date settings -->
-        @for (group of groupDateParams(); track group.reportOID) {
-        <div class="group-date-section mb-3">
-          <p class="group-report-name mb-2">Date Parameters - {{ group.reportName }}</p>
-          @for (param of group.params; track paramKey(param)) {
-          <sympl-accordion class="mb-2">
-            <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first">
-              <div class="radio-options pt-2">
-                <div class="radio-option-item mb-2">
-                  <input
-                    type="radio"
-                    [id]="'last-days-' + groupParamKey(group.reportOID, param)"
-                    [name]="'dateSettings-' + groupParamKey(group.reportOID, param)"
-                    value="auto"
-                    [checked]="getGroupDateSetting(group.reportOID, param) === 'auto'"
-                    (change)="setGroupDateSetting(group.reportOID, param, 'auto')"
-                    class="radio-input"
-                  />
-                  <label [for]="'last-days-' + groupParamKey(group.reportOID, param)" class="radio-text mb-0"
-                    >Last</label
-                  >
-                  <sympl-number-field
-                    class="ms-2"
-                    [value]="getLastDaysValue(groupParamKey(group.reportOID, param))"
-                    [min]="1"
-                    [max]="getMaxLastDays()"
-                    [required]="true"
-                    [disabled]="getGroupDateSetting(group.reportOID, param) !== 'auto'"
-                    [errorMessage]="
-                      isLastDaysMissing(
-                        groupParamKey(group.reportOID, param),
-                        getGroupDateSetting(group.reportOID, param) === 'auto'
-                      ) && generalSubmitted()
-                        ? 'Required'
-                        : ''
-                    "
-                    (symplvalue)="setLastDaysValue(groupParamKey(group.reportOID, param), $event.detail)"
-                  ></sympl-number-field>
-                  <span class="radio-text ms-2">days</span>
-                </div>
-                <div class="radio-option-item mb-2">
-                  <input
-                    type="radio"
-                    [id]="'fixed-dates-' + groupParamKey(group.reportOID, param)"
-                    [name]="'dateSettings-' + groupParamKey(group.reportOID, param)"
-                    value="keep"
-                    [checked]="getGroupDateSetting(group.reportOID, param) === 'keep'"
-                    (change)="setGroupDateSetting(group.reportOID, param, 'keep')"
-                    class="radio-input"
-                  />
-                  <label [for]="'fixed-dates-' + groupParamKey(group.reportOID, param)" class="radio-text mb-0"
-                    >Fixed dates</label
-                  >
-                </div>
-              </div>
-            </sympl-accordion-item>
-          </sympl-accordion>
-          }
-        </div>
-        } } @else {
-        <!-- Per-parameter accordion (single user-report with date range params) -->
-        @for (param of dateRangeParameters(); track paramKey(param)) {
-        <sympl-accordion class="mb-2">
-          <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first">
-            <div class="radio-options pt-2">
-              <div class="radio-option-item mb-2">
-                <input
-                  type="radio"
-                  [id]="'last-days-' + paramKey(param)"
-                  [name]="'dateSettings-' + paramKey(param)"
-                  value="auto"
-                  [checked]="getDateSetting(param) === 'auto'"
-                  (change)="setDateSetting(param, 'auto')"
-                  class="radio-input"
-                />
-                <label [for]="'last-days-' + paramKey(param)" class="radio-text mb-0">Last</label>
-                <sympl-number-field
-                  class="ms-2"
-                  [value]="getLastDaysValue(paramKey(param))"
-                  [min]="1"
-                  [max]="getMaxLastDays()"
-                  [required]="true"
-                  [disabled]="getDateSetting(param) !== 'auto'"
-                  [errorMessage]="
-                    isLastDaysMissing(paramKey(param), getDateSetting(param) === 'auto') && generalSubmitted()
-                      ? 'Required'
-                      : ''
-                  "
-                  (symplvalue)="setLastDaysValue(paramKey(param), $event.detail)"
-                ></sympl-number-field>
-                <span class="radio-text ms-2">days</span>
-              </div>
-              <div class="radio-option-item mb-2">
-                <input
-                  type="radio"
-                  [id]="'fixed-dates-' + paramKey(param)"
-                  [name]="'dateSettings-' + paramKey(param)"
-                  value="keep"
-                  [checked]="getDateSetting(param) === 'keep'"
-                  (change)="setDateSetting(param, 'keep')"
-                  class="radio-input"
-                />
-                <label [for]="'fixed-dates-' + paramKey(param)" class="radio-text mb-0">Fixed dates</label>
-              </div>
-            </div>
-          </sympl-accordion-item>
-        </sympl-accordion>
-        } } } @else {
-        <!-- Two radios for graph/profile -->
         <p class="help-description mb-3">
           Choose whether the selected months stay the same or update automatically relative to the report date.
         </p>
@@ -195,7 +75,6 @@
             >
           </div>
         </div>
-        }
       </div>
     </div>
 
@@ -203,26 +82,14 @@
       <sympl-separator type="horizontal"></sympl-separator>
       <div class="footer-actions">
         <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
-        <div class="d-flex align-items-center gap-2">
-          @if (isUserReport() && hasSelectionCriteria()) {
-          <sympl-secondary-button
-            type="button"
-            text="Back"
-            icon="si-chevron-left"
-            icon-position="left"
-            size="sm"
-            (click)="onGeneralBack()"
-          ></sympl-secondary-button>
-          }
-          <sympl-primary-button
-            type="button"
-            text="Schedule settings"
-            icon="si-chevron-right"
-            icon-position="right"
-            size="sm"
-            (click)="onScheduleSettings()"
-          ></sympl-primary-button>
-        </div>
+        <sympl-primary-button
+          type="button"
+          text="Schedule settings"
+          icon="si-chevron-right"
+          icon-position="right"
+          size="sm"
+          (click)="onScheduleSettings()"
+        ></sympl-primary-button>
       </div>
     </div>
   </div>
@@ -279,9 +146,8 @@
   <div class="sidebar-header">
     <div class="d-flex align-items-center justify-content-between">
       <h3 class="sidebar-title mb-0">
-        @if (isMaintenanceEdit()) { Edit Schedule }
-        @else if (isUserReport()) { Schedule report }
-        @else { Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }} }
+        @if (isMaintenanceEdit()) { Edit Schedule } @else if (isUserReport()) { Schedule report } @else { Schedule
+        indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }} }
       </h3>
       <div class="d-flex align-items-center gap-2">
         @if (isMaintenanceEdit()) {
@@ -302,6 +168,7 @@
       @if (!isMaintenanceEdit()) {
       <p class="report-name-title">{{ reportName() }}<sympl-tooltip [text]="reportName()"></sympl-tooltip></p>
       }
+
       <!-- Date and Time Row -->
       <div class="row g-3 mb-3">
         <!-- Start Date -->
@@ -351,7 +218,7 @@
       </div>
 
       <!-- Set up recurrence -->
-      <div class="form-group mb-4">
+      <div class="form-group mb-2">
         <div class="checkbox-wrapper d-flex align-items-center">
           <i class="si si-refresh recurrence-icon"></i>
           <sympl-toggle
@@ -365,26 +232,156 @@
         </div>
       </div>
 
+      <!-- Date Settings (user-report only) -->
+      @if (isUserReport() && hasDateParameters()) {
+      <div class="form-group mb-3">
+        <label class="field-label required mb-2">Date settings</label>
+        <p class="help-description mb-3">Choose the date range type for this scheduled report.</p>
+        @if (reportType() === 'ReporTrack Group' && groupDateParams().length > 0) {
+        <!-- Document group: one section per report with its own date settings -->
+        @for (group of groupDateParams(); track group.reportOID) {
+        <div class="group-date-section mb-3">
+          <p class="group-report-name mb-2">Date Parameters - {{ group.reportName }}</p>
+          @for (param of group.params; track paramKey(param)) {
+          <sympl-accordion class="mb-2">
+            <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first">
+              <div class="radio-options pt-2">
+                <div class="radio-option-item mb-2">
+                  <input
+                    type="radio"
+                    [id]="'last-days-' + groupParamKey(group.reportOID, param)"
+                    [name]="'dateSettings-' + groupParamKey(group.reportOID, param)"
+                    value="auto"
+                    [checked]="getGroupDateSetting(group.reportOID, param) === 'auto'"
+                    (change)="setGroupDateSetting(group.reportOID, param, 'auto')"
+                    class="radio-input"
+                  />
+                  <label [for]="'last-days-' + groupParamKey(group.reportOID, param)" class="radio-text mb-0"
+                    >Last</label
+                  >
+                  <sympl-number-field
+                    class="ms-2"
+                    [value]="getLastDaysValue(groupParamKey(group.reportOID, param))"
+                    [min]="1"
+                    [max]="getMaxLastDays()"
+                    [required]="true"
+                    [disabled]="getGroupDateSetting(group.reportOID, param) !== 'auto'"
+                    [errorMessage]="
+                      isLastDaysMissing(
+                        groupParamKey(group.reportOID, param),
+                        getGroupDateSetting(group.reportOID, param) === 'auto'
+                      ) && settingsSubmitted()
+                        ? 'Required'
+                        : ''
+                    "
+                    (symplvalue)="setLastDaysValue(groupParamKey(group.reportOID, param), $event.detail)"
+                  ></sympl-number-field>
+                  <span class="radio-text ms-2">days</span>
+                </div>
+                <div class="radio-option-item mb-2">
+                  <input
+                    type="radio"
+                    [id]="'fixed-dates-' + groupParamKey(group.reportOID, param)"
+                    [name]="'dateSettings-' + groupParamKey(group.reportOID, param)"
+                    value="keep"
+                    [checked]="getGroupDateSetting(group.reportOID, param) === 'keep'"
+                    (change)="setGroupDateSetting(group.reportOID, param, 'keep')"
+                    class="radio-input"
+                  />
+                  <label [for]="'fixed-dates-' + groupParamKey(group.reportOID, param)" class="radio-text mb-0"
+                    >Use selected dates</label
+                  >
+                </div>
+                @if (setupRecurrence()) {
+                <div class="d-flex align-items-center gap-3 mt-3 recurrence-checkbox-row">
+                  <sympl-check-box
+                    label="Relative to selected date"
+                    [value]="getRelativeToSelectedDate(groupParamKey(group.reportOID, param))"
+                    (symplvalue)="onRelativeToSelectedDateChange(groupParamKey(group.reportOID, param), $event.detail)"
+                  ></sympl-check-box>
+                  <sympl-check-box
+                    label="Monthly"
+                    [value]="getMonthlyRelative(groupParamKey(group.reportOID, param))"
+                    [disabled]="!getRelativeToSelectedDate(groupParamKey(group.reportOID, param))"
+                    (symplvalue)="setMonthlyRelative(groupParamKey(group.reportOID, param), $event.detail)"
+                  ></sympl-check-box>
+                </div>
+                }
+              </div>
+            </sympl-accordion-item>
+          </sympl-accordion>
+          }
+        </div>
+        } } @else {
+        <!-- Per-parameter accordion (single user-report with date range params) -->
+        @for (param of dateRangeParameters(); track paramKey(param)) {
+        <sympl-accordion class="mb-2">
+          <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first">
+            <div class="radio-options pt-2">
+              <div class="radio-option-item mb-2">
+                <input
+                  type="radio"
+                  [id]="'last-days-' + paramKey(param)"
+                  [name]="'dateSettings-' + paramKey(param)"
+                  value="auto"
+                  [checked]="getDateSetting(param) === 'auto'"
+                  (change)="setDateSetting(param, 'auto')"
+                  class="radio-input"
+                />
+                <label [for]="'last-days-' + paramKey(param)" class="radio-text mb-0">Last</label>
+                <sympl-number-field
+                  class="ms-2"
+                  [value]="getLastDaysValue(paramKey(param))"
+                  [min]="1"
+                  [max]="getMaxLastDays()"
+                  [required]="true"
+                  [disabled]="getDateSetting(param) !== 'auto'"
+                  [errorMessage]="
+                    isLastDaysMissing(paramKey(param), getDateSetting(param) === 'auto') && settingsSubmitted()
+                      ? 'Required'
+                      : ''
+                  "
+                  (symplvalue)="setLastDaysValue(paramKey(param), $event.detail)"
+                ></sympl-number-field>
+                <span class="radio-text ms-2">days</span>
+              </div>
+              <div class="radio-option-item mb-2">
+                <input
+                  type="radio"
+                  [id]="'fixed-dates-' + paramKey(param)"
+                  [name]="'dateSettings-' + paramKey(param)"
+                  value="keep"
+                  [checked]="getDateSetting(param) === 'keep'"
+                  (change)="setDateSetting(param, 'keep')"
+                  class="radio-input"
+                />
+                <label [for]="'fixed-dates-' + paramKey(param)" class="radio-text mb-0">Fixed dates</label>
+              </div>
+              @if (setupRecurrence()) {
+              <div class="d-flex align-items-center gap-3 mt-3 recurrence-checkbox-row">
+                <sympl-check-box
+                  label="Relative to selected date"
+                  [value]="getRelativeToSelectedDate(paramKey(param))"
+                  (symplvalue)="onRelativeToSelectedDateChange(paramKey(param), $event.detail)"
+                ></sympl-check-box>
+                <sympl-check-box
+                  label="Monthly"
+                  [value]="getMonthlyRelative(paramKey(param))"
+                  [disabled]="!getRelativeToSelectedDate(paramKey(param))"
+                  (symplvalue)="setMonthlyRelative(paramKey(param), $event.detail)"
+                ></sympl-check-box>
+              </div>
+              }
+            </div>
+          </sympl-accordion-item>
+        </sympl-accordion>
+        } }
+      </div>
+      }
+
       <!-- Recurrence panel -->
       @if (setupRecurrence()) {
       <div class="recurrence-panel mb-4">
-        <!-- Relative to selected date / Monthly (user reports only) -->
-        @if (isUserReport()) {
-        <div class="d-flex align-items-center gap-3 mb-3 recurrence-checkbox-row">
-          <sympl-check-box
-            label="Relative to selected date"
-            [value]="relativeToSelectedDate()"
-            (symplvalue)="onRelativeToSelectedDateChange($event.detail)"
-          ></sympl-check-box>
-          <sympl-check-box
-            label="Monthly"
-            [value]="monthlyRelative()"
-            [disabled]="!relativeToSelectedDate()"
-            (symplvalue)="monthlyRelative.set($event.detail)"
-          ></sympl-check-box>
-        </div>
-        }
-
         <!-- Recurrence pattern -->
         <p class="recurrence-section-title">Recurrence pattern</p>
         <sympl-tabs
