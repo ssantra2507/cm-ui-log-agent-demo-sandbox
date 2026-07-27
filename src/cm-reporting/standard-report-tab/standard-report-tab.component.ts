@@ -469,10 +469,31 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   private buildFormlyFields(rows: SubReportField[][]): ExtendedFormlyFieldConfig[] {
-    return rows.map((row) => ({
-      fieldGroupClassName: 'row g-3 mb-2 align-items-start',
-      fieldGroup: row.map((field) => this.toFormlyField(field)),
-    }));
+    return rows.map((row, i) => {
+      const fieldConfigs = row.map((field) => this.toFormlyField(field));
+
+      // Fields with fixed-width classes (col-12, col-auto) are excluded from redistribution.
+      // All other fields share the row equally so together they fill the full row width.
+      const distributable = fieldConfigs.filter(
+        (f) => f.className && f.className !== 'col-12' && f.className !== 'col-auto',
+      );
+      if (distributable.length > 0) {
+        const colClass = this.computeColClass(distributable.length);
+        distributable.forEach((f) => (f.className = colClass));
+      }
+
+      const spacing = 'mb-2';
+      const alignment = distributable.length > 1 ? 'align-items-start' : 'align-items-end';
+      return {
+        fieldGroupClassName: `row g-3 ${spacing} ${alignment}`.trim(),
+        fieldGroup: fieldConfigs,
+      };
+    });
+  }
+
+  private computeColClass(count: number): string {
+    const colMap: Record<number, string> = { 1: 'col-6', 2: 'col-3', 3: 'col-2', 4: 'col-2' };
+    return colMap[count] ?? 'col-2';
   }
 
   private labelTemplate(field: SubReportField): ExtendedFormlyFieldConfig {
@@ -554,7 +575,7 @@ export class StandardReportTabComponent implements OnInit {
             this.inputField({
               key,
               type: 'cm-formly-date',
-              props: { label: field.label, required: false, dpConfig: { minMode: 'month' } },
+              props: { label: field.label, required: false, dpConfig: { minMode: 'month', dateInputFormat: 'MM/YYYY' } },
               expressions: field.mandatory ? { 'props.required': () => this.compileAttempted() } : undefined,
               data: {
                 fieldID: key,
@@ -603,7 +624,7 @@ export class StandardReportTabComponent implements OnInit {
                 fieldID: key,
                 fieldType: 'TextSingle',
                 inGrid: false,
-                fieldWidth: 'auto',
+                fieldWidth: '100%',
                 field: null,
                 model: null,
               },
@@ -620,6 +641,7 @@ export class StandardReportTabComponent implements OnInit {
             this.inputField({
               key,
               type: 'cm-formly-checkbox',
+              defaultValue: field.defaultValue === 'Y',
               props: { label: field.label, required: field.mandatory, indeterminate: false },
               data: {
                 fieldID: key,
@@ -659,7 +681,7 @@ export class StandardReportTabComponent implements OnInit {
       case 'SelectSingleFromList': {
         const rawField = this.rawStdReport?.Fields?.find((item) => String(item.FieldID) === String(field.fieldId));
 
-        const defaultValue = rawField?.Values?.[0]?.Name?.trim() || field.selectItems?.[0]?.key || null;
+        const defaultValue = rawField?.Values?.[0]?.Name?.trim() || null;
 
         return {
           className: 'col-lg-6 col-md-6',
@@ -673,6 +695,7 @@ export class StandardReportTabComponent implements OnInit {
                 label: field.label,
                 required: field.mandatory,
                 multiple: false,
+                hideIcons: true,
                 options: field.selectItems.map((item) => ({
                   label: item.text,
                   value: item.key,
@@ -682,7 +705,7 @@ export class StandardReportTabComponent implements OnInit {
                 fieldID: key,
                 fieldType: 'SelectSingleFromList',
                 inGrid: false,
-                fieldWidth: 'auto',
+                fieldWidth: '100%',
                 field: null,
                 model: null,
               },
@@ -840,13 +863,14 @@ export class StandardReportTabComponent implements OnInit {
 
       const isLabeledLiteral = field.fieldType === 'Literal' && !!field.label;
       const prevField = rows.length ? rows[rows.length - 1][rows[rows.length - 1].length - 1] : null;
-      const isDatePair = field.fieldType === 'DateField' && prevField?.fieldType === 'DateField';
+      const PAIRABLE_TYPES = new Set(['DateField', 'MonthField', 'TextSingle', 'TimeField']);
+      const isSamePair = PAIRABLE_TYPES.has(field.fieldType) && prevField?.fieldType === field.fieldType;
 
       if (!firstRendered) {
         rows.push([field]);
         firstRendered = true;
-      } else if (isDatePair) {
-        // Always keep From/To dates on the same row regardless of newLine flag
+      } else if (isSamePair) {
+        // Always keep From/To pairs on the same row regardless of newLine flag
         rows[rows.length - 1].push(field);
       } else if (isLabeledLiteral || forceNewRow || field.newLine) {
         rows.push([field]);
@@ -854,7 +878,7 @@ export class StandardReportTabComponent implements OnInit {
         rows[rows.length - 1].push(field);
       }
 
-      forceNewRow = isLabeledLiteral;
+      forceNewRow = isLabeledLiteral || field.newLine;
     }
 
     this.selectionCriteriaFields.set(this.buildFormlyFields(rows));

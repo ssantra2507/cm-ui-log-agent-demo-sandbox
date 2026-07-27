@@ -1,5 +1,24 @@
 // Standard Reports tab styles
 
+.selection-criteria-form {
+    ::ng-deep .ng-select.ng-select-single .ng-select-container {
+        height: 38px;
+    }
+
+    ::ng-deep .check-inline {
+        margin-top: 1rem;
+        margin-right: 0;
+    }
+
+    ::ng-deep .form-check {
+        padding-left: 0;
+    }
+
+    ::ng-deep formly-field:has(> formly-group.pb-2) {
+        margin-top: 0.5rem;
+    }
+}
+
 .standard-schedule-sidebar {
     position: fixed;
     top: 48px;

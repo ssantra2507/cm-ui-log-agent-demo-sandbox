@@ -31,6 +31,7 @@ export interface SubReportField {
   selectItems: { key: string; text: string }[];
   filter?: string;
   filterParameter?: string;
+  defaultValue?: string;
 }
 
 // Extended interface for mock data that includes Code property
@@ -221,6 +222,7 @@ export class ReportService {
         selectItems,
         filter,
         filterParameter,
+        defaultValue: f.Values?.[0]?.Name ?? undefined,
       };
     });
   }
