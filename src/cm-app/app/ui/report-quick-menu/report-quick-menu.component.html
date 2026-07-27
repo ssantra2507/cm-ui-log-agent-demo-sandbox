@@ -1,3 +1,4 @@
+@if (!showDelimiter && menuItems) {
 <div class="quick-menu-wrapper">
   <sympl-quick-menu
     [items]="menuItems"
@@ -7,6 +8,7 @@
     (menuClose)="onMenuClose($event)"
   ></sympl-quick-menu>
 </div>
+}
 
 @if (showDelimiter) {
 <div class="delimiter-section">

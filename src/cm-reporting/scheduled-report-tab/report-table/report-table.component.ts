@@ -131,7 +131,9 @@ export class ReportTableComponent implements OnDestroy {
     const items: Array<{ text: string; icon: string; key: string }> = [
       { text: 'Open', icon: 'si-external-link', key: 'Open' },
     ];
-    if (report.reportType === 'ReporTrack' && report.reportGroupIdentifier !== 'Owner' && report.reportStyle < 2) {
+    // Show export options for all ReporTrack reports with reportStyle < 2 (PDF-viewable tabular data)
+    // reportStyle >= 2 are Word documents/envelopes/labels which cannot be exported to Excel/text
+    if (report.reportType === 'ReporTrack' && report.reportStyle < 2) {
       items.push(
         { text: 'Export to excel', icon: 'si-file-spreadsheet', key: 'ExportExcel' },
         { text: 'Save as text file', icon: 'si-file-text', key: 'ExportText' }
@@ -145,6 +147,7 @@ export class ReportTableComponent implements OnDestroy {
     const key = event?.detail;
     const reportName = report?.userReportName || report?.reportName || 'Report';
     const baseHref = window.location.href.split('#')[0];
+    // Note: "Open" for indicator reports (IndGraph/IndProfile) is handled by cm-report-quick-menu component
     if (key === 'Open') {
       this.openReport(report);
     } else if (key === 'Delete') {
@@ -157,7 +160,6 @@ export class ReportTableComponent implements OnDestroy {
     } else if (key === 'ExportText') {
       this.activeDelimiterReport = report;
     }
-    // Note: Indicator reports (IndGraph/IndProfile) are now handled directly by cm-report-quick-menu component
   }
 
   cancelDelimiter(): void {
@@ -194,8 +196,9 @@ export class ReportTableComponent implements OnDestroy {
   }
 
   openReport(report: ReportItem): void {
-    const reportName = report?.reportName || report?.userReportName || 'Report';
+    const reportName = report?.userReportName || report?.reportName || 'Report';
     const baseHref = window.location.href.split('#')[0];
+    // Note: Indicator reports (IndGraph/IndProfile) are now handled by cm-report-quick-menu component
     const isWordDocument = report.reportType === 'ReporTrack' && report.reportStyle >= 2;
     if (isWordDocument) {
       const url = `${baseHref}#/document-viewer?schedOid=${encodeURIComponent(report.oid)}&name=${encodeURIComponent(
