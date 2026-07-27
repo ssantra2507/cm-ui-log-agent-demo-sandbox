@@ -1,248 +1,264 @@
 <div class="container-fluid py-3">
   <sympl-card-header>Comments Template Definition</sympl-card-header>
-  <p class="required pt-1 pb-3 asterisk-text"> Asterisks indicate required fields. </p>
+  <p class="required pt-1 pb-3 asterisk-text">Asterisks indicate required fields.</p>
   <form [formGroup]="theForm" autocomplete="off" class="mt-3">
-    <div class="row mb-2">
-      <div class="col-lg-1 col-md-12">
-        <label for="inpDescription" class="required">Description</label>
-      </div>
-      <div class="col-lg-3 col-md-12">
-        @if (isDescriptionSelected) {
-        <cm-text
-          id="inpDescriptionText"
-          [value]="theForm.get('Description')?.value?.Name"
-          [disabled]="true"
-        ></cm-text>
-        } @else if (isAddMode) {
-        <cm-text
-          id="inpDescriptionText"
-          formControlName="Description"
-          maxlength="100"
-        ></cm-text>
-        } @else {
-        <cm-dictionary
-          id="inpDescription"
-          dictionary="HCMCommentsTemplates"
-          formControlName="Description"
-          fieldLabelText="Description"
-          (changed)="onDescriptionSelected($event)"
-        ></cm-dictionary>
-        }
-      </div>
-      <div class="col-lg-1 col-md-12">
-        <label for="inpCode" class="required">Code</label>
-      </div>
-      <div class="col-lg-3 col-md-12">
-        <cm-text
-          id="inpCode"
-          formControlName="Code"
-          maxlength="50"
-          [disabled]="!fieldsEnabled"
-        ></cm-text>
-      </div>
-    </div>
-    <div class="row mb-2">
-      <div class="col-lg-1 col-md-12">
-        <label class="label-padding-concurrent"><span class="text-danger req-color">*</span> Functions</label>
-      </div>
-      <div class="col-lg-5 col-md-12 ps-0 pe-0 grid-table">
-        <div class="row form-row row mx-0 p-0">
-          <div class="col multiline-table-header pt-0">
-            <div class="form-row row border-gray p-0">
-              <div class="col referral-header py-1"><label class="py-0 my-0 ps-3">Functions</label></div>
-              <div class="col-auto referral-header py-1 custom-w-21-px"></div>
-            </div>
-          </div>
+    <!-- Description + Code row -->
+    <div class="ctd-scroll-area">
+      <div class="row">
+        <div class="col-lg-2 col-md-12">
+          <label for="inpDescription" class="required">Description</label>
         </div>
-        <div class="table-overflow border-view multi-height multi-margin" formArrayName="Functions">
-          @for (item of getFunctionsControls(); track item; let i = $index) {
-          <div class="form-row row p-0 pe-2 m-0 grid-row-border" formGroupName="{{ i }}" id="FunctionsGrid{{ i }}">
-            <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
-            >
-              <cm-dictionary
-                name="Function"
-                dictionary="CommentsTmplLocations"
-                [filter]="'CareManagement'"
-                formControlName="Function"
-                fieldLabelText="Functions"
-                container="body"
-                class="w-100"
-                [disabled]="!fieldsEnabled"
-              ></cm-dictionary>
-            </div>
-            <div class="col-auto px-0 my-0 menu-button">
-              <sympl-icon
-                id="menuFn{{ i }}"
-                name="si-more-horizontal"
-                class="action-button-dropdown"
-                data-bs-toggle="dropdown"
-                aria-haspopup="true"
-                aria-expanded="false"
-              ></sympl-icon>
-              <ul
-                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
-                container="body"
-                aria-labelledby="dropdownMenuButton"
-                [attr.aria-labelledby]="'menuFn' + i"
-              >
-                <li class="dropdown-header text-body">Row Actions</li>
-                <br />
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  (click)="insertItem(i, item, functionsTemplate)"
-                >
-                  <sympl-icon name="si-plus" size="sm">
-                    <sympl-tooltip text="Insert Row"></sympl-tooltip>
-                  </sympl-icon>
-                </li>
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-                  (click)="cutItem(i, item, 'function', functionsTemplate)"
-                >
-                  <sympl-icon name="si-scissors" size="sm"
-                    ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
-                  ></sympl-icon>
-                </li>
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-                  (click)="copyItem(i, item, 'function')"
-                >
-                  <sympl-icon name="si-copy" size="sm"
-                    ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
-                  ></sympl-icon>
-                </li>
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="isClipboardEmpty('function') ? 'dropdown-item-disabled' : ''"
-                  (click)="pasteItem(i, item, 'function', functionsTemplate)"
-                >
-                  <sympl-icon name="si-clipboard-paste" size="sm"
-                    ><sympl-tooltip [text]="isClipboardEmpty('function') ? '' : 'Paste Row'"></sympl-tooltip
-                  ></sympl-icon>
-                </li>
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
-                  (click)="removeItem(i, item, functionsTemplate)"
-                >
-                  <sympl-icon name="si-trash-2" size="sm"
-                    ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
-                  ></sympl-icon>
-                </li>
-              </ul>
-            </div>
-          </div>
+        <div class="col-lg-2 col-md-12">
+          @if (isDescriptionSelected) {
+          <cm-text
+            id="inpDescriptionText"
+            [value]="theForm.get('Description')?.value?.Name"
+            [disabled]="true"
+          ></cm-text>
+          } @else if (isAddMode) {
+          <cm-text id="inpDescriptionText" formControlName="Description" maxlength="100"></cm-text>
+          } @else {
+          <cm-dictionary
+            id="inpDescription"
+            dictionary="HCMCommentsTemplates"
+            formControlName="Description"
+            fieldLabelText="Description"
+            (changed)="onDescriptionSelected($event)"
+          ></cm-dictionary>
           }
         </div>
+        <div class="col-lg-2 col-md-12">
+          <label for="inpCode" class="required">Code</label>
+        </div>
+        <div class="col-lg-2 col-md-12">
+          <cm-text id="inpCode" formControlName="Code" maxlength="50" [disabled]="!fieldsEnabled"></cm-text>
+        </div>
       </div>
-      <div class="col-lg-1 col-md-12">
-        <label class="label-padding-concurrent"><span class="text-danger req-color">*</span> Review Comment</label>
-      </div>
-      <div class="col-lg-5 col-md-12 ps-0 pe-0 grid-table">
-        <div class="row form-row row mx-0 p-0">
-          <div class="col multiline-table-header pt-0">
-            <div class="form-row row border-gray p-0">
-              <div class="col referral-header py-1"><label class="py-0 my-0 ps-3">Review Comment</label></div>
-              <div class="col-2 referral-header py-1"><label class="py-0 my-0 ps-3">Lines</label></div>
-              <div class="col-auto referral-header py-1 custom-w-21-px"></div>
+
+      <!-- Functions card -->
+      <div class="row mt-3">
+        <div class="col-lg-8 col-12">
+          <div class="ctd-card">
+            <div class="ctd-card-header">
+              <label class="mb-0"><span class="text-danger req-color">*</span> Functions</label>
+            </div>
+            <div class="ctd-card-body" formArrayName="Functions">
+              <!-- Search/typeahead row -->
+              <div class="ctd-search-row">
+                <cm-dictionary
+                  dictionary="CommentsTmplLocations"
+                  [filter]="'CareManagement'"
+                  [formControl]="functionSearchControl"
+                  fieldLabelText="Functions"
+                  container="body"
+                  class="w-100"
+                  [disabled]="!fieldsEnabled"
+                  (changed)="onFunctionSearchSelected($event)"
+                ></cm-dictionary>
+              </div>
+              <!-- Function items list -->
+              @for (entry of getFilledFunctionControls(); track entry.index) {
+              <div class="ctd-list-row grid-row-border" [formGroupName]="entry.index">
+                <span class="ctd-list-text">{{ entry.control.get('Function')?.value?.Name }}</span>
+                <div class="menu-button">
+                  <sympl-icon
+                    [id]="'menuFn' + entry.index"
+                    name="si-more-horizontal"
+                    class="action-button-dropdown"
+                    data-bs-toggle="dropdown"
+                    aria-haspopup="true"
+                    aria-expanded="false"
+                  ></sympl-icon>
+                  <ul
+                    class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                    container="body"
+                    [attr.aria-labelledby]="'menuFn' + entry.index"
+                  >
+                    <li class="dropdown-header text-body">Row Actions</li>
+                    <br />
+                    <li
+                      class="dropdown-item horizontal-dropdown-item"
+                      [ngClass]="!canDeleteItem(entry.index, entry.control) ? 'dropdown-item-disabled' : ''"
+                      (click)="removeItem(entry.index, entry.control, functionsTemplate)"
+                    >
+                      <sympl-icon name="si-trash-2" size="sm">
+                        <sympl-tooltip
+                          [text]="!canDeleteItem(entry.index, entry.control) ? '' : 'Delete Row'"
+                        ></sympl-tooltip>
+                      </sympl-icon>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              }
             </div>
           </div>
         </div>
-        <div class="table-overflow border-view multi-height multi-margin" formArrayName="ReviewComment">
-          @for (item of getReviewCommentControls(); track item; let i = $index) {
-          <div class="form-row row p-0 pe-2 m-0 grid-row-border" formGroupName="{{ i }}" id="ReviewCommentGrid{{ i }}">
-            <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
-            >
-              <cm-text
-                name="Comments"
-                formControlName="Comments"
-                maxlength="255"
-                class="w-100"
+      </div>
+
+      <!-- Review Comment section -->
+      <div class="row mt-3">
+        <div class="col-lg-8 col-12">
+          <div class="ctd-card">
+            <!-- Section header with Add Comment button -->
+            <div class="ctd-card-header d-flex align-items-center justify-content-between">
+              <label class="mb-0"> <span class="text-danger req-color">*</span> Review Comment </label>
+              <sympl-secondary-button
+                icon="si-plus"
+                text="Add Comment"
+                size="sm"
                 [disabled]="!fieldsEnabled"
-              ></cm-text>
+                (click)="addReviewComment()"
+              ></sympl-secondary-button>
             </div>
-            <div
-              class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
-            >
-              <cm-text
-                name="Lines"
-                formControlName="Lines"
-                maxlength="3"
-                class="w-100"
-                [disabled]="!fieldsEnabled"
-              ></cm-text>
+
+            <!-- Column header row -->
+            <div class="ctd-col-headers">
+              <div class="ctd-col-header-chevron"></div>
+              <div class="ctd-col-header-comment referral-header">Comment</div>
+              <div class="ctd-col-header-lines referral-header">Lines</div>
+              <div class="ctd-col-header-actions referral-header">Actions</div>
             </div>
-            <div class="col-auto px-0 my-0 menu-button">
-              <sympl-icon
-                id="menuRc{{ i }}"
-                name="si-more-horizontal"
-                class="action-button-dropdown"
-                data-bs-toggle="dropdown"
-                aria-haspopup="true"
-                aria-expanded="false"
-              ></sympl-icon>
-              <ul
-                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
-                container="body"
-                aria-labelledby="dropdownMenuButton"
-                [attr.aria-labelledby]="'menuRc' + i"
-              >
-                <li class="dropdown-header text-body">Row Actions</li>
-                <br />
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  (click)="insertItem(i, item, reviewCommentTemplate)"
-                >
-                  <sympl-icon name="si-plus" size="sm">
-                    <sympl-tooltip text="Insert Row"></sympl-tooltip>
-                  </sympl-icon>
-                </li>
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-                  (click)="cutItem(i, item, 'reviewComment', reviewCommentTemplate)"
-                >
-                  <sympl-icon name="si-scissors" size="sm"
-                    ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
-                  ></sympl-icon>
-                </li>
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-                  (click)="copyItem(i, item, 'reviewComment')"
-                >
-                  <sympl-icon name="si-copy" size="sm"
-                    ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
-                  ></sympl-icon>
-                </li>
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="isClipboardEmpty('reviewComment') ? 'dropdown-item-disabled' : ''"
-                  (click)="pasteItem(i, item, 'reviewComment', reviewCommentTemplate)"
-                >
-                  <sympl-icon name="si-clipboard-paste" size="sm"
-                    ><sympl-tooltip [text]="isClipboardEmpty('reviewComment') ? '' : 'Paste Row'"></sympl-tooltip
-                  ></sympl-icon>
-                </li>
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
-                  (click)="removeItem(i, item, reviewCommentTemplate)"
-                >
-                  <sympl-icon name="si-trash-2" size="sm"
-                    ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
-                  ></sympl-icon>
-                </li>
-              </ul>
+
+            <!-- Rows -->
+            <div formArrayName="ReviewComment">
+              @for (item of getReviewCommentControls(); track item; let i = $index) { @if (hasValue(item) || i ===
+              expandedReviewCommentIndex) {
+              <div [formGroupName]="i">
+                @if (i !== expandedReviewCommentIndex) {
+                <!-- Collapsed row -->
+                <div class="ctd-collapsed-row grid-row-border" id="ReviewCommentGrid{{ i }}">
+                  <div class="ctd-chevron-cell cursor-pointer" (click)="expandReviewCommentRow(i)">
+                    <sympl-icon name="si-chevron-right" size="sm" class="cm-focus"></sympl-icon>
+                  </div>
+                  <div class="ctd-comment-cell text-truncate">{{ item.get('Comments')?.value }}</div>
+                  <div class="ctd-lines-cell">{{ item.get('Lines')?.value }}</div>
+                  <div class="ctd-actions-cell menu-button">
+                    <sympl-icon
+                      [id]="'menuRc' + i"
+                      name="si-more-horizontal"
+                      class="action-button-dropdown"
+                      data-bs-toggle="dropdown"
+                      aria-haspopup="true"
+                      aria-expanded="false"
+                    ></sympl-icon>
+                    <ul
+                      class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                      container="body"
+                      [attr.aria-labelledby]="'menuRc' + i"
+                    >
+                      <li class="dropdown-header text-body">Row Actions</li>
+                      <br />
+                      <li
+                        class="dropdown-item horizontal-dropdown-item"
+                        [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                        (click)="removeItem(i, item, reviewCommentTemplate)"
+                      >
+                        <sympl-icon name="si-trash-2" size="sm">
+                          <sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip>
+                        </sympl-icon>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+                } @else {
+                <!-- Expanded row -->
+                <div class="ctd-expanded-row grid-row-border" id="ReviewCommentGridExpanded{{ i }}">
+                  <!-- Expanded toolbar -->
+                  <div class="ctd-expanded-toolbar">
+                    <div class="d-flex align-items-center gap-1">
+                      <sympl-icon
+                        name="si-chevron-down"
+                        size="md"
+                        class="cm-focus cursor-pointer"
+                        (click)="closeReviewCommentRow()"
+                      ></sympl-icon>
+                      <span class="heading-xsmall ms-1">Add Comment</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                      <sympl-tertiary-button
+                        icon="si-trash-2"
+                        text="Delete"
+                        [disabled]="!fieldsEnabled"
+                        (click)="removeItem(i, item, reviewCommentTemplate); closeReviewCommentRow()"
+                      ></sympl-tertiary-button>
+                      <sympl-tertiary-button
+                        icon="si-copy"
+                        text="Duplicate"
+                        [disabled]="!hasValue(item)"
+                        (click)="duplicateReviewComment(i)"
+                      ></sympl-tertiary-button>
+                      <sympl-secondary-button
+                        icon="si-x"
+                        text="Close"
+                        size="sm"
+                        (click)="closeReviewCommentRow()"
+                      ></sympl-secondary-button>
+                    </div>
+                  </div>
+                  <!-- Expanded form fields -->
+                  <div class="ctd-expanded-fields">
+                    <div class="ctd-field-comment">
+                      <label class="form-label">Comment</label>
+                      <cm-text
+                        name="Comments"
+                        formControlName="Comments"
+                        maxlength="255"
+                        class="w-100"
+                        [disabled]="!fieldsEnabled"
+                      ></cm-text>
+                    </div>
+                    <div class="ctd-field-lines">
+                      <label class="form-label">Lines</label>
+                      <cm-text
+                        name="Lines"
+                        formControlName="Lines"
+                        maxlength="3"
+                        class="w-100"
+                        [disabled]="!fieldsEnabled"
+                      ></cm-text>
+                    </div>
+                  </div>
+                </div>
+                }
+              </div>
+              } }
             </div>
           </div>
-          }
         </div>
       </div>
     </div>
   </form>
+
+  <!-- Footer buttons -->
+  <div class="container-fluid bottom-buttons global-actions">
+    <div class="row">
+      <div class="col">
+        <div class="col-md-12 lower-btn-row form-lower-button-row">
+          <div class="button-section float-end lower-btn-section padding-right">
+            <sympl-primary-button
+              type="button"
+              text="Save & close"
+              class="text-nowrap button-pad float-end"
+              [disabled]="saveDisabled"
+              (click)="save(true)"
+            ></sympl-primary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Save"
+              class="text-nowrap button-pad float-end"
+              [disabled]="saveDisabled"
+              (click)="save(false)"
+            ></sympl-secondary-button>
+            <sympl-tertiary-button
+              type="button"
+              text="Cancel"
+              class="text-nowrap button-pad float-end"
+              (click)="cancelForm()"
+            ></sympl-tertiary-button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
