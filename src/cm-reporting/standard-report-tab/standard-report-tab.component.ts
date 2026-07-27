@@ -177,6 +177,9 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   onReportSelect(key: string): void {
+    if (this.showScheduleSidebar()) {
+      this.closeScheduleSidebar();
+    }
     this.selectedReport.set(key);
     this.reportType.set(null);
     this.subReportList.set([]);
@@ -213,6 +216,9 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   onClear(): void {
+    if (this.showScheduleSidebar()) {
+      this.closeScheduleSidebar();
+    }
     this.selectedReport.set(null);
     this.reportType.set(null);
     this.subReportList.set([]);
