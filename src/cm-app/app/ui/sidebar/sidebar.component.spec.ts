@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { SidebarComponent } from './sidebar.component';
 import { NO_ERRORS_SCHEMA, ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
+import { ToastrService } from 'ngx-toastr';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { BehaviorSubject, of, Subject, EMPTY } from 'rxjs';
@@ -15,7 +16,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
-import { FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
+import { FunctionListItem, HCMService, MidasFunctions } from 'projects/cm-midas-api';
 import { MidasUser, ReminderNote } from 'src/cm-model/user';
 import { Utilities, MAX_WINDOW_WIDTH_IPAD } from 'src/cm-core/classes/utilities';
 
@@ -96,6 +97,10 @@ describe('SidebarComponent', () => {
   const documentDetailsSubject = new Subject<any>();
   const doclistCommentsSubject = new BehaviorSubject<boolean>(null);
 
+  const reassignedReviewsSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+  const assignmentRulesSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+  const assignmentRuleFlushSubject = new Subject<void>();
+
   const sidebarCommentsServiceMock = {
     getCommentSidebarStatus: jasmine.createSpy('getCommentSidebarStatus').and.returnValue(commentSidebarStatusSubject.asObservable()),
     setCommentSidebarStatus: jasmine.createSpy('setCommentSidebarStatus'),
@@ -104,6 +109,16 @@ describe('SidebarComponent', () => {
     getDocumentSidebarStatus: jasmine.createSpy('getDocumentSidebarStatus').and.returnValue(documentSidebarStatusSubject.asObservable()),
     setDocumentSidebarStatus: jasmine.createSpy('setDocumentSidebarStatus'),
     getDocumentDetails: jasmine.createSpy('getDocumentDetails').and.returnValue(documentDetailsSubject.asObservable()),
+    getReassignedReviewsSidebarStatus: jasmine.createSpy('getReassignedReviewsSidebarStatus').and.returnValue(reassignedReviewsSidebarStatusSubject.asObservable()),
+    setReassignedReviewsSidebarStatus: jasmine.createSpy('setReassignedReviewsSidebarStatus'),
+    getReassignedReviewsDetails: jasmine.createSpy('getReassignedReviewsDetails').and.returnValue(EMPTY),
+    getAssignmentRulesSidebarStatus: jasmine.createSpy('getAssignmentRulesSidebarStatus').and.returnValue(assignmentRulesSidebarStatusSubject.asObservable()),
+    setAssignmentRulesSidebarStatus: jasmine.createSpy('setAssignmentRulesSidebarStatus'),
+    getAssignmentRulesDetails: jasmine.createSpy('getAssignmentRulesDetails').and.returnValue(EMPTY),
+    assignmentRuleFlush$: assignmentRuleFlushSubject.asObservable(),
+    requestAssignmentRuleAdd: jasmine.createSpy('requestAssignmentRuleAdd'),
+    requestAssignmentRuleDelete: jasmine.createSpy('requestAssignmentRuleDelete'),
+    requestAssignmentRuleUpdate: jasmine.createSpy('requestAssignmentRuleUpdate'),
     doclistComments: doclistCommentsSubject,
     adjustCommentSectionHeight: jasmine.createSpy('adjustCommentSectionHeight').and.returnValue({
       hostElem: null, elemHeight: 100, elemWidth: 200,
@@ -139,6 +154,17 @@ describe('SidebarComponent', () => {
     sidebarRSSFeedOn: false,
     getWorkListLabel: jasmine.createSpy('getWorkListLabel').and.returnValue(''),
     worklistButtonShown: jasmine.createSpy('worklistButtonShown').and.returnValue(false),
+  };
+
+  const hcmServiceMock = {
+    hCMAssignMethByRulesGetRuleInfo: jasmine.createSpy('hCMAssignMethByRulesGetRuleInfo').and.returnValue(EMPTY),
+  };
+
+  const toastrServiceMock = {
+    success: jasmine.createSpy('success'),
+    error: jasmine.createSpy('error'),
+    warning: jasmine.createSpy('warning'),
+    info: jasmine.createSpy('info'),
   };
 
   const dashboardSidebarStatusSubject = new BehaviorSubject<boolean>(false);
@@ -199,6 +225,8 @@ describe('SidebarComponent', () => {
         { provide: DictionaryService, useValue: dictionaryServiceMock },
         { provide: HomeService, useValue: homeServiceMock },
         { provide: DashboardService, useValue: dashboardServiceMock },
+        { provide: HCMService, useValue: hcmServiceMock },
+        { provide: ToastrService, useValue: toastrServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();

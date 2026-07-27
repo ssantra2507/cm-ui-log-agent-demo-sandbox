@@ -59,6 +59,7 @@
                     icon="si-trash-2"
                     size="sm"
                     aria-label="Delete reviewer"
+                    class="no-border-btn"
                     (click)="removeReviewer(i, item)"
                   ></sympl-icon-button>
                 }
@@ -70,7 +71,7 @@
     </div>
 
     <div class="row mt-2">
-      <div class="col-12 ps-0 pe-0 d-flex justify-content-end gap-2">
+      <div class="col-12 ps-0 pe-2 d-flex justify-content-end gap-2">
         <sympl-primary-button
           type="button"
           text="Reassign"

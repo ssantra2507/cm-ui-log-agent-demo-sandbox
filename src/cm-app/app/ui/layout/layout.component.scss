@@ -167,12 +167,12 @@ body.no-fixed-header-padding {
 }
 .sidebar-section-visible:has(.reassigned-reviews-template-section) {
   .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
-    height: calc(100dvh - 7.2rem) !important;
+    height: calc(100dvh - 5.4rem) !important;
   }
 }
 .sidebar-section-visible:has(.assignment-rules-template-section) {
   .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
-    height: calc(100dvh - 7.2rem) !important;
+    height: calc(100dvh - 5.4rem) !important;
     overflow: hidden !important;
   }
 }
