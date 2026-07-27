@@ -492,10 +492,10 @@
           <div class="row form-row mx-0 p-0">
             <div class="col multiline-table-header pt-0">
               <div class="form-row row border-gray p-0">
-                <div class="col-5 referral-header py-1"><label class="py-0 my-0 ps-2">Rule</label></div>
+                <div class="col-6 referral-header py-1"><label class="py-0 my-0 ps-2">Rule</label></div>
                 <div class="col-2 referral-header py-1 text-center"><label class="py-0 my-0">Active</label></div>
-                <div class="col-3 referral-header py-1 text-center"><label class="py-0 my-0">Priority</label></div>
-                <div class="col-auto referral-header py-1 text-center" style="min-width:2.5rem"><label class="py-0 my-0">Actions</label></div>
+                <div class="col-2 referral-header py-1 text-center"><label class="py-0 my-0">Priority</label></div>
+                <div class="col-2 referral-header py-1 text-end pe-2"><label class="py-0 my-0">Actions</label></div>
               </div>
             </div>
           </div>
@@ -508,7 +508,7 @@
             <div formArrayName="Rules">
               @for (ruleCtrl of getRulesControls(); track ruleCtrl; let i = $index) {
                 <div class="form-row row p-0 m-0 grid-row-border align-items-center" [formGroupName]="i">
-                  <div class="col-5 py-1 ps-2 pe-1">
+                  <div class="col-6 py-1 ps-2 pe-1">
                     <cm-dictionary
                       dictionary="HCMAssignMethodRules"
                       formControlName="Rule"
@@ -526,30 +526,42 @@
                       (change)="onRuleFieldChange(i)"
                     />
                   </div>
-                  <div class="col-3 py-1 px-1 d-flex justify-content-center align-items-center">
+                  <div class="col-2 py-1 px-1 d-flex justify-content-center align-items-center">
                     <cm-text
                       formControlName="Priority"
                       maxlength="3"
                       cmclass="form-control form-control-sm text-center"
-                      (blur)="onRuleFieldChange(i)"
+                      (change)="onRuleFieldChange(i)"
                     ></cm-text>
                   </div>
-                  <div class="col-auto px-1 position-relative no-border-btn d-flex justify-content-center align-items-center">
-                    <sympl-icon-button
-                      icon="si-more-horizontal"
-                      size="sm"
-                      aria-label="More actions"
-                      (click)="toggleRuleMenu(i, $event)"
-                    ></sympl-icon-button>
-                    @if (activeRuleMenuIndex === i) {
-                      <div class="rule-action-menu" (click)="$event.stopPropagation()">
-                        <div class="rule-action-item" (click)="deleteAssignmentRule(i)">
-                          <i class="si si-trash-2 me-2"></i>Delete
+                  <div class="col-2 py-1 position-relative no-border-btn d-flex justify-content-end align-items-center pe-2">
+                    @if (ruleCtrl.get('AssignOID')?.value !== 0) {
+                      <sympl-icon-button
+                        icon="si-info"
+                        size="sm"
+                        aria-label="Rule Info"
+                        (click)="showRuleInfo(i)"
+                      ></sympl-icon-button>
+                    } @else {
+                      <sympl-icon-button
+                        icon="si-more-horizontal"
+                        size="sm"
+                        aria-label="More actions"
+                        (click)="toggleRuleMenu(i, $event)"
+                      ></sympl-icon-button>
+                      @if (activeRuleMenuIndex === i) {
+                        <div class="rule-action-menu"
+                          [style.top.px]="ruleMenuPosition.top"
+                          [style.right.px]="ruleMenuPosition.right"
+                          (click)="$event.stopPropagation()">
+                          <div class="rule-action-item" (click)="deleteAssignmentRule(i)">
+                            <i class="si si-trash-2 me-2"></i>Delete
+                          </div>
+                          <div class="rule-action-item" (click)="showRuleInfo(i)">
+                            <i class="si si-info me-2"></i>Rule Info
+                          </div>
                         </div>
-                        <div class="rule-action-item" (click)="showRuleInfo(i)">
-                          <i class="si si-info me-2"></i>Rule Info
-                        </div>
-                      </div>
+                      }
                     }
                   </div>
                 </div>

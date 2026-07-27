@@ -257,23 +257,23 @@
 
 .assignment-rules-template-section {
   height: 100%;
+  overflow: hidden;
 
   .side-bar-wrapper {
     height: 100%;
-    overflow-y: hidden;
+    overflow: hidden;
   }
 
   .assignment-rules-table {
-    max-height: calc(100dvh - 14rem);
+    max-height: calc(100dvh - 19rem);
     overflow-y: auto;
+    overflow-x: hidden;
   }
 }
 
 .rule-action-menu {
-  position: absolute;
-  right: 0;
-  top: 100%;
-  z-index: 1000;
+  position: fixed;
+  z-index: 1050;
   background: var(--alloy-alias-color-background-default);
   border: 0.063rem solid var(--alloy-alias-color-border-subtle);
   border-radius: 0.25rem;
@@ -286,6 +286,9 @@
     cursor: pointer;
     font-size: 0.875rem;
     color: var(--alloy-alias-color-text-default);
+    display: flex;
+    align-items: center;
+    justify-content: center;
 
     &:hover {
       background: var(--alloy-alias-color-background-subtle);
