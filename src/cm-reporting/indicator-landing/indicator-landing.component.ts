@@ -468,6 +468,8 @@ export class IndicatorLandingComponent
       // Capture the DataVision node for the embedded Report Data Transfer tab (used to pre-fill/lock the indicator)
       if (routerState.activeTab === 'ReportDataTransferTab' && routerState.selectedNode) {
         this.reportDataTransferNode = routerState.selectedNode as DatavisionNode;
+        // Signal to the embedded component that this is a fresh DataVision redirect (not a tab switch)
+        sessionStorage.setItem('ReportDataTransferFreshRedirect', '1');
       }
       // Pre-fill Indicator (Graph) or Profile + Profile Type (Profile) from the DataVision node
       if (routerState.activeTab === 'GraphTab' && routerState.selectedNode) {
@@ -515,6 +517,8 @@ export class IndicatorLandingComponent
         // Always update the node if provided
         if (updatedRouterState?.selectedNode) {
           this.reportDataTransferNode = updatedRouterState.selectedNode as DatavisionNode;
+          // Signal to the embedded component that this is a fresh DataVision redirect (not a tab switch)
+          sessionStorage.setItem('ReportDataTransferFreshRedirect', '1');
         }
 
         this.cd.markForCheck(); // Trigger change detection for OnPush strategy
@@ -680,6 +684,8 @@ export class IndicatorLandingComponent
     }
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
       if (event?.id === this.footerItemIndex) {
+        // Clear embedded Report Data Transfer state when this indicator landing pill closes
+        sessionStorage.removeItem('ReportDataTransferEmbedded');
         this.closeForm();
       }
     });

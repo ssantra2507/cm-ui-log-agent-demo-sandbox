@@ -2,7 +2,8 @@ import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { of, throwError } from 'rxjs';
 import { ReportService } from './report.service';
-import { ReporTrackService, StdReport } from 'projects/cm-midas-api';
+import { ReporTrackService, StdReport, EnvironmentType } from 'projects/cm-midas-api';
+import { AuthenticationService } from '../core/authentication.service';
 
 /** Wraps a value in of() and casts to any to satisfy overloaded spy return types. */
 const ret = (val: unknown) => of(val) as any;
@@ -11,6 +12,7 @@ describe('ReportService (reporting)', () => {
   let service: ReportService;
   let httpMock: HttpTestingController;
   let reporTrackSpy: jasmine.SpyObj<ReporTrackService>;
+  let authServiceSpy: jasmine.SpyObj<AuthenticationService>;
 
   beforeEach(() => {
     reporTrackSpy = jasmine.createSpyObj('ReporTrackService', [
@@ -21,11 +23,15 @@ describe('ReportService (reporting)', () => {
       'getStandardReport',
     ]);
 
+    authServiceSpy = jasmine.createSpyObj('AuthenticationService', ['getUser', 'getEnvironmentType']);
+    authServiceSpy.getEnvironmentType.and.returnValue(EnvironmentType.Production);
+
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
       providers: [
         ReportService,
         { provide: ReporTrackService, useValue: reporTrackSpy },
+        { provide: AuthenticationService, useValue: authServiceSpy },
       ],
     });
     service = TestBed.inject(ReportService);
@@ -329,6 +335,43 @@ describe('ReportService (reporting)', () => {
 
       expect(reporTrackSpy.getStandardReport).not.toHaveBeenCalled();
     });
+
+    it('should extract DictFilter for fields when present', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        ReportType: 'Mumps',
+        SubTypes: [],
+        Fields: [
+          {
+            FieldID: 1,
+            FieldType: 'SelectMultipleFromLookup',
+            Label: 'Focus:',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'FocusCriteriaDefn_27',
+            DictFilter: '$$ALLFOC^M2A22(pswd)',
+            SelectItems: [],
+          },
+          {
+            FieldID: 2,
+            FieldType: 'SelectSingleFromLookup',
+            Label: 'Facility:',
+            Mandatory: true,
+            NewLine: true,
+            Dictionary: 'Facilities_1',
+            DictFilter: 'FacilitiesForUser',
+            SelectItems: [],
+          },
+        ],
+      } as StdReport));
+
+      service.getStandardReportDefinition('862').subscribe((def) => {
+        expect(def.fields.length).toBe(2);
+        expect(def.fields[0].filter).toBe('BaseFieldFilter');
+        expect(def.fields[0].filterParameter).toBe('$$ALLFOC^M2A22(pswd)');
+        expect(def.fields[1].filter).toBe('FacilitiesForUser');
+        expect(def.fields[1].filterParameter).toBeUndefined();
+      });
+    });
   });
 
   // ─── getSubReportDefinition ───────────────────────────────────────────────
@@ -442,6 +485,93 @@ describe('ReportService (reporting)', () => {
 
       service.getSubReportDefinition('508', '1').subscribe((fields) => {
         expect(fields[0].dictionary).toBe('');
+      });
+    });
+
+    it('should extract DictFilter as BaseFieldFilter when it starts with $$', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 1,
+            FieldType: 'SelectMultipleFromLookup',
+            Label: 'Focus:',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'FocusCriteriaDefn_27',
+            DictFilter: '$$ALLFOC^M2A22(pswd)',
+            SelectItems: [],
+          },
+        ],
+      } as StdReport));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields[0].filter).toBe('BaseFieldFilter');
+        expect(fields[0].filterParameter).toBe('$$ALLFOC^M2A22(pswd)');
+      });
+    });
+
+    it('should extract simple DictFilter as filter name without filterParameter', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 2,
+            FieldType: 'SelectMultipleFromLookup',
+            Label: 'Facilities:',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'Facilities_1',
+            DictFilter: 'FacilitiesForUser',
+            SelectItems: [],
+          },
+        ],
+      } as any));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields[0].filter).toBe('FacilitiesForUser');
+        expect(fields[0].filterParameter).toBeUndefined();
+      });
+    });
+
+    it('should set filter and filterParameter to undefined when DictFilter is absent', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 3,
+            FieldType: 'SelectSingleFromLookup',
+            Label: 'Status:',
+            Mandatory: false,
+            NewLine: false,
+            Dictionary: 'Status_100',
+            SelectItems: [],
+          },
+        ],
+      } as any));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields[0].filter).toBeUndefined();
+        expect(fields[0].filterParameter).toBeUndefined();
+      });
+    });
+
+    it('should handle empty/whitespace DictFilter by setting filter to undefined', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 4,
+            FieldType: 'SelectMultipleFromLookup',
+            Label: 'Empty Filter:',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'Test_1',
+            DictFilter: '   ',
+            SelectItems: [],
+          },
+        ],
+      } as any));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields[0].filter).toBeUndefined();
+        expect(fields[0].filterParameter).toBeUndefined();
       });
     });
 

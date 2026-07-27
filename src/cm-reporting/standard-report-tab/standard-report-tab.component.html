@@ -44,8 +44,12 @@
           [value]="selectedSubReport()"
           [options]="subReportList()"
           (symplvalue)="onSubReportSelect($event.detail)"
+          [class.field-error]="compileAttempted() && !selectedSubReport()"
         >
         </sympl-dropdown>
+        @if (compileAttempted() && !selectedSubReport()) {
+          <div class="invalid-feedback d-block">Select a sub report is required</div>
+        }
       </div>
     </div>
   }

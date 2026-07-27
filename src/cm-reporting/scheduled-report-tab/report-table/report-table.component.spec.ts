@@ -73,8 +73,12 @@ describe('ReportTableComponent', () => {
       'getSchedIndicatorGraph',
       'getSchedIndicatorProfile',
       'startMaintenanceDelete',
+      'initiateEditFlow',
     ]);
     scheduledReportServiceSpy.startMaintenanceDelete.and.returnValue(of([]));
+    scheduledReportServiceSpy.getSchedIndicatorGraph.and.returnValue(of({ ErrMessage: null }));
+    scheduledReportServiceSpy.getSchedIndicatorProfile.and.returnValue(of({ ErrMessage: null }));
+    scheduledReportServiceSpy.initiateEditFlow.and.returnValue(of(null));
     commonPropertiesServiceSpy = jasmine.createSpyObj('CommonPropertiesService', ['']);
     openItemsServiceSpy = jasmine.createSpyObj('OpenitemsService', ['getItemByProp', 'addItem']);
     dashboardServiceSpy = jasmine.createSpyObj('DashboardService', ['navigateToDashboard']);
@@ -338,6 +342,43 @@ describe('ReportTableComponent', () => {
       component.restoreState({ currentPage: 2, pageSize: 25, sortColumn: 'reportName', sortAsc: false });
       expect(table.sortField).toBe('reportName');
       expect(table.sortOrder).toBe(-1);
+    });
+  });
+
+  describe('openReport', () => {
+    let windowOpenSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      windowOpenSpy = spyOn(window, 'open');
+    });
+
+    // Note: Indicator reports (IndGraph/IndProfile) are now handled by cm-report-quick-menu component,
+    // so those tests have been removed from this suite. See report-quick-menu.component.spec.ts for indicator report tests.
+
+    it('should open document viewer for Word documents', () => {
+      const report = mockReport({ reportType: 'ReporTrack', reportStyle: 2, oid: 'doc-001', reportName: 'WordDoc' });
+      component.openReport(report);
+      expect(windowOpenSpy).toHaveBeenCalled();
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('document-viewer');
+      expect(url).toContain('schedOid=doc-001');
+    });
+
+    it('should open pdf viewer for tabular reports', () => {
+      const report = mockReport({ reportType: 'ReporTrack', reportStyle: 1, oid: 'pdf-001', reportName: 'TabularReport' });
+      component.openReport(report);
+      expect(windowOpenSpy).toHaveBeenCalled();
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('pdf-viewer');
+      expect(url).toContain('schedOid=pdf-001');
+    });
+
+    it('should use userReportName when available', () => {
+      const report = mockReport({ reportType: 'ReporTrack', reportStyle: 1, oid: 'pdf-001', reportName: 'ptr-ar', userReportName: 'Custom Report' });
+      component.openReport(report);
+      expect(windowOpenSpy).toHaveBeenCalled();
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('name=Custom%20Report');
     });
   });
 
