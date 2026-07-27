@@ -1429,6 +1429,44 @@ describe('ManualEntryTabComponent', () => {
   });
 
   // ---------------------------
+  // dirty suppression during state restoration
+  // ---------------------------
+
+  describe('dirty emission around applyStoredState', () => {
+    it('should NOT emit dirty while restoring state', fakeAsync(() => {
+      setValidForm();
+      component.onEnterValues();
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+      const state = component.getStateForStorage();
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+
+      component.resetDataEntry();
+      component.applyStoredState(state);
+      tick();
+
+      expect(dirtySpy).not.toHaveBeenCalled();
+    }));
+
+    it('should emit dirty for genuine edits after state restoration', fakeAsync(() => {
+      setValidForm();
+      component.onEnterValues();
+      const state = component.getStateForStorage();
+
+      component.resetDataEntry();
+      component.applyStoredState(state);
+      tick();
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+      component.onValueInput(component.totalMonths[0], '5');
+
+      expect(dirtySpy).toHaveBeenCalled();
+    }));
+  });
+
+  // ---------------------------
   // dirty suppression during load
   // ---------------------------
 

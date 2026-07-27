@@ -716,8 +716,11 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   applyStoredState(state: ManualEntryData | null | undefined): void {
     if (!state) return;
 
-    // Suppress provider change tracking during state restoration to prevent
-    // false positives when the multr rebuilds programmatically.
+    // Suppress dirty emissions and provider change tracking during state restoration
+    // to prevent false positives when the multr rebuilds programmatically. Without
+    // this, the multr's async (changed) event would re-mark a just-restored saved
+    // state as dirty, showing the unsaved icon even though nothing actually changed.
+    this.suppressDirty = true;
     this.suppressProviderChangeTracking = true;
 
     this.theForm.patchValue(
@@ -765,8 +768,9 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
 
     this.cd.markForCheck();
 
-    // Release the guard after the multr rebuild's async (changed) events settle.
+    // Release the guards after the multr rebuild's async (changed) events settle.
     setTimeout(() => {
+      this.suppressDirty = false;
       this.suppressProviderChangeTracking = false;
     });
   }
