@@ -679,7 +679,7 @@ describe('ManualEntryTabComponent', () => {
     it('should handle mixed forbidden and allowed special characters', () => {
       const row = { Month: '1/2026', Value: '' };
       component.onValueInput(row, 'A&B~C^D\\E@F#G%H!I');
-      expect(row.Value).toBe('A&BCE@F#G%H!I');
+      expect(row.Value).toBe('A&BCDE@F#G%H!I');
     });
   });
 

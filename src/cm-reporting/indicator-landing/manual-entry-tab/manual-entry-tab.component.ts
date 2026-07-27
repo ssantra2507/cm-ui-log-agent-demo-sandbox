@@ -101,18 +101,28 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   private isConfirmDialogOpen = false;
   private suppressWarning = false;
   /**
-   * Suppresses dirty emissions while grids are (re)built programmatically — e.g.
-   * the multr rebuild triggered by applyLoadedData after a save/reload. Without
-   * this, the multr's (changed) event and the form-array registration would
-   * re-mark the just-cleaned form dirty. User-driven edits after load re-dirty.
+   * Reference counter for dirty emission suppression. Incremented when entering a
+   * programmatic operation (data load, state restore, tab switch), decremented when
+   * that operation's async events settle. Dirty emissions are suppressed while > 0.
+   * Using a counter prevents race conditions when multiple operations overlap.
    */
-  private suppressDirty = false;
+  private suppressDirtyCount = 0;
   /**
-   * Suppresses providerValuesChanged flag updates during programmatic rebuilds
-   * (data loading, state restoration). Prevents false positive "update from providers"
-   * modal when saving without actual user edits to provider data.
+   * Reference counter for provider change tracking suppression. Works identically to
+   * suppressDirtyCount but specifically for providerValuesChanged flag updates.
+   * Prevents false positive "update from providers" modal during programmatic operations.
    */
-  private suppressProviderChangeTracking = false;
+  private suppressProviderChangeTrackingCount = 0;
+
+  /** Returns true if dirty emissions should be suppressed (ref count > 0). */
+  private get suppressDirty(): boolean {
+    return this.suppressDirtyCount > 0;
+  }
+
+  /** Returns true if provider change tracking should be suppressed (ref count > 0). */
+  private get suppressProviderChangeTracking(): boolean {
+    return this.suppressProviderChangeTrackingCount > 0;
+  }
 
   /** Form-array names for the cm-dictionarymultr controls — must match the IndicatorManual model. */
   public readonly serviceArrayName = 'Services';
@@ -327,21 +337,17 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   selectDataTab(tab: 'Totals' | CategoryKind): void {
     this.activeDataTab = tab;
 
-    // Suppress dirty emissions and provider change tracking when switching to ANY
-    // data-entry tab (Totals, Service, Specialty, Provider) to prevent false positives
-    // from component rebuilds. The @if in the template destroys/recreates the entire
-    // tab section each time it's shown. For category tabs (Service/Specialty/Provider),
-    // the multr's (changed) event during initialization must not be treated as a user
-    // edit. For the Totals tab, the cm-text components' initialization should not
-    // mark the form as dirty when repopulating saved data.
-    if (tab === 'Totals' || tab === 'Service' || tab === 'Specialty' || tab === 'Provider') {
-      this.suppressDirty = true;
-      this.suppressProviderChangeTracking = true;
-      setTimeout(() => {
-        this.suppressDirty = false;
-        this.suppressProviderChangeTracking = false;
-      });
-    }
+    // Increment ref counters before tab switch to suppress async rebuild events.
+    // The @if in the template destroys/recreates the entire tab section, triggering
+    // initialization events that look identical to user edits. Using ref-counting
+    // prevents race conditions when multiple overlapping operations occur.
+    this.suppressDirtyCount++;
+    this.suppressProviderChangeTrackingCount++;
+    setTimeout(() => {
+      // Decrement after async events settle; only release when count reaches zero
+      this.suppressDirtyCount--;
+      this.suppressProviderChangeTrackingCount--;
+    });
   }
 
   /**
@@ -578,13 +584,11 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   applyLoadedData(model: IndicatorManual | null | undefined): void {
     if (!model) return;
 
-    // Suppress dirty emissions while the grids/multrs rebuild from loaded data,
-    // so a load/reload leaves the form pristine. The multr rebuild is async
-    // (its (changed) fires after ngOnChanges), so the flag is released on the
-    // next tick — after those programmatic events settle. Genuine user edits
-    // afterwards re-mark the form dirty as usual.
-    this.suppressDirty = true;
-    this.suppressProviderChangeTracking = true;
+    // Increment ref counters before loading data to suppress async rebuild events.
+    // Using ref-counting prevents race conditions if selectDataTab() or other
+    // operations overlap with this data load.
+    this.suppressDirtyCount++;
+    this.suppressProviderChangeTrackingCount++;
 
     this.totalMonths = (model.Totals ?? []).map((v) => this.sanitizeLoadedValue(v));
 
@@ -620,10 +624,10 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.markGridsClean();
     this.cd.markForCheck();
 
-    // Release the guards after the multr rebuild's async (changed) events settle.
+    // Decrement after async events settle; only release when count reaches zero
     setTimeout(() => {
-      this.suppressDirty = false;
-      this.suppressProviderChangeTracking = false;
+      this.suppressDirtyCount--;
+      this.suppressProviderChangeTrackingCount--;
     });
   }
 
@@ -721,12 +725,11 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   applyStoredState(state: ManualEntryData | null | undefined): void {
     if (!state) return;
 
-    // Suppress dirty emissions and provider change tracking during state restoration
-    // to prevent false positives when the multr rebuilds programmatically. Without
-    // this, the multr's async (changed) event would re-mark a just-restored saved
-    // state as dirty, showing the unsaved icon even though nothing actually changed.
-    this.suppressDirty = true;
-    this.suppressProviderChangeTracking = true;
+    // Increment ref counters before state restoration to suppress async rebuild events.
+    // Using ref-counting prevents race conditions if selectDataTab() or other
+    // operations overlap with this state restoration.
+    this.suppressDirtyCount++;
+    this.suppressProviderChangeTrackingCount++;
 
     this.theForm.patchValue(
       {
@@ -773,10 +776,10 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
 
     this.cd.markForCheck();
 
-    // Release the guards after the multr rebuild's async (changed) events settle.
+    // Decrement after async events settle; only release when count reaches zero
     setTimeout(() => {
-      this.suppressDirty = false;
-      this.suppressProviderChangeTracking = false;
+      this.suppressDirtyCount--;
+      this.suppressProviderChangeTrackingCount--;
     });
   }
 
