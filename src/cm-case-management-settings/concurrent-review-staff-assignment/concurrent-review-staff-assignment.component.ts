@@ -89,6 +89,17 @@ export class ConcurrentReviewStaffAssignmentComponent
     });
   }
 
+  @ViewChild(StaffWorklistPendingReviewsComponent)
+  pendingReviews: StaffWorklistPendingReviewsComponent;
+
+  /** saveDisabled - disables Save / Save & close until the active tab has unsaved changes */
+  get saveDisabled(): boolean {
+    if (this.activeTab === 'Staff Worklist Pending Reviews') {
+      return !this.pendingReviews?.isDirty;
+    }
+    return false;
+  }
+
   saveForm(): void {
     if (this.activeTab === 'Staff Work Assignment Definition') {
       this.definitionComponent?.triggerSave(false);
