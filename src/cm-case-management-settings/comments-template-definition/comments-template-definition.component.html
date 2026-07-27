@@ -6,7 +6,9 @@
     <div class="ctd-scroll-area">
       <div class="row">
         <div class="col-lg-4 col-md-12">
-          <label for="inpDescriptionText" class="required">Description</label>
+          <label for="inpDescriptionText" class="required"
+            >Description <span class="text-danger req-color">*</span></label
+          >
 
           @if (isDescriptionSelected) {
           <cm-text
@@ -27,7 +29,7 @@
           }
         </div>
         <div class="col-lg-4 col-md-12">
-          <label for="inpCode" class="required">Code</label>
+          <label for="inpCode">Code <span class="text-danger req-color">*</span></label>
           <cm-text id="inpCode" formControlName="Code" maxlength="50" [disabled]="!fieldsEnabled"></cm-text>
         </div>
       </div>
