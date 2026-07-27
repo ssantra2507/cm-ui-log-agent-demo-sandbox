@@ -13,7 +13,8 @@
       showComments ||
       showDashboards ||
       showDocument ||
-      showReassignedReviews
+      showReassignedReviews ||
+      showAssignmentRules
     "
     class="sidebar-item me-0 ms-0"
     id="favoritesHeader"
@@ -45,7 +46,8 @@
       showComments ||
       showDashboards ||
       showDocument ||
-      showReassignedReviews
+      showReassignedReviews ||
+      showAssignmentRules
     "
     id="collapseFavorites"
     class="collapse show"
@@ -90,7 +92,8 @@
       showComments ||
       showDashboards ||
       showDocument ||
-      showReassignedReviews
+      showReassignedReviews ||
+      showAssignmentRules
     "
     class="sidebar-item"
     id="notesHeader"
@@ -167,7 +170,8 @@
       showComments ||
       showDashboards ||
       showDocument ||
-      showReassignedReviews
+      showReassignedReviews ||
+      showAssignmentRules
     "
     id="collapseNotes"
     class="collapse show"
@@ -214,7 +218,7 @@
   </div>
 
   <!-- Notifications section-->
-  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument && !showReassignedReviews) {
+  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument && !showReassignedReviews && !showAssignmentRules) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -249,7 +253,7 @@
   }
 
   <!-- RSS Feed section-->
-  @if (checkRSSFeedEnabled() && !showDashboards) {
+  @if (checkRSSFeedEnabled() && !showDashboards && !showAssignmentRules) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -431,13 +435,13 @@
               </div>
             </div>
           </div>
-          <div class="table-overflow border-view multi-height multi-margin">
+          <div class="table-overflow border-view multi-height multi-margin reassigned-reviews-table">
             @if (!reassignedReviewsDetails?.reviews?.length) {
               <div class="form-row row p-0 pe-2 m-0 grid-row-border">
                 <div class="col py-4 my-1 px-3 text-center text-muted">No Reviews have been added.</div>
               </div>
             }
-            @for (review of reassignedReviewsPagedItems; track review) {
+            @for (review of reassignedReviewsDetails?.reviews; track review) {
               <div class="form-row row p-0 pe-2 m-0 grid-row-border">
                 <div class="col py-1 my-1 px-3">{{ review.Reviewer }}</div>
                 <div class="col-2 py-1 my-1">{{ review.Evaluated }}</div>
@@ -446,39 +450,57 @@
               </div>
             }
           </div>
-          @if (showReassignedReviewsPaginator) {
-            <div class="d-flex justify-content-center align-items-center gap-2 mt-2 px-2">
-              <sympl-icon-button
-                icon="si-chevrons-left"
-                size="sm"
-                aria-label="First page"
-                [disabled]="reassignedReviewsCurrentPage === 1"
-                (click)="reassignedReviewsGoToPage(1)"
-              ></sympl-icon-button>
-              <sympl-icon-button
-                icon="si-chevron-left"
-                size="sm"
-                aria-label="Previous page"
-                [disabled]="reassignedReviewsCurrentPage === 1"
-                (click)="reassignedReviewsGoToPage(reassignedReviewsCurrentPage - 1)"
-              ></sympl-icon-button>
-              <span class="body-sm">{{ reassignedReviewsCurrentPage }} / {{ reassignedReviewsTotalPages }}</span>
-              <sympl-icon-button
-                icon="si-chevron-right"
-                size="sm"
-                aria-label="Next page"
-                [disabled]="reassignedReviewsCurrentPage === reassignedReviewsTotalPages"
-                (click)="reassignedReviewsGoToPage(reassignedReviewsCurrentPage + 1)"
-              ></sympl-icon-button>
-              <sympl-icon-button
-                icon="si-chevrons-right"
-                size="sm"
-                aria-label="Last page"
-                [disabled]="reassignedReviewsCurrentPage === reassignedReviewsTotalPages"
-                (click)="reassignedReviewsGoToPage(reassignedReviewsTotalPages)"
-              ></sympl-icon-button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Assignment Rules section-->
+  @if (showAssignmentRules) {
+  <div class="comments-template-section assignment-rules-template-section">
+    <div class="popout-overlay modal-backdrop" (click)="closeAssignmentRules()"></div>
+    <div id="side-bar-section" class="side-bar-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
+      @if (sidebarState) {
+      <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
+        <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeAssignmentRules()"></sympl-icon>
+      </div>
+      }
+      <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
+        <div class="col px-0 pb-1">
+          <div class="body-lg--bold mb-0 review-comments">
+            Assignment Rule @if (assignmentRulesDetails?.facilityName) { - {{ assignmentRulesDetails.facilityName }} }
+          </div>
+        </div>
+        <div class="col-auto pe-0 pb-1">
+          <sympl-tertiary-button type="button" icon="si-x" aria-label="close" (click)="closeAssignmentRules()"></sympl-tertiary-button>
+        </div>
+      </div>
+      <div class="row me-1 ms-n2 mt-2">
+        <div class="col ps-2 pe-0 grid-table">
+          <div class="row form-row row mx-0 p-0">
+            <div class="col multiline-table-header pt-0">
+              <div class="form-row row border-gray p-0">
+                <div class="col referral-header py-1"><label class="py-0 my-0 ps-3">Rule</label></div>
+                <div class="col-2 referral-header py-1"><label class="py-0 my-0">Active</label></div>
+                <div class="col-2 referral-header py-1"><label class="py-0 my-0">Priority</label></div>
+              </div>
             </div>
-          }
+          </div>
+          <div class="table-overflow border-view multi-height multi-margin assignment-rules-table">
+            @if (!assignmentRulesDetails?.rules?.length) {
+              <div class="form-row row p-0 pe-2 m-0 grid-row-border">
+                <div class="col py-4 my-1 px-3 text-center text-muted">No assignment rules found.</div>
+              </div>
+            }
+            @for (rule of assignmentRulesDetails?.rules; track rule) {
+              <div class="form-row row p-0 pe-2 m-0 grid-row-border">
+                <div class="col py-1 my-1 px-3">{{ rule.Rule?.Name }}</div>
+                <div class="col-2 py-1 my-1">{{ rule.Active ? 'Yes' : 'No' }}</div>
+                <div class="col-2 py-1 my-1">{{ rule.Priority }}</div>
+              </div>
+            }
+          </div>
         </div>
       </div>
     </div>

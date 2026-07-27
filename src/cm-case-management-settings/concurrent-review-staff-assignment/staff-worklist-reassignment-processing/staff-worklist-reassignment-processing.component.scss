@@ -2,7 +2,7 @@
 @use 'src/cm-app/commonmixins' as *;
 
 :host ::ng-deep .table-overflow {
-  max-height: 12.5rem !important;
+  max-height: calc(100dvh - 32rem);
   overflow-y: auto;
   overflow-x: hidden;
 }

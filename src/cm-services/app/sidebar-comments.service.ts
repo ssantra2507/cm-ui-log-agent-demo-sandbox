@@ -2,11 +2,16 @@ import { DOCUMENT } from '@angular/common';
 import { Inject, Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { CommentsObj, CrossTabObj, DocumentObj } from 'src/cm-model/sidebarComments';
-import { DictTerm, HCMStaffWorkReassignReview } from 'projects/cm-midas-api';
+import { DictTerm, HCMAssignMethByRulesRule, HCMStaffWorkReassignReview } from 'projects/cm-midas-api';
 
 export interface ReassignedReviewsSidebarDetails {
   title: string;
   reviews: HCMStaffWorkReassignReview[];
+}
+
+export interface AssignmentRulesSidebarDetails {
+  facilityName: string;
+  rules: HCMAssignMethByRulesRule[];
 }
 
 /** Selected item from sidebar (crosstab or provider) */
@@ -52,6 +57,10 @@ export class SidebarCommentsService {
   showReassignedReviewsSidebar = new BehaviorSubject<boolean>(false);
 
   reassignedReviewsDetails = new BehaviorSubject<ReassignedReviewsSidebarDetails | null>(null);
+
+  showAssignmentRulesSidebar = new BehaviorSubject<boolean>(false);
+
+  assignmentRulesDetails = new BehaviorSubject<AssignmentRulesSidebarDetails | null>(null);
 
   showCrossTabSidebar = new BehaviorSubject<boolean>(false);
 
@@ -126,6 +135,22 @@ export class SidebarCommentsService {
 
   setReassignedReviewsDetails(details: ReassignedReviewsSidebarDetails | null): void {
     this.reassignedReviewsDetails.next(details);
+  }
+
+  getAssignmentRulesSidebarStatus(): Observable<boolean> {
+    return this.showAssignmentRulesSidebar.asObservable();
+  }
+
+  setAssignmentRulesSidebarStatus(state: boolean): void {
+    this.showAssignmentRulesSidebar.next(state);
+  }
+
+  getAssignmentRulesDetails(): Observable<AssignmentRulesSidebarDetails | null> {
+    return this.assignmentRulesDetails.asObservable();
+  }
+
+  setAssignmentRulesDetails(details: AssignmentRulesSidebarDetails | null): void {
+    this.assignmentRulesDetails.next(details);
   }
 
   getCrossTabSidebarStatus(): Observable<boolean> {
