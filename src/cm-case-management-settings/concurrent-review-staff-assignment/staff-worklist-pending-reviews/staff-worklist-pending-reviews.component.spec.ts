@@ -78,10 +78,12 @@ describe('StaffWorklistPendingReviewsComponent', () => {
     expect(component.theForm.get('Reviewer')).toBeTruthy();
   });
 
-  it('pendingCount should reflect the number of cases', () => {
+  it('pendingCount should reflect the number of non-removed cases', () => {
     expect(component.pendingCount).toBe(0);
-    component.pendingCases = [buildRow(), buildRow()];
+    component.pendingCases = [buildRow(), buildRow({ Remove: true }), buildRow()];
+    component.markDirty();
     expect(component.pendingCount).toBe(2);
+    expect(component.visibleCases.length).toBe(2);
   });
 
   describe('loadPendingCases', () => {
@@ -107,6 +109,8 @@ describe('StaffWorklistPendingReviewsComponent', () => {
       expect(component.selectedCase).toBe(component.pendingCases[0]);
       expect(component.casesLoaded).toBeTrue();
       expect(component.isDirty).toBeFalse();
+      expect(component.pendingCount).toBe(1);
+      expect(component.visibleCases.length).toBe(1);
     });
 
     it('should reset state on error', () => {
@@ -135,18 +139,30 @@ describe('StaffWorklistPendingReviewsComponent', () => {
       expect(component.isDirty).toBeTrue();
     });
 
-    it('removeCase should remove the row and mark dirty', () => {
+    it('removeCase should keep the object but mark Remove = true and mark dirty', () => {
       const target = component.pendingCases[0];
       component.removeCase(target);
-      expect(component.pendingCases).not.toContain(target);
+      expect(component.pendingCases).toContain(target);
+      expect(target.Remove).toBeTrue();
       expect(component.isDirty).toBeTrue();
     });
 
-    it('removeCase should reselect first row when selected row removed', () => {
-      const first = component.pendingCases[0];
-      component.selectedCase = first;
-      component.removeCase(first);
-      expect(component.selectedCase).toBe(component.pendingCases[0]);
+    it('removeCase should hide the removed row from visibleCases and drop the count', () => {
+      const target = component.pendingCases[0];
+      component.markDirty();
+      expect(component.pendingCount).toBe(2);
+      component.removeCase(target);
+      expect(component.visibleCases).not.toContain(target);
+      expect(component.pendingCount).toBe(1);
+    });
+
+    it('removeCase with false should set Remove = false (undo)', () => {
+      const target = component.pendingCases[0];
+      component.removeCase(target);
+      expect(target.Remove).toBeTrue();
+      component.removeCase(target, false);
+      expect(target.Remove).toBeFalse();
+      expect(component.visibleCases).toContain(target);
     });
 
     it('copyCase should fill the clipboard and mark dirty', () => {
@@ -155,11 +171,12 @@ describe('StaffWorklistPendingReviewsComponent', () => {
       expect(component.isDirty).toBeTrue();
     });
 
-    it('cutCase should copy to clipboard then remove the row', () => {
+    it('cutCase should copy to clipboard then mark the row removed', () => {
       const target = component.pendingCases[0];
       component.cutCase(target);
       expect(component.clipboardEmpty).toBeFalse();
-      expect(component.pendingCases).not.toContain(target);
+      expect(target.Remove).toBeTrue();
+      expect(component.visibleCases).not.toContain(target);
     });
 
     it('pasteCase should do nothing when clipboard is empty', () => {
