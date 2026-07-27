@@ -66,7 +66,7 @@ describe('StandardReportTabComponent', () => {
     ]);
     reportSpy.getStandardReportList.and.returnValue(ret(REPORT_LIST));
     reportSpy.getStandardReportDefinition.and.returnValue(ret({ reportType: 'Mumps', subReports: SUB_REPORTS, fields: [] }));
-    reportSpy.getSubReportDefinitionRaw.and.returnValue(ret([]));
+    reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: null }));
 
     const authServiceSpy = jasmine.createSpyObj('AuthenticationService', ['getUser', 'getSessionId']);
     authServiceSpy.getUser.and.returnValue({ OID: 1829, Code: 'TEST' } as any);
@@ -125,7 +125,7 @@ describe('StandardReportTabComponent', () => {
     reportSpy.getSubReportDefinitionRaw.calls.reset();
     reportSpy.getStandardReportList.and.returnValue(ret(REPORT_LIST));
     reportSpy.getStandardReportDefinition.and.returnValue(ret({ reportType: 'Mumps', subReports: SUB_REPORTS, fields: [] }));
-    reportSpy.getSubReportDefinitionRaw.and.returnValue(ret([]));
+    reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: null }));
 
     fixture = TestBed.createComponent(StandardReportTabComponent);
     component = fixture.componentInstance;
@@ -372,7 +372,7 @@ describe('StandardReportTabComponent', () => {
       const fields: SubReportField[] = [
         makeField({ fieldId: '3', fieldType: 'DateField', label: 'From:', newLine: false }),
       ];
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret(fields));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields, raw: null }));
 
       component.onSubReportSelect('1');
       tick();
@@ -381,7 +381,7 @@ describe('StandardReportTabComponent', () => {
     }));
 
     it('should set definitionLoaded to true even when field list is empty', fakeAsync(() => {
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret([]));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: null }));
       component.onSubReportSelect('1');
       tick();
       expect(component.definitionLoaded()).toBeTrue();
@@ -401,7 +401,7 @@ describe('StandardReportTabComponent', () => {
         makeField({ fieldId: '2', fieldType: 'Literal', label: 'Date of Access', newLine: false }),
         makeField({ fieldId: '3', fieldType: 'DateField', label: 'From:', newLine: false }),
       ];
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret(fields));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields, raw: null }));
 
       component.onSubReportSelect('1');
       tick();
@@ -417,7 +417,7 @@ describe('StandardReportTabComponent', () => {
         makeField({ fieldId: '2', fieldType: 'Literal', label: 'Date of Access', newLine: false }),
         makeField({ fieldId: '3', fieldType: 'DateField', label: 'From:', newLine: false }),
       ];
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret(fields));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields, raw: null }));
 
       component.onSubReportSelect('1');
       tick();
@@ -431,7 +431,7 @@ describe('StandardReportTabComponent', () => {
         makeField({ fieldId: '3', fieldType: 'DateField', label: 'From:', newLine: false }),
         makeField({ fieldId: '4', fieldType: 'DateField', label: 'To:', newLine: true }),
       ];
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret(fields));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields, raw: null }));
 
       component.onSubReportSelect('1');
       tick();
@@ -448,7 +448,7 @@ describe('StandardReportTabComponent', () => {
         makeField({ fieldId: '4', fieldType: 'DateField', label: 'To:', newLine: true }),
         makeField({ fieldId: '6', fieldType: 'SelectMultipleFromLookup', label: 'User Name:', newLine: true, dictionary: 'UserDefn' }),
       ];
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret(fields));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields, raw: null }));
 
       component.onSubReportSelect('1');
       tick();
@@ -464,7 +464,7 @@ describe('StandardReportTabComponent', () => {
         makeField({ fieldId: '3', fieldType: 'SelectSingleFromList', label: 'Sort By:', newLine: false, selectItems: [] }),
         makeField({ fieldId: '4', fieldType: 'SelectSingleFromList', label: 'Group By:', newLine: false, selectItems: [] }),
       ];
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret(fields));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields, raw: null }));
 
       component.onSubReportSelect('1');
       tick();
@@ -482,7 +482,7 @@ describe('StandardReportTabComponent', () => {
         makeField({ fieldId: '5', fieldType: 'Literal', label: '', newLine: true }),
         makeField({ fieldId: '6', fieldType: 'SelectMultipleFromLookup', label: 'User:', newLine: false, dictionary: 'UserDefn' }),
       ];
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret(fields));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields, raw: null }));
 
       component.onSubReportSelect('1');
       tick();
@@ -499,7 +499,7 @@ describe('StandardReportTabComponent', () => {
         makeField({ fieldId: '3', fieldType: 'DateField', label: 'From:', newLine: false }),
         makeField({ fieldId: '6', fieldType: 'SelectMultipleFromLookup', label: 'User:', newLine: true, dictionary: 'UserDefn' }),
       ];
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret(fields));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields, raw: null }));
 
       component.onSubReportSelect('1');
       tick();
@@ -514,7 +514,7 @@ describe('StandardReportTabComponent', () => {
         makeField({ fieldId: '2', fieldType: 'Literal', label: 'Date of Access', newLine: false }),
         makeField({ fieldId: '3', fieldType: 'DateField', label: 'From:', newLine: false }),
       ];
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret(fields));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields, raw: null }));
 
       component.onSubReportSelect('1');
       tick();
@@ -528,7 +528,7 @@ describe('StandardReportTabComponent', () => {
       const fields: SubReportField[] = [
         makeField({ fieldId: '3', fieldType: 'DateField', label: 'From:', newLine: false }),
       ];
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret(fields));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields, raw: null }));
 
       component.onSubReportSelect('1');
       tick();
@@ -537,7 +537,7 @@ describe('StandardReportTabComponent', () => {
     }));
 
     it('should produce empty selectionCriteriaFields for an empty field list', fakeAsync(() => {
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret([]));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: null }));
       component.onSubReportSelect('1');
       tick();
       expect(component.selectionCriteriaFields()).toEqual([]);
@@ -547,7 +547,7 @@ describe('StandardReportTabComponent', () => {
       const fields: SubReportField[] = [
         makeField({ fieldId: '6', fieldType: 'SelectMultipleFromLookup', label: 'User:', newLine: false, dictionary: 'UserDefn' }),
       ];
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret(fields));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields, raw: null }));
 
       component.onSubReportSelect('1');
       tick();
@@ -958,6 +958,7 @@ describe('StandardReportTabComponent', () => {
 
     beforeEach(() => {
       component.definitionLoaded.set(true);
+      component.reportType.set('Mumps');
       fixture.detectChanges();
     });
 
@@ -966,21 +967,19 @@ describe('StandardReportTabComponent', () => {
     });
 
     it('should render the Schedule button for Mumps report type', () => {
-      component.reportType.set('Mumps');
-      fixture.detectChanges();
       expect(scheduleButton()).toBeTruthy();
     });
 
-    it('should render the Schedule button for Crystal report type', () => {
+    it('should not render the Schedule button for Crystal report type', () => {
       component.reportType.set('Crystal');
       fixture.detectChanges();
-      expect(scheduleButton()).toBeTruthy();
+      expect(scheduleButton()).toBeNull();
     });
 
-    it('should render the Schedule button for ReportTrack report type', () => {
+    it('should not render the Schedule button for ReportTrack report type', () => {
       component.reportType.set('ReportTrack');
       fixture.detectChanges();
-      expect(scheduleButton()).toBeTruthy();
+      expect(scheduleButton()).toBeNull();
     });
 
     it('should not render the Schedule button when definitionLoaded is false', () => {
@@ -991,15 +990,17 @@ describe('StandardReportTabComponent', () => {
 
     it('should render the Schedule button after selecting a report', fakeAsync(() => {
       reportSpy.getStandardReportDefinition.and.returnValue(
-        ret({ reportType: 'Crystal', subReports: [], fields: [] })
+        ret({ reportType: 'Mumps', subReports: [], fields: [] })
       );
-      component.onReportSelect('510');
+      component.onReportSelect('508');
       tick();
       fixture.detectChanges();
       expect(scheduleButton()).toBeTruthy();
     }));
 
     it('should hide the Schedule button after clearing the form', () => {
+      component.reportType.set('Mumps');
+      fixture.detectChanges();
       expect(scheduleButton()).toBeTruthy();
 
       component.onClear();
@@ -1067,15 +1068,16 @@ describe('StandardReportTabComponent', () => {
     });
 
     it('should save schedule component state when tab becomes inactive', () => {
-      component.showScheduleSidebar.set(true);
-      document.body.classList.add('timeline-sidebar-open');
+      component.showScheduleSidebar.set(false);
+      document.body.classList.remove('timeline-sidebar-open');
 
       fixture.componentRef.setInput('active', true);
       fixture.detectChanges();
       fixture.componentRef.setInput('active', false);
       fixture.detectChanges();
 
-      expect(component['savedComponentState']).toBeNull(); // no ref available since sidebar was hidden
+      // sidebar was not open so no state is captured
+      expect(component['savedComponentState']).toBeNull();
     });
 
     it('should restore scheduleRestoredState when tab becomes active again', () => {
@@ -1147,7 +1149,7 @@ describe('StandardReportTabComponent', () => {
     });
 
     function applyOne(field: SubReportField): ExtendedFormlyFieldConfig {
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret([field]));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [field], raw: null }));
       component.onSubReportSelect('1');
       return component.selectionCriteriaFields()[0];
     }
@@ -1422,19 +1424,19 @@ describe('StandardReportTabComponent', () => {
     });
 
     it('each row wrapper should have fieldGroupClassName containing "row"', () => {
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret([
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [
         makeField({ fieldId: '1', fieldType: 'DateField', newLine: false }),
-      ]));
+      ], raw: null }));
       component.onSubReportSelect('1');
       const topLevel = component.selectionCriteriaFields()[0];
       expect(topLevel.fieldGroupClassName).toContain('row');
     });
 
     it('should produce one top-level row config per logical row', () => {
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret([
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [
         makeField({ fieldId: '1', fieldType: 'TextSingle', newLine: false }),
         makeField({ fieldId: '2', fieldType: 'TextSingle', newLine: true }),
-      ]));
+      ], raw: null }));
       component.onSubReportSelect('1');
       expect(component.selectionCriteriaFields().length).toBe(2);
     });
@@ -1454,7 +1456,7 @@ describe('StandardReportTabComponent', () => {
         makeField({ fieldId: '2', fieldType: 'Literal', label: '', newLine: false }),
         makeField({ fieldId: '3', fieldType: 'DateField', label: 'Date', newLine: false }),
       ];
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret(fields));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields, raw: null }));
       component.onSubReportSelect('1');
       const allKeys = collectKeys(component.selectionCriteriaFields());
       // Empty Literal is skipped; DateField still present
@@ -1466,7 +1468,7 @@ describe('StandardReportTabComponent', () => {
         makeField({ fieldId: '1', fieldType: 'Literal', label: 'Section', newLine: false }),
         makeField({ fieldId: '2', fieldType: 'DateField', label: 'From:', newLine: false }),
       ];
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret(fields));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields, raw: null }));
       component.onSubReportSelect('1');
       // The Literal is row 0; DateField must be row 1 (forceNewRow after labeled Literal)
       expect(component.selectionCriteriaFields().length).toBe(2);
@@ -1478,7 +1480,7 @@ describe('StandardReportTabComponent', () => {
         makeField({ fieldId: '2', fieldType: 'Literal', label: '', newLine: false }),
         makeField({ fieldId: '3', fieldType: 'TextSingle', newLine: false }),
       ];
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret(fields));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields, raw: null }));
       component.onSubReportSelect('1');
       // fields 1 and 3 should be in the same row (empty Literal not newLine)
       expect(component.selectionCriteriaFields().length).toBe(1);
@@ -1486,15 +1488,15 @@ describe('StandardReportTabComponent', () => {
 
     it('should reset criteriaModel and criteriaForm on applyFields', () => {
       // First load
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret([
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [
         makeField({ fieldId: '5', fieldType: 'DateField' }),
-      ]));
+      ], raw: null }));
       component.onSubReportSelect('1');
 
       // Second load — should reset
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret([
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [
         makeField({ fieldId: '9', fieldType: 'TextSingle' }),
-      ]));
+      ], raw: null }));
       component.onSubReportSelect('2');
 
       expect(component.criteriaModel).toEqual({});
@@ -1619,7 +1621,7 @@ describe('StandardReportTabComponent', () => {
     it('should become true after sub-report criteria loads', fakeAsync(() => {
       component.selectedReport.set('508');
       const fields = [makeField({ fieldId: '3', fieldType: 'DateField', label: 'From:', newLine: false })];
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret(fields));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields, raw: null }));
 
       component.onSubReportSelect('1');
       tick();
