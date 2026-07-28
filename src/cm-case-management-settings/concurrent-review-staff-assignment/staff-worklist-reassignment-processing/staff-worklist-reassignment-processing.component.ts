@@ -163,7 +163,9 @@ export class StaffWorklistReassignmentProcessingComponent
         const merged = [...this.reassignedReviews, ...(response?.Reviews ?? [])];
         const seen = new Map<string, HCMStaffWorkReassignReview>();
         for (const review of merged) {
-          seen.set(review.Reviewer ?? '', review);
+          if (review.Reviewer != null) {
+                    seen.set(review.Reviewer, review);
+                  }
         }
         this.reassignedReviews = Array.from(seen.values());
         this.originalReviewersArray.clear();
