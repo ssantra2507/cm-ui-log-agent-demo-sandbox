@@ -49,6 +49,12 @@ import { FavoritelookupComponent } from './favoritelookup/favoritelookup.compone
 
 type UICMFunction = FunctionListItem & CMFunction;
 
+/** Shape actually returned by hCMAssignMethByRulesGetRuleInfo (the generated client types it loosely) —
+ *  a list of prompt/value pairs rendered as the Rule Info message body. */
+interface RuleInfoResponse {
+  Field?: { Prompt: string; Value: string }[];
+}
+
 /** Component declarator for the Sidebar Component */
 @Component({
   standalone: false,
@@ -795,8 +801,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     if (!ruleOID) return;
 
     this.hcmService.hCMAssignMethByRulesGetRuleInfo(ruleOID).subscribe({
-      next: (response: any) => {
-        const fields: { Prompt: string; Value: string }[] = response?.Field ?? [];
+      next: (response) => {
+        // The generated client declares this endpoint as string[]; it actually returns a Field list.
+        const fields = (response as unknown as RuleInfoResponse)?.Field ?? [];
         const lines = fields.map((f) => `${f.Prompt} ${f.Value}`).join('<br>');
         const message = `<div style="text-align:left">${lines || 'No information available.'}</div>`;
         const modalOptions = Utilities.getModalOptions<MessageComponent>(
