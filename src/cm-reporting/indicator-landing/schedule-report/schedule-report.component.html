@@ -226,6 +226,7 @@
             [value]="setupRecurrence()"
             text-on="Set up recurrence"
             text-off="Set up recurrence"
+            [disabled]="recurrenceToggleDisabled()"
             (symplvalue)="onSetupRecurrenceChange($event.detail)"
           ></sympl-toggle>
         </div>

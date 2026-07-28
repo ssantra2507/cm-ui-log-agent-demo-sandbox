@@ -49,9 +49,9 @@ describe('ReportTableComponent', () => {
   let component: ReportTableComponent;
   let fixture: ComponentFixture<ReportTableComponent>;
   let schedServiceSpy: jasmine.SpyObj<ScheduleReportingService>;
+  let scheduledReportServiceSpy: jasmine.SpyObj<ScheduledReportService>;
   let modalServiceSpy: jasmine.SpyObj<BsModalService>;
   let toastServiceSpy: jasmine.SpyObj<ToastNotificationService>;
-  let scheduledReportServiceSpy: jasmine.SpyObj<ScheduledReportService>;
   let commonPropertiesServiceSpy: jasmine.SpyObj<CommonPropertiesService>;
   let openItemsServiceSpy: jasmine.SpyObj<OpenitemsService>;
   let dashboardServiceSpy: jasmine.SpyObj<DashboardService>;
@@ -60,6 +60,9 @@ describe('ReportTableComponent', () => {
   beforeEach(async () => {
     schedServiceSpy = jasmine.createSpyObj('ScheduleReportingService', ['schedReportMaint']);
     schedServiceSpy.schedReportMaint.and.returnValue(of({ Items: [] }) as any);
+
+    scheduledReportServiceSpy = jasmine.createSpyObj('ScheduledReportService', ['initiateEditFlow']);
+    scheduledReportServiceSpy.initiateEditFlow.and.returnValue(of(null));
 
     modalServiceSpy = jasmine.createSpyObj('BsModalService', ['show']);
     toastServiceSpy = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
@@ -113,7 +116,6 @@ describe('ReportTableComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
-
 
   it('exposes reports through tableData getter', () => {
     expect(component.tableData.length).toBe(1);
@@ -233,7 +235,15 @@ describe('ReportTableComponent', () => {
     it('opens and closes the overlay', () => {
       const target = document.createElement('button');
       spyOn(target, 'getBoundingClientRect').and.returnValue({
-        top: 100, bottom: 120, left: 100, right: 200, width: 100, height: 20, x: 100, y: 100, toJSON: () => ({}),
+        top: 100,
+        bottom: 120,
+        left: 100,
+        right: 200,
+        width: 100,
+        height: 20,
+        x: 100,
+        y: 100,
+        toJSON: () => ({}),
       } as DOMRect);
       const event = { stopPropagation: () => undefined, currentTarget: target } as unknown as MouseEvent;
       component.showRecipientOverlay('oid-1', event);
@@ -393,6 +403,23 @@ describe('ReportTableComponent', () => {
       expect(modalServiceSpy.show).toHaveBeenCalled();
     });
 
+    it('strips the comma between date and time in the confirmation modal message', () => {
+      const modalRef = { content: { value: 'Cancel' }, onHidden: new Subject<void>() } as unknown as BsModalRef;
+      modalServiceSpy.show.and.returnValue(modalRef);
+      const report = mockReport({
+        compiledLocalDate: new Date('2026-01-02T10:15:00'),
+        recipientList: [makeRecipient('Alice', 'sr-1')],
+      });
+
+      component.onDeleteReport(report);
+
+      const callArgs = modalServiceSpy.show.calls.mostRecent().args[1] as any;
+      // toLocaleString('en-US') inserts a comma between date and time (e.g. "01/02/2026, 10:15 AM");
+      // the component removes it so the label reads "01/02/2026 10:15 AM".
+      expect(callArgs.initialState.message).toContain('01/02/2026 ');
+      expect(callArgs.initialState.message).not.toContain('01/02/2026,');
+    });
+
     it('emits reportsDeleted after successful delete confirmation', fakeAsync(() => {
       const onHidden = new Subject<void>();
       const modalRef = {
@@ -511,8 +538,7 @@ describe('ReportTableComponent', () => {
   // ── Truncation & tooltip ─────────────────────────────────────────────────
 
   describe('Report Name / Message truncation with tooltip', () => {
-    const firstCellText = (): string =>
-      (fixture.nativeElement.querySelector('tbody tr td')?.textContent ?? '').trim();
+    const firstCellText = (): string => (fixture.nativeElement.querySelector('tbody tr td')?.textContent ?? '').trim();
 
     it('truncates the Report Name and renders a sympl-tooltip with the full text when over 25 chars', () => {
       const longName = 'Avoidable Days - Heart Disease Weekly Summary';
@@ -593,6 +619,88 @@ describe('ReportTableComponent', () => {
       it('should not throw when called', () => {
         const report = mockReport();
         expect(() => component.editReport(report)).not.toThrow();
+      });
+
+      it('should call initiateEditFlow directly when single recipient in recipientList', () => {
+        const report = mockReport({
+          oid: 'oid-1',
+          recipientList: [makeRecipient('Alice', 'sr-1')],
+        });
+        component.editReport(report);
+        expect(scheduledReportServiceSpy.initiateEditFlow).toHaveBeenCalledWith('sr-1', jasmine.any(String));
+      });
+
+      it('should fallback to report.oid when recipientList is empty', () => {
+        const report = mockReport({ oid: 'oid-1', recipientList: [] });
+        component.editReport(report);
+        expect(scheduledReportServiceSpy.initiateEditFlow).toHaveBeenCalledWith('oid-1', jasmine.any(String));
+      });
+
+      it('should emit editReportClicked with selectedOids on single recipient', () => {
+        const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+        scheduledReportServiceSpy.initiateEditFlow.and.returnValue(of(fakeResult));
+        spyOn(component.editReportClicked, 'emit');
+        const report = mockReport({ oid: 'oid-1', recipientList: [makeRecipient('Alice', 'sr-1')] });
+        component.editReport(report);
+        expect(component.editReportClicked.emit).toHaveBeenCalledWith(
+          jasmine.objectContaining({ selectedOids: ['sr-1'] })
+        );
+      });
+
+      it('should NOT emit editReportClicked when initiateEditFlow returns null', () => {
+        scheduledReportServiceSpy.initiateEditFlow.and.returnValue(of(null));
+        spyOn(component.editReportClicked, 'emit');
+        const report = mockReport({ recipientList: [makeRecipient('Alice', 'sr-1')] });
+        component.editReport(report);
+        expect(component.editReportClicked.emit).not.toHaveBeenCalled();
+      });
+
+      it('should open recipient selection modal when multiple recipients in recipientList', () => {
+        const mockModalRef = { content: { submitClicked: of([]) }, onHidden: of(null) };
+        modalServiceSpy.show.and.returnValue(mockModalRef as any);
+        const report = mockReport({
+          recipientList: [makeRecipient('Alice', 'sr-1'), makeRecipient('Bob', 'sr-2')],
+        });
+        component.editReport(report);
+        expect(modalServiceSpy.show).toHaveBeenCalled();
+      });
+
+      it('should pass Edit submitLabel to modal when multiple recipients', () => {
+        const mockModalRef = { content: { submitClicked: of([]) }, onHidden: of(null) };
+        modalServiceSpy.show.and.returnValue(mockModalRef as any);
+        const report = mockReport({
+          userReportName: 'My Report',
+          recipientList: [makeRecipient('Alice', 'sr-1'), makeRecipient('Bob', 'sr-2')],
+        });
+        component.editReport(report);
+        const modalOptions = modalServiceSpy.show.calls.mostRecent().args[1] as any;
+        expect(modalOptions.initialState.modalData.submitLabel).toBe('Edit');
+      });
+
+      it('should call initiateEditFlow with first selected OID from modal', () => {
+        scheduledReportServiceSpy.initiateEditFlow.and.returnValue(of(null));
+        const mockModalRef = { content: { submitClicked: of(['sr-1', 'sr-2']) }, onHidden: of(null) };
+        modalServiceSpy.show.and.returnValue(mockModalRef as any);
+        const report = mockReport({
+          recipientList: [makeRecipient('Alice', 'sr-1'), makeRecipient('Bob', 'sr-2')],
+        });
+        component.editReport(report);
+        expect(scheduledReportServiceSpy.initiateEditFlow).toHaveBeenCalledWith('sr-1', jasmine.any(String));
+      });
+
+      it('should emit selectedOids with all modal-selected OIDs', () => {
+        const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+        scheduledReportServiceSpy.initiateEditFlow.and.returnValue(of(fakeResult));
+        spyOn(component.editReportClicked, 'emit');
+        const mockModalRef = { content: { submitClicked: of(['sr-1', 'sr-2']) }, onHidden: of(null) };
+        modalServiceSpy.show.and.returnValue(mockModalRef as any);
+        const report = mockReport({
+          recipientList: [makeRecipient('Alice', 'sr-1'), makeRecipient('Bob', 'sr-2')],
+        });
+        component.editReport(report);
+        expect(component.editReportClicked.emit).toHaveBeenCalledWith(
+          jasmine.objectContaining({ selectedOids: ['sr-1', 'sr-2'] })
+        );
       });
     });
 

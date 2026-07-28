@@ -9,6 +9,9 @@ export interface RecipientSelectionModalData {
   reportName: string;
   reportDate: Date;
   recipients: RecipientItem[];
+  title?: string;
+  description?: string;
+  submitLabel?: string;
 }
 
 export interface RecipientItem {
