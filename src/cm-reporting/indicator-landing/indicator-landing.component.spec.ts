@@ -1428,17 +1428,27 @@ fdescribe('IndicatorLandingComponent', () => {
     });
   });
 
-  // ─── setAndDisableSelectAllFacilities ─────────────────────────────────────
+  // ─── setAndDisableSelectAllFacilitiesGraphProfile ─────────────────────────────────────
 
-  describe('setAndDisableSelectAllFacilities', () => {
-    it('should set and disable both ProfileTab and ManualEntryTab facility checkboxes', () => {
-      component.setAndDisableSelectAllFacilities();
+  describe('setAndDisableSelectAllFacilitiesGraphProfile', () => {
+    it('should set and disable ProfileTab facility checkbox', () => {
+      component.setAndDisableSelectAllFacilitiesGraphProfile();
 
       const profileCheckbox = component.theForm.get('ProfileTab.selectAllFacilitiesCheckBox');
-      const meCheckbox = component.theForm.get('ManualEntryTab.selectAllFacilitiesCheckBox');
 
       expect(profileCheckbox?.value).toBeTrue();
       expect(profileCheckbox?.disabled).toBeTrue();
+    });
+  });
+
+  // ─── setAndDisableSelectAllFacilitiesManualEntry ─────────────────────────────────────
+
+  describe('setAndDisableSelectAllFacilitiesManualEntry', () => {
+    it('should set and disable ManualEntryTab facility checkbox', () => {
+      component.setAndDisableSelectAllFacilitiesManualEntry();
+
+      const meCheckbox = component.theForm.get('ManualEntryTab.selectAllFacilitiesCheckBox');
+
       expect(meCheckbox?.value).toBeTrue();
       expect(meCheckbox?.disabled).toBeTrue();
     });
