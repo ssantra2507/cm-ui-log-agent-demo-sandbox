@@ -71,6 +71,7 @@ export class ScheduledReportTabComponent implements OnInit, OnDestroy {
     editMode: RecurrenceScopeMode;
     recurrenceData: RecurrencePatternDefn | null;
     recipientList: RecipientDetail[];
+    selectedOids: string[];
   }>();
   @Output() closeEditRequest = new EventEmitter<void>();
 
@@ -306,6 +307,7 @@ export class ScheduledReportTabComponent implements OnInit, OnDestroy {
     editMode: RecurrenceScopeMode;
     recurrenceData: RecurrencePatternDefn | null;
     recipientList: RecipientDetail[];
+    selectedOids: string[];
   }): void {
     this.reportTimeline?.closeSidebar();
     this.reportCalendar?.closeSidebar();

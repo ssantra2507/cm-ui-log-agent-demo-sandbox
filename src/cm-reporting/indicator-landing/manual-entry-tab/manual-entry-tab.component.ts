@@ -101,12 +101,28 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   private isConfirmDialogOpen = false;
   private suppressWarning = false;
   /**
-   * Suppresses dirty emissions while grids are (re)built programmatically — e.g.
-   * the multr rebuild triggered by applyLoadedData after a save/reload. Without
-   * this, the multr's (changed) event and the form-array registration would
-   * re-mark the just-cleaned form dirty. User-driven edits after load re-dirty.
+   * Reference counter for dirty emission suppression. Incremented when entering a
+   * programmatic operation (data load, state restore, tab switch), decremented when
+   * that operation's async events settle. Dirty emissions are suppressed while > 0.
+   * Using a counter prevents race conditions when multiple operations overlap.
    */
-  private suppressDirty = false;
+  private suppressDirtyCount = 0;
+  /**
+   * Reference counter for provider change tracking suppression. Works identically to
+   * suppressDirtyCount but specifically for providerValuesChanged flag updates.
+   * Prevents false positive "update from providers" modal during programmatic operations.
+   */
+  private suppressProviderChangeTrackingCount = 0;
+
+  /** Returns true if dirty emissions should be suppressed (ref count > 0). */
+  private get suppressDirty(): boolean {
+    return this.suppressDirtyCount > 0;
+  }
+
+  /** Returns true if provider change tracking should be suppressed (ref count > 0). */
+  private get suppressProviderChangeTracking(): boolean {
+    return this.suppressProviderChangeTrackingCount > 0;
+  }
 
   /** Form-array names for the cm-dictionarymultr controls — must match the IndicatorManual model. */
   public readonly serviceArrayName = 'Services';
@@ -320,6 +336,18 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
 
   selectDataTab(tab: 'Totals' | CategoryKind): void {
     this.activeDataTab = tab;
+
+    // Increment ref counters before tab switch to suppress async rebuild events.
+    // The @if in the template destroys/recreates the entire tab section, triggering
+    // initialization events that look identical to user edits. Using ref-counting
+    // prevents race conditions when multiple overlapping operations occur.
+    this.suppressDirtyCount++;
+    this.suppressProviderChangeTrackingCount++;
+    setTimeout(() => {
+      // Decrement after async events settle; only release when count reaches zero
+      this.suppressDirtyCount--;
+      this.suppressProviderChangeTrackingCount--;
+    });
   }
 
   /**
@@ -385,7 +413,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     }
 
     const removed = existing.some((e) => !seen.has(e.item.OID));
-    if (removed && kind === 'Provider') {
+    if (removed && kind === 'Provider' && !this.suppressProviderChangeTracking) {
       this.providerValuesChanged = true;
     }
 
@@ -443,7 +471,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   }
 
   onGridValueChange(kind?: CategoryKind): void {
-    if (kind === 'Provider') {
+    if (kind === 'Provider' && !this.suppressProviderChangeTracking) {
       this.providerValuesChanged = true;
     }
     this.emitDirty();
@@ -556,12 +584,11 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   applyLoadedData(model: IndicatorManual | null | undefined): void {
     if (!model) return;
 
-    // Suppress dirty emissions while the grids/multrs rebuild from loaded data,
-    // so a load/reload leaves the form pristine. The multr rebuild is async
-    // (its (changed) fires after ngOnChanges), so the flag is released on the
-    // next tick — after those programmatic events settle. Genuine user edits
-    // afterwards re-mark the form dirty as usual.
-    this.suppressDirty = true;
+    // Increment ref counters before loading data to suppress async rebuild events.
+    // Using ref-counting prevents race conditions if selectDataTab() or other
+    // operations overlap with this data load.
+    this.suppressDirtyCount++;
+    this.suppressProviderChangeTrackingCount++;
 
     this.totalMonths = (model.Totals ?? []).map((v) => this.sanitizeLoadedValue(v));
 
@@ -597,8 +624,11 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.markGridsClean();
     this.cd.markForCheck();
 
-    // Release the guard after the multr rebuild's async (changed) events settle.
-    setTimeout(() => (this.suppressDirty = false));
+    // Decrement after async events settle; only release when count reaches zero
+    setTimeout(() => {
+      this.suppressDirtyCount--;
+      this.suppressProviderChangeTrackingCount--;
+    });
   }
 
   /**
@@ -695,6 +725,12 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   applyStoredState(state: ManualEntryData | null | undefined): void {
     if (!state) return;
 
+    // Increment ref counters before state restoration to suppress async rebuild events.
+    // Using ref-counting prevents race conditions if selectDataTab() or other
+    // operations overlap with this state restoration.
+    this.suppressDirtyCount++;
+    this.suppressProviderChangeTrackingCount++;
+
     this.theForm.patchValue(
       {
         indicator: state.indicator ?? '',
@@ -739,6 +775,12 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.cleanGridSnapshot = this.showDataEntry ? state.cleanGridSnapshot ?? null : null;
 
     this.cd.markForCheck();
+
+    // Decrement after async events settle; only release when count reaches zero
+    setTimeout(() => {
+      this.suppressDirtyCount--;
+      this.suppressProviderChangeTrackingCount--;
+    });
   }
 
   /** Deep-copies category entries so stored state never shares references with the live grids. */

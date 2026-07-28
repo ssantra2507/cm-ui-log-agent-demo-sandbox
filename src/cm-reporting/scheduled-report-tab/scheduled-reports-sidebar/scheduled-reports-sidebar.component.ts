@@ -56,7 +56,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   @Output() deleted = new EventEmitter<SidebarReportDetail>();
   @Output() reportsDeleted = new EventEmitter<string[]>();
   @Output() selectionCleared = new EventEmitter<void>();
-  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }>();
+  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[]; selectedOids: string[] }>();
   @Output() sidebarOpened = new EventEmitter<void>();
   @ViewChild('sidebarBody') sidebarBody: ElementRef<HTMLDivElement> | undefined;
 
@@ -266,13 +266,54 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
 
   editReport(report: SidebarReportDetail): void {
+    if (report.items && report.items.length > 1) {
+      this.openRecipientSelectionForEdit(report);
+    } else {
+      this.proceedWithEdit(report, [report.items?.[0]?.oid || report.oid]);
+    }
+  }
+
+  private openRecipientSelectionForEdit(report: SidebarReportDetail): void {
+    const reportName = report.userReportName || report.reportName;
+    const recipients = report.items.map((item) => ({
+      oid: item.oid,
+      recipientName: item.recipientName,
+      selected: false,
+    }));
+
+    const modalOptions = {
+      class: 'recipient-selection-modal',
+      backdrop: true,
+      keyboard: true,
+      initialState: {
+        modalData: {
+          title: `Edit scheduled report for ${reportName}`,
+          description: 'Select the recipient(s) whose report you want to edit.',
+          submitLabel: 'Edit',
+          reportName,
+          reportDate: report.compiledLocalDate ?? report.scheduledStart,
+          recipients,
+        },
+      },
+    };
+
+    const modalRef = this.modalService.show(RecipientSelectionModalComponent, modalOptions);
+    const subscription = modalRef.content?.submitClicked.subscribe((selectedOids: string[]) => {
+      subscription?.unsubscribe();
+      if (selectedOids.length > 0) {
+        this.proceedWithEdit(report, selectedOids);
+      }
+    });
+  }
+
+  private proceedWithEdit(report: SidebarReportDetail, selectedOids: string[]): void {
     const reportName = report.userReportName || report.reportName;
     this.scheduledReportService
-      .initiateEditFlow(report.oid, reportName)
+      .initiateEditFlow(selectedOids[0], reportName)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((result) => {
         if (result) {
-          this.editReportClicked.emit({ report, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList: result.recipientList });
+          this.editReportClicked.emit({ report, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList: result.recipientList, selectedOids });
         }
       });
   }
@@ -526,7 +567,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
           hour: '2-digit',
           minute: '2-digit',
           hour12: true,
-        })
+        }).replace(',', '')
       : '';
 
     const recipientCount = oidsToDelete.length;
