@@ -577,7 +577,7 @@ export class ScheduledReportService {
           hour: '2-digit',
           minute: '2-digit',
           hour12: true,
-        })
+        }).replace(',', '')
       : '';
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {

@@ -501,7 +501,7 @@ export class ReportTableComponent implements OnDestroy {
           hour: '2-digit',
           minute: '2-digit',
           hour12: true,
-        })
+        }).replace(',', '')
       : '';
 
     const isDeletingAll = oidsToDelete.length === allRecipients.length;

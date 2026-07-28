@@ -896,6 +896,21 @@ describe('ScheduledReportsSidebarComponent', () => {
       expect(callArgs.initialState.message).toContain('2025');
     });
 
+    it('should strip the comma between date and time from the formatted date', () => {
+      const modalRef = {
+        content: {},
+        onHidden: messageHiddenSubject,
+      } as unknown as BsModalRef<MessageComponent>;
+      mockModalService.show.and.returnValue(modalRef);
+
+      component.confirmDelete(makeDetail({ scheduledStart: new Date('2025-05-21T12:23:00') }));
+      const callArgs = mockModalService.show.calls.mostRecent().args[1] as any;
+      // toLocaleString('en-US') inserts a comma between date and time (e.g. "05/21/2025, 12:23 PM");
+      // the component removes it so the label reads "05/21/2025 12:23 PM".
+      expect(callArgs.initialState.message).toContain('05/21/2025 ');
+      expect(callArgs.initialState.message).not.toContain('05/21/2025,');
+    });
+
     it('should use empty string for date in modal message when scheduledStart is null', () => {
       const modalRef = {
         content: {},

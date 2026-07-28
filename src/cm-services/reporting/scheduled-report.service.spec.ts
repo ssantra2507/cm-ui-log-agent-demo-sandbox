@@ -24,6 +24,14 @@ describe('ScheduledReportService', () => {
       'serverTimeGet',
       'schedReportsInFuture',
       'schedReportMaint',
+      'schedReportOpenGroup',
+      'schedReportGroupInfo',
+      'schedReportOpenGroupItem',
+      'reportRecurrenceSet',
+      'insertIndicatorGraphData',
+      'insertIndicatorProfileData',
+      'schedIndicatorGraphGet',
+      'schedIndicatorProfileGet',
     ]);
     mockCommonPropertiesService = jasmine.createSpyObj('CommonPropertiesService', ['getMidasUser']);
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
@@ -592,6 +600,239 @@ describe('ScheduledReportService', () => {
     });
   });
 
+  // ─── getScheduledReportsPaged ──────────────────────────────────────────────
+
+  describe('getScheduledReportsPaged', () => {
+    beforeEach(() => {
+      mockCommonPropertiesService.getMidasUser.and.returnValue({ OID: 7 } as any);
+    });
+
+    it('should map reports and derive totalCount/pageCount from the response', () => {
+      mockScheduleReportingService.schedReportsPost.and.returnValue(
+        of({
+          SchedReport: [{ OID: '1', Recipient: { OID: 1, Name: 'A' }, ScheduledStart: '5/21/2025,2:30 PM' }],
+          TotalCount: 51,
+          PageCount: 3,
+        }) as any
+      );
+
+      let result: any;
+      service.getScheduledReportsPaged().subscribe((r) => (result = r));
+
+      expect(result.reports.length).toBe(1);
+      expect(result.totalCount).toBe(51);
+      expect(result.pageCount).toBe(3);
+    });
+
+    it('should fall back to report length and computed pageCount when counts are missing', () => {
+      mockScheduleReportingService.schedReportsPost.and.returnValue(
+        of({ SchedReport: [{ OID: '1', Recipient: { OID: 1, Name: 'A' }, ScheduledStart: '' }] }) as any
+      );
+
+      let result: any;
+      service.getScheduledReportsPaged(false, undefined, undefined, 1, 25).subscribe((r) => (result = r));
+
+      expect(result.totalCount).toBe(1);
+      expect(result.pageCount).toBe(1);
+    });
+
+    it('should pass paging params, comp flag and Product in the payload', () => {
+      mockScheduleReportingService.schedReportsPost.and.returnValue(of({ SchedReport: [] }) as any);
+
+      service.getScheduledReportsPaged(false, undefined, undefined, 2, 10, 'No').subscribe();
+
+      const payload = mockScheduleReportingService.schedReportsPost.calls.mostRecent().args[0] as any;
+      expect(payload.CurPage).toBe(2);
+      expect(payload.PageSize).toBe(10);
+      expect(payload.Comp).toBe('No');
+      expect(payload.Product).toBe('Angular');
+    });
+
+    it('should use UserOID=0 when includeAllReports is true', () => {
+      mockScheduleReportingService.schedReportsPost.and.returnValue(of({ SchedReport: [] }) as any);
+
+      service.getScheduledReportsPaged(true).subscribe();
+
+      const payload = mockScheduleReportingService.schedReportsPost.calls.mostRecent().args[0] as any;
+      expect(payload.UserOID).toBe(0);
+    });
+
+    it('should format start/end dates when provided', () => {
+      mockScheduleReportingService.schedReportsPost.and.returnValue(of({ SchedReport: [] }) as any);
+
+      service.getScheduledReportsPaged(false, new Date(2025, 0, 5), new Date(2025, 11, 31)).subscribe();
+
+      const payload = mockScheduleReportingService.schedReportsPost.calls.mostRecent().args[0] as any;
+      expect(payload.StartDate).toBe('01/05/2025');
+      expect(payload.EndDate).toBe('12/31/2025');
+    });
+  });
+
+  // ─── report group passthroughs ─────────────────────────────────────────────
+
+  describe('report group passthroughs', () => {
+    it('openSchedReportGroup should delegate to schedReportOpenGroup', () => {
+      const resp = { Items: [] };
+      mockScheduleReportingService.schedReportOpenGroup.and.returnValue(of(resp) as any);
+
+      let result: any;
+      service.openSchedReportGroup('oid1').subscribe((r) => (result = r));
+
+      expect(mockScheduleReportingService.schedReportOpenGroup).toHaveBeenCalledWith('oid1');
+      expect(result).toBe(resp);
+    });
+
+    it('getSchedReportGroupInfo should delegate to schedReportGroupInfo', () => {
+      const resp = { Group: [] };
+      mockScheduleReportingService.schedReportGroupInfo.and.returnValue(of(resp) as any);
+
+      let result: any;
+      service.getSchedReportGroupInfo('oid2').subscribe((r) => (result = r));
+
+      expect(mockScheduleReportingService.schedReportGroupInfo).toHaveBeenCalledWith('oid2');
+      expect(result).toBe(resp);
+    });
+
+    it('openSchedReportGroupItem should delegate with the OID and index', () => {
+      const blob = new Blob(['x']);
+      mockScheduleReportingService.schedReportOpenGroupItem.and.returnValue(of(blob) as any);
+
+      let result: any;
+      service.openSchedReportGroupItem('oid3', 4).subscribe((r) => (result = r));
+
+      expect(mockScheduleReportingService.schedReportOpenGroupItem).toHaveBeenCalledWith('oid3', 4);
+      expect(result).toBe(blob);
+    });
+  });
+
+  // ─── scheduleReport ────────────────────────────────────────────────────────
+
+  describe('scheduleReport', () => {
+    beforeEach(() => {
+      mockCommonPropertiesService.getMidasUser.and.returnValue({ SessionID: 555 } as any);
+      mockScheduleReportingService.reportRecurrenceSet.and.returnValue(of(6837) as any);
+    });
+
+    const baseRequest = (overrides: object = {}) => ({
+      reportName: 'MyReport',
+      userReportName: 'My Custom Report',
+      reportType: 'ReporTrack',
+      startDate: '7/27/2026',
+      startTime: '08:00',
+      recipients: [
+        { id: 10, name: 'A', sendEmail: true },
+        { id: 20, name: 'B', sendEmail: false },
+      ],
+      ...overrides,
+    });
+
+    it('should return the recurrence OID emitted by reportRecurrenceSet', () => {
+      let oid: number | undefined;
+      service.scheduleReport(baseRequest() as any).subscribe((o) => (oid = o));
+      expect(oid).toBe(6837);
+    });
+
+    it('should tilde-encode recipient OIDs and mail-alert flags, using the last OID as Recipient.OID', () => {
+      service.scheduleReport(baseRequest() as any).subscribe();
+
+      const body = mockScheduleReportingService.reportRecurrenceSet.calls.mostRecent().args[0] as any;
+      expect(body.Recipient.Name).toBe('10~20');
+      expect(body.Recipient.OID).toBe(20);
+      expect(body.MailAlert).toBe('True~False');
+    });
+
+    it('should drop recipients whose id is not greater than 0', () => {
+      service
+        .scheduleReport(baseRequest({ recipients: [{ id: 0, name: 'X', sendEmail: true }, { id: 10, name: 'A', sendEmail: true }] }) as any)
+        .subscribe();
+
+      const body = mockScheduleReportingService.reportRecurrenceSet.calls.mostRecent().args[0] as any;
+      expect(body.Recipient.Name).toBe('10');
+      expect(body.MailAlert).toBe('True');
+    });
+
+    it('should build a single-occurrence recurrence when none is supplied', () => {
+      service.scheduleReport(baseRequest() as any).subscribe();
+
+      const body = mockScheduleReportingService.reportRecurrenceSet.calls.mostRecent().args[0] as any;
+      expect(body.Recrobj.StartDate).toBe('7/27/2026');
+      expect(body.Recrobj.EndDate).toBe('7/27/2026');
+      expect(body.Recrobj.EndAfterOccurences).toBe(1);
+      expect(body.ListOfDates.Strings).toEqual(['7/27/2026']);
+    });
+
+    it('should use the supplied recurrence and schedule dates when provided', () => {
+      const recurrence = { StartDate: '7/27/2026', EndDate: '8/27/2026', EndAfterOccurences: 5 } as any;
+      service
+        .scheduleReport(baseRequest({ recurrence, scheduleDates: ['7/27/2026', '8/3/2026'] }) as any)
+        .subscribe();
+
+      const body = mockScheduleReportingService.reportRecurrenceSet.calls.mostRecent().args[0] as any;
+      expect(body.Recrobj).toBe(recurrence);
+      expect(body.ListOfDates.Strings).toEqual(['7/27/2026', '8/3/2026']);
+    });
+
+    it('should default SessionId to 0 when getMidasUser returns null', () => {
+      mockCommonPropertiesService.getMidasUser.and.returnValue(null);
+      service.scheduleReport(baseRequest() as any).subscribe();
+
+      const body = mockScheduleReportingService.reportRecurrenceSet.calls.mostRecent().args[0] as any;
+      expect(body.SessionId).toBe(0);
+    });
+  });
+
+  // ─── indicator scheduling passthroughs ─────────────────────────────────────
+
+  describe('indicator scheduling', () => {
+    it('insertIndicatorGraphData should append the scheduling fields to the payload', () => {
+      mockScheduleReportingService.insertIndicatorGraphData.and.returnValue(of({}) as any);
+
+      service.insertIndicatorGraphData({ Foo: 1 } as any, 6837, 'GraphName', 'IndGraph', true).subscribe();
+
+      const body = mockScheduleReportingService.insertIndicatorGraphData.calls.mostRecent().args[0] as any;
+      expect(body.Foo).toBe(1);
+      expect(body.SchedRecurrenceOID).toBe(6837);
+      expect(body.IndicatorDatesRelative).toBe(true);
+      expect(body.IndicatorReportName).toBe('GraphName');
+      expect(body.IndicatorReportType).toBe('IndGraph');
+    });
+
+    it('insertIndicatorProfileData should append the scheduling fields to the payload', () => {
+      mockScheduleReportingService.insertIndicatorProfileData.and.returnValue(of({}) as any);
+
+      service.insertIndicatorProfileData({ Bar: 2 } as any, 42, 'ProfileName', 'IndProfile', false).subscribe();
+
+      const body = mockScheduleReportingService.insertIndicatorProfileData.calls.mostRecent().args[0] as any;
+      expect(body.Bar).toBe(2);
+      expect(body.SchedRecurrenceOID).toBe(42);
+      expect(body.IndicatorDatesRelative).toBe(false);
+      expect(body.IndicatorReportName).toBe('ProfileName');
+      expect(body.IndicatorReportType).toBe('IndProfile');
+    });
+
+    it('getSchedIndicatorGraph should delegate to schedIndicatorGraphGet', () => {
+      const resp = { Indicators: [] };
+      mockScheduleReportingService.schedIndicatorGraphGet.and.returnValue(of(resp) as any);
+
+      let result: any;
+      service.getSchedIndicatorGraph('oid', 'name', 'type').subscribe((r) => (result = r));
+
+      expect(mockScheduleReportingService.schedIndicatorGraphGet).toHaveBeenCalledWith('oid', 'name', 'type');
+      expect(result).toBe(resp);
+    });
+
+    it('getSchedIndicatorProfile should delegate to schedIndicatorProfileGet', () => {
+      const resp = { Profile: {} };
+      mockScheduleReportingService.schedIndicatorProfileGet.and.returnValue(of(resp) as any);
+
+      let result: any;
+      service.getSchedIndicatorProfile('oid', 'name', 'type').subscribe((r) => (result = r));
+
+      expect(mockScheduleReportingService.schedIndicatorProfileGet).toHaveBeenCalledWith('oid', 'name', 'type');
+      expect(result).toBe(resp);
+    });
+  });
+
   // ─── startMaintenanceDelete ────────────────────────────────────────────────
 
   describe('startMaintenanceDelete', () => {
@@ -653,6 +894,8 @@ describe('ScheduledReportService', () => {
       expect(message).toContain('01/02/2026');
       // Date is formatted without seconds (hh:mm AM/PM only).
       expect(message).not.toMatch(/\d{1,2}:\d{2}:\d{2}/);
+      // The comma that toLocaleString inserts between date and time is stripped (.replace(',', '')).
+      expect(message).not.toContain('2026,');
     });
 
     it('should send MOption 2 and one SchobjList entry per occurrence to schedReportMaint', () => {

@@ -403,6 +403,23 @@ describe('ReportTableComponent', () => {
       expect(modalServiceSpy.show).toHaveBeenCalled();
     });
 
+    it('strips the comma between date and time in the confirmation modal message', () => {
+      const modalRef = { content: { value: 'Cancel' }, onHidden: new Subject<void>() } as unknown as BsModalRef;
+      modalServiceSpy.show.and.returnValue(modalRef);
+      const report = mockReport({
+        compiledLocalDate: new Date('2026-01-02T10:15:00'),
+        recipientList: [makeRecipient('Alice', 'sr-1')],
+      });
+
+      component.onDeleteReport(report);
+
+      const callArgs = modalServiceSpy.show.calls.mostRecent().args[1] as any;
+      // toLocaleString('en-US') inserts a comma between date and time (e.g. "01/02/2026, 10:15 AM");
+      // the component removes it so the label reads "01/02/2026 10:15 AM".
+      expect(callArgs.initialState.message).toContain('01/02/2026 ');
+      expect(callArgs.initialState.message).not.toContain('01/02/2026,');
+    });
+
     it('emits reportsDeleted after successful delete confirmation', fakeAsync(() => {
       const onHidden = new Subject<void>();
       const modalRef = {
