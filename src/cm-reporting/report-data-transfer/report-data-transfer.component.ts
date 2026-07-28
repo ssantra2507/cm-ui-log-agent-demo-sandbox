@@ -99,6 +99,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
 
   // For embedded mode: session storage key (since embedded doesn't use pill system)
   private readonly EMBEDDED_STORAGE_KEY = 'ReportDataTransferEmbedded';
+  private isClosing = false;
 
   constructor(
     openItemsService: OpenitemsService,
@@ -138,12 +139,36 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
         sessionStorage.removeItem('ReportDataTransferFreshRedirect');
         // Clear any previously saved embedded state
         sessionStorage.removeItem(this.EMBEDDED_STORAGE_KEY);
-        // Show blank form with only the indicator pre-filled
+
+        if (this.selectedNode?.Indicator?.OID) {
+          // DataVision redirect with indicator — show blank form with locked indicator
+          this.reportForm.reset({ indicator: { OID: 0, Name: '' }, allFacilitiesCheckBox: false });
+          this.facilitiesArray.clear();
+          this.multiSelectData.facilities = [];
+          this.prefillIndicator(this.selectedNode);
+          this.isIndicatorReadonly.set(true);
+        } else {
+          // Direct open or no indicator — show blank form with editable indicator
+          this.reportForm.reset({ indicator: { OID: 0, Name: '' }, allFacilitiesCheckBox: false });
+          this.facilitiesArray.clear();
+          this.multiSelectData.facilities = [];
+          this.isIndicatorReadonly.set(false);
+        }
+        return;
+      }
+
+      // Check if this is a direct open (no pill close flag, first time opening)
+      const isDirectOpen = sessionStorage.getItem('ReportDataTransferDirectOpen') !== '0';
+      if (isDirectOpen) {
+        // Mark that we've done first load so next time is a tab switch
+        sessionStorage.setItem('ReportDataTransferDirectOpen', '0');
+        // Clear any previously saved embedded state for fresh start
+        sessionStorage.removeItem(this.EMBEDDED_STORAGE_KEY);
+        // Show blank form with editable indicator
         this.reportForm.reset({ indicator: { OID: 0, Name: '' }, allFacilitiesCheckBox: false });
         this.facilitiesArray.clear();
         this.multiSelectData.facilities = [];
-        this.prefillIndicator(this.selectedNode);
-        this.isIndicatorReadonly.set(true);
+        this.isIndicatorReadonly.set(false);
         return;
       }
 
@@ -652,7 +677,13 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
    * standalone Report Toolpack page use this - neither navigates away on Clear). */
   onClear(): void {
     this.submittedForm.set(false);
-    this.reportForm.reset({ indicator: { OID: 0, Name: '' }, allFacilitiesCheckBox: false });
+
+    // Preserve indicator if it's readonly (pre-filled from DataVision); otherwise clear it
+    const indicatorValue = this.isIndicatorReadonly()
+      ? this.reportForm.get('indicator')?.value
+      : { OID: 0, Name: '' };
+
+    this.reportForm.reset({ indicator: indicatorValue, allFacilitiesCheckBox: false });
     this.facilitiesArray.clear();
     // Reassign to a new array reference so cm-dictionarymultr's [parentArray] input change
     // fires ngOnChanges -> buildControl(), which re-adds the mandatory empty row. Without
@@ -663,6 +694,13 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   private subscribeToPillClose(): void {
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
+        // Set flag to prevent saving to storage during destroy
+        this.isClosing = true;
+        // Clear embedded storage and flags for Report Data Transfer
+        if (this.embedded) {
+          sessionStorage.removeItem(this.EMBEDDED_STORAGE_KEY);
+          sessionStorage.removeItem('ReportDataTransferDirectOpen');
+        }
         this.purgeSelf();
         this.navRouter.navigate([this.getReturnRoute()]);
       }
@@ -745,11 +783,19 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   }
 
   override ngOnDestroy(): void {
-    // Save embedded state when switching tabs, or use pill system for standalone
-    if (this.embedded) {
-      this.saveEmbeddedState();
-    } else {
-      this.saveDataToSessionStorage();
+    // Don't save state if pill is closing (parent signals via storage flag)
+    const pillClosing = sessionStorage.getItem('ReportDataTransferPillClosing') === '1';
+    if (!this.isClosing && !pillClosing) {
+      // Save embedded state when switching tabs, or use pill system for standalone
+      if (this.embedded) {
+        this.saveEmbeddedState();
+      } else {
+        this.saveDataToSessionStorage();
+      }
+    }
+    // Clear the closing flag when done
+    if (pillClosing) {
+      sessionStorage.removeItem('ReportDataTransferPillClosing');
     }
     super.ngOnDestroy();
   }
