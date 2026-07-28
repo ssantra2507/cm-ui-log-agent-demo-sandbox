@@ -31,7 +31,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 
-fdescribe('IndicatorLandingComponent', () => {
+describe('IndicatorLandingComponent', () => {
   let component: IndicatorLandingComponent;
   let fixture: ComponentFixture<IndicatorLandingComponent>;
   let graphSidebarSubject: BehaviorSubject<boolean>;
