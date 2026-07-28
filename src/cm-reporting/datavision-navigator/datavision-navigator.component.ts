@@ -109,13 +109,16 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     }
 
     this.clearAllHighlights();
-    this.selectedNode.set(null);
     this.lastSearchedTerm.set(searchValue);
     this.resetSearchState();
     // Increment trigger so tree component re-evaluates highlights
     this.clearHighlightsTrigger.update(v => v + 1);
 
-    this.subSink.sink = this.datavisionService.findNodeByIndicatorCode('N', searchValue).subscribe({
+    // Use selected node's key as starting point, or 'N' (root) if no node selected
+    const currentNode = this.selectedNode();
+    const startingNodeKey = currentNode?.NodeKey || 'N';
+
+    this.subSink.sink = this.datavisionService.findNodeByIndicatorCode(startingNodeKey, searchValue).subscribe({
       next: (result) => {
         const matches = this.parseSearchResult(result);
 
