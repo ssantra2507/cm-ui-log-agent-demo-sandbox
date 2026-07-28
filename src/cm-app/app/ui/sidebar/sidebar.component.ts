@@ -1,15 +1,19 @@
 /* eslint-disable no-debugger */
 import {
   AfterContentInit,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   EventEmitter,
+  HostListener,
   Inject,
+  NgZone,
   OnDestroy,
   OnInit,
   Output,
   Renderer2,
   ViewChild,
+  inject,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -34,7 +38,11 @@ import {
   HomeService,
 } from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import {
+  SidebarCommentsService,
+  SysRuleFunctionRow,
+  SysRuleFunctionsSidebarDetails,
+} from 'src/cm-services/app/sidebar-comments.service';
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
@@ -105,6 +113,34 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public ruleMenuPosition: { top: number; right: number } = { top: 0, right: 0 };
   public ruleSaveAttempted = false;
 
+
+  public showSysRuleFunctions: boolean = false;
+  public sysRuleFunctionsDetails: SysRuleFunctionsSidebarDetails | null = null;
+  public sysRuleFunctionsPage: number = 1;
+  public readonly sysRuleFunctionsPageSize: number = 10;
+  lookupID: number;
+
+  get sysRuleFunctionsTotal(): number {
+    return this.sysRuleFunctionsDetails?.functions?.length ?? 0;
+  }
+
+  get sysRuleFunctionsPagedRows(): import('src/cm-services/app/sidebar-comments.service').SysRuleFunctionRow[] {
+    const rows = this.sysRuleFunctionsDetails?.functions ?? [];
+    const start = (this.sysRuleFunctionsPage - 1) * this.sysRuleFunctionsPageSize;
+    return rows.slice(start, start + this.sysRuleFunctionsPageSize);
+  }
+
+  private sysRuleZone = inject(NgZone);
+  private sysRuleCdRef = inject(ChangeDetectorRef);
+
+  onSysRuleFunctionsPageChange(event: CustomEvent<{ page?: number; current?: number }>): void {
+    const detail = event?.detail ?? {};
+    const nextPage = detail.page ?? detail.current ?? 1;
+    this.sysRuleZone.run(() => {
+      this.sysRuleFunctionsPage = nextPage;
+      this.sysRuleCdRef.detectChanges();
+    });
+  }
   public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
   public commentsDetails: CommentsObj;
@@ -130,6 +166,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   // eslint-disable-next-line no-undef
   @ViewChild('listDashboards') listRefDashboards!: ElementRef<HTMLSymplListElement>;
+  // sysRuleFunctionsPage: number;
 
   /** Constructor for Sidebar Component
    * @param authenticationService is the authentication service
@@ -180,6 +217,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.registerSidebarDashboards();
     this.registerSidebarReassignedReviews();
     this.registerSidebarAssignmentRules();
+    this.registerSidebarSysRuleFunctions();
     this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
     this.renderer.listen(window, 'resize', () => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
@@ -612,6 +650,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       if (this.showDocument && !this.docCommentValid) {
         this.sidebarCommentStatus?.setDocumentSidebarStatus(false);
       }
+      if (this.showSysRuleFunctions) {
+        this.sidebarCommentStatus?.setSysRuleFunctionsSidebarStatus(false);
+        // SRF force-opened the sidebar container when a facility row was clicked.
+        // Collapse it on close so the Favorites section doesn't appear underneath.
+        this.authenticationService?.setSideBarState(false, false);
+      }
     }
   }
 
@@ -666,6 +710,33 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       )
       .subscribe();
   }
+  public registerSidebarSysRuleFunctions(): void {
+    this.subSink.sink = this.sidebarCommentStatus
+      .getSysRuleFunctionsSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.showSysRuleFunctions = status;
+          this.toggleSidebarVisibility(status);
+          if (status) {
+            this.document.body.classList.add('srf-sidebar-open');
+          } else {
+            this.document.body.classList.remove('srf-sidebar-open');
+          }
+        }),
+        switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getSysRuleFunctionsDetails() : EMPTY)),
+        tap((details) => {
+          this.sysRuleFunctionsDetails = details;
+          this.syncSysRuleFunctionLookupState(this.sysRuleFunctionsDetails?.functions);
+          this.sysRuleFunctionsPage = 1;
+        })
+      )
+      .subscribe();
+  }
+
+  // closeSysRuleFunctionsSidebar() {
+  //   this.sidebarCommentStatus.setSysRuleFunctionsSidebarStatus(false);
+  // }
+
   private toggleSidebarVisibility(show: boolean): void {
     const elem = this.document.body?.querySelector(show ? '.layout-container-div' : '.sidebar-section-visible');
     if (elem) {
@@ -893,5 +964,140 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   /** Determine whether the RSS section in the side panel should be shown or not */
   checkRSSFeedEnabled() {
     return this.homeService.sidebarRSSFeedOn;
+  }
+
+  addSysRuleFunctionRow(): void {
+    this.sysRuleFunctionsDetails ??= {
+      title: 'Rule Functions',
+      functions: [],
+    };
+
+    // Add at beginning
+    this.sysRuleFunctionsDetails.functions.unshift({
+      Function: '',
+      FunctionDictTerm: {} as DictTerm,
+      FocusOrReportName: '',
+      showReportLookup: false,
+    });
+
+    // Always show first page since new row is inserted at the top
+    this.sysRuleFunctionsPage = 1;
+
+    this.sysRuleCdRef.detectChanges();
+  }
+
+  private syncSysRuleFunctionLookupState(rows: SysRuleFunctionRow[] | null | undefined): void {
+    rows?.forEach((row) => {
+      const fromFunctionTerm = this.isStandardReportFunction(row.FunctionDictTerm);
+      const fromFunctionName = this.isStandardReportFunction({
+        Code: row.Function,
+        Name: row.Function,
+      } as DictTerm);
+      row.showReportLookup = fromFunctionTerm || fromFunctionName;
+    });
+  }
+
+  private isStandardReportFunction(term: DictTerm | null | undefined): boolean {
+    const code = term?.Code?.toUpperCase();
+    const name = term?.Name?.trim().toLowerCase();
+
+    return code === 'SR' || code === 'STANDARDREPORTS' || name === 'standard reports';
+  }
+
+  isStandardReport(row: SysRuleFunctionRow): boolean {
+    return this.isStandardReportFunction(row?.FunctionDictTerm);
+  }
+
+  onFunctionChanged(term: DictTerm, row: any): void {
+    row.FunctionDictTerm = term;
+    row.showReportLookup = this.isStandardReportFunction(term);
+
+    this.sysRuleCdRef.detectChanges();
+  }
+
+  // ----- Sys Rule Functions row actions -----
+
+  activeSysRuleMenuIndex: number = -1;
+  private sysRuleFunctionsClipboard: SysRuleFunctionRow | null = null;
+
+  /** Map the paged loop index to the index in the full functions array. */
+  private toSysRuleFunctionAbsoluteIndex(pagedIndex: number): number {
+    return (this.sysRuleFunctionsPage - 1) * this.sysRuleFunctionsPageSize + pagedIndex;
+  }
+
+  toggleSysRuleMenu(pagedIndex: number): void {
+    this.activeSysRuleMenuIndex = this.activeSysRuleMenuIndex === pagedIndex ? -1 : pagedIndex;
+    this.sysRuleCdRef.detectChanges();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClickForSysRuleMenu(event: MouseEvent): void {
+    if (this.activeSysRuleMenuIndex === -1) {
+      return;
+    }
+    const target = event.target as HTMLElement;
+    if (!target.closest('.srf-actions-col')) {
+      this.activeSysRuleMenuIndex = -1;
+      this.sysRuleCdRef.detectChanges();
+    }
+  }
+
+  hasSysRuleFunctionValue(row: SysRuleFunctionRow): boolean {
+    return !!row?.FunctionDictTerm?.OID;
+  }
+
+  isSysRuleFunctionClipboardEmpty(): boolean {
+    return !this.sysRuleFunctionsClipboard;
+  }
+
+  canDeleteSysRuleFunction(): boolean {
+    return (this.sysRuleFunctionsDetails?.functions?.length ?? 0) > 1;
+  }
+
+  insertSysRuleFunction(pagedIndex: number): void {
+    const absoluteIndex = this.toSysRuleFunctionAbsoluteIndex(pagedIndex);
+    const newRow: SysRuleFunctionRow = {
+      Function: '',
+      FunctionDictTerm: {} as DictTerm,
+      FocusOrReportName: '',
+      showReportLookup: false,
+    };
+    this.sysRuleFunctionsDetails.functions.splice(absoluteIndex + 1, 0, newRow);
+    this.activeSysRuleMenuIndex = -1;
+    this.sysRuleCdRef.detectChanges();
+  }
+
+  cutSysRuleFunction(pagedIndex: number): void {
+    const absoluteIndex = this.toSysRuleFunctionAbsoluteIndex(pagedIndex);
+    const row = this.sysRuleFunctionsDetails.functions[absoluteIndex];
+    if (this.hasSysRuleFunctionValue(row)) {
+      this.sysRuleFunctionsClipboard = JSON.parse(JSON.stringify(row));
+      this.deleteSysRuleFunction(pagedIndex);
+    }
+  }
+
+  copySysRuleFunction(pagedIndex: number): void {
+    const absoluteIndex = this.toSysRuleFunctionAbsoluteIndex(pagedIndex);
+    const row = this.sysRuleFunctionsDetails.functions[absoluteIndex];
+    if (this.hasSysRuleFunctionValue(row)) {
+      this.sysRuleFunctionsClipboard = JSON.parse(JSON.stringify(row));
+      this.activeSysRuleMenuIndex = -1;
+      this.sysRuleCdRef.detectChanges();
+    }
+  }
+
+  pasteSysRuleFunction(): void {
+    if (this.sysRuleFunctionsClipboard) {
+      this.sysRuleFunctionsDetails.functions.push(JSON.parse(JSON.stringify(this.sysRuleFunctionsClipboard)));
+      this.activeSysRuleMenuIndex = -1;
+      this.sysRuleCdRef.detectChanges();
+    }
+  }
+
+  deleteSysRuleFunction(pagedIndex: number): void {
+    const absoluteIndex = this.toSysRuleFunctionAbsoluteIndex(pagedIndex);
+    this.sysRuleFunctionsDetails.functions.splice(absoluteIndex, 1);
+    this.activeSysRuleMenuIndex = -1;
+    this.sysRuleCdRef.detectChanges();
   }
 }

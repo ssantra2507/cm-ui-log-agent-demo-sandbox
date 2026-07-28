@@ -14,7 +14,8 @@
       showDashboards ||
       showDocument ||
       showReassignedReviews ||
-      showAssignmentRules
+      showAssignmentRules ||
+      showSysRuleFunctions
     "
     class="sidebar-item me-0 ms-0"
     id="favoritesHeader"
@@ -47,7 +48,8 @@
       showDashboards ||
       showDocument ||
       showReassignedReviews ||
-      showAssignmentRules
+      showAssignmentRules ||
+      showSysRuleFunctions
     "
     id="collapseFavorites"
     class="collapse show"
@@ -93,7 +95,8 @@
       showDashboards ||
       showDocument ||
       showReassignedReviews ||
-      showAssignmentRules
+      showAssignmentRules ||
+      showSysRuleFunctions
     "
     class="sidebar-item"
     id="notesHeader"
@@ -171,7 +174,8 @@
       showDashboards ||
       showDocument ||
       showReassignedReviews ||
-      showAssignmentRules
+      showAssignmentRules ||
+      showSysRuleFunctions
     "
     id="collapseNotes"
     class="collapse show"
@@ -218,7 +222,7 @@
   </div>
 
   <!-- Notifications section-->
-  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument && !showReassignedReviews && !showAssignmentRules) {
+  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument && !showReassignedReviews && !showAssignmentRules && !showSysRuleFunctions) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -383,6 +387,214 @@
       </div>
     </div>
   </div>
+  }
+
+  <!-- System Rule Functions section-->
+  @if (showSysRuleFunctions) {
+    <div class="document-template-section bookMarkBarWrap">
+      <div class="popout-overlay modal-backdrop" (click)="closeSideBar()"></div>
+      <div
+        id="side-bar-section"
+        class="side-bar-wrapper pe-0 ps-0"
+        [ngClass]="popOutStatus ? 'popoutWidth pt-2' : 'container'"
+        [style.margin-top]="popOutStatus ? '50px' : '0'"
+      >
+        @if (popOutStatus) {
+        <div class="row popup-side-right d-flex justify-content-end my-3 close-btn">
+          <sympl-icon
+            name="si-x"
+            class="col-auto cursorStyle"
+            size="md"
+            aria-label="Close"
+            (click)="closeSideBar()"
+          ></sympl-icon>
+        </div>
+        } @else {
+        <div class="px-2 mx-1 d-flex justify-content-end my-3 close-btn bookMarkBarBtnWrap">
+          <sympl-icon
+            name="si-x"
+            class="col-auto cursorStyle"
+            size="md"
+            aria-label="Close"
+            (click)="closeSideBar()"
+          ></sympl-icon>
+        </div>
+        }
+        <div class="mx-3 d-flex" [ngClass]="popOutStatus ? 'pb-1' : 'review-heading-border align-items-center'">
+          <div class="col px-0 pb-1">
+            <div class="header-text mb-0 review-comments">
+              {{ sysRuleFunctionsDetails?.title || 'Rule Functions' }}
+            </div>
+          </div>
+          <div class="col-auto pe-2 pb-1">
+            <sympl-icon-button
+              icon="si-plus"
+              size="sm"
+              aria-label="Add Rule Function"
+              (click)="addSysRuleFunctionRow()"
+            >
+            </sympl-icon-button>
+          </div>
+          <div class="col-auto pe-0 pb-1 popout-section">
+            <sympl-tertiary-button
+              type="button"
+              icon="si-arrow-up-right"
+              aria-label="Popout"
+              text="Pop out"
+            ></sympl-tertiary-button>
+          </div>
+        </div>
+  
+        <div class="mx-3" [ngClass]="popOutStatus ? 'pb-3' : ''">
+          <div class="grid-table">
+            <div class="row form-row mx-0 p-0 px-0">
+              <div class="col multiline-table-header pt-0 px-0">
+                <div class="form-row row border-gray p-0 pe-2 m-0">
+                  <div class="col-5 referral-header py-1"><label class="py-0 my-0 ps-2">Function</label></div>
+                  <div class="col-5 referral-header py-1"><label class="py-0 my-0 ps-2">Focus or Report Name</label></div>
+                  <div class="col-auto referral-header py-1 srf-actions-col text-center"><label class="py-0 my-0">Actions</label></div>
+                </div>
+              </div>
+            </div>
+            <div class="table-overflow border-view multi-height multi-margin">
+              @if (!sysRuleFunctionsDetails?.functions?.length) {
+                <div class="form-row row p-0 pe-2 m-0 grid-row-border">
+                  <div class="col py-3 my-1 px-3 text-center text-muted">Select a facility to view its rule functions.</div>
+                </div>
+              }
+              @for (row of sysRuleFunctionsPagedRows; track row; let i = $index) {
+                <div class="form-row row p-0 pe-2 m-0 grid-row-border">
+                  <div class="col-5 py-1 my-1 px-2">
+                    <cm-dictionary
+                    [id]="'sysRuleFunction' + i"
+                    container="body"
+                    dictionary="TraversibleFunctions"
+                    fieldLabelText="Function"
+                    [dictLookupID]="lookupID"
+                    functionCode="SRF"
+                    filter="DefaultValue"
+                    dictNum="TraversibleFunctions"
+                    [ngModel]="row.FunctionDictTerm"
+                    (ngModelChange)="onFunctionChanged($event, row)"                
+                  >
+                  </cm-dictionary>
+  
+                  <!-- <cm-dictionary
+                  dictionary="HCMAvoidDenyDaysPayer"
+                  container="body"
+                  fieldLabelText="Payer"
+                  [dictEncounterOID]="encounterOID"
+                  [dictUserOID]="patientOID"
+                  formControlName="PayerADDays"
+                  [dictLookupID]="lookupID"
+                  [readonly]="isInquiry"
+            
+                ></cm-dictionary> -->
+                  </div>
+               
+
+                    <div class="col-5 py-1 my-1 px-2">
+
+                      @if (row.showReportLookup) {
+
+                        <cm-dictionary
+                          [id]="'reportDictionary' + i"
+                          container="body"
+                          dictionary="StandardReports"
+                          fieldLabelText="Report Name"
+                          [dictLookupID]="lookupID"
+                          [ngModel]="row.ReportDictTerm"
+                        >
+                        </cm-dictionary>
+
+                      } @else {
+
+                        {{ row.FocusOrReportName }}
+
+                      }
+
+                    </div>
+
+                
+                  <div class="col-auto d-flex align-items-center justify-content-center srf-actions-col menu-button">
+                    <button
+                      type="button"
+                      class="btn btn-link p-0 action-button-dropdown"
+                      [attr.id]="'sysRuleMenuFn' + i"
+                      aria-haspopup="true"
+                      [attr.aria-expanded]="activeSysRuleMenuIndex === i"
+                      (click)="toggleSysRuleMenu(i); $event.stopPropagation()"
+                    >
+                      <sympl-icon name="si-more-horizontal" size="sm"></sympl-icon>
+                    </button>
+                    <ul
+                      class="dropdown-menu dropdown-menu-right horizontal-dropdown grid-row-actions-menu"
+                      [class.show]="activeSysRuleMenuIndex === i"
+                      [attr.aria-labelledby]="'sysRuleMenuFn' + i"
+                    >
+                      <li class="dropdown-header text-body">Row Actions</li>
+                      <div class="horizontal-dropdown-items-wrapper">
+                        <li class="dropdown-item horizontal-dropdown-item" (click)="insertSysRuleFunction(i)">
+                          <sympl-icon name="si-plus" size="sm">
+                            <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                          </sympl-icon>
+                        </li>
+                        <li
+                          class="dropdown-item horizontal-dropdown-item"
+                          [ngClass]="!hasSysRuleFunctionValue(row) ? 'dropdown-item-disabled' : ''"
+                          (click)="cutSysRuleFunction(i)"
+                        >
+                          <sympl-icon name="si-scissors" size="sm">
+                            <sympl-tooltip [text]="!hasSysRuleFunctionValue(row) ? '' : 'Cut Row'"></sympl-tooltip>
+                          </sympl-icon>
+                        </li>
+                        <li
+                          class="dropdown-item horizontal-dropdown-item"
+                          [ngClass]="!hasSysRuleFunctionValue(row) ? 'dropdown-item-disabled' : ''"
+                          (click)="copySysRuleFunction(i)"
+                        >
+                          <sympl-icon name="si-copy" size="sm">
+                            <sympl-tooltip [text]="!hasSysRuleFunctionValue(row) ? '' : 'Copy Row'"></sympl-tooltip>
+                          </sympl-icon>
+                        </li>
+                        <li
+                          class="dropdown-item horizontal-dropdown-item"
+                          [ngClass]="isSysRuleFunctionClipboardEmpty() ? 'dropdown-item-disabled' : ''"
+                          (click)="pasteSysRuleFunction()"
+                        >
+                          <sympl-icon name="si-clipboard-paste" size="sm">
+                            <sympl-tooltip [text]="isSysRuleFunctionClipboardEmpty() ? '' : 'Paste Row'"></sympl-tooltip>
+                          </sympl-icon>
+                        </li>
+                        <li
+                          class="dropdown-item horizontal-dropdown-item"
+                          [ngClass]="!canDeleteSysRuleFunction() ? 'dropdown-item-disabled' : ''"
+                          (click)="deleteSysRuleFunction(i)"
+                        >
+                          <sympl-icon name="si-trash-2" size="sm">
+                            <sympl-tooltip [text]="!canDeleteSysRuleFunction() ? '' : 'Delete Row'"></sympl-tooltip>
+                          </sympl-icon>
+                        </li>
+                      </div>
+                    </ul>
+                  </div>
+                </div>
+              }
+            </div>
+            @if (sysRuleFunctionsTotal > sysRuleFunctionsPageSize) {
+              <sympl-paginator
+                [current]="sysRuleFunctionsPage"
+                (paginate)="onSysRuleFunctionsPageChange($event)"
+                [pageSize]="sysRuleFunctionsPageSize"
+                [total]="sysRuleFunctionsTotal"
+                class="pt-2"
+                compact=""
+              ></sympl-paginator>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
   }
 
   <!-- Reassigned Reviews section-->

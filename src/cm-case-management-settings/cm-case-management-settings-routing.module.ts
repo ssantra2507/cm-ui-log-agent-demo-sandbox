@@ -44,6 +44,14 @@ export const hcmCaseManagementSettingsRoutes: Routes = [
     canDeactivate: [CanDeactivateGuard],
   },
   {
+    path: 'SRF',
+    loadComponent: () =>
+      import('./system-rule-function-definition/system-rule-function-definition-page.component').then(
+        (m) => m.SystemRuleFunctionDefinitionPageComponent
+      ),
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
     path: ':FunctionCode',
     loadComponent: () => import('./hcm-maintenance/hcm-maintenance.component').then((m) => m.HcmMaintenanceComponent),
     canDeactivate: [CanDeactivateGuard],
