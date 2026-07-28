@@ -90,7 +90,6 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
 
     const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
     const rules: HCMAssignMethByRulesRule[] = rulesArray.controls
-      .filter((r) => this.hasValue(r))
       .map((r) => ({
         AssignOID: r.get('AssignOID').value,
         Rule: r.get('Rule').value,
@@ -148,10 +147,11 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     });
   }
 
-  private buildFacilityGroup(facility?: HCMAssignMethByRulesFacility): FormGroup {
+  private buildFacilityGroup(facility?: HCMAssignMethByRulesFacility, isNew = false): FormGroup {
     return this.fb.group({
       Facility: [facility?.Facility ?? null],
       Rules: this.fb.array((facility?.Rules ?? []).map((rule) => this.buildRuleGroup(rule))),
+      isNew: [isNew],
     });
   }
 
@@ -165,6 +165,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
   }
 
   private loadAssignMethByRules(): void {
+    const previousIndex = this.selectedFacilityIndex;
     this.hcmApiService.hCMAssignMethByRulesGet().subscribe({
       next: (response: HCMAssignMethByRules) => {
         this.lockID = response?.LockID ?? 0;
@@ -173,8 +174,12 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
           this.facilitiesFormArray.push(this.buildFacilityGroup(facility));
         });
 
-        if (this.facilitiesFormArray.length > 0 && this.hasValue(this.facilitiesFormArray.at(0))) {
-          this.selectedFacilityIndex = 0;
+        const restoreIndex = previousIndex != null && previousIndex < this.facilitiesFormArray.length
+          ? previousIndex
+          : (this.facilitiesFormArray.length > 0 ? 0 : null);
+
+        if (restoreIndex != null && this.hasValue(this.facilitiesFormArray.at(restoreIndex))) {
+          this.selectedFacilityIndex = restoreIndex;
           this.openOrUpdateAssignmentRulesSidebar();
         }
 
@@ -222,7 +227,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       (c) => (c.get('Facility').value as DictTerm)?.OID === facility.OID
     );
     if (alreadyAdded) return;
-    this.facilitiesFormArray.push(this.buildFacilityGroup({ Facility: facility, Rules: [] }));
+    this.facilitiesFormArray.push(this.buildFacilityGroup({ Facility: facility, Rules: [] }, true));
   }
 
   removeFacility(index: number): void {
@@ -250,17 +255,24 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       LockID: this.lockID,
       Facilities: this.facilitiesFormArray.controls
         .filter((facility) => this.hasValue(facility))
-        .map((facility) => ({
-          Facility: facility.get('Facility').value,
-          Rules: (facility.get('Rules') as FormArray).controls
-            .filter((rule) => this.hasValue(rule))
-            .map((rule) => ({
-              AssignOID: rule.get('AssignOID').value,
-              Rule: rule.get('Rule').value,
-              Priority: rule.get('Priority').value,
-              Active: rule.get('Active').value,
-            })),
-        })),
+        .map((facility) => {
+          const fac: DictTerm = facility.get('Facility').value;
+          return {
+            Facility: { OID: Number(fac?.OID), Name: fac?.Name, Code: fac?.Code },
+            Rules: (facility.get('Rules') as FormArray).controls
+              .filter((rule) => rule.get('Rule').value != null || (rule.get('Priority').value !== '' && rule.get('Priority').value != null) || rule.get('Active').value)
+              .map((rule) => {
+                const r: DictTerm = rule.get('Rule').value;
+                const priority = rule.get('Priority').value;
+                return {
+                  AssignOID: Number(rule.get('AssignOID').value) || 0,
+                  Rule: { OID: Number(r?.OID), Name: r?.Name, Code: r?.Code },
+                  Priority: priority !== '' && priority != null ? String(priority) : '0',
+                  Active: rule.get('Active').value,
+                };
+              }),
+          };
+        }),
     };
 
     this.hcmApiService.hCMAssignMethByRulesSet(request).subscribe({
@@ -276,6 +288,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
   }
 
   public triggerSave(saveAndClose: boolean = false): void {
-    this.save(saveAndClose);
+    this.sidebarCommentsService.requestAssignmentRuleFlush();
+    setTimeout(() => this.save(saveAndClose));
   }
 }

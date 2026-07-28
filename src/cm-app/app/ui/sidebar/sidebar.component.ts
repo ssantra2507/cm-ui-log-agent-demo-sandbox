@@ -102,6 +102,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public assignmentRulesDetails: import('src/cm-services/app/sidebar-comments.service').AssignmentRulesSidebarDetails | null = null;
   public rulesForm: FormGroup;
   public activeRuleMenuIndex: number | null = null;
+  public ruleMenuPosition: { top: number; right: number } = { top: 0, right: 0 };
 
   public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
@@ -717,6 +718,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         })
       )
       .subscribe();
+
+    this.subSink.sink = this.sidebarCommentStatus.assignmentRuleFlush$.subscribe(() => {
+      this.flushAllRuleChanges();
+    });
   }
 
   private rebuildRulesForm(rules: import('projects/cm-midas-api').HCMAssignMethByRulesRule[]): void {
@@ -751,7 +756,17 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   toggleRuleMenu(index: number, event: MouseEvent): void {
     event.stopPropagation();
-    this.activeRuleMenuIndex = this.activeRuleMenuIndex === index ? null : index;
+    if (this.activeRuleMenuIndex === index) {
+      this.activeRuleMenuIndex = null;
+      return;
+    }
+    const btn = event.currentTarget as HTMLElement;
+    const rect = btn.getBoundingClientRect();
+    this.ruleMenuPosition = {
+      top: rect.bottom,
+      right: window.innerWidth - rect.right,
+    };
+    this.activeRuleMenuIndex = index;
   }
 
   closeRuleMenu(): void {
@@ -795,6 +810,19 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       Rule: group.get('Rule').value,
       Priority: group.get('Priority').value,
       Active: group.get('Active').value,
+    });
+  }
+
+  flushAllRuleChanges(): void {
+    if (!this.rulesFormArray) return;
+    this.rulesFormArray.controls.forEach((ctrl, i) => {
+      const group = ctrl as FormGroup;
+      this.sidebarCommentStatus.requestAssignmentRuleUpdate(i, {
+        AssignOID: group.get('AssignOID').value,
+        Rule: group.get('Rule').value,
+        Priority: group.get('Priority').value,
+        Active: group.get('Active').value,
+      });
     });
   }
 

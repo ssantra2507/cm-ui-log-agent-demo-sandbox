@@ -43,7 +43,7 @@
               {{ item.get('Facility')?.value?.Name || item.get('Facility')?.value?.Description }}
             </div>
             <div class="col-auto px-0 my-0 no-border-btn">
-              @if (getFacilitiesControls().length > 1) {
+              @if (item.get('isNew')?.value) {
                 <sympl-icon-button
                   icon="si-trash-2"
                   size="sm"

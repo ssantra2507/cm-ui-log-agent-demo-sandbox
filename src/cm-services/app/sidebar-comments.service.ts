@@ -71,6 +71,13 @@ export class SidebarCommentsService {
   readonly #assignmentRuleUpdate = new Subject<{ index: number; rule: HCMAssignMethByRulesRule }>();
   readonly assignmentRuleUpdate$ = this.#assignmentRuleUpdate.asObservable();
 
+  readonly #assignmentRuleFlush = new Subject<void>();
+  readonly assignmentRuleFlush$ = this.#assignmentRuleFlush.asObservable();
+
+  requestAssignmentRuleFlush(): void {
+    this.#assignmentRuleFlush.next();
+  }
+
   requestAssignmentRuleAdd(): void {
     this.#assignmentRuleAdd.next();
   }
