@@ -186,6 +186,32 @@ describe('RecipientSelectionModalComponent', () => {
       expect(formatted).toContain('23');
     });
 
+    it('should not include seconds in the formatted date', () => {
+      component.modalData = {
+        reportName: 'Test Report',
+        reportDate: new Date('2025-05-21T12:23:45'),
+        recipients: [],
+      };
+
+      const formatted = component.getFormattedDate();
+
+      // With seconds removed, the pattern is HH:MM AM/PM (single colon, no :SS)
+      expect(formatted).not.toContain(':45');
+      expect(formatted).toMatch(/\d{2}:\d{2}\s?[AP]M/i);
+    });
+
+    it('should strip the comma between date and time', () => {
+      component.modalData = {
+        reportName: 'Test Report',
+        reportDate: new Date('2025-05-21T12:23:00'),
+        recipients: [],
+      };
+
+      const formatted = component.getFormattedDate();
+
+      expect(formatted).not.toContain(',');
+    });
+
     it('should return empty string when reportDate is null', () => {
       component.modalData = {
         reportName: 'Test Report',
