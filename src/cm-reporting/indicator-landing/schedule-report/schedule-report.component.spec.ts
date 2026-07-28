@@ -25,10 +25,12 @@ const mockScheduleReportingService = {
   serverTimeGet: jasmine.createSpy('serverTimeGet').and.returnValue(of(null)),
   reporTrackReportIsNameUnique: jasmine.createSpy('reporTrackReportIsNameUnique').and.returnValue(of(true)),
   userDefnCheckMailID: jasmine.createSpy('userDefnCheckMailID').and.returnValue(of(true)),
+  stdReportStart: jasmine.createSpy('stdReportStart').and.returnValue(of({ MessageError: '' })),
 };
 
 const mockToastService = {
   genericToast: jasmine.createSpy('genericToast'),
+  ErrorToast: jasmine.createSpy('ErrorToast'),
 };
 
 const mockAuthService = {
@@ -74,8 +76,11 @@ describe('ScheduleReportComponent', () => {
     mockScheduleReportingService.reporTrackReportIsNameUnique.calls.reset();
     mockScheduleReportingService.reporTrackReportIsNameUnique.and.returnValue(of(true));
     mockScheduleReportingService.userDefnCheckMailID.calls.reset();
+    mockScheduleReportingService.stdReportStart.calls.reset();
+    mockScheduleReportingService.stdReportStart.and.returnValue(of({ MessageError: '' }));
     mockScheduleReportingService.userDefnCheckMailID.and.returnValue(of(true));
     mockToastService.genericToast.calls.reset();
+    mockToastService.ErrorToast.calls.reset();
 
     await TestBed.configureTestingModule({
       imports: [ScheduleReportComponent, HttpClientTestingModule, CmCoreModule],
@@ -401,8 +406,8 @@ describe('ScheduleReportComponent', () => {
 
     it('should include the recurrence panel signals in the snapshot', () => {
       component.setupRecurrence.set(true);
-      component.relativeToSelectedDate.set(true);
-      component.monthlyRelative.set(true);
+      component.relativeToSelectedDateMap.set({ '1': true });
+      component.monthlyRelativeMap.set({ '1': true });
       component.recurrenceTab.set('weekly');
       component.weekly.set({ every: 2, days: ['Monday', 'Friday'] });
       component.recurrenceEnd.set({ type: 'by', afterCount: 1 });
@@ -410,8 +415,8 @@ describe('ScheduleReportComponent', () => {
 
       const state = component.getStateForStorage();
 
-      expect(state.relativeToSelectedDate).toBeTrue();
-      expect(state.monthlyRelative).toBeTrue();
+      expect(state.relativeToSelectedDateMap).toEqual({ '1': true });
+      expect(state.monthlyRelativeMap).toEqual({ '1': true });
       expect(state.recurrenceTab).toBe('weekly');
       expect(state.weekly).toEqual({ every: 2, days: ['Monday', 'Friday'] });
       expect(state.recurrenceEnd).toEqual({ type: 'by', afterCount: 1 });
@@ -532,8 +537,8 @@ describe('ScheduleReportComponent', () => {
     it('should restore the recurrence panel signals', () => {
       component.restoreState({
         setupRecurrence: true,
-        relativeToSelectedDate: true,
-        monthlyRelative: true,
+        relativeToSelectedDateMap: { '1': true },
+        monthlyRelativeMap: { '1': true },
         recurrenceTab: 'monthly',
         daily: { type: 'weekday', every: 3 },
         weekly: { every: 2, days: ['Tuesday'] },
@@ -544,8 +549,8 @@ describe('ScheduleReportComponent', () => {
       });
 
       expect(component.setupRecurrence()).toBeTrue();
-      expect(component.relativeToSelectedDate()).toBeTrue();
-      expect(component.monthlyRelative()).toBeTrue();
+      expect(component.relativeToSelectedDateMap()).toEqual({ '1': true });
+      expect(component.monthlyRelativeMap()).toEqual({ '1': true });
       expect(component.recurrenceTab()).toBe('monthly');
       expect(component.daily()).toEqual({ type: 'weekday', every: 3 });
       expect(component.weekly()).toEqual({ every: 2, days: ['Tuesday'] });
@@ -571,11 +576,11 @@ describe('ScheduleReportComponent', () => {
 
     it('should default recurrence signals to their initial values when not provided', () => {
       component.setupRecurrence.set(true);
-      component.relativeToSelectedDate.set(true);
+      component.relativeToSelectedDateMap.set({ '1': true });
       component.recurrenceTab.set('yearly');
       component.restoreState({});
       expect(component.setupRecurrence()).toBeFalse();
-      expect(component.relativeToSelectedDate()).toBeFalse();
+      expect(component.relativeToSelectedDateMap()).toEqual({});
       expect(component.recurrenceTab()).toBe('daily');
     });
   });
@@ -711,14 +716,16 @@ describe('ScheduleReportComponent', () => {
       expect(hasMissing()).toBeFalse();
     });
 
-    it('onRelativeToSelectedDateChange clears monthlyRelative when turned off', () => {
-      component.monthlyRelative.set(true);
-      component.onRelativeToSelectedDateChange(false);
-      expect(component.relativeToSelectedDate()).toBeFalse();
-      expect(component.monthlyRelative()).toBeFalse();
+    it('onRelativeToSelectedDateChange clears monthlyRelative when turned off, keyed per param', () => {
+      component.setMonthlyRelative('1', true);
+      component.onRelativeToSelectedDateChange('1', false);
+      expect(component.getRelativeToSelectedDate('1')).toBeFalse();
+      expect(component.getMonthlyRelative('1')).toBeFalse();
 
-      component.onRelativeToSelectedDateChange(true);
-      expect(component.relativeToSelectedDate()).toBeTrue();
+      component.onRelativeToSelectedDateChange('1', true);
+      expect(component.getRelativeToSelectedDate('1')).toBeTrue();
+      // A different key is unaffected — confirms the state is per-param, not shared.
+      expect(component.getRelativeToSelectedDate('2')).toBeFalse();
     });
 
     it('onSetupRecurrenceChange returns early when toggled off', () => {
@@ -1300,6 +1307,68 @@ describe('ScheduleReportComponent', () => {
       });
     });
 
+    describe('standard-report mode', () => {
+      beforeEach(() => {
+        fixture.componentRef.setInput('scheduleType', 'standard-report');
+        fixture.componentRef.setInput('initialReportName', 'ACCESS LOG - CM');
+        fixture.componentRef.setInput('stdReportDefinition', { Name: 'ACCESS LOG - CM', OID: 508, Fields: [] });
+        fixture.detectChanges();
+        component.recipients.set(recipients);
+      });
+
+      it('should set reportType to M', () => {
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportType).toBe('M');
+      });
+
+      it('should use stdReportDefinition Name as reportName', () => {
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportName).toBe('ACCESS LOG - CM');
+      });
+
+      it('should use initialReportName as userReportName', () => {
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.userReportName).toBe('ACCESS LOG - CM');
+      });
+
+      it('should fall back to initialReportName when stdReportDefinition Name is absent', () => {
+        fixture.componentRef.setInput('stdReportDefinition', { OID: 508, Fields: [] });
+        fixture.detectChanges();
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportName).toBe('ACCESS LOG - CM');
+      });
+
+      it('should fall back to reportNameCtrl value when both stdReportDefinition Name and initialReportName are absent', () => {
+        fixture.componentRef.setInput('stdReportDefinition', { OID: 508, Fields: [] });
+        fixture.componentRef.setInput('initialReportName', '');
+        fixture.detectChanges();
+        component.reportNameCtrl.setValue('CTRL_NAME');
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportName).toBe('CTRL_NAME');
+      });
+
+      it('should not include params array (no descriptor row)', () => {
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.params).toBeUndefined();
+      });
+
+      it('should not set reportGroup flag', () => {
+        component.onScheduleGraph();
+        const req = mockScheduledReportService.scheduleReport.calls.mostRecent().args[0];
+        expect(req.reportGroup).toBeUndefined();
+      });
+
+      it('should report isUserReport as true for standard-report scheduleType', () => {
+        expect(component.isUserReport()).toBeTrue();
+      });
+    });
+
     describe('date/time handling', () => {
       beforeEach(() => {
         fixture.componentRef.setInput('scheduleType', 'graph');
@@ -1638,16 +1707,6 @@ describe('ScheduleReportComponent', () => {
       fixture.componentRef.setInput('reportDefinition', makeReportDef([]));
       fixture.detectChanges();
       expect(component.hasDateParameters()).toBeFalse();
-    });
-  });
-
-  // ─── onGeneralBack ────────────────────────────────────────────────────────
-
-  describe('onGeneralBack', () => {
-    it('sets currentView to criteria', () => {
-      component.currentView.set('general');
-      component.onGeneralBack();
-      expect(component.currentView()).toBe('criteria');
     });
   });
 
@@ -2057,6 +2116,210 @@ describe('ScheduleReportComponent', () => {
       expect(cachedParam.PredicateValues[1].Name).toBe('7/13/2026');
 
       jasmine.clock().uninstall();
+    });
+  });
+
+  // ─── patchFromEditData / recurrenceToggleDisabled ──────────────────────────
+
+  describe('patchFromEditData (maintenance edit mode)', () => {
+    const makeSidebarReport = (overrides: object = {}) => ({
+      oid: '1001',
+      reportName: 'TEST_REPORT',
+      userReportName: 'Test Report',
+      recurrencePatternOID: '6837',
+      scheduledStart: new Date('2026-07-25T05:01:00'),
+      processingStarted: null,
+      compiledServerDate: null,
+      compiledLocalDate: null,
+      recipientName: 'Dinesh,V',
+      recipientOID: '1603',
+      reportType: 'IndGraph',
+      reportStyle: 9,
+      compress: false,
+      lockID: 42,
+      reportGroupComplete: false,
+      reportGroupIdentifier: '',
+      isSchedReportInFuture: false,
+      resultDataFile: '',
+      items: [{ oid: '1001', recipientName: 'Dinesh,V' }],
+      ...overrides,
+    });
+
+    const makeRecurrence = (overrides: object = {}) => ({
+      EndAfterOccurences: 1,
+      EndDate: null,
+      StartDate: '7/25/2026',
+      StartTime: '5:01 AM',
+      RecurrencePattern: 'Daily',
+      ...overrides,
+    });
+
+    beforeEach(() => {
+      fixture.componentRef.setInput('scheduleType', 'maintenance');
+    });
+
+    it('should disable recurrence toggle when EndAfterOccurences === 1', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 1 }));
+      fixture.detectChanges();
+      expect(component.recurrenceToggleDisabled()).toBe(true);
+    });
+
+    it('should disable recurrence toggle when EndAfterOccurences === 0 and no EndDate', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 0, EndDate: null }));
+      fixture.detectChanges();
+      expect(component.recurrenceToggleDisabled()).toBe(true);
+    });
+
+    it('should NOT disable recurrence toggle when EndAfterOccurences > 1', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 5 }));
+      fixture.detectChanges();
+      expect(component.recurrenceToggleDisabled()).toBe(false);
+    });
+
+    it('should set setupRecurrence to false when EndAfterOccurences === 1', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 1 }));
+      fixture.detectChanges();
+      expect(component.setupRecurrence()).toBe(false);
+    });
+
+    it('should set setupRecurrence to true when EndAfterOccurences > 1', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 5 }));
+      fixture.detectChanges();
+      expect(component.setupRecurrence()).toBe(true);
+    });
+
+    it('should patch startDate from recurrenceData.StartDate', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ StartDate: '7/25/2026' }));
+      fixture.detectChanges();
+      expect(component.startDateCtrl.value).toBe('7/25/2026');
+    });
+
+    it('should patch startTime from recurrenceData.StartTime', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ StartTime: '5:01 AM' }));
+      fixture.detectChanges();
+      expect(component.startTimeCtrl.value).toBe('5:01 AM');
+    });
+
+    it('should patch reportName from userReportName', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport({ userReportName: 'My Test Report' }));
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence());
+      fixture.detectChanges();
+      expect(component.reportNameCtrl.value).toBe('My Test Report');
+    });
+
+    it('should NOT call patchRecurrenceFromData when EndAfterOccurences === 1', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 1 }));
+      fixture.detectChanges();
+      // recurrenceTab should remain at default (not patched to 'daily')
+      expect(component.recurrenceTab()).not.toBe('daily');
+    });
+
+    it('should patch recurrenceTab to daily when EndAfterOccurences > 1 and pattern is Daily', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 5, RecurrencePattern: 'Daily' }));
+      fixture.detectChanges();
+      expect(component.recurrenceTab()).toBe('daily');
+    });
+
+    it('should patch recurrenceEnd type to by when EndDate is set', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 5, EndDate: '9/25/2026' }));
+      fixture.detectChanges();
+      expect(component.recurrenceEnd().type).toBe('by');
+    });
+
+    it('should patch recurrenceEnd type to after when no EndDate', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 5, EndDate: null }));
+      fixture.detectChanges();
+      expect(component.recurrenceEnd().type).toBe('after');
+    });
+  });
+
+  // ─── stdReportStart API call ──────────────────────────────────────────────
+
+  describe('stdReportStart (standard-report scheduling)', () => {
+    const stdReport = { Name: 'ACCESS LOG - CM', OID: 508, Fields: [], OutputDevice: 'Standard Window' };
+
+    beforeEach(() => {
+      fixture.componentRef.setInput('scheduleType', 'standard-report');
+      fixture.componentRef.setInput('initialReportName', 'ACCESS LOG - CM');
+      fixture.componentRef.setInput('stdReportDefinition', stdReport);
+      fixture.detectChanges();
+      component.reportNameCtrl.setValue('ACCESS LOG - CM');
+      component.startDateCtrl.setValue('07/21/2026');
+      component.startTimeCtrl.setValue('08:00 AM');
+      component.recipients.set([{ id: 1, name: 'Alice', sendEmail: true, hasEmail: true }]);
+    });
+
+    it('should call stdReportStart after scheduleReport succeeds', () => {
+      component.onScheduleGraph();
+      expect(mockScheduleReportingService.stdReportStart).toHaveBeenCalled();
+    });
+
+    it('should pass Scheduled as "1" in the stdReportStart payload', () => {
+      component.onScheduleGraph();
+      const payload = mockScheduleReportingService.stdReportStart.calls.mostRecent().args[0];
+      expect(payload.Scheduled).toBe('1');
+    });
+
+    it('should pass OutputDevice as undefined in the stdReportStart payload', () => {
+      component.onScheduleGraph();
+      const payload = mockScheduleReportingService.stdReportStart.calls.mostRecent().args[0];
+      expect(payload.OutputDevice).toBeUndefined();
+    });
+
+    it('should pass the recurrenceOID as second argument to stdReportStart', () => {
+      component.onScheduleGraph();
+      const args = mockScheduleReportingService.stdReportStart.calls.mostRecent().args;
+      expect(args[1]).toBe(123); // recurrenceOID returned by scheduleReport mock
+    });
+
+    it('should preserve all other StdReport fields in the payload', () => {
+      component.onScheduleGraph();
+      const payload = mockScheduleReportingService.stdReportStart.calls.mostRecent().args[0];
+      expect(payload.Name).toBe('ACCESS LOG - CM');
+      expect(payload.OID).toBe(508);
+    });
+
+    it('should show error toast when stdReportStart returns a MessageError (immediate run)', () => {
+      mockScheduleReportingService.stdReportStart.and.returnValue(of({ MessageError: 'SQL failure' }));
+      component.onScheduleGraph();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith(jasmine.stringContaining('SQL failure'));
+    });
+
+    it('should show scheduling-canceled toast when stdReportStart returns a MessageError with recurrence enabled', () => {
+      component.setupRecurrence.set(true);
+      mockScheduleReportingService.stdReportStart.and.returnValue(of({ MessageError: 'Recurrence error' }));
+      component.onScheduleGraph();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith(jasmine.stringContaining('Scheduling of this report has been canceled'));
+    });
+
+    it('should not show error toast when stdReportStart returns empty MessageError', () => {
+      mockScheduleReportingService.stdReportStart.and.returnValue(of({ MessageError: '' }));
+      component.onScheduleGraph();
+      expect(mockToastService.ErrorToast).not.toHaveBeenCalled();
+    });
+
+    it('should not show error toast when stdReportStart returns no MessageError', () => {
+      mockScheduleReportingService.stdReportStart.and.returnValue(of({}));
+      component.onScheduleGraph();
+      expect(mockToastService.ErrorToast).not.toHaveBeenCalled();
+    });
+
+    it('should not call stdReportStart when stdReportDefinition is null', () => {
+      fixture.componentRef.setInput('stdReportDefinition', null);
+      fixture.detectChanges();
+      component.onScheduleGraph();
+      expect(mockScheduleReportingService.stdReportStart).not.toHaveBeenCalled();
     });
   });
 });
