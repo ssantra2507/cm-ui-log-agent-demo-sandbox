@@ -516,6 +516,12 @@ export class ScheduledReportService {
    * @param schedReport the row being deleted, describing the target occurrence.
    * @returns the future occurrences (index 0 is this occurrence; the rest are future).
    */
+  getSchedReportParams(schedReportOID: string): Observable<SchedReportParams[]> {
+    return (this.scheduleReportingService.schedReportParamGet(schedReportOID) as Observable<SchedReportParams[]>).pipe(
+      map((params) => params ?? [])
+    );
+  }
+
   getSchedReportsInFuture(schedReport: SchedReport): Observable<SchedReport[]> {
     const body: SchedReportes = { SchedReport: [schedReport] };
     return (this.scheduleReportingService.schedReportsInFuture(body) as Observable<SchedReportes>).pipe(

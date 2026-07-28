@@ -30,6 +30,7 @@ import { SchedReport } from '../model/schedReport';
 import { SchedReportGroupInfoResponse } from '../model/schedReportGroupInfoResponse';
 import { SchedReportMaintRequest } from '../model/schedReportMaintRequest';
 import { SchedReportMaintResponse } from '../model/schedReportMaintResponse';
+import { SchedReportParams } from '../model/schedReportParams';
 import { SchedReportPreviewRequest } from '../model/schedReportPreviewRequest';
 import { SchedReportPreviewResponse } from '../model/schedReportPreviewResponse';
 import { SchedReportResults } from '../model/schedReportResults';
@@ -1284,6 +1285,57 @@ export class ScheduleReportingService {
         ];
 
         return this.httpClient.request<any>('get',`${this.basePath}/api/ScheduleReporting/SchedReportOpenGroupItem`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param SchedReportOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public schedReportParamGet(SchedReportOID?: string, observe?: 'body', reportProgress?: boolean): Observable<Array<SchedReportParams>>;
+    public schedReportParamGet(SchedReportOID?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<Array<SchedReportParams>>>;
+    public schedReportParamGet(SchedReportOID?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<Array<SchedReportParams>>>;
+    public schedReportParamGet(SchedReportOID?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (SchedReportOID !== undefined && SchedReportOID !== null) {
+            queryParameters = queryParameters.set('SchedReportOID', <any>SchedReportOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<Array<SchedReportParams>>('get',`${this.basePath}/api/ScheduleReporting/SchedReportParamGet`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
