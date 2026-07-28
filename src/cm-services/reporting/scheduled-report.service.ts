@@ -418,7 +418,7 @@ export class ScheduledReportService {
             // Could not acquire lock — report is being edited by someone else
             const modalOptions = Utilities.getModalOptions<MessageComponent>(
               {
-                title: 'Midas',
+                title: 'Report locked',
                 message: 'Scheduled Report is locked and cannot be edited at this time.',
                 icon: MessageIcon.info,
                 responseButtons: [
