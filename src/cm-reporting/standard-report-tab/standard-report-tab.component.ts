@@ -17,6 +17,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
@@ -67,6 +68,7 @@ export class StandardReportTabComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
+  private customValidators = inject(CMValidators);
 
   readonly userOid = this.authService.getUser()?.OID ?? 0;
 
@@ -243,6 +245,7 @@ export class StandardReportTabComponent implements OnInit {
     if (!outputVal) return;
 
     if (!this.validateMandatoryFields()) return;
+    if (!this.validateDateFields()) return;
 
     const payload = this.buildCompilePayload(outputVal);
     console.log('StandardReportTabComponent: compile payload', payload);
@@ -260,6 +263,19 @@ export class StandardReportTabComponent implements OnInit {
     for (const f of raw.Fields) {
       if (!f.Mandatory) continue;
       if (this.collectFieldValues(f).length === 0) return false;
+    }
+    return true;
+  }
+
+  /** Returns false if any date field has a syntax, range, or cross-field error. */
+  private validateDateFields(): boolean {
+    const group = this.criteriaForm;
+    for (const key of Object.keys(group.controls)) {
+      const ctrl = group.get(key);
+      if (!ctrl) continue;
+      if (ctrl.errors?.dateSyntax || ctrl.errors?.yearTooHigh || ctrl.errors?.dateBeforeEvent || ctrl.errors?.dateAfterEvent) {
+        return false;
+      }
     }
     return true;
   }
@@ -397,6 +413,7 @@ export class StandardReportTabComponent implements OnInit {
     if (!outputVal) return;
 
     if (!this.validateMandatoryFields()) return;
+    if (!this.validateDateFields()) return;
 
     const payload = this.buildCompilePayload(outputVal);
     if (!payload) return;
@@ -469,8 +486,21 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   private buildFormlyFields(rows: SubReportField[][]): ExtendedFormlyFieldConfig[] {
-    return rows.map((row, i) => {
+    return rows.map((row) => {
       const fieldConfigs = row.map((field) => this.toFormlyField(field));
+
+      // Wire cross-field validators for adjacent date pairs (From / To).
+      const datePairTypes = new Set(['DateField', 'MonthField']);
+      const dateFieldIndices = row
+        .map((f, idx) => ({ f, idx }))
+        .filter(({ f }) => datePairTypes.has(f.fieldType));
+      if (dateFieldIndices.length === 2) {
+        const fromIdx = dateFieldIndices[0].idx;
+        const toIdx = dateFieldIndices[1].idx;
+        const fromKey = this.fkey(row[fromIdx].fieldId);
+        const toKey = this.fkey(row[toIdx].fieldId);
+        this.applyDatePairValidators(fieldConfigs[fromIdx], fieldConfigs[toIdx], fromKey, toKey);
+      }
 
       // Fields with fixed-width classes (col-12, col-auto) are excluded from redistribution.
       // All other fields share the row equally so together they fill the full row width.
@@ -489,6 +519,44 @@ export class StandardReportTabComponent implements OnInit {
         fieldGroup: fieldConfigs,
       };
     });
+  }
+
+  /** Adds From>To / To<From cross-validators to a date pair (fieldGroup index 1 is the input). */
+  private applyDatePairValidators(
+    fromConfig: ExtendedFormlyFieldConfig,
+    toConfig: ExtendedFormlyFieldConfig,
+    fromKey: string,
+    toKey: string,
+  ): void {
+    const fromInput = fromConfig.fieldGroup?.[1];
+    const toInput = toConfig.fieldGroup?.[1];
+    if (!fromInput || !toInput) return;
+
+    const origFromHooks = fromInput.hooks ?? {};
+    fromInput.hooks = {
+      ...origFromHooks,
+      onInit: (f) => {
+        origFromHooks.onInit?.(f);
+        f.formControl.addValidators([this.customValidators.notAfterOtherDateValidator(toKey, 'to date')]);
+        f.formControl.updateValueAndValidity({ emitEvent: false });
+        f.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+          this.criteriaForm.get(toKey)?.updateValueAndValidity({ emitEvent: false });
+        });
+      },
+    };
+
+    const origToHooks = toInput.hooks ?? {};
+    toInput.hooks = {
+      ...origToHooks,
+      onInit: (f) => {
+        origToHooks.onInit?.(f);
+        f.formControl.addValidators([this.customValidators.notBeforeOtherDateValidator(fromKey, 'from date')]);
+        f.formControl.updateValueAndValidity({ emitEvent: false });
+        f.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+          this.criteriaForm.get(fromKey)?.updateValueAndValidity({ emitEvent: false });
+        });
+      },
+    };
   }
 
   private computeColClass(count: number): string {
@@ -555,6 +623,12 @@ export class StandardReportTabComponent implements OnInit {
               type: 'cm-formly-date',
               props: { label: field.label, required: false },
               expressions: field.mandatory ? { 'props.required': () => this.compileAttempted() } : undefined,
+              hooks: {
+                onInit: (f) => {
+                  f.formControl.addValidators([this.customValidators.dateSyntaxValidator(field.label)]);
+                  f.formControl.updateValueAndValidity({ emitEvent: false });
+                },
+              },
               data: {
                 fieldID: key,
                 fieldType: 'DateField',
