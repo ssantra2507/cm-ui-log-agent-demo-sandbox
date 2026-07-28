@@ -1414,7 +1414,7 @@ fdescribe('IndicatorLandingComponent', () => {
       expect(component.disableAllFacilityCheck).toBeTrue();
     });
 
-    it('should check and disable ManualEntryTab facility checkbox when single facility', () => {
+    it('should check and disable ProfileTab facility checkbox when single facility', () => {
       component['facilityRestrictionsLoaded'] = false;
       component['indicatorService'] = {
         indicatorsMaintainedForSingleFacility: () => of(true),
@@ -1422,9 +1422,70 @@ fdescribe('IndicatorLandingComponent', () => {
 
       component['indicatorsMaintSingleFac']();
 
+      const profileCheckbox = component.theForm.get('ProfileTab.selectAllFacilitiesCheckBox');
+      expect(profileCheckbox?.value).toBeTrue();
+      expect(profileCheckbox?.disabled).toBeTrue();
+    });
+  });
+
+  // ─── checkManualEntryFacilityRestrictions ─────────────────────────────────────
+
+  describe('checkManualEntryFacilityRestrictions', () => {
+    it('should skip if Manual Entry tab not accessible', () => {
+      component['tabAccess'] = { manualEntry: false } as any;
+      const spy = spyOn(component['indicatorService'], 'indicatorsMaintainedForSingleFacility');
+
+      component['checkManualEntryFacilityRestrictions']();
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should check and disable ManualEntryTab facility checkbox when single facility', () => {
+      component['tabAccess'] = { manualEntry: true } as any;
+      component['indicatorService'] = {
+        indicatorsMaintainedForSingleFacility: () => of(true),
+      } as any;
+
+      component['checkManualEntryFacilityRestrictions']();
+
       const meCheckbox = component.theForm.get('ManualEntryTab.selectAllFacilitiesCheckBox');
       expect(meCheckbox?.value).toBeTrue();
       expect(meCheckbox?.disabled).toBeTrue();
+      expect(component.disableAllFacilityCheckManualEntry).toBeTrue();
+      expect(component.restrictionDataManualEntry.mbSingleFacility).toBeTrue();
+    });
+
+    it('should set disableAllFacilityCheckManualEntry based on Entry security', () => {
+      component['tabAccess'] = { manualEntry: true } as any;
+      component['indicatorService'] = {
+        indicatorsMaintainedForSingleFacility: () => of(false),
+      } as any;
+      component['coreService'] = {
+        userHasSecurityForFacility: (type: string) => {
+          expect(type).toBe('Entry'); // Verify it's checking Entry security
+          return of(true);
+        },
+      } as any;
+
+      component['checkManualEntryFacilityRestrictions']();
+
+      expect(component.disableAllFacilityCheckManualEntry).toBeFalse();
+      expect(component.restrictionDataManualEntry.mbHasSecurityForAllFacilities).toBeTrue();
+    });
+
+    it('should disable checkbox when user lacks Entry security', () => {
+      component['tabAccess'] = { manualEntry: true } as any;
+      component['indicatorService'] = {
+        indicatorsMaintainedForSingleFacility: () => of(false),
+      } as any;
+      component['coreService'] = {
+        userHasSecurityForFacility: () => of(false),
+      } as any;
+
+      component['checkManualEntryFacilityRestrictions']();
+
+      expect(component.disableAllFacilityCheckManualEntry).toBeTrue();
+      expect(component.restrictionDataManualEntry.mbHasSecurityForAllFacilities).toBeFalse();
     });
   });
 
