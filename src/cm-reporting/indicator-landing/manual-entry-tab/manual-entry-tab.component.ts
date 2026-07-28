@@ -80,6 +80,10 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   @Input() _functionCode: string = 'MIND';
   @Input() _filter: string = 'FacilitiesForUser';
   @Input() disableAllFacilityCheck: boolean = false;
+  @Input() restrictionData: {
+    mbSingleFacility: boolean;
+    mbHasSecurityForAllFacilities: boolean;
+  };
 
   @Output() enterValues = new EventEmitter<{
     indicator: DictItem;
@@ -212,8 +216,24 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     const control = this.theForm?.get('selectAllFacilitiesCheckBox');
     if (!control) return;
 
+    // When parent disables the checkbox (due to mbSingleFacility or lack of security),
+    // the checkbox state is already set by parent's setAndDisableSelectAllFacilities().
+    // We just need to handle the enable/disable state here.
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     change.currentValue ? control.disable({ emitEvent: false }) : control.enable({ emitEvent: false });
+
+    // When checkbox is checked (single facility mode), clear the facility field
+    // This ensures the facility dictionary doesn't hold a stale value
+    if (control.value === true && change.currentValue === true) {
+      const facilityControl = this.theForm?.get('facility');
+      if (facilityControl?.value) {
+        facilityControl.setValue(null, { emitEvent: false });
+        // Remove facility 'required' error when all facilities is checked
+        const errors = { ...facilityControl.errors };
+        delete errors.required;
+        facilityControl.setErrors(Object.keys(errors).length ? errors : null);
+      }
+    }
   }
 
   onIndicatorChange(): void {
@@ -224,9 +244,13 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
 
   onFacilityChange(event: unknown): void {
     const value = event as DictItem;
-    if (value?.OID) {
-      this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(false, { emitEvent: false });
+    const selectAllControl = this.theForm.get('selectAllFacilitiesCheckBox');
+
+    // Uncheck "All Facilities" when a specific facility is selected
+    if (value?.OID && value.OID > 0) {
+      selectAllControl?.setValue(false, { emitEvent: false });
     }
+
     if (this.showDataEntry && !this.isConfirmDialogOpen && !this.suppressWarning) {
       this.confirmClearDataEntry();
     }
@@ -234,11 +258,20 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
 
   onSelectAllFacilitiesChange(event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
+    const facilityControl = this.theForm.get('facility');
+    const selectAllControl = this.theForm.get('selectAllFacilitiesCheckBox');
+
     if (checked) {
-      this.theForm.get('facility')?.setValue(null, { emitEvent: false });
+      // Clear facility field when "All facilities" is checked
+      facilityControl?.setValue(null, { emitEvent: false });
+      // Remove facility 'required' error when all facilities is checked
+      const errors = { ...facilityControl?.errors };
+      delete errors.required;
+      facilityControl?.setErrors(Object.keys(errors).length ? errors : null);
     } else {
-      this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(false, { emitEvent: false });
+      selectAllControl?.setValue(false, { emitEvent: false });
     }
+
     if (this.showDataEntry && !this.isConfirmDialogOpen && !this.suppressWarning) {
       this.confirmClearDataEntry();
     }
