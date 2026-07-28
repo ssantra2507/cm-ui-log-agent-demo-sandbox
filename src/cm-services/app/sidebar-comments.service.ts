@@ -86,6 +86,13 @@ export class SidebarCommentsService {
     this.#assignmentRuleDelete.next(index);
   }
 
+  readonly #assignmentRuleDeleteSilent = new Subject<number>();
+  readonly assignmentRuleDeleteSilent$ = this.#assignmentRuleDeleteSilent.asObservable();
+
+  requestAssignmentRuleDeleteSilent(index: number): void {
+    this.#assignmentRuleDeleteSilent.next(index);
+  }
+
   requestAssignmentRuleUpdate(index: number, rule: HCMAssignMethByRulesRule): void {
     this.#assignmentRuleUpdate.next({ index, rule });
   }

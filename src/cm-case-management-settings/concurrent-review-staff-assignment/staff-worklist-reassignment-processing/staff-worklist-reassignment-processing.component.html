@@ -1,5 +1,5 @@
 <div class="container-fluid py-3">
-  <p class="fw-semibold mb-3">
+  <p class="reassignment-header mb-3">
     Prior to using this function, use function HCH Staff Work Assignment to change staff assignments.
   </p>
 
@@ -38,7 +38,7 @@
             </div>
           </div>
         </div>
-        <div class="table-overflow border-view multi-height multi-margin" formArrayName="OriginalReviewers">
+        <div class="reviewer-table-overflow border-view" formArrayName="OriginalReviewers">
           @if (getOriginalReviewerControls().length === 0) {
             <div class="form-row row p-0 pe-2 m-0 grid-row-border">
               <div class="col py-3 my-1 px-3 text-center text-muted">No reviewers have been added.</div>
@@ -67,18 +67,15 @@
             </div>
           }
         </div>
-      </div>
-    </div>
-
-    <div class="row mt-2">
-      <div class="col-12 ps-0 pe-2 d-flex justify-content-end gap-2">
-        <sympl-primary-button
-          type="button"
-          text="Reassign"
-          class="text-nowrap button-pad"
-          [disabled]="reassignDisabled"
-          (click)="reassign()"
-        ></sympl-primary-button>
+        <div class="mt-2 d-flex justify-content-end">
+          <sympl-primary-button
+            type="button"
+            text="Reassign"
+            class="text-nowrap"
+            [disabled]="reassignDisabled"
+            (click)="reassign()"
+          ></sympl-primary-button>
+        </div>
       </div>
     </div>
 

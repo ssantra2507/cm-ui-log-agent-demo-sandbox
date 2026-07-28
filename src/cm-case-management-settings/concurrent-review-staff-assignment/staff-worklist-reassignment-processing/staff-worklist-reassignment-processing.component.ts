@@ -160,7 +160,16 @@ export class StaffWorklistReassignmentProcessingComponent
 
     this.hcmApiService.hCMStaffWorkReassignSet(request).subscribe({
       next: (response: HCMStaffWorkReassignResults) => {
-        this.reassignedReviews = response?.Reviews ?? [];
+        const merged = [...this.reassignedReviews, ...(response?.Reviews ?? [])];
+        const seen = new Map<string, HCMStaffWorkReassignReview>();
+        for (const review of merged) {
+          if (review.Reviewer != null) {
+                    seen.set(review.Reviewer, review);
+                  }
+        }
+        this.reassignedReviews = Array.from(seen.values());
+        this.originalReviewersArray.clear();
+        this.theForm.markAsPristine();
         if (!this.reassignedReviewsSidebarEnabled) {
           this.toggleReassignedReviewsSidebar();
         } else {
