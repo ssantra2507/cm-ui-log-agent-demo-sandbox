@@ -1342,7 +1342,7 @@ export class UserReportProcessComponent
         user: this.midasUser.Code,
         reportSQLType: this.currentReportTypeInfo.ReportSQLType?.toString() || '',
         questions: this.currentQuestions,
-        selectionCriteria: this.selectionCriteriaModel,
+        selectionCriteria: this.buildCrystalSelectionCriteria(),
         reportInstance,
         criteriaFields,
       });
@@ -2175,6 +2175,22 @@ export class UserReportProcessComponent
       return field.fieldGroup.filter((f) => f.type === 'cm-formly-date').some((f) => !m[f.key?.toString()]);
     }
     return false;
+  }
+
+  /** Builds Crystal selection criteria using multi-select entries over the form model. */
+  private buildCrystalSelectionCriteria(): Record<string, unknown> {
+    const merged: Record<string, unknown> = { ...this.selectionCriteriaModel };
+    for (const [key, entries] of Object.entries(this.multiDictEntries)) {
+      if (entries?.length) {
+        merged[key] = entries.map((v) => ({ OID: v.OID ?? 0, Name: v.Name ?? '', Code: v.Code ?? '' }));
+      }
+    }
+    for (const [key, entries] of Object.entries(this.multiTextEntries)) {
+      if (entries?.length) {
+        merged[key] = entries.map((t) => ({ OID: 0, Name: t }));
+      }
+    }
+    return merged;
   }
 
   addDictEntryFromField(field: FormlyFieldConfig): void {
