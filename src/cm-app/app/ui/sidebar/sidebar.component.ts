@@ -803,7 +803,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     if (!ruleOID) return;
 
     this.hcmService.hCMAssignMethByRulesGetRuleInfo(ruleOID).subscribe({
-      next: (response: any) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       next: (response:any) => {
         const fields: { Prompt: string; Value: string }[] = response?.Field ?? [];
         const lines = fields.map((f) => `${f.Prompt} ${f.Value}`).join('<br>');
         const message = `<div style="text-align:left">${lines || 'No information available.'}</div>`;

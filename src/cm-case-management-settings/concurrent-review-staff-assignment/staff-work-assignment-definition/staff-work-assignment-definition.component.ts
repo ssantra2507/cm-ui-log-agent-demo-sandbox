@@ -189,7 +189,8 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     }, { validators: this.ruleRowValidator });
   }
 
-  private loadAssignMethByRules(): void {
+  // eslint-disable-next-line  @typescript-eslint/no-unsafe-return
+  private loadAssignMethByRules() {
     const previousIndex = this.selectedFacilityIndex;
     this.hcmApiService.hCMAssignMethByRulesGet().subscribe({
       next: (response: HCMAssignMethByRules) => {
