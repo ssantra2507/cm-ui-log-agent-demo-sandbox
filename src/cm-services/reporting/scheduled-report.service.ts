@@ -377,8 +377,16 @@ export class ScheduledReportService {
   initiateEditFlow(
     oid: string,
     reportName: string
-  ): Observable<{ mode: RecurrenceScopeMode; recurrencePattern: RecurrencePatternDefn; recipientList: RecipientDetail[] } | null> {
-    return new Observable<{ mode: RecurrenceScopeMode; recurrencePattern: RecurrencePatternDefn; recipientList: RecipientDetail[] } | null>((observer) => {
+  ): Observable<{
+    mode: RecurrenceScopeMode;
+    recurrencePattern: RecurrencePatternDefn;
+    recipientList: RecipientDetail[];
+  } | null> {
+    return new Observable<{
+      mode: RecurrenceScopeMode;
+      recurrencePattern: RecurrencePatternDefn;
+      recipientList: RecipientDetail[];
+    } | null>((observer) => {
       this.scheduleReportingService.schedReportGet(oid, true).subscribe({
         next: (report: SchedReport) => {
           const processingStarted = report?.ProcessingStarted ?? '';
@@ -391,8 +399,8 @@ export class ScheduledReportService {
             }
             const modalOptions = Utilities.getModalOptions<MessageComponent>(
               {
-                title: 'Midas',
-                message: 'This Scheduled Report has started compiling and can no longer be edited.',
+                title: 'Compiling Report',
+                message: 'The report is currently being compiled and can no longer be edited.',
                 icon: MessageIcon.info,
                 responseButtons: [
                   { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
@@ -500,7 +508,7 @@ export class ScheduledReportService {
     });
   }
 
-   /* Fetch the future occurrences for a scheduled report (legacy SchedReportsInFuture).
+  /* Fetch the future occurrences for a scheduled report (legacy SchedReportsInFuture).
    * Used prior to deleting a report that is in maintenance mode: the caller shows a
    * modal offering to delete only this occurrence or all future occurrences, then feeds
    * the appropriate slice of the returned SchedReport array into schedReportMaint.
@@ -570,14 +578,16 @@ export class ScheduledReportService {
     const reportName = report?.userReportName || report?.reportName;
     const confirmationMessage = 'Are you sure you want to delete this scheduled report?';
     const reportDate = report?.scheduledStart
-      ? new Date(report.scheduledStart).toLocaleString('en-US', {
-          month: '2-digit',
-          day: '2-digit',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: true,
-        }).replace(',', '')
+      ? new Date(report.scheduledStart)
+          .toLocaleString('en-US', {
+            month: '2-digit',
+            day: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true,
+          })
+          .replace(',', '')
       : '';
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
@@ -626,8 +636,7 @@ export class ScheduledReportService {
           titleLabel: 'Delete Scheduled Report',
           itemName: reportName,
           thisOccurrenceLabel: 'Delete existing occurrence only',
-          thisOccurrenceDescription:
-            'Delete this single scheduled report. Future occurrences will remain unchanged.',
+          thisOccurrenceDescription: 'Delete this single scheduled report. Future occurrences will remain unchanged.',
           allFutureLabel: 'Delete all future occurrences',
           allFutureDescription: 'Delete this and all future occurrences of the scheduled report.',
         },
@@ -637,9 +646,7 @@ export class ScheduledReportService {
     const sub = modalRef.content?.continueClicked.subscribe((mode: RecurrenceScopeMode) => {
       sub?.unsubscribe();
       const toDelete =
-        mode === 'all-future'
-          ? occurrencesByInstance.flat()
-          : occurrencesByInstance.map((group) => group[0]);
+        mode === 'all-future' ? occurrencesByInstance.flat() : occurrencesByInstance.map((group) => group[0]);
       this.deleteSchedReports(report, toDelete, observer);
     });
   }
