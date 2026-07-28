@@ -35,7 +35,7 @@ import {
 } from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
 import { CommentsObj, DocumentObj } from 'src/cm-model/sidebarComments';
@@ -103,6 +103,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public rulesForm: FormGroup;
   public activeRuleMenuIndex: number | null = null;
   public ruleMenuPosition: { top: number; right: number } = { top: 0, right: 0 };
+  public ruleSaveAttempted = false;
 
   public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
@@ -724,7 +725,19 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     });
   }
 
+  private ruleRowValidator(group: AbstractControl): ValidationErrors | null {
+    const rule = group.get('Rule')?.value;
+    const priority = group.get('Priority')?.value;
+    const hasRule = rule != null;
+    const hasPriority = priority !== '' && priority != null;
+    if (hasRule !== hasPriority) {
+      return { ruleRowIncomplete: true };
+    }
+    return null;
+  }
+
   private rebuildRulesForm(rules: import('projects/cm-midas-api').HCMAssignMethByRulesRule[]): void {
+    this.ruleSaveAttempted = false;
     const fa = this.rulesForm.get('Rules') as FormArray;
     fa.clear();
     rules.forEach((rule) => {
@@ -733,7 +746,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         Rule: [rule.Rule ?? null],
         Priority: [rule.Priority ?? ''],
         Active: [rule.Active ?? false],
-      }));
+      }, { validators: this.ruleRowValidator }));
     });
   }
 
@@ -775,15 +788,17 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   showRuleInfo(index: number): void {
     this.activeRuleMenuIndex = null;
-    const rule = this.rulesFormArray.at(index)?.get('Rule')?.value;
+    const ruleCtrl = this.rulesFormArray.at(index);
+    const rule = ruleCtrl?.get('Rule')?.value;
     const ruleOID: number = rule?.OID ?? 0;
     const ruleName: string = rule?.Name ?? 'Rule Info';
     if (!ruleOID) return;
 
     this.hcmService.hCMAssignMethByRulesGetRuleInfo(ruleOID).subscribe({
-      next: (fields: string[]) => {
-        const lines = (fields ?? []).map((f, i) => `Field ${i + 1}: ${f}`).join('<br>');
-        const message = `<div style="text-align:left">${lines || 'No fields available.'}</div>`;
+      next: (response: any) => {
+        const fields: { Prompt: string; Value: string }[] = response?.Field ?? [];
+        const lines = fields.map((f) => `${f.Prompt} ${f.Value}`).join('<br>');
+        const message = `<div style="text-align:left">${lines || 'No information available.'}</div>`;
         const modalOptions = Utilities.getModalOptions<MessageComponent>(
           {
             title: `Rule Info for ${ruleName}`,
@@ -815,6 +830,19 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   flushAllRuleChanges(): void {
     if (!this.rulesFormArray) return;
+    this.ruleSaveAttempted = true;
+
+    for (let i = this.rulesFormArray.length - 1; i >= 0; i--) {
+      const group = this.rulesFormArray.at(i) as FormGroup;
+      const rule = group.get('Rule')?.value;
+      const priority = group.get('Priority')?.value;
+      const isEmpty = rule == null && (priority === '' || priority == null);
+      if (isEmpty) {
+        this.rulesFormArray.removeAt(i);
+        this.sidebarCommentStatus.requestAssignmentRuleDeleteSilent(i);
+      }
+    }
+
     this.rulesFormArray.controls.forEach((ctrl, i) => {
       const group = ctrl as FormGroup;
       this.sidebarCommentStatus.requestAssignmentRuleUpdate(i, {

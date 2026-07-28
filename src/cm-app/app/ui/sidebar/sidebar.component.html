@@ -517,6 +517,9 @@
                       class="w-100"
                       (changed)="onRuleFieldChange(i)"
                     ></cm-dictionary>
+                    @if (ruleCtrl.errors?.['ruleRowIncomplete'] && ruleSaveAttempted && !ruleCtrl.get('Rule')?.value) {
+                      <div class="text-invalid">Required</div>
+                    }
                   </div>
                   <div class="col-2 py-1 d-flex justify-content-center align-items-center">
                     <input
@@ -526,13 +529,16 @@
                       (change)="onRuleFieldChange(i)"
                     />
                   </div>
-                  <div class="col-2 py-1 px-1 d-flex justify-content-center align-items-center">
+                  <div class="col-2 py-1 px-1 d-flex flex-column justify-content-center align-items-center">
                     <cm-text
                       formControlName="Priority"
                       maxlength="3"
                       cmclass="form-control form-control-sm text-center"
                       (change)="onRuleFieldChange(i)"
                     ></cm-text>
+                    @if (ruleCtrl.errors?.['ruleRowIncomplete'] && ruleSaveAttempted && !ruleCtrl.get('Priority')?.value) {
+                      <div class="text-invalid">Required</div>
+                    }
                   </div>
                   <div class="col-2 py-1 position-relative no-border-btn d-flex justify-content-end align-items-center pe-2">
                     @if (ruleCtrl.get('AssignOID')?.value !== 0) {
