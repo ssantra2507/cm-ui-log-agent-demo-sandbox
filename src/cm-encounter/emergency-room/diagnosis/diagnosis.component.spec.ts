@@ -59,6 +59,17 @@ describe('EmergencyRoomDiagnosisComponent', () => {
       expect(component.multiSelect).toBe(seed);
     });
 
+    // Verifies the multi-select template item exposes the dictionary key plus the display-only suffix
+    // field, which cm-dictionarymultr fills with the composed 'Code Name' text.
+    it('should expose the discharge diagnosis template item', () => {
+      expect(component.dischargeDiagnosisTemplate).toEqual({ DischargeDiagnosis: [''], DischargeDiagnosisName: '' });
+    });
+
+    // Verifies the template item reference is stable so the control's setter is not re-run per CD pass.
+    it('should keep a stable template item reference', () => {
+      expect(component.dischargeDiagnosisTemplate).toBe(component.dischargeDiagnosisTemplate);
+    });
+
     // Verifies the inherited isInquiry @Input reflects assignment (read-only mode toggle).
     it('should accept the isInquiry input', () => {
       component.isInquiry = true;
