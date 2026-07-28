@@ -14,13 +14,7 @@
             <div class="col-lg-4 col-md-12">
               <label for="inpDescriptionText">Description <span class="text-danger req-color">*</span></label>
 
-              @if (isDescriptionSelected) {
-              <cm-text
-                id="inpDescriptionText"
-                [value]="theForm.get('Description')?.value?.Name"
-                [disabled]="true"
-              ></cm-text>
-              } @else if (isAddMode) {
+              @if (isAddMode) {
               <cm-text
                 id="inpDescriptionText"
                 formControlName="Description"

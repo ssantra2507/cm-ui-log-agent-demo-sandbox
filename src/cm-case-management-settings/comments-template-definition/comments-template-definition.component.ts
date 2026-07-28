@@ -63,6 +63,7 @@ export class CommentsTemplateDefinitionComponent
   expandedReviewCommentIndex: number | null = null;
 
   private closeAfterSave = false;
+  private currentLockID: number | undefined;
 
   constructor(
     openItemsService: OpenitemsService,
@@ -362,6 +363,7 @@ export class CommentsTemplateDefinitionComponent
     this.isAddMode = true;
     this.isDescriptionSelected = false;
     this.expandedReviewCommentIndex = null;
+    this.currentLockID = undefined;
     this.theForm.reset();
 
     this.functionsFormArray.clear();
@@ -415,11 +417,13 @@ export class CommentsTemplateDefinitionComponent
     const isDescriptionObject = typeof description === 'object';
     const request: CommentTemplate = {
       OID: isDescriptionObject ? description?.OID : undefined,
+      LockID: this.currentLockID,
       Name: isDescriptionObject ? description?.Name : description,
       Code: this.theForm.get('Code').value,
       Functions: this.functionsFormArray.controls
         .filter((fn) => hasValue(fn))
         .map((fn) => ({ CTFunction: fn.get('Function').value })),
+      AllServices: false,
       Prompts: this.reviewCommentFormArray.controls
         .filter((prompt) => hasValue(prompt))
         .map((prompt) => ({ Comments: prompt.get('Comments').value, Lines: prompt.get('Lines').value })),
@@ -439,6 +443,7 @@ export class CommentsTemplateDefinitionComponent
   }
 
   private patchFormFromResponse(response: CommentTemplate): void {
+    this.currentLockID = response?.LockID;
     this.theForm.patchValue({
       Code: response?.Code,
     });
