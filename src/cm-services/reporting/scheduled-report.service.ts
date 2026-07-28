@@ -102,6 +102,8 @@ export interface ScheduleReportRequest {
   recurrence?: RecurrencePatternDefn;
   /** Pre-computed run dates (legacy Recurrence.ScheduleDates → mblist). M/D/YYYY strings. */
   scheduleDates?: string[];
+  /** 1 = update existing pattern in-place (maintenance edit). Omit for new schedules. */
+  returnType?: number;
 }
 
 @Injectable({
@@ -282,6 +284,7 @@ export class ScheduledReportService {
       GroupReportNames: { Strings: request.groupReportNames ?? [] },
       SessionId: this.commonPropertiesService.getMidasUser()?.SessionID ?? 0,
       Params: request.params ?? [],
+      ...(request.returnType !== undefined ? { ReturnType: request.returnType } : {}),
     };
 
     return this.scheduleReportingService.reportRecurrenceSet(body) as Observable<number>;

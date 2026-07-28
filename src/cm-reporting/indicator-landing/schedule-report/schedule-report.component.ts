@@ -22,7 +22,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { catchError, forkJoin, map, Observable, of, switchMap, timer } from 'rxjs';
+import { catchError, finalize, forkJoin, map, Observable, of, switchMap, timer } from 'rxjs';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -441,21 +441,27 @@ export class ScheduleReportComponent {
     this.isSaving.set(true);
     this.scheduleReportingService
       .schedReportMaint(payload)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        // Bug fix: reset isSaving even when takeUntilDestroyed silently completes on destroy
+        finalize(() => this.isSaving.set(false)),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe({
         next: (response) => {
-          this.isSaving.set(false);
-          const hasError = response?.Items?.some((item) => item.Result?.MessageError || item.Result?.MessageWarning);
+          const hasError = response?.Items?.some((item) => !!item.Result?.MessageError);
           if (hasError) {
             this.toastService.genericToast('Save failed', 'Unable to save changes. Please try again.', 'error');
             return;
+          }
+          const warnings = response?.Items?.map((item) => item.Result?.MessageWarning).filter(Boolean);
+          if (warnings?.length) {
+            this.toastService.genericToast('Save completed with warnings', warnings.join(' '), 'warning');
           }
           this.toastService.genericToast(this.scheduleMessages.maintenance.success, '', 'success');
           this.scheduled.emit(0);
           this.closeSidebar();
         },
         error: () => {
-          this.isSaving.set(false);
           this.toastService.genericToast('Save failed', 'Unable to save changes. Please try again.', 'error');
         },
       });
@@ -481,6 +487,8 @@ export class ScheduleReportComponent {
       .getSchedReportParams(schedReportOID)
       .pipe(
         switchMap((params) =>
+          // Bug fix: pass ReturnType:1 so reportRecurrenceSet treats this as an update
+          // of the existing pattern (identified by Recrobj.OID) rather than creating a new one
           this.scheduledReportService.scheduleReport({
             reportName: data.reportName,
             userReportName: data.userReportName || data.reportName,
@@ -491,19 +499,20 @@ export class ScheduleReportComponent {
             recurrence: recurrencePayload.recurrence,
             scheduleDates: recurrencePayload.dates,
             params: params ?? [],
+            returnType: 1,
           })
         ),
+        // Bug fix: reset isSaving even when takeUntilDestroyed silently completes on destroy
+        finalize(() => this.isSaving.set(false)),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
         next: () => {
-          this.isSaving.set(false);
           this.toastService.genericToast(this.scheduleMessages.maintenance.success, '', 'success');
           this.scheduled.emit(0);
           this.closeSidebar();
         },
         error: () => {
-          this.isSaving.set(false);
           this.toastService.genericToast('Save failed', 'Unable to save changes. Please try again.', 'error');
         },
       });
