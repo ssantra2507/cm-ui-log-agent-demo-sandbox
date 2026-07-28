@@ -37,6 +37,7 @@ import {
   IndicatorManualSpecialty,
   IndicatorValue,
 } from 'projects/cm-midas-api/';
+import { IndicatorProfileService } from 'projects/cm-midas-api';
 import { ManualEntryData } from 'src/cm-model/indicator';
 
 /**
@@ -61,6 +62,7 @@ export interface CategoryEntry {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, FormsModule, CommonModule, CmCoreModule, TooltipModule],
+  providers: [IndicatorProfileService],
   templateUrl: './manual-entry-tab.component.html',
   styleUrl: './manual-entry-tab.component.scss',
 })
@@ -69,6 +71,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   private cd = inject(ChangeDetectorRef);
   private modalService = inject(BsModalService);
   private destroyRef = inject(DestroyRef);
+  private indicatorProfileService = inject(IndicatorProfileService);
   private messageRef: BsModalRef<MessageComponent> | null = null;
 
   @Input({ required: true }) theForm!: UntypedFormGroup;
@@ -237,9 +240,48 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   }
 
   onIndicatorChange(): void {
+    // Check if data entry is active - prompt to clear if changing indicator
     if (this.showDataEntry && !this.isConfirmDialogOpen && !this.suppressWarning) {
       this.confirmClearDataEntry();
+      return;
     }
+
+    // Check if this is an Employee Health or Workers Comp indicator
+    // Legacy: dicIndicator_Validated in IndicatorManual.vb lines 1542-1568
+    const indicator = this.theForm.get('indicator')?.value as DictItem | null;
+    if (!indicator?.OID || indicator.OID <= 0) {
+      return;
+    }
+
+    this.indicatorProfileService.getIndicatorIsEmpHealthWorkCompRule(indicator.OID).subscribe({
+      next: (isEmpHealthWorkComp) => {
+        const selectAllControl = this.theForm.get('selectAllFacilitiesCheckBox');
+        const facilityControl = this.theForm.get('facility');
+
+        if (isEmpHealthWorkComp) {
+          // This is a workers comp or employee health indicator - specific facilities do not apply
+          // Check "All Facilities" and clear facility selection
+          selectAllControl?.setValue(true, { emitEvent: false });
+          facilityControl?.setValue(null, { emitEvent: false });
+
+          // Remove facility 'required' error since all facilities is now checked
+          const errors = { ...facilityControl?.errors };
+          delete errors.required;
+          facilityControl?.setErrors(Object.keys(errors).length ? errors : null);
+        } else {
+          // This is not a workers comp or employee health indicator
+          // Uncheck "All Facilities" unless single facility site parameter is set
+          if (!this.restrictionData?.mbSingleFacility) {
+            selectAllControl?.setValue(false, { emitEvent: false });
+          }
+        }
+
+        this.cd.markForCheck();
+      },
+      error: (err) => {
+        console.error('Error checking indicator type:', err);
+      },
+    });
   }
 
   onFacilityChange(event: unknown): void {
