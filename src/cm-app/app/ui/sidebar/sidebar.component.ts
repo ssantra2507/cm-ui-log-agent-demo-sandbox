@@ -17,7 +17,8 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictTerm, FunctionListItem, HomePageUpdate, HCMService, ReminderNoteUserNotes } from 'projects/cm-midas-api';
+import { DictTerm, DictLookupResults, FunctionListItem, HomePageUpdate, HCMService, ReminderNoteUserNotes } from 'projects/cm-midas-api';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { BehaviorSubject, EMPTY, Subscription, distinctUntilChanged, filter, switchMap, tap } from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
@@ -1013,6 +1014,61 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     row.showReportLookup = this.isStandardReportFunction(term);
 
     this.sysRuleCdRef.detectChanges();
+  }
+
+  clearReportSelection(pagedIndex: number): void {
+    const absoluteIndex = this.toSysRuleFunctionAbsoluteIndex(pagedIndex);
+    const row = this.sysRuleFunctionsDetails?.functions?.[absoluteIndex];
+    if (!row) return;
+    row.ReportDictTerm = null;
+    this.sysRuleCdRef.detectChanges();
+  }
+
+  openReportLookup(pagedIndex: number): void {
+    const absoluteIndex = this.toSysRuleFunctionAbsoluteIndex(pagedIndex);
+    const row = this.sysRuleFunctionsDetails?.functions?.[absoluteIndex];
+    if (!row) return;
+
+    this.hcmService.reportListGet('SRF').subscribe({
+      next: (response) => {
+        const reports = response?.Reports ?? [];
+        const localData: DictLookupResults = {
+          Title: 'Standard Reports',
+          ColumnHeaders: ['Description'],
+          ColumnWidths: [9999],
+          NumResults: reports.length,
+          Results: {
+            Dict: reports.map((r) => ({ OID: String(r.OID ?? 0), Description: r.Name ?? '' })),
+          },
+        };
+
+        const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+          {
+            title: 'Standard Reports',
+            fieldLabelText: 'Report Name',
+            selectionMode: 'single',
+            localDataSearch: true,
+            data: localData,
+            seedValue: row.ReportDictTerm?.Name ?? '',
+          },
+          'dictionary-lookup-modal',
+          false
+        );
+
+        const ref = this.modalService.show(DictLookupComponent, modalOptions);
+        const sub = this.modalService.onHide.subscribe(() => {
+          sub.unsubscribe();
+          const selected = ref.content?.selectedData?.[0];
+          if (selected) {
+            row.ReportDictTerm = { OID: Number(selected.OID), Name: selected.Name, Code: selected.Code ?? '' };
+            this.sysRuleCdRef.detectChanges();
+          }
+        });
+      },
+      error: () => {
+        this.toastService.error('Failed to load report list. Please try again.');
+      },
+    });
   }
 
   // ----- Sys Rule Functions row actions -----

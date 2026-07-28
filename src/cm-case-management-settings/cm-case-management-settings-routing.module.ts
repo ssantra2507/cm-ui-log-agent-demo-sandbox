@@ -14,8 +14,8 @@ export const hcmCaseManagementSettingsRoutes: Routes = [
   {
     path: 'systemRuleFunctionDefinition/:FunctionCode',
     loadComponent: () =>
-      import('./system-rule-function-definition/system-rule-function-definition.component').then(
-        (m) => m.SystemRuleFunctionDefinitionComponent
+      import('./system-rule-function-definition/system-rule-function-definition-page.component').then(
+        (m) => m.SystemRuleFunctionDefinitionPageComponent
       ),
     canDeactivate: [CanDeactivateGuard],
   },
@@ -40,14 +40,6 @@ export const hcmCaseManagementSettingsRoutes: Routes = [
     loadComponent: () =>
       import('./data-scan/data-scan.component').then(
         (m) => m.DataScanComponent
-      ),
-    canDeactivate: [CanDeactivateGuard],
-  },
-  {
-    path: 'SRF',
-    loadComponent: () =>
-      import('./system-rule-function-definition/system-rule-function-definition-page.component').then(
-        (m) => m.SystemRuleFunctionDefinitionPageComponent
       ),
     canDeactivate: [CanDeactivateGuard],
   },
