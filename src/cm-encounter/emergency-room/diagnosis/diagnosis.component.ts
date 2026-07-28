@@ -34,6 +34,11 @@ export class EmergencyRoomDiagnosisComponent extends MidasTabPushComponent<Emerg
   /** Seed data for the multi-select dictionary (parent's multiSelectData.DischargeDiagnosis). */
   @Input() multiSelect;
 
+  /** Template item for the Discharge Diagnoses multi-select (dictionary key + display-only suffix name).
+   * Held on the component - not inlined in the template - so the @Input identity is stable across
+   * change-detection passes and the control's templateItem setter isn't re-run on every check. */
+  public dischargeDiagnosisTemplate = { DischargeDiagnosis: [''], DischargeDiagnosisName: '' };
+
   constructor(modalService: BsModalService, cdRef: ChangeDetectorRef) {
     super(modalService, cdRef);
   }
