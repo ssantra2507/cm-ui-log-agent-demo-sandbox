@@ -1,7 +1,28 @@
 @use 'src/cm-app/variables' as *;
 
+.padding-right {
+  padding-right: 2.35rem !important;
+}
+
+.bottom-buttons {
+  position: fixed !important;
+  bottom: 2.375rem;
+  left: 0;
+  width: 100%;
+  z-index: 10;
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  background: var(--alloy-alias-color-background-default);
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .padding-right {
+    padding-right: 0rem !important;
+    margin-left: 0.7rem;
+  }
+}
+
 .ind-scrollbar {
-  overflow-y: auto;
+  overflow-y: hidden;
   overflow-x: hidden;
   scrollbar-gutter: stable;
   min-height: auto;
@@ -21,5 +42,5 @@
 }
 
 .form-section {
-  max-height: calc(100vh - 16.5rem);
+  max-height: calc(100vh - 1.5rem);
 }

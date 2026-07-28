@@ -1,6 +1,6 @@
 <div class="container-fluid py-3">
   <form [formGroup]="theForm" autocomplete="off">
-    <div class="row mb-3">
+    <div class="row mb-5">
       <div class="col-lg-1 col-md-12">
         <label>Date</label>
       </div>
@@ -20,22 +20,32 @@
         ></cm-dictionary>
       </div>
       <div class="col-auto">
-        <sympl-primary-button type="button" text="Add" [disabled]="!theForm.get('Date')?.value"></sympl-primary-button>
-      </div>
-      <div class="col-auto">
-        <sympl-primary-button type="button" text="Load cases" [disabled]="!theForm.get('Date')?.value" (click)="loadPendingCases()"></sympl-primary-button>
+        <sympl-secondary-button size="sm" type="button" text="Load cases" [disabled]="!theForm.get('Date')?.value" (click)="loadPendingCases()"></sympl-secondary-button>
       </div>
     </div>
   </form>
 
   <div class="pending-cases-wrapper">
-    <div class="pending-cases-title">{{ pendingCount }} Pending Cases</div>
+    <div class="pending-cases-header d-flex align-items-center mb-3">
+      <div class="pending-cases-title">{{ pendingCount }} Pending Cases</div>
+      <sympl-secondary-button
+        size="sm"
+        type="button"
+        text="Add Cases"
+        class="ms-3"
+        [disabled]="!casesLoaded"
+        (click)="addCases()"
+      ></sympl-secondary-button>
+    </div>
     <p-table
-      [value]="pendingCases"
+      [value]="visibleCases"
       [scrollable]="true"
-      scrollHeight="500px"
+      scrollHeight="15rem"
       styleClass="pending-reviews-table"
       [tableStyle]="{ 'min-width': '100%' }"
+      selectionMode="single"
+      compareSelectionBy="equals"
+      [(selection)]="selectedCase"
     >
       <ng-template pTemplate="header">
         <tr>
@@ -43,25 +53,93 @@
           <th [pSortableColumn]="'EncounterNo'">Encounter No.</th>
           <th [pSortableColumn]="'Location'">Location</th>
           <th [pSortableColumn]="'StartDate'">Start Date</th>
-          <th [pSortableColumn]="'Reviewer'"><em>Reviewer</em></th>
-          <th class="col-remove">Remove</th>
+          <th [pSortableColumn]="'Reviewer'">Reviewer</th>
+          <th class="col-remove text-center">Remove</th>
+          <th class="col-actions text-center">Actions</th>
         </tr>
       </ng-template>
       <ng-template pTemplate="body" let-row let-i="rowIndex">
-        <tr>
+        <tr [pSelectableRow]="row">
           <td class="cell-truncate">{{ row.PatientName }}</td>
           <td class="cell-truncate">{{ row.EncounterNo }}</td>
           <td class="cell-truncate">{{ row.Location }}</td>
           <td>{{ row.StartDate }}</td>
-          <td class="cell-truncate">{{ row.Reviewer }}</td>
+          <td class="reviewer-cell" (click)="$event.stopPropagation()">
+            <cm-dictionary
+              dictionary="Employees"
+              fieldLabelText="Employees"
+              container="body"
+              [(ngModel)]="row.ReviewerTerm"
+              (ngModelChange)="onReviewerChange(row, $event)"
+            ></cm-dictionary>
+          </td>
           <td class="col-remove text-center">
-            <input type="checkbox" [(ngModel)]="row.Remove" class="form-check-input" />
+            <sympl-icon-button
+              type="button"
+              icon="si-trash-2"
+              size="sm"
+              aria-label="Remove"
+              (click)="removeCase(row)"
+            ></sympl-icon-button>
+          </td>
+          <td class="col-actions text-center" (click)="$event.stopPropagation()">
+            <div class="btn-group dropstart menu-button">
+              <sympl-icon
+                id="pending-actions-button{{ i }}"
+                name="si-more-horizontal"
+                class="multi-select-menu action-button-dropdown reduce-spacing-arrow"
+                size="sm"
+                (click)="toggleActions(i, row, $event)"
+                type="button"
+                aria-haspopup="true"
+                [attr.aria-expanded]="openActionsIndex === i"
+              ></sympl-icon>
+              <ul
+                id="pending-actions-menu{{ i }}"
+                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu staff-pending-reviews-row-action"
+                [class.show]="openActionsIndex === i"
+                container="body"
+                [attr.aria-labelledby]="'pending-actions-button' + i"
+              >
+                <li class="dropdown-header text-body">Row Actions</li>
+                <br />
+                <li class="dropdown-item horizontal-dropdown-item" (click)="insertCase(i); closeActions()">
+                  <sympl-icon name="si-plus" size="sm">
+                    <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                  </sympl-icon>
+                </li>
+                <li class="dropdown-item horizontal-dropdown-item" (click)="cutCase(row); closeActions()">
+                  <sympl-icon name="si-scissors" size="sm">
+                    <sympl-tooltip text="Cut Row"></sympl-tooltip>
+                  </sympl-icon>
+                </li>
+                <li class="dropdown-item horizontal-dropdown-item" (click)="copyCase(row); closeActions()">
+                  <sympl-icon name="si-copy" size="sm">
+                    <sympl-tooltip text="Copy Row"></sympl-tooltip>
+                  </sympl-icon>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="clipboardEmpty ? 'dropdown-item-disabled' : ''"
+                  (click)="pasteCase(i); closeActions()"
+                >
+                  <sympl-icon name="si-clipboard-paste" size="sm">
+                    <sympl-tooltip [text]="clipboardEmpty ? '' : 'Paste Row'"></sympl-tooltip>
+                  </sympl-icon>
+                </li>
+                <li class="dropdown-item horizontal-dropdown-item" (click)="removeCase(row); closeActions()">
+                  <sympl-icon name="si-trash-2" size="sm">
+                    <sympl-tooltip text="Delete Row"></sympl-tooltip>
+                  </sympl-icon>
+                </li>
+              </ul>
+            </div>
           </td>
         </tr>
       </ng-template>
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="6" class="text-center">No pending cases.</td>
+          <td colspan="7" class="text-center">No pending cases.</td>
         </tr>
       </ng-template>
     </p-table>

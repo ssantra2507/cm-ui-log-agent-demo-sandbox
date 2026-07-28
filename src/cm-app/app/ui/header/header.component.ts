@@ -213,6 +213,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.sidebarCommentService.setReassignedReviewsSidebarStatus(false);
+    this.sidebarCommentService.setAssignmentRulesSidebarStatus(false);
     this.dashboardService.setDashboardSidebarStatus(false);
     this.homeService.sidebarRSSFeedOn = false;
     // Do not toggle sidebar if user clicks between Favorites and Notifications display

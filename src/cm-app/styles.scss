@@ -1406,6 +1406,11 @@ div#form-def-tabpanel {
   width: 1.5rem !important;
 }
 
+.no-border-btn .sympl-icon-button__icon {
+  box-shadow: none !important;
+  background-color: transparent !important;
+}
+
 .form-def-view-Panel label {
   padding-top: 0.125rem;
   margin-bottom: 0.063rem;

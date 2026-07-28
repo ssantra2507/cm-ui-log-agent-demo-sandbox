@@ -1,0 +1,9 @@
+.multi-height {
+  max-height: 20rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.grid-row-selected {
+  background-color: var(--sympl-color-surface-selected, #e8f0fe);
+}

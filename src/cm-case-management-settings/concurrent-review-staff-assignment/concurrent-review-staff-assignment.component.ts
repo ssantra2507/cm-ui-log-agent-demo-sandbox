@@ -89,16 +89,52 @@ export class ConcurrentReviewStaffAssignmentComponent
     });
   }
 
+  @ViewChild(StaffWorklistPendingReviewsComponent)
+  pendingReviews: StaffWorklistPendingReviewsComponent;
+
+  /** saveDisabled - disables Save / Save & close until the active tab has unsaved changes */
+  get saveDisabled(): boolean {
+    if (this.activeTab === 'Staff Worklist Pending Reviews') {
+      return !this.pendingReviews?.isDirty;
+    }
+    return false;
+  }
+
   saveForm(): void {
-    // TODO: delegate save to the active child tab
+    if (this.activeTab === 'Staff Work Assignment Definition') {
+      this.definitionComponent?.triggerSave(false);
+    }else if  (this.activeTab === 'Staff Worklist Pending Reviews') {
+      this.subSink.sink = this.pendingReviews?.save().subscribe({
+        next: () => {
+          this.pendingReviews.isDirty = false;
+        },
+      });
+    }
   }
 
   saveAndClose(): void {
-    this.saveForm();
+    if (this.activeTab === 'Staff Work Assignment Definition') {
+      this.definitionComponent?.triggerSave(true);
+      return;
+    }
+    if (this.activeTab === 'Staff Worklist Pending Reviews') {
+      this.subSink.sink = this.pendingReviews?.save().subscribe({
+        next: () => this.cancelForm(),
+      });
+      return;
+    }
     this.cancelForm();
   }
 
+  onDefinitionSaveComplete(closeAfterSave: boolean): void {
+    if (closeAfterSave) {
+      this.cancelForm();
+    }
+  }
+
   cancelForm(): void {
+    this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
+    this.sidebarCommentsService.setReassignedReviewsSidebarStatus(false);
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -114,6 +150,9 @@ export class ConcurrentReviewStaffAssignmentComponent
   @ViewChild(StaffWorklistReassignmentProcessingComponent)
   reassignmentProcessing: StaffWorklistReassignmentProcessingComponent;
 
+  @ViewChild(StaffWorkAssignmentDefinitionComponent)
+  definitionComponent: StaffWorkAssignmentDefinitionComponent;
+
   activeTab = 'Staff Work Assignment Definition';
 
 
@@ -122,6 +161,9 @@ export class ConcurrentReviewStaffAssignmentComponent
     if (tabName) {
       if (tabName !== 'Staff Worklist Reassignment Processing') {
         this.sidebarCommentsService.setReassignedReviewsSidebarStatus(false);
+      }
+      if (tabName !== 'Staff Work Assignment Definition') {
+        this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
       }
       this.activeTab = tabName;
     }

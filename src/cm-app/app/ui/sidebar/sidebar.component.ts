@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictTerm, FunctionListItem, HomePageUpdate, ReminderNoteUserNotes } from 'projects/cm-midas-api';
+import { DictTerm, FunctionListItem, HomePageUpdate, HCMService, ReminderNoteUserNotes } from 'projects/cm-midas-api';
 import { BehaviorSubject, EMPTY, Subscription, distinctUntilChanged, filter, switchMap, tap } from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
@@ -35,7 +35,7 @@ import {
 } from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { FormControl } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
 import { CommentsObj, DocumentObj } from 'src/cm-model/sidebarComments';
@@ -43,6 +43,8 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { DOCUMENT } from '@angular/common';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { MessageComponent, MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { ToastrService } from 'ngx-toastr';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
@@ -96,28 +98,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public showReassignedReviews: boolean = false;
   public reassignedReviewsDetails: import('src/cm-services/app/sidebar-comments.service').ReassignedReviewsSidebarDetails | null = null;
 
-  readonly reassignedReviewsPageSize = 10;
-  public reassignedReviewsCurrentPage = 1;
+  public showAssignmentRules: boolean = false;
+  public assignmentRulesDetails: import('src/cm-services/app/sidebar-comments.service').AssignmentRulesSidebarDetails | null = null;
+  public rulesForm: FormGroup;
+  public activeRuleMenuIndex: number | null = null;
+  public ruleMenuPosition: { top: number; right: number } = { top: 0, right: 0 };
 
-  get reassignedReviewsPagedItems() {
-    const reviews = this.reassignedReviewsDetails?.reviews ?? [];
-    const start = (this.reassignedReviewsCurrentPage - 1) * this.reassignedReviewsPageSize;
-    return reviews.slice(start, start + this.reassignedReviewsPageSize);
-  }
-
-  get reassignedReviewsTotalPages(): number {
-    return Math.ceil((this.reassignedReviewsDetails?.reviews?.length ?? 0) / this.reassignedReviewsPageSize);
-  }
-
-  get showReassignedReviewsPaginator(): boolean {
-    return (this.reassignedReviewsDetails?.reviews?.length ?? 0) > this.reassignedReviewsPageSize;
-  }
-
-  reassignedReviewsGoToPage(page: number): void {
-    if (page >= 1 && page <= this.reassignedReviewsTotalPages) {
-      this.reassignedReviewsCurrentPage = page;
-    }
-  }
   public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
   public commentsDetails: CommentsObj;
@@ -173,7 +159,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     private dictionaryService: DictionaryService,
     public homeService: HomeService,
     public dashboardService: DashboardService,
-    @Inject(DOCUMENT) private document: Document
+    private fb: FormBuilder,
+    @Inject(DOCUMENT) private document: Document,
+    private hcmService: HCMService,
+    private toastService: ToastrService
   ) {}
 
   /** Initialize current instance */
@@ -189,6 +178,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.registerSidebarDocument();
     this.registerSidebarDashboards();
     this.registerSidebarReassignedReviews();
+    this.registerSidebarAssignmentRules();
     this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
     this.renderer.listen(window, 'resize', () => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
@@ -702,7 +692,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getReassignedReviewsDetails() : EMPTY)),
         tap((details) => {
           this.reassignedReviewsDetails = details;
-          this.reassignedReviewsCurrentPage = 1;
         })
       )
       .subscribe();
@@ -710,6 +699,135 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   closeReassignedReviews() {
     this.sidebarCommentStatus.setReassignedReviewsSidebarStatus(false);
+  }
+
+  public registerSidebarAssignmentRules() {
+    this.rulesForm = this.fb.group({ Rules: this.fb.array([]) });
+
+    this.subSink.sink = this.sidebarCommentStatus
+      .getAssignmentRulesSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.showAssignmentRules = status;
+          this.toggleSidebarVisibility(status);
+        }),
+        switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getAssignmentRulesDetails() : EMPTY)),
+        tap((details) => {
+          this.assignmentRulesDetails = details;
+          this.rebuildRulesForm(details?.rules ?? []);
+        })
+      )
+      .subscribe();
+
+    this.subSink.sink = this.sidebarCommentStatus.assignmentRuleFlush$.subscribe(() => {
+      this.flushAllRuleChanges();
+    });
+  }
+
+  private rebuildRulesForm(rules: import('projects/cm-midas-api').HCMAssignMethByRulesRule[]): void {
+    const fa = this.rulesForm.get('Rules') as FormArray;
+    fa.clear();
+    rules.forEach((rule) => {
+      fa.push(this.fb.group({
+        AssignOID: [rule.AssignOID ?? 0],
+        Rule: [rule.Rule ?? null],
+        Priority: [rule.Priority ?? ''],
+        Active: [rule.Active ?? false],
+      }));
+    });
+  }
+
+  get rulesFormArray(): FormArray {
+    return this.rulesForm?.get('Rules') as FormArray;
+  }
+
+  getRulesControls(): AbstractControl[] {
+    return this.rulesFormArray?.controls ?? [];
+  }
+
+  addAssignmentRule(): void {
+    this.sidebarCommentStatus.requestAssignmentRuleAdd();
+  }
+
+  deleteAssignmentRule(index: number): void {
+    this.activeRuleMenuIndex = null;
+    this.sidebarCommentStatus.requestAssignmentRuleDelete(index);
+  }
+
+  toggleRuleMenu(index: number, event: MouseEvent): void {
+    event.stopPropagation();
+    if (this.activeRuleMenuIndex === index) {
+      this.activeRuleMenuIndex = null;
+      return;
+    }
+    const btn = event.currentTarget as HTMLElement;
+    const rect = btn.getBoundingClientRect();
+    this.ruleMenuPosition = {
+      top: rect.bottom,
+      right: window.innerWidth - rect.right,
+    };
+    this.activeRuleMenuIndex = index;
+  }
+
+  closeRuleMenu(): void {
+    this.activeRuleMenuIndex = null;
+  }
+
+  showRuleInfo(index: number): void {
+    this.activeRuleMenuIndex = null;
+    const rule = this.rulesFormArray.at(index)?.get('Rule')?.value;
+    const ruleOID: number = rule?.OID ?? 0;
+    const ruleName: string = rule?.Name ?? 'Rule Info';
+    if (!ruleOID) return;
+
+    this.hcmService.hCMAssignMethByRulesGetRuleInfo(ruleOID).subscribe({
+      next: (fields: string[]) => {
+        const lines = (fields ?? []).map((f, i) => `Field ${i + 1}: ${f}`).join('<br>');
+        const message = `<div style="text-align:left">${lines || 'No fields available.'}</div>`;
+        const modalOptions = Utilities.getModalOptions<MessageComponent>(
+          {
+            title: `Rule Info for ${ruleName}`,
+            message,
+            icon: MessageIcon.info,
+            iconDisplay: false,
+            responseButtons: [{ text: 'OK', value: 'ok', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+          },
+          'message-dialog',
+          false
+        );
+        this.bsModalRef = this.modalService.show(MessageComponent, modalOptions);
+      },
+      error: () => {
+        this.toastService.error('Failed to retrieve rule info. Please try again.');
+      },
+    });
+  }
+
+  onRuleFieldChange(index: number): void {
+    const group = this.rulesFormArray.at(index) as FormGroup;
+    this.sidebarCommentStatus.requestAssignmentRuleUpdate(index, {
+      AssignOID: group.get('AssignOID').value,
+      Rule: group.get('Rule').value,
+      Priority: group.get('Priority').value,
+      Active: group.get('Active').value,
+    });
+  }
+
+  flushAllRuleChanges(): void {
+    if (!this.rulesFormArray) return;
+    this.rulesFormArray.controls.forEach((ctrl, i) => {
+      const group = ctrl as FormGroup;
+      this.sidebarCommentStatus.requestAssignmentRuleUpdate(i, {
+        AssignOID: group.get('AssignOID').value,
+        Rule: group.get('Rule').value,
+        Priority: group.get('Priority').value,
+        Active: group.get('Active').value,
+      });
+    });
+  }
+
+  closeAssignmentRules() {
+    this.sidebarCommentStatus.setAssignmentRulesSidebarStatus(false);
   }
 
   public registerSidebarDashboards() {

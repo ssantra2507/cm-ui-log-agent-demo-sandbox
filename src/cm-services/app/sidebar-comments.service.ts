@@ -2,11 +2,16 @@ import { DOCUMENT } from '@angular/common';
 import { Inject, Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { CommentsObj, CrossTabObj, DocumentObj } from 'src/cm-model/sidebarComments';
-import { DictTerm, HCMStaffWorkReassignReview } from 'projects/cm-midas-api';
+import { DictTerm, HCMAssignMethByRulesRule, HCMStaffWorkReassignReview } from 'projects/cm-midas-api';
 
 export interface ReassignedReviewsSidebarDetails {
   title: string;
   reviews: HCMStaffWorkReassignReview[];
+}
+
+export interface AssignmentRulesSidebarDetails {
+  facilityName: string;
+  rules: HCMAssignMethByRulesRule[];
 }
 
 /** Selected item from sidebar (crosstab or provider) */
@@ -52,6 +57,38 @@ export class SidebarCommentsService {
   showReassignedReviewsSidebar = new BehaviorSubject<boolean>(false);
 
   reassignedReviewsDetails = new BehaviorSubject<ReassignedReviewsSidebarDetails | null>(null);
+
+  showAssignmentRulesSidebar = new BehaviorSubject<boolean>(false);
+
+  assignmentRulesDetails = new BehaviorSubject<AssignmentRulesSidebarDetails | null>(null);
+
+  readonly #assignmentRuleAdd = new Subject<void>();
+  readonly assignmentRuleAdd$ = this.#assignmentRuleAdd.asObservable();
+
+  readonly #assignmentRuleDelete = new Subject<number>();
+  readonly assignmentRuleDelete$ = this.#assignmentRuleDelete.asObservable();
+
+  readonly #assignmentRuleUpdate = new Subject<{ index: number; rule: HCMAssignMethByRulesRule }>();
+  readonly assignmentRuleUpdate$ = this.#assignmentRuleUpdate.asObservable();
+
+  readonly #assignmentRuleFlush = new Subject<void>();
+  readonly assignmentRuleFlush$ = this.#assignmentRuleFlush.asObservable();
+
+  requestAssignmentRuleFlush(): void {
+    this.#assignmentRuleFlush.next();
+  }
+
+  requestAssignmentRuleAdd(): void {
+    this.#assignmentRuleAdd.next();
+  }
+
+  requestAssignmentRuleDelete(index: number): void {
+    this.#assignmentRuleDelete.next(index);
+  }
+
+  requestAssignmentRuleUpdate(index: number, rule: HCMAssignMethByRulesRule): void {
+    this.#assignmentRuleUpdate.next({ index, rule });
+  }
 
   showCrossTabSidebar = new BehaviorSubject<boolean>(false);
 
@@ -126,6 +163,22 @@ export class SidebarCommentsService {
 
   setReassignedReviewsDetails(details: ReassignedReviewsSidebarDetails | null): void {
     this.reassignedReviewsDetails.next(details);
+  }
+
+  getAssignmentRulesSidebarStatus(): Observable<boolean> {
+    return this.showAssignmentRulesSidebar.asObservable();
+  }
+
+  setAssignmentRulesSidebarStatus(state: boolean): void {
+    this.showAssignmentRulesSidebar.next(state);
+  }
+
+  getAssignmentRulesDetails(): Observable<AssignmentRulesSidebarDetails | null> {
+    return this.assignmentRulesDetails.asObservable();
+  }
+
+  setAssignmentRulesDetails(details: AssignmentRulesSidebarDetails | null): void {
+    this.assignmentRulesDetails.next(details);
   }
 
   getCrossTabSidebarStatus(): Observable<boolean> {

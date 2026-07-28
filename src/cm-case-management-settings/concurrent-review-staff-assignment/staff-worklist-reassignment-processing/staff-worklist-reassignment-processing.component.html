@@ -53,54 +53,16 @@
               <div class="col py-1 my-1 px-3" role="button" (click)="selectReviewer()">
                 {{ item.get('Reviewer')?.value?.Name || item.get('Reviewer')?.value?.Description }}
               </div>
-              <div class="col-auto px-0 my-0 menu-button">
-                <sympl-icon
-                  id="menuReviewer{{ i }}"
-                  name="si-more-horizontal"
-                  class="action-button-dropdown"
-                  data-bs-toggle="dropdown"
-                  aria-haspopup="true"
-                  aria-expanded="false"
-                ></sympl-icon>
-                <ul
-                  class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
-                  container="body"
-                  aria-labelledby="dropdownMenuButton"
-                  [attr.aria-labelledby]="'menuReviewer' + i"
-                >
-                  <li class="dropdown-header text-body">Row Actions</li>
-                  <br />
-                  <li
-                    class="dropdown-item horizontal-dropdown-item"
-                    [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-                    (click)="cutItem(i, item, 'reviewer', reviewerTemplate, 'reviewer')"
-                  >
-                    <sympl-icon name="si-scissors" size="sm"
-                      ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
-                    ></sympl-icon>
-                  </li>
-                  <li
-                    class="dropdown-item horizontal-dropdown-item"
-                    [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-                    (click)="copyItem(i, item, 'reviewer')"
-                  >
-                    <sympl-icon name="si-copy" size="sm"
-                      ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
-                    ></sympl-icon>
-                  </li>
-                  <li
-                    class="dropdown-item horizontal-dropdown-item"
-                    [ngClass]="isClipboardEmpty('reviewer') ? 'dropdown-item-disabled' : ''"
-                    (click)="pasteItem(i, item, 'reviewer', reviewerTemplate, 'reviewer')"
-                  >
-                    <sympl-icon name="si-clipboard-paste" size="sm"
-                      ><sympl-tooltip [text]="isClipboardEmpty('reviewer') ? '' : 'Paste Row'"></sympl-tooltip
-                    ></sympl-icon>
-                  </li>
-                  <li class="dropdown-item horizontal-dropdown-item" (click)="removeReviewer(i, item)">
-                    <sympl-icon name="si-trash-2" size="sm"><sympl-tooltip text="Delete Row"></sympl-tooltip></sympl-icon>
-                  </li>
-                </ul>
+              <div class="col-auto px-0 my-0">
+                @if (originalReviewersArray.length > 1) {
+                  <sympl-icon-button
+                    icon="si-trash-2"
+                    size="sm"
+                    aria-label="Delete reviewer"
+                    class="no-border-btn"
+                    (click)="removeReviewer(i, item)"
+                  ></sympl-icon-button>
+                }
               </div>
             </div>
           }
@@ -109,7 +71,7 @@
     </div>
 
     <div class="row mt-2">
-      <div class="col d-flex justify-content-end gap-2">
+      <div class="col-12 ps-0 pe-2 d-flex justify-content-end gap-2">
         <sympl-primary-button
           type="button"
           text="Reassign"
