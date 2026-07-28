@@ -125,8 +125,16 @@ export class IndicatorLandingComponent
   public isSmartMenuCountUpdatedRIND = false;
   public isSmartMenuCountUpdatedMIND = false;
   public iSmartBtnCount = 0;
+  // Graph and Profile tabs share the same facility restriction (Reporting security)
   public disableAllFacilityCheck: boolean = false;
+  // Manual Entry tab has its own facility restriction (Entry security)
+  public disableAllFacilityCheckManualEntry: boolean = false;
   public restrictionData = {
+    mbSingleFacility: false,
+    mbHasSecurityForAllFacilities: false,
+  };
+  // Manual Entry specific restriction data
+  public restrictionDataManualEntry = {
     mbSingleFacility: false,
     mbHasSecurityForAllFacilities: false,
   };
@@ -502,7 +510,8 @@ export class IndicatorLandingComponent
     const skipGraphIndicatorRestore =
       hasRouterTabOverride && routerState.activeTab === 'GraphTab' && !!routerState.selectedNode;
     this.restoreFromStorageIfExists(!hasRouterTabOverride, skipGraphIndicatorRestore);
-    this.indicatorsMaintSingleFac();
+    this.indicatorsMaintSingleFac(); // Graph and Profile tabs facility restrictions
+    this.checkManualEntryFacilityRestrictions(); // Manual Entry tab facility restrictions
     this.getSiteParameters();
     this.userOID = this.authservice.getUser().OID;
 
@@ -2622,14 +2631,37 @@ export class IndicatorLandingComponent
   }
 
   updateFacilityControlls() {
+    // Update Graph and Profile tabs
     if (this.restrictionData) {
       if (this.restrictionData.mbSingleFacility) {
         this.disableAllFacilityCheck = true;
-        this.setAndDisableSelectAllFacilities();
+        this.setAndDisableSelectAllFacilitiesGraphProfile();
       } else {
         this.disableAllFacilityCheck = !this.restrictionData.mbHasSecurityForAllFacilities;
       }
     }
+
+    // Update Manual Entry tab (separate security check)
+    if (this.restrictionDataManualEntry) {
+      if (this.restrictionDataManualEntry.mbSingleFacility) {
+        this.disableAllFacilityCheckManualEntry = true;
+        this.setAndDisableSelectAllFacilitiesManualEntry();
+      } else {
+        this.disableAllFacilityCheckManualEntry = !this.restrictionDataManualEntry.mbHasSecurityForAllFacilities;
+      }
+    }
+  }
+
+  setAndDisableSelectAllFacilitiesGraphProfile(): void {
+    const profileTab = this.theForm.get('ProfileTab');
+    profileTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
+    profileTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
+  }
+
+  setAndDisableSelectAllFacilitiesManualEntry(): void {
+    const manualEntryTab = this.theForm.get('ManualEntryTab');
+    manualEntryTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
+    manualEntryTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
   }
   /**
    * Resets a FormArray to contain a single empty entry
@@ -2746,6 +2778,10 @@ export class IndicatorLandingComponent
         mbSingleFacility: this.restrictionData.mbSingleFacility,
         mbHasSecurityForAllFacilities: this.restrictionData.mbHasSecurityForAllFacilities,
       },
+      restrictionDataManualEntry: {
+        mbSingleFacility: this.restrictionDataManualEntry.mbSingleFacility,
+        mbHasSecurityForAllFacilities: this.restrictionDataManualEntry.mbHasSecurityForAllFacilities,
+      },
       activeTab: this.activeTab,
       isSmartMenuCountUpdatedRIND: this.isSmartMenuCountUpdatedRIND,
       isSmartMenuCountUpdatedMIND: this.isSmartMenuCountUpdatedMIND,
@@ -2831,9 +2867,20 @@ export class IndicatorLandingComponent
       this.restrictionData = storedData.restrictionData;
       if (this.restrictionData.mbSingleFacility) {
         this.disableAllFacilityCheck = true;
-        this.setAndDisableSelectAllFacilities();
+        this.setAndDisableSelectAllFacilitiesGraphProfile();
       } else {
         this.disableAllFacilityCheck = !this.restrictionData.mbHasSecurityForAllFacilities;
+      }
+    }
+
+    // Also update Manual Entry restrictions from stored state
+    if (storedData.restrictionDataManualEntry) {
+      this.restrictionDataManualEntry = storedData.restrictionDataManualEntry;
+      if (this.restrictionDataManualEntry.mbSingleFacility) {
+        this.disableAllFacilityCheckManualEntry = true;
+        this.setAndDisableSelectAllFacilitiesManualEntry();
+      } else {
+        this.disableAllFacilityCheckManualEntry = !this.restrictionDataManualEntry.mbHasSecurityForAllFacilities;
       }
     }
 
@@ -3044,6 +3091,10 @@ export class IndicatorLandingComponent
     security for all facilities
    */
 
+  /**
+   * Checks facility restrictions for Graph and Profile tabs (Reporting security)
+   * Legacy: IndicatorGraph.vb and IndicatorProfile.vb use Reporting security
+   */
   private indicatorsMaintSingleFac(): void {
     if (this.facilityRestrictionsLoaded) {
       return;
@@ -3067,6 +3118,7 @@ export class IndicatorLandingComponent
             });
           }
 
+          // For Graph and Profile tabs: use Reporting security
           return this.coreService.userHasSecurityForFacility('Reporting', 0).pipe(
             map((securityResult) => ({
               value: securityResult,
@@ -3075,7 +3127,7 @@ export class IndicatorLandingComponent
           );
         }),
         catchError((err) => {
-          console.error('Error in facility check:', err);
+          console.error('Error in facility check (Graph/Profile):', err);
           return of({
             value: false,
             fromSecurityCheck: false,
@@ -3089,19 +3141,67 @@ export class IndicatorLandingComponent
         } else {
           this.restrictionData.mbSingleFacility = result.value;
           this.disableAllFacilityCheck = result.value;
-          this.setAndDisableSelectAllFacilities();
+          this.setAndDisableSelectAllFacilitiesGraphProfile();
         }
         this.facilityRestrictionsLoaded = true;
       });
   }
 
-  setAndDisableSelectAllFacilities(): void {
-    const profileTab = this.theForm.get('ProfileTab');
-    profileTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
-    profileTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
+  /**
+   * Checks facility restrictions for Manual Entry tab (Entry security)
+   * Legacy: IndicatorManual.vb line 1349 uses FunctionType.Entry
+   * This is separate from Graph/Profile to maintain independent security checks
+   */
+  private checkManualEntryFacilityRestrictions(): void {
+    if (!this.tabAccess.manualEntry) {
+      return; // Skip if Manual Entry tab not accessible
+    }
 
-    const manualEntryTab = this.theForm.get('ManualEntryTab');
-    manualEntryTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
-    manualEntryTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
+    this.subSink.sink = this.indicatorService
+      .indicatorsMaintainedForSingleFacility()
+      .pipe(
+        switchMap((res) => {
+          if (res) {
+            // Single facility site: check and disable "All Facilities" checkbox
+            return of({
+              value: res,
+              fromSecurityCheck: false,
+            });
+          }
+
+          // For Manual Entry tab: use Entry security (legacy parity)
+          return this.coreService.userHasSecurityForFacility('Entry', 0).pipe(
+            map((securityResult) => ({
+              value: securityResult,
+              fromSecurityCheck: true,
+            }))
+          );
+        }),
+        catchError((err) => {
+          console.error('Error in facility check (Manual Entry):', err);
+          return of({
+            value: false,
+            fromSecurityCheck: false,
+          });
+        })
+      )
+      .subscribe((result) => {
+        if (result.fromSecurityCheck) {
+          // User security check result
+          this.disableAllFacilityCheckManualEntry = !result.value;
+          this.restrictionDataManualEntry.mbHasSecurityForAllFacilities = result.value;
+        } else {
+          // Single facility site result
+          this.restrictionDataManualEntry.mbSingleFacility = result.value;
+          this.disableAllFacilityCheckManualEntry = result.value;
+          // Set and disable the Manual Entry checkbox if single facility
+          const manualEntryTab = this.theForm.get('ManualEntryTab');
+          if (manualEntryTab && result.value) {
+            manualEntryTab.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
+            manualEntryTab.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
+          }
+        }
+      });
   }
+
 }
