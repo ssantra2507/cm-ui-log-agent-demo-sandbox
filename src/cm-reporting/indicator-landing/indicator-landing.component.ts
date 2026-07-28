@@ -330,7 +330,8 @@ export class IndicatorLandingComponent
 
   spHasValue: boolean = false;
   private siteParametersLoaded: boolean = false;
-  private facilityRestrictionsLoaded: boolean = false;
+  private facilityRestrictionsLoaded: boolean = false; // Graph & Profile tabs
+  private facilityRestrictionsLoadedManualEntry: boolean = false; // Manual Entry tab
   public cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
 
   protected tabAccess = {
@@ -2789,6 +2790,7 @@ export class IndicatorLandingComponent
       spHasValue: this.spHasValue,
       siteParametersLoaded: this.siteParametersLoaded,
       facilityRestrictionsLoaded: this.facilityRestrictionsLoaded,
+      facilityRestrictionsLoadedManualEntry: this.facilityRestrictionsLoadedManualEntry,
       disableLookupMap: this.disableLookupMap,
       facilityCheckStatus: this.saveSelectAllFacilityStatusToStore(),
       graphScheduleSidebarOpen: this.graphScheduleIntendedOpen(),
@@ -2860,6 +2862,10 @@ export class IndicatorLandingComponent
 
     if (storedData.facilityRestrictionsLoaded !== undefined) {
       this.facilityRestrictionsLoaded = storedData.facilityRestrictionsLoaded;
+    }
+
+    if (storedData.facilityRestrictionsLoadedManualEntry !== undefined) {
+      this.facilityRestrictionsLoadedManualEntry = storedData.facilityRestrictionsLoadedManualEntry;
     }
 
     // Recalculate disableAllFacilityCheck from stored restriction data
@@ -3157,6 +3163,11 @@ export class IndicatorLandingComponent
       return; // Skip if Manual Entry tab not accessible
     }
 
+    // Avoid redundant API calls - check if already loaded
+    if (this.facilityRestrictionsLoadedManualEntry) {
+      return;
+    }
+
     this.subSink.sink = this.indicatorService
       .indicatorsMaintainedForSingleFacility()
       .pipe(
@@ -3201,6 +3212,8 @@ export class IndicatorLandingComponent
             manualEntryTab.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
           }
         }
+        // Mark as loaded to avoid redundant API calls on subsequent visits
+        this.facilityRestrictionsLoadedManualEntry = true;
       });
   }
 

@@ -1440,8 +1440,19 @@ describe('IndicatorLandingComponent', () => {
       expect(spy).not.toHaveBeenCalled();
     });
 
+    it('should skip if already loaded to avoid redundant API calls', () => {
+      component['tabAccess'] = { manualEntry: true } as any;
+      component['facilityRestrictionsLoadedManualEntry'] = true;
+      const spy = spyOn(component['indicatorService'], 'indicatorsMaintainedForSingleFacility');
+
+      component['checkManualEntryFacilityRestrictions']();
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+
     it('should check and disable ManualEntryTab facility checkbox when single facility', () => {
       component['tabAccess'] = { manualEntry: true } as any;
+      component['facilityRestrictionsLoadedManualEntry'] = false;
       component['indicatorService'] = {
         indicatorsMaintainedForSingleFacility: () => of(true),
       } as any;
@@ -1453,10 +1464,12 @@ describe('IndicatorLandingComponent', () => {
       expect(meCheckbox?.disabled).toBeTrue();
       expect(component.disableAllFacilityCheckManualEntry).toBeTrue();
       expect(component.restrictionDataManualEntry.mbSingleFacility).toBeTrue();
+      expect(component['facilityRestrictionsLoadedManualEntry']).toBeTrue();
     });
 
     it('should set disableAllFacilityCheckManualEntry based on Entry security', () => {
       component['tabAccess'] = { manualEntry: true } as any;
+      component['facilityRestrictionsLoadedManualEntry'] = false;
       component['indicatorService'] = {
         indicatorsMaintainedForSingleFacility: () => of(false),
       } as any;
@@ -1471,10 +1484,12 @@ describe('IndicatorLandingComponent', () => {
 
       expect(component.disableAllFacilityCheckManualEntry).toBeFalse();
       expect(component.restrictionDataManualEntry.mbHasSecurityForAllFacilities).toBeTrue();
+      expect(component['facilityRestrictionsLoadedManualEntry']).toBeTrue();
     });
 
     it('should disable checkbox when user lacks Entry security', () => {
       component['tabAccess'] = { manualEntry: true } as any;
+      component['facilityRestrictionsLoadedManualEntry'] = false;
       component['indicatorService'] = {
         indicatorsMaintainedForSingleFacility: () => of(false),
       } as any;
@@ -1486,6 +1501,7 @@ describe('IndicatorLandingComponent', () => {
 
       expect(component.disableAllFacilityCheckManualEntry).toBeTrue();
       expect(component.restrictionDataManualEntry.mbHasSecurityForAllFacilities).toBeFalse();
+      expect(component['facilityRestrictionsLoadedManualEntry']).toBeTrue();
     });
   });
 

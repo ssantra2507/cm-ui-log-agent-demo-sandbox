@@ -76,6 +76,7 @@ export interface IndicatorStorageEntity extends PillEntity {
   spHasValue?: boolean;
   siteParametersLoaded?: boolean;
   facilityRestrictionsLoaded?: boolean;
+  facilityRestrictionsLoadedManualEntry?: boolean;
   disableLookupMap?: TabBooleanMap;
   facilityCheckStatus?: {
     value: boolean;
