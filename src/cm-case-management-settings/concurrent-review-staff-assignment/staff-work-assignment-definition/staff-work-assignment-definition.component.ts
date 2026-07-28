@@ -286,6 +286,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
           return {
             Facility: { OID: Number(fac?.OID), Name: fac?.Name, Code: fac?.Code },
             Rules: (facility.get('Rules') as FormArray).controls
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-return
               .map((rule) => (rule as FormGroup).getRawValue())
               .filter((raw) => Number(raw.AssignOID) !== 0 || Number(raw.Rule?.OID) > 0 || (raw.Priority !== '' && raw.Priority != null) || raw.Active)
               .map((raw) => {
