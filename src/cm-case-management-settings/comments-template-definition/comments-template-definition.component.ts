@@ -20,7 +20,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
-import { OpenitemsService } from 'src/cm-services/public-api';
+import { DictionaryService, OpenitemsService } from 'src/cm-services/public-api';
 import { PillEntity } from 'src/cm-model/core';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 
@@ -72,6 +72,7 @@ export class CommentsTemplateDefinitionComponent
     sessionStorage: SessionStorageService,
     private fb: FormBuilder,
     private hcmApiService: HCMService,
+    private dictonaryService: DictionaryService,
     private toastService: ToastNotificationService,
     private customValidators: CMValidators,
     private route: ActivatedRoute
@@ -290,6 +291,14 @@ export class CommentsTemplateDefinitionComponent
     }
   }
 
+  onDescriptionChange(): void {
+    this.dictonaryService.getAutoAssignCode(Dictionary.HCMCommentsTemplates531).subscribe({
+      next: (autoAssignCode: string) => {
+        this.theForm.get('Code')?.setValue(autoAssignCode);
+      },
+    });
+  }
+
   get fieldsEnabled(): boolean {
     if (this.isAddMode) {
       return !!this.theForm?.get('Description')?.value;
@@ -298,10 +307,24 @@ export class CommentsTemplateDefinitionComponent
   }
 
   get saveDisabled(): boolean {
-    if (!this.fieldsEnabled) {
+    // console.log(
+    //   'Review Functions',
+    //   this.getReviewCommentControls().filter((item) => !!item.value.Comments && !!item.value.Lines).length
+    // );
+
+    console.log(this.isAddMode, this.isDescriptionSelected);
+    if (this.isAddMode || this.isDescriptionSelected) {
+      if (
+        this.getFilledFunctionControls().length === 0 ||
+        this.getReviewCommentControls().filter((item) => !!item.value.Comments && !!item.value.Lines).length === 0
+      ) {
+        return true;
+      } else {
+        return false;
+      }
+    } else {
       return true;
     }
-    return this.isDescriptionSelected && this.theForm.pristine;
   }
 
   private get isDeactivated(): boolean {
@@ -330,7 +353,7 @@ export class CommentsTemplateDefinitionComponent
     if (!description?.Name) {
       return;
     }
-    const newName = this.isDeactivated ? description.Name.slice(0, -1) : `${description.Name}@`;
+    const newName = this.isDeactivated ? description.Name.slice(0, -1) : `${description.Name} @`;
     descriptionControl.setValue({ ...description, Name: newName });
     descriptionControl.markAsDirty();
   }

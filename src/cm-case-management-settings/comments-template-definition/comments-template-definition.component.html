@@ -21,7 +21,12 @@
                 [disabled]="true"
               ></cm-text>
               } @else if (isAddMode) {
-              <cm-text id="inpDescriptionText" formControlName="Description" maxlength="100"></cm-text>
+              <cm-text
+                id="inpDescriptionText"
+                formControlName="Description"
+                maxlength="100"
+                (change)="onDescriptionChange()"
+              ></cm-text>
               } @else {
               <cm-dictionary
                 id="inpDescription"
@@ -255,6 +260,24 @@
               [disabled]="saveDisabled"
               (click)="save(false)"
             ></sympl-secondary-button>
+            @if (!isAddMode && !isDescriptionSelected) {
+            <sympl-secondary-button
+              type="button"
+              text="Add"
+              class="text-nowrap button-pad float-end"
+              [disabled]="false"
+              (click)="onAddClicked()"
+            ></sympl-secondary-button>
+            } @else if (isDescriptionSelected) {
+            <sympl-secondary-button
+              type="button"
+              [text]="isDeactivated ? 'Activate' : 'Deactivate'"
+              class="text-nowrap button-pad float-end"
+              [disabled]="false"
+              (click)="toggleActivation()"
+            ></sympl-secondary-button>
+
+            }
             <sympl-tertiary-button
               type="button"
               text="Cancel"
