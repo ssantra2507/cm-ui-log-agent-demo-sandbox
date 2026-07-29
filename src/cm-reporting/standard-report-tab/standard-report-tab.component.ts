@@ -15,7 +15,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, UntypedFormControl } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
@@ -42,6 +42,7 @@ export interface StandardReportTabState {
   subReportList: ISymplDropdownOption[];
   selectedSubReport: string | null;
   criteriaModel: Record<string, unknown>;
+  criteriaFormValues: Record<string, unknown>;
   outputValue: string | null;
   definitionLoaded: boolean;
   selectionCriteriaFields: ExtendedFormlyFieldConfig[];
@@ -78,6 +79,7 @@ export class StandardReportTabComponent implements OnInit {
 
   readonly compile = output<StandardReportCompilePayload>();
   readonly schedule = output<void>();
+  readonly stateChanged = output<StandardReportTabState>();
 
   /** Raw StdReport payload from the last getStandardReportDefinition / getSubReportDefinitionRaw
    *  call. Used to rebuild the compile payload with user-entered field values. */
@@ -121,6 +123,7 @@ export class StandardReportTabComponent implements OnInit {
   private scheduleReportRef = viewChild<ScheduleReportComponent>('stdScheduleReport');
   private sidebarWasOpen = false;
   private savedComponentState: ScheduleReportState | null = null;
+  private isRestoringState = false;
 
   constructor() {
     effect(() => {
@@ -177,6 +180,7 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   onReportSelect(key: string): void {
+    if (this.isRestoringState) return;
     if (this.showScheduleSidebar()) {
       this.closeScheduleSidebar();
     }
@@ -193,10 +197,12 @@ export class StandardReportTabComponent implements OnInit {
     this.rawStdReport = null;
     this.formKey.update((k) => k + 1);
     this.criteriaForm = this.fb.group({ output: [null] });
+    this.emitStateChanged();
     this.loadSubStandardReports(key);
   }
 
   onSubReportSelect(key: string): void {
+    if (this.isRestoringState) return;
     this.selectedSubReport.set(key);
     const subName = this.subReportList().find((s) => s.key === key)?.text ?? null;
     this.helpSubReportName.set(subName);
@@ -205,6 +211,7 @@ export class StandardReportTabComponent implements OnInit {
     this.definitionLoaded.set(false);
     this.compileAttempted.set(false);
     this.criteriaForm = this.fb.group({ output: [null] });
+    this.emitStateChanged();
     const reportOid = this.selectedReport();
     if (reportOid) {
       this.loadSelectionCriteria(reportOid, key);
@@ -213,6 +220,7 @@ export class StandardReportTabComponent implements OnInit {
 
   onOutputChange(value: string): void {
     this.criteriaForm.get('output')?.setValue(value);
+    this.emitStateChanged();
   }
 
   onClear(): void {
@@ -232,6 +240,7 @@ export class StandardReportTabComponent implements OnInit {
     this.rawStdReport = null;
     this.formKey.update((k) => k + 1);
     this.criteriaForm = this.fb.group({ output: [null] });
+    this.emitStateChanged();
   }
 
   onCompile(): void {
@@ -406,6 +415,7 @@ export class StandardReportTabComponent implements OnInit {
     document.body.classList.add('timeline-sidebar-open');
     this.sidebarService.setScheduleSidebarStatus(true);
     this.schedule.emit();
+    this.emitStateChanged();
     this.cdr.markForCheck();
   }
 
@@ -416,9 +426,30 @@ export class StandardReportTabComponent implements OnInit {
     this.savedComponentState = null;
     document.body.classList.remove('timeline-sidebar-open');
     this.sidebarService.setScheduleSidebarStatus(false);
+    this.emitStateChanged();
+  }
+
+  private emitStateChanged(): void {
+    this.stateChanged.emit(this.getStateForStorage());
   }
 
   getStateForStorage(): StandardReportTabState {
+    const raw = this.criteriaForm.getRawValue() as Record<string, unknown>;
+    const fieldValues: Record<string, unknown> = {};
+    for (const key of Object.keys(raw)) {
+      if (key === 'output') continue;
+      const val = raw[key];
+      if (Array.isArray(val)) {
+        // Strip empty trailing rows that the multiselect control always appends
+        fieldValues[key] = val.filter(
+          (row: unknown) =>
+            row && typeof row === 'object' &&
+            !!((row as { Name?: unknown }).Name)
+        );
+      } else {
+        fieldValues[key] = val;
+      }
+    }
     return {
       standardReportList: this.standardReportList(),
       selectedReport: this.selectedReport(),
@@ -426,6 +457,7 @@ export class StandardReportTabComponent implements OnInit {
       subReportList: this.subReportList(),
       selectedSubReport: this.selectedSubReport(),
       criteriaModel: { ...this.criteriaModel },
+      criteriaFormValues: fieldValues,
       outputValue: this.criteriaForm.get('output')?.value ?? null,
       definitionLoaded: this.definitionLoaded(),
       selectionCriteriaFields: this.selectionCriteriaFields(),
@@ -439,7 +471,10 @@ export class StandardReportTabComponent implements OnInit {
   restoreState(state: StandardReportTabState | null | undefined): void {
     if (!state) return;
 
+    this.isRestoringState = true;
+
     this.standardReportList.set(state.standardReportList);
+    this.isLoading.set(false);
     this.selectedReport.set(state.selectedReport);
     this.reportType.set(state.reportType);
     this.subReportList.set(state.subReportList);
@@ -451,6 +486,7 @@ export class StandardReportTabComponent implements OnInit {
     this.formKey.update(k => k + 1);
 
     this.criteriaForm = this.fb.group({ output: [state.outputValue ?? null] });
+    this.attachMultiselectRestoreHooks(state.selectionCriteriaFields, state.criteriaFormValues ?? {});
 
     if (state.scheduleSidebarOpen) {
       this.scheduleReportDefinition.set(state.scheduleReportDefinition);
@@ -466,6 +502,44 @@ export class StandardReportTabComponent implements OnInit {
   /** Prefix fieldId so it's always a valid CSS selector (cm-dictionarymultr uses querySelector) */
   fkey(fieldId: string): string {
     return 'f_' + fieldId;
+  }
+
+  private attachMultiselectRestoreHooks(
+    fields: ExtendedFormlyFieldConfig[],
+    savedValues: Record<string, unknown>
+  ): void {
+    const visit = (field: ExtendedFormlyFieldConfig) => {
+      if (field.fieldGroup?.length) {
+        field.fieldGroup.forEach(f => visit(f as ExtendedFormlyFieldConfig));
+        return;
+      }
+      if (field.type !== 'cm-formly-dictionarymultr') return;
+      const key = field.key as string | undefined;
+      if (!key) return;
+      const rows = savedValues[key];
+      if (!Array.isArray(rows) || rows.length === 0) return;
+
+      field.hooks = {
+        ...field.hooks,
+        afterViewInit: (f: FormlyFieldConfig) => {
+          const fa = f?.form?.get(key) as UntypedFormArray | null;
+          if (!fa) return;
+          // dictionarymultr always leaves one empty trailing row — clear it first
+          while (fa.length > 0) fa.removeAt(0);
+          for (const row of rows) {
+            const group = new UntypedFormGroup({
+              Name: new UntypedFormControl((row as { Name?: unknown })?.Name ?? ''),
+              NameName: new UntypedFormControl((row as { NameName?: unknown })?.NameName ?? ''),
+            });
+            fa.push(group);
+          }
+          // add the mandatory trailing empty row
+          fa.push(new UntypedFormGroup({ Name: new UntypedFormControl(''), NameName: new UntypedFormControl('') }));
+          fa.updateValueAndValidity();
+        },
+      };
+    };
+    fields.forEach(f => visit(f));
   }
 
   private buildFormlyFields(rows: SubReportField[][]): ExtendedFormlyFieldConfig[] {
@@ -757,17 +831,30 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   private loadStandardReportList(): void {
-    this.isLoading.set(true);
+    if (!this.isRestoringState) {
+      this.isLoading.set(true);
+    }
     this.reportService
       .getStandardReportList()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (reports) => {
-          this.standardReportList.set(reports);
+          if (!this.isRestoringState) {
+            this.standardReportList.set(reports);
+          }
           this.isLoading.set(false);
+          // Clear the restore guard after the dropdown has settled
+          if (this.isRestoringState) {
+            setTimeout(() => {
+              setTimeout(() => {
+                this.isRestoringState = false;
+              });
+            });
+          }
         },
         error: () => {
           this.isLoading.set(false);
+          this.isRestoringState = false;
         },
       });
   }
@@ -859,6 +946,7 @@ export class StandardReportTabComponent implements OnInit {
 
     this.selectionCriteriaFields.set(this.buildFormlyFields(rows));
     this.definitionLoaded.set(true);
+    this.emitStateChanged();
     this.cdr.markForCheck();
   }
 }

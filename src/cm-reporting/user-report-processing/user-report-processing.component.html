@@ -678,6 +678,7 @@
                     #standardReportTab
                     [active]="activeTab() === 'Standard reports'"
                     (compile)="onStandardCompile($event)"
+                    (stateChanged)="onStandardReportsStateChanged($event)"
                   ></cm-standard-report-tab>
                 </sympl-tab>
                 }
