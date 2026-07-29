@@ -19,6 +19,8 @@ import { FormlyBaseComponent } from '../formly-base.component';
       [filter]="props.filter || to.filter"
       [filterParameter]="props.filterParameter || to.filterParameter"
       [dictUserOID]="props.dictUserOID || to.dictUserOID"
+      [dictLookupID]="props.dictLookupID || to.dictLookupID"
+      [functionCode]="props.functionCode || to.functionCode"
     ></cm-dictionary>
     @if (props.description || to.description) {
       <small class="form-text text-muted">{{ props.description || to.description }}</small>

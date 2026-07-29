@@ -486,7 +486,7 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   private buildFormlyFields(rows: SubReportField[][]): ExtendedFormlyFieldConfig[] {
-    return rows.map((row) => {
+    return rows.map((row, i) => {
       const fieldConfigs = row.map((field) => this.toFormlyField(field));
 
       // Wire cross-field validators for adjacent date pairs (From / To).
@@ -504,15 +504,22 @@ export class StandardReportTabComponent implements OnInit {
 
       // Fields with fixed-width classes (col-12, col-auto) are excluded from redistribution.
       // All other fields share the row equally so together they fill the full row width.
+      // Exception: when all fields on a row are col-12 (e.g. multiple literals) they split evenly.
       const distributable = fieldConfigs.filter(
         (f) => f.className && f.className !== 'col-12' && f.className !== 'col-auto',
       );
       if (distributable.length > 0) {
         const colClass = this.computeColClass(distributable.length);
         distributable.forEach((f) => (f.className = colClass));
+      } else if (fieldConfigs.length > 1 && fieldConfigs.every((f) => f.className === 'col-12')) {
+        const colClass = this.computeColClass(fieldConfigs.length);
+        fieldConfigs.forEach((f) => (f.className = colClass));
       }
 
-      const spacing = 'mb-2';
+      const isLiteralRow = distributable.length === 0;
+      const nextRow = i + 1 < rows.length ? rows[i + 1] : null;
+      const isSectionHeader = isLiteralRow && !!nextRow && nextRow.some((f) => f.fieldType !== 'Literal');
+      const spacing = isSectionHeader ? '' : 'mb-2';
       const alignment = distributable.length > 1 ? 'align-items-start' : 'align-items-end';
       return {
         fieldGroupClassName: `row g-3 ${spacing} ${alignment}`.trim(),
@@ -613,7 +620,9 @@ export class StandardReportTabComponent implements OnInit {
           className: 'col-12',
         };
 
-      case 'DateField':
+      case 'DateField': {
+        const rawDate = field.defaultValue ? new Date(field.defaultValue) : null;
+        const dateDefault = rawDate && !isNaN(rawDate.getTime()) ? rawDate : null;
         return {
           className: 'col-lg-3 col-md-4',
           fieldGroup: [
@@ -621,6 +630,7 @@ export class StandardReportTabComponent implements OnInit {
             this.inputField({
               key,
               type: 'cm-formly-date',
+              defaultValue: dateDefault,
               props: { label: field.label, required: false },
               expressions: field.mandatory ? { 'props.required': () => this.compileAttempted() } : undefined,
               hooks: {
@@ -640,6 +650,7 @@ export class StandardReportTabComponent implements OnInit {
             }),
           ],
         };
+      }
 
       case 'MonthField':
         return {
@@ -693,6 +704,7 @@ export class StandardReportTabComponent implements OnInit {
             this.inputField({
               key,
               type: 'cm-formly-text',
+              defaultValue: field.defaultValue ?? null,
               props: { label: field.label, required: field.mandatory, type: 'text' },
               data: {
                 fieldID: key,
@@ -710,7 +722,7 @@ export class StandardReportTabComponent implements OnInit {
       case 'CheckBox':
         return {
           className: 'col-auto',
-          fieldGroupClassName: 'd-flex align-items-end pb-2 gap-2',
+          fieldGroupClassName: 'd-flex align-items-center pb-2 gap-2',
           fieldGroup: [
             this.inputField({
               key,
@@ -749,6 +761,29 @@ export class StandardReportTabComponent implements OnInit {
               },
             }),
             ...(field.mandatory ? [this.requiredErrorTemplate(key, 'Encounter')] : []),
+          ],
+        };
+
+      case 'TextMultiple':
+        return {
+          className: 'col-lg-6 col-md-6',
+          fieldGroup: [
+            this.labelTemplate(field),
+            this.inputField({
+              key,
+              type: 'cm-formly-multitext',
+              defaultValue: [],
+              props: { label: field.label, required: field.mandatory, hideIcons: true },
+              data: {
+                fieldID: key,
+                fieldType: 'TextMultiple',
+                inGrid: false,
+                fieldWidth: '100%',
+                field: null,
+                model: null,
+              },
+            }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'TextMultiple')] : []),
           ],
         };
 
@@ -804,7 +839,9 @@ export class StandardReportTabComponent implements OnInit {
                 multiple: false,
                 filter: field.filter ?? this.getDictFilter(field.dictionary) ?? undefined,
                 filterParameter: field.filterParameter ?? this.getDictFilterParameter(field.dictionary) ?? undefined,
-                dictUserOID: this.getDictNeedsUserOid(field.dictionary) || field.filterParameter ? this.userOid : undefined,
+                dictUserOID: this.userOid,
+                dictLookupID: field.dictLookupId ?? undefined,
+                functionCode: field.lookupFunctionCode || 'SR',
               },
               data: {
                 fieldID: key,
@@ -833,7 +870,9 @@ export class StandardReportTabComponent implements OnInit {
                 dictionary: field.dictionary,
                 filter: field.filter ?? this.getDictFilter(field.dictionary) ?? undefined,
                 filterParameter: field.filterParameter ?? this.getDictFilterParameter(field.dictionary) ?? undefined,
-                dictUserOID: this.getDictNeedsUserOid(field.dictionary) || field.filterParameter ? this.userOid : undefined,
+                dictUserOID: this.userOid,
+                dictLookupID: field.dictLookupId ?? undefined,
+                functionCode: field.lookupFunctionCode || 'SR',
               },
               data: {
                 fieldID: key,
@@ -913,14 +952,16 @@ export class StandardReportTabComponent implements OnInit {
     this.criteriaModel = {};
 
     // Row grouping rules:
-    // - Skip Literal with no label AND it's the first renderable field (leading spacer)
-    // - Literal with no label elsewhere: skip render but propagate its newLine to the next field
-    // - Literal with label: always on its own row; next field always starts a new row
-    // - DateField pairs (consecutive From/To): always stay on the same row (override newLine)
+    // - Skip empty Literal that is the leading field; elsewhere propagate its newLine to the next field
+    // - Labeled Literal: starts a new row unless the previous was also a labeled literal with newLine=false
+    //   (consecutive instruction lines share a row). A labeled literal with newLine=false still forces
+    //   any subsequent non-literal onto a new row.
+    // - Same-type PAIRABLE_TYPES pairs (From/To): always stay on the same row
     // - All others: newLine=true → new row, newLine=false → append to current row
     const rows: SubReportField[][] = [];
     let firstRendered = false;
     let forceNewRow = false;
+    let prevWasLabeledLiteralNoNewLine = false;
 
     for (let i = 0; i < fields.length; i++) {
       const field = fields[i];
@@ -938,21 +979,30 @@ export class StandardReportTabComponent implements OnInit {
       const isLabeledLiteral = field.fieldType === 'Literal' && !!field.label;
       const prevField = rows.length ? rows[rows.length - 1][rows[rows.length - 1].length - 1] : null;
       const PAIRABLE_TYPES = new Set(['DateField', 'MonthField', 'TextSingle', 'TimeField']);
-      const isSamePair = PAIRABLE_TYPES.has(field.fieldType) && prevField?.fieldType === field.fieldType;
+      // isSamePair only applies when neither the current field nor the previous one forced a row break
+      const isSamePair =
+        PAIRABLE_TYPES.has(field.fieldType) &&
+        prevField?.fieldType === field.fieldType &&
+        !forceNewRow &&
+        !prevWasLabeledLiteralNoNewLine;
 
       if (!firstRendered) {
         rows.push([field]);
         firstRendered = true;
       } else if (isSamePair) {
-        // Always keep From/To pairs on the same row regardless of newLine flag
+        // Keep From/To pairs on the same row (only when no forced break)
         rows[rows.length - 1].push(field);
-      } else if (isLabeledLiteral || forceNewRow || field.newLine) {
+      } else if (isLabeledLiteral && prevWasLabeledLiteralNoNewLine) {
+        // Consecutive labeled literals where prev had newLine=false → share the row
+        rows[rows.length - 1].push(field);
+      } else if (isLabeledLiteral || forceNewRow || field.newLine || prevWasLabeledLiteralNoNewLine) {
         rows.push([field]);
       } else {
         rows[rows.length - 1].push(field);
       }
 
-      forceNewRow = isLabeledLiteral || field.newLine;
+      prevWasLabeledLiteralNoNewLine = isLabeledLiteral && !field.newLine;
+      forceNewRow = field.newLine;
     }
 
     this.selectionCriteriaFields.set(this.buildFormlyFields(rows));

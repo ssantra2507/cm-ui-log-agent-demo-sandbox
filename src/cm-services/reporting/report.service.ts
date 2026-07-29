@@ -32,6 +32,8 @@ export interface SubReportField {
   filter?: string;
   filterParameter?: string;
   defaultValue?: string;
+  dictLookupId?: string;
+  lookupFunctionCode?: string;
 }
 
 // Extended interface for mock data that includes Code property
@@ -223,6 +225,8 @@ export class ReportService {
         filter,
         filterParameter,
         defaultValue: f.Values?.[0]?.Name ?? undefined,
+        dictLookupId: f.DictLookupID ?? undefined,
+        lookupFunctionCode: f.LookupFunctionCode ?? undefined,
       };
     });
   }
