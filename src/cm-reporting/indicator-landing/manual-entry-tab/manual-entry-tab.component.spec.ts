@@ -14,7 +14,7 @@ import { AuthenticationService } from 'src/cm-services/core/authentication.servi
 import { CoreService, DictionaryService } from 'src/cm-services/public-api';
 import { IndicatorProfileService } from 'projects/cm-midas-api';
 
-fdescribe('ManualEntryTabComponent', () => {
+describe('ManualEntryTabComponent', () => {
   let component: ManualEntryTabComponent;
   let fixture: ComponentFixture<ManualEntryTabComponent>;
   let modalServiceMock: jasmine.SpyObj<BsModalService>;
