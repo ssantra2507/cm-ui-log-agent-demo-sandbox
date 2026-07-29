@@ -517,6 +517,9 @@
                       class="w-100"
                       (changed)="onRuleFieldChange(i)"
                     ></cm-dictionary>
+                    @if (ruleCtrl.errors?.['ruleRowIncomplete'] && ruleSaveAttempted && !ruleCtrl.get('Rule')?.value) {
+                      <div class="text-invalid">Required</div>
+                    }
                   </div>
                   <div class="col-2 py-1 d-flex justify-content-center align-items-center">
                     <input
@@ -526,19 +529,24 @@
                       (change)="onRuleFieldChange(i)"
                     />
                   </div>
-                  <div class="col-2 py-1 px-1 d-flex justify-content-center align-items-center">
+                  <div class="col-2 py-1 px-1 d-flex flex-column justify-content-center align-items-center">
                     <cm-text
                       formControlName="Priority"
                       maxlength="3"
                       cmclass="form-control form-control-sm text-center"
                       (change)="onRuleFieldChange(i)"
                     ></cm-text>
+                    @if (ruleCtrl.errors?.['ruleRowIncomplete'] && ruleSaveAttempted && !ruleCtrl.get('Priority')?.value) {
+                      <div class="text-invalid">Required</div>
+                    }
                   </div>
                   <div class="col-2 py-1 position-relative no-border-btn d-flex justify-content-end align-items-center pe-2">
                     @if (ruleCtrl.get('AssignOID')?.value !== 0) {
                       <sympl-icon-button
-                        icon="si-info"
+                        icon="si-file-search"
                         size="sm"
+                        text="Rule Info"
+                        type="button"
                         aria-label="Rule Info"
                         (click)="showRuleInfo(i)"
                       ></sympl-icon-button>
@@ -558,7 +566,7 @@
                             <i class="si si-trash-2 me-2"></i>Delete
                           </div>
                           <div class="rule-action-item" (click)="showRuleInfo(i)">
-                            <i class="si si-info me-2"></i>Rule Info
+                            <i class="si si-file-search me-2"></i>Rule Info
                           </div>
                         </div>
                       }

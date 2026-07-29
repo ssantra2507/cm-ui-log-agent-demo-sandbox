@@ -1,2 +1,29 @@
 <div class="container-fluid py-3">
+  <p class="mb-3">Scan for all inpatients discharged within the past number of days</p>
+
+  <form [formGroup]="theForm">
+    <div class="row">
+      <div class="col-md-3">
+        <label class="form-label" for="numberOfDays">Days</label>
+        <input
+          id="numberOfDays"
+          type="number"
+          class="form-control"
+          formControlName="numberOfDays"
+          min="1"
+          placeholder=""
+        />
+        @if (theForm.get('numberOfDays').invalid && theForm.get('numberOfDays').touched) {
+          <div class="text-danger small mt-1">
+            @if (theForm.get('numberOfDays').hasError('required')) {
+              Days is required.
+            } @else if (theForm.get('numberOfDays').hasError('min')) {
+              Days must be at least 1.
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </form>
+
 </div>

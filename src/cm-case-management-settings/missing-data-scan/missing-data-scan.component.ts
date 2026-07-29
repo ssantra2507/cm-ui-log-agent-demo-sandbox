@@ -1,7 +1,10 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { HCMMissingDataScan, HCMService } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { Observable } from 'rxjs';
 
 @Component({
   selector: 'cm-missing-data-scan',
@@ -13,8 +16,13 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 })
 export class MissingDataScanComponent implements OnInit {
   theForm: FormGroup;
+  isScanning = false;
 
-  constructor(private fb: FormBuilder) {}
+  constructor(
+    private fb: FormBuilder,
+    private hcmApiService: HCMService,
+    private toastService: ToastNotificationService,
+  ) {}
 
   ngOnInit(): void {
     this.theForm = this.fb.group({
@@ -22,10 +30,36 @@ export class MissingDataScanComponent implements OnInit {
     });
   }
 
-  runScan(): void {
+  runScan(): Observable<HCMMissingDataScan> {
     this.theForm.markAllAsTouched();
     if (this.theForm.invalid) {
-      return;
+      return null;
     }
+
+    const payload: HCMMissingDataScan = {
+      DaysBack: this.theForm.value.numberOfDays,
+    };
+
+    this.isScanning = true;
+
+    const scan$ = this.hcmApiService.hCMMissingDataScanSet(payload);
+
+    scan$.subscribe({
+      next: (response) => {
+        this.isScanning = false;
+        const message = response?.ScanMessage ?? null;
+        if (message) {
+          this.toastService.genericToast('Scan Complete', message, 'success');
+        } else {
+          this.toastService.successToast();
+        }
+      },
+      error: (err) => {
+        this.isScanning = false;
+        this.toastService.ErrorToast('Scan failed', err?.message ?? 'An error occurred');
+      },
+    });
+
+    return scan$;
   }
 }

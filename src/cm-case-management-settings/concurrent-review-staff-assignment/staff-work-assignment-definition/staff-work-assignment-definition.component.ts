@@ -1,6 +1,6 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
@@ -13,6 +13,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { tap } from 'rxjs/operators';
 import { EMPTY, switchMap } from 'rxjs';
+import { LockingService } from 'src/cm-services/core/locking.service';
 
 @Component({
   selector: 'cm-staff-work-assignment-definition',
@@ -44,6 +45,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     private toastService: ToastNotificationService,
     private sidebarCommentsService: SidebarCommentsService,
     private authenticationService: AuthenticationService,
+    private lockingService: LockingService,
     modalService: BsModalService
   ) {
     super(modalService);
@@ -58,6 +60,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
   }
 
   override ngOnDestroy(): void {
+    this.lockingService.removeLock(this.lockID);
     this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
     super.ngOnDestroy();
   }
@@ -139,6 +142,13 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       this.openOrUpdateAssignmentRulesSidebar();
     });
 
+    this.subSink.sink = this.sidebarCommentsService.assignmentRuleDeleteSilent$.subscribe((index: number) => {
+      if (this.selectedFacilityIndex == null) return;
+      const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
+      rulesArray.removeAt(index);
+      this.theForm.markAsDirty();
+    });
+
     this.subSink.sink = this.sidebarCommentsService.assignmentRuleUpdate$.subscribe(({ index, rule }) => {
       if (this.selectedFacilityIndex == null) return;
       const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
@@ -155,13 +165,24 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     });
   }
 
+  private ruleRowValidator(group: AbstractControl): ValidationErrors | null {
+    const rule = group.get('Rule')?.value;
+    const priority = group.get('Priority')?.value;
+    const hasRule = rule != null;
+    const hasPriority = priority !== '' && priority != null;
+    if (hasRule !== hasPriority) {
+      return { ruleRowIncomplete: true };
+    }
+    return null;
+  }
+
   private buildRuleGroup(rule?: HCMAssignMethByRulesRule): FormGroup {
     return this.fb.group({
       AssignOID: [rule?.AssignOID ?? 0],
       Rule: [rule?.Rule ?? null],
       Priority: [rule?.Priority || ''],
       Active: [rule?.Active ?? false],
-    });
+    }, { validators: this.ruleRowValidator });
   }
 
   private loadAssignMethByRules(): void {

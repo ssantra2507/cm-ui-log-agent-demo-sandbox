@@ -32,18 +32,33 @@
         <div class="row">
           <div class="col-md-12 lower-btn-row form-lower-button-row">
             <div class="button-section float-end lower-btn-section padding-right">
-              <sympl-secondary-button
-                type="button"
-                text="Save"
-                class="text-nowrap button-pad float-end"
-                (click)="saveForm()"
-              ></sympl-secondary-button>
-              <sympl-tertiary-button
-                type="button"
-                text="Cancel"
-                class="text-nowrap button-pad float-end"
-                (click)="cancelForm()"
-              ></sympl-tertiary-button>
+              @if (isMissingDataTab) {
+                <sympl-secondary-button
+                  type="button"
+                  text="Scan"
+                  class="text-nowrap button-pad float-end"
+                  (click)="runMissingScan()"
+                ></sympl-secondary-button>
+                <sympl-tertiary-button
+                  type="button"
+                  text="Cancel"
+                  class="text-nowrap button-pad float-end"
+                  (click)="cancelForm()"
+                ></sympl-tertiary-button>
+              } @else {
+                <sympl-secondary-button
+                  type="button"
+                  text="Save"
+                  class="text-nowrap button-pad float-end"
+                  (click)="saveForm()"
+                ></sympl-secondary-button>
+                <sympl-tertiary-button
+                  type="button"
+                  text="Cancel"
+                  class="text-nowrap button-pad float-end"
+                  (click)="cancelForm()"
+                ></sympl-tertiary-button>
+              }
             </div>
           </div>
         </div>
