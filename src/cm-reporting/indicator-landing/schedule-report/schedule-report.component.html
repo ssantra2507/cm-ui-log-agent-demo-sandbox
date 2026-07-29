@@ -395,13 +395,13 @@
                 <div class="radio-option-item">
                   <input
                     type="radio"
-                    id="daily-every"
-                    name="daily-type"
+                    [id]="'daily-every-' + scheduleType()"
+                    [name]="'daily-type-' + scheduleType()"
                     class="radio-input"
                     [checked]="daily().type === 'every'"
                     (change)="daily.update(s => ({...s, type: 'every'}))"
                   />
-                  <label class="radio-text" for="daily-every">
+                  <label class="radio-text" [attr.for]="'daily-every-' + scheduleType()">
                     Every
                     <div class="recurrence-number-field">
                       <sympl-number-field
@@ -423,24 +423,24 @@
                 <div class="radio-option-item pt-3">
                   <input
                     type="radio"
-                    id="daily-weekday"
-                    name="daily-type"
+                    [id]="'daily-weekday-' + scheduleType()"
+                    [name]="'daily-type-' + scheduleType()"
                     class="radio-input"
                     [checked]="daily().type === 'weekday'"
                     (change)="daily.update(s => ({...s, type: 'weekday'}))"
                   />
-                  <label class="radio-text" for="daily-weekday">Every weekday</label>
+                  <label class="radio-text" [attr.for]="'daily-weekday-' + scheduleType()">Every weekday</label>
                 </div>
                 <div class="radio-option-item pt-3">
                   <input
                     type="radio"
-                    id="daily-weekend"
-                    name="daily-type"
+                    [id]="'daily-weekend-' + scheduleType()"
+                    [name]="'daily-type-' + scheduleType()"
                     class="radio-input"
                     [checked]="daily().type === 'weekend'"
                     (change)="daily.update(s => ({...s, type: 'weekend'}))"
                   />
-                  <label class="radio-text" for="daily-weekend">Every weekend day</label>
+                  <label class="radio-text" [attr.for]="'daily-weekend-' + scheduleType()">Every weekend day</label>
                 </div>
               </div>
             </div>
@@ -485,13 +485,13 @@
                 <div class="radio-option-item">
                   <input
                     type="radio"
-                    id="monthly-day"
-                    name="monthly-type"
+                    [id]="'monthly-day-' + scheduleType()"
+                    [name]="'monthly-type-' + scheduleType()"
                     class="radio-input"
                     [checked]="monthly().type === 'day'"
                     (change)="monthly.update(s => ({...s, type: 'day'}))"
                   />
-                  <label class="radio-text pt-0 recurrence-inline-row" for="monthly-day">
+                  <label class="radio-text pt-0 recurrence-inline-row" [attr.for]="'monthly-day-' + scheduleType()">
                     Day
                     <div class="recurrence-number-field">
                       <sympl-number-field
@@ -528,13 +528,13 @@
                 <div class="radio-option-item pt-3">
                   <input
                     type="radio"
-                    id="monthly-weekday"
-                    name="monthly-type"
+                    [id]="'monthly-weekday-' + scheduleType()"
+                    [name]="'monthly-type-' + scheduleType()"
                     class="radio-input"
                     [checked]="monthly().type === 'weekday'"
                     (change)="monthly.update(s => ({...s, type: 'weekday'}))"
                   />
-                  <label class="radio-text recurrence-inline-row" for="monthly-weekday">
+                  <label class="radio-text recurrence-inline-row" [attr.for]="'monthly-weekday-' + scheduleType()">
                     <div class="recurrence-field-30">
                       <sympl-dropdown
                         [options]="monthlyWeekDropdownOptions"
@@ -577,13 +577,13 @@
                 <div class="radio-option-item">
                   <input
                     type="radio"
-                    id="yearly-month"
-                    name="yearly-type"
+                    [id]="'yearly-month-' + scheduleType()"
+                    [name]="'yearly-type-' + scheduleType()"
                     class="radio-input"
                     [checked]="yearly().type === 'month'"
                     (change)="yearly.update(s => ({...s, type: 'month'}))"
                   />
-                  <label class="radio-text recurrence-inline-row" for="yearly-month">
+                  <label class="radio-text recurrence-inline-row" [attr.for]="'yearly-month-' + scheduleType()">
                     Every
                     <div class="recurrence-field-35">
                       <sympl-dropdown
@@ -611,13 +611,13 @@
                 <div class="radio-option-item pt-3">
                   <input
                     type="radio"
-                    id="yearly-weekday"
-                    name="yearly-type"
+                    [id]="'yearly-weekday-' + scheduleType()"
+                    [name]="'yearly-type-' + scheduleType()"
                     class="radio-input"
                     [checked]="yearly().type === 'weekday'"
                     (change)="yearly.update(s => ({...s, type: 'weekday'}))"
                   />
-                  <label class="radio-text recurrence-inline-row" for="yearly-weekday">
+                  <label class="radio-text recurrence-inline-row" [attr.for]="'yearly-weekday-' + scheduleType()">
                     <div class="recurrence-field-30">
                       <sympl-dropdown
                         [options]="monthlyWeekDropdownOptions"
@@ -653,13 +653,13 @@
           <div class="radio-option-item mb-2">
             <input
               type="radio"
-              id="end-after"
-              name="recurrence-end"
+              [id]="'end-after-' + scheduleType()"
+              [name]="'recurrence-end-' + scheduleType()"
               class="radio-input"
               [checked]="recurrenceEnd().type === 'after'"
               (change)="recurrenceEnd.update(s => ({...s, type: 'after'}))"
             />
-            <label class="radio-text mb-0 Labelwidth" for="end-after">End after</label>
+            <label class="radio-text mb-0 Labelwidth" [attr.for]="'end-after-' + scheduleType()">End after</label>
             <sympl-number-field
               class="ms-2"
               [value]="recurrenceFieldValue('end-after', recurrenceEnd().afterCount)"
@@ -678,13 +678,13 @@
           <div class="radio-option-item pt-3">
             <input
               type="radio"
-              id="end-by"
-              name="recurrence-end"
+              [id]="'end-by-' + scheduleType()"
+              [name]="'recurrence-end-' + scheduleType()"
               class="radio-input"
               [checked]="recurrenceEnd().type === 'by'"
               (change)="recurrenceEnd.update(s => ({...s, type: 'by'}))"
             />
-            <label class="radio-text mb-0" for="end-by">End by</label>
+            <label class="radio-text mb-0" [attr.for]="'end-by-' + scheduleType()">End by</label>
             <div class="ms-2 form-icon-wrapper recurrence-date-picker">
               <cm-date
                 [formControl]="endByDateCtrl"

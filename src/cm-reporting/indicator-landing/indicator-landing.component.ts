@@ -684,8 +684,11 @@ export class IndicatorLandingComponent
     }
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
       if (event?.id === this.footerItemIndex) {
+        // Signal to child that pill is closing so it doesn't save state
+        sessionStorage.setItem('ReportDataTransferPillClosing', '1');
         // Clear embedded Report Data Transfer state when this indicator landing pill closes
         sessionStorage.removeItem('ReportDataTransferEmbedded');
+        sessionStorage.removeItem('ReportDataTransferDirectOpen');
         this.closeForm();
       }
     });
