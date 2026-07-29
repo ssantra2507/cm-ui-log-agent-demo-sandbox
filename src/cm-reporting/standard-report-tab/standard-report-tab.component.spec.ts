@@ -2492,23 +2492,21 @@ describe('StandardReportTabComponent', () => {
       expect(lastState.outputValue).toBe('gen');
     });
 
-    it('should not emit stateChanged when isRestoringState is true (onReportSelect guard)', () => {
-      component['isRestoringState'] = true;
+    it('should not emit stateChanged when onReportSelect key matches current selection', () => {
+      component.selectedReport.set('508');
       let emitted = false;
       component.stateChanged.subscribe(() => (emitted = true));
       component.onReportSelect('508');
       expect(emitted).toBeFalse();
-      component['isRestoringState'] = false;
     });
 
-    it('should not emit stateChanged when isRestoringState is true (onSubReportSelect guard)', () => {
+    it('should not emit stateChanged when onSubReportSelect key matches current selection', () => {
       component.selectedReport.set('508');
-      component['isRestoringState'] = true;
+      component.selectedSubReport.set('1');
       let emitted = false;
       component.stateChanged.subscribe(() => (emitted = true));
       component.onSubReportSelect('1');
       expect(emitted).toBeFalse();
-      component['isRestoringState'] = false;
     });
   });
 
@@ -2690,49 +2688,107 @@ describe('StandardReportTabComponent', () => {
     });
   });
 
-  // ─── isRestoringState guard — loadStandardReportList ─────────────────────
+  // ─── identity-check guard (replaces isRestoringState flag) ─────────────────
 
-  describe('isRestoringState guard', () => {
-    it('should not set isLoading when restoring', fakeAsync(() => {
-      component['isRestoringState'] = true;
-      component['loadStandardReportList']();
-      // isLoading should NOT have been set to true
-      expect(component.isLoading()).toBeFalse();
-      tick();
-      component['isRestoringState'] = false;
-    }));
+  describe('identity-check guard (onReportSelect / onSubReportSelect)', () => {
+    it('onReportSelect should be a no-op when key matches the already-selected report', () => {
+      component.selectedReport.set('508');
+      reportSpy.getStandardReportDefinition.calls.reset();
+      component.onReportSelect('508');
+      expect(reportSpy.getStandardReportDefinition).not.toHaveBeenCalled();
+    });
 
-    it('should not overwrite standardReportList when restoring', fakeAsync(() => {
-      const existingList = [{ key: '999', text: 'Preserved' }];
-      component.standardReportList.set(existingList);
-      component['isRestoringState'] = true;
-      component['loadStandardReportList']();
-      tick();
-      expect(component.standardReportList()).toEqual(existingList);
-      component['isRestoringState'] = false;
-    }));
+    it('onReportSelect should proceed when key differs from current selection', () => {
+      component.selectedReport.set('508');
+      reportSpy.getStandardReportDefinition.calls.reset();
+      component.onReportSelect('510');
+      expect(reportSpy.getStandardReportDefinition).toHaveBeenCalledWith('510');
+    });
 
-    it('should clear isRestoringState after HTTP response when restoring', fakeAsync(() => {
-      component['isRestoringState'] = true;
-      component['loadStandardReportList']();
-      tick();
-      // double-setTimeout: two ticks needed
-      tick();
-      tick();
-      expect(component['isRestoringState']).toBeFalse();
-    }));
+    it('onReportSelect should proceed when no report is currently selected', () => {
+      component.selectedReport.set(null);
+      reportSpy.getStandardReportDefinition.calls.reset();
+      component.onReportSelect('508');
+      expect(reportSpy.getStandardReportDefinition).toHaveBeenCalledWith('508');
+    });
 
-    it('should clear isRestoringState on HTTP error when restoring', fakeAsync(() => {
-      component['isRestoringState'] = true;
-      reportSpy.getStandardReportList.and.returnValue(throwError(() => new Error()) as any);
-      component['loadStandardReportList']();
-      tick();
-      expect(component['isRestoringState']).toBeFalse();
-    }));
+    it('onSubReportSelect should be a no-op when key matches the already-selected sub-report', () => {
+      component.selectedReport.set('508');
+      component.selectedSubReport.set('1');
+      reportSpy.getSubReportDefinitionRaw.calls.reset();
+      component.onSubReportSelect('1');
+      expect(reportSpy.getSubReportDefinitionRaw).not.toHaveBeenCalled();
+    });
 
-    it('should set isLoading to true when not restoring', fakeAsync(() => {
-      component['isRestoringState'] = false;
-      // reset the list so we can re-trigger
+    it('onSubReportSelect should proceed when key differs from current sub-report selection', () => {
+      component.selectedReport.set('508');
+      component.selectedSubReport.set('1');
+      reportSpy.getSubReportDefinitionRaw.calls.reset();
+      component.onSubReportSelect('2');
+      expect(reportSpy.getSubReportDefinitionRaw).toHaveBeenCalledWith('508', '2');
+    });
+
+    it('onSubReportSelect should proceed when no sub-report is currently selected', () => {
+      component.selectedReport.set('508');
+      component.selectedSubReport.set(null);
+      reportSpy.getSubReportDefinitionRaw.calls.reset();
+      component.onSubReportSelect('1');
+      expect(reportSpy.getSubReportDefinitionRaw).toHaveBeenCalledWith('508', '1');
+    });
+
+    it('restoreState followed immediately by onReportSelect with same key is a no-op', () => {
+      const state: import('./standard-report-tab.component').StandardReportTabState = {
+        standardReportList: REPORT_LIST,
+        selectedReport: '508',
+        reportType: 'Mumps',
+        subReportList: [],
+        selectedSubReport: null,
+        criteriaModel: {},
+        criteriaFormValues: {},
+        outputValue: null,
+        definitionLoaded: true,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+      component.restoreState(state);
+      reportSpy.getStandardReportDefinition.calls.reset();
+      // Simulates the sympl-dropdown init-event firing with the restored value
+      component.onReportSelect('508');
+      expect(reportSpy.getStandardReportDefinition).not.toHaveBeenCalled();
+      expect(component.selectedReport()).toBe('508');
+      expect(component.definitionLoaded()).toBeTrue();
+    });
+
+    it('restoreState followed immediately by onSubReportSelect with same key is a no-op', () => {
+      const state: import('./standard-report-tab.component').StandardReportTabState = {
+        standardReportList: REPORT_LIST,
+        selectedReport: '508',
+        reportType: 'Mumps',
+        subReportList: SUB_REPORTS,
+        selectedSubReport: '1',
+        criteriaModel: {},
+        criteriaFormValues: {},
+        outputValue: null,
+        definitionLoaded: true,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+      component.restoreState(state);
+      reportSpy.getSubReportDefinitionRaw.calls.reset();
+      // Simulates the sympl-dropdown init-event firing with the restored value
+      component.onSubReportSelect('1');
+      expect(reportSpy.getSubReportDefinitionRaw).not.toHaveBeenCalled();
+      expect(component.selectedSubReport()).toBe('1');
+      expect(component.definitionLoaded()).toBeTrue();
+    });
+
+    it('loadStandardReportList always sets isLoading and updates the list', fakeAsync(() => {
       const subject = new Subject<any>();
       reportSpy.getStandardReportList.and.returnValue(subject.asObservable());
       component['loadStandardReportList']();
@@ -2740,26 +2796,9 @@ describe('StandardReportTabComponent', () => {
       subject.next(REPORT_LIST);
       subject.complete();
       tick();
+      expect(component.isLoading()).toBeFalse();
+      expect(component.standardReportList()).toEqual(REPORT_LIST);
     }));
-
-    it('onReportSelect should be a no-op when isRestoringState is true', () => {
-      component['isRestoringState'] = true;
-      component.selectedReport.set(null);
-      component.onReportSelect('508');
-      expect(component.selectedReport()).toBeNull();
-      expect(reportSpy.getStandardReportDefinition).not.toHaveBeenCalled();
-      component['isRestoringState'] = false;
-    });
-
-    it('onSubReportSelect should be a no-op when isRestoringState is true', () => {
-      component.selectedReport.set('508');
-      component['isRestoringState'] = true;
-      component.selectedSubReport.set(null);
-      component.onSubReportSelect('1');
-      expect(component.selectedSubReport()).toBeNull();
-      expect(reportSpy.getSubReportDefinitionRaw).not.toHaveBeenCalled();
-      component['isRestoringState'] = false;
-    });
   });
 
   // ─── restoreState — criteriaFormValues ────────────────────────────────────
@@ -3275,6 +3314,140 @@ describe('StandardReportTabComponent', () => {
   });
 
   // ─── formatHelpTopic (private, via helpTopic) ─────────────────────────────
+
+  // ─── cloneFieldsWithoutHooks ──────────────────────────────────────────────
+
+  describe('cloneFieldsWithoutHooks (private)', () => {
+    it('should return a new array — not the same reference', () => {
+      const fields: ExtendedFormlyFieldConfig[] = [{ key: 'f_1', type: 'cm-formly-date' }];
+      const cloned = component['cloneFieldsWithoutHooks'](fields);
+      expect(cloned).not.toBe(fields);
+    });
+
+    it('should return new objects — not the same references as the originals', () => {
+      const field: ExtendedFormlyFieldConfig = { key: 'f_1', type: 'cm-formly-date' };
+      const [cloned] = component['cloneFieldsWithoutHooks']([field]);
+      expect(cloned).not.toBe(field);
+    });
+
+    it('should strip hooks from cloned leaf field', () => {
+      const hook = jasmine.createSpy('afterViewInit');
+      const field: ExtendedFormlyFieldConfig = {
+        key: 'f_1',
+        type: 'cm-formly-dictionarymultr',
+        hooks: { afterViewInit: hook },
+      };
+      const [cloned] = component['cloneFieldsWithoutHooks']([field]);
+      expect(cloned.hooks).toBeUndefined();
+    });
+
+    it('should preserve non-hook properties on leaf field', () => {
+      const field: ExtendedFormlyFieldConfig = {
+        key: 'f_1',
+        type: 'cm-formly-date',
+        className: 'col-3',
+      };
+      const [cloned] = component['cloneFieldsWithoutHooks']([field]);
+      expect(cloned.key).toBe('f_1');
+      expect(cloned.type).toBe('cm-formly-date');
+      expect(cloned.className).toBe('col-3');
+    });
+
+    it('should recursively clone nested fieldGroup', () => {
+      const inner: ExtendedFormlyFieldConfig = {
+        key: 'f_2',
+        type: 'cm-formly-dictionarymultr',
+        hooks: { afterViewInit: jasmine.createSpy('hook') },
+      };
+      const outer: ExtendedFormlyFieldConfig = {
+        fieldGroupClassName: 'row',
+        fieldGroup: [inner],
+      };
+      const [clonedOuter] = component['cloneFieldsWithoutHooks']([outer]);
+      const clonedInner = clonedOuter.fieldGroup[0] as ExtendedFormlyFieldConfig;
+      expect(clonedInner).not.toBe(inner);
+      expect(clonedInner.hooks).toBeUndefined();
+      expect(clonedInner.key).toBe('f_2');
+    });
+
+    it('should not mutate the original field when clone strips hooks', () => {
+      const hook = jasmine.createSpy('afterViewInit');
+      const field: ExtendedFormlyFieldConfig = {
+        key: 'f_1',
+        type: 'cm-formly-dictionarymultr',
+        hooks: { afterViewInit: hook },
+      };
+      component['cloneFieldsWithoutHooks']([field]);
+      expect(field.hooks?.afterViewInit).toBe(hook);
+    });
+  });
+
+  // ─── double-restore regression ────────────────────────────────────────────
+
+  describe('double-restore regression (second restoreState must not double-populate)', () => {
+    function makeRestorable(rows: unknown[]): import('./standard-report-tab.component').StandardReportTabState {
+      const multiselectField: ExtendedFormlyFieldConfig = {
+        type: 'cm-formly-dictionarymultr',
+        key: 'f_6',
+      };
+      return {
+        standardReportList: REPORT_LIST,
+        selectedReport: '508',
+        reportType: 'Mumps',
+        subReportList: [],
+        selectedSubReport: null,
+        criteriaModel: {},
+        criteriaFormValues: { f_6: rows },
+        outputValue: null,
+        definitionLoaded: true,
+        selectionCriteriaFields: [{
+          fieldGroupClassName: 'row',
+          fieldGroup: [multiselectField],
+        }],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+    }
+
+    it('second restoreState does not carry over hooks from first restore', () => {
+      const rows = [{ Name: { OID: 1, Name: 'A', Code: '' }, NameName: 'A' }];
+      const state = makeRestorable(rows);
+
+      component.restoreState(state);
+
+      // The state object's field configs must NOT have been mutated
+      const origField = state.selectionCriteriaFields[0]
+        .fieldGroup[0] as ExtendedFormlyFieldConfig;
+      expect(origField.hooks?.afterViewInit).toBeUndefined();
+    });
+
+    it('second restoreState hook populates FormArray exactly once', () => {
+      const rows = [{ Name: { OID: 1, Name: 'A', Code: '' }, NameName: 'A' }];
+      const state = makeRestorable(rows);
+
+      // First restore
+      component.restoreState(state);
+
+      // Second restore with same state (simulates module re-open)
+      component.restoreState(state);
+
+      // Get the afterViewInit hook from the live cloned fields (not state.fields)
+      const liveField = component.selectionCriteriaFields()[0]
+        .fieldGroup[0] as ExtendedFormlyFieldConfig;
+      expect(liveField.hooks?.afterViewInit).toBeDefined();
+
+      // Simulate the hook firing — FormArray should get exactly 1 saved row + 1 empty trailing
+      const fa = new UntypedFormArray([]);
+      const mockForm = new UntypedFormGroup({ f_6: fa });
+      liveField.hooks.afterViewInit({ form: mockForm } as any);
+
+      expect(fa.length).toBe(2); // 1 saved + 1 trailing empty, not 3 or 4
+      expect((fa.at(0) as UntypedFormGroup).get('Name')?.value)
+        .toEqual({ OID: 1, Name: 'A', Code: '' });
+    });
+  });
 
   describe('formatHelpTopic edge cases (via helpTopic)', () => {
     it('should strip spaces around a special character', () => {

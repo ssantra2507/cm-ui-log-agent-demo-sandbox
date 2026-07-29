@@ -123,7 +123,6 @@ export class StandardReportTabComponent implements OnInit {
   private scheduleReportRef = viewChild<ScheduleReportComponent>('stdScheduleReport');
   private sidebarWasOpen = false;
   private savedComponentState: ScheduleReportState | null = null;
-  private isRestoringState = false;
 
   constructor() {
     effect(() => {
@@ -180,7 +179,7 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   onReportSelect(key: string): void {
-    if (this.isRestoringState) return;
+    if (key === this.selectedReport()) return;
     if (this.showScheduleSidebar()) {
       this.closeScheduleSidebar();
     }
@@ -202,7 +201,7 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   onSubReportSelect(key: string): void {
-    if (this.isRestoringState) return;
+    if (key === this.selectedSubReport()) return;
     this.selectedSubReport.set(key);
     const subName = this.subReportList().find((s) => s.key === key)?.text ?? null;
     this.helpSubReportName.set(subName);
@@ -471,8 +470,6 @@ export class StandardReportTabComponent implements OnInit {
   restoreState(state: StandardReportTabState | null | undefined): void {
     if (!state) return;
 
-    this.isRestoringState = true;
-
     this.standardReportList.set(state.standardReportList);
     this.isLoading.set(false);
     this.selectedReport.set(state.selectedReport);
@@ -486,7 +483,9 @@ export class StandardReportTabComponent implements OnInit {
     this.formKey.update(k => k + 1);
 
     this.criteriaForm = this.fb.group({ output: [state.outputValue ?? null] });
-    this.attachMultiselectRestoreHooks(state.selectionCriteriaFields, state.criteriaFormValues ?? {});
+    const clonedFields = this.cloneFieldsWithoutHooks(state.selectionCriteriaFields);
+    this.selectionCriteriaFields.set(clonedFields);
+    this.attachMultiselectRestoreHooks(clonedFields, state.criteriaFormValues ?? {});
 
     if (state.scheduleSidebarOpen) {
       this.scheduleReportDefinition.set(state.scheduleReportDefinition);
@@ -502,6 +501,21 @@ export class StandardReportTabComponent implements OnInit {
   /** Prefix fieldId so it's always a valid CSS selector (cm-dictionarymultr uses querySelector) */
   fkey(fieldId: string): string {
     return 'f_' + fieldId;
+  }
+
+  private cloneFieldsWithoutHooks(
+    fields: ExtendedFormlyFieldConfig[]
+  ): ExtendedFormlyFieldConfig[] {
+    return fields.map((field) => {
+      const clone: ExtendedFormlyFieldConfig = { ...field };
+      delete clone.hooks;
+      if (clone.fieldGroup?.length) {
+        clone.fieldGroup = this.cloneFieldsWithoutHooks(
+          clone.fieldGroup as ExtendedFormlyFieldConfig[]
+        );
+      }
+      return clone;
+    });
   }
 
   private attachMultiselectRestoreHooks(
@@ -831,30 +845,17 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   private loadStandardReportList(): void {
-    if (!this.isRestoringState) {
-      this.isLoading.set(true);
-    }
+    this.isLoading.set(true);
     this.reportService
       .getStandardReportList()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (reports) => {
-          if (!this.isRestoringState) {
-            this.standardReportList.set(reports);
-          }
+          this.standardReportList.set(reports);
           this.isLoading.set(false);
-          // Clear the restore guard after the dropdown has settled
-          if (this.isRestoringState) {
-            setTimeout(() => {
-              setTimeout(() => {
-                this.isRestoringState = false;
-              });
-            });
-          }
         },
         error: () => {
           this.isLoading.set(false);
-          this.isRestoringState = false;
         },
       });
   }
