@@ -35,7 +35,7 @@ import {
 } from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
 import { CommentsObj, DocumentObj } from 'src/cm-model/sidebarComments';
@@ -48,6 +48,12 @@ import { ToastrService } from 'ngx-toastr';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
+
+/** Shape actually returned by hCMAssignMethByRulesGetRuleInfo (the generated client types it loosely) —
+ *  a list of prompt/value pairs rendered as the Rule Info message body. */
+interface RuleInfoResponse {
+  Field?: { Prompt: string; Value: string }[];
+}
 
 /** Component declarator for the Sidebar Component */
 @Component({
@@ -103,6 +109,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public rulesForm: FormGroup;
   public activeRuleMenuIndex: number | null = null;
   public ruleMenuPosition: { top: number; right: number } = { top: 0, right: 0 };
+  public ruleSaveAttempted = false;
 
   public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
@@ -724,16 +731,36 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     });
   }
 
+  private ruleRowValidator(group: AbstractControl): ValidationErrors | null {
+    const assignOID = group.get('AssignOID')?.value ?? 0;
+    const rule = group.get('Rule')?.value;
+    const priority = group.get('Priority')?.value;
+    const hasRule = rule != null && Number(rule.OID) !== 0;
+    const hasPriority = priority !== '' && priority != null;
+    if (assignOID !== 0 && (!hasRule || !hasPriority)) {
+      return { savedRowEmpty: true };
+    }
+    if (hasRule !== hasPriority) {
+      return { ruleRowIncomplete: true };
+    }
+    return null;
+  }
+
   private rebuildRulesForm(rules: import('projects/cm-midas-api').HCMAssignMethByRulesRule[]): void {
+    this.ruleSaveAttempted = false;
     const fa = this.rulesForm.get('Rules') as FormArray;
     fa.clear();
     rules.forEach((rule) => {
-      fa.push(this.fb.group({
+      const group = this.fb.group({
         AssignOID: [rule.AssignOID ?? 0],
         Rule: [rule.Rule ?? null],
         Priority: [rule.Priority ?? ''],
         Active: [rule.Active ?? false],
-      }));
+      }, { validators: this.ruleRowValidator });
+      if ((rule.AssignOID ?? 0) !== 0) {
+        group.get('Rule').disable({ emitEvent: false });
+      }
+      fa.push(group);
     });
   }
 
@@ -775,15 +802,18 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   showRuleInfo(index: number): void {
     this.activeRuleMenuIndex = null;
-    const rule = this.rulesFormArray.at(index)?.get('Rule')?.value;
+    const ruleCtrl = this.rulesFormArray.at(index);
+    const rule = ruleCtrl?.get('Rule')?.value;
     const ruleOID: number = rule?.OID ?? 0;
     const ruleName: string = rule?.Name ?? 'Rule Info';
     if (!ruleOID) return;
 
     this.hcmService.hCMAssignMethByRulesGetRuleInfo(ruleOID).subscribe({
-      next: (fields: string[]) => {
-        const lines = (fields ?? []).map((f, i) => `Field ${i + 1}: ${f}`).join('<br>');
-        const message = `<div style="text-align:left">${lines || 'No fields available.'}</div>`;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       next: (response:any) => {
+        const fields: { Prompt: string; Value: string }[] = response?.Field ?? [];
+        const lines = fields.map((f) => `${f.Prompt} ${f.Value}`).join('<br>');
+        const message = `<div style="text-align:left">${lines || 'No information available.'}</div>`;
         const modalOptions = Utilities.getModalOptions<MessageComponent>(
           {
             title: `Rule Info for ${ruleName}`,
@@ -805,23 +835,39 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   onRuleFieldChange(index: number): void {
     const group = this.rulesFormArray.at(index) as FormGroup;
+    const raw = group.getRawValue();
     this.sidebarCommentStatus.requestAssignmentRuleUpdate(index, {
-      AssignOID: group.get('AssignOID').value,
-      Rule: group.get('Rule').value,
-      Priority: group.get('Priority').value,
-      Active: group.get('Active').value,
+      AssignOID: raw.AssignOID,
+      Rule: raw.Rule,
+      Priority: raw.Priority,
+      Active: raw.Active,
     });
   }
 
   flushAllRuleChanges(): void {
     if (!this.rulesFormArray) return;
+    this.ruleSaveAttempted = true;
+
+    for (let i = this.rulesFormArray.length - 1; i >= 0; i--) {
+      const group = this.rulesFormArray.at(i) as FormGroup;
+      const assignOID = group.get('AssignOID')?.value ?? 0;
+      const rule = group.get('Rule')?.value;
+      const priority = group.get('Priority')?.value;
+      const isEmpty = rule == null && (priority === '' || priority == null);
+      if (isEmpty && assignOID === 0) {
+        this.rulesFormArray.removeAt(i);
+        this.sidebarCommentStatus.requestAssignmentRuleDeleteSilent(i);
+      }
+    }
+
     this.rulesFormArray.controls.forEach((ctrl, i) => {
       const group = ctrl as FormGroup;
+      const raw = group.getRawValue();
       this.sidebarCommentStatus.requestAssignmentRuleUpdate(i, {
-        AssignOID: group.get('AssignOID').value,
-        Rule: group.get('Rule').value,
-        Priority: group.get('Priority').value,
-        Active: group.get('Active').value,
+        AssignOID: raw.AssignOID,
+        Rule: raw.Rule,
+        Priority: raw.Priority,
+        Active: raw.Active,
       });
     });
   }
