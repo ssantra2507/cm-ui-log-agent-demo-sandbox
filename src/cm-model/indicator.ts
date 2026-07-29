@@ -18,6 +18,10 @@ export interface ManualEntryData {
   facility?: unknown;
   selectAllFacilitiesCheckBox?: boolean;
 
+  // Facility control visibility (Employee Health/Workers Comp indicators)
+  showFacilityControls?: boolean;
+  showAllFacilitiesCheckbox?: boolean;
+
   // Data-entry session
   showDataEntry?: boolean;
   activeDataTab?: 'Totals' | 'Service' | 'Specialty' | 'Provider';
