@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick, flush } from '@angular/core/testing';
-import { ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule, UntypedFormArray, UntypedFormGroup, UntypedFormControl } from '@angular/forms';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { of, throwError, Subject } from 'rxjs';
 import { StandardReportTabComponent } from './standard-report-tab.component';
@@ -1826,6 +1826,7 @@ describe('StandardReportTabComponent', () => {
       subReportList: SUB_REPORTS,
       selectedSubReport: '1',
       criteriaModel: { f_3: '01/01/2026' },
+      criteriaFormValues: {},
       outputValue: 'pdf',
       definitionLoaded: true,
       selectionCriteriaFields: [{ fieldGroup: [], fieldGroupClassName: 'row' }],
@@ -2402,6 +2403,1071 @@ describe('StandardReportTabComponent', () => {
         { FieldID: '3', Mandatory: false, Values: [], SelectItems: [] },
         { FieldID: '4', Mandatory: false, Values: [], SelectItems: [] },
       ])).toBeTrue();
+    });
+  });
+
+  // ─── helpTopic computed ───────────────────────────────────────────────────
+
+  describe('helpTopic', () => {
+    it('should return "Standard_reports" when nothing is selected', () => {
+      expect(component.helpTopic()).toBe('Standard_reports');
+    });
+
+    it('should return formatted helpReportName when report selected and no sub', fakeAsync(() => {
+      reportSpy.getStandardReportDefinition.and.returnValue(
+        ret({ reportType: 'Mumps', subReports: [], fields: [], raw: { Name: 'Access Log' } })
+      );
+      component.onReportSelect('508');
+      tick();
+      expect(component.helpTopic()).toBe('Access_Log');
+    }));
+
+    it('should return sub-report suffixed topic when sub-report selected', fakeAsync(() => {
+      component.selectedReport.set('508');
+      component.subReportList.set([{ key: '1', text: 'User Access' }]);
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: null }));
+      component.onSubReportSelect('1');
+      tick();
+      expect(component.helpTopic()).toBe('User_Access_Sub-report');
+    }));
+
+    it('should strip special characters and replace spaces with underscores', () => {
+      component['helpReportName'].set('A & B (Report)');
+      expect(component.helpTopic()).toBe('A&B(Report)');
+    });
+
+    it('should prefer sub-report name over report name', () => {
+      component['helpReportName'].set('Report Name');
+      component['helpSubReportName'].set('Sub Name');
+      expect(component.helpTopic()).toBe('Sub_Name_Sub-report');
+    });
+  });
+
+  // ─── stateChanged output ──────────────────────────────────────────────────
+
+  describe('stateChanged output', () => {
+    it('should emit stateChanged when onReportSelect is called', () => {
+      let emitted = false;
+      component.stateChanged.subscribe(() => (emitted = true));
+      component.onReportSelect('508');
+      expect(emitted).toBeTrue();
+    });
+
+    it('should emit stateChanged when onSubReportSelect is called', () => {
+      component.selectedReport.set('508');
+      let emitted = false;
+      component.stateChanged.subscribe(() => (emitted = true));
+      component.onSubReportSelect('1');
+      expect(emitted).toBeTrue();
+    });
+
+    it('should emit stateChanged when onOutputChange is called', () => {
+      let emitted = false;
+      component.stateChanged.subscribe(() => (emitted = true));
+      component.onOutputChange('gen');
+      expect(emitted).toBeTrue();
+    });
+
+    it('should emit stateChanged when onClear is called', () => {
+      let emitted = false;
+      component.stateChanged.subscribe(() => (emitted = true));
+      component.onClear();
+      expect(emitted).toBeTrue();
+    });
+
+    it('should emit stateChanged when closeScheduleSidebar is called', () => {
+      let emitted = false;
+      component.stateChanged.subscribe(() => (emitted = true));
+      component.closeScheduleSidebar();
+      expect(emitted).toBeTrue();
+    });
+
+    it('should emit stateChanged with current state snapshot', () => {
+      component.standardReportList.set(REPORT_LIST);
+      component.selectedReport.set('508');
+      let lastState: any;
+      component.stateChanged.subscribe((s) => (lastState = s));
+      component.onOutputChange('gen');
+      expect(lastState.selectedReport).toBe('508');
+      expect(lastState.outputValue).toBe('gen');
+    });
+
+    it('should not emit stateChanged when onReportSelect key matches current selection', () => {
+      component.selectedReport.set('508');
+      let emitted = false;
+      component.stateChanged.subscribe(() => (emitted = true));
+      component.onReportSelect('508');
+      expect(emitted).toBeFalse();
+    });
+
+    it('should not emit stateChanged when onSubReportSelect key matches current selection', () => {
+      component.selectedReport.set('508');
+      component.selectedSubReport.set('1');
+      let emitted = false;
+      component.stateChanged.subscribe(() => (emitted = true));
+      component.onSubReportSelect('1');
+      expect(emitted).toBeFalse();
+    });
+  });
+
+  // ─── getStateForStorage — criteriaFormValues ─────────────────────────────
+
+  describe('getStateForStorage — criteriaFormValues', () => {
+    it('should exclude the output key from criteriaFormValues', () => {
+      component.criteriaForm.get('output')?.setValue('gen');
+      const state = component.getStateForStorage();
+      expect(Object.keys(state.criteriaFormValues)).not.toContain('output');
+    });
+
+    it('should include non-output form controls in criteriaFormValues', () => {
+      component.criteriaForm.addControl('f_3', component['fb'].control('2026-01-01'));
+      const state = component.getStateForStorage();
+      expect(state.criteriaFormValues['f_3']).toBe('2026-01-01');
+    });
+
+    it('should filter empty rows from array controls', () => {
+      const fa = new UntypedFormArray([
+        new UntypedFormGroup({ Name: new UntypedFormControl({ OID: 1, Name: 'A', Code: '' }), NameName: new UntypedFormControl('A') }),
+        new UntypedFormGroup({ Name: new UntypedFormControl(''), NameName: new UntypedFormControl('') }),
+      ]);
+      component.criteriaForm.addControl('f_6', fa);
+      const state = component.getStateForStorage();
+      const saved = state.criteriaFormValues['f_6'] as unknown[];
+      expect(saved.length).toBe(1);
+      expect((saved[0] as any).Name).toBeTruthy();
+    });
+
+    it('should keep all rows that have a truthy Name', () => {
+      const fa = new UntypedFormArray([
+        new UntypedFormGroup({ Name: new UntypedFormControl({ OID: 1, Name: 'A', Code: '' }), NameName: new UntypedFormControl('A') }),
+        new UntypedFormGroup({ Name: new UntypedFormControl({ OID: 2, Name: 'B', Code: '' }), NameName: new UntypedFormControl('B') }),
+      ]);
+      component.criteriaForm.addControl('f_7', fa);
+      const state = component.getStateForStorage();
+      expect((state.criteriaFormValues['f_7'] as unknown[]).length).toBe(2);
+    });
+
+    it('should return empty array for an array control where all rows are empty', () => {
+      const fa = new UntypedFormArray([
+        new UntypedFormGroup({ Name: new UntypedFormControl(''), NameName: new UntypedFormControl('') }),
+        new UntypedFormGroup({ Name: new UntypedFormControl(null), NameName: new UntypedFormControl('') }),
+      ]);
+      component.criteriaForm.addControl('f_8', fa);
+      const state = component.getStateForStorage();
+      expect((state.criteriaFormValues['f_8'] as unknown[]).length).toBe(0);
+    });
+
+    it('should return empty object when criteriaForm only has output', () => {
+      const state = component.getStateForStorage();
+      expect(state.criteriaFormValues).toEqual({});
+    });
+  });
+
+  // ─── attachMultiselectRestoreHooks ────────────────────────────────────────
+
+  describe('attachMultiselectRestoreHooks (via restoreState)', () => {
+    it('should attach afterViewInit hook to a multiselect field with saved rows', () => {
+      const multiselectField: ExtendedFormlyFieldConfig = {
+        type: 'cm-formly-dictionarymultr',
+        key: 'f_6',
+      };
+      const fields: ExtendedFormlyFieldConfig[] = [{
+        fieldGroupClassName: 'row',
+        fieldGroup: [multiselectField],
+      }];
+      const savedValues = {
+        f_6: [{ Name: { OID: 1, Name: 'UserA', Code: '' }, NameName: 'UserA' }],
+      };
+
+      component['attachMultiselectRestoreHooks'](fields, savedValues);
+
+      expect(multiselectField.hooks?.afterViewInit).toBeDefined();
+    });
+
+    it('should not attach hook when saved rows array is empty', () => {
+      const multiselectField: ExtendedFormlyFieldConfig = {
+        type: 'cm-formly-dictionarymultr',
+        key: 'f_6',
+      };
+      const fields: ExtendedFormlyFieldConfig[] = [{ fieldGroupClassName: 'row', fieldGroup: [multiselectField] }];
+      component['attachMultiselectRestoreHooks'](fields, { f_6: [] });
+      expect(multiselectField.hooks?.afterViewInit).toBeUndefined();
+    });
+
+    it('should not attach hook for non-multiselect field types', () => {
+      const dateField: ExtendedFormlyFieldConfig = {
+        type: 'cm-formly-date',
+        key: 'f_3',
+      };
+      const fields: ExtendedFormlyFieldConfig[] = [{ fieldGroupClassName: 'row', fieldGroup: [dateField] }];
+      component['attachMultiselectRestoreHooks'](fields, { f_3: ['2026-01-01'] });
+      expect(dateField.hooks?.afterViewInit).toBeUndefined();
+    });
+
+    it('should not attach hook when field has no key', () => {
+      const field: ExtendedFormlyFieldConfig = { type: 'cm-formly-dictionarymultr' };
+      const fields: ExtendedFormlyFieldConfig[] = [{ fieldGroupClassName: 'row', fieldGroup: [field] }];
+      component['attachMultiselectRestoreHooks'](fields, { '': [{ Name: 'A' }] });
+      expect(field.hooks?.afterViewInit).toBeUndefined();
+    });
+
+    it('afterViewInit hook should populate FormArray with saved rows plus empty trailing row', () => {
+      const fa = new UntypedFormArray([]);
+      const mockForm = new UntypedFormGroup({ f_6: fa });
+      const mockFormlyField = { form: mockForm } as any;
+
+      const savedRows = [
+        { Name: { OID: 1, Name: 'UserA', Code: '' }, NameName: 'UserA' },
+        { Name: { OID: 2, Name: 'UserB', Code: '' }, NameName: 'UserB' },
+      ];
+      const multiselectField: ExtendedFormlyFieldConfig = {
+        type: 'cm-formly-dictionarymultr',
+        key: 'f_6',
+      };
+      component['attachMultiselectRestoreHooks']([{ fieldGroupClassName: 'row', fieldGroup: [multiselectField] }], { f_6: savedRows });
+
+      multiselectField.hooks.afterViewInit(mockFormlyField);
+
+      // 2 saved rows + 1 empty trailing row
+      expect(fa.length).toBe(3);
+      expect((fa.at(0) as UntypedFormGroup).get('Name')?.value).toEqual({ OID: 1, Name: 'UserA', Code: '' });
+      expect((fa.at(1) as UntypedFormGroup).get('Name')?.value).toEqual({ OID: 2, Name: 'UserB', Code: '' });
+      expect((fa.at(2) as UntypedFormGroup).get('Name')?.value).toBe('');
+    });
+
+    it('afterViewInit hook should clear existing rows before restoring', () => {
+      const fa = new UntypedFormArray([
+        new UntypedFormGroup({ Name: new UntypedFormControl('stale'), NameName: new UntypedFormControl('stale') }),
+      ]);
+      const mockForm = new UntypedFormGroup({ f_6: fa });
+      const mockFormlyField = { form: mockForm } as any;
+
+      const multiselectField: ExtendedFormlyFieldConfig = {
+        type: 'cm-formly-dictionarymultr',
+        key: 'f_6',
+      };
+      component['attachMultiselectRestoreHooks']([{ fieldGroupClassName: 'row', fieldGroup: [multiselectField] }], {
+        f_6: [{ Name: { OID: 5, Name: 'Fresh', Code: '' }, NameName: 'Fresh' }],
+      });
+
+      multiselectField.hooks.afterViewInit(mockFormlyField);
+
+      // stale row removed; 1 saved + 1 empty trailing
+      expect(fa.length).toBe(2);
+      expect((fa.at(0) as UntypedFormGroup).get('Name')?.value).toEqual({ OID: 5, Name: 'Fresh', Code: '' });
+    });
+
+    it('afterViewInit hook should handle null form gracefully', () => {
+      const multiselectField: ExtendedFormlyFieldConfig = {
+        type: 'cm-formly-dictionarymultr',
+        key: 'f_6',
+      };
+      component['attachMultiselectRestoreHooks']([{ fieldGroupClassName: 'row', fieldGroup: [multiselectField] }], {
+        f_6: [{ Name: { OID: 1, Name: 'A', Code: '' }, NameName: 'A' }],
+      });
+
+      expect(() => multiselectField.hooks.afterViewInit(null)).not.toThrow();
+    });
+
+    it('should recurse into nested fieldGroups', () => {
+      const innerField: ExtendedFormlyFieldConfig = {
+        type: 'cm-formly-dictionarymultr',
+        key: 'f_9',
+      };
+      const fields: ExtendedFormlyFieldConfig[] = [{
+        fieldGroupClassName: 'row',
+        fieldGroup: [{
+          fieldGroupClassName: 'inner',
+          fieldGroup: [innerField],
+        }],
+      }];
+      component['attachMultiselectRestoreHooks'](fields, {
+        f_9: [{ Name: { OID: 3, Name: 'C', Code: '' }, NameName: 'C' }],
+      });
+      expect(innerField.hooks?.afterViewInit).toBeDefined();
+    });
+  });
+
+  // ─── identity-check guard (replaces isRestoringState flag) ─────────────────
+
+  describe('identity-check guard (onReportSelect / onSubReportSelect)', () => {
+    it('onReportSelect should be a no-op when key matches the already-selected report', () => {
+      component.selectedReport.set('508');
+      reportSpy.getStandardReportDefinition.calls.reset();
+      component.onReportSelect('508');
+      expect(reportSpy.getStandardReportDefinition).not.toHaveBeenCalled();
+    });
+
+    it('onReportSelect should proceed when key differs from current selection', () => {
+      component.selectedReport.set('508');
+      reportSpy.getStandardReportDefinition.calls.reset();
+      component.onReportSelect('510');
+      expect(reportSpy.getStandardReportDefinition).toHaveBeenCalledWith('510');
+    });
+
+    it('onReportSelect should proceed when no report is currently selected', () => {
+      component.selectedReport.set(null);
+      reportSpy.getStandardReportDefinition.calls.reset();
+      component.onReportSelect('508');
+      expect(reportSpy.getStandardReportDefinition).toHaveBeenCalledWith('508');
+    });
+
+    it('onSubReportSelect should be a no-op when key matches the already-selected sub-report', () => {
+      component.selectedReport.set('508');
+      component.selectedSubReport.set('1');
+      reportSpy.getSubReportDefinitionRaw.calls.reset();
+      component.onSubReportSelect('1');
+      expect(reportSpy.getSubReportDefinitionRaw).not.toHaveBeenCalled();
+    });
+
+    it('onSubReportSelect should proceed when key differs from current sub-report selection', () => {
+      component.selectedReport.set('508');
+      component.selectedSubReport.set('1');
+      reportSpy.getSubReportDefinitionRaw.calls.reset();
+      component.onSubReportSelect('2');
+      expect(reportSpy.getSubReportDefinitionRaw).toHaveBeenCalledWith('508', '2');
+    });
+
+    it('onSubReportSelect should proceed when no sub-report is currently selected', () => {
+      component.selectedReport.set('508');
+      component.selectedSubReport.set(null);
+      reportSpy.getSubReportDefinitionRaw.calls.reset();
+      component.onSubReportSelect('1');
+      expect(reportSpy.getSubReportDefinitionRaw).toHaveBeenCalledWith('508', '1');
+    });
+
+    it('restoreState followed immediately by onReportSelect with same key is a no-op', () => {
+      const state: import('./standard-report-tab.component').StandardReportTabState = {
+        standardReportList: REPORT_LIST,
+        selectedReport: '508',
+        reportType: 'Mumps',
+        subReportList: [],
+        selectedSubReport: null,
+        criteriaModel: {},
+        criteriaFormValues: {},
+        outputValue: null,
+        definitionLoaded: true,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+      component.restoreState(state);
+      reportSpy.getStandardReportDefinition.calls.reset();
+      // Simulates the sympl-dropdown init-event firing with the restored value
+      component.onReportSelect('508');
+      expect(reportSpy.getStandardReportDefinition).not.toHaveBeenCalled();
+      expect(component.selectedReport()).toBe('508');
+      expect(component.definitionLoaded()).toBeTrue();
+    });
+
+    it('restoreState followed immediately by onSubReportSelect with same key is a no-op', () => {
+      const state: import('./standard-report-tab.component').StandardReportTabState = {
+        standardReportList: REPORT_LIST,
+        selectedReport: '508',
+        reportType: 'Mumps',
+        subReportList: SUB_REPORTS,
+        selectedSubReport: '1',
+        criteriaModel: {},
+        criteriaFormValues: {},
+        outputValue: null,
+        definitionLoaded: true,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+      component.restoreState(state);
+      reportSpy.getSubReportDefinitionRaw.calls.reset();
+      // Simulates the sympl-dropdown init-event firing with the restored value
+      component.onSubReportSelect('1');
+      expect(reportSpy.getSubReportDefinitionRaw).not.toHaveBeenCalled();
+      expect(component.selectedSubReport()).toBe('1');
+      expect(component.definitionLoaded()).toBeTrue();
+    });
+
+    it('loadStandardReportList always sets isLoading and updates the list', fakeAsync(() => {
+      const subject = new Subject<any>();
+      reportSpy.getStandardReportList.and.returnValue(subject.asObservable());
+      component['loadStandardReportList']();
+      expect(component.isLoading()).toBeTrue();
+      subject.next(REPORT_LIST);
+      subject.complete();
+      tick();
+      expect(component.isLoading()).toBeFalse();
+      expect(component.standardReportList()).toEqual(REPORT_LIST);
+    }));
+  });
+
+  // ─── restoreState — criteriaFormValues ────────────────────────────────────
+
+  describe('restoreState — criteriaFormValues', () => {
+    it('should add form controls from criteriaFormValues', () => {
+      const makeStateWithValues = (): import('./standard-report-tab.component').StandardReportTabState => ({
+        standardReportList: REPORT_LIST,
+        selectedReport: '508',
+        reportType: 'Mumps',
+        subReportList: [],
+        selectedSubReport: null,
+        criteriaModel: {},
+        criteriaFormValues: { f_3: '2026-01-01', f_4: 'some-value' },
+        outputValue: 'gen',
+        definitionLoaded: true,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      });
+
+      component.restoreState(makeStateWithValues());
+
+      expect(component.criteriaForm.get('f_3')?.value).toBe('2026-01-01');
+      expect(component.criteriaForm.get('f_4')?.value).toBe('some-value');
+    });
+
+    it('should not add form controls for null or undefined values in criteriaFormValues', () => {
+      const state: import('./standard-report-tab.component').StandardReportTabState = {
+        standardReportList: [],
+        selectedReport: null,
+        reportType: null,
+        subReportList: [],
+        selectedSubReport: null,
+        criteriaModel: {},
+        criteriaFormValues: { f_3: null, f_4: undefined },
+        outputValue: null,
+        definitionLoaded: false,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+
+      component.restoreState(state);
+
+      expect(component.criteriaForm.contains('f_3')).toBeFalse();
+      expect(component.criteriaForm.contains('f_4')).toBeFalse();
+    });
+
+    it('should handle missing criteriaFormValues gracefully (null/undefined)', () => {
+      const state = {
+        standardReportList: [],
+        selectedReport: null,
+        reportType: null,
+        subReportList: [],
+        selectedSubReport: null,
+        criteriaModel: {},
+        criteriaFormValues: null,
+        outputValue: null,
+        definitionLoaded: false,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      } as any;
+
+      expect(() => component.restoreState(state)).not.toThrow();
+    });
+  });
+
+  // ─── isFieldValueEmpty (via requiredErrorTemplate expressions.hide) ────────
+
+  describe('isFieldValueEmpty (private, via requiredErrorTemplate expression)', () => {
+    function getHideExpr(fieldType: string, mandatory = true): () => boolean {
+      const field = makeField({ fieldId: '10', fieldType: fieldType as any, mandatory });
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [field], raw: null }));
+      component.selectedReport.set('508');
+      component.onSubReportSelect('1');
+      const rowCfg = component.selectionCriteriaFields()[0];
+      // requiredErrorTemplate is the last item in fieldGroup of the first inner field
+      const inner = rowCfg.fieldGroup[0] as ExtendedFormlyFieldConfig;
+      const errTemplate = inner.fieldGroup[inner.fieldGroup.length - 1] as any;
+      return errTemplate?.expressions?.hide;
+    }
+
+    it('should return true (hidden) when compileAttempted is false', () => {
+      const hideExpr = getHideExpr('TextSingle');
+      component.compileAttempted.set(false);
+      component.criteriaForm.addControl('f_10', component['fb'].control(''));
+      expect(hideExpr()).toBeTrue();
+    });
+
+    it('should return false (visible) when compileAttempted and field is empty string', () => {
+      const hideExpr = getHideExpr('TextSingle');
+      component.compileAttempted.set(true);
+      component.criteriaForm.addControl('f_10', component['fb'].control(''));
+      expect(hideExpr()).toBeFalse();
+    });
+
+    it('should return true (hidden) when compileAttempted and field has a value', () => {
+      const hideExpr = getHideExpr('TextSingle');
+      component.compileAttempted.set(true);
+      component.criteriaForm.addControl('f_10', component['fb'].control('some text'));
+      expect(hideExpr()).toBeTrue();
+    });
+
+    it('isFieldValueEmpty: null value returns true', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control(null));
+      expect(component['isFieldValueEmpty']('f_10', 'TextSingle')).toBeTrue();
+    });
+
+    it('isFieldValueEmpty: empty string returns true', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control(''));
+      expect(component['isFieldValueEmpty']('f_10', 'TextSingle')).toBeTrue();
+    });
+
+    it('isFieldValueEmpty: missing control returns true', () => {
+      expect(component['isFieldValueEmpty']('f_nonexistent', 'TextSingle')).toBeTrue();
+    });
+
+    it('isFieldValueEmpty: non-empty string returns false', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control('hello'));
+      expect(component['isFieldValueEmpty']('f_10', 'TextSingle')).toBeFalse();
+    });
+
+    it('isFieldValueEmpty: SelectMultipleFromLookup with empty array returns true', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control([]));
+      expect(component['isFieldValueEmpty']('f_10', 'SelectMultipleFromLookup')).toBeTrue();
+    });
+
+    it('isFieldValueEmpty: SelectMultipleFromLookup with all-empty rows returns true', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control([{ Name: null }, { Name: '' }]));
+      expect(component['isFieldValueEmpty']('f_10', 'SelectMultipleFromLookup')).toBeTrue();
+    });
+
+    it('isFieldValueEmpty: SelectMultipleFromLookup with a real row returns false', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control([
+        { Name: { OID: 1, Name: 'UserA', Code: '' }, NameName: 'UserA' },
+      ]));
+      expect(component['isFieldValueEmpty']('f_10', 'SelectMultipleFromLookup')).toBeFalse();
+    });
+
+    it('isFieldValueEmpty: SelectMultipleFromLookup non-array value returns true', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control('not-array'));
+      expect(component['isFieldValueEmpty']('f_10', 'SelectMultipleFromLookup')).toBeTrue();
+    });
+
+    it('isFieldValueEmpty: SelectSingleFromLookup with OID=0, no Name, no Code returns true', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control({ OID: 0, Name: '', Code: '' }));
+      expect(component['isFieldValueEmpty']('f_10', 'SelectSingleFromLookup')).toBeTrue();
+    });
+
+    it('isFieldValueEmpty: SelectSingleFromLookup with OID=0, whitespace Name, no Code returns true', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control({ OID: 0, Name: '  ', Code: '' }));
+      expect(component['isFieldValueEmpty']('f_10', 'SelectSingleFromLookup')).toBeTrue();
+    });
+
+    it('isFieldValueEmpty: SelectSingleFromLookup with non-zero OID returns false', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control({ OID: 5, Name: '', Code: '' }));
+      expect(component['isFieldValueEmpty']('f_10', 'SelectSingleFromLookup')).toBeFalse();
+    });
+
+    it('isFieldValueEmpty: SelectSingleFromLookup with non-empty Name returns false', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control({ OID: 0, Name: 'Dr Smith', Code: '' }));
+      expect(component['isFieldValueEmpty']('f_10', 'SelectSingleFromLookup')).toBeFalse();
+    });
+
+    it('isFieldValueEmpty: SelectSingleFromLookup with non-empty Code returns false', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control({ OID: 0, Name: '', Code: 'X' }));
+      expect(component['isFieldValueEmpty']('f_10', 'SelectSingleFromLookup')).toBeFalse();
+    });
+
+    it('isFieldValueEmpty: SelectSingleFromLookup non-object truthy value returns false', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control('some-string'));
+      expect(component['isFieldValueEmpty']('f_10', 'SelectSingleFromLookup')).toBeFalse();
+    });
+
+    it('isFieldValueEmpty: SelectSingleFromLookup non-object falsy value returns true', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control(0));
+      expect(component['isFieldValueEmpty']('f_10', 'SelectSingleFromLookup')).toBeTrue();
+    });
+  });
+
+  // ─── toFormlyField — requiredErrorTemplate and uncovered branches ─────────
+
+  describe('toFormlyField — mandatory requiredErrorTemplate and filter branches', () => {
+    beforeEach(() => {
+      component.selectedReport.set('508');
+    });
+
+    function applyOne(field: SubReportField): ExtendedFormlyFieldConfig {
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [field], raw: null }));
+      component.onSubReportSelect('1');
+      return component.selectionCriteriaFields()[0];
+    }
+
+    function getFirstField(rowConfig: ExtendedFormlyFieldConfig): ExtendedFormlyFieldConfig {
+      return rowConfig.fieldGroup[0] as ExtendedFormlyFieldConfig;
+    }
+
+    describe('DateField — mandatory expression', () => {
+      it('should have props.required expression when mandatory is true', () => {
+        const cfg = applyOne(makeField({ fieldType: 'DateField', mandatory: true }));
+        const inputField = getFirstField(cfg).fieldGroup[1];
+        expect(inputField.expressions?.['props.required']).toBeDefined();
+      });
+
+      it('mandatory expression should return compileAttempted value', () => {
+        const cfg = applyOne(makeField({ fieldType: 'DateField', mandatory: true }));
+        const expr = getFirstField(cfg).fieldGroup[1].expressions?.['props.required'] as () => boolean;
+        component.compileAttempted.set(false);
+        expect(expr()).toBeFalse();
+        component.compileAttempted.set(true);
+        expect(expr()).toBeTrue();
+      });
+
+      it('should have no expressions when mandatory is false', () => {
+        const cfg = applyOne(makeField({ fieldType: 'DateField', mandatory: false }));
+        const inputField = getFirstField(cfg).fieldGroup[1];
+        expect(inputField.expressions).toBeUndefined();
+      });
+    });
+
+    describe('MonthField — mandatory expression', () => {
+      it('should have props.required expression when mandatory is true', () => {
+        const cfg = applyOne(makeField({ fieldType: 'MonthField', mandatory: true }));
+        const inputField = getFirstField(cfg).fieldGroup[1];
+        expect(inputField.expressions?.['props.required']).toBeDefined();
+      });
+
+      it('should have no expressions when mandatory is false', () => {
+        const cfg = applyOne(makeField({ fieldType: 'MonthField', mandatory: false }));
+        const inputField = getFirstField(cfg).fieldGroup[1];
+        expect(inputField.expressions).toBeUndefined();
+      });
+    });
+
+    describe('TimeField — mandatory requiredErrorTemplate', () => {
+      it('should append requiredErrorTemplate when mandatory is true', () => {
+        const cfg = applyOne(makeField({ fieldType: 'TimeField', mandatory: true }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup.length).toBe(3);
+        expect((inner.fieldGroup[2] as any).template).toContain('invalid-feedback');
+      });
+
+      it('should not append requiredErrorTemplate when mandatory is false', () => {
+        const cfg = applyOne(makeField({ fieldType: 'TimeField', mandatory: false }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup.length).toBe(2);
+      });
+    });
+
+    describe('TextSingle — mandatory requiredErrorTemplate', () => {
+      it('should append requiredErrorTemplate when mandatory is true', () => {
+        const cfg = applyOne(makeField({ fieldType: 'TextSingle', mandatory: true }));
+        const inner = getFirstField(cfg);
+        expect((inner.fieldGroup[inner.fieldGroup.length - 1] as any).template).toContain('invalid-feedback');
+      });
+
+      it('should not append requiredErrorTemplate when mandatory is false', () => {
+        const cfg = applyOne(makeField({ fieldType: 'TextSingle', mandatory: false }));
+        const inner = getFirstField(cfg);
+        // only label + input = 2 items
+        expect(inner.fieldGroup.length).toBe(2);
+      });
+    });
+
+    describe('Encounter — mandatory requiredErrorTemplate', () => {
+      it('should append requiredErrorTemplate when mandatory is true', () => {
+        const cfg = applyOne(makeField({ fieldType: 'Encounter', mandatory: true }));
+        const inner = getFirstField(cfg);
+        expect((inner.fieldGroup[inner.fieldGroup.length - 1] as any).template).toContain('invalid-feedback');
+      });
+
+      it('should not append requiredErrorTemplate when mandatory is false', () => {
+        const cfg = applyOne(makeField({ fieldType: 'Encounter', mandatory: false }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup.length).toBe(2);
+      });
+    });
+
+    describe('SelectSingleFromList — defaultValue and mandatory', () => {
+      it('should use first Values[0].Name from rawStdReport as defaultValue', fakeAsync(() => {
+        component['rawStdReport'] = {
+          Name: 'R', OID: 1,
+          Fields: [{ FieldID: '5', Values: [{ OID: 0, Name: '  Option A  ', Code: '' }], SelectItems: [] }],
+        } as any;
+        const field = makeField({
+          fieldId: '5', fieldType: 'SelectSingleFromList', mandatory: false,
+          selectItems: [{ key: 'kA', text: 'Option A' }],
+        });
+        reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [field], raw: null }));
+        component.onSubReportSelect('1');
+        tick();
+        const cfg = component.selectionCriteriaFields()[0];
+        const inputField = getFirstField(cfg).fieldGroup[1];
+        expect(inputField.defaultValue).toBe('Option A');
+      }));
+
+      it('should fall back to first selectItems[0].key when Values is empty', () => {
+        component['rawStdReport'] = null;
+        const field = makeField({
+          fieldId: '5', fieldType: 'SelectSingleFromList', mandatory: false,
+          selectItems: [{ key: 'fallbackKey', text: 'Fallback' }],
+        });
+        const cfg = applyOne(field);
+        const inputField = getFirstField(cfg).fieldGroup[1];
+        expect(inputField.defaultValue).toBe('fallbackKey');
+      });
+
+      it('should use null defaultValue when both rawStdReport values and selectItems are empty', () => {
+        component['rawStdReport'] = null;
+        const field = makeField({
+          fieldId: '5', fieldType: 'SelectSingleFromList', mandatory: false,
+          selectItems: [],
+        });
+        const cfg = applyOne(field);
+        const inputField = getFirstField(cfg).fieldGroup[1];
+        expect(inputField.defaultValue).toBeNull();
+      });
+
+      it('should append requiredErrorTemplate when mandatory is true', () => {
+        const field = makeField({
+          fieldId: '5', fieldType: 'SelectSingleFromList', mandatory: true,
+          selectItems: [],
+        });
+        const cfg = applyOne(field);
+        const inner = getFirstField(cfg);
+        expect((inner.fieldGroup[inner.fieldGroup.length - 1] as any).template).toContain('invalid-feedback');
+      });
+
+      it('should not append requiredErrorTemplate when mandatory is false', () => {
+        const field = makeField({
+          fieldId: '5', fieldType: 'SelectSingleFromList', mandatory: false,
+          selectItems: [],
+        });
+        const cfg = applyOne(field);
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup.length).toBe(2);
+      });
+    });
+
+    describe('SelectSingleFromLookup — filter / filterParameter / dictUserOID branching', () => {
+      it('should use field.filter when provided', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectSingleFromLookup', dictionary: 'SomeDictionary',
+          filter: 'MyFilter', filterParameter: null,
+        }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup[1].props?.filter).toBe('MyFilter');
+      });
+
+      it('should fall back to getDictFilter when field.filter is null', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectSingleFromLookup', dictionary: 'Facilities',
+          filter: null, filterParameter: null,
+        }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup[1].props?.filter).toBe('FacilitiesForUser');
+      });
+
+      it('should use undefined filter when field and dict both have no filter', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectSingleFromLookup', dictionary: 'UnknownDict',
+          filter: null, filterParameter: null,
+        }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup[1].props?.filter).toBeUndefined();
+      });
+
+      it('should use field.filterParameter when provided', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectSingleFromLookup', dictionary: 'SomeDictionary',
+          filter: null, filterParameter: 'P',
+        }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup[1].props?.filterParameter).toBe('P');
+      });
+
+      it('should fall back to getDictFilterParameter when field.filterParameter is null', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectSingleFromLookup', dictionary: 'Facilities',
+          filter: null, filterParameter: null,
+        }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup[1].props?.filterParameter).toBe('R');
+      });
+
+      it('should set dictUserOID when dictionary is in dictFilterMap (Facilities)', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectSingleFromLookup', dictionary: 'Facilities',
+          filter: null, filterParameter: null,
+        }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup[1].props?.dictUserOID).toBe(component.userOid);
+      });
+
+      it('should set dictUserOID when field.filterParameter is set', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectSingleFromLookup', dictionary: 'OtherDict',
+          filter: null, filterParameter: 'X',
+        }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup[1].props?.dictUserOID).toBe(component.userOid);
+      });
+
+      it('should leave dictUserOID undefined when no filter conditions apply', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectSingleFromLookup', dictionary: 'PlainDict',
+          filter: null, filterParameter: null,
+        }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup[1].props?.dictUserOID).toBeUndefined();
+      });
+
+      it('should append requiredErrorTemplate when mandatory is true', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectSingleFromLookup', dictionary: 'X', mandatory: true,
+          filter: null, filterParameter: null,
+        }));
+        const inner = getFirstField(cfg);
+        expect((inner.fieldGroup[inner.fieldGroup.length - 1] as any).template).toContain('invalid-feedback');
+      });
+
+      it('should not append requiredErrorTemplate when mandatory is false', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectSingleFromLookup', dictionary: 'X', mandatory: false,
+          filter: null, filterParameter: null,
+        }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup.length).toBe(2);
+      });
+    });
+
+    describe('SelectMultipleFromLookup — filter / filterParameter / dictUserOID and mandatory', () => {
+      it('should use field.filter when provided', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectMultipleFromLookup', dictionary: 'SomeDictionary',
+          filter: 'MyFilter', filterParameter: null,
+        }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup[1].props?.filter).toBe('MyFilter');
+      });
+
+      it('should fall back to getDictFilter when field.filter is null', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectMultipleFromLookup', dictionary: 'Facilities',
+          filter: null, filterParameter: null,
+        }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup[1].props?.filter).toBe('FacilitiesForUser');
+      });
+
+      it('should use undefined filter when neither field nor dict has a filter', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectMultipleFromLookup', dictionary: 'UnknownDict',
+          filter: null, filterParameter: null,
+        }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup[1].props?.filter).toBeUndefined();
+      });
+
+      it('should set dictUserOID when dictionary is in dictFilterMap', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectMultipleFromLookup', dictionary: 'Facilities',
+          filter: null, filterParameter: null,
+        }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup[1].props?.dictUserOID).toBe(component.userOid);
+      });
+
+      it('should set dictUserOID when field.filterParameter is set', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectMultipleFromLookup', dictionary: 'OtherDict',
+          filter: null, filterParameter: 'Y',
+        }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup[1].props?.dictUserOID).toBe(component.userOid);
+      });
+
+      it('should leave dictUserOID undefined when no filter conditions apply', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectMultipleFromLookup', dictionary: 'PlainDict',
+          filter: null, filterParameter: null,
+        }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup[1].props?.dictUserOID).toBeUndefined();
+      });
+
+      it('should append requiredErrorTemplate when mandatory is true', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectMultipleFromLookup', dictionary: 'X', mandatory: true,
+          filter: null, filterParameter: null,
+        }));
+        const inner = getFirstField(cfg);
+        expect((inner.fieldGroup[inner.fieldGroup.length - 1] as any).template).toContain('invalid-feedback');
+      });
+
+      it('should not append requiredErrorTemplate when mandatory is false', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'SelectMultipleFromLookup', dictionary: 'X', mandatory: false,
+          filter: null, filterParameter: null,
+        }));
+        const inner = getFirstField(cfg);
+        expect(inner.fieldGroup.length).toBe(2);
+      });
+    });
+  });
+
+  // ─── formatHelpTopic (private, via helpTopic) ─────────────────────────────
+
+  // ─── cloneFieldsWithoutHooks ──────────────────────────────────────────────
+
+  describe('cloneFieldsWithoutHooks (private)', () => {
+    it('should return a new array — not the same reference', () => {
+      const fields: ExtendedFormlyFieldConfig[] = [{ key: 'f_1', type: 'cm-formly-date' }];
+      const cloned = component['cloneFieldsWithoutHooks'](fields);
+      expect(cloned).not.toBe(fields);
+    });
+
+    it('should return new objects — not the same references as the originals', () => {
+      const field: ExtendedFormlyFieldConfig = { key: 'f_1', type: 'cm-formly-date' };
+      const [cloned] = component['cloneFieldsWithoutHooks']([field]);
+      expect(cloned).not.toBe(field);
+    });
+
+    it('should strip hooks from cloned leaf field', () => {
+      const hook = jasmine.createSpy('afterViewInit');
+      const field: ExtendedFormlyFieldConfig = {
+        key: 'f_1',
+        type: 'cm-formly-dictionarymultr',
+        hooks: { afterViewInit: hook },
+      };
+      const [cloned] = component['cloneFieldsWithoutHooks']([field]);
+      expect(cloned.hooks).toBeUndefined();
+    });
+
+    it('should preserve non-hook properties on leaf field', () => {
+      const field: ExtendedFormlyFieldConfig = {
+        key: 'f_1',
+        type: 'cm-formly-date',
+        className: 'col-3',
+      };
+      const [cloned] = component['cloneFieldsWithoutHooks']([field]);
+      expect(cloned.key).toBe('f_1');
+      expect(cloned.type).toBe('cm-formly-date');
+      expect(cloned.className).toBe('col-3');
+    });
+
+    it('should recursively clone nested fieldGroup', () => {
+      const inner: ExtendedFormlyFieldConfig = {
+        key: 'f_2',
+        type: 'cm-formly-dictionarymultr',
+        hooks: { afterViewInit: jasmine.createSpy('hook') },
+      };
+      const outer: ExtendedFormlyFieldConfig = {
+        fieldGroupClassName: 'row',
+        fieldGroup: [inner],
+      };
+      const [clonedOuter] = component['cloneFieldsWithoutHooks']([outer]);
+      const clonedInner = clonedOuter.fieldGroup[0] as ExtendedFormlyFieldConfig;
+      expect(clonedInner).not.toBe(inner);
+      expect(clonedInner.hooks).toBeUndefined();
+      expect(clonedInner.key).toBe('f_2');
+    });
+
+    it('should not mutate the original field when clone strips hooks', () => {
+      const hook = jasmine.createSpy('afterViewInit');
+      const field: ExtendedFormlyFieldConfig = {
+        key: 'f_1',
+        type: 'cm-formly-dictionarymultr',
+        hooks: { afterViewInit: hook },
+      };
+      component['cloneFieldsWithoutHooks']([field]);
+      expect(field.hooks?.afterViewInit).toBe(hook);
+    });
+  });
+
+  // ─── double-restore regression ────────────────────────────────────────────
+
+  describe('double-restore regression (second restoreState must not double-populate)', () => {
+    function makeRestorable(rows: unknown[]): import('./standard-report-tab.component').StandardReportTabState {
+      const multiselectField: ExtendedFormlyFieldConfig = {
+        type: 'cm-formly-dictionarymultr',
+        key: 'f_6',
+      };
+      return {
+        standardReportList: REPORT_LIST,
+        selectedReport: '508',
+        reportType: 'Mumps',
+        subReportList: [],
+        selectedSubReport: null,
+        criteriaModel: {},
+        criteriaFormValues: { f_6: rows },
+        outputValue: null,
+        definitionLoaded: true,
+        selectionCriteriaFields: [{
+          fieldGroupClassName: 'row',
+          fieldGroup: [multiselectField],
+        }],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+    }
+
+    it('second restoreState does not carry over hooks from first restore', () => {
+      const rows = [{ Name: { OID: 1, Name: 'A', Code: '' }, NameName: 'A' }];
+      const state = makeRestorable(rows);
+
+      component.restoreState(state);
+
+      // The state object's field configs must NOT have been mutated
+      const origField = state.selectionCriteriaFields[0]
+        .fieldGroup[0] as ExtendedFormlyFieldConfig;
+      expect(origField.hooks?.afterViewInit).toBeUndefined();
+    });
+
+    it('second restoreState hook populates FormArray exactly once', () => {
+      const rows = [{ Name: { OID: 1, Name: 'A', Code: '' }, NameName: 'A' }];
+      const state = makeRestorable(rows);
+
+      // First restore
+      component.restoreState(state);
+
+      // Second restore with same state (simulates module re-open)
+      component.restoreState(state);
+
+      // Get the afterViewInit hook from the live cloned fields (not state.fields)
+      const liveField = component.selectionCriteriaFields()[0]
+        .fieldGroup[0] as ExtendedFormlyFieldConfig;
+      expect(liveField.hooks?.afterViewInit).toBeDefined();
+
+      // Simulate the hook firing — FormArray should get exactly 1 saved row + 1 empty trailing
+      const fa = new UntypedFormArray([]);
+      const mockForm = new UntypedFormGroup({ f_6: fa });
+      liveField.hooks.afterViewInit({ form: mockForm } as any);
+
+      expect(fa.length).toBe(2); // 1 saved + 1 trailing empty, not 3 or 4
+      expect((fa.at(0) as UntypedFormGroup).get('Name')?.value)
+        .toEqual({ OID: 1, Name: 'A', Code: '' });
+    });
+  });
+
+  describe('formatHelpTopic edge cases (via helpTopic)', () => {
+    it('should strip spaces around a special character', () => {
+      component['helpReportName'].set('A & B');
+      expect(component.helpTopic()).toBe('A&B');
+    });
+
+    it('should replace multiple spaces with a single underscore', () => {
+      component['helpReportName'].set('Access  Log');
+      expect(component.helpTopic()).toBe('Access__Log');
+    });
+
+    it('should handle name with only special characters', () => {
+      component['helpReportName'].set('(-)');
+      expect(component.helpTopic()).toBe('(-)');
+    });
+
+    it('should handle name with spaces around multiple special characters', () => {
+      component['helpReportName'].set('A - B + C');
+      expect(component.helpTopic()).toBe('A-B+C');
     });
   });
 });
