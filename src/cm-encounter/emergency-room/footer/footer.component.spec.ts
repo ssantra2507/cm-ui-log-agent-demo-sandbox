@@ -59,8 +59,8 @@ describe('EmergencyRoom FooterComponent', () => {
     });
 
     describe('RENDERED BUTTONS', () => {
-        // AB#1709891 — regression guard: with the default inputs (entry mode, nothing
-        // in flight) both Save buttons must render without the disabled attribute.
+        // AB#1709891 — regression guard: the parent no longer binds disabledStatus at
+        // all, so with the default inputs both Save buttons must render enabled.
         it('should render Save and Save & close enabled by default in entry mode', () => {
             fixture.componentRef.setInput('isInquiry', false);
             fixture.detectChanges();

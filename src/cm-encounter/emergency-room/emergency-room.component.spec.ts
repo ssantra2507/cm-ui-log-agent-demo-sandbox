@@ -240,14 +240,6 @@ describe('EmergencyRoomComponent', () => {
       expect(component.saveClicked).toBeFalse();
     });
 
-    // AB#1709891 — the footer must not be gated on form dirtiness: a pristine form
-    // still has to allow Save. saveClicked is the sole gate on disabledStatus, so it
-    // must stay false while the form is untouched.
-    it('should leave saveClicked false while the form is pristine so Save stays enabled', () => {
-      expect(component.theForm.dirty).toBeFalse();
-      expect(component.saveClicked).toBeFalse();
-    });
-
     // Verifies the General sub-group carries the expected controls incl. the disabled ElapsedTime.
     it('should build the GeneralTab with all expected controls', () => {
       const g = component.theForm.get('GeneralTab');
