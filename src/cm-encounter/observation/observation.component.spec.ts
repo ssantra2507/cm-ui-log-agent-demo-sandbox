@@ -154,6 +154,12 @@ describe('ObservationComponent', () => {
       expect(component['formName']).toBe('Observation');
       expect(component.multiSelectData).toEqual({ DischargeDiagnosis: [], Procedures: [] });
     });
+
+    // AB#1709891 — isSaving still tracks the in-flight save for internal use, but it no
+    // longer gates the footer: Save / Save & close are always enabled in entry mode.
+    it('should start with isSaving false', () => {
+      expect(component.isSaving).toBeFalse();
+    });
   });
 
   describe('getReactiveForm', () => {
