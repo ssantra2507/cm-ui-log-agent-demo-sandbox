@@ -102,6 +102,8 @@ export interface ScheduleReportRequest {
   recurrence?: RecurrencePatternDefn;
   /** Pre-computed run dates (legacy Recurrence.ScheduleDates → mblist). M/D/YYYY strings. */
   scheduleDates?: string[];
+  /** 1 = update existing pattern in-place (maintenance edit). Omit for new schedules. */
+  returnType?: number;
 }
 
 @Injectable({
@@ -282,6 +284,7 @@ export class ScheduledReportService {
       GroupReportNames: { Strings: request.groupReportNames ?? [] },
       SessionId: this.commonPropertiesService.getMidasUser()?.SessionID ?? 0,
       Params: request.params ?? [],
+      ...(request.returnType !== undefined ? { ReturnType: request.returnType } : {}),
     };
 
     return this.scheduleReportingService.reportRecurrenceSet(body) as Observable<number>;
@@ -418,7 +421,7 @@ export class ScheduledReportService {
             // Could not acquire lock — report is being edited by someone else
             const modalOptions = Utilities.getModalOptions<MessageComponent>(
               {
-                title: 'Midas',
+                title: 'Report locked',
                 message: 'Scheduled Report is locked and cannot be edited at this time.',
                 icon: MessageIcon.info,
                 responseButtons: [
@@ -516,6 +519,12 @@ export class ScheduledReportService {
    * @param schedReport the row being deleted, describing the target occurrence.
    * @returns the future occurrences (index 0 is this occurrence; the rest are future).
    */
+  getSchedReportParams(schedReportOID: string): Observable<SchedReportParams[]> {
+    return (this.scheduleReportingService.schedReportParamGet(schedReportOID) as Observable<SchedReportParams[]>).pipe(
+      map((params) => params ?? [])
+    );
+  }
+
   getSchedReportsInFuture(schedReport: SchedReport): Observable<SchedReport[]> {
     const body: SchedReportes = { SchedReport: [schedReport] };
     return (this.scheduleReportingService.schedReportsInFuture(body) as Observable<SchedReportes>).pipe(
