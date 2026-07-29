@@ -1343,12 +1343,10 @@ export class UserReportProcessComponent
         reportSQLType: this.currentReportTypeInfo.ReportSQLType?.toString() || '',
         questions: this.currentQuestions,
         selectionCriteria: this.buildCrystalSelectionCriteria(),
-        reportInstance,
         criteriaFields,
       });
       // Per-instance key so concurrent viewers don't overwrite each other.
       this.sessionStorage.setItem(`user-report-parameters|${reportInstance}`, parameters);
-      this.sessionStorage.setItem('user-report-parameters', parameters);
       this.router.navigate(['/reporting/crystalviewer', reportInstance]);
       return;
     }

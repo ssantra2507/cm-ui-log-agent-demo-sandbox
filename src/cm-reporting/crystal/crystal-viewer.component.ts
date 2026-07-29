@@ -1,11 +1,13 @@
 import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { OpenitemsService, closePillEventData } from 'src/cm-services/app/openitems.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { PillEntity } from 'src/cm-model/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 interface CrystalViewerState extends PillEntity {
   reportInstance?: number;
@@ -17,12 +19,15 @@ interface CrystalViewerState extends PillEntity {
   selector: 'crystal-viewer',
   templateUrl: './crystal-viewer.component.html',
   styleUrls: ['./crystal-viewer.component.scss'],
+  imports: [NgxSpinnerModule],
 })
 export class CrystalViewerComponent extends OpenComponent<CrystalViewerState> implements OnInit, OnDestroy {
   public readonly: boolean = true;
 
   private route = inject(ActivatedRoute);
   protected helpService = inject(HelpService);
+  private spinner = inject(NgxSpinnerService);
+  private toastService = inject(ToastNotificationService);
 
   private reportInstance = 0;
   private reportName = '';
@@ -44,10 +49,19 @@ export class CrystalViewerComponent extends OpenComponent<CrystalViewerState> im
     // paramMap does — re-bind every switch so the correct pill + iframe shows.
     this.subSink.sink = this.route.paramMap.subscribe((params) => {
       this.reportInstance = Number(params.get('reportInstance')) || 0;
-      this.readPayloadMetadata();
+      if (!this.readPayloadMetadata()) {
+        this.spinner.hide();
+        this.toastService.ErrorToast(
+          'Unable to open the report',
+          'No report parameters were found for this viewer. Please launch the report again.'
+        );
+        return;
+      }
       this.initializePill();
       const frame = document.getElementById('crystalViewerFrame') as HTMLIFrameElement;
       if (frame) {
+        this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+        frame.onload = () => this.spinner.hide();
         frame.src = this.resolveViewerUrl();
       }
     });
@@ -56,6 +70,7 @@ export class CrystalViewerComponent extends OpenComponent<CrystalViewerState> im
   public close(): void {}
 
   override ngOnDestroy(): void {
+    this.spinner.hide();
     this.saveDataToSessionStorage();
     super.ngOnDestroy();
   }
@@ -71,19 +86,22 @@ export class CrystalViewerComponent extends OpenComponent<CrystalViewerState> im
     };
   }
 
-  private readPayloadMetadata(): void {
-    const raw =
-      this.sessionStorage.getItemAsString(`user-report-parameters|${this.reportInstance}`) ||
-      this.sessionStorage.getItemAsString('user-report-parameters');
+  /** Reads this pill's report parameters. Returns false if none are found. */
+  private readPayloadMetadata(): boolean {
+    if (!this.reportInstance) {
+      return false;
+    }
+    const raw = this.sessionStorage.getItemAsString(`user-report-parameters|${this.reportInstance}`);
     if (!raw) {
-      return;
+      return false;
     }
     try {
       const payload = JSON.parse(raw) as { name?: string; OID?: number };
       this.reportName = payload?.name || '';
       this.reportOID = payload?.OID || 0;
+      return true;
     } catch {
-      // payload will remain empty; the viewer iframe surfaces the real error.
+      return false;
     }
   }
 
