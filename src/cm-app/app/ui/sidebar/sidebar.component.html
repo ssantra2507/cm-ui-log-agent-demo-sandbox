@@ -426,6 +426,15 @@
               {{ sysRuleFunctionsDetails?.title || 'Rule Functions' }}
             </div>
           </div>
+          <div class="col-auto pe-2 pb-1">
+            <sympl-icon-button
+              icon="si-plus"
+              size="sm"
+              aria-label="Add Rule Function"
+              (click)="addSysRuleFunctionRow()"
+            >
+            </sympl-icon-button>
+          </div>
           <div class="col-auto pe-0 pb-1 popout-section">
             <sympl-tertiary-button
               type="button"

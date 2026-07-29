@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { forkJoin } from 'rxjs';
@@ -19,9 +19,7 @@ import { hasValue, Utilities } from 'src/cm-core/classes/utilities';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { SidebarCommentsService, SysRuleFunctionRow } from 'src/cm-services/app/sidebar-comments.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
-import { OpenitemsService } from 'src/cm-services/public-api';
 import { PillEntity } from 'src/cm-model/core';
-import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 
 export interface SystemRuleFunctionDefinitionStorageEntity extends PillEntity {
   Title: string;
@@ -294,6 +292,7 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
               SubreportOID: Number(r.ReportDictTerm?.OID ?? 0),
             };
             // Server's JSON deserializer expects "Function" key, not "_Function"
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/dot-notation
             (item as any)['Function'] = functionTerm;
             return item;
           });

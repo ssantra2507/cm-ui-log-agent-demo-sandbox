@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Component, Inject, Input, NgZone, OnInit, inject } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Component, Input, NgZone, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DictTerm } from 'projects/cm-midas-api';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -12,7 +12,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
   templateUrl: './system-rule-definition.html',
   styleUrl: './system-rule-definition.scss',
 })
-export class SystemRuleDefinition implements OnInit {
+export class SystemRuleDefinitionSideBarComponent implements OnInit {
   @Input() sysRuleFunctionsDetails;
  @Input() sidebarState;
  @Input() popOutStatus;
@@ -20,13 +20,15 @@ export class SystemRuleDefinition implements OnInit {
   public sysRuleFunctionsPage: number = 1;
   public readonly sysRuleFunctionsPageSize: number = 10;
 
-  get sysRuleFunctionsTotal(): number {
+  get sysRuleFunctionsTotal() {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.sysRuleFunctionsDetails?.functions?.length ?? 0;
   }
 
-  get sysRuleFunctionsPagedRows(): import('src/cm-services/app/sidebar-comments.service').SysRuleFunctionRow[] {
+  get sysRuleFunctionsPagedRows() {
     const rows = this.sysRuleFunctionsDetails?.functions ?? [];
     const start = (this.sysRuleFunctionsPage - 1) * this.sysRuleFunctionsPageSize;
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return rows.slice(start, start + this.sysRuleFunctionsPageSize);
   }
 
@@ -44,7 +46,7 @@ export class SystemRuleDefinition implements OnInit {
     });
   }
 
-  
+
   ngOnInit(): void {
     this.lookupID = this.authenticationService.getSessionId();
 
@@ -55,17 +57,17 @@ export class SystemRuleDefinition implements OnInit {
       title: 'Rule Functions',
       functions: [],
     };
-  
+
     // Add at beginning
     this.sysRuleFunctionsDetails.functions.unshift({
       Function: '',
       FunctionDictTerm: {} as DictTerm,
       FocusOrReportName: '',
     });
-  
+
     // Always show first page since new row is inserted at the top
     this.sysRuleFunctionsPage = 1;
-  
+
     this.sysRuleCdRef.detectChanges();
   }
 

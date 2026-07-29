@@ -2,13 +2,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { BehaviorSubject, EMPTY } from 'rxjs';
 
-import { SystemRuleDefinition } from './system-rule-definition';
+import { SystemRuleDefinitionSideBarComponent } from './system-rule-definition';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 
-describe('SystemRuleDefinition', () => {
-  let component: SystemRuleDefinition;
-  let fixture: ComponentFixture<SystemRuleDefinition>;
+describe('SystemRuleDefinitionSideBarComponent', () => {
+  let component: SystemRuleDefinitionSideBarComponent;
+  let fixture: ComponentFixture<SystemRuleDefinitionSideBarComponent>;
 
   const authServiceMock = {
     getSessionId: jasmine.createSpy('getSessionId').and.returnValue(42),
@@ -25,7 +25,7 @@ describe('SystemRuleDefinition', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [SystemRuleDefinition],
+      imports: [SystemRuleDefinitionSideBarComponent],
       providers: [
         { provide: AuthenticationService, useValue: authServiceMock },
         { provide: SidebarCommentsService, useValue: sidebarCommentsServiceMock },
@@ -33,7 +33,7 @@ describe('SystemRuleDefinition', () => {
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(SystemRuleDefinition);
+    fixture = TestBed.createComponent(SystemRuleDefinitionSideBarComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

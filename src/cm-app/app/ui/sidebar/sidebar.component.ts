@@ -58,11 +58,6 @@ import { FavoritelookupComponent } from './favoritelookup/favoritelookup.compone
 
 type UICMFunction = FunctionListItem & CMFunction;
 
-/** Shape actually returned by hCMAssignMethByRulesGetRuleInfo (the generated client types it loosely) —
- *  a list of prompt/value pairs rendered as the Rule Info message body. */
-interface RuleInfoResponse {
-  Field?: { Prompt: string; Value: string }[];
-}
 
 /** Component declarator for the Sidebar Component */
 @Component({
@@ -1011,7 +1006,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     return this.isStandardReportFunction(row?.FunctionDictTerm);
   }
 
-  onFunctionChanged(term: DictTerm, row: any): void {
+  onFunctionChanged(term: DictTerm, row): void {
     row.FunctionDictTerm = term;
     row.showReportLookup = this.requiresReportLookup(term);
     if (!row.showReportLookup) {

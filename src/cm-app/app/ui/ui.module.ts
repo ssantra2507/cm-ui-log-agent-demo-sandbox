@@ -22,7 +22,7 @@ import { LayoutComponent } from './layout/layout.component';
 import { HeaderComponent } from './header/header.component';
 import { FooterComponent } from './footer/footer.component';
 import { DocumentListComponent } from './document-list/document-list.component';
-import { SystemRuleDefinition } from './system-rule-definition/system-rule-definition';
+import { SystemRuleDefinitionSideBarComponent } from './system-rule-definition/system-rule-definition';
 
 @NgModule({
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -53,7 +53,7 @@ import { SystemRuleDefinition } from './system-rule-definition/system-rule-defin
     MenubarModule,
     MegaMenuModule,
     DocumentListComponent,
-    SystemRuleDefinition
+    SystemRuleDefinitionSideBarComponent
   ],
   exports: [LayoutComponent],
 })
