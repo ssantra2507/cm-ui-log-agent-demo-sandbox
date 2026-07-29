@@ -154,6 +154,19 @@ describe('ObservationComponent', () => {
       expect(component['formName']).toBe('Observation');
       expect(component.multiSelectData).toEqual({ DischargeDiagnosis: [], Procedures: [] });
     });
+
+    // AB#1709891 — isSaving is the sole gate on the footer's disabledStatus, so it must
+    // start false for Save / Save & close to be enabled on a freshly loaded form.
+    it('should start with isSaving false so the footer Save buttons are enabled', () => {
+      expect(component.isSaving).toBeFalse();
+    });
+
+    // AB#1709891 — the footer must not be gated on form dirtiness: a pristine form
+    // still has to allow Save. Guards against re-adding a !theForm.dirty condition.
+    it('should leave isSaving false while the form is pristine', () => {
+      expect(component.theForm.dirty).toBeFalse();
+      expect(component.isSaving).toBeFalse();
+    });
   });
 
   describe('getReactiveForm', () => {

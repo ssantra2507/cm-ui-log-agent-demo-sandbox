@@ -94,7 +94,7 @@
       (saveCallback)="saveForm($event)"
       (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
       [isInquiry]="isInquiryMode"
-      [disabledStatus]="!theForm.dirty || saveClicked"
+      [disabledStatus]="saveClicked"
     ></cm-app-footer>
   </div>
 </div>
